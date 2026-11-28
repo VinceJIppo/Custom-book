@@ -32,6 +32,17 @@ describe("base stories", () => {
     expect(new Set(traits).size).toBe(traits.length);
   });
 
+  it("each show how much make-believe they hold, from real life (the first day at school) to a whole made-up world (Luma)", () => {
+    for (const { starter } of stories) {
+      expect(starter.whimsy, starter.id).toBeGreaterThanOrEqual(1);
+      expect(starter.whimsy, starter.id).toBeLessThanOrEqual(5);
+    }
+    const level = (id: string) => stories.find((s) => s.starter.id === id)!.starter.whimsy;
+    expect(level("lumas-glow")).toBe(5);
+    expect(level("little-plant-big-school")).toBe(1);
+    expect(level("rescue-at-the-red-door")).toBeGreaterThan(level("snow-house")!);
+  });
+
   it("never share a character", () => {
     const names = themes.flatMap((t) => t.supportingCast.map((c) => c.name.toLowerCase()));
     expect(new Set(names).size).toBe(names.length);

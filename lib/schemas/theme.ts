@@ -84,6 +84,8 @@ export const ThemeConfigSchema = z
           voice: z.enum(VOICE_IDS).optional(),
           /** The one main trait the story builds, shown on the parent's story card ("Courage"). */
           trait: z.string().min(2).max(24).optional(),
+          /** How much make-believe the story holds, 1 (real life) to 5 (full make-believe), shown as a meter on the card. */
+          whimsy: z.number().int().min(1).max(5).optional(),
         }),
       )
       .max(8)
@@ -115,6 +117,15 @@ export const ThemeConfigSchema = z
 export type ThemeConfig = z.infer<typeof ThemeConfigSchema>;
 
 export type FamilyParts = NonNullable<ThemeConfig["familyParts"]>;
+
+/** The words beside the make-believe meter, for each level (1 to 5). */
+export const WHIMSY_LABELS: Record<number, string> = {
+  1: "Real life",
+  2: "A touch of wonder",
+  3: "Pretend play",
+  4: "Magical",
+  5: "Full make-believe",
+};
 
 /**
  * The part a family member plays in this base story, from who they are: a grown-up, or a child

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { Star } from "@/components/brand/Star";
 import { CastPicker, type CastOption } from "./CastPicker";
+import { WhimsyMeter } from "./WhimsyMeter";
 import type { FamilyParts } from "@/lib/schemas/theme";
 
 export interface StoryCard {
@@ -18,6 +19,8 @@ export interface StoryCard {
   voiceLabel: string;
   /** The one main trait the story builds, shown on the card. */
   trait: string | null;
+  /** How much make-believe the story holds, 1 (real life) to 5, shown as a meter at the bottom of the card. */
+  whimsy: number | null;
   /** The parts family members play in this story, if the parent adds them. */
   familyParts: FamilyParts | null;
   picture: string | null;
@@ -124,12 +127,16 @@ export function SimpleBookForm({
                 </span>
                 <span className="ss-book__title block px-1 text-[17px] leading-[23px] sm:text-[21px] sm:leading-[27px]">{s.title}</span>
                 <span className="ss-book__detail block text-sm sm:text-[15px]">{s.summary}</span>
-                {s.trait && (
-                  <span className="ss-pill mx-1 self-start" data-testid={`trait-${s.id}`}>
-                    <span className="sr-only">Builds </span>
-                    {s.trait}
-                  </span>
-                )}
+                {/* Trait and make-believe sit at the bottom, so they line up across a row of cards. */}
+                <span className="mt-auto flex flex-col gap-3 px-1 pt-1">
+                  {s.trait && (
+                    <span className="ss-pill self-start" data-testid={`trait-${s.id}`}>
+                      <span className="sr-only">Builds </span>
+                      {s.trait}
+                    </span>
+                  )}
+                  {s.whimsy != null && <WhimsyMeter level={s.whimsy} />}
+                </span>
               </label>
             );
           })}

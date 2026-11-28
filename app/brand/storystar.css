@@ -16,6 +16,9 @@
   .ss-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* The hand-printed star. Draw with: <svg class="ss-star" viewBox="0 0 25 25"><use href="#ss-s" width="25" height="25"/></svg> */
   .ss-star { width: 16px; height: 16px; flex: none; fill: currentColor; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; overflow: visible; }
+  /* The make-believe meter on story cards: filled stars up to the story's level, outlines after. */
+  .ss-whimsy-on { fill: var(--buttercup); stroke: var(--delft); stroke-width: 1.6; }
+  .ss-whimsy-off { fill: none; stroke: var(--ink-muted); stroke-width: 1.6; opacity: 0.5; }
 
   /* Type helpers -------------------------------------------------------- */
   .ss-eyebrow { margin: 0 0 var(--space-3); font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--persimmon); }
