@@ -17,7 +17,7 @@ import "./globals.css";
 import { StarSymbol } from "@/components/brand/Star";
 import { SiteHeader } from "@/components/brand/SiteHeader";
 import { SiteFooter } from "@/components/brand/SiteFooter";
-import { THEME_SCRIPT } from "@/components/brand/theme";
+import { STYLE_GUARD_SCRIPT, THEME_SCRIPT } from "@/components/brand/theme";
 import { authMode, getOptionalUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import { signOutAction } from "./signin/actions";
@@ -41,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: STYLE_GUARD_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
         <StarSymbol />
