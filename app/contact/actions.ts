@@ -1,0 +1,50 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getOptionalUser } from "@/lib/auth";
+import { createSupportRequest } from "@/lib/support/service";
+
+export interface ContactFormState {
+  message?: string;
+  errors?: Record<string, string>;
+}
+
+const text = (fd: FormData, k: string) => {
+  const v = fd.get(k);
+  return typeof v === "string" ? v : undefined;
+};
+
+/** The network address of the visitor (Cloudflare's header first), for rate limiting only. */
+async function clientIp() {
+  const h = await headers();
+  return h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null;
+}
+
+export async function sendContactAction(_prev: ContactFormState | null, fd: FormData): Promise<ContactFormState> {
+  const user = await getOptionalUser();
+  const photos: Buffer[] = [];
+  for (const f of fd.getAll("photos")) {
+    if (f instanceof File && f.size > 0) photos.push(Buffer.from(await f.arrayBuffer()));
+  }
+  const res = await createSupportRequest({
+    user: user ? { id: user.id, email: user.email } : null,
+    category: text(fd, "category") ?? "",
+    message: text(fd, "message") ?? "",
+    email: text(fd, "email"),
+    name: text(fd, "name"),
+    orderId: text(fd, "orderId") || undefined,
+    bookId: text(fd, "bookId") || undefined,
+    orderNumber: text(fd, "orderNumber"),
+    pages: text(fd, "pages"),
+    kind: text(fd, "kind"),
+    photos,
+    fromPath: text(fd, "fromPath"),
+    errorRef: text(fd, "errorRef"),
+    ip: await clientIp(),
+    honeypot: text(fd, "website"),
+    turnstileToken: text(fd, "cf-turnstile-response"),
+  });
+  if (!res.ok) return { message: res.message, errors: res.errors };
+  redirect(res.reference ? `/contact/sent?ref=${encodeURIComponent(res.reference)}` : "/contact/sent");
+}

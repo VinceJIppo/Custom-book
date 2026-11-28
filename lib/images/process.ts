@@ -53,6 +53,29 @@ export async function normalizePhoto(input: Buffer): Promise<ImageData> {
   return { data, mimeType: "image/jpeg", width: info.width, height: info.height };
 }
 
+/**
+ * Normalizes a photo sent with a support request (a damaged book, a print fault): any size,
+ * HEIC converted, rotated upright and re-encoded as JPEG with every bit of metadata (GPS
+ * included) removed. These are only for us and the printer to look at.
+ */
+export async function normalizeEvidencePhoto(input: Buffer): Promise<ImageData> {
+  if (input.length > MAX_PHOTO_BYTES) throw new PhotoProblem("That photo is larger than 20 MB. Please choose a smaller one.");
+  const type = sniffType(input);
+  if (!type) throw new PhotoProblem("Please attach JPG, PNG or HEIC photos.");
+  let buf = input;
+  if (type === "image/heic") {
+    const { default: convert } = await import("heic-convert");
+    buf = Buffer.from(await convert({ buffer: input, format: "JPEG", quality: 0.9 }));
+  }
+  const { data, info } = await sharp(buf, { failOn: "error" })
+    .rotate()
+    .resize(STORED_PHOTO_EDGE, STORED_PHOTO_EDGE, { fit: "inside", withoutEnlargement: true })
+    .toColorspace("srgb")
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer({ resolveWithObject: true });
+  return { data, mimeType: "image/jpeg", width: info.width, height: info.height };
+}
+
 /** Downscales an image for use as a reference input (keeps provider costs and payloads small). */
 export async function toReference(image: ImageData): Promise<ImageData> {
   if (image.mimeType === "image/svg+xml") return image;

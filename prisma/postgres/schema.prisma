@@ -51,6 +51,7 @@ model User {
   creditLots      CreditLot[]
   creditEntries   CreditEntry[]
   creditPurchases CreditPurchase[]
+  supportRequests SupportRequest[]
 
   @@index([deletedEmailHash])
 }
@@ -287,6 +288,7 @@ model Book {
   pages   Page[]
   jobs    GenerationJob[]
   orders  Order[]
+  supportRequests SupportRequest[]
   exports BookExport[]
 
   @@index([userId])
@@ -457,8 +459,57 @@ model Order {
   coverPdfKey       String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
+  supportRequests   SupportRequest[]
 
   @@index([userId])
   @@index([bookId])
   @@index([status])
+}
+
+/// A message from the contact page. Every request is saved here (with a short reference the
+/// parent can quote) and emailed to the support inbox, so nothing lives only in an inbox.
+model SupportRequest {
+  id          String    @id @default(cuid())
+  /// Short reference shown to the parent and in the email subject, e.g. SS-4F7K.
+  reference   String    @unique
+  /// The signed-in parent, or null for a visitor who wasn't signed in.
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Where we reply (the account email, or what a visitor typed).
+  email       String
+  name        String?
+  /// safety | privacy | billing | damaged | where | changes | account | other
+  category    String
+  /// P0 (most urgent) to P4, set from the category and the details, never by the parent.
+  priority    String
+  /// new | waiting_on_parent | waiting_on_lulu | resolved
+  status      String    @default("new")
+  orderId     String?
+  order       Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  bookId      String?
+  book        Book?     @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  /// What the parent typed (card numbers are refused before saving).
+  message     String
+  /// Category-specific answers, e.g. { problem: "damaged", pages: "4 and 5" }.
+  details     Json?
+  /// Private storage keys of photos (damaged or misprinted books only).
+  photoKeys   Json      @default("[]")
+  /// The page they came from and any error reference, to help us reproduce problems.
+  fromPath    String?
+  errorRef    String?
+  appVersion  String?
+  /// One-way hash of the sender's network address, only for rate limiting visitors.
+  ipHash      String?
+  /// When the support inbox email went out (null: not sent yet, so the admin page flags it).
+  emailedAt   DateTime?
+  adminNote   String?
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, priority])
+  @@index([userId])
+  @@index([ipHash, createdAt])
+  @@index([orderId])
+  @@index([bookId])
 }

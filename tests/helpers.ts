@@ -28,6 +28,7 @@ export const sampleOptions: BookOptions = {
 export const superhero = () => loadBuiltInThemeFiles().find((t) => t.id === "superhero-squad")!;
 
 export async function resetDb() {
+  await db.supportRequest.deleteMany();
   await db.generationJob.deleteMany();
   await db.order.deleteMany();
   await db.page.deleteMany();

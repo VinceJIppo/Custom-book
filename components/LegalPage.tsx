@@ -5,7 +5,7 @@ import type { LegalPage as Page, LegalSection } from "@/lib/legal/types";
 /** Plain text with [words](/path) links (site paths only). */
 function Rich({ text }: { text: string }) {
   const parts: ReactNode[] = [];
-  const re = /\[([^\]]+)\]\((\/[a-z0-9/#-]*)\)/g;
+  const re = /\[([^\]]+)\]\((\/[a-z0-9/#?=&-]*)\)/g;
   let last = 0;
   for (const m of text.matchAll(re)) {
     if (m.index! > last) parts.push(text.slice(last, m.index));

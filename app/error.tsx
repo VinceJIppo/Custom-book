@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { unstable_isUnrecognizedActionError } from "next/navigation";
+import { unstable_isUnrecognizedActionError, usePathname } from "next/navigation";
 import { Star } from "@/components/brand/Star";
 
 /**
@@ -18,6 +18,8 @@ function isStalePage(error: unknown) {
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   const digest = error instanceof Error ? (error as Error & { digest?: string }).digest : undefined;
   const stale = isStalePage(error);
+  const path = usePathname();
+  const contact = `/contact?${new URLSearchParams({ topic: "other", ...(digest ? { ref: digest } : {}), ...(path ? { from: path } : {}) }).toString()}#help`;
   return (
     <div className="ss-card mx-auto w-full max-w-md space-y-4 p-6 text-center sm:p-8" data-testid={stale ? "error-stale-page" : "error-page"}>
       <div className="flex items-end justify-center gap-2" aria-hidden="true">
@@ -46,6 +48,15 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         </Link>
       </div>
       {digest && <p className="break-words text-xs text-ink-muted">Reference: {digest}</p>}
+      {!stale && (
+        <p className="body-s text-ink-muted">
+          Still stuck?{" "}
+          <Link href={contact} className="ss-link" data-testid="error-contact">
+            Tell us what happened
+          </Link>
+          , and we&apos;ll see the reference.
+        </p>
+      )}
     </div>
   );
 }

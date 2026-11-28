@@ -35,6 +35,12 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         ← {book.child.nickname || book.child.firstName}
       </Link>
       <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} />
+      <p className="body-s text-ink-muted">
+        Something not right with this book?{" "}
+        <Link href={`/contact?topic=changes&book=${book.id}#help`} className="ss-link" data-testid="report-book-problem">
+          Tell us
+        </Link>
+      </p>
       {creditUse > 0 && (
         <p className="body-s text-ink-muted" data-testid="book-credit-use">
           This book has used ${creditUse.toFixed(2)} of credits so far. <Link href="/credits" className="ss-link">See your credits</Link>

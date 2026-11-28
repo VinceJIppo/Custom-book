@@ -52,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   { href: "/", label: "My books" },
                   { href: "/children/new", label: "Add a child" },
                   { href: "/orders", label: "Orders" },
-                  ...(admin ? [{ href: "/themes", label: "Themes" }] : []),
+                  ...(admin ? [{ href: "/themes", label: "Themes" }, { href: "/admin/support", label: "Support" }] : []),
                   { href: "/account", label: "Account" },
                 ]
               : [

@@ -19,7 +19,7 @@ export class ResendEmailProvider implements EmailProvider {
         "Content-Type": "application/json",
         ...(m.idempotencyKey ? { "Idempotency-Key": m.idempotencyKey } : {}),
       },
-      body: JSON.stringify({ from: this.opts.from, to: [m.to], subject: m.subject, html: m.html, text: m.text }),
+      body: JSON.stringify({ from: this.opts.from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(m.replyTo ? { reply_to: m.replyTo } : {}) }),
     });
     const body = await res.text();
     if (!res.ok) {

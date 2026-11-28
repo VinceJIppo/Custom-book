@@ -20,13 +20,14 @@ describe.each(pages)("the %s page", (_name, page) => {
   });
 
   it("links only to pages that exist", () => {
-    const hrefs = [...text.matchAll(/\]\((\/[a-z0-9/-]*)\)/g)].map((m) => m[1]);
+    const hrefs = [...text.matchAll(/\]\((\/[a-z0-9/#?=&-]*)\)/g)].map((m) => m[1].split(/[?#]/)[0]);
     expect(hrefs.length).toBeGreaterThan(0);
     for (const h of hrefs) expect(fs.existsSync(`app${h}/page.tsx`), h).toBe(true);
   });
 
   it("lists every bracketed placeholder it still shows", () => {
     const shown = new Set([...text.matchAll(/\[([A-Z][A-Z ]+)\](?!\()/g)].map((m) => `[${m[1]}]`));
+    // "[Contact us](/contact)" is a link, not a placeholder.
     expect([...shown].sort()).toEqual([...page.placeholders].sort());
   });
 });

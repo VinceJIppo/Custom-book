@@ -201,6 +201,8 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         await tx.creditEntry.deleteMany({ where: { userId } });
         await tx.creditLot.deleteMany({ where: { userId } });
         await tx.creditPurchase.deleteMany({ where: { userId, paidAt: null } });
+        // Messages sent from the contact page, signed in or with this email (their photos go with the files below).
+        await tx.supportRequest.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } });
         // Signed out everywhere; unused sign-in links are void.
         await tx.session.deleteMany({ where: { userId } });
         await tx.loginToken.deleteMany({ where: { email: user.email } });
@@ -250,6 +252,7 @@ export async function sweepDeletedAccount(userId: string, jobId: string) {
     db.creditEntry.deleteMany({ where: { userId } }),
     db.creditLot.deleteMany({ where: { userId } }),
     db.session.deleteMany({ where: { userId } }),
+    db.supportRequest.deleteMany({ where: { userId } }),
     db.generationJob.deleteMany({ where: { userId, id: { not: jobId }, type: { not: "account.sweep" } } }),
   ]);
   return { files };

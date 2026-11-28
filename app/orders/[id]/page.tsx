@@ -116,6 +116,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </button>
           </form>
         )}
+        {order.paidAt && (
+          <p className="body-s text-ink-muted">
+            Something wrong with this order?{" "}
+            <Link href={`/contact?topic=${order.status === "shipped" || order.status === "delivered" ? "damaged" : "where"}&order=${order.id}#help`} className="ss-link" data-testid="report-order-problem">
+              Report a problem
+            </Link>
+          </p>
+        )}
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">

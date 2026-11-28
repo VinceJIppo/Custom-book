@@ -128,6 +128,19 @@ const EnvSchema = z.object({
   ORDER_CONTACT_EMAIL: z.string().email().optional(),
   /** Comma-separated emails that can see the admin orders page (single-user mode: that user). */
   ADMIN_EMAILS: z.string().optional(),
+  /**
+   * The public support address (e.g. support@your-domain, forwarded to your inbox). Contact
+   * page requests are emailed here with the parent as the reply-to; without it they go to
+   * ADMIN_EMAILS. Every request is also saved and listed at /admin/support.
+   */
+  SUPPORT_EMAIL: z.string().email().optional(),
+  /** What the contact page and the acknowledgement email promise, e.g. "within 2 business days". */
+  SUPPORT_RESPONSE_TIME: z.string().trim().max(60).optional(),
+  /** Contact page messages allowed per hour: per account, or per network address for visitors. */
+  SUPPORT_MAX_PER_HOUR: z.coerce.number().int().min(1).max(50).default(5),
+  /** Cloudflare Turnstile for visitors who aren't signed in (both keys, or neither). */
+  TURNSTILE_SITE_KEY: z.string().optional(),
+  TURNSTILE_SECRET_KEY: z.string().optional(),
   /** How often the worker checks open orders with the printer (webhooks are faster). */
   ORDER_POLL_MINUTES: z.coerce.number().int().min(1).default(30),
 
