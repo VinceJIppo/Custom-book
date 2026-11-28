@@ -26,10 +26,20 @@ export interface CategoryInfo {
 export const CATEGORIES: Record<SupportCategory, CategoryInfo> = {
   where: {
     label: "Where is my order?",
-    hint: "Tracking, arrival dates and delays",
+    hint: "Tracking, arrival dates, delays or a wrong address",
     tag: "Where",
     priority: "P3",
-    asks: { order: "required" },
+    asks: {
+      order: "required",
+      kind: {
+        name: "where",
+        label: "What is it about?",
+        options: [
+          { value: "status", label: "Where it is or when it arrives" },
+          { value: "address", label: "A mistake in the address" },
+        ],
+      },
+    },
     prompt: "What would you like to know about this order?",
   },
   damaged: {
@@ -61,8 +71,8 @@ export const CATEGORIES: Record<SupportCategory, CategoryInfo> = {
     prompt: "What would you like changed?",
   },
   billing: {
-    label: "A charge, refund or credits",
-    hint: "Payments, refunds and your credit balance",
+    label: "Payments and credits",
+    hint: "Charges, refunds and your credit balance",
     tag: "Billing",
     priority: "P2",
     asks: {
@@ -72,6 +82,7 @@ export const CATEGORIES: Record<SupportCategory, CategoryInfo> = {
         label: "What is it about?",
         options: [
           { value: "twice", label: "I was charged twice" },
+          { value: "cancel", label: "Cancel an order I just paid for" },
           { value: "refund", label: "A refund" },
           { value: "credits", label: "My credits" },
           { value: "other", label: "Something else" },
@@ -89,7 +100,7 @@ export const CATEGORIES: Record<SupportCategory, CategoryInfo> = {
     prompt: "What is going wrong?",
   },
   privacy: {
-    label: "Privacy, photos or deleting my data",
+    label: "Privacy or deleting my data",
     hint: "Remove photos, a child or your account, or ask for a copy",
     tag: "Privacy",
     priority: "P1",

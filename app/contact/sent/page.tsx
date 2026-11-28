@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getConfig } from "@/lib/config";
+import { supportInbox } from "@/lib/support/service";
 import { Star } from "@/components/brand/Star";
 
 export const metadata = { title: "Message sent | StoryStar" };
@@ -22,7 +23,11 @@ export default async function ContactSent({ searchParams }: { searchParams: Prom
           Your reference is <span className="font-semibold" data-testid="contact-reference">{valid}</span>.
         </p>
       )}
-      <p className="text-ink-muted">We reply {reply}. We&apos;ve emailed you a copy, so you can add anything else by replying to it.</p>
+      <p className="text-ink-muted">
+        We reply {reply}. We&apos;ve emailed you a copy with your reference
+        {/* Replies reach us only when there's an inbox to send them to. */}
+        {supportInbox().length ? ", so you can add anything else by replying to it." : "."}
+      </p>
       <div className="flex flex-wrap justify-center gap-3">
         <Link href="/" className="ss-btn ss-btn--secondary">
           Back to StoryStar

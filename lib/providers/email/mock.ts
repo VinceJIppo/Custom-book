@@ -16,6 +16,10 @@ export class MockEmailProvider implements EmailProvider {
     log.info("Email (mock, not sent)", { to: message.to, subject: message.subject });
     return { id: `mock_${crypto.randomUUID().slice(0, 8)}` };
   }
+  /** The kept messages, oldest first (the last 50), for tests. */
+  get sent(): readonly EmailMessage[] {
+    return [...outbox];
+  }
   /** The newest message to this address, for dev sign-in and tests. */
   lastTo(to: string) {
     return [...outbox].reverse().find((m) => m.to === to) ?? null;

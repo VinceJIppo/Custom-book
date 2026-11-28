@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { sendSupportEmails, updateSupportRequest } from "@/lib/support/service";
+import { sendSupportInboxEmail, updateSupportRequest } from "@/lib/support/service";
 
 async function requireAdmin() {
   const me = await requireOnboardedUser();
@@ -21,11 +21,11 @@ export async function updateSupportAction(fd: FormData) {
   redirect(`/admin/support/${id}?saved=1`);
 }
 
-/** Sends the support inbox email again (for a request whose email didn't go out). */
+/** Sends the support inbox email again (for a request whose email didn't go out). The parent's copy is never sent twice. */
 export async function resendSupportEmailAction(fd: FormData) {
   await requireAdmin();
   const id = String(fd.get("id") ?? "");
   const r = await db.supportRequest.findUnique({ where: { id } });
-  if (r) await sendSupportEmails(r);
+  if (r) await sendSupportInboxEmail(r);
   redirect(`/admin/support/${id}`);
 }

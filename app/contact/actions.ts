@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getOptionalUser } from "@/lib/auth";
 import { createSupportRequest } from "@/lib/support/service";
+import { clientIpFrom } from "@/lib/support/clientIp";
 
 export interface ContactFormState {
   message?: string;
@@ -15,10 +16,9 @@ const text = (fd: FormData, k: string) => {
   return typeof v === "string" ? v : undefined;
 };
 
-/** The network address of the visitor (Cloudflare's header first), for rate limiting only. */
+/** The network address of the visitor, for rate limiting only (see clientIpFrom). */
 async function clientIp() {
-  const h = await headers();
-  return h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null;
+  return clientIpFrom(await headers());
 }
 
 export async function sendContactAction(_prev: ContactFormState | null, fd: FormData): Promise<ContactFormState> {

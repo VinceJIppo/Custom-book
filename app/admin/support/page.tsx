@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
-import { listSupportRequests } from "@/lib/support/service";
+import { listSupportRequests, SUPPORT_LIST_LIMIT } from "@/lib/support/service";
 import { CATEGORIES, isCategory, STATUS_LABELS, SUPPORT_STATUSES, type SupportStatus } from "@/lib/support/categories";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   if (!isAdminEmail(me.email)) notFound();
   const sp = await searchParams;
   const status = (SUPPORT_STATUSES as readonly string[]).includes(sp.status ?? "") ? (sp.status as SupportStatus) : "open";
-  const rows = await listSupportRequests({ status });
+  const { rows, total } = await listSupportRequests({ status });
   const tabs: Array<[string, string]> = [["open", "Open"], ...SUPPORT_STATUSES.map((s) => [s, STATUS_LABELS[s]] as [string, string])];
   return (
     <div className="space-y-6">
@@ -29,11 +29,21 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
       </div>
       <nav className="flex flex-wrap gap-2" aria-label="Filter by status">
         {tabs.map(([key, label]) => (
-          <Link key={key} href={key === "open" ? "/admin/support" : `/admin/support?status=${key}`} className={`ss-btn ss-btn--sm ${key === status ? "ss-btn--secondary border-2 border-delft" : "ss-btn--secondary"}`}>
+          <Link
+            key={key}
+            href={key === "open" ? "/admin/support" : `/admin/support?status=${key}`}
+            aria-current={key === status ? "page" : undefined}
+            className={`ss-btn ss-btn--sm ss-btn--secondary ${key === status ? "border-2 border-delft bg-delft-wash" : ""}`}
+          >
             {label}
           </Link>
         ))}
       </nav>
+      {total > rows.length && (
+        <p className="body-s text-ink-muted" data-testid="support-cut-off">
+          Showing the first {SUPPORT_LIST_LIMIT} of {total}. Resolve some to see the rest.
+        </p>
+      )}
       {rows.length === 0 ? (
         <p className="text-ink-muted">Nothing here.</p>
       ) : (

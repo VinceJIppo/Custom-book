@@ -54,7 +54,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
           <Link href={contact} className="ss-link" data-testid="error-contact">
             Tell us what happened
           </Link>
-          , and we&apos;ll see the reference.
+          {digest ? ", and we'll see the reference." : "."}
         </p>
       )}
     </div>

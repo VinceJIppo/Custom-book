@@ -51,6 +51,8 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
    |---|---|
    | `APP_URL` | `https://yourdomain.com` (your real address; it goes into sign-in links) |
    | `ADMIN_EMAILS` | your email. You get an email for every new account; approve them at `/admin/accounts` (`NEW_ACCOUNT_APPROVAL` is on in `render.yaml`) |
+   | `SUPPORT_EMAIL` | the public support address, e.g. `support@yourdomain.com`. It must receive mail: forward it to your own inbox (for example with Cloudflare Email Routing). Contact page messages arrive there with the parent as the reply-to, and parents' replies come back to it. Empty: they go to `ADMIN_EMAILS` |
+   | `SUPPORT_RESPONSE_TIME` | what the contact page promises, e.g. `within 2 business days`. Until set, the page shows `[RESPONSE TIME]` |
    | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | from step 1 (bucket `storystar`) |
    | `RESEND_API_KEY`, `EMAIL_FROM` | from step 2 |
    | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | your keys |

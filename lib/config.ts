@@ -138,6 +138,11 @@ const EnvSchema = z.object({
   SUPPORT_RESPONSE_TIME: z.string().trim().max(60).optional(),
   /** Contact page messages allowed per hour: per account, or per network address for visitors. */
   SUPPORT_MAX_PER_HOUR: z.coerce.number().int().min(1).max(50).default(5),
+  /**
+   * Messages allowed per hour from all visitors who aren't signed in, across the whole site.
+   * Over it, visitors are asked to sign in or try later (signed-in parents are never affected).
+   */
+  SUPPORT_VISITOR_MAX_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(30),
   /** Cloudflare Turnstile for visitors who aren't signed in (both keys, or neither). */
   TURNSTILE_SITE_KEY: z.string().optional(),
   TURNSTILE_SECRET_KEY: z.string().optional(),

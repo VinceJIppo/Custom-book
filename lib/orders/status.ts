@@ -34,6 +34,10 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
 /** Orders the worker keeps checking with the printer. */
 export const OPEN_PRINT_STATUSES: OrderStatus[] = ["created", "in_production", "shipped"];
 
+/** Paid orders still on their way: the only ones that show an estimated arrival date. */
+export const IN_FLIGHT_STATUSES: OrderStatus[] = ["paid", "created", "in_production", "shipped"];
+export const showsArrival = (status: string) => (IN_FLIGHT_STATUSES as string[]).includes(status);
+
 /** Progress order for printer statuses; an older update never moves an order backwards. */
 const RANK: Partial<Record<OrderStatus, number>> = { created: 1, in_production: 2, shipped: 3, delivered: 4 };
 

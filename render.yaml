@@ -35,6 +35,12 @@ services:
       # Comma-separated admin emails (you): /admin pages and no limits.
       - key: ADMIN_EMAILS
         sync: false
+      # Public support address that receives mail (e.g. support@yourdomain.com, forwarded to you).
+      - key: SUPPORT_EMAIL
+        sync: false
+      # What the contact page promises, e.g. "within 2 business days".
+      - key: SUPPORT_RESPONSE_TIME
+        sync: false
       # Cloudflare R2: https://<ACCOUNT_ID>.r2.cloudflarestorage.com, bucket name, R2 API token keys.
       - key: S3_ENDPOINT
         sync: false

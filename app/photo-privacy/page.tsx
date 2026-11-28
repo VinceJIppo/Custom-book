@@ -61,7 +61,7 @@ export default function PhotoPrivacyPage() {
         </ul>
       </section>
 
-      <Section id="why" title="What we ask for, and why">
+      <Section id="why" title="What we ask for and why">
         <p>
           To make your child the star of their book, we draw an illustrated character that looks like them. For that we ask for 1 to 3 photos of your child (or of a grown-up you add to the story). You confirm that you are the
           child&apos;s parent or legal guardian, or that you have permission to upload the photos, and every account holder confirms they are 18 or older.
@@ -116,16 +116,20 @@ export default function PhotoPrivacyPage() {
         </ul>
       </Section>
 
-      <Section id="storage" title="Where photos are kept, and who can see them">
+      <Section id="storage" title="Where photos are kept and who can see them">
         <ul className="list-disc space-y-2 pl-6">
           <li>Photos and character pictures are kept in private cloud storage (Cloudflare R2), encrypted at rest by the storage provider. Nothing is public.</li>
-          <li>Your photos are shown only to your signed-in account, through links that stop working after about five minutes.</li>
-          <li>Our team has no screen for viewing customers&apos; photos, and our logs never contain image data.</li>
+          <li>The photos you upload to make a book are shown only to your signed-in account, through links that stop working after about five minutes.</li>
+          <li>Our team has no screen for viewing those photos, and our logs never contain image data.</li>
+          <li>
+            Photos you attach when you report a damaged or misprinted book are kept in the same private storage. Our support team sees them, we share them with Lulu for your claim, and they are deleted when you
+            delete your account.
+          </li>
           <li>We never use your photos, characters or books for marketing, for the examples on this site, or to train anything.</li>
         </ul>
       </Section>
 
-      <Section id="deleting" title="How long we keep them, and deleting">
+      <Section id="deleting" title="How long we keep them and how to delete them">
         <ul className="list-disc space-y-2 pl-6">
           <li>
             <strong className="font-semibold">Original photos:</strong> by default they are deleted as soon as you approve a character. You can turn this off on the character page, and remove any photo with its &times; button.
@@ -156,7 +160,10 @@ export default function PhotoPrivacyPage() {
 
       <Section id="others" title="Other services">
         <ul className="list-disc space-y-2 pl-6">
-          <li>Our printer, Lulu, receives only the finished book files (the drawn pages and the words) and the shipping details, never photos.</li>
+          <li>
+            Our printer, Lulu, receives only the finished book files (the drawn pages and the words) and the shipping details, never the photos you upload to make a book. If you report a damaged or misprinted
+            book, we send Lulu the photos you attached to your report, through links that stop working after 7 days, so they can approve a replacement.
+          </li>
           <li>Stripe handles payment on its own page. It receives the order amount, the book title, the recipient&apos;s name and your email, never photos.</li>
           <li>Our email provider, Resend, sends sign-in links and notices about your books and orders, never images.</li>
           <li>If you delete your account, Stripe and Lulu keep their own records of past payments and orders under their own policies.</li>

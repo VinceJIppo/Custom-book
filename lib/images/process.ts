@@ -53,6 +53,9 @@ export async function normalizePhoto(input: Buffer): Promise<ImageData> {
   return { data, mimeType: "image/jpeg", width: info.width, height: info.height };
 }
 
+/** Largest photo (in pixels) a support request may carry: a 48 megapixel phone photo fits. */
+const MAX_EVIDENCE_PIXELS = 50_000_000;
+
 /**
  * Normalizes a photo sent with a support request (a damaged book, a print fault): any size,
  * HEIC converted, rotated upright and re-encoded as JPEG with every bit of metadata (GPS
@@ -64,10 +67,17 @@ export async function normalizeEvidencePhoto(input: Buffer): Promise<ImageData> 
   if (!type) throw new PhotoProblem("Please attach JPG, PNG or HEIC photos.");
   let buf = input;
   if (type === "image/heic") {
+    // Read the size from the header first: decoding allocates width x height x 4 bytes up front.
+    const { all } = await import("heic-decode");
+    const images = await all({ buffer: input }).catch(() => null);
+    const first = images?.[0] ? { width: images[0].width, height: images[0].height } : null;
+    images?.dispose(); // frees the decoder's memory for the images it opened
+    if (!first) throw new PhotoProblem("One of the photos couldn't be read. Please try a different one.");
+    if (first.width * first.height > MAX_EVIDENCE_PIXELS) throw new PhotoProblem("That photo is too large to read. Please send a smaller one or a screenshot of it.");
     const { default: convert } = await import("heic-convert");
     buf = Buffer.from(await convert({ buffer: input, format: "JPEG", quality: 0.9 }));
   }
-  const { data, info } = await sharp(buf, { failOn: "error" })
+  const { data, info } = await sharp(buf, { failOn: "error", limitInputPixels: MAX_EVIDENCE_PIXELS })
     .rotate()
     .resize(STORED_PHOTO_EDGE, STORED_PHOTO_EDGE, { fit: "inside", withoutEnlargement: true })
     .toColorspace("srgb")

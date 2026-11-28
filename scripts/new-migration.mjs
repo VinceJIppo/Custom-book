@@ -10,7 +10,11 @@ import path from "node:path";
 const name = (process.argv[2] ?? "").replace(/[^a-z0-9_]/gi, "_").toLowerCase();
 if (!name) throw new Error("Give the migration a name: npm run db:migration -- add_gift_wrap");
 const dir = path.join("prisma", "postgres", "migrations");
-const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+// Migrations run in folder-name order, so the new one must sort after the newest folder, even
+// when that folder was named by hand with a later time than now.
+const last = fs.readdirSync(dir).filter((d) => /^\d{14}_/.test(d)).sort().at(-1)?.slice(0, 14) ?? "0";
+let stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+if (stamp <= last) stamp = String(BigInt(last) + 1n);
 // Needs a scratch Postgres to replay the existing migrations into (SHADOW_DATABASE_URL).
 const shadow = process.env.SHADOW_DATABASE_URL;
 if (!shadow) throw new Error("Set SHADOW_DATABASE_URL to an empty Postgres database (any local one works).");

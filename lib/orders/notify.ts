@@ -38,12 +38,14 @@ export async function notifyOrderStatus(order: Order, status: string) {
     const c = content(order, status);
     if (!user || !c || user.deletedAt || user.email.endsWith(".local")) return;
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/orders/${order.id}`;
+    // The number parents quote to us (the contact form asks for it when they aren't signed in).
+    const ref = order.id.slice(-8).toUpperCase();
     const email = getEmailProvider();
     await email.send({
       to: user.email,
       subject: c.subject,
-      text: `${c.lines.join("\n\n")}\n\nYour order: ${link}`,
-      html: `${c.lines.map((l) => `<p>${esc(l)}</p>`).join("")}<p><a href="${link}">View your order</a></p>`,
+      text: `${c.lines.join("\n\n")}\n\nOrder number: ${ref}\nYour order: ${link}`,
+      html: `${c.lines.map((l) => `<p>${esc(l)}</p>`).join("")}<p>Order number: ${ref}</p><p><a href="${link}">View your order</a></p>`,
       idempotencyKey: `order-${order.id}-${status}-${order.providerOrderId ?? "0"}`,
     });
     if (status === "rejected" || status === "failed") {

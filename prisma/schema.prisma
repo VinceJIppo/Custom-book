@@ -509,6 +509,8 @@ model SupportRequest {
   @@index([status, priority])
   @@index([userId])
   @@index([ipHash, createdAt])
+  /// Visitors' acknowledgements are capped per address per day.
+  @@index([email, createdAt])
   @@index([orderId])
   @@index([bookId])
 }

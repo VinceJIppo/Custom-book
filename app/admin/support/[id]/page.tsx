@@ -33,10 +33,10 @@ export default async function AdminSupportRequest({ params, searchParams }: { pa
         <h1 className="heading break-words">{info?.label ?? r.category}</h1>
         <p className="body-s mt-1 text-ink-muted">
           {r.createdAt.toLocaleString()} · {r.name ? `${r.name} ` : ""}
-          <a href={`mailto:${r.email}?subject=${encodeURIComponent(`Re: your message (${r.reference})`)}`} className="ss-link">
+          <a href={`mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(`Re: your message (${r.reference})`)}`} className="ss-link">
             {r.email}
           </a>
-          {r.userId ? "" : " (not signed in)"}
+          {r.userId ? "" : " (not signed in, address not checked)"}
           {r.user?.deletedAt ? " (account deleted)" : ""}
         </p>
       </div>
@@ -102,6 +102,12 @@ export default async function AdminSupportRequest({ params, searchParams }: { pa
               <dd className="m-0 break-words">{r.fromPath}</dd>
             </>
           )}
+          {details.photosMissing && (
+            <>
+              <dt className="text-ink-muted">Photos</dt>
+              <dd className="m-0 break-words">{details.photosMissing} could not be saved. Ask the parent to send them again.</dd>
+            </>
+          )}
           {r.errorRef && (
             <>
               <dt className="text-ink-muted">Error reference</dt>
@@ -126,7 +132,7 @@ export default async function AdminSupportRequest({ params, searchParams }: { pa
       {claim && (
         <section className="ss-card space-y-3">
           <h2 className="title">Claim details for Lulu</h2>
-          <p className="body-s text-ink-muted">Copy this into Lulu&apos;s support form. The photo links work for 7 days. Then set the status to Waiting on Lulu, and reprint or refund from the order page once Lulu decides.</p>
+          <p className="body-s text-ink-muted">Copy this into Lulu&apos;s support form only: anyone with a photo link can open it for 7 days. Then set the status to Waiting on Lulu, and reprint or refund from the order page once Lulu decides.</p>
           <pre className="body-s m-0 overflow-x-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-paper-sunk p-3" data-testid="lulu-claim">
             {claim}
           </pre>

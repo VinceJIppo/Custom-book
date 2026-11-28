@@ -47,3 +47,14 @@ describe("the terms page", () => {
     expect(TERMS.lede).toMatch(/Lulu, our print partner, is responsible for the quality of the printing/);
   });
 });
+
+describe("the contact page", () => {
+  it("shows only placeholders the Shipping and Terms pages also list, so filling them in there points here too", () => {
+    const source = fs.readFileSync("app/contact/page.tsx", "utf8");
+    const shown = new Set([...source.matchAll(/\[([A-Z][A-Z ]+)\]/g)].map((m) => `[${m[1]}]`));
+    // [RESPONSE TIME] is filled by the SUPPORT_RESPONSE_TIME setting, not by editing the page.
+    shown.delete("[RESPONSE TIME]");
+    const listed = new Set([...SHIPPING.placeholders, ...TERMS.placeholders]);
+    for (const p of shown) expect(listed.has(p), p).toBe(true);
+  });
+});

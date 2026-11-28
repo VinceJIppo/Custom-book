@@ -113,7 +113,7 @@ export const SHIPPING: LegalPage = {
         "Please check every line of the address before you pay. The carrier needs a phone number for delivery, so we ask for one.",
         "The printer checks each address. If something looks off, we show it under Please check the address, and you can switch to the printer's version with the Use the printer's suggested address button.",
         "The printer allows up to 35 characters for the name and 30 for each street line and the city. Put an apartment or unit number on the second line.",
-        "Once you pay, your book goes to the printer straight away and the address can't be changed on our site. If you spot a mistake, [contact us](/contact?topic=where) at once. We will try to fix it with the printer, but we can't promise, and once printing starts an order can't be changed or cancelled."
+        "Once you pay, your book goes to the printer straight away and the address can't be changed on our site. If you spot a mistake, [contact us](/contact?topic=where#help) at once. We will try to fix it with the printer, but we can't promise, and once printing starts an order can't be changed or cancelled."
       ],
       "bullets": []
     },
@@ -150,7 +150,7 @@ export const SHIPPING: LegalPage = {
       "id": "lost-or-late-packages",
       "heading": "Lost or late packages",
       "paragraphs": [
-        "If tracking hasn't moved for a while, or your book hasn't arrived by the latest date you were given, [tell us](/contact?topic=where) and we will take it up with the printer for you. Please tell us no later than [LOST BOOK WINDOW DAYS] days after it shipped.",
+        "If tracking hasn't moved for a while, or your book hasn't arrived by the latest date you were given, [tell us](/contact?topic=where#help) and we will take it up with the printer for you. Please tell us no later than [LOST BOOK WINDOW DAYS] days after it shipped.",
         "Wrong addresses, customs checks, natural disasters and other events outside anyone's control can hold a package up.",
         "The printer decides on replacements for packages that don't arrive. A book sent by Standard mail or Priority mail without tracking can take up to 28 days. If it still hasn't arrived after that, the printer may send a replacement at its discretion, and it won't send more than one. For other options, tell us if your book has been on its way for more than 14 days.",
         "If a book can't be delivered because the address was wrong, [WRONG ADDRESS POLICY]."
@@ -163,7 +163,7 @@ export const SHIPPING: LegalPage = {
       "paragraphs": [
         "Our printer is responsible for the quality of the printing. If your book arrives damaged, has a printing or binding fault, or the wrong item is in the box, we will ask the printer for a replacement copy. The printer decides each case from photos of the problem.",
         "Because each book is printed only for your star, the printer doesn't take returns. It reviews damaged and faulty books for a replacement instead. This doesn't affect any rights you have under your local consumer law.",
-        "To report a problem, [tell us here](/contact?topic=damaged) within [REPORT WINDOW DAYS] days of the date your book shipped. Your order page shows that date. Please don't wait, because the printer has its own deadline for reports.",
+        "To report a problem, [tell us here](/contact?topic=damaged#help) within [REPORT WINDOW DAYS] days of the date your book shipped. Your order page shows that date. Please don't wait, because the printer has its own deadline for reports.",
         "Keep the book and its box until you hear back from us. The printer reviews damage from photos, so you don't need to send the book anywhere.",
         "Please include:"
       ],
@@ -184,8 +184,7 @@ export const SHIPPING: LegalPage = {
       ],
       "bullets": [
         "Colors that look a little different from your screen, or from another copy.",
-        "Words or pictures sitting very slightly off from where they were on screen.",
-        "Pictures or words sitting very slightly off from where they were on screen."
+        "Words or pictures sitting very slightly off from where they were on screen."
       ]
     },
     {
@@ -193,7 +192,7 @@ export const SHIPPING: LegalPage = {
       "heading": "When the printer needs a fix",
       "paragraphs": [
         "Your print files are checked with the printer when you make them, which catches most problems before you pay. Now and then the printer still can't print a book. If that happens, your order shows Needs a fix with the printer's reason, and we email you.",
-        "Correct the book if needed, make new print files and send the order again. You won't be charged again. If you would rather not, write to us and we will refund the order in full, unless it was refused for breaking the rules in our [Terms](/terms)."
+        "Correct the book if needed, make new print files and send the order again. You won't be charged again. If you would rather not, [tell us](/contact?topic=billing#help) and we will refund the order in full, unless it was refused for breaking the rules in our [Terms](/terms)."
       ],
       "bullets": []
     },

@@ -5,6 +5,7 @@
  * Every request is saved first, so nothing lives only in an inbox.
  */
 import crypto from "node:crypto";
+import { z } from "zod";
 import type { Prisma, SupportRequest } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
@@ -13,6 +14,8 @@ import { userPrefix } from "../accounts/deleteAccount";
 import { getEmailProvider } from "../providers/registry";
 import { normalizeEvidencePhoto, PhotoProblem } from "../images/process";
 import { errorMessage, log } from "../log";
+import { showsArrival, STATUS_LABELS as ORDER_STATUS_LABELS, type OrderStatus, type StatusEvent } from "../orders/status";
+import { ipBucket } from "./clientIp";
 import { CATEGORIES, isCategory, SUPPORT_STATUSES, type SupportCategory, type SupportPriority, type SupportStatus } from "./categories";
 
 export const MAX_SUPPORT_PHOTOS = 4;
@@ -44,25 +47,60 @@ export interface SupportInput {
   turnstileToken?: string;
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** A visitor's reply address, checked the way sign-in checks one. */
+const VisitorEmail = z.string().trim().toLowerCase().email().max(254);
 
-/** True if the text contains something shaped like a payment card number (13 to 19 digits passing the Luhn check). */
-export function containsCardNumber(text: string): boolean {
-  for (const m of text.matchAll(/(?:\d[ -]?){13,19}/g)) {
-    const digits = m[0].replace(/\D/g, "");
-    if (digits.length < 13 || digits.length > 19) continue;
-    let sum = 0;
-    for (let i = 0; i < digits.length; i++) {
-      let d = Number(digits[digits.length - 1 - i]);
-      if (i % 2 === 1) {
-        d *= 2;
-        if (d > 9) d -= 9;
-      }
-      sum += d;
+/** A visitor's acknowledgements per address per day (their address is never verified). */
+const MAX_VISITOR_ACKS_PER_DAY = 2;
+
+const luhn = (d: string) => {
+  let sum = 0;
+  for (let i = 0; i < d.length; i++) {
+    let x = Number(d[d.length - 1 - i]);
+    if (i % 2 === 1) {
+      x *= 2;
+      if (x > 9) x -= 9;
     }
-    if (sum % 10 === 0) return true;
+    sum += x;
+  }
+  return sum % 10 === 0;
+};
+
+/** A card network's prefix and length: Amex, Visa, Mastercard, Discover and UnionPay, JCB, Diners. */
+function cardShaped(d: string): boolean {
+  const n = d.length;
+  if (/^3[47]/.test(d)) return n === 15;
+  if (/^4/.test(d)) return n === 13 || n === 16 || n === 19;
+  if (/^(5[1-5]|2[2-7])/.test(d)) return n === 16;
+  if (/^(6011|64[4-9]|65|62)/.test(d)) return n >= 16 && n <= 19;
+  if (/^35(2[89]|[3-8])/.test(d)) return n >= 16 && n <= 19;
+  if (/^3(0[0-5]|[689])/.test(d)) return n >= 14 && n <= 19;
+  return false;
+}
+
+/**
+ * True if the text holds a payment card number: a card network's prefix and length that passes
+ * the Luhn check, written whole or in groups ("4242 4242 4242 4242"). Only whole numbers count,
+ * so a long tracking number never matches because some stretch inside it looks like a card.
+ */
+export function containsCardNumber(text: string): boolean {
+  for (const m of text.matchAll(/\d+(?:[ -]\d+)*/g)) {
+    const groups = m[0].split(/[ -]/);
+    for (let i = 0; i < groups.length; i++) {
+      let digits = "";
+      for (let j = i; j < groups.length; j++) {
+        digits += groups[j];
+        if (digits.length > 19) break;
+        if (digits.length >= 13 && cardShaped(digits) && luhn(digits)) return true;
+      }
+    }
   }
   return false;
+}
+
+/** Hides the code in a pasted sign-in link, so the saved and emailed message can't be used to sign in. */
+export function redactSignInLinks(text: string): string {
+  return text.replace(/(\/signin\/verify\?\S*?token=)[^\s&]+/gi, "$1[removed]");
 }
 
 const REF_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -74,14 +112,18 @@ export function newReference(): string {
 /** One-way hash of a network address, only used to rate-limit visitors who aren't signed in. */
 export function hashIp(ip: string): string {
   const salt = getConfig().STORAGE_SIGNING_SECRET ?? "storystar-support";
-  return crypto.createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32);
+  return crypto.createHash("sha256").update(`${salt}:${ipBucket(ip)}`).digest("hex").slice(0, 32);
 }
 
 /** The category sets the priority; a few answers raise it (never lower it). */
 export function priorityFor(category: SupportCategory, ctx: { kind?: string; order?: { status: string; estimatedArrival: string | null } | null; today?: string }): SupportPriority {
   const base = CATEGORIES[category].priority;
-  if (category === "billing" && ctx.kind === "twice") return "P1";
-  if (category === "where" && ctx.order?.estimatedArrival && ctx.order.status !== "delivered") {
+  // A double charge, or a cancel that has to reach the printer before printing starts.
+  if (category === "billing" && (ctx.kind === "twice" || ctx.kind === "cancel")) return "P1";
+  // A wrong address can only be fixed before printing starts.
+  if (category === "where" && ctx.kind === "address") return "P1";
+  // Late: still on its way (not delivered, cancelled or refunded) and past its arrival date.
+  if (category === "where" && ctx.order?.estimatedArrival && showsArrival(ctx.order.status)) {
     const today = ctx.today ?? new Date().toISOString().slice(0, 10);
     if (ctx.order.estimatedArrival < today) return "P2";
   }
@@ -118,11 +160,11 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
   const cfg = getConfig();
   const errors: Record<string, string> = {};
 
-  const message = (input.message ?? "").trim();
+  const message = redactSignInLinks((input.message ?? "").trim());
   if (message.length < MESSAGE_MIN) errors.message = "Please tell us a little more (a sentence or two).";
   if (message.length > MESSAGE_MAX) errors.message = `Please keep it under ${MESSAGE_MAX} characters.`;
-  const email = input.user ? input.user.email : (input.email ?? "").trim().toLowerCase();
-  if (!input.user && !EMAIL_RE.test(email)) errors.email = "Enter the email address we should reply to.";
+  const email = input.user ? input.user.email : (VisitorEmail.safeParse(input.email ?? "").data ?? "");
+  if (!input.user && !email) errors.email = "Enter the email address we should reply to.";
   const name = clean(input.name, 80);
   const pages = info.asks.pages ? clean(input.pages, 120) : undefined;
   const orderNumber = input.user ? undefined : clean(input.orderNumber, 40);
@@ -137,16 +179,18 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
     return { ok: false, message: "Please complete the check that you're not a robot, then send again." };
   }
 
-  // Rate limit: per account, or per network address for visitors.
-  const ipHash = input.ip ? hashIp(input.ip) : null;
+  // Rate limit: per account, or per network address for visitors. Visitors with no address
+  // share one bucket, and all visitors together have an hourly cap.
+  const ipHash = input.user ? null : hashIp(input.ip || "unknown");
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
   const recent = input.user
     ? await db.supportRequest.count({ where: { userId: input.user.id, createdAt: { gte: hourAgo } } })
-    : ipHash
-      ? await db.supportRequest.count({ where: { userId: null, ipHash, createdAt: { gte: hourAgo } } })
-      : 0;
+    : await db.supportRequest.count({ where: { userId: null, ipHash, createdAt: { gte: hourAgo } } });
   if (recent >= cfg.SUPPORT_MAX_PER_HOUR) {
     return { ok: false, message: "You've sent several messages in the last hour, and we have them all. Please wait a little before sending another." };
+  }
+  if (!input.user && (await db.supportRequest.count({ where: { userId: null, createdAt: { gte: hourAgo } } })) >= cfg.SUPPORT_VISITOR_MAX_PER_HOUR) {
+    return { ok: false, message: "We're getting a lot of messages right now. Please sign in and send it from your account, or try again in an hour." };
   }
 
   // Only the parent's own order and book can be attached.
@@ -157,9 +201,10 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
     if (hasOrders) return { ok: false, message: "Choose the order this is about.", errors: { orderId: "Choose the order this is about." } };
   }
 
-  // Photos (damaged or misprinted books, signed in): checked before anything is saved.
+  // Photos (damaged or misprinted books): only with one of the parent's paid orders attached,
+  // checked before anything is saved. Without one they're ignored, and we ask for them by email.
   const photos: Buffer[] = [];
-  if (info.asks.photos && input.user && input.photos?.length) {
+  if (info.asks.photos && input.user && order?.paidAt && input.photos?.length) {
     const files = input.photos.filter((p) => p.length > 0);
     if (files.length > MAX_SUPPORT_PHOTOS) return { ok: false, message: `Please attach up to ${MAX_SUPPORT_PHOTOS} photos.`, errors: { photos: `Up to ${MAX_SUPPORT_PHOTOS} photos.` } };
     for (const f of files) {
@@ -207,18 +252,33 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
   }
   if (!saved) return { ok: false, message: "Something went wrong saving your message. Please try again." };
 
+  // The request is saved: from here on nothing reaches the parent as an error.
+  let request: SupportRequest = saved;
   if (photos.length && input.user) {
     const keys: string[] = [];
+    let missing = 0;
     for (const [i, data] of photos.entries()) {
-      const key = `${userPrefix(input.user.id)}support/${saved.id}/${i + 1}.jpg`;
-      await getStorage().put(key, data, "image/jpeg");
-      keys.push(key);
+      const key = `${userPrefix(input.user.id)}support/${request.id}/${i + 1}.jpg`;
+      try {
+        await getStorage().put(key, data, "image/jpeg");
+        keys.push(key);
+      } catch (err) {
+        missing++;
+        log.error("Support photo could not be stored", { reference: request.reference, err: errorMessage(err) });
+      }
     }
-    saved = await db.supportRequest.update({ where: { id: saved.id }, data: { photoKeys: keys } });
+    const withPhotos: SupportRequest = { ...request, photoKeys: keys, details: missing ? { ...details, photosMissing: String(missing) } : request.details };
+    try {
+      request = await db.supportRequest.update({ where: { id: request.id }, data: { photoKeys: keys, details: withPhotos.details as Prisma.InputJsonValue } });
+    } catch (err) {
+      log.error("Support photos could not be recorded", { reference: request.reference, err: errorMessage(err) });
+      request = withPhotos;
+    }
   }
 
-  await sendSupportEmails(saved);
-  return { ok: true, reference: saved.reference };
+  await sendSupportInboxEmail(request).catch((err) => log.error("Support email failed", { reference: request.reference, err: errorMessage(err) }));
+  await sendSupportAck(request).catch((err) => log.warn("Support acknowledgement failed", { reference: request.reference, err: errorMessage(err) }));
+  return { ok: true, reference: request.reference };
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -242,22 +302,27 @@ export function supportSubject(r: Pick<SupportRequest, "priority" | "category" |
   return `[${r.priority}][${tag}] ${order}${gist} (${r.reference})`;
 }
 
-/** Emails the support inbox (reply goes to the parent) and acknowledges the parent. Best effort. */
-export async function sendSupportEmails(r: SupportRequest): Promise<void> {
+/**
+ * Emails the support inbox, with the parent as the reply-to. Sets emailedAt when at least one
+ * address took it (the admin page flags requests whose email never went out). Best effort.
+ */
+export async function sendSupportInboxEmail(r: SupportRequest): Promise<boolean> {
   const cfg = getConfig();
   const app = cfg.APP_URL.replace(/\/$/, "");
   const info = isCategory(r.category) ? CATEGORIES[r.category] : null;
   const details = (r.details ?? {}) as Record<string, string>;
   const kindLabel = info?.asks.kind?.options.find((o) => o.value === details.kind)?.label;
   const photos = (r.photoKeys as string[]) ?? [];
+  const missing = Number(details.photosMissing ?? 0);
+  const photoLine = photos.length || missing ? `Photos: ${photos.length} attached (see the admin page)${missing ? `, ${missing} could not be saved (ask the parent to send them again)` : ""}` : "";
   const lines = [
     `${info?.label ?? r.category} (${r.priority}), reference ${r.reference}`,
-    `From: ${r.name ? `${r.name} ` : ""}<${r.email}>${r.userId ? "" : " (not signed in)"}`,
+    `From: ${r.name ? `${r.name} ` : ""}<${r.email}>${r.userId ? "" : " (not signed in, address not checked)"}`,
     kindLabel ? `Answer: ${kindLabel}` : "",
     r.orderId ? `Order: ${app}/orders/${r.orderId}` : details.orderNumber ? `Order number they typed: ${details.orderNumber}` : "",
     r.bookId ? `Book: ${details.bookTitle || "(untitled)"} ${app}/books/${r.bookId}` : "",
     details.pages ? `Pages: ${details.pages}` : "",
-    photos.length ? `Photos: ${photos.length} (see the admin page)` : "",
+    photoLine,
     r.fromPath ? `Came from: ${r.fromPath}` : "",
     r.errorRef ? `Error reference: ${r.errorRef}` : "",
     "",
@@ -266,9 +331,8 @@ export async function sendSupportEmails(r: SupportRequest): Promise<void> {
     `Admin page: ${app}/admin/support/${r.id}`,
     "Reply to this email to answer the parent directly.",
   ].filter((l, i, a) => l !== "" || (i > 0 && a[i - 1] !== ""));
-  const inbox = supportInbox();
-  let sent = inbox.length > 0;
-  for (const to of inbox) {
+  let delivered = 0;
+  for (const to of supportInbox()) {
     try {
       await getEmailProvider().send({
         to,
@@ -278,52 +342,70 @@ export async function sendSupportEmails(r: SupportRequest): Promise<void> {
         replyTo: r.email,
         idempotencyKey: `support-${r.id}-${to}`,
       });
+      delivered++;
     } catch (err) {
-      sent = false;
-      log.error("Support email failed", { reference: r.reference, err: errorMessage(err) });
+      log.error("Support email failed", { reference: r.reference, to, err: errorMessage(err) });
     }
   }
-  if (sent) await db.supportRequest.update({ where: { id: r.id }, data: { emailedAt: new Date() } });
+  if (!delivered) return false;
+  await db.supportRequest
+    .update({ where: { id: r.id }, data: { emailedAt: new Date() } })
+    .catch((err) => log.error("Could not mark support email sent", { reference: r.reference, err: errorMessage(err) }));
+  return true;
+}
 
-  // The parent's copy: their reference and what happens next.
+/**
+ * The parent's copy: their reference and what happens next. A visitor's address isn't checked,
+ * so visitors get fixed words only (never their own text back) and at most two a day.
+ */
+export async function sendSupportAck(r: SupportRequest): Promise<void> {
   if (r.email.endsWith(".local")) return;
+  const cfg = getConfig();
+  const verified = !!r.userId;
+  if (!verified) {
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const earlier = await db.supportRequest.count({ where: { userId: null, email: r.email, createdAt: { gte: dayAgo }, id: { not: r.id } } });
+    if (earlier >= MAX_VISITOR_ACKS_PER_DAY) return;
+  }
+  // Replies go to the inbox that got the request (not the sending address, which has none).
+  const replyTo = cfg.SUPPORT_EMAIL ?? supportInbox()[0];
   const ack = [
     `Thanks for writing to StoryStar. Your reference is ${r.reference}.`,
     r.priority === "P0" ? "We look at safety reports before anything else." : "",
     cfg.SUPPORT_RESPONSE_TIME ? `We reply ${cfg.SUPPORT_RESPONSE_TIME}.` : "We'll reply as soon as we can.",
-    "If you think of anything else, just reply to this email.",
-    "",
-    "What you sent:",
-    r.message,
+    replyTo ? "If you think of anything else, just reply to this email." : "",
+    ...(verified ? ["", "What you sent:", r.message] : []),
   ].filter((l, i, a) => l !== "" || (i > 0 && a[i - 1] !== ""));
-  try {
-    await getEmailProvider().send({
-      to: r.email,
-      subject: `We got your message (${r.reference})`,
-      text: ack.join("\n"),
-      html: ack.map((l) => (l ? `<p>${esc(l)}</p>` : "")).join(""),
-      replyTo: cfg.SUPPORT_EMAIL,
-      idempotencyKey: `support-ack-${r.id}`,
-    });
-  } catch (err) {
-    log.warn("Support acknowledgement failed", { reference: r.reference, err: errorMessage(err) });
-  }
+  await getEmailProvider().send({
+    to: r.email,
+    subject: `We got your message (${r.reference})`,
+    text: ack.join("\n"),
+    html: ack.map((l) => (l ? `<p>${esc(l)}</p>` : "")).join(""),
+    replyTo,
+    idempotencyKey: `support-ack-${r.id}`,
+  });
 }
 
 // ---------------------------------------------------------------- Admin inbox
 
-const PRIORITY_ORDER = ["P0", "P1", "P2", "P3", "P4"];
+/** The most requests the admin inbox shows at once (it says when there are more). */
+export const SUPPORT_LIST_LIMIT = 300;
 
-/** Open requests (or one status), most urgent and oldest first. */
+/** Open requests (or one status), most urgent and oldest first; resolved ones newest first. */
 export async function listSupportRequests(opts: { status?: SupportStatus | "open" } = {}) {
   const status = opts.status ?? "open";
-  const rows = await db.supportRequest.findMany({
-    where: status === "open" ? { status: { not: "resolved" } } : { status },
-    include: { order: { select: { id: true, status: true, providerOrderId: true, bookTitle: true } } },
-    orderBy: { createdAt: "asc" },
-    take: 300,
-  });
-  return rows.sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority) || a.createdAt.getTime() - b.createdAt.getTime());
+  const where: Prisma.SupportRequestWhereInput = status === "open" ? { status: { not: "resolved" } } : { status };
+  const [rows, total] = await Promise.all([
+    db.supportRequest.findMany({
+      where,
+      include: { order: { select: { id: true, status: true, providerOrderId: true, bookTitle: true } } },
+      // P0 to P4 sort as text, so the most urgent come first.
+      orderBy: status === "resolved" ? [{ resolvedAt: "desc" }, { createdAt: "desc" }] : [{ priority: "asc" }, { createdAt: "asc" }],
+      take: SUPPORT_LIST_LIMIT,
+    }),
+    db.supportRequest.count({ where }),
+  ]);
+  return { rows, total };
 }
 
 export async function getSupportRequest(id: string) {
@@ -353,10 +435,14 @@ export async function luluClaimText(r: NonNullable<Awaited<ReturnType<typeof get
   const details = (r.details ?? {}) as Record<string, string>;
   const kind = CATEGORIES.damaged.asks.kind!.options.find((o) => o.value === details.kind)?.label ?? "Problem with a printed book";
   const urls = await Promise.all(((r.photoKeys as string[]) ?? []).map((k) => getStorage().signedUrl(k, 7 * 24 * 3600)));
+  const history = Array.isArray(r.order.statusHistory) ? (r.order.statusHistory as unknown as StatusEvent[]) : [];
+  const shippedAt = history.find((e) => e.status === "shipped")?.at;
   return [
     `Lulu print job: ${r.order.providerOrderId ?? "(not sent to Lulu)"}`,
     `Our order: ${r.order.id.slice(-8).toUpperCase()} (${r.order.bookTitle || "book"})`,
-    `Shipped: ${r.order.status}`,
+    `Order status: ${ORDER_STATUS_LABELS[r.order.status as OrderStatus] ?? r.order.status}`,
+    ...(shippedAt ? [`Shipped on: ${new Date(shippedAt).toISOString().slice(0, 10)}`] : []),
+    ...(r.order.trackingNumber ? [`Tracking: ${[r.order.carrier, r.order.trackingNumber].filter(Boolean).join(" ")}`] : []),
     `Problem: ${kind}`,
     "",
     r.message,

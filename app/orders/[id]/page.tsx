@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { fulfillCheckout, getOrder, isAdmin, quoteOf } from "@/lib/orders/service";
 import { customerLines, formatMoney, SHIPPING_LABELS } from "@/lib/orders/pricing";
-import { historyMessage, STATUS_LABELS, type OrderStatus, type StatusEvent } from "@/lib/orders/status";
+import { historyMessage, STATUS_LABELS, type OrderStatus, type StatusEvent, showsArrival } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { OrderStatusBadge, OrderSteps } from "@/components/OrderStatus";
@@ -100,7 +100,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             )}
           </p>
         )}
-        {order.estimatedArrival && !["delivered", "rejected", "cancelled", "refunded", "expired", "failed", "payment_failed"].includes(order.status) && (
+        {order.estimatedArrival && showsArrival(order.status) && (
           <p>Estimated arrival: {new Date(`${order.estimatedArrival}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
         )}
         {order.providerOrderId && (

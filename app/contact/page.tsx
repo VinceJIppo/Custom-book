@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { getOptionalUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
-import { STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
+import { showsArrival, STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
 import { CATEGORIES, isCategory, SUPPORT_CATEGORIES, type SupportCategory } from "@/lib/support/categories";
 import { MAX_SUPPORT_PHOTOS, turnstileEnabled } from "@/lib/support/service";
 import { ContactForm } from "@/components/ContactForm";
@@ -15,14 +15,18 @@ type SP = { topic?: string; order?: string; book?: string; ref?: string; from?: 
 
 const arrival = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
-/** The answer most parents need for each choice, from their own account where we can. Shown before the form. */
-function SelfServe({ topic, signedIn, orders, books }: { topic: SupportCategory; signedIn: boolean; orders: OrderRow[]; books: BookRow[] }): ReactNode {
+/**
+ * The answer most parents need for each choice, from their own account where we can. Shown before the form.
+ * The bracketed placeholders here ([REPORT WINDOW DAYS], [LOST BOOK WINDOW DAYS], [CANCELLATION WINDOW])
+ * are the same ones the Shipping and Terms pages use: fill them in all three places.
+ */
+function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: SupportCategory; signedIn: boolean; orders: OrderRow[]; books: BookRow[]; errorRef?: string }): ReactNode {
   const signIn = (
     <p className="body-s text-ink-muted">
       <Link href="/signin" className="ss-link">
         Sign in
       </Link>{" "}
-      to see your own orders and books here.
+      to see your orders and their tracking here.
     </p>
   );
   switch (topic) {
@@ -30,8 +34,13 @@ function SelfServe({ topic, signedIn, orders, books }: { topic: SupportCategory;
       return (
         <div className="space-y-3">
           <p>
-            Lulu, our print partner, prints each book in about 3 to 5 business days, then it travels by the option you chose. Your order page shows each step, the tracking link once it ships and the estimated arrival
-            date. The <Link href="/shipping#lost-or-late-packages" className="ss-link">Shipping page</Link> explains delays and what happens if a parcel goes missing.
+            Lulu, our print partner, usually takes 3 to 5 business days to print a book, and hardcovers can take a little longer. Then it travels by the option you chose. Your order page shows each step, the
+            tracking link once it ships and the estimated arrival date. The <Link href="/shipping#lost-or-late-packages" className="ss-link">Shipping page</Link> explains delays and what happens if a parcel goes
+            missing.
+          </p>
+          <p>
+            If it hasn&apos;t arrived by the latest date you were given, tell us below no later than [LOST BOOK WINDOW DAYS] days after it shipped. Spotted a mistake in the address? Tell us straight away. We&apos;ll try
+            to fix it with the printer, but once printing starts an order can&apos;t be changed.
           </p>
           {signedIn ? (
             orders.length ? (
@@ -52,7 +61,7 @@ function SelfServe({ topic, signedIn, orders, books }: { topic: SupportCategory;
                         </a>
                       </p>
                     )}
-                    {o.estimatedArrival && o.status !== "delivered" && <p className="m-0 text-ink-muted">Estimated arrival: {arrival(o.estimatedArrival)}</p>}
+                    {o.estimatedArrival && showsArrival(o.status) && <p className="m-0 text-ink-muted">Estimated arrival: {arrival(o.estimatedArrival)}</p>}
                   </li>
                 ))}
               </ul>
@@ -68,12 +77,12 @@ function SelfServe({ topic, signedIn, orders, books }: { topic: SupportCategory;
       return (
         <div className="space-y-3">
           <p>
-            Lulu, our print partner, replaces books that arrive damaged, have a printing or binding fault, or turn out to be the wrong book. We make the claim for you. Please tell us within [REPORT WINDOW DAYS] days of
-            the date it shipped, and keep the book and its box until you hear from us.
+            If your book arrives damaged, has a printing or binding fault, or is the wrong book, we ask Lulu, our print partner, to replace it for you. Lulu decides each case from photos of the problem. Please tell us
+            within [REPORT WINDOW DAYS] days of the date it shipped, and keep the book and its box until you hear from us.
           </p>
           <p className="body-s text-ink-muted">
-            Small color differences from your screen and slight shifts on the page are normal in printing on demand, and a spelling or picture in the book you approved isn&apos;t a printing fault.{" "}
-            <Link href="/shipping#damaged-or-misprinted-books" className="ss-link">
+            Small color differences from your screen and slight shifts on the page are normal in printing on demand. A spelling mistake, a name typed wrong or a picture you approved isn&apos;t a printing fault.{" "}
+            <Link href="/shipping#printing-problems-and-normal-variation" className="ss-link">
               What counts as a fault
             </Link>
           </p>
@@ -104,11 +113,15 @@ function SelfServe({ topic, signedIn, orders, books }: { topic: SupportCategory;
       return (
         <div className="space-y-3">
           <p>
-            Your <Link href="/credits" className="ss-link">Credits page</Link> shows your balance, when credits expire and every charge. Payments are taken by Stripe, so we never see your card number.
+            Your <Link href="/credits" className="ss-link">Credits page</Link> shows your balance, when your credits expire, the credits you bought and what each step of your books used. Each order in{" "}
+            <Link href="/orders" className="ss-link">Your orders</Link> shows what you paid for it and how much was by card. Payments are taken by Stripe, so we never see your full card number.
           </p>
           <p>
-            Every book is made to order for one child, so we can&apos;t refund a change of mind, but we always put right a printing problem or a charge that went wrong. The{" "}
-            <Link href="/terms#cancellations-and-refunds" className="ss-link">refund rules</Link> are in our Terms.
+            Every book is made to order for one child, so we can&apos;t refund a change of mind. If a book arrives damaged or misprinted, we make the claim with Lulu for you, and if a charge went wrong we put it
+            right. The <Link href="/terms#cancellations-and-refunds" className="ss-link">refund rules</Link> are in our Terms.
+          </p>
+          <p>
+            Need to cancel an order you just paid for? Tell us below within [CANCELLATION WINDOW] of paying. We&apos;ll try to stop it before printing starts and refund you in full if we can.
           </p>
           <p className="body-s text-ink-muted">Charged twice? Choose that below and we&apos;ll look at it first.</p>
         </div>
@@ -128,7 +141,9 @@ function SelfServe({ topic, signedIn, orders, books }: { topic: SupportCategory;
         <div className="space-y-3">
           <p>Most of this you can do yourself, straight away:</p>
           <ul className="list-disc space-y-1 pl-5">
-            <li>Delete photos, a character or everything about a child from that child&apos;s page.</li>
+            <li>
+              Delete photos or a character under Photos &amp; character on that child&apos;s page, or everything about them with Delete everything at the bottom of their page.
+            </li>
             <li>
               Delete your whole account from your <Link href="/account" className="ss-link">Account page</Link>.
             </li>
@@ -142,7 +157,13 @@ function SelfServe({ topic, signedIn, orders, books }: { topic: SupportCategory;
     case "safety":
       return <p>Tell us what you saw and where. We look at these before anything else.</p>;
     case "other":
-      return null;
+      return errorRef ? (
+        <p>
+          Tell us what you were doing when it went wrong. We&apos;ll send the error reference <span className="break-words font-semibold">{errorRef}</span> with your message so we can find it in our logs.
+        </p>
+      ) : (
+        <p>Ideas, partnerships, press or anything we haven&apos;t listed: tell us below and it comes straight to us.</p>
+      );
   }
 }
 
@@ -155,12 +176,22 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const user = await getOptionalUser();
   const cfg = getConfig();
   const topic = isCategory(sp.topic) ? sp.topic : null;
-  const [orders, books] = user
+  const orderSelect = { id: true, bookTitle: true, status: true, trackingUrl: true, estimatedArrival: true } as const;
+  const [orders, books]: [OrderRow[], BookRow[]] = user
     ? await Promise.all([
-        db.order.findMany({ where: { userId: user.id, paidAt: { not: null } }, orderBy: { createdAt: "desc" }, take: 10, select: { id: true, bookTitle: true, status: true, trackingUrl: true, estimatedArrival: true } }),
+        db.order.findMany({ where: { userId: user.id, paidAt: { not: null } }, orderBy: { createdAt: "desc" }, take: 10, select: orderSelect }),
         db.book.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, take: 20, select: { id: true, title: true } }),
       ])
-    : [[] as OrderRow[], [] as BookRow[]];
+    : [[], []];
+  // A link from an older order or book still picks it (same ownership rules as the server).
+  if (user && sp.order && !orders.some((o) => o.id === sp.order)) {
+    const extra = await db.order.findFirst({ where: { id: sp.order, userId: user.id, paidAt: { not: null } }, select: orderSelect });
+    if (extra) orders.unshift(extra);
+  }
+  if (user && sp.book && !books.some((b) => b.id === sp.book)) {
+    const extra = await db.book.findFirst({ where: { id: sp.book, userId: user.id }, select: { id: true, title: true } });
+    if (extra) books.unshift(extra);
+  }
   // Keep the order, book, error reference and page they came from as they change topic.
   const carry = new URLSearchParams(Object.entries({ order: sp.order, book: sp.book, ref: sp.ref, from: sp.from }).filter((e): e is [string, string] => !!e[1]));
   const href = (t: SupportCategory) => `/contact?${new URLSearchParams([["topic", t], ...carry]).toString()}#help`;
@@ -187,10 +218,10 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                   href={href(t)}
                   aria-current={on ? "true" : undefined}
                   data-testid={`topic-${t}`}
-                  className={`ss-option h-full min-w-0 flex-col items-start gap-1 no-underline ${on ? "border-2 border-delft" : ""}`}
+                  className={`ss-option h-full min-w-0 flex-col items-start gap-1 no-underline ${on ? "border-2 border-delft bg-delft-wash" : ""}`}
                 >
                   <span className="font-semibold text-ink">{CATEGORIES[t].label}</span>
-                  <span className="body-s text-ink-muted">{CATEGORIES[t].hint}</span>
+                  <span className={`body-s ${on ? "text-ink" : "text-ink-muted"}`}>{CATEGORIES[t].hint}</span>
                 </Link>
               </li>
             );
@@ -204,7 +235,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             <h2 id="help-title" className="title">
               {info.label}
             </h2>
-            <SelfServe topic={topic} signedIn={!!user} orders={orders} books={books} />
+            <SelfServe topic={topic} signedIn={!!user} orders={orders} books={books} errorRef={sp.ref?.slice(0, 80)} />
           </div>
           <div className="ss-card space-y-4">
             <h2 className="title">{topic === "safety" || topic === "other" ? "Send us a message" : "Still need help? Send us a message"}</h2>
