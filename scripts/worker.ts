@@ -36,6 +36,17 @@ async function main() {
   }, 5 * 60_000);
   scheduleOrderChecks().catch((err) => log.error("Order status scheduling failed", { err }));
 
+  // Spend and sign-up alerts for the admins, and tidying old rate-limit counters.
+  const { checkSpendAlerts } = await import("../lib/cost/alerts");
+  const { pruneRateEvents } = await import("../lib/rateLimit");
+  const { backfillSignupEvents } = await import("../lib/accounts/signupLog");
+  backfillSignupEvents().catch((err) => log.error("Sign-up log backfill failed", { err }));
+  const guardTimer = setInterval(() => {
+    if (stopping) return;
+    checkSpendAlerts().catch((err) => log.error("Spend alert check failed", { err }));
+    pruneRateEvents().catch((err) => log.error("Rate counter cleanup failed", { err }));
+  }, 5 * 60_000);
+
   let lastReclaim = 0;
   const slot = async () => {
     while (!stopping) {
@@ -58,6 +69,7 @@ async function main() {
   };
   await Promise.all(Array.from({ length: config.WORKER_CONCURRENCY }, slot));
   clearInterval(pollTimer);
+  clearInterval(guardTimer);
   process.exit(0);
 }
 

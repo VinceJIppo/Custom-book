@@ -1,0 +1,308 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "@/lib/db";
+import { resetConfigCache, getConfig } from "@/lib/config";
+import { getEmailProvider, resetProviders } from "@/lib/providers/registry";
+import { MockEmailProvider } from "@/lib/providers/email/mock";
+import { requestSignInLink, redeemSignInLink } from "@/lib/auth/magicLink";
+import { emailKey, isThrowawayEmail } from "@/lib/accounts/emailKey";
+import { isApproved } from "@/lib/accounts/mode";
+import { blockAccount } from "@/lib/accounts/approval";
+import { creditProblem, getCredits, rewardForOrder } from "@/lib/credits";
+import { startCreditPurchase, PACKS_NOT_OPEN } from "@/lib/credits/purchase";
+import { paymentsGiveCredits } from "@/lib/payments/realMoney";
+import { dailyUsage } from "@/lib/cost/usage";
+import { inlineCallProblem } from "@/lib/cost/inlineGuard";
+import { checkSpendAlerts } from "@/lib/cost/alerts";
+import { claimNext, enqueue } from "@/lib/jobs/queue";
+import { runJob } from "@/lib/jobs/runner";
+import { retryProblem } from "@/lib/books/service";
+import { deleteAccount } from "@/lib/accounts/deleteAccount";
+import { makeUser, resetDb } from "./helpers";
+
+const ADMIN = "owner@storystar.test";
+const mail = () => getEmailProvider() as MockEmailProvider;
+
+function setEnv(vars: Record<string, string | undefined>) {
+  for (const [k, v] of Object.entries(vars)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  resetConfigCache();
+}
+
+const KEYS = [
+  "NEW_ACCOUNT_APPROVAL",
+  "ADMIN_EMAILS",
+  "AUTH_MODE",
+  "CREDITS_ENABLED",
+  "SIGNUP_AUTO_APPROVE_PER_DAY",
+  "SIGNUP_MAX_PER_NETWORK_PER_DAY",
+  "SIGNIN_LINKS_PER_NETWORK_PER_HOUR",
+  "SIGNIN_NEW_EMAIL_LINKS_PER_HOUR",
+  "FREE_DAILY_BUDGET_USD",
+  "SITE_DAILY_ALERT_USD",
+  "MODERATION_CHECKS_PER_HOUR",
+  "FREE_RETRIES_PER_BOOK_PER_DAY",
+  "BLOCKED_EMAIL_DOMAINS",
+  "TURNSTILE_SITE_KEY",
+  "TURNSTILE_SECRET_KEY",
+];
+
+/** A book being made, for an account (with the child and theme it needs). */
+async function makeBook(userId: string, data: { status?: string; estimatedCostUsd?: number } = {}) {
+  const child = await db.childProfile.create({ data: { userId, firstName: "Isla", age: 5, pronouns: "she", favorites: {}, friends: [] } });
+  const theme = await db.theme.create({ data: { slug: `t-${child.id}`, name: "Test world", config: {}, isBuiltIn: false, ownerId: userId } });
+  return db.book.create({
+    data: { userId, childId: child.id, themeId: theme.id, themeSnapshot: {}, childSnapshot: {}, style: "crayon", trimSize: "square-8.5", options: {}, status: data.status ?? "generating", estimatedCostUsd: data.estimatedCostUsd ?? null },
+  });
+}
+
+/** Asks for a link and uses it, like a person clicking the email. */
+async function signUp(email: string, ip = "198.51.100.10") {
+  const asked = await requestSignInLink(email, { ip });
+  if (!asked.ok) return { asked };
+  const m = mail().lastTo(email);
+  const url = new URL(/https?:\/\/\S+/.exec(m!.text)![0]);
+  const used = await redeemSignInLink(url.searchParams.get("email"), url.searchParams.get("token")!, { ip });
+  if (!used.ok) throw new Error(used.message);
+  const user = await db.user.findUniqueOrThrow({ where: { id: used.userId } });
+  return { asked, user, event: await db.signupEvent.findFirst({ where: { userId: user.id } }) };
+}
+
+beforeEach(async () => {
+  await resetDb();
+  resetProviders({ email: new MockEmailProvider() });
+  setEnv({ ADMIN_EMAILS: ADMIN, AUTH_MODE: "email", CREDITS_ENABLED: "true" });
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  setEnv(Object.fromEntries(KEYS.map((k) => [k, undefined])));
+});
+
+describe("recognising one inbox and throwaway email", () => {
+  it("treats Gmail dots, googlemail and '+tags' as the same inbox, without merging accounts", () => {
+    expect(emailKey("Jo.Ann+books@GoogleMail.com")).toBe("joann@gmail.com");
+    expect(emailKey("j.o.a.n.n@gmail.com")).toBe("joann@gmail.com");
+    expect(emailKey("sam+kids@example.com")).toBe("sam@example.com");
+    // Dots matter outside Gmail.
+    expect(emailKey("sam.lee@example.com")).toBe("sam.lee@example.com");
+  });
+
+  it("spots throwaway email services, plus any domain the owner adds", () => {
+    expect(isThrowawayEmail("x@mailinator.com")).toBe(true);
+    expect(isThrowawayEmail("parent@gmail.com")).toBe(false);
+    expect(isThrowawayEmail("abc@privaterelay.appleid.com")).toBe(false);
+    setEnv({ BLOCKED_EMAIL_DOMAINS: "spam.example, @junk.example" });
+    expect(isThrowawayEmail("a@spam.example")).toBe(true);
+    expect(isThrowawayEmail("a@mail.junk.example")).toBe(true);
+  });
+});
+
+describe("approval modes", () => {
+  it("reads all, auto and off (true and false still work)", () => {
+    for (const [v, mode] of [["true", "all"], ["all", "all"], ["auto", "auto"], ["false", "off"], [undefined, "off"]] as const) {
+      setEnv({ NEW_ACCOUNT_APPROVAL: v });
+      expect(getConfig().NEW_ACCOUNT_APPROVAL, String(v)).toBe(mode);
+    }
+  });
+
+  it("never lets a declined or blocked account back in, even with approval off", () => {
+    setEnv({ NEW_ACCOUNT_APPROVAL: "off" });
+    expect(isApproved({ email: "a@example.com", approval: "rejected" })).toBe(false);
+    expect(isApproved({ email: "a@example.com", approval: "pending" })).toBe(true);
+    expect(isApproved({ email: ADMIN, approval: "rejected" })).toBe(true);
+  });
+
+  it("auto: approves normal sign-ups straight away and holds risky ones for review, with the reasons", async () => {
+    setEnv({ NEW_ACCOUNT_APPROVAL: "auto", SIGNUP_MAX_PER_NETWORK_PER_DAY: "2", SIGNUP_AUTO_APPROVE_PER_DAY: "4" });
+    const first = await signUp("parent@gmail.com", "203.0.113.1");
+    expect(first.user!.approval).toBe("approved");
+    expect(first.event).toMatchObject({ decision: "auto" });
+    expect((await getCredits(first.user!.id)).balanceUsd).toBe(5);
+
+    // The same Gmail inbox, spelled differently: held, and no second welcome credit.
+    const twin = await signUp("pa.rent+2@gmail.com", "203.0.113.2");
+    expect(twin.user!.approval).toBe("pending");
+    expect(twin.event!.reasons).toContain("Same inbox as another account");
+
+    // A throwaway email service: held.
+    const temp = await signUp("someone@mailinator.com", "203.0.113.3");
+    expect(temp.event!.reasons).toContain("Throwaway email service");
+
+    // A third account from one network in a day: held.
+    await signUp("a1@example.com", "198.51.100.77");
+    await signUp("a2@example.com", "198.51.100.77");
+    const third = await signUp("a3@example.com", "198.51.100.77");
+    expect(third.user!.approval).toBe("pending");
+    expect(String(third.event!.reasons)).toMatch(/accounts from this network/);
+
+    // The day's automatic approvals are used up (parent, a1, a2 and one more): later ones wait.
+    await signUp("fourth@example.com", "192.0.2.4");
+    const late = await signUp("fifth@example.com", "192.0.2.5");
+    expect(late.user!.approval).toBe("pending");
+    expect(String(late.event!.reasons)).toMatch(/automatic approvals is reached/);
+  });
+
+  it("auto: holds sign-ups once the free budget is used up", async () => {
+    setEnv({ NEW_ACCOUNT_APPROVAL: "auto", FREE_DAILY_BUDGET_USD: "1" });
+    await db.spendLog.create({ data: { userId: null, costUsd: 1.5, kind: "test", payer: false } });
+    const r = await signUp("late@example.com");
+    expect(r.user!.approval).toBe("pending");
+    expect(r.event!.reasons).toContain("Today's budget for free accounts is used up");
+  });
+
+  it("keeps a blocked inbox blocked when it signs up again with a variant, even after deleting the account", async () => {
+    setEnv({ NEW_ACCOUNT_APPROVAL: "auto" });
+    const bad = await signUp("bot@gmail.com");
+    expect((await blockAccount({ email: ADMIN }, bad.user!.id)).ok).toBe(true);
+    expect((await deleteAccount(bad.user!.id)).ok).toBe(true);
+    // The sign-up log outlives the account.
+    expect(await db.signupEvent.count({ where: { userId: bad.user!.id } })).toBe(1);
+    const again = await signUp("b.o.t+again@gmail.com", "192.0.2.99");
+    expect(again.user!.approval).toBe("rejected");
+  });
+});
+
+describe("the sign-in form's bot checks", () => {
+  it("says 'sent' to a bot that fills the hidden field, and sends nothing", async () => {
+    expect(await requestSignInLink("bot@example.com", { honeypot: "http://spam" })).toEqual({ ok: true });
+    expect(mail().lastTo("bot@example.com")).toBeNull();
+    expect(await db.loginToken.count({ where: { email: "bot@example.com" } })).toBe(0);
+  });
+
+  it("limits links to new addresses per network and across the site, never for existing accounts", async () => {
+    setEnv({ SIGNIN_LINKS_PER_NETWORK_PER_HOUR: "2", SIGNIN_NEW_EMAIL_LINKS_PER_HOUR: "3" });
+    const ip = "203.0.113.50";
+    expect((await requestSignInLink("n1@example.com", { ip })).ok).toBe(true);
+    expect((await requestSignInLink("n2@example.com", { ip })).ok).toBe(true);
+    expect(await requestSignInLink("n3@example.com", { ip })).toMatchObject({ ok: false, message: expect.stringMatching(/your network/) });
+    // An existing account on the same busy network still gets its link.
+    await makeUser("existing@example.com");
+    expect((await requestSignInLink("existing@example.com", { ip })).ok).toBe(true);
+    // Across the site: 3 new-address links an hour in this test (n1 and n2 above, then n4).
+    expect((await requestSignInLink("n4@example.com", { ip: "192.0.2.1" })).ok).toBe(true);
+    expect(await requestSignInLink("n5@example.com", { ip: "192.0.2.2" })).toMatchObject({ ok: false, message: expect.stringMatching(/new sign-ups/) });
+  });
+
+  it("needs Turnstile when it's set up; if Cloudflare can't be reached the person gets in and the new account is held", async () => {
+    setEnv({ TURNSTILE_SITE_KEY: "site", TURNSTILE_SECRET_KEY: "secret", NEW_ACCOUNT_APPROVAL: "auto" });
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ success: false }), { status: 200 }));
+    expect(await requestSignInLink("robot@example.com", { turnstileToken: "bad", ip: "192.0.2.10" })).toMatchObject({ ok: false, message: expect.stringMatching(/robot/) });
+    expect(await requestSignInLink("robot@example.com", { ip: "192.0.2.10" })).toMatchObject({ ok: false });
+
+    fetchSpy.mockRejectedValueOnce(new Error("network down"));
+    expect((await requestSignInLink("person@example.com", { turnstileToken: "tok", ip: "192.0.2.11" })).ok).toBe(true);
+    const m = mail().lastTo("person@example.com")!;
+    const url = new URL(/https?:\/\/\S+/.exec(m.text)![0]);
+    const used = await redeemSignInLink(url.searchParams.get("email"), url.searchParams.get("token")!, { ip: "192.0.2.11" });
+    if (!used.ok) throw new Error(used.message);
+    const event = await db.signupEvent.findFirstOrThrow({ where: { userId: used.userId } });
+    expect(event.decision).toBe("pending");
+    expect(event.reasons).toContain("The bot check couldn't run when the link was sent");
+  });
+});
+
+describe("free credits from test payments", () => {
+  it("are only for admins on the live site until checkout takes real money", async () => {
+    const prod = { NODE_ENV: "production", APP_URL: "https://storystar.test", STORAGE_SIGNING_SECRET: "s".repeat(32), STORAGE_ENCRYPTION_KEY: "k".repeat(32) };
+    const before = Object.fromEntries(Object.keys(prod).map((k) => [k, process.env[k]]));
+    const user = await makeUser("buyer@example.com");
+    setEnv(prod);
+    try {
+      expect(paymentsGiveCredits("buyer@example.com")).toBe(false);
+      expect(paymentsGiveCredits(ADMIN)).toBe(true);
+      expect(await startCreditPurchase(user.id, 5)).toEqual({ ok: false, message: PACKS_NOT_OPEN });
+      // A test-card book order adds no credits either.
+      const order = await db.order.create({ data: { userId: user.id, provider: "mock", bookTitle: "T", status: "paid", paidAt: new Date() } });
+      await db.$transaction((tx) => rewardForOrder(user.id, order.id, tx));
+      expect(await db.creditLot.count({ where: { userId: user.id, kind: "order" } })).toBe(0);
+    } finally {
+      setEnv(before);
+    }
+  });
+});
+
+describe("spending limits", () => {
+  it("sets credits aside for work under way, so two books can't start on the same balance", async () => {
+    const user = await makeUser("parent@example.com");
+    expect((await getCredits(user.id)).balanceUsd).toBe(5);
+    await makeBook(user.id, { estimatedCostUsd: 3.13 });
+    expect(await creditProblem(user.id, 3.13)).toMatch(/set aside for work that's still being made/);
+    expect(await creditProblem(user.id, 0.5)).toBeNull();
+  });
+
+  it("pauses free accounts' new work once the site's free budget is spent, never admins or paying customers", async () => {
+    setEnv({ FREE_DAILY_BUDGET_USD: "2" });
+    const free = await makeUser("free@example.com");
+    const admin = await makeUser(ADMIN);
+    await db.spendLog.create({ data: { userId: null, costUsd: 1.9, kind: "test", payer: false } });
+    expect(await creditProblem(free.id, 0.5)).toMatch(/very busy today/);
+    expect(await creditProblem(admin.id, 0.5)).toBeNull();
+  });
+
+  it("counts today's spend from the log, so deleting a book doesn't reset the daily cap", async () => {
+    const user = await makeUser("parent@example.com");
+    await db.spendLog.create({ data: { userId: user.id, costUsd: 4, kind: "book.pages", payer: false } });
+    await db.rateEvent.create({ data: { kind: "book.start", key: user.id } });
+    expect(await dailyUsage(user.id)).toEqual({ costUsd: 4, books: 1 });
+  });
+
+  it("limits paid word checks per account per hour, counting before the call", async () => {
+    setEnv({ MODERATION_CHECKS_PER_HOUR: "2" });
+    const user = await makeUser("parent@example.com");
+    expect(await inlineCallProblem(user.id, "moderation.check", 0.02)).toBeNull();
+    expect(await inlineCallProblem(user.id, "moderation.check", 0.02)).toBeNull();
+    expect(await inlineCallProblem(user.id, "moderation.check", 0.02)).toMatch(/last hour/);
+    // Photo checks also need credits.
+    await getCredits(user.id);
+    await db.creditLot.updateMany({ where: { userId: user.id }, data: { remainingUsd: 0 } });
+    expect(await inlineCallProblem(user.id, "photo.check", 0.02)).toMatch(/out of credits/);
+  });
+
+  it("gives accounts that haven't paid a few 'Try again's per book a day", async () => {
+    setEnv({ FREE_RETRIES_PER_BOOK_PER_DAY: "1" });
+    const user = await makeUser("parent@example.com");
+    const book = await makeBook(user.id, { status: "failed" });
+    await db.generationJob.create({ data: { type: "page.illustrate", status: "failed", userId: user.id, bookId: book.id, payload: {} } });
+    expect(await retryProblem(user.id, book.id)).toBeNull();
+    expect(await retryProblem(user.id, book.id)).toMatch(/several times today/);
+  });
+});
+
+describe("blocking and the worker", () => {
+  it("blocks an account: signed out, queued work stopped, nothing new, and the worker skips its jobs", async () => {
+    const user = await makeUser("spender@example.com");
+    await db.session.create({ data: { userId: user.id, tokenHash: "x", expiresAt: new Date(Date.now() + 86400_000) } });
+    await enqueue("page.illustrate", {}, { userId: user.id });
+    expect((await blockAccount({ email: "someone@example.com" }, user.id)).ok).toBe(false);
+    expect((await blockAccount({ email: ADMIN }, user.id)).ok).toBe(true);
+    expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
+    expect(await db.generationJob.count({ where: { userId: user.id, status: "queued" } })).toBe(0);
+    expect(await creditProblem(user.id, 0.1)).toMatch(/can't make new books/);
+
+    // A job queued some other way still doesn't run.
+    const job = await db.generationJob.create({ data: { type: "page.illustrate", status: "running", userId: user.id, payload: {} } });
+    await runJob(job);
+    expect((await db.generationJob.findUniqueOrThrow({ where: { id: job.id } })).status).toBe("failed");
+  });
+
+  it("takes turns between accounts instead of running one account's long queue first", async () => {
+    const busy = await makeUser("busy@example.com");
+    const other = await makeUser("other@example.com");
+    await db.generationJob.create({ data: { type: "page.illustrate", status: "running", userId: busy.id, payload: {} } });
+    for (let i = 0; i < 3; i++) await enqueue("page.illustrate", { i }, { userId: busy.id });
+    await new Promise((r) => setTimeout(r, 5));
+    await enqueue("page.illustrate", {}, { userId: other.id });
+    const next = await claimNext("w1", 60);
+    expect(next?.userId).toBe(other.id);
+  });
+
+  it("emails the admins once a day when spend passes the alert level", async () => {
+    setEnv({ SITE_DAILY_ALERT_USD: "5" });
+    await db.spendLog.create({ data: { userId: null, costUsd: 6, kind: "test", payer: true } });
+    expect(await checkSpendAlerts()).toEqual(["site-spend"]);
+    expect(mail().lastTo(ADMIN)?.subject).toMatch(/AI spend today has passed \$5\.00/);
+    expect(await checkSpendAlerts()).toEqual([]);
+  });
+});

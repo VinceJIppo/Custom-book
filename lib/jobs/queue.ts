@@ -75,16 +75,24 @@ export async function claimNext(
 ): Promise<GenerationJob | null> {
   for (let tries = 0; tries < 5; tries++) {
     const now = new Date();
-    const candidate = await db.generationJob.findFirst({
+    const waiting = await db.generationJob.findMany({
       where: {
         status: "queued",
         runAfter: { lte: now },
         ...(types ? { type: { in: types } } : {}),
       },
       orderBy: [{ runAfter: "asc" }, { createdAt: "asc" }],
-      select: { id: true },
+      select: { id: true, userId: true },
+      take: 50,
     });
-    if (!candidate) return null;
+    if (!waiting.length) return null;
+    // Take turns between accounts: the oldest job of the account with the fewest jobs running,
+    // so one account's long queue (a script, or a parent redrawing every page) can't hold up
+    // everyone else's books. Jobs with no account (orders) go first.
+    const running = await db.generationJob.groupBy({ by: ["userId"], where: { status: "running" }, _count: { _all: true } });
+    const busy = new Map(running.map((r) => [r.userId, r._count._all]));
+    const load = (userId: string | null) => (userId ? (busy.get(userId) ?? 0) : -1);
+    const candidate = waiting.reduce((best, j) => (load(j.userId) < load(best.userId) ? j : best));
     const claimed = await db.generationJob.updateMany({
       where: { id: candidate.id, status: "queued" },
       data: {

@@ -11,6 +11,7 @@ import { STORY_LAYOUTS, TEXT_ZONES, type StoryLayout, type TextZone } from "../s
 import { storyContextFor } from "./context";
 import { getConfig } from "../config";
 import { dailyUsage } from "../cost/usage";
+import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
 import { imageProviderChoice } from "../providers/registry";
 
@@ -83,14 +84,16 @@ export async function reviseTextWithAI(userId: string, pageId: string, instructi
   if (!page || page.kind !== "story") return { ok: false, message: "Page not found." };
   const note = instruction.trim().slice(0, 300);
   if (!note) return { ok: false, message: "Tell us what to change." };
-  const problem = await checkNote(note, userId);
-  if (problem) return { ok: false, message: problem };
+  // The free checks first, then the (paid) word check.
   const overLimit = await checkAllowance(userId, "rewrite");
   if (overLimit) return { ok: false, message: overLimit };
   const budget = await underBudget(userId, 0.05);
   if (budget) return { ok: false, message: budget };
+  const problem = await checkNote(note, userId);
+  if (problem) return { ok: false, message: problem };
   const ctx = storyContextFor(page.book);
-  const res = await getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx);
+  const res = await oneAtATime(userId, () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx));
+  if (!res) return { ok: false, message: BUSY_MESSAGE };
   await db.$transaction(async (tx) => {
     await snapshotPage(page.id, `Text revised: ${note}`, tx);
     await tx.page.update({ where: { id: page.id }, data: { text: res.value.text } });
@@ -110,10 +113,6 @@ export async function requestNewArt(userId: string, pageId: string, mode: "redra
   const clean = note?.trim().slice(0, 300) || undefined;
   if (mode === "edit" && !clean) return { ok: false, message: "Tell us what to change in the picture." };
   if (mode === "edit" && !page.imageKey) return { ok: false, message: "This page has no picture yet. Use Redraw instead." };
-  if (clean) {
-    const problem = await checkNote(clean, userId);
-    if (problem) return { ok: false, message: problem };
-  }
   const active = await db.generationJob.count({ where: { pageId, status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "This page is already being redrawn." };
   const overLimit = await checkAllowance(userId, "redraw");
@@ -121,6 +120,11 @@ export async function requestNewArt(userId: string, pageId: string, mode: "redra
   const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * 2;
   const budget = await underBudget(userId, price);
   if (budget) return { ok: false, message: budget };
+  // The (paid) word check after the free ones.
+  if (clean) {
+    const problem = await checkNote(clean, userId);
+    if (problem) return { ok: false, message: problem };
+  }
 
   await db.$transaction(async (tx) => {
     await tx.page.update({ where: { id: page.id }, data: { imageStatus: "pending" } });

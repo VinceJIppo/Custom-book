@@ -16,6 +16,11 @@ import { ART_STYLE_LABELS } from "../schemas/theme";
 import { CastMemberSnapshotSchema, type CastMemberSnapshot } from "../schemas/child";
 import { estimateBookCost } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
+import { underBudget } from "./pages";
+import { jobEstimate } from "../credits/hold";
+import { isPayer } from "../payments/payer";
+import { isAdminEmail } from "../admin";
+import { hit, DAY } from "../rateLimit";
 
 export type CreateBookResult =
   | { ok: true; bookId: string }
@@ -98,12 +103,6 @@ export async function createAndStartBook(userId: string, input: { childId: strin
   if (hit) {
     return { ok: false, message: hit.match.message, errors: { [hit.field]: hit.match.message }, suggestedThemeIds: hit.match.suggestedThemeIds };
   }
-  const freeText = [options.instructions, options.lesson, options.dedication, options.storyAbout, ...cast.map((c) => c.part)].filter(Boolean).join(". ");
-  if (freeText) {
-    const mod = await moderate(freeText, { userId });
-    if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
-  }
-
   const overLimit = await checkAllowance(userId, "book");
   if (overLimit) return { ok: false, message: overLimit };
   const cfg = getConfig();
@@ -116,6 +115,12 @@ export async function createAndStartBook(userId: string, input: { childId: strin
   if (credit) return { ok: false, message: credit };
   if (today.costUsd + estimate.totalUsd > cfg.DAILY_COST_CAP_USD) {
     return { ok: false, message: `This book would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Try again tomorrow.` };
+  }
+  // The (paid) word check only after the free checks above.
+  const freeText = [options.instructions, options.lesson, options.dedication, options.storyAbout, ...cast.map((c) => c.part)].filter(Boolean).join(". ");
+  if (freeText) {
+    const mod = await moderate(freeText, { userId });
+    if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
   }
 
   const book = await db.$transaction(async (tx) => {
@@ -137,6 +142,8 @@ export async function createAndStartBook(userId: string, input: { childId: strin
       },
     });
     await enqueue("book.outline", {}, { userId, bookId: b.id }, tx);
+    // Counts toward today's book limit even if the book is deleted later.
+    await tx.rateEvent.create({ data: { kind: "book.start", key: userId } });
     return b;
   });
   return { ok: true, bookId: book.id };
@@ -146,7 +153,26 @@ export async function getBookForUser(userId: string, bookId: string) {
   return db.book.findFirst({ where: { id: bookId, userId }, include: { pages: { orderBy: { index: "asc" } }, child: true } });
 }
 
-/** Re-queue the failed jobs of a book (the UI "Try again" button). */
+/**
+ * Null when the account may press "Try again" on this book now, else why not. Each try costs
+ * money again: it needs room in the credits and daily budget, and accounts that haven't paid
+ * get FREE_RETRIES_PER_BOOK_PER_DAY tries per book a day.
+ */
+export async function retryProblem(userId: string, bookId: string): Promise<string | null> {
+  const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed" }, select: { type: true } });
+  if (!failedJobs.length) return null;
+  const budget = await underBudget(userId, failedJobs.reduce((s, j) => s + jobEstimate(j.type), 0));
+  if (budget) return budget;
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (user && !isAdminEmail(user.email) && !(await isPayer(userId))) {
+    if (!(await hit("book.retry", bookId, getConfig().FREE_RETRIES_PER_BOOK_PER_DAY, DAY))) {
+      return "This book has been tried again several times today. Please try again tomorrow, or tell us on the contact page and we'll take a look.";
+    }
+  }
+  return null;
+}
+
+/** Re-queue the failed jobs of a book (the UI "Try again" button). Check retryProblem first. */
 export async function retryFailedJobs(userId: string, bookId: string) {
   const book = await db.book.findFirst({ where: { id: bookId, userId } });
   if (!book) return 0;

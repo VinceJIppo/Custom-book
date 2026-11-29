@@ -2,8 +2,10 @@
 
 import { useActionState } from "react";
 import { requestLinkAction, type SignInState } from "@/app/signin/actions";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
-export function SignInForm() {
+/** The sign-in (and sign-up) form. `turnstileSiteKey`: Cloudflare's bot check, when it's set up. */
+export function SignInForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
   const [state, action, pending] = useActionState<SignInState | null, FormData>(requestLinkAction, null);
   if (state?.sent) {
     return (
@@ -29,6 +31,14 @@ export function SignInForm() {
         <span className="text-sm font-semibold">Your email</span>
         <input name="email" type="email" required autoComplete="email" defaultValue={state?.email} className="ss-input mt-1" placeholder="you@example.com" />
       </label>
+      {/* A field people never see; bots fill it in. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+        <label>
+          Website
+          <input name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+      {turnstileSiteKey && <TurnstileWidget siteKey={turnstileSiteKey} resetKey={state} />}
       {state?.message && (
         <p className="ss-note ss-note--error" role="alert">
           {state.message}

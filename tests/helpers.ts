@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import type { ChildSnapshot } from "@/lib/schemas/child";
 import type { BookOptions } from "@/lib/schemas/book";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
+import { resetSignupBackfill } from "@/lib/accounts/signupLog";
+import { resetPayerCache } from "@/lib/payments/payer";
 
 export const sampleChild: ChildSnapshot = {
   id: "child_test",
@@ -28,6 +30,13 @@ export const sampleOptions: BookOptions = {
 export const superhero = () => loadBuiltInThemeFiles().find((t) => t.id === "superhero-squad")!;
 
 export async function resetDb() {
+  // The abuse-defense logs outlive accounts on purpose, so tests clear them explicitly.
+  await db.signupEvent.deleteMany();
+  await db.rateEvent.deleteMany();
+  await db.spendLog.deleteMany();
+  resetSignupBackfill();
+  resetPayerCache();
+  await db.loginToken.deleteMany();
   await db.supportRequest.deleteMany();
   await db.generationJob.deleteMany();
   await db.order.deleteMany();

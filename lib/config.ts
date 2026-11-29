@@ -174,11 +174,32 @@ const EnvSchema = z.object({
   /** Rewards: limit books, characters and edits by tier (first-time vs repeat customers). Admins are unlimited. */
   ALLOWANCES_ENABLED: bool.default(true),
   /**
-   * New accounts wait for an admin (ADMIN_EMAILS) to approve them before they can make
-   * anything. Admins get an email for each request. Protects the welcome credits from
-   * someone creating many accounts.
+   * Who reviews new accounts (lib/accounts/approval.ts):
+   * - "all" (or "true"): every new account waits for an admin (ADMIN_EMAILS) to approve it.
+   * - "auto": new accounts are approved straight away, up to SIGNUP_AUTO_APPROVE_PER_DAY a
+   *   day, unless something looks off (the same inbox as another account, a throwaway email
+   *   domain, several accounts from one network, the free budget used up); those wait for you.
+   * - "off" (or "false"): everyone is approved straight away.
+   * Accounts an admin declined or blocked stay blocked in every mode.
    */
-  NEW_ACCOUNT_APPROVAL: bool.default(false),
+  NEW_ACCOUNT_APPROVAL: z
+    .string()
+    .optional()
+    .transform((v): "all" | "auto" | "off" => {
+      const s = (v ?? "").trim().toLowerCase();
+      if (s === "1" || s === "true" || s === "all") return "all";
+      return s === "auto" ? "auto" : "off";
+    }),
+  /** "auto" approval: the most new accounts approved without review per day (UTC); later ones wait for you. */
+  SIGNUP_AUTO_APPROVE_PER_DAY: z.coerce.number().int().min(0).max(10000).default(20),
+  /** "auto" approval: new accounts from one network (IPv6: one /64) in 24 hours before the next ones wait for review. */
+  SIGNUP_MAX_PER_NETWORK_PER_DAY: z.coerce.number().int().min(1).max(1000).default(3),
+  /** Extra email domains to treat as throwaway (comma-separated), on top of the built-in list. */
+  BLOCKED_EMAIL_DOMAINS: z.string().optional(),
+  /** Sign-in links one network may ask for per hour for emails that have no account yet. */
+  SIGNIN_LINKS_PER_NETWORK_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(10),
+  /** Sign-in links per hour, across the whole site, to emails that have no account yet. */
+  SIGNIN_NEW_EMAIL_LINKS_PER_HOUR: z.coerce.number().int().min(1).max(100000).default(60),
   /** Usage credits: every Claude and Gemini call is charged to the user's balance at its actual cost. */
   CREDITS_ENABLED: bool.default(true),
   /** Free credits every new account starts with (USD). */
@@ -193,6 +214,20 @@ const EnvSchema = z.object({
   CREDIT_PACKS_USD: z.string().default("5,10,25"),
   DAILY_COST_CAP_USD: z.coerce.number().min(0).default(10),
   DAILY_BOOK_CAP: z.coerce.number().int().min(0).default(10),
+  /**
+   * The most AI spend per day (UTC) across all accounts that have never paid real money.
+   * Past it, their new work waits until tomorrow, and new sign-ups wait for review in "auto"
+   * mode. Paying customers and admins are never held up by it.
+   */
+  FREE_DAILY_BUDGET_USD: z.coerce.number().min(0).default(100),
+  /** Admins get an email when the whole site's AI spend today passes this (0: no alert). */
+  SITE_DAILY_ALERT_USD: z.coerce.number().min(0).default(50),
+  /** Photo checks one account may run per hour (each is a paid AI call). */
+  PHOTO_CHECKS_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(20),
+  /** Paid word checks (moderation) one account may run per hour. */
+  MODERATION_CHECKS_PER_HOUR: z.coerce.number().int().min(1).max(10000).default(60),
+  /** "Try again" on a book's failed steps, per book per day, for accounts that have never paid. */
+  FREE_RETRIES_PER_BOOK_PER_DAY: z.coerce.number().int().min(0).max(100).default(2),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(3),
   JOB_LEASE_SECONDS: z.coerce.number().int().min(10).default(300),
   /** Most pictures one picture job may draw across all its tries (each one is billed). */

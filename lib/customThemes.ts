@@ -8,6 +8,7 @@ import { ThemeConfigSchema, type ThemeConfig } from "./schemas/theme";
 import { findProtectedNames } from "./safety/protectedNames";
 import { getStoryProvider } from "./providers/registry";
 import { dailyUsage } from "./cost/usage";
+import { BUSY_MESSAGE, oneAtATime } from "./cost/inlineGuard";
 import { getConfig } from "./config";
 import { listThemesForUser } from "./themes";
 
@@ -63,16 +64,23 @@ export async function draftCustomTheme(userId: string, input: { description: str
   if (description.length > 1000) return { ok: false, message: "Please keep it under 1,000 characters." };
   const hits = findProtectedNames(description);
   if (hits.length) return { ok: false, message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };
-  const mod = await moderate(description, { userId });
-  if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
+  // The free checks first, then the (paid) word check and the draft.
   const overLimit = (await checkAllowance(userId, "theme")) ?? (await creditProblem(userId, 0.05));
   if (overLimit) return { ok: false, message: overLimit };
   const cap = getConfig().DAILY_COST_CAP_USD;
   if ((await dailyUsage(userId)).costUsd + 0.1 > cap) return { ok: false, message: `That would go over today's generation budget of $${cap.toFixed(2)}.` };
+  const mod = await moderate(description, { userId });
+  if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
 
-  const { value, usage } = await getStoryProvider().draftTheme({ description, childAge: input.childAge });
+  const drafted = await oneAtATime(userId, () => getStoryProvider().draftTheme({ description, childAge: input.childAge }));
+  if (!drafted) return { ok: false, message: BUSY_MESSAGE };
+  const { value, usage } = drafted;
   const problem = await checkThemeText(value, userId);
-  if (problem) return { ok: false, message: "The draft didn't pass our checks. Try describing it differently.", suggestedThemeIds: problem.suggestedThemeIds };
+  if (problem) {
+    // The draft still cost money: charge it, so failed drafts can't be repeated for free.
+    await recordInlineSpend(userId, "theme.draft", usage, { payload: { rejected: true } });
+    return { ok: false, message: "The draft didn't pass our checks. Try describing it differently.", suggestedThemeIds: problem.suggestedThemeIds };
+  }
 
   const slug = await uniqueSlug(value.id || value.name, userId);
   const config: ThemeConfig = { ...value, id: slug, licensed: false };

@@ -1,0 +1,124 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireOnboardedUser } from "@/lib/session";
+import { isAdminEmail } from "@/lib/admin";
+import { db } from "@/lib/db";
+import { getConfig } from "@/lib/config";
+import { approvalMode } from "@/lib/accounts/approval";
+import { siteSpendToday, startOfToday } from "@/lib/cost/siteBudget";
+
+export const dynamic = "force-dynamic";
+
+const LIST = "mt-3 divide-y divide-line overflow-hidden rounded-[var(--radius-md)] border border-line bg-paper-raised";
+const money = (n: number) => `$${n.toFixed(2)}`;
+const DECISIONS: Record<string, string> = { auto: "approved automatically", approved: "approved (approval off or an admin)", pending: "held for review", rejected: "declined before" };
+
+/** AI spend across the site: today against the budget for free accounts, the last week, sign-ups and top spenders. */
+export default async function AdminSpend() {
+  const me = await requireOnboardedUser();
+  if (!isAdminEmail(me.email)) notFound();
+  const cfg = getConfig();
+  const today = startOfToday();
+  const weekStart = new Date(today);
+  weekStart.setDate(weekStart.getDate() - 6);
+  const [now, week, signups, waiting, top] = await Promise.all([
+    siteSpendToday(),
+    db.spendLog.findMany({ where: { createdAt: { gte: weekStart } }, select: { createdAt: true, costUsd: true, payer: true } }),
+    db.signupEvent.groupBy({ by: ["decision"], where: { createdAt: { gte: today } }, _count: { _all: true } }),
+    db.user.count({ where: { approval: "pending", deletedAt: null } }),
+    db.spendLog.groupBy({ by: ["userId"], where: { createdAt: { gte: today } }, _sum: { costUsd: true }, orderBy: { _sum: { costUsd: "desc" } }, take: 10 }),
+  ]);
+  const people = await db.user.findMany({ where: { id: { in: top.map((t) => t.userId).filter((id): id is string => !!id) } }, select: { id: true, email: true, deletedAt: true, approval: true } });
+  const who = new Map(people.map((p) => [p.id, p]));
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const start = new Date(weekStart);
+    start.setDate(start.getDate() + i);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    const rows = week.filter((r) => r.createdAt >= start && r.createdAt < end);
+    return { start, free: rows.filter((r) => !r.payer).reduce((s, r) => s + r.costUsd, 0), paid: rows.filter((r) => r.payer).reduce((s, r) => s + r.costUsd, 0) };
+  }).reverse();
+  const budgetUsed = cfg.FREE_DAILY_BUDGET_USD > 0 ? Math.min(100, Math.round((now.free / cfg.FREE_DAILY_BUDGET_USD) * 100)) : 100;
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="heading">AI spend</h1>
+        <span className="flex flex-wrap gap-x-4 gap-y-2">
+          <Link href="/admin/users?sort=spend" className="ss-link body-s inline-flex min-h-11 items-center">
+            Top spenders and Block
+          </Link>
+          <Link href="/admin/accounts" className="ss-link body-s inline-flex min-h-11 items-center">
+            New accounts ({waiting} waiting)
+          </Link>
+        </span>
+      </div>
+
+      <section className="ss-card space-y-2" data-testid="spend-today">
+        <h2 className="title">Today</h2>
+        <p className="text-2xl tabular-nums">{money(now.total)}</p>
+        <p className="text-ink-muted">
+          {money(now.free)} by accounts that haven&apos;t paid ({budgetUsed}% of their daily budget of {money(cfg.FREE_DAILY_BUDGET_USD)}), {money(now.paid)} by paying customers.
+          {cfg.SITE_DAILY_ALERT_USD > 0 && ` You get an email when the day passes ${money(cfg.SITE_DAILY_ALERT_USD)}.`}
+        </p>
+        {now.free >= cfg.FREE_DAILY_BUDGET_USD && (
+          <p className="ss-note ss-note--warn" role="status">
+            The free budget is used up: new free work waits until tomorrow{approvalMode() === "auto" ? ", and new sign-ups wait for review" : ""}.
+          </p>
+        )}
+        <p className="body-s text-ink-muted">Days run from midnight server time (UTC). Costs are what the app recorded; check the Anthropic and Google billing pages for the bill itself.</p>
+      </section>
+
+      <section>
+        <h2 className="title">The last 7 days</h2>
+        <ul className={LIST}>
+          {days.map((d) => (
+            <li key={d.start.toISOString()} className="flex flex-wrap justify-between gap-2 px-4 py-2 tabular-nums">
+              <span>{d.start.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+              <span className="text-ink-muted">
+                free {money(d.free)} · paying {money(d.paid)} · <span className="text-ink">{money(d.free + d.paid)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="title">New accounts today</h2>
+        {signups.length ? (
+          <ul className={LIST}>
+            {signups.map((s) => (
+              <li key={s.decision} className="px-4 py-2">
+                {s._count._all} {DECISIONS[s.decision] ?? s.decision}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-ink-muted">None yet today.</p>
+        )}
+      </section>
+
+      <section>
+        <h2 className="title">Top spenders today</h2>
+        {top.length ? (
+          <ul className={LIST} data-testid="top-spenders">
+            {top.map((t) => {
+              const p = t.userId ? who.get(t.userId) : undefined;
+              return (
+                <li key={t.userId ?? "none"} className="flex flex-wrap justify-between gap-2 px-4 py-2">
+                  <span className="min-w-0 break-words">
+                    {p ? (p.deletedAt ? "A deleted account" : p.email) : "No account"}
+                    {p?.approval === "rejected" && <span className="text-ink-muted"> (blocked)</span>}
+                  </span>
+                  <span className="tabular-nums">{money(t._sum.costUsd ?? 0)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="mt-2 text-ink-muted">No AI spend yet today.</p>
+        )}
+      </section>
+    </div>
+  );
+}

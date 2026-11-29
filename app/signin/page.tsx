@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { authMode, getOptionalUser } from "@/lib/auth";
 import { SignInForm } from "@/components/SignInForm";
+import { turnstileEnabled } from "@/lib/security/turnstile";
+import { getConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
             {sp.error}
           </p>
         )}
-        <SignInForm />
+        <SignInForm turnstileSiteKey={turnstileEnabled() ? getConfig().TURNSTILE_SITE_KEY : undefined} />
       </div>
     </div>
   );

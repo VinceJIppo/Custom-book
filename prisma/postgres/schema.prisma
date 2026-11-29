@@ -515,3 +515,53 @@ model SupportRequest {
   @@index([orderId])
   @@index([bookId])
 }
+
+/// One row for every new account, kept when the account is deleted (no relation, on purpose),
+/// so the daily auto-approve quota and the "same inbox" and "same network" checks can't be
+/// reset by deleting accounts. Holds one-way codes only, never the email or network address.
+model SignupEvent {
+  id           String   @id @default(cuid())
+  userId       String
+  /// Hash of the email with Gmail dots and "+tags" removed (lib/accounts/emailKey.ts).
+  emailKeyHash String
+  /// Salted hash of the network address the account was created from (IPv6 per /64).
+  ipHash       String?
+  /// What sign-up decided: auto (approved without review), approved (approval off or an admin), pending, rejected.
+  decision     String
+  /// Why an account was held for review, in plain words for the admin page.
+  reasons      Json     @default("[]")
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([emailKeyHash])
+  @@index([ipHash, createdAt])
+  @@index([userId])
+}
+
+/// Short-lived counters for rate limits (sign-in links, photo checks, moderation). Written
+/// before the action, so requests sent at the same moment can't all slip under a limit.
+/// The worker deletes rows older than two days.
+model RateEvent {
+  id        String   @id @default(cuid())
+  kind      String
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([kind, key, createdAt])
+  @@index([createdAt])
+}
+
+/// Every AI cost charged, kept when accounts, children or books are deleted (no relations),
+/// so the site's daily budget for free accounts and the spend alerts can't be reset.
+model SpendLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  /// The account had paid real money when the cost was charged.
+  payer     Boolean  @default(false)
+  costUsd   Float
+  kind      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}

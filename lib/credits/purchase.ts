@@ -9,6 +9,10 @@ import { log, errorMessage } from "../log";
 import { getPaymentProvider } from "../providers/registry";
 import type { PaymentEvent } from "../providers/payment/types";
 import { creditPacks, grantCredits } from "./index";
+import { paymentsGiveCredits } from "../payments/realMoney";
+
+/** Shown while checkout takes test payments only. */
+export const PACKS_NOT_OPEN = "Credit packs open when StoryStar starts taking real payments.";
 
 export type PurchaseResult = { ok: true; url: string } | { ok: false; message: string };
 
@@ -16,6 +20,8 @@ export async function startCreditPurchase(userId: string, amountUsd: number): Pr
   if (!getConfig().CREDITS_ENABLED) return { ok: false, message: "Credits aren't turned on." };
   if (!creditPacks().includes(amountUsd)) return { ok: false, message: "Choose one of the credit packs." };
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  // A test card would otherwise buy unlimited free credits.
+  if (!paymentsGiveCredits(user.email)) return { ok: false, message: PACKS_NOT_OPEN };
   const payment = getPaymentProvider();
   const priceCents = Math.round(amountUsd * 100);
   const purchase = await db.creditPurchase.create({ data: { userId, amountUsd, priceCents, paymentProvider: payment.name } });
@@ -50,9 +56,13 @@ export async function fulfillCreditPurchase(sessionId: string) {
     return db.creditPurchase.findUnique({ where: { id: purchase.id } });
   }
   if (!state.paid) return purchase;
+  const buyer = await db.user.findUnique({ where: { id: purchase.userId }, select: { email: true } });
   await db.$transaction(async (tx) => {
     const r = await tx.creditPurchase.updateMany({ where: { id: purchase.id, status: { not: "paid" } }, data: { status: "paid", paidAt: new Date(), paymentRef: state.paymentRef } });
-    if (r.count === 1) await grantCredits(purchase.userId, purchase.amountUsd, "purchase", { sourceKey: `purchase:${purchase.id}`, note: `Bought $${purchase.amountUsd} of credits` }, tx);
+    // Test payments never become credits (a purchase started before that rule, or by a script).
+    if (r.count === 1 && buyer && paymentsGiveCredits(buyer.email)) {
+      await grantCredits(purchase.userId, purchase.amountUsd, "purchase", { sourceKey: `purchase:${purchase.id}`, note: `Bought $${purchase.amountUsd} of credits` }, tx);
+    }
   });
   return db.creditPurchase.findUnique({ where: { id: purchase.id } });
 }

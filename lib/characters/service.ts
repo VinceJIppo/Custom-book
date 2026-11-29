@@ -11,7 +11,8 @@ import { normalizePhoto, PhotoProblem } from "../images/process";
 import { getVisionProvider, imageProviderChoice } from "../providers/registry";
 import { ArtStyleSchema, HOUSE_STYLE, type ArtStyle } from "../schemas/theme";
 import { CharacterBibleSchema, type CharacterBible } from "../schemas/story";
-import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
+import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, VISION_CHECK_USD } from "../cost/prices";
+import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "../cost/inlineGuard";
 import { dailyUsage } from "../cost/usage";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
@@ -70,9 +71,16 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
     return { ok: false, message: "We couldn't read that file as a photo. Please try a JPG, PNG or HEIC.", problems: [] };
   }
 
+  // A paid check: within the account's hourly limit, daily cap and credits, one at a time.
+  const vision = getVisionProvider();
+  if (vision.name !== "mock") {
+    const blocked = await inlineCallProblem(userId, "photo.check", VISION_CHECK_USD[vision.name] ?? 0.02);
+    if (blocked) return { ok: false, message: blocked, problems: [] };
+  }
   let check;
   try {
-    check = await getVisionProvider().checkPhoto(photo, grownUp ? "grownup" : "child");
+    check = await oneAtATime(userId, () => vision.checkPhoto(photo, grownUp ? "grownup" : "child"));
+    if (!check) return { ok: false, message: BUSY_MESSAGE, problems: [] };
   } catch (err) {
     log.error("Photo check failed", { childId, err: String(err) });
     return { ok: false, message: "We couldn't check this photo just now. Please try again in a few minutes.", problems: [], detail: `Photo check (vision provider): ${String(err).slice(0, 300)}` };
@@ -140,8 +148,6 @@ export async function startCharacterSheet(userId: string, childId: string, input
   if (outfit) {
     const hit = checkFieldsForProtectedNames({ outfit });
     if (hit) return { ok: false, message: hit.match.message };
-    const mod = await moderate(outfit, { userId });
-    if (!mod.ok) return { ok: false, message: mod.message ?? "Please describe the outfit differently." };
   }
   const photos = await db.childPhoto.count({ where: { childId } });
   if (photos === 0) return { ok: false, message: "Add at least one photo first." };
@@ -163,6 +169,11 @@ export async function startCharacterSheet(userId: string, childId: string, input
   const today = await dailyUsage(userId);
   if (today.costUsd + sheetOptionCost() > cfg.DAILY_COST_CAP_USD) {
     return { ok: false, message: `This would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}.` };
+  }
+  // The (paid) word check only after the free checks above.
+  if (outfit) {
+    const mod = await moderate(outfit, { userId });
+    if (!mod.ok) return { ok: false, message: mod.message ?? "Please describe the outfit differently." };
   }
 
   // "Try N" on the page counts every try ever made, so numbers don't repeat after an admin reset.

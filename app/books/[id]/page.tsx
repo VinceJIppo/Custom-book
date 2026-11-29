@@ -27,6 +27,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
       </div>
     );
   }
+  const error = (await searchParams).error;
   const creditUse = await bookCreditUse(user.id, book.id);
   const [view, progress] = await Promise.all([book.pages.length ? buildBookView(book) : null, getBookProgress(book.id, (book.options as { length?: number }).length ?? 16, { withProblems: isAdminEmail(user.email) })]);
   return (
@@ -34,6 +35,11 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
       <Link href={`/children/${book.childId}`} className="ss-link body-s inline-flex min-h-11 items-center">
         ← {book.child.nickname || book.child.firstName}
       </Link>
+      {error && (
+        <p className="ss-note ss-note--error" role="alert" data-testid="book-error">
+          {error.slice(0, 300)}
+        </p>
+      )}
       <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} />
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}

@@ -16,6 +16,7 @@ import { SceneSchema, StoryLayoutSchema, TextZoneSchema } from "../schemas/story
 import { storyContextFor, outlineFor } from "./context";
 import { storyContextWithLooks } from "./appearance";
 import { checkNote, restoreVersion, snapshotPage, underBudget } from "./pages";
+import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
 import { queuePictures } from "./pictures";
 import { recordInlineSpend } from "../credits/spend";
 import type { JobOutcome } from "../jobs/types";
@@ -37,12 +38,13 @@ async function recordSpend(tx: Prisma.TransactionClient, book: Book, note: strin
 async function vetNote(userId: string, raw: string, usd: number): Promise<string | { error: string }> {
   const note = raw.trim().replace(/\s+/g, " ").slice(0, 600);
   if (!note) return { error: "Tell us what you'd like to change." };
-  const problem = await checkNote(note, userId);
-  if (problem) return { error: problem };
+  // The free checks first, then the (paid) word check.
   const overLimit = await checkAllowance(userId, "rewrite");
   if (overLimit) return { error: overLimit };
   const budget = await underBudget(userId, usd);
   if (budget) return { error: budget };
+  const problem = await checkNote(note, userId);
+  if (problem) return { error: problem };
   return note;
 }
 
@@ -82,15 +84,22 @@ export async function rewritePageRange(userId: string, bookId: string, from: num
   if (!outline) return { ok: false, message: "This story has no plan to work from. Rewrite the whole story instead." };
   const ctx = await storyContextWithLooks(book, storyContextFor(book));
   const target = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-  const res = await getStoryProvider().revisePages(
-    outline,
-    story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })),
-    target,
-    note,
-    ctx,
+  const res = await oneAtATime(userId, () =>
+    getStoryProvider().revisePages(
+      outline,
+      story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })),
+      target,
+      note,
+      ctx,
+    ),
   );
+  if (!res) return { ok: false, message: BUSY_MESSAGE };
   const changed = res.value.pages.filter((p) => p.text.trim());
-  if (!changed.length) return { ok: false, message: "The rewrite didn't change anything. Try describing the change differently." };
+  if (!changed.length) {
+    // The call still cost money: charge it like any other rewrite.
+    await recordInlineSpend(book.userId, "page.revise", res.usage, { bookId: book.id, payload: { note, scope: "pages", unchanged: true } });
+    return { ok: false, message: "The rewrite didn't change anything. Try describing the change differently." };
+  }
   const tag = `Story rewrite ${Date.now().toString(36)}`;
   await db.$transaction(async (tx) => {
     for (const c of changed) {

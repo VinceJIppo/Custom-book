@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { creditHistory, creditPacks, getCredits } from "@/lib/credits";
-import { fulfillCreditPurchase } from "@/lib/credits/purchase";
+import { fulfillCreditPurchase, PACKS_NOT_OPEN } from "@/lib/credits/purchase";
+import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getAllowance, TIERS, TIER_IDS } from "@/lib/allowance";
 import { getConfig } from "@/lib/config";
 import { db } from "@/lib/db";
@@ -47,6 +48,8 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   }
 
   const packs = creditPacks();
+  // Until checkout takes real money, a test card would buy free credits.
+  const packsOpen = paymentsGiveCredits(user.email);
 
   return (
     <div className="space-y-10">
@@ -77,17 +80,24 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
       <section className="ss-card ss-card--piped">
         <h2 className="title">Add credits</h2>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {packs.map((amount, i) => (
-            <form key={amount} action={buyCreditsAction}>
-              <input type="hidden" name="amount" value={amount} />
-              {/* One primary action per view: the first pack; the others are secondary. */}
-              <button className={`ss-btn ${i === 0 ? "ss-btn--primary" : "ss-btn--secondary"}`} data-testid={`buy-${amount}`}>
-                Buy ${amount}
-              </button>
-            </form>
-          ))}
-        </div>
+        {!packsOpen && (
+          <p className="mt-3 text-ink-muted" data-testid="packs-not-open">
+            {PACKS_NOT_OPEN}
+          </p>
+        )}
+        {packsOpen && (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {packs.map((amount, i) => (
+              <form key={amount} action={buyCreditsAction}>
+                <input type="hidden" name="amount" value={amount} />
+                {/* One primary action per view: the first pack; the others are secondary. */}
+                <button className={`ss-btn ${i === 0 ? "ss-btn--primary" : "ss-btn--secondary"}`} data-testid={`buy-${amount}`}>
+                  Buy ${amount}
+                </button>
+              </form>
+            ))}
+          </div>
+        )}
         <p className="body-s mt-3 text-ink-muted">
           At checkout for a printed book, credits can pay toward it as long as ${cfg.CREDIT_REDEEM_KEEP_USD.toFixed(0)} stays in your account
           {c.redeemableUsd > 0 ? ` (right now up to ${money(c.redeemableUsd)})` : ""}.

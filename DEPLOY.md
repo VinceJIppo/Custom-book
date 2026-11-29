@@ -51,7 +51,7 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
    |---|---|
    | `APP_URL` | `https://yourdomain.com` (your real address; it goes into sign-in links, and `yourdomain.com` is printed on the back of every book) |
    | `BOOK_SITE_ADDRESS` | optional: the web address printed on the back of every book, e.g. `yourdomain.com`, when it isn't `APP_URL`'s (for example while the site still runs on its onrender.com address). With the two-service file, set the same value on both services |
-   | `ADMIN_EMAILS` | your email. You get an email for every new account; approve them at `/admin/accounts` (`NEW_ACCOUNT_APPROVAL` is on in `render.yaml`) |
+   | `ADMIN_EMAILS` | your email. You get an email (at most one an hour) when new accounts are waiting; approve them at `/admin/accounts` (`NEW_ACCOUNT_APPROVAL` is on in `render.yaml`) |
    | `SUPPORT_EMAIL` | the public support address, e.g. `support@yourdomain.com`. It must receive mail: forward it to your own inbox (for example with Cloudflare Email Routing). Contact page messages arrive there with the parent as the reply-to, and parents' replies come back to it. Empty: they go to `ADMIN_EMAILS` |
    | `SUPPORT_RESPONSE_TIME` | what the contact page promises, e.g. `within 2 business days`. Until set, the page shows `[RESPONSE TIME]` |
    | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | from step 1 (bucket `storystar`) |
@@ -102,6 +102,34 @@ No tunnel is needed any more: Lulu downloads the PDFs straight from R2 with sign
 - Before opening to people outside your family: privacy policy and terms (the app stores photos of
   children), the friendly-error work in `BACKLOG.md`, and error alerts (Sentry).
 - Check that your Render Postgres plan includes backups, and how to restore one.
+
+## Opening sign-ups (no approval for most new accounts)
+
+Every new account gets welcome credits that pay for real AI calls, so a script that makes
+many accounts could spend your money. Before you stop approving every account by hand:
+
+1. **Spend limits at the providers (the hard ceiling).** In the Anthropic Console, give
+   StoryStar its own API key (its own workspace if your plan has them), set a monthly spend
+   limit if offered, and make sure credits don't top themselves up. For the Gemini key, check
+   its billing in Google AI Studio or Google Cloud: lower the quotas if you can and turn on
+   budget emails (a Google budget alert only emails you; it doesn't stop spending). Check the
+   exact options in each console, and set them well above a normal day.
+2. **Turnstile.** In Cloudflare, create a Turnstile widget for your domain and set
+   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Render. The sign-in and contact forms
+   then check for bots. If Cloudflare can't be reached, people can still sign in and new
+   accounts wait for you.
+3. **The budget and limits.** The defaults are in `.env.example`: `FREE_DAILY_BUDGET_USD`
+   (what accounts that have never paid may spend in a day, all together),
+   `SITE_DAILY_ALERT_USD` (an email when the day's spend passes it) and
+   `SIGNUP_AUTO_APPROVE_PER_DAY` (new accounts approved without you per day). Pick them from
+   how many new families you expect and what you'd be willing to lose on a bad day.
+4. **Switch.** Approve or decline everyone waiting at `/admin/accounts`, then set
+   `NEW_ACCOUNT_APPROVAL=auto`. Accounts that look risky still wait for you, with the reason
+   shown. Watch `/admin/spend` for a week; block an account from `/admin/users` if it spends
+   oddly. Raise the daily number step by step.
+
+Credit packs and the credits that come with a printed book are only given for real payments:
+until `ALLOW_LIVE_ORDERS=true` with a live Stripe key, only admins get credits from test payments.
 
 ## Updating the database later
 

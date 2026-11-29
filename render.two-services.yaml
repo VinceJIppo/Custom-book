@@ -118,7 +118,8 @@ envVarGroups:
         value: production
       - key: AUTH_MODE
         value: email
-      # New accounts wait for your approval (you get an email for each; approve at /admin/accounts).
+      # New accounts wait for your approval (approve at /admin/accounts). When you open sign-ups,
+      # change this to "auto" (see DEPLOY.md, "Opening sign-ups"), not "false".
       - key: NEW_ACCOUNT_APPROVAL
         value: "true"
       - key: STORAGE_DRIVER

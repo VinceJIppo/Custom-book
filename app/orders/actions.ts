@@ -7,6 +7,7 @@ import { customerLines, formatMoney } from "@/lib/orders/pricing";
 import { isAdmin, refreshOrderStatus, refundOrder, resendOrder, shippingQuotes, startCheckout, getOrder } from "@/lib/orders/service";
 import { getPaymentProvider } from "@/lib/providers/registry";
 import { MockPaymentProvider } from "@/lib/providers/payment/mock";
+import { getConfig } from "@/lib/config";
 import type { ShippingAddress } from "@/lib/providers/print/types";
 
 export interface QuoteOption {
@@ -100,6 +101,8 @@ export async function refundOrderAction(fd: FormData) {
 export async function mockPayAction(fd: FormData) {
   const payment = getPaymentProvider();
   if (!(payment instanceof MockPaymentProvider)) redirect("/orders");
+  // The offline checkout pays anything: on a live site only admins may use it.
+  if (getConfig().NODE_ENV === "production" && !isAdmin(await getCurrentUser())) redirect("/orders");
   const sessionId = String(fd.get("sessionId") ?? "");
   const next = fd.get("choice") === "pay" ? payment.pay(sessionId) : payment.cancel(sessionId);
   redirect(next ?? "/orders");

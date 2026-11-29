@@ -15,7 +15,7 @@ import { getEmailProvider } from "../providers/registry";
 import { normalizeEvidencePhoto, PhotoProblem } from "../images/process";
 import { errorMessage, log } from "../log";
 import { showsArrival, STATUS_LABELS as ORDER_STATUS_LABELS, type OrderStatus, type StatusEvent } from "../orders/status";
-import { ipBucket } from "./clientIp";
+import { checkTurnstile, hashIp, turnstileEnabled } from "../security/turnstile";
 import { CATEGORIES, isCategory, SUPPORT_STATUSES, type SupportCategory, type SupportPriority, type SupportStatus } from "./categories";
 
 export const MAX_SUPPORT_PHOTOS = 4;
@@ -25,7 +25,8 @@ const MESSAGE_MAX = 2000;
 export type SupportResult = { ok: true; reference: string | null } | { ok: false; message: string; errors?: Record<string, string> };
 
 export interface SupportInput {
-  user: { id: string; email: string } | null;
+  /** The signed-in account. `approved: false` (waiting for approval, or blocked) shares the visitors' hourly cap. */
+  user: { id: string; email: string; approved?: boolean } | null;
   category: string;
   message: string;
   /** Visitors only: where to reply. */
@@ -110,10 +111,7 @@ export function newReference(): string {
 }
 
 /** One-way hash of a network address, only used to rate-limit visitors who aren't signed in. */
-export function hashIp(ip: string): string {
-  const salt = getConfig().STORAGE_SIGNING_SECRET ?? "storystar-support";
-  return crypto.createHash("sha256").update(`${salt}:${ipBucket(ip)}`).digest("hex").slice(0, 32);
-}
+export { hashIp, turnstileEnabled };
 
 /** The category sets the priority; a few answers raise it (never lower it). */
 export function priorityFor(category: SupportCategory, ctx: { kind?: string; order?: { status: string; estimatedArrival: string | null } | null; today?: string }): SupportPriority {
@@ -130,22 +128,9 @@ export function priorityFor(category: SupportCategory, ctx: { kind?: string; ord
   return base;
 }
 
-export function turnstileEnabled() {
-  const c = getConfig();
-  return !!(c.TURNSTILE_SITE_KEY && c.TURNSTILE_SECRET_KEY);
-}
-
+/** The contact form needs a passed check (an outage means "try again", since nothing is lost). */
 async function verifyTurnstile(token: string | undefined, ip: string | null | undefined): Promise<boolean> {
-  if (!token) return false;
-  try {
-    const body = new URLSearchParams({ secret: getConfig().TURNSTILE_SECRET_KEY!, response: token, ...(ip ? { remoteip: ip } : {}) });
-    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body });
-    const json = (await res.json()) as { success?: boolean };
-    return json.success === true;
-  } catch (err) {
-    log.warn("Turnstile check failed", { err: errorMessage(err) });
-    return false;
-  }
+  return (await checkTurnstile(token, ip)) === "passed";
 }
 
 const clean = (v: string | undefined, max: number) => (v ?? "").replace(/\s+/g, " ").trim().slice(0, max) || undefined;
@@ -189,8 +174,13 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
   if (recent >= cfg.SUPPORT_MAX_PER_HOUR) {
     return { ok: false, message: "You've sent several messages in the last hour, and we have them all. Please wait a little before sending another." };
   }
-  if (!input.user && (await db.supportRequest.count({ where: { userId: null, createdAt: { gte: hourAgo } } })) >= cfg.SUPPORT_VISITOR_MAX_PER_HOUR) {
-    return { ok: false, message: "We're getting a lot of messages right now. Please sign in and send it from your account, or try again in an hour." };
+  // Visitors, and accounts still waiting for approval (making accounts mustn't be a way around
+  // it), share one hourly cap across the site.
+  if (!input.user || input.user.approved === false) {
+    const capped = await db.supportRequest.count({ where: { createdAt: { gte: hourAgo }, OR: [{ userId: null }, { user: { approval: { not: "approved" } } }] } });
+    if (capped >= cfg.SUPPORT_VISITOR_MAX_PER_HOUR) {
+      return { ok: false, message: input.user ? "We're getting a lot of messages right now. Please try again in an hour." : "We're getting a lot of messages right now. Please sign in and send it from your account, or try again in an hour." };
+    }
   }
 
   // Only the parent's own order and book can be attached.

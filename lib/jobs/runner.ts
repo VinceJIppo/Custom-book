@@ -9,6 +9,7 @@ import {
   type JobType,
 } from "./queue";
 import { getConfig } from "../config";
+import { db } from "../db";
 import { handlers } from "./handlers";
 import { errorMessage, log } from "../log";
 import type { Usage } from "../providers/types";
@@ -19,6 +20,11 @@ export async function runJob(job: GenerationJob) {
     await fail(job, new Error(`No handler for job type ${job.type}`), {
       permanent: true,
     });
+    return;
+  }
+  // A blocked account's work doesn't run (blocking also stops its queued jobs, this catches the rest).
+  if (job.userId && (await db.user.findUnique({ where: { id: job.userId }, select: { approval: true } }))?.approval === "rejected") {
+    await fail(job, new Error("This account was blocked."), { permanent: true });
     return;
   }
   const started = Date.now();

@@ -1,17 +1,18 @@
 import { db } from "../db";
+import { heldUsd } from "../credits/hold";
+import { startOfToday, userSpendToday } from "./siteBudget";
 
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-/** Today's generation spend and books started, for the daily caps. */
+/**
+ * Today's generation spend and books started, for the daily caps. Spend comes from the spend
+ * log (deleting a child or a book doesn't lower it) plus what unfinished work may still cost.
+ * Books started come from the start counter, which deleting a book doesn't lower either.
+ */
 export async function dailyUsage(userId: string) {
   const since = startOfToday();
-  const [cost, books] = await Promise.all([
-    db.generationJob.aggregate({ where: { userId, createdAt: { gte: since } }, _sum: { costUsd: true } }),
-    db.book.count({ where: { userId, createdAt: { gte: since }, status: { not: "draft" } } }),
+  const [spent, held, books] = await Promise.all([
+    userSpendToday(userId),
+    heldUsd(userId),
+    db.rateEvent.count({ where: { kind: "book.start", key: userId, createdAt: { gte: since } } }),
   ]);
-  return { costUsd: cost._sum.costUsd ?? 0, books };
+  return { costUsd: spent + held, books };
 }

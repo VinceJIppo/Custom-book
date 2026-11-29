@@ -7,15 +7,28 @@ import { getAllowance, TIER_IDS, TIERS } from "@/lib/allowance";
 import { randomUUID } from "node:crypto";
 import { creditsEnabled } from "@/lib/credits";
 import { addCreditsAction, resetCharactersAction, saveRewardsAction } from "./actions";
+import { decideAccountAction } from "../accounts/actions";
+import { startOfToday } from "@/lib/cost/siteBudget";
 
 export const dynamic = "force-dynamic";
 
 /** Customers, their tier and usage, and rewards you can grant (family, friends, apologies). */
-export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ saved?: string; credited?: string; error?: string; reset?: string }> }) {
+export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ saved?: string; credited?: string; error?: string; reset?: string; blocked?: string; done?: string; sort?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
   const sp = await searchParams;
-  const users = await db.user.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 200 });
+  // AI spend per account, from the spend log: today's top spenders can be listed first.
+  const [today, total] = await Promise.all([
+    db.spendLog.groupBy({ by: ["userId"], where: { createdAt: { gte: startOfToday() } }, _sum: { costUsd: true }, orderBy: { _sum: { costUsd: "desc" } }, take: 200 }),
+    db.spendLog.groupBy({ by: ["userId"], _sum: { costUsd: true } }),
+  ]);
+  const spentToday = new Map(today.map((r) => [r.userId, r._sum.costUsd ?? 0]));
+  const spentTotal = new Map(total.map((r) => [r.userId, r._sum.costUsd ?? 0]));
+  const bySpend = sp.sort === "spend";
+  const topIds = today.map((r) => r.userId).filter((id): id is string => !!id);
+  const users = bySpend
+    ? (await db.user.findMany({ where: { id: { in: topIds }, deletedAt: null } })).sort((x, y) => (spentToday.get(y.id) ?? 0) - (spentToday.get(x.id) ?? 0))
+    : await db.user.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 200 });
   const rows = await Promise.all(users.map(async (u) => ({ u, a: await getAllowance(u.id) })));
   const credits = creditsEnabled();
   // Current balances, read directly (looking doesn't change anything).
@@ -32,6 +45,12 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           <Link href="/admin/orders" className="ss-link body-s inline-flex min-h-11 items-center">
             All orders
           </Link>
+          <Link href="/admin/spend" className="ss-link body-s inline-flex min-h-11 items-center">
+            AI spend
+          </Link>
+          <Link href={bySpend ? "/admin/users" : "/admin/users?sort=spend"} className="ss-link body-s inline-flex min-h-11 items-center">
+            {bySpend ? "Newest first" : "Top spenders today"}
+          </Link>
         </span>
       </div>
       <p className="text-ink-muted">
@@ -46,6 +65,16 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       {sp.reset && (
         <p className="ss-note ss-note--success" role="status">
           Character count reset for {sp.reset}. Their earlier character tries no longer count toward their limits.
+        </p>
+      )}
+      {sp.blocked && (
+        <p className="ss-note ss-note--success" role="status">
+          Blocked. The account is signed out, its waiting work is stopped, and it can&apos;t start anything new.
+        </p>
+      )}
+      {sp.done && (
+        <p className="ss-note ss-note--success" role="status">
+          Unblocked.
         </p>
       )}
       {sp.saved && (
@@ -71,6 +100,27 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                 <td className="p-3">
                   {u.email}
                   <div className="text-ink-muted">joined {u.createdAt.toLocaleDateString()}</div>
+                  <div className="text-ink-muted tabular-nums" data-testid={`spend-${u.email}`}>
+                    AI spend ${(spentToday.get(u.id) ?? 0).toFixed(2)} today, ${(spentTotal.get(u.id) ?? 0).toFixed(2)} in all
+                  </div>
+                  {!isAdminEmail(u.email) && (
+                    <form action={decideAccountAction} className="mt-2">
+                      <input type="hidden" name="userId" value={u.id} />
+                      <input type="hidden" name="back" value="users" />
+                      {u.approval === "rejected" ? (
+                        <>
+                          <span className="mr-2 font-semibold text-ink">Blocked</span>
+                          <button name="decision" value="approve" className="ss-btn ss-btn--secondary ss-btn--sm">
+                            Unblock
+                          </button>
+                        </>
+                      ) : (
+                        <button name="decision" value="block" className="ss-btn ss-btn--danger ss-btn--sm" data-testid={`block-${u.email}`}>
+                          Block
+                        </button>
+                      )}
+                    </form>
+                  )}
                 </td>
                 <td className="p-3">
                   {a.unlimited ? "Admin (unlimited)" : a.tier.label}
