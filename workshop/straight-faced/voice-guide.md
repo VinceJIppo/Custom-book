@@ -1,4 +1,4 @@
-# Straight-faced and Brave-hearted: Voice Guide Draft 2
+# Straight-faced and Brave-hearted: Voice Guide Draft 3
 
 Status: draft for the owner's review. Nothing here is in the app yet.
 
@@ -58,8 +58,8 @@ Pages and pace
 
 Endings
 - Warm and satisfying, with the child's plan working out (often not quite the way they expected).
-- Every story carries the virtue named for it (patience, kindness, courage, honesty and so on). Show it through the child's choices first, so the reader sees it happen.
-- Near the end, the narrator may name the virtue once, in the same calm, plain voice, tied to a concrete picture from the story ("That is what patience looks like. It looks a lot like a boy on a wet step, cheering very quietly."). One or two sentences, never a lecture, never "and so we learn that".
+- Every story carries the virtue named for it (patience, kindness, courage, honesty and so on). The child shows it through their choices, and the turning point of the story is one of those choices.
+- Never name the virtue or say what the child learned. The reader should feel it from what the child chose to do.
 - Finish on a straight-faced last line that makes the reader smile.
 
 ## Reading levels (replace the default rule)
@@ -84,6 +84,6 @@ Endings
 
 **Things to decide**
 1. Name: "Straight-faced and brave-hearted" or something shorter ("Dry and brave", "Straight face, big heart")?
-2. Decided in draft 2: talk to the reader when it makes sense (see the examples in round-0-asides.md). Each story has a lesson or virtue, which the narrator may name once near the end.
+2. Decided: talk to the reader when it makes sense, mainly opening and closing (version A in round-0-asides.md). Each story carries a virtue, shown only through the child's choices and never named.
 3. Decided: a mix of real-world and make-believe stories.
 4. Should the child's own voice come through more, for example a short thing they say on most pages?

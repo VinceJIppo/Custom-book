@@ -30,3 +30,8 @@ Two versions of the same short passage, hand-written (no model calls). Both end 
 
 - Talking to the reader: "when it helps" (opening fact, the listener's likely question, the close) rather than "now and then".
 - Lessons: every story carries its virtue, shown through the child's choices, and the narrator may name it once near the end in the same plain voice. Replaces "never a moral".
+
+## Owner's Decision
+
+- Version A chosen: talk to the reader when it makes sense, mainly to open and close.
+- The virtue is never named. Draft 3 of the guide drops the closing line that named it; the child's choices carry it. Page 5 in both versions above would be cut or replaced with a plain last line.
