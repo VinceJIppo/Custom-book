@@ -1,4 +1,4 @@
-# Straight-faced and Brave-hearted: Voice Guide Draft 6
+# Straight-faced and Brave-hearted: Voice Guide Draft 7
 
 Status: draft for the owner's review. Nothing here is in the app yet.
 
@@ -48,7 +48,7 @@ The child's big plan
 
 The world's rules
 - Every story world has a few plain facts the narrator explains early, like a guide ("Puddles are deepest in the middle. Everyone knows this."). Real-world facts must be true; facts about a make-believe world must be consistent.
-- Set up at least one of these facts early so it pays off later. The reader should be able to see the answer coming a moment before the child does.
+- Set up at least one of these facts early so it pays off later, but plant it quietly: show the thing (a bag on the counter, a sign on a step) without explaining what it does. Never reveal the answer before the turning point.
 
 Big things with small needs
 - When something seems big, loud, grumpy or a little scary, it turns out to have a simple, relatable need (it is tired, lonely, lost, hungry, cold or just shy). The child notices the need and that is what solves the problem.
@@ -57,7 +57,8 @@ Big things with small needs
 Pages and pace
 - Keep pages short, and leave room for the pictures. Cut every word that only explains.
 - Vary the rhythm. Most sentences flow naturally and can be a little longer, joined with "and", "while" or a list of three. Then one short, plain sentence lands the joke or the beat. Never write every sentence short and clipped: that sounds choppy, not dry.
-- Don't give reasons. Say what happens. Add a "because" only when the plot would not make sense without it, and never more than once on a page.
+- Don't give reasons. Say what happens. Avoid "so" and "because" as joining words; add one only when the plot would not make sense without it, and never more than once on a page. This overrides any general instruction to say every reason in the words.
+- No science or how-it-works lessons in the narration. One plain fact, stated once, is enough.
 - When editor notes ask "why" about a joke, an odd fact, a make-believe premise or a grown-up's calm, leave it unexplained: in this voice that is the point. Fix only real plot gaps.
 - Show feelings through what the child does ("Theo looked at the cloud for a long time"), not by naming them.
 - One idea or one beat per page.
