@@ -1,4 +1,5 @@
 import { creditProblem } from "./credits";
+import { LOCK_BUSY, withMoneyLock } from "./credits/lock";
 import { moderate } from "./safety/moderate";
 import { recordInlineSpend } from "./credits/spend";
 import type { Prisma } from "@prisma/client";
@@ -8,7 +9,8 @@ import { ThemeConfigSchema, type ThemeConfig } from "./schemas/theme";
 import { findProtectedNames } from "./safety/protectedNames";
 import { getStoryProvider } from "./providers/registry";
 import { dailyUsage } from "./cost/usage";
-import { BUSY_MESSAGE, oneAtATime } from "./cost/inlineGuard";
+import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "./cost/inlineGuard";
+import { CHECK_USD, moderateReserved } from "./safety/moderate";
 import { getConfig } from "./config";
 import { listThemesForUser } from "./themes";
 
@@ -41,7 +43,7 @@ async function uniqueSlug(base: string, ownerId: string) {
 }
 
 /** Protected-name and moderation checks over every text field of a theme. */
-async function checkThemeText(config: ThemeConfig, userId?: string): Promise<{ message: string; suggestedThemeIds?: string[] } | null> {
+async function checkThemeText(config: ThemeConfig, userId?: string, opts: { reserved?: boolean } = {}): Promise<{ message: string; suggestedThemeIds?: string[] } | null> {
   const text = [
     config.name,
     config.pitch,
@@ -54,11 +56,16 @@ async function checkThemeText(config: ThemeConfig, userId?: string): Promise<{ m
   ].join(". ");
   const hits = findProtectedNames(text);
   if (hits.length) return { message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };
-  const mod = await moderate(text, userId ? { userId } : undefined);
+  const mod = userId && opts.reserved ? await moderateReserved(text, { userId }) : await moderate(text, userId ? { userId } : undefined);
   return mod.ok ? null : { message: mod.message ?? "Please keep the theme gentle and G-rated." };
 }
 
 export async function draftCustomTheme(userId: string, input: { description: string; childAge?: number }): Promise<ThemeResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ThemeResult, () => draftCustomThemeLocked(userId, input));
+}
+
+async function draftCustomThemeLocked(userId: string, input: { description: string; childAge?: number }): Promise<ThemeResult> {
   const description = input.description.trim();
   if (description.length < 10) return { ok: false, message: "Tell us a little more: a sentence or two about what your child loves." };
   if (description.length > 1000) return { ok: false, message: "Please keep it under 1,000 characters." };
@@ -72,10 +79,16 @@ export async function draftCustomTheme(userId: string, input: { description: str
   const mod = await moderate(description, { userId });
   if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
 
-  const drafted = await oneAtATime(userId, () => getStoryProvider().draftTheme({ description, childAge: input.childAge }));
+  // The check of the finished draft takes its place in the limits now, before money is spent on
+  // the draft, so nothing after the paid call can fail for a limit reason.
+  const reserve = await inlineCallProblem(userId, "moderation.check", CHECK_USD);
+  if (reserve) return { ok: false, message: reserve };
+  const drafted = await oneAtATime(userId, async () => {
+    const d = await getStoryProvider().draftTheme({ description, childAge: input.childAge });
+    return { ...d, problem: await checkThemeText(d.value, userId, { reserved: true }) };
+  });
   if (!drafted) return { ok: false, message: BUSY_MESSAGE };
-  const { value, usage } = drafted;
-  const problem = await checkThemeText(value, userId);
+  const { value, usage, problem } = drafted;
   if (problem) {
     // The draft still cost money: charge it, so failed drafts can't be repeated for free.
     await recordInlineSpend(userId, "theme.draft", usage, { payload: { rejected: true } });

@@ -156,8 +156,10 @@ export async function deleteChildEverything(userId: string, childId: string) {
   // Overnight pictures still waiting at the image provider are stopped and deleted there too.
   const { cancelProviderBatches } = await import("../jobs/handlers/batch");
   await cancelProviderBatches({ bookId: { in: bookIds } });
+  // The child's books and character drawings: work not yet started never runs; work already
+  // running finishes, is still charged, and cleans up after itself.
   await db.generationJob.updateMany({
-    where: { bookId: { in: bookIds }, status: { in: ["queued", "running"] } },
+    where: { OR: [{ bookId: { in: bookIds } }, { childId }], status: { in: ["queued", "running"] } },
     data: { status: "cancelled" },
   });
   const files = await getStorage().deletePrefix(keys.childPrefix(userId, childId));

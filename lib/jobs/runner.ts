@@ -10,9 +10,32 @@ import {
 } from "./queue";
 import { getConfig } from "../config";
 import { db } from "../db";
+import { isAdminEmail } from "../admin";
+import { isPayer } from "../payments/payer";
+import { creditsEnabled, getCredits } from "../credits";
+import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
 import { handlers } from "./handlers";
 import { errorMessage, log } from "../log";
 import type { Usage } from "../providers/types";
+
+/** Jobs that spend money on AI. Clean-up, orders, print files and collecting paid work always run. */
+const PAID_JOBS = new Set<JobType>(["book.outline", "book.pages", "book.artdirect", "book.cover", "book.batch", "page.illustrate", "page.edit", "page.revise", "character.sheet", "character.bible"]);
+
+/**
+ * The worker's backstop behind the checks made when work is started: whether this account's
+ * paid job may run now. Blocked accounts never; accounts that haven't paid not while they are
+ * more than $1 past their balance, nor once today's free budget is spent. Admins and paying
+ * customers always may (apart from being blocked).
+ */
+async function paidJobProblem(userId: string): Promise<"blocked" | "deficit" | "budget" | null> {
+  const u = await db.user.findUnique({ where: { id: userId }, select: { approval: true, email: true } });
+  if (!u) return null;
+  if (u.approval === "rejected" && !isAdminEmail(u.email)) return "blocked";
+  if (isAdminEmail(u.email) || (await isPayer(userId))) return null;
+  if (creditsEnabled() && (await getCredits(userId)).balanceUsd < -1) return "deficit";
+  if (await freeBudgetUsedUp()) return "budget";
+  return null;
+}
 
 export async function runJob(job: GenerationJob) {
   const handler = handlers[job.type as JobType];
@@ -22,10 +45,25 @@ export async function runJob(job: GenerationJob) {
     });
     return;
   }
-  // A blocked account's work doesn't run (blocking also stops its queued jobs, this catches the rest).
-  if (job.userId && (await db.user.findUnique({ where: { id: job.userId }, select: { approval: true } }))?.approval === "rejected") {
-    await fail(job, new Error("This account was blocked."), { permanent: true });
-    return;
+  if (job.userId && PAID_JOBS.has(job.type as JobType)) {
+    const holdUp = await paidJobProblem(job.userId);
+    if (holdUp === "blocked") {
+      // A blocked account's AI work doesn't run (blocking stops its queued jobs; this catches the rest).
+      await fail(job, new Error("This account was blocked."), { permanent: true });
+      return;
+    }
+    if (holdUp === "deficit") {
+      await fail(job, new Error("Out of credits."), { permanent: true });
+      return;
+    }
+    if (holdUp === "budget") {
+      // The free accounts' budget for today is spent: this waits until tomorrow.
+      const tomorrow = startOfToday();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      await db.generationJob.updateMany({ where: { id: job.id }, data: { status: "queued", runAfter: tomorrow, lockedBy: null, lockedUntil: null, attempts: { decrement: 1 } } });
+      log.info(`Job ${job.type} ${job.id} waits until tomorrow: the free budget is used up`);
+      return;
+    }
   }
   const started = Date.now();
   // Heartbeat: long picture jobs must not outlive their lease, or another worker
@@ -45,6 +83,7 @@ export async function runJob(job: GenerationJob) {
     log.info(`Job ${job.type} ${job.id} done in ${Date.now() - started}ms`);
   } catch (err) {
     const permanent = !!(err as { permanent?: boolean }).permanent;
+    // complete() charges even when its own write fails, so only a handler's cost comes through here.
     const usage = (err as { usage?: Usage }).usage;
     const willRetry = await fail(job, err, { permanent, usage });
     if (!willRetry) await onJobGaveUp(job, err);

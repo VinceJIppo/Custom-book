@@ -1,4 +1,5 @@
 import { creditProblem } from "../credits";
+import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { moderate } from "../safety/moderate";
 import { recordInlineSpend } from "../credits/spend";
 import type { Prisma } from "@prisma/client";
@@ -11,6 +12,7 @@ import { STORY_LAYOUTS, TEXT_ZONES, type StoryLayout, type TextZone } from "../s
 import { storyContextFor } from "./context";
 import { getConfig } from "../config";
 import { dailyUsage } from "../cost/usage";
+import { isAdminEmail } from "../admin";
 import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
 import { imageProviderChoice } from "../providers/registry";
@@ -58,6 +60,9 @@ export async function checkNote(note: string, userId?: string): Promise<string |
 export async function underBudget(userId: string, usd: number): Promise<string | null> {
   const credit = await creditProblem(userId, usd);
   if (credit) return credit;
+  // Admins are charged but never blocked.
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (user && isAdminEmail(user.email)) return null;
   const cap = getConfig().DAILY_COST_CAP_USD;
   const today = await dailyUsage(userId);
   return today.costUsd + usd > cap ? `That would go over today's generation budget of $${cap.toFixed(2)}.` : null;
@@ -80,6 +85,11 @@ export async function updatePageText(userId: string, pageId: string, text: strin
 
 /** Ask the story model to rewrite one page's text. Runs inline: it takes a few seconds. */
 export async function reviseTextWithAI(userId: string, pageId: string, instruction: string): Promise<EditResult & { text?: string }> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as EditResult & { text?: string }, () => reviseTextWithAILocked(userId, pageId, instruction));
+}
+
+async function reviseTextWithAILocked(userId: string, pageId: string, instruction: string): Promise<EditResult & { text?: string }> {
   const page = await ownedPage(userId, pageId);
   if (!page || page.kind !== "story") return { ok: false, message: "Page not found." };
   const note = instruction.trim().slice(0, 300);
@@ -108,8 +118,14 @@ export async function reviseTextWithAI(userId: string, pageId: string, instructi
  * with a note); mode "edit" changes the current picture per the note.
  */
 export async function requestNewArt(userId: string, pageId: string, mode: "redraw" | "edit", note?: string): Promise<EditResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as EditResult, () => requestNewArtLocked(userId, pageId, mode, note));
+}
+
+async function requestNewArtLocked(userId: string, pageId: string, mode: "redraw" | "edit", note?: string): Promise<EditResult> {
   const page = await ownedPage(userId, pageId);
   if (!page || page.kind !== "story") return { ok: false, message: "Only story pages have pictures to redraw." };
+  if (page.book.status === "generating") return { ok: false, message: "You can redraw pictures once the book is finished." };
   const clean = note?.trim().slice(0, 300) || undefined;
   if (mode === "edit" && !clean) return { ok: false, message: "Tell us what to change in the picture." };
   if (mode === "edit" && !page.imageKey) return { ok: false, message: "This page has no picture yet. Use Redraw instead." };
@@ -136,6 +152,11 @@ export async function requestNewArt(userId: string, pageId: string, mode: "redra
 
 /** Draw the cover again (optionally with a note). The old cover stays until the new one is ready. */
 export async function requestNewCover(userId: string, bookId: string, note?: string): Promise<EditResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as EditResult, () => requestNewCoverLocked(userId, bookId, note));
+}
+
+async function requestNewCoverLocked(userId: string, bookId: string, note?: string): Promise<EditResult> {
   const book = await db.book.findFirst({ where: { id: bookId, userId } });
   if (!book) return { ok: false, message: "Book not found." };
   if (book.status !== "ready") return { ok: false, message: "The cover can be redrawn once the book is finished." };

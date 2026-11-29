@@ -1,4 +1,5 @@
 import { creditProblem } from "../credits";
+import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { moderate } from "../safety/moderate";
 import { recordInlineSpend } from "../credits/spend";
 import { Prisma } from "@prisma/client";
@@ -140,6 +141,11 @@ export async function hasHouseCharacter(childId: string) {
 }
 
 export async function startCharacterSheet(userId: string, childId: string, input: { style: string; outfit?: string }): Promise<StartSheetResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as StartSheetResult, () => startCharacterSheetLocked(userId, childId, input));
+}
+
+async function startCharacterSheetLocked(userId: string, childId: string, input: { style: string; outfit?: string }): Promise<StartSheetResult> {
   const child = await ownedChild(userId, childId);
   if (!child) return { ok: false, message: "Child not found." };
   const style = ArtStyleSchema.safeParse(input.style);

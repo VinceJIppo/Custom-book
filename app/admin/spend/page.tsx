@@ -5,7 +5,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
 import { approvalMode } from "@/lib/accounts/approval";
-import { siteSpendToday, startOfToday } from "@/lib/cost/siteBudget";
+import { freeReservedUsd, siteSpendToday, startOfToday } from "@/lib/cost/siteBudget";
 
 export const dynamic = "force-dynamic";
 
@@ -21,24 +21,32 @@ export default async function AdminSpend() {
   const today = startOfToday();
   const weekStart = new Date(today);
   weekStart.setDate(weekStart.getDate() - 6);
-  const [now, week, signups, waiting, top] = await Promise.all([
+  const [now, reserved, week, signups, waiting, top] = await Promise.all([
     siteSpendToday(),
-    db.spendLog.findMany({ where: { createdAt: { gte: weekStart } }, select: { createdAt: true, costUsd: true, payer: true } }),
+    freeReservedUsd(),
+    Promise.all(
+      Array.from({ length: 7 }, (_, i) => {
+        const start = new Date(weekStart);
+        start.setDate(start.getDate() + i);
+        const end = new Date(start);
+        end.setDate(end.getDate() + 1);
+        return db.spendLog.groupBy({ by: ["payer", "admin"], where: { createdAt: { gte: start, lt: end } }, _sum: { costUsd: true } }).then((rows) => ({ start, rows }));
+      }),
+    ),
     db.signupEvent.groupBy({ by: ["decision"], where: { createdAt: { gte: today } }, _count: { _all: true } }),
     db.user.count({ where: { approval: "pending", deletedAt: null } }),
     db.spendLog.groupBy({ by: ["userId"], where: { createdAt: { gte: today } }, _sum: { costUsd: true }, orderBy: { _sum: { costUsd: "desc" } }, take: 10 }),
   ]);
   const people = await db.user.findMany({ where: { id: { in: top.map((t) => t.userId).filter((id): id is string => !!id) } }, select: { id: true, email: true, deletedAt: true, approval: true } });
   const who = new Map(people.map((p) => [p.id, p]));
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const start = new Date(weekStart);
-    start.setDate(start.getDate() + i);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
-    const rows = week.filter((r) => r.createdAt >= start && r.createdAt < end);
-    return { start, free: rows.filter((r) => !r.payer).reduce((s, r) => s + r.costUsd, 0), paid: rows.filter((r) => r.payer).reduce((s, r) => s + r.costUsd, 0) };
-  }).reverse();
-  const budgetUsed = cfg.FREE_DAILY_BUDGET_USD > 0 ? Math.min(100, Math.round((now.free / cfg.FREE_DAILY_BUDGET_USD) * 100)) : 100;
+  const days = week
+    .map(({ start, rows }) => {
+      const sum = (pick: (r: (typeof rows)[number]) => boolean) => rows.filter(pick).reduce((s, r) => s + (r._sum.costUsd ?? 0), 0);
+      return { start, free: sum((r) => !r.payer && !r.admin), paid: sum((r) => r.payer && !r.admin), admin: sum((r) => r.admin) };
+    })
+    .reverse();
+  const committed = now.free + reserved;
+  const budgetUsed = cfg.FREE_DAILY_BUDGET_USD > 0 ? Math.min(100, Math.round((committed / cfg.FREE_DAILY_BUDGET_USD) * 100)) : 100;
 
   return (
     <div className="space-y-8">
@@ -58,10 +66,11 @@ export default async function AdminSpend() {
         <h2 className="title">Today</h2>
         <p className="text-2xl tabular-nums">{money(now.total)}</p>
         <p className="text-ink-muted">
-          {money(now.free)} by accounts that haven&apos;t paid ({budgetUsed}% of their daily budget of {money(cfg.FREE_DAILY_BUDGET_USD)}), {money(now.paid)} by paying customers.
+          {money(now.free)} by accounts that haven&apos;t paid, plus {money(reserved)} set aside for their work under way ({budgetUsed}% of their daily budget of {money(cfg.FREE_DAILY_BUDGET_USD)}),{" "}
+          {money(now.paid)} by paying customers{now.admin > 0 ? `, and ${money(now.admin)} by admins' own use` : ""}.
           {cfg.SITE_DAILY_ALERT_USD > 0 && ` You get an email when the day passes ${money(cfg.SITE_DAILY_ALERT_USD)}.`}
         </p>
-        {now.free >= cfg.FREE_DAILY_BUDGET_USD && (
+        {committed >= cfg.FREE_DAILY_BUDGET_USD && (
           <p className="ss-note ss-note--warn" role="status">
             The free budget is used up: new free work waits until tomorrow{approvalMode() === "auto" ? ", and new sign-ups wait for review" : ""}.
           </p>
@@ -76,7 +85,8 @@ export default async function AdminSpend() {
             <li key={d.start.toISOString()} className="flex flex-wrap justify-between gap-2 px-4 py-2 tabular-nums">
               <span>{d.start.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
               <span className="text-ink-muted">
-                free {money(d.free)} · paying {money(d.paid)} · <span className="text-ink">{money(d.free + d.paid)}</span>
+                free {money(d.free)} · paying {money(d.paid)}
+                {d.admin > 0 ? ` · admins ${money(d.admin)}` : ""} · <span className="text-ink">{money(d.free + d.paid + d.admin)}</span>
               </span>
             </li>
           ))}

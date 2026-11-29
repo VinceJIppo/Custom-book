@@ -228,6 +228,8 @@ const EnvSchema = z.object({
   MODERATION_CHECKS_PER_HOUR: z.coerce.number().int().min(1).max(10000).default(60),
   /** "Try again" on a book's failed steps, per book per day, for accounts that have never paid. */
   FREE_RETRIES_PER_BOOK_PER_DAY: z.coerce.number().int().min(0).max(100).default(2),
+  /** Paid word checks a day for an account whose balance can't cover one (so it can still fix a name). */
+  UNFUNDED_WORD_CHECKS_PER_DAY: z.coerce.number().int().min(0).max(1000).default(20),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(3),
   JOB_LEASE_SECONDS: z.coerce.number().int().min(10).default(300),
   /** Most pictures one picture job may draw across all its tries (each one is billed). */

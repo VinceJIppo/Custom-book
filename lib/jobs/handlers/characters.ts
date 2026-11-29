@@ -50,10 +50,16 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     await getStorage().put(key, img.data, img.mimeType);
     imageKeys.push(key);
   }
-  await db.characterSheet.update({
+  const saved = await db.characterSheet.updateMany({
     where: { id: sheet.id },
     data: { imageKeys: imageKeys as unknown as Prisma.InputJsonValue, status: "draft", costUsd: usage.costUsd, error: null },
   });
+  if (saved.count === 0) {
+    // The person (or the whole account) was deleted while this was drawn: remove what was just
+    // stored, and still report the cost so it's charged.
+    for (const key of imageKeys) await getStorage().delete(key).catch(() => undefined);
+    return { usage, result: { options: 0, gone: true } };
+  }
   return { usage, result: { options: imageKeys.length } };
 }
 

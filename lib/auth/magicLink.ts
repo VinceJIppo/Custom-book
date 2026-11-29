@@ -18,7 +18,7 @@ import { decideSignup } from "../accounts/risk";
 import { recordSignup } from "../accounts/signupLog";
 import { emailKeyHash } from "../accounts/emailKey";
 import { checkTurnstile, hashIp, turnstileEnabled } from "../security/turnstile";
-import { hit, recent, HOUR } from "../rateLimit";
+import { hit, HOUR } from "../rateLimit";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { db } from "../db";
@@ -140,12 +140,6 @@ export async function redeemSignInLink(
 async function createAccount(email: string, ip: string | null) {
   const ipHash = ip ? hashIp(ip) : null;
   const decision = await decideSignup(email, ipHash);
-  // Cloudflare's bot check couldn't run when this link was asked for: an admin takes a look.
-  if (decision.approval === "approved" && decision.decision === "auto" && (await recent("signin.unchecked", emailKeyHash(email), 2 * HOUR))) {
-    decision.approval = "pending";
-    decision.decision = "pending";
-    decision.reasons.push("The bot check couldn't run when the link was sent");
-  }
   try {
     return await db.$transaction(async (tx) => {
       const created = await tx.user.create({ data: { email, approval: decision.approval } });

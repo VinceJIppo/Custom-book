@@ -1,4 +1,6 @@
 import { creditProblem } from "../credits";
+import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { freeBudgetProblem } from "../cost/siteBudget";
 import { moderate } from "../safety/moderate";
 import type { Prisma } from "@prisma/client";
 import { checkAllowance } from "../allowance";
@@ -17,10 +19,12 @@ import { CastMemberSnapshotSchema, type CastMemberSnapshot } from "../schemas/ch
 import { estimateBookCost } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
-import { jobEstimate } from "../credits/hold";
+import { bookSpentSoFar, jobEstimate } from "../credits/hold";
+import { startOfToday } from "../cost/siteBudget";
 import { isPayer } from "../payments/payer";
 import { isAdminEmail } from "../admin";
-import { hit, DAY } from "../rateLimit";
+import { recent, DAY } from "../rateLimit";
+import type { RecordedUsage } from "../jobs/queue";
 
 export type CreateBookResult =
   | { ok: true; bookId: string }
@@ -35,6 +39,11 @@ export { dailyUsage };
 
 /** Validate everything, check caps, freeze the inputs onto the book, and queue the outline job. */
 export async function createAndStartBook(userId: string, input: { childId: string; themeId: string; options: unknown }): Promise<CreateBookResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as CreateBookResult, () => createAndStartBookLocked(userId, input));
+}
+
+async function createAndStartBookLocked(userId: string, input: { childId: string; themeId: string; options: unknown }): Promise<CreateBookResult> {
   const parsed = BookOptionsSchema.safeParse(input.options);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
@@ -106,6 +115,7 @@ export async function createAndStartBook(userId: string, input: { childId: strin
   const overLimit = await checkAllowance(userId, "book");
   if (overLimit) return { ok: false, message: overLimit };
   const cfg = getConfig();
+  const owner0 = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
   const estimate = estimateFor(options);
   const today = await dailyUsage(userId);
   if (today.books >= cfg.DAILY_BOOK_CAP) {
@@ -113,7 +123,8 @@ export async function createAndStartBook(userId: string, input: { childId: strin
   }
   const credit = await creditProblem(userId, estimate.totalUsd);
   if (credit) return { ok: false, message: credit };
-  if (today.costUsd + estimate.totalUsd > cfg.DAILY_COST_CAP_USD) {
+  // Room for this book and for the pictures of today's other stories still waiting to be read.
+  if (today.costUsd + (await reviewReserve(userId)) + estimate.totalUsd > cfg.DAILY_COST_CAP_USD && !isAdminEmail(owner0.email)) {
     return { ok: false, message: `This book would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Try again tomorrow.` };
   }
   // The (paid) word check only after the free checks above.
@@ -123,6 +134,12 @@ export async function createAndStartBook(userId: string, input: { childId: strin
     if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
   }
 
+  // The free accounts' budget, checked again together with the save that reserves this
+  // book's money, so books started at the same moment by different accounts can't all fit.
+  const owner = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true } });
+  return withSiteLock(async (): Promise<CreateBookResult> => {
+  const busy = await freeBudgetProblem(owner, estimate.totalUsd);
+  if (busy) return { ok: false, message: busy };
   const book = await db.$transaction(async (tx) => {
     const b = await tx.book.create({
       data: {
@@ -147,6 +164,7 @@ export async function createAndStartBook(userId: string, input: { childId: strin
     return b;
   });
   return { ok: true, bookId: book.id };
+  });
 }
 
 export async function getBookForUser(userId: string, bookId: string) {
@@ -159,17 +177,39 @@ export async function getBookForUser(userId: string, bookId: string) {
  * get FREE_RETRIES_PER_BOOK_PER_DAY tries per book a day.
  */
 export async function retryProblem(userId: string, bookId: string): Promise<string | null> {
-  const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed" }, select: { type: true } });
+  const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed" }, select: { type: true, costUsd: true, usage: true } });
   if (!failedJobs.length) return null;
   const budget = await underBudget(userId, failedJobs.reduce((s, j) => s + jobEstimate(j.type), 0));
   if (budget) return budget;
+  // Only rounds whose failed tries cost money count (pictures drawn, then rejected). A failure
+  // that cost nothing (a provider outage, a timeout) can be tried again freely.
+  const lastRoundCost = failedJobs.reduce((s, j) => s + Math.max(0, j.costUsd - ((j.usage as RecordedUsage | null)?.earlierCostUsd ?? 0)), 0);
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
-  if (user && !isAdminEmail(user.email) && !(await isPayer(userId))) {
-    if (!(await hit("book.retry", bookId, getConfig().FREE_RETRIES_PER_BOOK_PER_DAY, DAY))) {
-      return "This book has been tried again several times today. Please try again tomorrow, or tell us on the contact page and we'll take a look.";
+  if (lastRoundCost > 0 && user && !isAdminEmail(user.email) && !(await isPayer(userId))) {
+    // A refused press isn't recorded, so it can't keep the limit closed.
+    if ((await recent("book.retry", bookId, DAY)) >= getConfig().FREE_RETRIES_PER_BOOK_PER_DAY) {
+      return "This book has been tried again several times in the last day. Please try again tomorrow, or tell us on the contact page and we'll take a look.";
     }
+    await db.rateEvent.create({ data: { kind: "book.retry", key: bookId } });
   }
   return null;
+}
+
+/** The rest of the estimates of today's books whose stories wait to be read (their pictures come next). */
+async function reviewReserve(userId: string): Promise<number> {
+  const books = await db.book.findMany({ where: { userId, status: "story_review", createdAt: { gte: startOfToday() } }, select: { id: true, estimatedCostUsd: true } });
+  let total = 0;
+  for (const b of books) total += Math.max(0, (b.estimatedCostUsd ?? 0) - (await bookSpentSoFar(b.id)));
+  return total;
+}
+
+/** "Try again" on a book: the checks and the re-queue together, one at a time per account. */
+export async function retryBook(userId: string, bookId: string): Promise<{ ok: true; retried: number } | { ok: false; message: string }> {
+  return withMoneyLock(userId, { ok: false as const, message: LOCK_BUSY }, async () => {
+    const problem = await retryProblem(userId, bookId);
+    if (problem) return { ok: false as const, message: problem };
+    return { ok: true as const, retried: await retryFailedJobs(userId, bookId) };
+  });
 }
 
 /** Re-queue the failed jobs of a book (the UI "Try again" button). Check retryProblem first. */

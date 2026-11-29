@@ -264,9 +264,13 @@ describe("spending limits", () => {
     setEnv({ FREE_RETRIES_PER_BOOK_PER_DAY: "1" });
     const user = await makeUser("parent@example.com");
     const book = await makeBook(user.id, { status: "failed" });
-    await db.generationJob.create({ data: { type: "page.illustrate", status: "failed", userId: user.id, bookId: book.id, payload: {} } });
+    // A failure that cost nothing (a provider outage) can be tried again freely.
+    const outage = await db.generationJob.create({ data: { type: "page.illustrate", status: "failed", userId: user.id, bookId: book.id, payload: {} } });
+    for (let i = 0; i < 3; i++) expect(await retryProblem(user.id, book.id)).toBeNull();
+    // Failures that were billed (pictures drawn, then rejected) count.
+    await db.generationJob.update({ where: { id: outage.id }, data: { costUsd: 0.2 } });
     expect(await retryProblem(user.id, book.id)).toBeNull();
-    expect(await retryProblem(user.id, book.id)).toMatch(/several times today/);
+    expect(await retryProblem(user.id, book.id)).toMatch(/several times in the last day/);
   });
 });
 

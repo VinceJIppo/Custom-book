@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import { log } from "@/lib/log";
 import { createChild, deleteChildEverything, getChild, updateChild, type SaveResult } from "@/lib/children/service";
-import { createAndStartBook, retryFailedJobs, retryProblem, type CreateBookResult } from "@/lib/books/service";
+import { createAndStartBook, retryBook, type CreateBookResult } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
 import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
@@ -105,10 +105,8 @@ export async function createBookAction(_prev: CreateBookResult | null, fd: FormD
 export async function retryBookAction(fd: FormData) {
   const user = await getCurrentUser();
   const id = String(fd.get("bookId") ?? "");
-  const problem = await retryProblem(user.id, id);
-  if (problem) redirect(`/books/${id}?error=${encodeURIComponent(problem)}`);
-  await retryFailedJobs(user.id, id);
-  redirect(`/books/${id}`);
+  const res = await retryBook(user.id, id);
+  redirect(res.ok ? `/books/${id}` : `/books/${id}?error=${encodeURIComponent(res.message)}`);
 }
 
 /** Buy a credit pack: off to the payment page. */

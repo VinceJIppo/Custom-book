@@ -16,7 +16,7 @@ import { approvalMode } from "./mode";
 import { emailKeyHash, isThrowawayEmail } from "./emailKey";
 import { backfillSignupEvents, inboxWasDeclined, type SignupDecisionKind } from "./signupLog";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
-import { DAY } from "../rateLimit";
+import { DAY, HOUR, hit, recent } from "../rateLimit";
 
 export interface SignupDecision {
   approval: "approved" | "pending" | "rejected";
@@ -42,7 +42,18 @@ export async function decideSignup(email: string, ipHash: string | null): Promis
   }
   if (mode === "all") return { approval: "pending", decision: "pending", reasons };
   if (await freeBudgetUsedUp()) reasons.push("Today's budget for free accounts is used up");
+  // Cloudflare's bot check couldn't run when the link was asked for: an admin takes a look.
+  if (await recent("signin.unchecked", emailKeyHash(email), 2 * HOUR)) reasons.push("The bot check couldn't run when the link was sent");
   const autoToday = await db.signupEvent.count({ where: { decision: "auto", createdAt: { gte: startOfToday() } } });
   if (autoToday >= cfg.SIGNUP_AUTO_APPROVE_PER_DAY) reasons.push(`Today's limit of ${cfg.SIGNUP_AUTO_APPROVE_PER_DAY} automatic approvals is reached`);
-  return reasons.length ? { approval: "pending", decision: "pending", reasons } : { approval: "approved", decision: "auto", reasons: [] };
+  if (reasons.length) return { approval: "pending", decision: "pending", reasons };
+  // Reserve a slot first and count after (lib/rateLimit.ts), so links used at the same moment
+  // count each other and can't all slip under the network and daily limits.
+  if (ipHash && !(await hit("signup.auto.network", ipHash, cfg.SIGNUP_MAX_PER_NETWORK_PER_DAY, DAY))) {
+    return { approval: "pending", decision: "pending", reasons: ["Several accounts from this network in the last day"] };
+  }
+  if (!(await hit("signup.auto.day", startOfToday().toISOString(), cfg.SIGNUP_AUTO_APPROVE_PER_DAY, DAY))) {
+    return { approval: "pending", decision: "pending", reasons: [`Today's limit of ${cfg.SIGNUP_AUTO_APPROVE_PER_DAY} automatic approvals is reached`] };
+  }
+  return { approval: "approved", decision: "auto", reasons: [] };
 }

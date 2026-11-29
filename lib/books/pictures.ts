@@ -1,4 +1,6 @@
 import { underBudget } from "./pages";
+import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { bookSpentSoFar, jobEstimate } from "../credits/hold";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
 import { imageProviderChoice } from "../providers/registry";
 import type { Book, Prisma } from "@prisma/client";
@@ -24,7 +26,9 @@ export async function queuePictures(book: Pick<Book, "id" | "userId" | "options"
     await enqueue("book.batch", {}, { userId: book.userId, bookId: book.id }, tx);
     return { pages: pages.length, mode: "overnight" as const };
   }
-  for (const p of pages) await enqueue("page.illustrate", { pageId: p.id }, { userId: book.userId, bookId: book.id, pageId: p.id }, tx);
+  // A page that already has a picture job waiting or running isn't queued twice.
+  const busy = new Set((await tx.generationJob.findMany({ where: { bookId: book.id, type: { in: ["page.illustrate", "page.edit"] }, status: { in: ["queued", "running"] } }, select: { pageId: true } })).map((j) => j.pageId));
+  for (const p of pages) if (!busy.has(p.id)) await enqueue("page.illustrate", { pageId: p.id }, { userId: book.userId, bookId: book.id, pageId: p.id }, tx);
   if (!book.coverImageKey) await enqueue("book.cover", {}, { userId: book.userId, bookId: book.id }, tx);
   return { pages: pages.length, mode: "now" as const };
 }
@@ -33,6 +37,11 @@ export type ApproveResult = { ok: true; mode: PictureSpeed } | { ok: false; mess
 
 /** The parent has read the story: start the pictures, at the speed they picked. */
 export async function approveStory(userId: string, bookId: string, speed?: string): Promise<ApproveResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ApproveResult, () => approveStoryLocked(userId, bookId, speed));
+}
+
+async function approveStoryLocked(userId: string, bookId: string, speed?: string): Promise<ApproveResult> {
   const book = await db.book.findFirst({ where: { id: bookId, userId } });
   if (!book) return { ok: false, message: "Book not found." };
   if (book.status !== "story_review") return { ok: false, message: "The pictures for this story have already been started." };
@@ -40,14 +49,19 @@ export async function approveStory(userId: string, bookId: string, speed?: strin
   // Enough credits for the pictures (overnight is about half price).
   const pictures = (await db.page.count({ where: { bookId: book.id, kind: "story" } })) + 1;
   const each = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
-  const credit = await underBudget(userId, pictures * each * ((chosen.success ? chosen.data : pictureSpeedOf(book)) === "overnight" ? 0.5 : 1));
-  if (credit) return { ok: false, message: credit };
+  const pictureStage = pictures * each * ((chosen.success ? chosen.data : pictureSpeedOf(book)) === "overnight" ? 0.5 : 1);
   const options = { ...(book.options as object), ...(chosen.success ? { pictureSpeed: chosen.data } : {}) };
+  // The budget check and the save that sets the pictures' money aside, together (see withSiteLock).
+  return withSiteLock(async () => {
+  const credit = await underBudget(userId, pictureStage);
+  if (credit) return { ok: false as const, message: /today's generation budget/.test(credit) ? `Your story is saved. ${credit.replace("That would", "Its pictures would")} Please approve it again tomorrow, or once your other books finish.` : credit };
+  // What the book may still cost from here: what it has spent plus the pictures (the hold).
+  const estimatedCostUsd = (await bookSpentSoFar(book.id)) + jobEstimate("book.artdirect") + pictureStage;
   return db.$transaction(async (tx) => {
     // Only one approval wins, even if the button is pressed twice.
     const claimed = await tx.book.updateMany({
       where: { id: book.id, status: "story_review" },
-      data: { status: "generating", options: options as Prisma.InputJsonValue },
+      data: { status: "generating", options: options as Prisma.InputJsonValue, estimatedCostUsd },
     });
     if (claimed.count !== 1) return { ok: false as const, message: "The pictures for this story have already been started." };
     const mode = chosen.success ? chosen.data : pictureSpeedOf(book);
@@ -59,5 +73,6 @@ export async function approveStory(userId: string, bookId: string, speed?: strin
     }
     const queued = await queuePictures({ ...book, options: options as Prisma.JsonValue }, tx);
     return { ok: true as const, mode: queued.mode };
+  });
   });
 }

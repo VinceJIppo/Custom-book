@@ -16,6 +16,9 @@ datasource db {
 model User {
   id             String    @id @default(cuid())
   email          String    @unique
+  /// A short lease while this account's money checks and the work they allow are saved
+  /// together (lib/credits/lock.ts), so requests sent at the same moment can't all pass.
+  moneyLockUntil DateTime?
   name           String?
   ageConfirmedAt DateTime?
   /// Accounts can need an admin's approval before they can use anything that costs money:
@@ -100,13 +103,16 @@ model CreditPurchase {
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   amountUsd         Float
   priceCents        Int
-  /// awaiting_payment | paid | expired
+  /// awaiting_payment | paid | expired | refunded | disputed
   status            String    @default("awaiting_payment")
   paymentProvider   String
   checkoutSessionId String?   @unique
   paymentRef        String?
   createdAt         DateTime  @default(now())
   paidAt            DateTime?
+
+  /// Refunds and chargebacks arrive with the payment reference.
+  @@index([paymentRef])
 }
 
 /// One-time sign-in links. Only a hash of the token is stored.
@@ -521,7 +527,7 @@ model SupportRequest {
 /// reset by deleting accounts. Holds one-way codes only, never the email or network address.
 model SignupEvent {
   id           String   @id @default(cuid())
-  userId       String
+  userId       String   @unique
   /// Hash of the email with Gmail dots and "+tags" removed (lib/accounts/emailKey.ts).
   emailKeyHash String
   /// Salted hash of the network address the account was created from (IPv6 per /64).
@@ -535,7 +541,6 @@ model SignupEvent {
   @@index([createdAt])
   @@index([emailKeyHash])
   @@index([ipHash, createdAt])
-  @@index([userId])
 }
 
 /// Short-lived counters for rate limits (sign-in links, photo checks, moderation). Written
@@ -558,6 +563,8 @@ model SpendLog {
   userId    String?
   /// The account had paid real money when the cost was charged.
   payer     Boolean  @default(false)
+  /// An admin's own use (testing): never counted against the free accounts' budget.
+  admin     Boolean  @default(false)
   costUsd   Float
   kind      String
   createdAt DateTime @default(now())

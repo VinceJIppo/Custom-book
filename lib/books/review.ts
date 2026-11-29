@@ -7,6 +7,7 @@
  *   plans (scenes, layouts, cover) before the pictures start.
  */
 import { Prisma, type Book, type GenerationJob } from "@prisma/client";
+import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
 import { checkAllowance } from "../allowance";
@@ -17,6 +18,10 @@ import { storyContextFor, outlineFor } from "./context";
 import { storyContextWithLooks } from "./appearance";
 import { checkNote, restoreVersion, snapshotPage, underBudget } from "./pages";
 import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
+import { bookSpentSoFar } from "../credits/hold";
+
+/** A high-side figure for writing the whole story again (plan and words). */
+const STORY_REWRITE_USD = 1.2;
 import { queuePictures } from "./pictures";
 import { recordInlineSpend } from "../credits/spend";
 import type { JobOutcome } from "../jobs/types";
@@ -50,11 +55,18 @@ async function vetNote(userId: string, raw: string, usd: number): Promise<string
 
 /** Starts the story over from the parent's notes: a new plan and manuscript, then back to review. */
 export async function rewriteWholeStory(userId: string, bookId: string, instruction: string): Promise<ReviewResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ReviewResult, () => rewriteWholeStoryLocked(userId, bookId, instruction));
+}
+
+async function rewriteWholeStoryLocked(userId: string, bookId: string, instruction: string): Promise<ReviewResult> {
   const found = await reviewingBook(userId, bookId);
   if ("error" in found) return { ok: false, message: found.error! };
   const { book } = found;
-  const note = await vetNote(userId, instruction, 0.6);
+  const note = await vetNote(userId, instruction, STORY_REWRITE_USD);
   if (typeof note !== "string") return { ok: false, message: note.error };
+  // What the book may still cost from here: what it has spent plus a new story (the hold).
+  const estimatedCostUsd = (await bookSpentSoFar(book.id)) + STORY_REWRITE_USD;
   const outline = book.outline as { storySummary?: string; premise?: string } | null;
   const options = {
     ...(book.options as object),
@@ -62,7 +74,7 @@ export async function rewriteWholeStory(userId: string, bookId: string, instruct
   };
   await db.$transaction(async (tx) => {
     await tx.page.deleteMany({ where: { bookId: book.id } });
-    await tx.book.update({ where: { id: book.id }, data: { status: "generating", outline: Prisma.DbNull, coverImageKey: null, options: options as Prisma.InputJsonValue } });
+    await tx.book.update({ where: { id: book.id }, data: { status: "generating", outline: Prisma.DbNull, coverImageKey: null, options: options as Prisma.InputJsonValue, estimatedCostUsd } });
     await recordSpend(tx, book, `Whole story: ${note}`, { provider: getStoryProvider().name, costUsd: 0 });
     await enqueue("book.outline", {}, { userId: book.userId, bookId: book.id }, tx);
   });
@@ -71,6 +83,11 @@ export async function rewriteWholeStory(userId: string, bookId: string, instruct
 
 /** Rewrites pages from..to from the parent's notes. The other pages stay exactly as they are. */
 export async function rewritePageRange(userId: string, bookId: string, from: number, to: number, instruction: string): Promise<ReviewResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ReviewResult, () => rewritePageRangeLocked(userId, bookId, from, to, instruction));
+}
+
+async function rewritePageRangeLocked(userId: string, bookId: string, from: number, to: number, instruction: string): Promise<ReviewResult> {
   const found = await reviewingBook(userId, bookId);
   if ("error" in found) return { ok: false, message: found.error! };
   const { book } = found;

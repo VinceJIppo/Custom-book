@@ -110,9 +110,11 @@ export async function claimNext(
   return null;
 }
 
-type RecordedUsage = Partial<Usage> & {
+export type RecordedUsage = Partial<Usage> & {
   imageCalls?: number;
   earlierDraws?: number;
+  /** What the job had cost before its latest "Try again" (so the next round's cost is known). */
+  earlierCostUsd?: number;
 };
 
 /** Adds this try's pictures to the ones earlier tries of the same job drew. */
@@ -130,9 +132,12 @@ export async function complete(
   result: Prisma.InputJsonValue | undefined,
   usage?: Usage,
 ) {
-  await db.generationJob.update({
-    where: { id: job.id },
-    data: {
+  try {
+    // updateMany: if the job's book or child was deleted while it ran, there's no row to update,
+    // but the AI call still cost money, so it is charged below all the same.
+    await db.generationJob.updateMany({
+      where: { id: job.id },
+      data: {
       status: "succeeded",
       result: result ?? undefined,
       provider: usage?.provider,
@@ -142,9 +147,11 @@ export async function complete(
       lockedUntil: null,
       finishedAt: new Date(),
       error: null,
-    },
-  });
-  if (usage?.costUsd) await chargeUsage(job.userId, usage.costUsd, { bookId: job.bookId, jobId: job.id, note: job.type });
+      },
+    });
+  } finally {
+    if (usage?.costUsd) await chargeUsage(job.userId, usage.costUsd, { bookId: job.bookId, jobId: job.id, note: job.type });
+  }
 }
 
 /** Exponential backoff: 2s, 4s, 8s ... capped at 2 minutes. */
@@ -157,9 +164,12 @@ export async function fail(
   err: unknown,
   opts: { permanent?: boolean; usage?: Usage } = {},
 ) {
-  const retry = !opts.permanent && job.attempts < job.maxAttempts;
+  let retry = !opts.permanent && job.attempts < job.maxAttempts;
   const msg = errorMessage(err);
-  await db.generationJob.update({
+  // Failed tries are billed by the provider too, so they're charged like any other call, even
+  // if the job's row is gone (its book or child was deleted while it ran).
+  if (opts.usage?.costUsd) await chargeUsage(job.userId, opts.usage.costUsd, { bookId: job.bookId, jobId: job.id, note: `${job.type} (failed try)` });
+  const updated = await db.generationJob.updateMany({
     where: { id: job.id },
     data: {
       status: retry ? "queued" : "failed",
@@ -175,8 +185,7 @@ export async function fail(
       finishedAt: retry ? null : new Date(),
     },
   });
-  // Failed tries are billed by the provider too, so they're charged like any other call.
-  if (opts.usage?.costUsd) await chargeUsage(job.userId, opts.usage.costUsd, { bookId: job.bookId, jobId: job.id, note: `${job.type} (failed try)` });
+  if (updated.count === 0) retry = false; // the job is gone: nothing to try again
   log.warn(
     `Job ${job.type} ${job.id} ${retry ? "will retry" : "failed"}: ${msg}`,
     { attempt: job.attempts },
@@ -194,13 +203,15 @@ export async function retryJob(jobId: string, userId: string) {
   });
   if (!job) return { count: 0 };
   const u = (job.usage ?? {}) as RecordedUsage;
-  const usage = job.usage
-    ? ({
-        ...u,
-        imageCalls: 0,
-        earlierDraws: (u.earlierDraws ?? 0) + (u.imageCalls ?? 0),
-      } as unknown as Prisma.InputJsonValue)
-    : undefined;
+  const usage =
+    job.usage || job.costUsd > 0
+      ? ({
+          ...u,
+          imageCalls: 0,
+          earlierDraws: (u.earlierDraws ?? 0) + (u.imageCalls ?? 0),
+          earlierCostUsd: job.costUsd,
+        } as unknown as Prisma.InputJsonValue)
+      : undefined;
   return db.generationJob.updateMany({
     where: { id: jobId, userId, status: "failed" },
     data: {
