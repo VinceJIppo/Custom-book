@@ -174,12 +174,19 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
   if (recent >= cfg.SUPPORT_MAX_PER_HOUR) {
     return { ok: false, message: "You've sent several messages in the last hour, and we have them all. Please wait a little before sending another." };
   }
-  // Visitors, and accounts still waiting for approval (making accounts mustn't be a way around
-  // it), share one hourly cap across the site.
-  if (!input.user || input.user.approved === false) {
-    const capped = await db.supportRequest.count({ where: { createdAt: { gte: hourAgo }, OR: [{ userId: null }, { user: { approval: { not: "approved" } } }] } });
-    if (capped >= cfg.SUPPORT_VISITOR_MAX_PER_HOUR) {
-      return { ok: false, message: input.user ? "We're getting a lot of messages right now. Please try again in an hour." : "We're getting a lot of messages right now. Please sign in and send it from your account, or try again in an hour." };
+  // Visitors share one hourly cap across the site.
+  if (!input.user && (await db.supportRequest.count({ where: { userId: null, createdAt: { gte: hourAgo } } })) >= cfg.SUPPORT_VISITOR_MAX_PER_HOUR) {
+    return { ok: false, message: "We're getting a lot of messages right now. Please sign in and send it from your account, or try again in an hour." };
+  }
+  // Accounts still waiting for approval (or blocked) have their own cap, so making accounts isn't
+  // a way around it, and a visitor flood can't lock them out. Each still gets one message a day.
+  if (input.user && input.user.approved === false) {
+    const [waiting, mineToday] = await Promise.all([
+      db.supportRequest.count({ where: { createdAt: { gte: hourAgo }, user: { approval: { not: "approved" } } } }),
+      db.supportRequest.count({ where: { userId: input.user.id, createdAt: { gte: new Date(Date.now() - 86400_000) } } }),
+    ]);
+    if (waiting >= cfg.SUPPORT_PENDING_MAX_PER_HOUR && mineToday > 0) {
+      return { ok: false, message: `We're getting a lot of messages right now. Please try again in an hour${cfg.SUPPORT_EMAIL ? `, or email us at ${cfg.SUPPORT_EMAIL}` : ""}.` };
     }
   }
 

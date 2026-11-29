@@ -148,6 +148,8 @@ const EnvSchema = z.object({
   SUPPORT_EMAIL: z.string().email().optional(),
   /** What the contact page and the acknowledgement email promise, e.g. "within 2 business days". */
   SUPPORT_RESPONSE_TIME: z.string().trim().max(60).optional(),
+  /** Contact messages per hour from accounts still waiting for approval (or blocked), all together; each still gets one a day. */
+  SUPPORT_PENDING_MAX_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(30),
   /** Contact page messages allowed per hour: per account, or per network address for visitors. */
   SUPPORT_MAX_PER_HOUR: z.coerce.number().int().min(1).max(50).default(5),
   /**
@@ -179,8 +181,9 @@ const EnvSchema = z.object({
    * - "auto": new accounts are approved straight away, up to SIGNUP_AUTO_APPROVE_PER_DAY a
    *   day, unless something looks off (the same inbox as another account, a throwaway email
    *   domain, several accounts from one network, the free budget used up); those wait for you.
-   * - "off" (or "false"): everyone is approved straight away.
-   * Accounts an admin declined or blocked stay blocked in every mode.
+   * - "off" (or "false"): new accounts are approved straight away.
+   * Accounts already waiting keep waiting until an admin approves them, and accounts an admin
+   * declined or blocked stay blocked, in every mode.
    */
   NEW_ACCOUNT_APPROVAL: z
     .string()
@@ -200,6 +203,8 @@ const EnvSchema = z.object({
   SIGNIN_LINKS_PER_NETWORK_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(10),
   /** Sign-in links per hour, across the whole site, to emails that have no account yet. */
   SIGNIN_NEW_EMAIL_LINKS_PER_HOUR: z.coerce.number().int().min(1).max(100000).default(60),
+  /** Of those, links per hour to new addresses whose bot check didn't run (blocked widget, Cloudflare down). */
+  SIGNIN_UNCHECKED_LINKS_PER_HOUR: z.coerce.number().int().min(1).max(10000).default(10),
   /** Usage credits: every Claude and Gemini call is charged to the user's balance at its actual cost. */
   CREDITS_ENABLED: bool.default(true),
   /** Free credits every new account starts with (USD). */
@@ -220,7 +225,7 @@ const EnvSchema = z.object({
    * mode. Paying customers and admins are never held up by it.
    */
   FREE_DAILY_BUDGET_USD: z.coerce.number().min(0).default(100),
-  /** Admins get an email when the whole site's AI spend today passes this (0: no alert). */
+  /** Admins get an email when the whole site's AI spend today passes this (0: no alert), and again at 2, 5, 10, 20 and 50 times it. */
   SITE_DAILY_ALERT_USD: z.coerce.number().min(0).default(50),
   /** Photo checks one account may run per hour (each is a paid AI call). */
   PHOTO_CHECKS_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(20),

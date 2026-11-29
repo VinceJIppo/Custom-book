@@ -13,6 +13,7 @@ import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { dailyUsage } from "@/lib/cost/usage";
 import { inlineCallProblem } from "@/lib/cost/inlineGuard";
 import { checkSpendAlerts } from "@/lib/cost/alerts";
+import { hit, HOUR } from "@/lib/rateLimit";
 import { claimNext, enqueue } from "@/lib/jobs/queue";
 import { runJob } from "@/lib/jobs/runner";
 import { retryProblem } from "@/lib/books/service";
@@ -106,10 +107,11 @@ describe("approval modes", () => {
     }
   });
 
-  it("never lets a declined or blocked account back in, even with approval off", () => {
+  it("never lets a declined or blocked account back in, even with approval off, and a waiting one still waits", () => {
     setEnv({ NEW_ACCOUNT_APPROVAL: "off" });
     expect(isApproved({ email: "a@example.com", approval: "rejected" })).toBe(false);
-    expect(isApproved({ email: "a@example.com", approval: "pending" })).toBe(true);
+    expect(isApproved({ email: "a@example.com", approval: "pending" })).toBe(false);
+    expect(isApproved({ email: "a@example.com", approval: "approved" })).toBe(true);
     expect(isApproved({ email: ADMIN, approval: "rejected" })).toBe(true);
   });
 
@@ -189,7 +191,13 @@ describe("the sign-in form's bot checks", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ success: false }), { status: 200 }));
     expect(await requestSignInLink("robot@example.com", { turnstileToken: "bad", ip: "192.0.2.10" })).toMatchObject({ ok: false, message: expect.stringMatching(/robot/) });
-    expect(await requestSignInLink("robot@example.com", { ip: "192.0.2.10" })).toMatchObject({ ok: false });
+    // No check at all (it couldn't load in that browser): the link still goes out, for an
+    // existing account (an admin here) and for a new address, whose account then waits.
+    await makeUser(ADMIN);
+    expect((await requestSignInLink(ADMIN, { ip: "192.0.2.10" })).ok).toBe(true);
+    const noCheck = await signUp("nocheck@example.com", "192.0.2.12");
+    expect(noCheck.user!.approval).toBe("pending");
+    expect(noCheck.event!.reasons).toContain("The bot check couldn't run when the link was sent");
 
     fetchSpy.mockRejectedValueOnce(new Error("network down"));
     expect((await requestSignInLink("person@example.com", { turnstileToken: "tok", ip: "192.0.2.11" })).ok).toBe(true);
@@ -302,11 +310,40 @@ describe("blocking and the worker", () => {
     expect(next?.userId).toBe(other.id);
   });
 
+  it("an account with a very long queue can't crowd others out of the claim", async () => {
+    const flood = await makeUser("flood@example.com");
+    const other = await makeUser("other@example.com");
+    await db.generationJob.createMany({ data: Array.from({ length: 80 }, (_, i) => ({ type: "page.illustrate", status: "queued", userId: flood.id, payload: { i } })) });
+    await new Promise((r) => setTimeout(r, 5));
+    await enqueue("page.illustrate", {}, { userId: other.id });
+    const first = await claimNext("w1", 60);
+    const second = await claimNext("w1", 60);
+    expect([first?.userId, second?.userId].sort()).toEqual([flood.id, other.id].sort());
+  });
+
+  it("a rate limit stops writing once a key is over it", async () => {
+    for (let i = 0; i < 10; i++) await hit("book.retry", "same-key", 3, HOUR);
+    expect(await db.rateEvent.count({ where: { kind: "book.retry", key: "same-key" } })).toBe(4);
+    expect(await hit("book.retry", "same-key", 3, HOUR)).toBe(false);
+  });
+
   it("emails the admins once a day when spend passes the alert level", async () => {
     setEnv({ SITE_DAILY_ALERT_USD: "5" });
     await db.spendLog.create({ data: { userId: null, costUsd: 6, kind: "test", payer: true } });
-    expect(await checkSpendAlerts()).toEqual(["site-spend"]);
+    expect(await checkSpendAlerts()).toEqual(["site-spend-x1"]);
     expect(mail().lastTo(ADMIN)?.subject).toMatch(/AI spend today has passed \$5\.00/);
     expect(await checkSpendAlerts()).toEqual([]);
+    // A runaway day comes back at the next step instead of staying quiet after one email.
+    await db.spendLog.create({ data: { userId: null, costUsd: 20, kind: "test", payer: true } });
+    expect(await checkSpendAlerts()).toEqual(["site-spend-x5"]);
+    expect(mail().lastTo(ADMIN)?.subject).toMatch(/AI spend today has passed \$25\.00/);
+    expect(await checkSpendAlerts()).toEqual([]);
+  });
+
+  it("warns when free accounts are well past their budget", async () => {
+    setEnv({ SITE_DAILY_ALERT_USD: "0", FREE_DAILY_BUDGET_USD: "10" });
+    await db.spendLog.create({ data: { userId: null, costUsd: 16, kind: "test" } });
+    expect(await checkSpendAlerts()).toEqual(["free-budget", "free-over-x1"]);
+    expect(mail().lastTo(ADMIN)?.subject).toMatch(/Free accounts are \$6\.00 over/);
   });
 });

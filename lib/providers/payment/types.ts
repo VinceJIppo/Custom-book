@@ -33,10 +33,10 @@ export interface CheckoutState {
   orderId?: string;
 }
 
-export interface PaymentEvent {
-  type: "checkout.completed" | "checkout.expired" | "checkout.payment_failed";
-  sessionId: string;
-}
+export type PaymentEvent =
+  | { type: "checkout.completed" | "checkout.expired" | "checkout.payment_failed"; sessionId: string }
+  /** Money taken back after the fact: a refund (any amount) or a chargeback opened by the bank. */
+  | { type: "payment.reversed"; paymentRef: string; reason: "refunded" | "disputed" };
 
 export interface PaymentProvider {
   readonly name: string;

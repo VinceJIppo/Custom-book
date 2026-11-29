@@ -5,7 +5,7 @@ import type { Allowance } from "@/lib/allowance";
 const date = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 /** Home page summary: credit balance, what's expiring, and the parent's tier. */
-export function CreditsCard({ c, a }: { c: CreditSummary; a: Allowance }) {
+export function CreditsCard({ c, a, canBuy = true }: { c: CreditSummary; a: Allowance; canBuy?: boolean }) {
   return (
     <section className="ss-card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" data-testid="credits-card">
       <div className="min-w-0">
@@ -20,7 +20,7 @@ export function CreditsCard({ c, a }: { c: CreditSummary; a: Allowance }) {
         </p>
       </div>
       <Link href="/credits" className="ss-btn ss-btn--secondary ss-btn--sm shrink-0 self-start sm:self-auto" data-testid="credits-link">
-        Add credits
+        {canBuy ? "Add credits" : "See credits"}
       </Link>
     </section>
   );

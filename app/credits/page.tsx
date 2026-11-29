@@ -59,7 +59,8 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           {money(c.balanceUsd)}
         </h1>
         <p className="mt-3 max-w-2xl text-ink-muted">
-          Credits pay for the AI that writes your stories and paints the pictures, at what it actually costs us. A book usually uses $1 to $3. Every printed book you buy adds ${cfg.CREDIT_PER_BOOK_USD.toFixed(0)}, and credits last {cfg.CREDIT_EXPIRY_MONTHS} months.
+          Credits pay for the AI that writes your stories and paints the pictures, at what it actually costs us. A book usually uses $1 to $3.
+          {packsOpen ? ` Every printed book you buy adds $${cfg.CREDIT_PER_BOOK_USD.toFixed(0)}.` : ""} Credits last {cfg.CREDIT_EXPIRY_MONTHS} months.
         </p>
         {bought != null && (
           <p className="ss-note ss-note--success mt-4" role="status">
@@ -79,7 +80,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
       </section>
 
       <section className="ss-card ss-card--piped">
-        <h2 className="title">Add credits</h2>
+        <h2 className="title">{packsOpen ? "Add credits" : "Using credits"}</h2>
         {!packsOpen && (
           <p className="mt-3 text-ink-muted" data-testid="packs-not-open">
             {PACKS_NOT_OPEN}

@@ -14,12 +14,11 @@ import { isAdminEmail } from "../admin";
 import { isPayer } from "../payments/payer";
 import { creditsEnabled, getCredits } from "../credits";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
+import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { handlers } from "./handlers";
 import { errorMessage, log } from "../log";
 import type { Usage } from "../providers/types";
 
-/** Jobs that spend money on AI. Clean-up, orders, print files and collecting paid work always run. */
-const PAID_JOBS = new Set<JobType>(["book.outline", "book.pages", "book.artdirect", "book.cover", "book.batch", "page.illustrate", "page.edit", "page.revise", "character.sheet", "character.bible"]);
 
 /**
  * The worker's backstop behind the checks made when work is started: whether this account's
@@ -45,15 +44,17 @@ export async function runJob(job: GenerationJob) {
     });
     return;
   }
-  if (job.userId && PAID_JOBS.has(job.type as JobType)) {
+  if (job.userId && AI_JOB_SET.has(job.type)) {
     const holdUp = await paidJobProblem(job.userId);
     if (holdUp === "blocked") {
       // A blocked account's AI work doesn't run (blocking stops its queued jobs; this catches the rest).
       await fail(job, new Error("This account was blocked."), { permanent: true });
+      await stopAccountWork(job.userId, "This account was blocked.");
       return;
     }
     if (holdUp === "deficit") {
       await fail(job, new Error("Out of credits."), { permanent: true });
+      await onJobGaveUp(job, new Error("Out of credits."));
       return;
     }
     if (holdUp === "budget") {

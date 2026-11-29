@@ -11,7 +11,8 @@
  * about money is trusted.
  */
 import { getCredits, redeemForOrder, reverseOrderCredits, rewardForOrder } from "../credits";
-import { handleCreditPurchaseEvent } from "../credits/purchase";
+import { paymentsGiveCredits } from "../payments/realMoney";
+import { handleCreditPurchaseEvent, reverseCreditPurchase } from "../credits/purchase";
 import type { Order, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
@@ -30,10 +31,11 @@ import { OPEN_PRINT_STATUSES, pushHistory, shouldApply, STATUS_LABELS, type Orde
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; message: string; errors?: Record<string, string> };
 
-function pricingConfig() {
+function pricingConfig(givesCredits: boolean) {
   const c = getConfig();
-  // The account credit charge only applies when the order really comes with credits.
-  const credit = c.CREDITS_ENABLED && c.CREDIT_PER_BOOK_USD > 0 ? c.ORDER_CREDIT_CHARGE_USD : 0;
+  // The account credit charge only applies when the order really comes with credits (never for
+  // a test-card order on the live site, which adds none).
+  const credit = c.CREDITS_ENABLED && c.CREDIT_PER_BOOK_USD > 0 && givesCredits ? c.ORDER_CREDIT_CHARGE_USD : 0;
   return { marginPercent: c.ORDER_MARGIN_PERCENT, marginFlatUsd: c.ORDER_MARGIN_FLAT_USD, coverCardFees: c.ORDER_COVER_CARD_FEES, creditChargeUsd: credit };
 }
 
@@ -77,11 +79,13 @@ export async function shippingQuotes(
   const o = await loadOrderable(userId, input.bookId, input.exportId);
   if ("error" in o) return { ok: false, message: o.error! };
   const { provider, product } = await getPrintRouter().choose(o.product.id, parsed.address);
+  const buyer = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+  const pricing = pricingConfig(paymentsGiveCredits(buyer.email));
   try {
     const options = await provider.shippingOptions(product, o.exp.pageCount!, parsed.address);
     if (!options.length) return { ok: false, message: "The printer doesn't ship to this address. Check the country and postcode." };
     const quotes = await Promise.all(
-      options.map(async (opt) => priceQuote(await provider.quote(product, o.exp.pageCount!, parsed.address, opt.level), pricingConfig(), { min: opt.arrivalMin, max: opt.arrivalMax })),
+      options.map(async (opt) => priceQuote(await provider.quote(product, o.exp.pageCount!, parsed.address, opt.level), pricing, { min: opt.arrivalMin, max: opt.arrivalMax })),
     );
     quotes.sort((a, b) => a.totalCents - b.totalCents);
     const first = quotes[0]?.printer;
@@ -144,13 +148,14 @@ export async function startCheckout(
   const o = await loadOrderable(userId, input.bookId, input.exportId);
   if ("error" in o) return { ok: false, message: o.error! };
   const { provider, product } = await getPrintRouter().choose(o.product.id, parsed.address);
+  const buyer = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
 
   let quote: CustomerQuote;
   try {
     const options = await provider.shippingOptions(product, o.exp.pageCount!, parsed.address);
     const opt = options.find((x) => x.level === level);
     if (!opt) return { ok: false, message: "That shipping option isn't available for this address any more. Get new prices and choose again." };
-    quote = priceQuote(await provider.quote(product, o.exp.pageCount!, parsed.address, level), pricingConfig(), { min: opt.arrivalMin, max: opt.arrivalMax });
+    quote = priceQuote(await provider.quote(product, o.exp.pageCount!, parsed.address, level), pricingConfig(paymentsGiveCredits(buyer.email)), { min: opt.arrivalMin, max: opt.arrivalMax });
   } catch (err) {
     return { ok: false, message: `The printer couldn't price this order: ${friendly(err)}` };
   }
@@ -279,6 +284,7 @@ async function markExpired(order: Order) {
 }
 
 export async function handlePaymentEvent(event: PaymentEvent) {
+  if (event.type === "payment.reversed") return handlePaymentReversed(event.paymentRef, event.reason);
   // Credit packs use the same payment provider and webhook.
   if (await db.creditPurchase.findUnique({ where: { checkoutSessionId: event.sessionId } })) return handleCreditPurchaseEvent(event);
   if (event.type === "checkout.completed") {
@@ -293,6 +299,28 @@ export async function handlePaymentEvent(event: PaymentEvent) {
     where: { id: order.id, status: "awaiting_payment" },
     data: { status: "payment_failed", statusHistory: pushHistory(order.statusHistory, { status: "payment_failed", message: "The payment didn't go through" }) as unknown as Prisma.InputJsonValue },
   });
+  return db.order.findUnique({ where: { id: order.id } });
+}
+
+/**
+ * A refund made in the payment dashboard, or a chargeback. A credit pack loses what's left of
+ * its credits (and the account its paying status); an order refunded outside the app is marked
+ * refunded with its book credits taken back. A chargeback is logged loudly for an admin.
+ */
+async function handlePaymentReversed(paymentRef: string, reason: "refunded" | "disputed") {
+  const pack = await db.creditPurchase.findFirst({ where: { paymentRef } });
+  if (pack) return reverseCreditPurchase(pack.id, reason);
+  const order = await db.order.findFirst({ where: { paymentRef } });
+  if (!order) return null;
+  if (reason === "disputed") {
+    log.error("Chargeback opened on an order: check it in the payment dashboard, and block the account if it's abuse", { orderId: order.id, userId: order.userId });
+    return order;
+  }
+  const r = await db.order.updateMany({
+    where: { id: order.id, status: { not: "refunded" } },
+    data: { status: "refunded", statusHistory: pushHistory(order.statusHistory, { status: "refunded", message: "Refunded" }) as unknown as Prisma.InputJsonValue },
+  });
+  if (r.count === 1) await reverseOrderCredits(order.userId, order.id);
   return db.order.findUnique({ where: { id: order.id } });
 }
 
@@ -495,11 +523,13 @@ export async function refundOrder(orderId: string): Promise<Result<{ refundId: s
   }
   try {
     const r = await getPaymentProvider().refund(order.paymentRef);
-    await db.order.update({
-      where: { id: order.id },
+    // The refund webhook can arrive first and mark the order itself: the credits are taken
+    // back once, by whichever marks it refunded.
+    const marked = await db.order.updateMany({
+      where: { id: order.id, status: { not: "refunded" } },
       data: { status: "refunded", statusHistory: pushHistory(order.statusHistory, { status: "refunded", message: `Refunded (${r.id})` }) as unknown as Prisma.InputJsonValue },
     });
-    await reverseOrderCredits(order.userId, order.id);
+    if (marked.count === 1) await reverseOrderCredits(order.userId, order.id);
     const queuedJobs = await db.generationJob.findMany({ where: { type: "order.submit", status: "queued" }, select: { id: true, payload: true } });
     const ids = queuedJobs.filter((j) => (j.payload as { orderId?: string }).orderId === orderId).map((j) => j.id);
     if (ids.length) await db.generationJob.updateMany({ where: { id: { in: ids } }, data: { status: "cancelled" } });

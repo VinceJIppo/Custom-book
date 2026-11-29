@@ -9,6 +9,7 @@ export type RateKind =
   | "signin.link.network"
   | "signin.link.new"
   | "signin.unchecked"
+  | "signin.link.unchecked"
   | "signup.auto.network"
   | "signup.auto.day"
   | "photo.check"
@@ -21,12 +22,16 @@ export type RateKind =
 
 /**
  * Records one attempt and says whether it is within `limit` attempts per `windowMs` (this one
- * included). An attempt over the limit is still recorded, so hammering keeps it closed.
+ * included). Once a key is over its limit, further attempts are refused without being written,
+ * so hammering one key can't grow the table (or the count) without end; the limit reopens as
+ * the window moves past the recorded attempts.
  */
 export async function hit(kind: RateKind, key: string, limit: number, windowMs: number): Promise<boolean> {
+  const where = { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } };
+  // Counts stop at limit + 1: all that matters is whether the limit is passed.
+  if ((await db.rateEvent.count({ where, take: limit + 1 })) > limit) return false;
   await db.rateEvent.create({ data: { kind, key } });
-  const count = await db.rateEvent.count({ where: { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } } });
-  return count <= limit;
+  return (await db.rateEvent.count({ where, take: limit + 1 })) <= limit;
 }
 
 /** Attempts in the window, without recording one. */

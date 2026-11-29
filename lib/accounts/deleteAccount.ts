@@ -8,9 +8,12 @@
  *
  * What stays, with no email or phone attached: records of paid print orders
  * (book title, recipient's name and shipping address, amounts, status) and paid
- * credit packs, for our accounts; and a one-way hash of the email plus counts of
+ * credit packs, for our accounts; a one-way hash of the email plus counts of
  * what the account made, so a new account with the same address doesn't get the
- * welcome credits or free trial again.
+ * welcome credits or free trial again; the sign-up log row (one-way codes of the
+ * inbox and, for about a week, of the network address, and whether the account was
+ * approved), so many accounts can't be made to get around the free limits; and the
+ * spend log's amounts and dates, no longer linked to the account.
  *
  * An account can't be deleted while one of its print orders is unfinished (the
  * printer and the order emails still need it), or while a payment is still
@@ -200,6 +203,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         // Credits: the balance and its history go; paid credit packs stay as payment records.
         await tx.creditEntry.deleteMany({ where: { userId } });
         await tx.creditLot.deleteMany({ where: { userId } });
+        // The abuse-defense logs stay, without anything that points back to the person.
+        await tx.signupEvent.updateMany({ where: { userId }, data: { reasons: [] } });
+        await tx.spendLog.updateMany({ where: { userId }, data: { userId: null } });
         await tx.creditPurchase.deleteMany({ where: { userId, paidAt: null } });
         // Messages sent from the contact page, signed in or with this email (their photos go with the files below).
         await tx.supportRequest.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } });
@@ -251,6 +257,7 @@ export async function sweepDeletedAccount(userId: string, jobId: string) {
     db.creditPurchase.deleteMany({ where: { userId, paidAt: null } }),
     db.creditEntry.deleteMany({ where: { userId } }),
     db.creditLot.deleteMany({ where: { userId } }),
+    db.spendLog.updateMany({ where: { userId }, data: { userId: null } }),
     db.session.deleteMany({ where: { userId } }),
     db.supportRequest.deleteMany({ where: { userId } }),
     db.generationJob.deleteMany({ where: { userId, id: { not: jobId }, type: { not: "account.sweep" } } }),

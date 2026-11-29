@@ -153,5 +153,13 @@ describe("Stripe adapter (no network)", () => {
     await expect(noSecret.parseWebhook(body, { "stripe-signature": sign(body) })).rejects.toBeInstanceOf(WebhookSignatureError);
     const other = event("customer.created").replace("checkout.session", "customer");
     expect(await p.parseWebhook(other, { "stripe-signature": sign(other) })).toBeNull();
+    // Full refunds and chargebacks reverse the payment; a partial refund doesn't.
+    const charge = (type: string, extra: object) => JSON.stringify({ id: "evt_2", object: "event", type, data: { object: { id: "ch_1", object: "charge", payment_intent: "pi_1", ...extra } } });
+    const full = charge("charge.refunded", { refunded: true });
+    expect(await p.parseWebhook(full, { "stripe-signature": sign(full) })).toEqual({ type: "payment.reversed", paymentRef: "pi_1", reason: "refunded" });
+    const partial = charge("charge.refunded", { refunded: false });
+    expect(await p.parseWebhook(partial, { "stripe-signature": sign(partial) })).toBeNull();
+    const dispute = JSON.stringify({ id: "evt_3", object: "event", type: "charge.dispute.created", data: { object: { id: "dp_1", object: "dispute", payment_intent: "pi_1" } } });
+    expect(await p.parseWebhook(dispute, { "stripe-signature": sign(dispute) })).toEqual({ type: "payment.reversed", paymentRef: "pi_1", reason: "disputed" });
   });
 });

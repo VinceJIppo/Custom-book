@@ -10,6 +10,7 @@ import { getPaymentProvider } from "../providers/registry";
 import type { PaymentEvent } from "../providers/payment/types";
 import { creditPacks, grantCredits } from "./index";
 import { paymentsGiveCredits } from "../payments/realMoney";
+import { forgetPayer } from "../payments/payer";
 
 /** Shown while checkout takes test payments only. */
 export const PACKS_NOT_OPEN = "Credit packs open when StoryStar starts taking real payments.";
@@ -67,7 +68,30 @@ export async function fulfillCreditPurchase(sessionId: string) {
   return db.creditPurchase.findUnique({ where: { id: purchase.id } });
 }
 
+/**
+ * A credit pack refunded or charged back: what's left of its credits is removed (once, however
+ * many times the event arrives), and the account stops counting as a paying customer.
+ */
+export async function reverseCreditPurchase(purchaseId: string, reason: "refunded" | "disputed") {
+  const done = await db.$transaction(async (tx) => {
+    const r = await tx.creditPurchase.updateMany({ where: { id: purchaseId, status: "paid" }, data: { status: reason } });
+    if (r.count !== 1) return null;
+    const purchase = await tx.creditPurchase.findUniqueOrThrow({ where: { id: purchaseId } });
+    const lot = await tx.creditLot.findUnique({ where: { sourceKey: `purchase:${purchaseId}` } });
+    if (lot && lot.remainingUsd > 0) {
+      await tx.creditLot.update({ where: { id: lot.id }, data: { remainingUsd: 0 } });
+      await tx.creditEntry.create({ data: { userId: purchase.userId, kind: "refund", amountUsd: -lot.remainingUsd, note: reason === "disputed" ? "Credit pack charged back: credits removed" : "Credit pack refunded: credits removed" } });
+    }
+    return purchase;
+  });
+  if (!done) return null;
+  forgetPayer(done.userId);
+  if (reason === "disputed") log.error("Chargeback opened on a credit pack: check it in the payment dashboard, and block the account if it's abuse", { purchaseId, userId: done.userId });
+  return done;
+}
+
 export async function handleCreditPurchaseEvent(event: PaymentEvent) {
+  if (event.type === "payment.reversed") return null;
   if (event.type === "checkout.completed") return fulfillCreditPurchase(event.sessionId);
   if (event.type === "checkout.expired") await db.creditPurchase.updateMany({ where: { checkoutSessionId: event.sessionId, status: "awaiting_payment" }, data: { status: "expired" } });
   return null;

@@ -1,4 +1,5 @@
 import { getConfig } from "@/lib/config";
+import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getCredits } from "@/lib/credits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -77,7 +78,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
           }))}
           countries={COUNTRIES}
           paymentName={providers.payment}
-          credits={credits.enabled ? { redeemableUsd: credits.redeemableUsd, balanceUsd: credits.balanceUsd, keepUsd: getConfig().CREDIT_REDEEM_KEEP_USD, perBookUsd: getConfig().CREDIT_PER_BOOK_USD } : undefined}
+          credits={credits.enabled ? { redeemableUsd: credits.redeemableUsd, balanceUsd: credits.balanceUsd, keepUsd: getConfig().CREDIT_REDEEM_KEEP_USD, perBookUsd: paymentsGiveCredits(user.email) ? getConfig().CREDIT_PER_BOOK_USD : 0 } : undefined}
         />
       )}
     </div>

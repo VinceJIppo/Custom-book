@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { creditsEnabled } from "@/lib/credits";
 import { addCreditsAction, resetCharactersAction, saveRewardsAction } from "./actions";
 import { decideAccountAction } from "../accounts/actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { startOfToday } from "@/lib/cost/siteBudget";
 
 export const dynamic = "force-dynamic";
@@ -18,17 +19,16 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   if (!isAdminEmail(me.email)) notFound();
   const sp = await searchParams;
   // AI spend per account, from the spend log: today's top spenders can be listed first.
-  const [today, total] = await Promise.all([
-    db.spendLog.groupBy({ by: ["userId"], where: { createdAt: { gte: startOfToday() } }, _sum: { costUsd: true }, orderBy: { _sum: { costUsd: "desc" } }, take: 200 }),
-    db.spendLog.groupBy({ by: ["userId"], _sum: { costUsd: true } }),
-  ]);
+  const today = await db.spendLog.groupBy({ by: ["userId"], where: { createdAt: { gte: startOfToday() } }, _sum: { costUsd: true }, orderBy: { _sum: { costUsd: "desc" } }, take: 200 });
   const spentToday = new Map(today.map((r) => [r.userId, r._sum.costUsd ?? 0]));
-  const spentTotal = new Map(total.map((r) => [r.userId, r._sum.costUsd ?? 0]));
   const bySpend = sp.sort === "spend";
   const topIds = today.map((r) => r.userId).filter((id): id is string => !!id);
   const users = bySpend
     ? (await db.user.findMany({ where: { id: { in: topIds }, deletedAt: null } })).sort((x, y) => (spentToday.get(y.id) ?? 0) - (spentToday.get(x.id) ?? 0))
     : await db.user.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 200 });
+  // All-time spend only for the accounts shown (the whole log grows forever).
+  const total = await db.spendLog.groupBy({ by: ["userId"], where: { userId: { in: users.map((u) => u.id) } }, _sum: { costUsd: true } });
+  const spentTotal = new Map(total.map((r) => [r.userId, r._sum.costUsd ?? 0]));
   const rows = await Promise.all(users.map(async (u) => ({ u, a: await getAllowance(u.id) })));
   const credits = creditsEnabled();
   // Current balances, read directly (looking doesn't change anything).
@@ -110,14 +110,14 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                       {u.approval === "rejected" ? (
                         <>
                           <span className="mr-2 font-semibold text-ink">Blocked</span>
-                          <button name="decision" value="approve" className="ss-btn ss-btn--secondary ss-btn--sm">
+                          <button name="decision" value="unblock" className="ss-btn ss-btn--secondary ss-btn--sm">
                             Unblock
                           </button>
                         </>
                       ) : (
-                        <button name="decision" value="block" className="ss-btn ss-btn--danger ss-btn--sm" data-testid={`block-${u.email}`}>
+                        <ConfirmButton name="decision" value="block" confirmText={`Block ${u.email}? They are signed out, and anything still being made stops.`} className="ss-btn ss-btn--danger ss-btn--sm" data-testid={`block-${u.email}`}>
                           Block
-                        </button>
+                        </ConfirmButton>
                       )}
                     </form>
                   )}

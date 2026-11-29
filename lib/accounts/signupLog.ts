@@ -22,7 +22,6 @@ export async function recordSignup(
 
 /** True when an earlier account (live or deleted) used the same inbox (Gmail dots and "+tags" ignored). */
 export async function inboxHadEarlierAccount(userId: string, email: string): Promise<boolean> {
-  await backfillSignupEvents();
   const mine = await db.signupEvent.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
   return (
     (await db.signupEvent.count({
@@ -34,7 +33,6 @@ export async function inboxHadEarlierAccount(userId: string, email: string): Pro
 /** True when an account with this inbox was declined or blocked by an admin (even if deleted since). */
 export async function inboxWasDeclined(email: string): Promise<boolean> {
   if (await wasDeclinedBefore(email)) return true;
-  await backfillSignupEvents();
   const ids = (await db.signupEvent.findMany({ where: { emailKeyHash: emailKeyHash(email) }, select: { userId: true } })).map((e) => e.userId);
   if (!ids.length) return false;
   return (await db.user.count({ where: { id: { in: ids }, approval: "rejected" } })) > 0;
@@ -43,26 +41,51 @@ export async function inboxWasDeclined(email: string): Promise<boolean> {
 let backfill: Promise<void> | null = null;
 
 /**
- * Accounts made before the sign-up log existed get a row (once per process), so "same inbox"
- * matching covers them too. Deleted accounts can't be added: their address is gone (their
- * exact-address hash still blocks repeat welcome credits).
+ * Accounts made before the sign-up log existed get a row, so "same inbox" matching covers them
+ * too. Runs once per deploy (scripts/backfill-signup-log.ts) and when the worker starts, never
+ * while someone waits. Reads users in pages and only adds the missing rows. Deleted accounts
+ * can't be added: their address is gone (their exact-address hash still blocks repeat
+ * welcome credits).
  */
 export function backfillSignupEvents(): Promise<void> {
   backfill ??= (async () => {
-    const logged = new Set((await db.signupEvent.findMany({ select: { userId: true } })).map((e) => e.userId));
-    const users = await db.user.findMany({ where: { deletedAt: null }, select: { id: true, email: true, approval: true, createdAt: true } });
-    const missing = users.filter((u) => !logged.has(u.id) && !isDeletedEmail(u.email));
-    for (const u of missing) {
-      await db.signupEvent.create({
-        data: { userId: u.id, emailKeyHash: emailKeyHash(u.email), decision: u.approval === "approved" ? "approved" : u.approval === "rejected" ? "rejected" : "pending", createdAt: u.createdAt },
+    let added = 0;
+    let cursor: string | undefined;
+    for (;;) {
+      const users = await db.user.findMany({
+        where: { deletedAt: null },
+        select: { id: true, email: true, approval: true, createdAt: true },
+        orderBy: { id: "asc" },
+        take: 500,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
+      if (!users.length) break;
+      cursor = users[users.length - 1].id;
+      const logged = new Set((await db.signupEvent.findMany({ where: { userId: { in: users.map((u) => u.id) } }, select: { userId: true } })).map((e) => e.userId));
+      for (const u of users) {
+        if (logged.has(u.id) || isDeletedEmail(u.email)) continue;
+        try {
+          await db.signupEvent.create({
+            data: { userId: u.id, emailKeyHash: emailKeyHash(u.email), decision: u.approval === "approved" ? "approved" : u.approval === "rejected" ? "rejected" : "pending", createdAt: u.createdAt },
+          });
+          added++;
+        } catch (err) {
+          // Logged at the same moment by a sign-up or another process: one row per account.
+          if ((err as { code?: string }).code !== "P2002") throw err;
+        }
+      }
     }
-    if (missing.length) log.info("Sign-up log filled in for earlier accounts", { accounts: missing.length });
+    if (added) log.info("Sign-up log filled in for earlier accounts", { accounts: added });
   })().catch((err) => {
     backfill = null;
     throw err;
   });
   return backfill;
+}
+
+/** Network codes are only needed for about a week (the 24-hour limit and the admin page's 7 days). */
+export async function thinSignupLog() {
+  await db.signupEvent.updateMany({ where: { ipHash: { not: null }, createdAt: { lt: new Date(Date.now() - 8 * 86400_000) } }, data: { ipHash: null } });
 }
 
 /** For tests (the database is emptied between them). */

@@ -75,24 +75,31 @@ export async function claimNext(
 ): Promise<GenerationJob | null> {
   for (let tries = 0; tries < 5; tries++) {
     const now = new Date();
-    const waiting = await db.generationJob.findMany({
-      where: {
-        status: "queued",
-        runAfter: { lte: now },
-        ...(types ? { type: { in: types } } : {}),
-      },
-      orderBy: [{ runAfter: "asc" }, { createdAt: "asc" }],
-      select: { id: true, userId: true },
-      take: 50,
-    });
-    if (!waiting.length) return null;
-    // Take turns between accounts: the oldest job of the account with the fewest jobs running,
-    // so one account's long queue (a script, or a parent redrawing every page) can't hold up
-    // everyone else's books. Jobs with no account (orders) go first.
+    const ready: Prisma.GenerationJobWhereInput = {
+      status: "queued",
+      runAfter: { lte: now },
+      ...(types ? { type: { in: types } } : {}),
+    };
+    // Take turns between accounts: first choose the account (the one with the fewest jobs
+    // running, then the one waiting longest), then its oldest job. Choosing the account first
+    // means one account's long queue (a script, or a parent redrawing every page) can't fill
+    // the view and hold up everyone else's books. Jobs with no account (orders) go first.
+    const accounts = await db.generationJob.groupBy({ by: ["userId"], where: ready, _min: { runAfter: true } });
+    if (!accounts.length) return null;
     const running = await db.generationJob.groupBy({ by: ["userId"], where: { status: "running" }, _count: { _all: true } });
     const busy = new Map(running.map((r) => [r.userId, r._count._all]));
     const load = (userId: string | null) => (userId ? (busy.get(userId) ?? 0) : -1);
-    const candidate = waiting.reduce((best, j) => (load(j.userId) < load(best.userId) ? j : best));
+    const waitedSince = (a: (typeof accounts)[number]) => a._min.runAfter?.getTime() ?? 0;
+    const pick = accounts.reduce((best, a) => {
+      const d = load(a.userId) - load(best.userId);
+      return d < 0 || (d === 0 && waitedSince(a) < waitedSince(best)) ? a : best;
+    });
+    const candidate = await db.generationJob.findFirst({
+      where: { ...ready, userId: pick.userId },
+      orderBy: [{ runAfter: "asc" }, { createdAt: "asc" }],
+      select: { id: true },
+    });
+    if (!candidate) continue;
     const claimed = await db.generationJob.updateMany({
       where: { id: candidate.id, status: "queued" },
       data: {

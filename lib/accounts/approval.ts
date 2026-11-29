@@ -12,7 +12,8 @@ import { isAdminEmail } from "../admin";
 import { getEmailProvider } from "../providers/registry";
 import { ensureSignupCredits } from "../credits";
 import { errorMessage, log } from "../log";
-import { hit, HOUR } from "../rateLimit";
+import { HOUR } from "../rateLimit";
+import { stopAccountWork } from "../jobs/aiJobs";
 export { approvalMode, approvalRequired, isApproved } from "./mode";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -25,31 +26,45 @@ function adminEmails() {
     .filter(Boolean);
 }
 
-/**
- * Tells the admins a new account is waiting (each account once). At most one email an hour,
- * so a burst of sign-ups can't fill the inbox: the email says how many are waiting in all.
- */
+/** Tells the admins a new account is waiting: it joins the next "accounts are waiting" email. */
 export async function notifyAdminsOfRequest(user: Pick<User, "id" | "email" | "approval" | "approvalRequestedAt">) {
   if (user.approval !== "pending" || user.approvalRequestedAt) return;
   const claimed = await db.user.updateMany({ where: { id: user.id, approvalRequestedAt: null }, data: { approvalRequestedAt: new Date() } });
   if (claimed.count !== 1) return;
-  if (!(await hit("admin.approval.email", "all", 1, HOUR))) return;
+  await sendApprovalDigest();
+}
+
+/**
+ * One "accounts are waiting" email for the admins, at most once an hour, listing everyone new
+ * since the last one. The worker calls this every few minutes too, so an account that signs up
+ * just after an email still gets reported once the hour is up, and none is ever dropped.
+ */
+export async function sendApprovalDigest(): Promise<boolean> {
+  const last = await db.rateEvent.findFirst({ where: { kind: "admin.approval.email", key: "sent" }, orderBy: { createdAt: "desc" } });
+  if (last && Date.now() - last.createdAt.getTime() < HOUR) return false;
+  // Counters are kept two days, so with none, look back that far.
+  const since = last?.createdAt ?? new Date(Date.now() - 2 * 86400_000);
+  const fresh = await db.user.findMany({ where: { approval: "pending", deletedAt: null, approvalRequestedAt: { gt: since } }, select: { email: true }, orderBy: { approvalRequestedAt: "asc" }, take: 20 });
+  if (!fresh.length) return false;
+  await db.rateEvent.create({ data: { kind: "admin.approval.email", key: "sent" } });
   const waiting = await db.user.count({ where: { approval: "pending", deletedAt: null } });
   const link = `${appUrl()}/admin/accounts`;
-  const line = `${user.email} signed up and is waiting for approval. ${waiting} account${waiting === 1 ? " is" : "s are"} waiting in total. (We email at most once an hour.)`;
+  const names = fresh.map((u) => u.email).join(", ");
+  const line = `New since the last email: ${names}. ${waiting} account${waiting === 1 ? " is" : "s are"} waiting in total. (We send at most one of these emails an hour.)`;
   for (const to of adminEmails()) {
     try {
       await getEmailProvider().send({
         to,
-        subject: `[StoryStar] New account to approve: ${user.email}`,
+        subject: `[StoryStar] ${fresh.length} new account${fresh.length === 1 ? "" : "s"} to approve`,
         text: `${line}\n\nApprove or decline: ${link}`,
         html: `<p>${esc(line)}</p><p><a href="${link}">Approve or decline</a></p>`,
-        idempotencyKey: `approval-request-${user.id}-${to}`,
+        idempotencyKey: `approval-digest-${since.toISOString()}-${to}`,
       });
     } catch (err) {
-      log.warn("Approval request email failed", { userId: user.id, err: errorMessage(err) });
+      log.warn("Approval digest email failed", { err: errorMessage(err) });
     }
   }
+  return true;
 }
 
 export type ApprovalResult = { ok: true } | { ok: false; message: string };
@@ -85,21 +100,26 @@ export async function declineAccount(admin: Pick<User, "email">, userId: string)
 
 /**
  * An admin blocks an account (spending fast, a bot, abuse). It is signed out everywhere, its
- * queued work is stopped, it can't start anything that costs money, and its inbox stays
- * declined if it signs up again. approveAccount unblocks it.
+ * AI work stops (books being made are marked failed, so they hold no credits and can be tried
+ * again if it's unblocked), it can't start anything that costs money, and its inbox stays
+ * declined if it signs up again. Orders and clean-up still run. unblockAccount reverses it.
  */
 export async function blockAccount(admin: Pick<User, "email">, userId: string): Promise<ApprovalResult> {
   if (!isAdminEmail(admin.email)) return { ok: false, message: "Only admins can block accounts." };
   const target = await db.user.findUnique({ where: { id: userId }, select: { email: true, deletedAt: true } });
   if (!target || target.deletedAt) return { ok: false, message: "That account doesn't exist." };
   if (isAdminEmail(target.email)) return { ok: false, message: "Admins can't be blocked." };
-  await db.$transaction([
-    db.user.update({ where: { id: userId }, data: { approval: "rejected" } }),
-    db.session.deleteMany({ where: { userId } }),
-    db.generationJob.updateMany({ where: { userId, status: "queued" }, data: { status: "failed", error: "This account was blocked." } }),
-  ]);
+  await db.$transaction([db.user.update({ where: { id: userId }, data: { approval: "rejected" } }), db.session.deleteMany({ where: { userId } })]);
+  await stopAccountWork(userId, "This account was blocked.");
   log.warn("Account blocked", { userId });
   return { ok: true };
+}
+
+/** An admin unblocks an account: it can sign in and make things again. No welcome email. */
+export async function unblockAccount(admin: Pick<User, "email">, userId: string): Promise<ApprovalResult> {
+  if (!isAdminEmail(admin.email)) return { ok: false, message: "Only admins can unblock accounts." };
+  const r = await db.user.updateMany({ where: { id: userId, approval: "rejected", deletedAt: null }, data: { approval: "approved" } });
+  return r.count === 1 ? { ok: true } : { ok: false, message: "That account isn't blocked." };
 }
 
 export async function pendingAccounts() {

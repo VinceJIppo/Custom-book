@@ -39,12 +39,17 @@ async function main() {
   // Spend and sign-up alerts for the admins, and tidying old rate-limit counters.
   const { checkSpendAlerts } = await import("../lib/cost/alerts");
   const { pruneRateEvents } = await import("../lib/rateLimit");
-  const { backfillSignupEvents } = await import("../lib/accounts/signupLog");
+  const { backfillSignupEvents, thinSignupLog } = await import("../lib/accounts/signupLog");
+  const { sendApprovalDigest } = await import("../lib/accounts/approval");
+  const { repairStuckBooks } = await import("../lib/jobs/aiJobs");
   backfillSignupEvents().catch((err) => log.error("Sign-up log backfill failed", { err }));
   const guardTimer = setInterval(() => {
     if (stopping) return;
     checkSpendAlerts().catch((err) => log.error("Spend alert check failed", { err }));
+    sendApprovalDigest().catch((err) => log.error("Approval digest failed", { err }));
     pruneRateEvents().catch((err) => log.error("Rate counter cleanup failed", { err }));
+    thinSignupLog().catch((err) => log.error("Sign-up log thinning failed", { err }));
+    repairStuckBooks().catch((err) => log.error("Stuck book repair failed", { err }));
   }, 5 * 60_000);
 
   let lastReclaim = 0;

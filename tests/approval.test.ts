@@ -44,7 +44,8 @@ describe("new accounts need approval", () => {
     expect(user.approval).toBe("pending");
     expect(isApproved(user)).toBe(false);
     const mail = new MockEmailProvider().lastTo(ADMIN);
-    expect(mail?.subject).toBe("[StoryStar] New account to approve: new.parent@example.com");
+    expect(mail?.subject).toBe("[StoryStar] 1 new account to approve");
+    expect(mail?.text).toContain("new.parent@example.com");
     expect(mail?.text).toContain("/admin/accounts");
     // Signing in again doesn't email the admin again.
     const before = mail;

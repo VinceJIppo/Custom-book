@@ -62,11 +62,17 @@ export async function requestSignInLink(rawEmail: unknown, ctx: LinkContext = {}
   if (ctx.honeypot?.trim()) return { ok: true };
   const email = normalizeEmail(rawEmail);
   if (!email) return { ok: false, message: "Enter a valid email address." };
+  let checked = true;
   if (turnstileEnabled()) {
     const check = await checkTurnstile(ctx.turnstileToken, ctx.ip);
-    if (check === "failed") return { ok: false, message: "Please complete the check that you're not a robot, then ask for your link again." };
-    // Cloudflare is down: let the person through, and hold a new account for review.
-    if (check === "unavailable") await db.rateEvent.create({ data: { kind: "signin.unchecked", key: emailKeyHash(email) } });
+    // Cloudflare looked at a real check and said no: the same answer for every address.
+    if (check === "failed" && ctx.turnstileToken) return { ok: false, message: "Please complete the check that you're not a robot, then ask for your link again." };
+    // No check (it couldn't load in this browser: a blocker, a school network) or Cloudflare is
+    // down: the link still goes out, and a new account waits for review.
+    if (check !== "passed") {
+      checked = false;
+      await db.rateEvent.create({ data: { kind: "signin.unchecked", key: emailKeyHash(email) } });
+    }
   }
   const sentRecently = await db.loginToken.count({ where: { email, createdAt: { gte: new Date(Date.now() - HOUR) } } });
   if (sentRecently >= MAX_LINKS_PER_HOUR) return { ok: false, message: "We've sent several links already. Check your inbox (and spam folder), or try again in an hour." };
@@ -78,7 +84,9 @@ export async function requestSignInLink(rawEmail: unknown, ctx: LinkContext = {}
     if (!(await hit("signin.link.network", hashIp(ctx.ip || "unknown"), cfg.SIGNIN_LINKS_PER_NETWORK_PER_HOUR, HOUR))) {
       return { ok: false, message: "We've sent a lot of sign-in links to new addresses from your network in the last hour. Please try again a little later." };
     }
-    if (!(await hit("signin.link.new", "all", cfg.SIGNIN_NEW_EMAIL_LINKS_PER_HOUR, HOUR))) {
+    // Unchecked requests have their own, smaller bucket, so scripts skipping the check can't use
+    // up the sign-ups real parents need.
+    if (!(await hit(checked ? "signin.link.new" : "signin.link.unchecked", "all", checked ? cfg.SIGNIN_NEW_EMAIL_LINKS_PER_HOUR : cfg.SIGNIN_UNCHECKED_LINKS_PER_HOUR, HOUR))) {
       return { ok: false, message: "We're getting a lot of new sign-ups right now. Please try again in an hour." };
     }
   }

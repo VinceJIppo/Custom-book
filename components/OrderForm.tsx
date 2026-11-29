@@ -213,12 +213,12 @@ export function OrderForm({
                     <>
                       <span className="font-semibold">Use up to ${credits.redeemableUsd.toFixed(2)} of my credits</span>
                       <span className="block text-ink-muted group-has-checked:text-ink">
-                        You have ${credits.balanceUsd.toFixed(2)}; ${credits.keepUsd.toFixed(2)} stays in your account for making more books. Buying this book also adds new credits.
+                        You have ${credits.balanceUsd.toFixed(2)}; ${credits.keepUsd.toFixed(2)} stays in your account for making more books.{credits.perBookUsd > 0 ? " Buying this book also adds new credits." : ""}
                       </span>
                     </>
                   ) : (
                     <span className="text-ink-muted">
-                      Credits can pay toward a book when you have more than ${credits.keepUsd.toFixed(2)} (you have ${credits.balanceUsd.toFixed(2)}). Buying this book adds credits.
+                      Credits can pay toward a book when you have more than ${credits.keepUsd.toFixed(2)} (you have ${credits.balanceUsd.toFixed(2)}).{credits.perBookUsd > 0 ? " Buying this book adds credits." : ""}
                     </span>
                   )}
                 </span>

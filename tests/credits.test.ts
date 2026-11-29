@@ -177,6 +177,10 @@ describe("usage credits", () => {
       const refund = await refundOrder(order.id);
       expect(refund.ok).toBe(true);
       expect(await balance(userId)).toBe(20);
+      // The refund webhook arriving afterwards changes nothing.
+      const paid = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: paid.paymentRef!, reason: "refunded" });
+      expect(await balance(userId)).toBe(20);
     });
 
     it("credits that cover the whole order skip the card checkout", async () => {
@@ -211,7 +215,13 @@ describe("usage credits", () => {
       (getPaymentProvider() as MockPaymentProvider).pay(purchase.checkoutSessionId!);
       await Promise.all([fulfillCreditPurchase(purchase.checkoutSessionId!), handlePaymentEvent({ type: "checkout.completed", sessionId: purchase.checkoutSessionId! })]);
       expect(await balance(userId)).toBe(15);
-      expect((await db.creditPurchase.findUniqueOrThrow({ where: { id: purchase.id } })).status).toBe("paid");
+      const paid = await db.creditPurchase.findUniqueOrThrow({ where: { id: purchase.id } });
+      expect(paid.status).toBe("paid");
+      // Refunded in the payment dashboard (the webhook may arrive twice): the pack's credits go, once.
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: paid.paymentRef!, reason: "refunded" });
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: paid.paymentRef!, reason: "refunded" });
+      expect(await balance(userId)).toBe(5);
+      expect((await db.creditPurchase.findUniqueOrThrow({ where: { id: purchase.id } })).status).toBe("refunded");
     });
   });
 });

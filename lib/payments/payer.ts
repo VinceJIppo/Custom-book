@@ -26,6 +26,11 @@ export async function isPayer(userId: string | null | undefined, client: Prisma.
   return payer;
 }
 
+/** Forgets one account's cached answer (after a refund or chargeback changes it). */
+export function forgetPayer(userId: string) {
+  cache.delete(userId);
+}
+
 /** For tests. */
 export function resetPayerCache() {
   cache.clear();

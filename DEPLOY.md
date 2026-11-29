@@ -76,7 +76,9 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
 
 - **Stripe** (test mode): Developers > Webhooks > Add endpoint `https://yourdomain.com/api/webhooks/payment`,
   events `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-  `checkout.session.async_payment_failed`, `checkout.session.expired`. Copy the signing secret
+  `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` and
+  `charge.dispute.created` (a fully refunded or charged-back credit pack loses its credits,
+  and an order refunded in the Stripe dashboard is marked refunded here too). Copy the signing secret
   (`whsec_...`) into `STRIPE_WEBHOOK_SECRET` on **storystar-web** and save (it redeploys).
 - **Lulu**: on your laptop, with the same sandbox keys in `.env.local`, run
   `npm run lulu:check -- --webhook https://yourdomain.com`.
@@ -114,17 +116,21 @@ many accounts could spend your money. Before you stop approving every account by
    its billing in Google AI Studio or Google Cloud: lower the quotas if you can and turn on
    budget emails (a Google budget alert only emails you; it doesn't stop spending). Check the
    exact options in each console, and set them well above a normal day.
-2. **Turnstile.** In Cloudflare, create a Turnstile widget for your domain and set
-   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Render. The sign-in and contact forms
-   then check for bots. If Cloudflare can't be reached, people can still sign in and new
-   accounts wait for you.
+2. **Turnstile.** In Cloudflare, create a Turnstile widget and add every hostname the site
+   is reached on: your domain, its `www.` form if you use one, and the `onrender.com` address
+   (a hostname missing from the widget fails every check there). Set `TURNSTILE_SITE_KEY` and
+   `TURNSTILE_SECRET_KEY` in Render. The sign-in and contact forms then check for bots. If
+   the check can't run (Cloudflare down, or the widget blocked by the browser), people can
+   still sign in, up to `SIGNIN_UNCHECKED_LINKS_PER_HOUR` new addresses an hour, and new
+   accounts made that way wait for you.
 3. **The budget and limits.** The defaults are in `.env.example`: `FREE_DAILY_BUDGET_USD`
    (what accounts that have never paid may spend in a day, all together),
-   `SITE_DAILY_ALERT_USD` (an email when the day's spend passes it) and
+   `SITE_DAILY_ALERT_USD` (an email when the day's spend passes it, and again at 2, 5, 10,
+   20 and 50 times it) and
    `SIGNUP_AUTO_APPROVE_PER_DAY` (new accounts approved without you per day). Pick them from
    how many new families you expect and what you'd be willing to lose on a bad day.
-4. **Switch.** Approve or decline everyone waiting at `/admin/accounts`, then set
-   `NEW_ACCOUNT_APPROVAL=auto`. Accounts that look risky still wait for you, with the reason
+4. **Switch.** Approve or decline everyone waiting at `/admin/accounts` (accounts already
+   waiting keep waiting in every mode), then set `NEW_ACCOUNT_APPROVAL=auto`. Accounts that look risky still wait for you, with the reason
    shown. Watch `/admin/spend` for a week; block an account from `/admin/users` if it spends
    oddly. Raise the daily number step by step.
 
