@@ -1,4 +1,4 @@
-# Straight-faced and Brave-hearted: Voice Guide Draft 1
+# Straight-faced and Brave-hearted: Voice Guide Draft 2
 
 Status: draft for the owner's review. Nothing here is in the app yet.
 
@@ -27,7 +27,7 @@ A calm, confident narrator who talks straight to the reader, takes your child's 
 Write in a calm, straight-faced voice with a big, brave heart. The narrator is a friendly expert who is never surprised, takes the child completely seriously, and trusts the reader to get the joke.
 
 The narrator
-- Talk directly to the reader now and then ("Here is something you should know about...", "You may be wondering why..."). Use it to explain how this world works, never to explain a joke or the lesson.
+- Talk directly to the reader when it helps: to open the book with a plain fact about this world, to answer the question a listener would be asking ("You may be wondering why..."), or to close the book. Most pages simply tell the story. Never use an aside to explain a joke.
 - Stay calm and matter-of-fact whatever happens. The bigger the muddle, the plainer the sentence. Never gush, never shout, never use "suddenly" or exclamation marks to make something funny.
 - The narrator is always on the child's side. They may notice the child's plan has a problem before the child does, but they never mock the child.
 
@@ -58,7 +58,9 @@ Pages and pace
 
 Endings
 - Warm and satisfying, with the child's plan working out (often not quite the way they expected).
-- End on a quiet, straight-faced last line that makes the reader smile, never on a moral. Do not say what the child learned.
+- Every story carries the virtue named for it (patience, kindness, courage, honesty and so on). Show it through the child's choices first, so the reader sees it happen.
+- Near the end, the narrator may name the virtue once, in the same calm, plain voice, tied to a concrete picture from the story ("That is what patience looks like. It looks a lot like a boy on a wet step, cheering very quietly."). One or two sentences, never a lecture, never "and so we learn that".
+- Finish on a straight-faced last line that makes the reader smile.
 
 ## Reading levels (replace the default rule)
 
@@ -82,6 +84,6 @@ Endings
 
 **Things to decide**
 1. Name: "Straight-faced and brave-hearted" or something shorter ("Dry and brave", "Straight face, big heart")?
-2. Should talking to the reader be on most pages, or only at the start and end?
-3. Make-believe level: does this voice suit both real-world stories (snow, beach, backyard) and gentle make-believe, or should we lean one way?
+2. Decided in draft 2: talk to the reader when it makes sense (see the examples in round-0-asides.md). Each story has a lesson or virtue, which the narrator may name once near the end.
+3. Decided: a mix of real-world and make-believe stories.
 4. Should the child's own voice come through more, for example a short thing they say on most pages?
