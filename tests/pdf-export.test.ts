@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { beforeEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { PDFDocument, StandardFonts } from "pdf-lib";
@@ -6,6 +7,7 @@ import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { ensurePrintFiles, startExport, startValidation } from "@/lib/books/export";
 import { resetConfigCache } from "@/lib/config";
+import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getStorage } from "@/lib/storage";
 import { inspectPdf } from "@/lib/print/pdfInspect";
@@ -26,6 +28,16 @@ describe("PDF inspection", () => {
     expect(r.fonts.some((f) => !f.embedded)).toBe(true);
   });
 });
+
+/** The words in a PDF, or null when poppler's pdftotext isn't installed. */
+function pdfText(pdf: Buffer): string | null {
+  try {
+    return execFileSync("pdftotext", ["-", "-"], { input: pdf }).toString();
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw err;
+  }
+}
 
 describe("print export (real headless Chromium)", () => {
   let userId: string;
@@ -86,12 +98,35 @@ describe("print export (real headless Chromium)", () => {
     expect(await ensurePrintFiles(userId, bookId)).toEqual({ state: "ready" });
     process.env.BOOK_SITE_ADDRESS = "storystar.example";
     resetConfigCache();
+    let exportId: string;
     try {
       expect((await ensurePrintFiles(userId, bookId)).state).toBe("making");
+      exportId = (await db.bookExport.findFirstOrThrow({ where: { bookId, status: "rendering" } })).id;
     } finally {
       delete process.env.BOOK_SITE_ADDRESS;
       resetConfigCache();
     }
+    // The worker may be set up differently (here: no address of its own). It draws the address
+    // the export was keyed with, so the file matches its key and is the one that gets ordered.
+    await drainQueue();
+    const made = await db.bookExport.findUniqueOrThrow({ where: { id: exportId } });
+    expect(made).toMatchObject({ status: "ready", preflightOk: true });
+    const book = await db.book.findUniqueOrThrow({ where: { id: bookId }, include: { pages: true } });
+    expect(made.contentKey).toBe((await buildBookView(book, { siteAddress: "storystar.example" })).contentKey);
+    // And the printed cover itself says so (read with poppler's pdftotext where it's installed).
+    const text = pdfText((await getStorage().get(made.coverKey!))!.data);
+    if (text !== null) expect(text).toContain("storystar.example");
+  }, 240_000);
+
+  it("never keeps print files that no longer match the book", async () => {
+    const r = await startExport(userId, bookId, "hardcover-square-8.5");
+    if (!r.ok) throw new Error(r.message);
+    // The book changes after the files were asked for, before the worker draws them.
+    await db.book.update({ where: { id: bookId }, data: { version: { increment: 1 } } });
+    await drainQueue();
+    expect(await db.bookExport.findUniqueOrThrow({ where: { id: r.exportId } })).toMatchObject({ status: "stale", coverKey: null });
+    // The next look at the book starts fresh files.
+    expect((await ensurePrintFiles(userId, bookId)).state).toBe("making");
   }, 180_000);
 
   it("pads softcovers to Lulu's 32-page minimum and sizes the cover for it", async () => {

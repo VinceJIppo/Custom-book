@@ -29,7 +29,9 @@ services:
         fromDatabase:
           name: storystar-db
           property: connectionString
-      # Your site's public address, e.g. https://storystar.example.com
+      # Your site's public address, e.g. https://storystar.example.com. Its address (without
+      # https:// and www.) is printed on the back of every book; to print a different one, add
+      # BOOK_SITE_ADDRESS (e.g. storystar.com) in the dashboard.
       - key: APP_URL
         sync: false
       # Comma-separated admin emails (you): /admin pages and no limits.

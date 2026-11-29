@@ -14,13 +14,19 @@ import { printedSiteAddress } from "../brand/siteAddress";
  * The design of the back cover's brand plate. Part of every book's content key, so changing
  * the plate (or the printed web address) makes fresh print files for books ordered after it.
  */
-export const BACK_COVER_DESIGN = "brand-plate-1";
+export const BACK_COVER_DESIGN = "brand-plate-2";
 
 export interface BookViewOptions {
   /** Page-count rules of the product being printed (defaults to the hardcover for this size). */
   pageRules?: PageCountRules;
   /** How image keys become URLs (defaults to short-lived signed URLs). */
   resolveUrl?: (key: string) => string | Promise<string>;
+  /**
+   * The web address for the back cover (defaults to this process's setting). The print job
+   * passes the one its export was keyed with, so the file always matches its key even when
+   * the web service and the worker are set up differently.
+   */
+  siteAddress?: string;
 }
 
 /** Builds the flipbook / print view: paginated, padded, with short-lived image URLs. */
@@ -64,7 +70,7 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
   const childName = ctx.child.nickname || ctx.child.firstName;
   const names = [childName, ...(ctx.cast ?? []).map((c) => c.nickname || c.name)];
   const starring = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : childName;
-  const siteAddress = printedSiteAddress();
+  const siteAddress = opts.siteAddress ?? printedSiteAddress();
   const contentKey = [book.id, book.version, book.title, book.coverImageKey, BACK_COVER_DESIGN, siteAddress, ...pages.map((p) => `${p.id}:${p.version}:${p.imageStatus}:${p.imageKey ?? ""}:${p.text.length}`)].join("|");
   return {
     id: book.id,

@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { BLEED_IN, COVER_TITLE_BAND, IMAGE_TOP_FRACTION, SPOT_FRACTION, safeBox, type Box, type TrimSize } from "@/lib/print/geometry";
 import type { BookView, PageView } from "@/lib/books/viewTypes";
 import { VIGNETTE_STYLES } from "@/lib/schemas/theme";
-import { BackCoverContent, backTextColor } from "./BackCover";
+import { BackCoverContent } from "./BackCover";
 
 /**
  * "vignette": the quiet look (serif text, small pictures fading into a white page).
@@ -276,8 +276,8 @@ export function CoverBack({ book, mode }: { book: BookView; mode: PageMode }) {
   return (
     <PageFrame trim={book.trim} mode={mode} label="Back cover">
       <div className="bk-tint" style={{ background: `linear-gradient(200deg, ${c1}, ${c2 ?? c1})` }} />
-      <div className="bk-back" style={{ ...boxStyle(safe), color: backTextColor(book.palette) }}>
-        <BackCoverContent blurb={book.backBlurb} siteAddress={book.siteAddress} />
+      <div className="bk-back" style={boxStyle(safe)}>
+        <BackCoverContent blurb={book.backBlurb} siteAddress={book.siteAddress} palette={book.palette} />
       </div>
     </PageFrame>
   );

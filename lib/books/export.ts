@@ -70,7 +70,8 @@ export async function startExport(userId: string, bookId: string, productId: str
     const e = await tx.bookExport.create({
       data: { bookId, userId, productId: product.id, provider: product.provider, sku: product.sku, status: "rendering", contentKey: view.contentKey },
     });
-    await enqueue("book.export", { exportId: e.id }, { userId, bookId, maxAttempts: 2 }, tx);
+    // The address the key was made with goes to the worker, which draws exactly that.
+    await enqueue("book.export", { exportId: e.id, siteAddress: view.siteAddress }, { userId, bookId, maxAttempts: 2 }, tx);
     return e;
   });
   return { ok: true, exportId: exp.id };

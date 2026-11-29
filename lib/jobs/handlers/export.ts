@@ -27,7 +27,15 @@ export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
   const { provider, product } = await router.choose(exp.productId);
 
   const { fileUrl, launchBrowser, renderCoverPdf, renderInteriorPdf } = await import("../../print/render");
-  const view = await buildBookView(book, { pageRules: product.pageRules, resolveUrl: fileUrl });
+  const siteAddress = (job.payload as { siteAddress?: string }).siteAddress;
+  const view = await buildBookView(book, { pageRules: product.pageRules, resolveUrl: fileUrl, siteAddress });
+  // Never store files that don't match their key (the book changed after the export was asked
+  // for, or this worker runs a different version). "stale" isn't a failure: the next look at
+  // the book starts fresh files under the current key.
+  if (view.contentKey !== exp.contentKey) {
+    await db.bookExport.update({ where: { id: exp.id }, data: { status: "stale", error: "The book changed while its print files were being made." } });
+    return { result: { stale: true } };
+  }
   const contentPages = view.pages.filter((p) => p.pageId !== null).length;
   const padding = planPadding(contentPages, product.pageRules);
   const pageCount = view.pages.length;

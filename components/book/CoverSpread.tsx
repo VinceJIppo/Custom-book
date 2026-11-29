@@ -5,7 +5,7 @@ import { PAPER_COLORS } from "@/lib/schemas/theme";
 import type { CoverLayout } from "@/lib/print/cover";
 import type { BookView } from "@/lib/books/viewTypes";
 import { type PageMode } from "./BookPage";
-import { BackCoverContent, backTextColor } from "./BackCover";
+import { BackCoverContent } from "./BackCover";
 
 const inch = (n: number) => `calc(var(--in) * ${n.toFixed(4)})`;
 const box = (b: Box): CSSProperties => ({ left: inch(b.x), top: inch(b.y), width: inch(b.width), height: inch(b.height) });
@@ -45,8 +45,8 @@ export function CoverSpread({ book, layout, mode }: { book: BookView; layout: Co
           <p style={{ fontSize: inch(0.24) }}>starring {book.starring}</p>
         </div>
 
-        <div className="bk-back" style={{ ...box(layout.backSafe), color: backTextColor(book.palette) }}>
-          <BackCoverContent blurb={book.backBlurb} siteAddress={book.siteAddress} />
+        <div className="bk-back" style={box(layout.backSafe)}>
+          <BackCoverContent blurb={book.backBlurb} siteAddress={book.siteAddress} palette={book.palette} />
         </div>
 
         {layout.spineText && (

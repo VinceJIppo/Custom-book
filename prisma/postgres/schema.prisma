@@ -352,7 +352,7 @@ model BookExport {
   productId          String
   provider           String
   sku                String
-  status             String   @default("rendering") // rendering | ready | failed
+  status             String   @default("rendering") // rendering | ready | failed | stale (didn't match the book when drawn)
   pageCount          Int?
   interiorKey        String?
   coverKey           String?

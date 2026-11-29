@@ -169,6 +169,13 @@
   padding: calc(var(--in) * 0.2);
 }
 .bk-back {
+  /* StoryStar's colors for the plate and the blurb panel. A printed book doesn't change with
+     the site's Daytime and Bedtime themes, so these are the brand's Daytime token values, fixed
+     (paper-raised, delft, ink, ballet; a test keeps them equal to tokens.json). */
+  --bk-brand-paper: #fffdf8;
+  --bk-brand-delft: #2e4c9e;
+  --bk-brand-ink: #1e2a4f;
+  --bk-brand-ballet: #f3c6cd;
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -186,15 +193,21 @@
   justify-content: center;
 }
 
-/* StoryStar's plate at the foot of every back cover. A printed book doesn't change with the
-   site's Daytime and Bedtime themes, so these are the brand's Daytime token values, fixed
-   (paper-raised, delft, ink, ballet; a test keeps them equal to tokens.json). The plate copies
-   the brand's piping: a delft edge, a cream gap and a ballet pink line. */
+/* When neither white nor dark words read well enough on the book's colors, the blurb sits on
+   a cream panel (opaque: print files carry no transparency). */
+.bk-back-panel {
+  position: static;
+  max-width: 100%;
+  background: var(--bk-brand-paper);
+  color: var(--bk-brand-ink);
+  border: calc(var(--in) * 0.012) solid var(--bk-brand-ballet);
+  border-radius: calc(var(--in) * 0.18);
+  padding: calc(var(--in) * 0.18) calc(var(--in) * 0.26);
+}
+
+/* StoryStar's plate at the foot of every back cover. It copies the brand's piping: a delft
+   edge, a cream gap and a ballet pink line. */
 .bk-brand {
-  --bk-brand-paper: #fffdf8;
-  --bk-brand-delft: #2e4c9e;
-  --bk-brand-ink: #1e2a4f;
-  --bk-brand-ballet: #f3c6cd;
   position: static;
   flex: none;
   margin-top: calc(var(--in) * 0.3);
@@ -218,13 +231,15 @@
   border: calc(var(--in) * 0.012) solid var(--bk-brand-ballet);
   border-radius: calc(var(--in) * 0.12);
 }
-/* 1.75 in wide; the height keeps the wordmark's own 345 x 92 shape. Its clear space (the
-   height of the "s") comes from the padding and the gap below it. */
+/* 1.75 in wide; the height keeps the wordmark's own 345 x 92 shape. The brand asks for clear
+   space of at least the height of the "s" (33.92 of the 345 viewBox units) on every side: the
+   plate's padding gives it above and at the sides, and below, this margin plus the 0.05 in gap
+   give it measured from the mark's own box (so the "y" descender is covered too). */
 .bk-brand-mark {
   display: block;
   width: calc(var(--in) * 1.75);
   height: calc(var(--in) * 1.75 * 92 / 345);
-  margin-bottom: calc(var(--in) * 0.03);
+  margin-bottom: calc(var(--in) * 1.75 * 33.92 / 345 - var(--in) * 0.05);
 }
 .bk-brand-line {
   font-size: calc(var(--in) * 0.125);
