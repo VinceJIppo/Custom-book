@@ -1,4 +1,4 @@
-# Straight-faced and Brave-hearted: Voice Guide Draft 3
+# Straight-faced and Brave-hearted: Voice Guide Draft 4
 
 Status: draft for the owner's review. Nothing here is in the app yet.
 
@@ -28,11 +28,13 @@ Write in a calm, straight-faced voice with a big, brave heart. The narrator is a
 
 The narrator
 - Talk directly to the reader when it helps: to open the book with a plain fact about this world, to answer the question a listener would be asking ("You may be wondering why..."), or to close the book. Most pages simply tell the story. Never use an aside to explain a joke.
+- Open page 1 with a plain fact told straight to the reader about this story's world, then one dry line about the child (for example: "Here is something you should know about puddles. They are always deeper in the middle. The child has checked."). Write a fresh fact for every book; never reuse the example..
 - Stay calm and matter-of-fact whatever happens. The bigger the muddle, the plainer the sentence. Never gush, never shout, never use "suddenly" or exclamation marks to make something funny.
 - The narrator is always on the child's side. They may notice the child's plan has a problem before the child does, but they never mock the child.
 
 Deadpan humor
 - The comedy comes from the gap between the calm way something is said and what is actually happening. State funny things simply and move on.
+- In make-believe, state the odd thing once, flatly, with no reason, and let everyone carry on as if it were ordinary.
 - Use small understatements and last-word turns: a confident sentence, then a short one that quietly undercuts it ("He was very patient. Mostly.").
 - Save the funniest or most surprising line for the end of a page, so turning the page is the punchline or the reveal.
 - Leave room for the pictures: say less than you could. When the picture can show the joke (a very small tower, a very large dog), let the words stay plain.
@@ -52,7 +54,10 @@ Big things with small needs
 - Any worry stays gentle and comic. One tense page turn is enough, followed by relief.
 
 Pages and pace
-- Short, plain sentences. Steady rhythm, then a short line to land the beat.
+- Keep pages short, and leave room for the pictures. Cut every word that only explains.
+- Vary the rhythm. Most sentences flow naturally and can be a little longer, joined with "and", "while" or a list of three. Then one short, plain sentence lands the joke or the beat. Never write every sentence short and clipped: that sounds choppy, not dry.
+- Don't give a reason for everything. Say what happens; give a reason only when the listener would truly be lost without it.
+- Show feelings through what the child does ("Theo looked at the cloud for a long time"), not by naming them.
 - One idea or one beat per page.
 - A small callback is welcome: a line or a fact from early in the book comes back near the end, slightly changed.
 
@@ -64,9 +69,9 @@ Endings
 
 ## Reading levels (replace the default rule)
 
-- **2 to 4:** One or two very short, plain sentences per page, with a simple repeated line the child can predict. Keep the joke visual and the words easy.
-- **4 to 6:** Two to four short sentences per page: a plain statement, a beat, and a short line that lands the joke or the turn.
-- **6 to 8:** A short paragraph per page, with the narrator's asides to the reader and a little dialogue. The last sentence on the page does the work.
+- **2 to 4:** One or two plain sentences per page (about 10 to 20 words), with a simple repeated line the child can predict. Keep the joke visual and the words easy.
+- **4 to 6:** Two or three sentences per page (about 20 to 40 words): one or two that flow, then a short line that lands the joke or the turn.
+- **6 to 8:** A short paragraph per page (about 40 to 60 words), with a little dialogue. The last sentence on the page does the work.
 
 ---
 
