@@ -1,0 +1,58 @@
+{
+  "id": "where-did-the-moon-go",
+  "name": "Where Did the Moon Go",
+  "genre": "everyday wonder",
+  "ageRange": [
+    2,
+    8
+  ],
+  "pitch": "The child is the moon's biggest fan and says goodnight to it every night. Then one clear night the moon is gone, and the child sets out to find it.",
+  "setting": "A child's bedroom at night with a window seat, a row of the child's own moon drawings taped along the wall (one for every night, each a little thinner), a backyard with a step and a big sky, a flashlight, and a soft lamp",
+  "supportingCast": [],
+  "storyBeats": [
+    "the moon's biggest fan",
+    "goodnight every night",
+    "a drawing for every night",
+    "one night the moon is gone",
+    "every window",
+    "the backyard with a flashlight",
+    "under the bed just in case",
+    "the drawings in a row",
+    "goodnight to a dark sky",
+    "a thin silver smile"
+  ],
+  "powerIdeas": "The child's habit of noticing and drawing the moon every night is what solves it. A favorite color can be the crayon used for the moon drawings.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#2F3B5C",
+      "#E8E2C8",
+      "#C9A23A",
+      "#8C8478"
+    ],
+    "mood": "deep blue nights, warm lamplight and a pale silver moon, with gentle comedy in the search"
+  },
+  "contentRules": [
+    "real world only: the moon never talks or moves on its own",
+    "moon facts are true: it shrinks to a thin sliver, is dark for a night or so, and returns as a thin crescent low in the evening sky",
+    "the search is funny, never scary; the dark is cozy",
+    "only original characters"
+  ],
+  "familyParts": {
+    "grownUp": "Holds the flashlight on the backyard search, but lets the child work out the answer from their own drawings.",
+    "youngerChild": "Helps check under the bed, very thoroughly.",
+    "olderChild": "Says the moon can't just leave, then lets the child prove it.",
+    "withoutGrownUp": "The child searches the house and the back step on their own; a grown-up's voice says goodnight from the hall."
+  },
+  "starters": [
+    {
+      "id": "where-did-the-moon-go",
+      "title": "Where Did the Moon Go",
+      "trait": "Curiosity",
+      "whimsy": 1,
+      "summary": "Your child is the moon's biggest fan. They say goodnight to it every night. Then one night it isn't there.",
+      "idea": "The child is the moon's biggest fan: they say goodnight to it from the window every night and draw it before bed. One clear night the moon is gone. The child checks every window, then the backyard with a flashlight, then under the bed, just in case. Back in their room they look at their drawings taped in a row: each moon a little thinner than the last. The moon was not leaving. It was getting thin, and on one night it goes dark. So the child says goodnight to the dark sky anyway. The next evening, low in the sky after sunset, there is a thin silver smile."
+    }
+  ],
+  "licensed": false
+}

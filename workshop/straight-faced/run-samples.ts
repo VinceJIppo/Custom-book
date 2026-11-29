@@ -38,6 +38,8 @@ async function main() {
       siblings: { type: "string", default: "" },
       grownup: { type: "string", default: "" },
       length: { type: "string", default: "16" },
+      // Workshop test only: the app's editor sees just the voice label, so this appends a note to it.
+      "editor-note": { type: "boolean", default: false },
       out: { type: "string", default: path.join("workshop", "straight-faced", "samples-raw.md") },
     },
   });
@@ -58,7 +60,9 @@ async function main() {
   };
   (VOICES as Record<string, unknown>)[VOICE_ID] = {
     id: VOICE_ID,
-    label: section(md, "Label"),
+    label: values["editor-note"]
+      ? `${section(md, "Label")} (a dry, deadpan voice: jokes, odd facts, make-believe and a grown-up's calm are left unexplained on purpose, so do not ask for reasons; flag only real plot gaps a child could not follow)`
+      : section(md, "Label"),
     description: section(md, "Description (one line for the wizard)"),
     sample: section(md, "Sample (shown to parents before they choose)").replace(/^> ?/gm, ""),
     guide: `${section(md, "Guide (given to the story writer)")}\n\n${NEVER_COPY}`,
