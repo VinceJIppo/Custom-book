@@ -1,4 +1,4 @@
-# Straight-faced and Brave-hearted: Voice Guide Draft 4
+# Straight-faced and Brave-hearted: Voice Guide Draft 5
 
 Status: draft for the owner's review. Nothing here is in the app yet.
 
@@ -56,7 +56,8 @@ Big things with small needs
 Pages and pace
 - Keep pages short, and leave room for the pictures. Cut every word that only explains.
 - Vary the rhythm. Most sentences flow naturally and can be a little longer, joined with "and", "while" or a list of three. Then one short, plain sentence lands the joke or the beat. Never write every sentence short and clipped: that sounds choppy, not dry.
-- Don't give a reason for everything. Say what happens; give a reason only when the listener would truly be lost without it.
+- Don't give reasons. Say what happens. Add a "because" only when the plot would not make sense without it, and never more than once on a page.
+- When editor notes ask "why" about a joke, an odd fact, a make-believe premise or a grown-up's calm, leave it unexplained: in this voice that is the point. Fix only real plot gaps.
 - Show feelings through what the child does ("Theo looked at the cloud for a long time"), not by naming them.
 - One idea or one beat per page.
 - A small callback is welcome: a line or a fact from early in the book comes back near the end, slightly changed.

@@ -2,7 +2,10 @@
   "id": "a-perfectly-normal-day",
   "name": "A Perfectly Normal Day",
   "genre": "deadpan make-believe",
-  "ageRange": [3, 8],
+  "ageRange": [
+    3,
+    8
+  ],
   "pitch": "On a perfectly normal day, a very stylish dinosaur takes the child by car and plane to Denver, Colorado, to visit a museum, and the narrator insists none of this is unusual.",
   "setting": "A normal house on a normal street, a self-driving taxi with nobody in the driver's seat, a busy airport with moving walkways, an airplane cabin, and Denver, Colorado: mountains on the horizon and a natural history museum full of dinosaur skeletons",
   "supportingCast": [
@@ -31,15 +34,22 @@
   "powerIdeas": "The child's good manners (please, thank you, waiting, offering the window seat) are what carry the day. A favorite color can be the child's suitcase tag.",
   "artDirection": {
     "defaultStyle": "painted-whimsy",
-    "palette": ["#6E9A6A", "#C9A23A", "#8A4E7A", "#B98E6E"],
+    "palette": [
+      "#6E9A6A",
+      "#C9A23A",
+      "#8A4E7A",
+      "#B98E6E"
+    ],
     "mood": "bright, matter-of-fact and gently funny: ordinary places drawn straight, with one large well-dressed dinosaur in them"
   },
   "contentRules": [
     "the narrator treats everything as completely normal; nobody in the story is surprised by the dinosaur",
     "no peril: travel goes smoothly and the child is always looked after",
-    "the dinosaur never eats anyone or anything alarming",
+    "Uncle Barnaby is only a skeleton: he never talks, moves or smiles",
     "no real brand names (the car is just a car that drives itself)",
-    "only original characters"
+    "only original characters",
+    "the story never explains why a dinosaur is visiting or why the grown-up is calm: it is simply normal",
+    "the last line is the child's one word: \"Normal.\""
   ],
   "familyParts": {
     "grownUp": "Opens the door to Mr. Pemberton as if this happens every day, says 'Back by dinner', and at the end asks how the day was.",
@@ -54,7 +64,7 @@
       "summary": "It is a perfectly normal day. A dinosaur in a very good jacket comes by to take your child to Denver. Nothing to see here.",
       "trait": "Good manners",
       "whimsy": 4,
-      "idea": "Mr. Pemberton, a stylish dinosaur, comes to take the child to Denver to visit his Uncle Barnaby at the museum, and the narrator insists it is all completely normal. A driverless car, the airport, two plane seats. At the museum a sign says No Dinosaurs Past This Rope, and the guard won't budge. Mr. Pemberton explains he is family: no. He stands very still like an exhibit: no. The child asks the guard politely, says please, and promises they'll be quick and careful. The guard lifts the rope. Uncle Barnaby is a giant skeleton. Home again, a grown-up asks how the day was. Normal."
+      "idea": "On a perfectly normal day Mr. Pemberton, a stylish dinosaur the child always says a proper hello to, takes the child to Denver to visit Uncle Barnaby at the museum. A driverless car, the airport, two plane seats. At the museum a sign says No Dinosaurs Past This Rope. Mr. Pemberton says he is family: no. He stands still like an exhibit: no. The child asks the guard politely and promises they'll be careful. She lifts the rope. Uncle Barnaby is a skeleton. \"He always did stand up straight,\" says Mr. Pemberton. Home again: \"How was your day?\" \"Normal.\""
     }
   ],
   "licensed": false
