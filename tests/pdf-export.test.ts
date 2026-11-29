@@ -4,7 +4,8 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { db } from "@/lib/db";
 import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
-import { startExport, startValidation } from "@/lib/books/export";
+import { ensurePrintFiles, startExport, startValidation } from "@/lib/books/export";
+import { resetConfigCache } from "@/lib/config";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getStorage } from "@/lib/storage";
 import { inspectPdf } from "@/lib/print/pdfInspect";
@@ -69,10 +70,28 @@ describe("print export (real headless Chromium)", () => {
     const cover = await inspectPdf((await getStorage().get(exp.coverKey!))!.data);
     expect(cover.pageCount).toBe(1);
     expect(cover.pageSizesIn[0]).toEqual({ width: 18.75, height: 10 });
+    // StoryStar's plate on the back: the brand's Figtree, embedded as a real font (not Type 3 glyphs).
+    expect(cover.fonts.some((f) => /Figtree/.test(f.name))).toBe(true);
+    expect(cover.fonts.every((f) => f.embedded && f.subtype !== "Type3")).toBe(true);
+    expect(cover.transparency).toEqual([]);
 
     expect((await startValidation(userId, exp.id)).ok).toBe(true);
     await drainQueue();
     expect((await db.bookExport.findUniqueOrThrow({ where: { id: exp.id } })).validationStatus).toBe("passed");
+  }, 180_000);
+
+  it("makes new print files when the web address on the back changes, so every book printed after carries it", async () => {
+    await ensurePrintFiles(userId, bookId);
+    await drainQueue();
+    expect(await ensurePrintFiles(userId, bookId)).toEqual({ state: "ready" });
+    process.env.BOOK_SITE_ADDRESS = "storystar.example";
+    resetConfigCache();
+    try {
+      expect((await ensurePrintFiles(userId, bookId)).state).toBe("making");
+    } finally {
+      delete process.env.BOOK_SITE_ADDRESS;
+      resetConfigCache();
+    }
   }, 180_000);
 
   it("pads softcovers to Lulu's 32-page minimum and sizes the cover for it", async () => {

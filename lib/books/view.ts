@@ -8,6 +8,13 @@ import type { Layout, TextZone } from "../schemas/story";
 import type { BookView, PageView } from "./viewTypes";
 import type { PageCountRules } from "../print/padding";
 import { voiceFor } from "../schemas/voices";
+import { printedSiteAddress } from "../brand/siteAddress";
+
+/**
+ * The design of the back cover's brand plate. Part of every book's content key, so changing
+ * the plate (or the printed web address) makes fresh print files for books ordered after it.
+ */
+export const BACK_COVER_DESIGN = "brand-plate-1";
 
 export interface BookViewOptions {
   /** Page-count rules of the product being printed (defaults to the hardcover for this size). */
@@ -57,7 +64,8 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
   const childName = ctx.child.nickname || ctx.child.firstName;
   const names = [childName, ...(ctx.cast ?? []).map((c) => c.nickname || c.name)];
   const starring = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : childName;
-  const contentKey = [book.id, book.version, book.title, book.coverImageKey, ...pages.map((p) => `${p.id}:${p.version}:${p.imageStatus}:${p.imageKey ?? ""}:${p.text.length}`)].join("|");
+  const siteAddress = printedSiteAddress();
+  const contentKey = [book.id, book.version, book.title, book.coverImageKey, BACK_COVER_DESIGN, siteAddress, ...pages.map((p) => `${p.id}:${p.version}:${p.imageStatus}:${p.imageKey ?? ""}:${p.text.length}`)].join("|");
   return {
     id: book.id,
     title: book.title ?? "Your story",
@@ -76,6 +84,7 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
       fit: (book.outline as { coverFit?: string } | null)?.coverFit === "below-title" ? "below-title" : "full",
     },
     backBlurb: book.backBlurb ?? "",
+    siteAddress,
     pages: views,
     warnings,
     contentKey: hash(contentKey),

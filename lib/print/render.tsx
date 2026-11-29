@@ -32,6 +32,10 @@ const FONT_CSS = [
   ["andika", "latin-700.css"],
   ["fredoka", "latin-500.css"],
   ["fredoka", "latin-600.css"],
+  // The brand's sans, for StoryStar's plate on the back cover. One file per weight: the site's
+  // variable Figtree would be embedded as Type 3 glyphs, which printers handle poorly.
+  ["figtree", "latin-500.css"],
+  ["figtree", "latin-600.css"],
   ["eb-garamond", "latin-400.css"],
   ["eb-garamond", "latin-400-italic.css"],
   ["eb-garamond", "latin-500.css"],

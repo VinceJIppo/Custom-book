@@ -33,6 +33,8 @@ export interface BookView {
   /** fit "below-title": the picture sits under the title band (newer covers); "full": the title is over the picture. */
   cover: { imageUrl: string | null; imageStatus: string; fit?: "below-title" | "full" };
   backBlurb: string;
+  /** The web address printed on the back cover ("storystar.com"). */
+  siteAddress: string;
   pages: PageView[];
   warnings: string[];
   /** Changes only when visible content changes (not when signed URLs rotate). */

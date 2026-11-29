@@ -12,6 +12,18 @@ const bool = z
 const EnvSchema = z.object({
   NODE_ENV: z.string().default("development"),
   APP_URL: z.string().url().default("http://localhost:3000"),
+  /**
+   * The web address printed on the back of every book, e.g. "storystar.com" (no https://).
+   * Empty: APP_URL's address without "www.". Set it when APP_URL isn't the address you want
+   * on books (for example while the site still runs on its onrender.com address).
+   */
+  BOOK_SITE_ADDRESS: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/[a-z0-9._~/-]*)?$/, "Use an address like storystar.com, without https://")
+    .max(60)
+    .optional(),
   DATABASE_URL: z.string().min(1).default("file:./.data/dev.db"),
 
   SINGLE_USER_EMAIL: z.string().email().default("parent@storystar.local"),

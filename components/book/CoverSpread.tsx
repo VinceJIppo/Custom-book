@@ -4,7 +4,8 @@ import { COVER_TITLE_BAND, type Box } from "@/lib/print/geometry";
 import { PAPER_COLORS } from "@/lib/schemas/theme";
 import type { CoverLayout } from "@/lib/print/cover";
 import type { BookView } from "@/lib/books/viewTypes";
-import { tint, type PageMode } from "./BookPage";
+import { type PageMode } from "./BookPage";
+import { BackCoverContent, backTextColor } from "./BackCover";
 
 const inch = (n: number) => `calc(var(--in) * ${n.toFixed(4)})`;
 const box = (b: Box): CSSProperties => ({ left: inch(b.x), top: inch(b.y), width: inch(b.width), height: inch(b.height) });
@@ -44,11 +45,8 @@ export function CoverSpread({ book, layout, mode }: { book: BookView; layout: Co
           <p style={{ fontSize: inch(0.24) }}>starring {book.starring}</p>
         </div>
 
-        <div className="bk-back" style={{ ...box(layout.backSafe), display: "flex", flexDirection: "column", justifyContent: "center", textAlign: "center" }}>
-          <p style={{ fontSize: inch(0.27) }}>{book.backBlurb}</p>
-          <p className="bk-display" style={{ fontSize: inch(0.22), marginTop: inch(0.4), color: tint(c2 ?? c1, 0.25) }}>
-            StoryStar
-          </p>
+        <div className="bk-back" style={{ ...box(layout.backSafe), color: backTextColor(book.palette) }}>
+          <BackCoverContent blurb={book.backBlurb} siteAddress={book.siteAddress} />
         </div>
 
         {layout.spineText && (
