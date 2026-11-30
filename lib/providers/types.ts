@@ -33,6 +33,18 @@ export class PermanentProviderError extends Error {
   }
 }
 
+/**
+ * Thrown when a provider refuses a request because its idempotency key was already used for a
+ * request with different content. So an earlier request with that key did reach the provider.
+ * Permanent: retrying with the same key gets the same answer.
+ */
+export class IdempotencyKeyReusedError extends PermanentProviderError {
+  constructor(message: string) {
+    super(message);
+    this.name = "IdempotencyKeyReusedError";
+  }
+}
+
 export function sumUsage(provider: string, parts: Usage[]): Usage {
   const total: Usage = { provider, costUsd: 0 };
   for (const p of parts) {

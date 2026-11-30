@@ -5,8 +5,9 @@
  *
  * The worker checks in every 5 minutes (scripts/worker.ts). The website, which the host keeps
  * running, looks at that check-in on its own timer (instrumentation.ts, in production only) and
- * emails the admins once a day while the worker hasn't checked in for 15 minutes. /api/health
- * and /admin/health show the same status. Check-ins are RateEvent rows, pruned after two days.
+ * emails the admins once a day while the worker hasn't checked in for 15 minutes. /admin/health
+ * shows the same status, and so does /api/health?worker=1 for an uptime monitor that knows
+ * HEALTH_TOKEN. Check-ins are RateEvent rows, pruned after two days.
  */
 import { db } from "../db";
 import { getConfig } from "../config";

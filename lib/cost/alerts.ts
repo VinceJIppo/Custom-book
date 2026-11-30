@@ -34,8 +34,10 @@ async function alertOnce(kind: string, subject: string, line: string): Promise<b
       subject: `[StoryStar] ${subject}`,
       text: `${line}\n\nSee today's spend, top spenders and new accounts: ${link}`,
       html: `<p>${line.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)}</p><p><a href="${link}">See today's spend</a></p>`,
-      // The same key on every try today: if a send that looked failed did get through, the
-      // email service drops the retry instead of delivering it twice.
+      // The same key on every try today, though the numbers in the text may have moved on. If a
+      // send that looked failed did get through, the email service refuses the next try as a
+      // reused key (or, with the same text, answers as for the first), so it isn't delivered
+      // twice, and emailAdmins counts that address as done (lib/adminMail.ts).
       idempotencyKey: `alert-${day}-${kind}-${to}`,
     }),
   });

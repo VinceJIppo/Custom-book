@@ -35,6 +35,26 @@ export async function hit(kind: RateKind, key: string, limit: number, windowMs: 
   return (await db.rateEvent.count({ where, take: limit + 1 })) <= limit;
 }
 
+/**
+ * Takes a hold on `key` for `holdMs`, for work that only one process may do at a time. Exactly
+ * one of any callers racing for a free hold gets it (unlike hit(), where racing callers can all
+ * be refused): the hold is one RateEvent row with a fixed id, made if it doesn't exist, or taken
+ * over once it is older than `holdMs` by an update that only one caller can match. A hold is
+ * never released early: it runs out `holdMs` after it was taken.
+ */
+export async function claim(kind: RateKind, key: string, holdMs: number): Promise<boolean> {
+  const id = `claim:${kind}:${key}`;
+  try {
+    await db.rateEvent.create({ data: { id, kind, key } });
+    return true;
+  } catch (err) {
+    if ((err as { code?: string }).code !== "P2002") throw err;
+  }
+  const now = new Date();
+  const taken = await db.rateEvent.updateMany({ where: { id, createdAt: { lt: new Date(now.getTime() - holdMs) } }, data: { createdAt: now } });
+  return taken.count === 1;
+}
+
 /** Attempts in the window, without recording one. */
 export async function recent(kind: RateKind, key: string, windowMs: number): Promise<number> {
   return db.rateEvent.count({ where: { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } } });

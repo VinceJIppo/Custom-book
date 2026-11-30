@@ -119,8 +119,9 @@ describe("warning the admins when the worker stops", () => {
   });
 
   it("checks from several website processes at the same moment send one warning", async () => {
-    await Promise.all(Array.from({ length: 5 }, () => warnIfWorkerStopped({ webUpMs: HOUR })));
-    expect(email.to(ADMIN).length).toBeLessThanOrEqual(1);
+    const results = await Promise.all(Array.from({ length: 5 }, () => warnIfWorkerStopped({ webUpMs: HOUR })));
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(email.to(ADMIN)).toHaveLength(1);
   });
 });
 
@@ -130,12 +131,27 @@ describe("the health check", () => {
     return { status: res.status, body: await res.json(), cache: res.headers.get("Cache-Control") };
   };
 
-  it("stays 200 for the host and reports the worker", async () => {
-    expect(await health()).toEqual({ status: 200, body: { ok: true, worker: "late" }, cache: "no-store" });
-    expect((await health("/api/health?worker=1")).status).toBe(503);
+  const TOKEN = "health-token-for-tests-0123456789";
+  afterEach(() => setEnv({ HEALTH_TOKEN: undefined }));
+
+  it("stays 200 for the host and tells the public nothing about the worker", async () => {
+    expect(await health()).toEqual({ status: 200, body: { ok: true }, cache: "no-store" });
     await recordWorkerHeartbeat();
-    expect(await health()).toEqual({ status: 200, body: { ok: true, worker: "ok" }, cache: "no-store" });
-    expect(await health("/api/health?worker=1")).toEqual({ status: 200, body: { ok: true, worker: "ok" }, cache: "no-store" });
+    expect(await health()).toEqual({ status: 200, body: { ok: true }, cache: "no-store" });
+  });
+
+  it("reports the worker only to a monitor with HEALTH_TOKEN, with 503 while it is late", async () => {
+    // No HEALTH_TOKEN set: nobody gets the worker status, whatever token they send.
+    expect(await health("/api/health?worker=1")).toMatchObject({ status: 403, body: { ok: false } });
+    expect(await health("/api/health?worker=1&token=")).toMatchObject({ status: 403, body: { ok: false } });
+    setEnv({ HEALTH_TOKEN: TOKEN });
+    expect(await health("/api/health?worker=1")).toMatchObject({ status: 403, body: { ok: false } });
+    expect(await health(`/api/health?worker=1&token=${TOKEN}x`)).toMatchObject({ status: 403, body: { ok: false } });
+    expect(await health(`/api/health?worker=1&token=${TOKEN}`)).toEqual({ status: 503, body: { ok: true, worker: "late" }, cache: "no-store" });
+    await recordWorkerHeartbeat();
+    expect(await health(`/api/health?worker=1&token=${TOKEN}`)).toEqual({ status: 200, body: { ok: true, worker: "ok" }, cache: "no-store" });
+    // A token alone, without worker=1, is the plain host check.
+    expect(await health(`/api/health?token=${TOKEN}`)).toEqual({ status: 200, body: { ok: true }, cache: "no-store" });
   });
 });
 

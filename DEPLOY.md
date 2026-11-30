@@ -63,13 +63,16 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
 
 4. **Apply**. The first deploy builds the image (a few minutes), applies the database migrations,
    and starts the app (website and worker together). When it's live, `https://<service>.onrender.com/api/health`
-   answers `{"ok":true,"worker":"late"}`, and `{"ok":true,"worker":"ok"}` once the worker has run for
-   5 minutes (it checks in every 5 minutes).
-   If the worker stops checking in for 15 minutes, `ADMIN_EMAILS` get an email (at most one a day
-   while it stays stopped) and `/admin/health` shows when it last checked in. The host's health
-   check keeps passing either way, so Render never restarts the website because of the worker.
-   For a warning that doesn't depend on email, point an uptime monitor at `/api/health?worker=1`,
-   which answers 503 while the worker is late.
+   answers `{"ok":true}`.
+   The worker checks in every 5 minutes. If it stops checking in for 15 minutes, `ADMIN_EMAILS` get
+   an email (at most one a day while it stays stopped) and `/admin/health` shows when it last
+   checked in. The host's health check keeps passing either way, so Render never restarts the
+   website because of the worker.
+   For a warning that doesn't depend on email, add `HEALTH_TOKEN` in the dashboard (a long random
+   value, e.g. from `openssl rand -hex 24`) and point an uptime monitor at
+   `/api/health?worker=1&token=<HEALTH_TOKEN>`. It answers `{"ok":true,"worker":"ok"}`, or 503
+   while the worker is late. Without the right token it answers 403, so visitors can't see whether
+   the worker (and with it every warning email) is running.
 
 ## 4. Your domain
 

@@ -4,6 +4,7 @@ import { resetConfigCache } from "@/lib/config";
 import { getEmailProvider, resetProviders } from "@/lib/providers/registry";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { ResendEmailProvider } from "@/lib/providers/resend/email";
+import { IdempotencyKeyReusedError, PermanentProviderError } from "@/lib/providers/types";
 import { endSession, hashToken, redeemSignInLink, requestSignInLink, userForSession } from "@/lib/auth/magicLink";
 import { authMode } from "@/lib/auth";
 import { resetDb } from "./helpers";
@@ -124,5 +125,18 @@ describe("Resend adapter (no network)", () => {
   it("treats a bad request as permanent", async () => {
     const p = new ResendEmailProvider({ apiKey: "re_test", from: "x@example.com", fetchImpl: (async () => new Response("bad", { status: 422 })) as unknown as typeof fetch });
     await expect(p.send({ to: "a@example.com", subject: "s", text: "t", html: "h" })).rejects.toThrow(/HTTP 422/);
+  });
+  it("tells a key already used for different content apart from other refusals", async () => {
+    const answer = (name: string) => (async () => Response.json({ statusCode: 409, name, message: "x" }, { status: 409 })) as unknown as typeof fetch;
+    const m = { to: "a@example.com", subject: "s", text: "t", html: "h", idempotencyKey: "k1" };
+    const reused = new ResendEmailProvider({ apiKey: "re_test", from: "x@example.com", fetchImpl: answer("invalid_idempotent_request") });
+    await expect(reused.send(m)).rejects.toBeInstanceOf(IdempotencyKeyReusedError);
+    // Still running elsewhere: not known to have gone out.
+    const running = new ResendEmailProvider({ apiKey: "re_test", from: "x@example.com", fetchImpl: answer("concurrent_idempotent_requests") });
+    const err = await running.send(m).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PermanentProviderError);
+    expect(err).not.toBeInstanceOf(IdempotencyKeyReusedError);
+    // Without a key of ours, a 409 can't be about it.
+    await expect(reused.send({ ...m, idempotencyKey: undefined })).rejects.not.toBeInstanceOf(IdempotencyKeyReusedError);
   });
 });

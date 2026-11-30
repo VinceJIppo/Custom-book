@@ -79,7 +79,8 @@ export async function sendApprovalDigest(): Promise<boolean> {
   if (!delivered) return false;
   await db.$transaction([
     db.rateEvent.create({ data: { kind: "admin.approval.email", key: "sent" } }),
-    db.user.updateMany({ where: { id: { in: fresh.map((u) => u.id) }, approvalReportedAt: null }, data: { approvalReportedAt: new Date() } }),
+    // An account deleted while the email went out keeps no approval history.
+    db.user.updateMany({ where: { id: { in: fresh.map((u) => u.id) }, approvalReportedAt: null, deletedAt: null }, data: { approvalReportedAt: new Date() } }),
   ]);
   return true;
 }

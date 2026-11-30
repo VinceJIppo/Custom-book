@@ -6,6 +6,7 @@ import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { redeemSignInLink, requestSignInLink } from "@/lib/auth/magicLink";
 import { approveAccount, declineAccount, isApproved, notifyAdminsOfRequest, sendApprovalDigest } from "@/lib/accounts/approval";
 import { creditProblem, getCredits } from "@/lib/credits";
+import { deleteAccount } from "@/lib/accounts/deleteAccount";
 import { HOUR } from "@/lib/rateLimit";
 import { RecordingEmail, resetDb } from "./helpers";
 
@@ -181,6 +182,24 @@ describe("the hourly accounts-are-waiting email", () => {
     expect(await reportedAt(midSend!)).not.toBeNull();
   });
 
+  it("an account deleted while the email is going out keeps no approval history", async () => {
+    const a = await waiting("first@example.com");
+    const b = await waiting("leaving@example.com");
+    let deleted = false;
+    email.during = async (m) => {
+      // Once, during the digest (deleting sends its own goodbye email through here too).
+      if (deleted || m.to !== ADMIN) return;
+      deleted = true;
+      expect((await deleteAccount(b.id)).ok).toBe(true);
+    };
+    expect(await sendApprovalDigest()).toBe(true);
+    expect(email.to(ADMIN)[0].text).toContain("leaving@example.com");
+    expect(await reportedAt(a.id)).not.toBeNull();
+    const gone = await db.user.findUniqueOrThrow({ where: { id: b.id } });
+    expect(gone.deletedAt).toBeInstanceOf(Date);
+    expect(gone).toMatchObject({ approvalRequestedAt: null, approvalReportedAt: null });
+  });
+
   it("one admin address failing still counts as sent, and no ADMIN_EMAILS marks nothing", async () => {
     setEnv({ ADMIN_EMAILS: `${ADMIN}, ${SECOND_ADMIN}` });
     email.failFor.add(SECOND_ADMIN);
@@ -202,24 +221,24 @@ describe("the hourly accounts-are-waiting email", () => {
     expect(await reportedAt(b.id)).not.toBeNull();
   });
 
-  it("10 digest calls at the same moment send at most one email per admin", async () => {
+  it("10 digest calls at the same moment send exactly one email per admin", async () => {
     setEnv({ ADMIN_EMAILS: `${ADMIN}, ${SECOND_ADMIN}` });
     for (let i = 0; i < 10; i++) await waiting(`burst-${i}@example.com`, 10 - i);
-    await Promise.all(Array.from({ length: 10 }, () => sendApprovalDigest()));
-    expect(email.to(ADMIN).length).toBeLessThanOrEqual(1);
-    expect(email.to(SECOND_ADMIN).length).toBeLessThanOrEqual(1);
-    // Callers that raced may all have stood back; the worker's next run then sends the one email.
-    await nextWorkerRun();
-    await sendApprovalDigest();
+    const results = await Promise.all(Array.from({ length: 10 }, () => sendApprovalDigest()));
+    // One racing caller always gets the send, so sign-ups timed to race can't hold the email back.
+    expect(results.filter(Boolean)).toHaveLength(1);
     expect(email.to(ADMIN)).toHaveLength(1);
     expect(email.to(SECOND_ADMIN)).toHaveLength(1);
     for (let i = 0; i < 10; i++) expect(email.to(ADMIN)[0].text).toContain(`burst-${i}@example.com`);
+    await nextWorkerRun();
+    expect(await sendApprovalDigest()).toBe(false);
+    expect(email.to(ADMIN)).toHaveLength(1);
   });
 
-  it("a burst of sign-ups sends at most one email per admin and names each account once", async () => {
+  it("a burst of sign-ups sends one email per admin and names each account once", async () => {
     const users = await Promise.all(Array.from({ length: 10 }, (_, i) => db.user.create({ data: { email: `burst-${i}@example.com`, approval: "pending" } })));
     await Promise.all(users.map((u) => notifyAdminsOfRequest(u)));
-    expect(email.to(ADMIN).length).toBeLessThanOrEqual(1);
+    expect(email.to(ADMIN)).toHaveLength(1);
     await nextWorkerRun();
     await sendApprovalDigest();
     expect(email.to(ADMIN)).toHaveLength(1);
