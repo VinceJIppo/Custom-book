@@ -242,13 +242,48 @@ describe("usage credits", () => {
       await db.order.deleteMany({ where: { userId } });
       setEnv({ STRIPE_SECRET_KEY: "sk_live_x", ALLOW_LIVE_ORDERS: "true" });
       try {
-        // Real payments, but an account that never paid: welcome or goodwill credits don't make a paying customer.
+        // Real payments, but an account that never paid: welcome or goodwill credits don't make a
+        // paying customer, and neither does another book paid the same way.
         expect((await creditsOnly()).live).toBe(false);
-        // Now it has paid (outside production every payment counts), so spending credits counts too.
+        expect((await creditsOnly()).live).toBe(false);
+        // Once it has paid by card (outside production every payment counts), spending credits counts too.
+        const card = await startCheckout(userId, { bookId, exportId, address, shippingLevel: "MAIL" });
+        if (!card.ok) throw new Error(card.message);
+        const cardOrder = await db.order.findUniqueOrThrow({ where: { id: card.orderId } });
+        (getPaymentProvider() as MockPaymentProvider).pay(cardOrder.checkoutSessionId!);
+        await fulfillCheckout(cardOrder.checkoutSessionId!);
         expect((await creditsOnly()).live).toBe(true);
       } finally {
         setEnv({ STRIPE_SECRET_KEY: undefined, ALLOW_LIVE_ORDERS: undefined });
       }
+    });
+
+    it("an admin refund of an order paid through an earlier payment provider asks no card provider and returns the credits used", async () => {
+      await grantCredits(userId, 15, "admin"); // $20 in total
+      const start = await startCheckout(userId, { bookId, exportId, address, shippingLevel: "MAIL", useCredits: true });
+      if (!start.ok) throw new Error(start.message);
+      const order = await db.order.findUniqueOrThrow({ where: { id: start.orderId } });
+      (getPaymentProvider() as MockPaymentProvider).pay(order.checkoutSessionId!);
+      await fulfillCheckout(order.checkoutSessionId!);
+      expect(await db.order.findUniqueOrThrow({ where: { id: order.id } })).toMatchObject({ status: "paid", paymentProvider: "mock" });
+      expect(await balance(userId)).toBe(10); // 20 - 15 used + 5 for the book
+      // The site has since moved to Stripe, which knows nothing of the offline checkout's payments.
+      class Stripeish extends MockPaymentProvider {
+        async refund(): Promise<{ id: string }> {
+          throw new Error("No such payment_intent");
+        }
+      }
+      const stripe = new Stripeish();
+      Object.defineProperty(stripe, "name", { value: "stripe" });
+      resetProviders({ printRouter: new PrintRouter([new MockPrintProvider(60)]), payment: stripe, email: new MockEmailProvider() });
+      const r = await refundOrder(order.id);
+      expect(r).toEqual({ ok: true, refundId: "mock" });
+      const refunded = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(refunded.status).toBe("refunded");
+      expect((refunded.statusHistory as Array<{ message?: string }>).at(-1)?.message).toBe("Refunded (no card refund: paid through mock)");
+      expect(await balance(userId)).toBe(20); // the $15 used comes back; the book's own $5 goes
+      expect((await refundOrder(order.id)).ok).toBe(false);
+      expect(await balance(userId)).toBe(20);
     });
 
     it("with $5 or less, nothing can be used at checkout, and the order still earns $5", async () => {

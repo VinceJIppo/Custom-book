@@ -97,8 +97,25 @@ export async function reverseCreditPurchase(purchaseId: string, reason: "refunde
   return done;
 }
 
+/**
+ * A chargeback on a credit pack closed. Won: the pack counts as paid again (and the account as a
+ * paying customer). The credits removed when it was disputed aren't added back by themselves
+ * (the amount left then isn't recorded against the pack): an admin can add them on /admin/users.
+ * Lost: the pack simply stays disputed, which already counts for nothing.
+ */
+export async function closeCreditPurchaseDispute(purchaseId: string, won: boolean) {
+  if (!won) return db.creditPurchase.findUnique({ where: { id: purchaseId } });
+  const r = await db.creditPurchase.updateMany({ where: { id: purchaseId, status: "disputed" }, data: { status: "paid" } });
+  const purchase = await db.creditPurchase.findUnique({ where: { id: purchaseId } });
+  if (r.count === 1 && purchase) {
+    forgetPayer(purchase.userId);
+    log.warn("Chargeback won on a credit pack: it counts as paid again. Its credits removed at the chargeback weren't added back; add them on /admin/users if that's right", { purchaseId, userId: purchase.userId });
+  }
+  return purchase;
+}
+
 export async function handleCreditPurchaseEvent(event: PaymentEvent) {
-  if (event.type === "payment.reversed") return null;
+  if (event.type === "payment.reversed" || event.type === "payment.dispute_closed") return null;
   if (event.type === "checkout.completed") return fulfillCreditPurchase(event.sessionId);
   if (event.type === "checkout.expired") await db.creditPurchase.updateMany({ where: { checkoutSessionId: event.sessionId, status: "awaiting_payment" }, data: { status: "expired" } });
   return null;

@@ -7,13 +7,16 @@ import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getStorage } from "@/lib/storage";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
-import { getPaymentProvider, resetProviders } from "@/lib/providers/registry";
+import { getEmailProvider, getPaymentProvider, getPrintRouter, resetProviders } from "@/lib/providers/registry";
 import { PrintRouter } from "@/lib/providers/print/router";
 import { MockPrintProvider, MOCK_WEBHOOK_SECRET } from "@/lib/providers/print/mock";
 import { MockPaymentProvider, MOCK_PAYMENT_WEBHOOK_SECRET } from "@/lib/providers/payment/mock";
 import { WebhookSignatureError } from "@/lib/providers/print/types";
 import {
+  applyPrintState,
+  closeDispute,
   fulfillCheckout,
+  handlePaymentEvent,
   handlePaymentWebhook,
   handlePrintWebhook,
   orderableExports,
@@ -23,7 +26,10 @@ import {
   scheduleOrderChecks,
   shippingQuotes,
   startCheckout,
+  submitOrder,
 } from "@/lib/orders/service";
+import { printerStatus } from "@/lib/orders/status";
+import { deletionBlockers } from "@/lib/accounts/deleteAccount";
 import { resetConfigCache } from "@/lib/config";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { makeUser, resetDb } from "./helpers";
@@ -256,6 +262,109 @@ describe("print orders (mock printer and mock checkout)", () => {
       expect(s).toMatchObject({ status: "disputed", providerOrderId: null });
       expect(quiet).toHaveBeenCalled();
     } finally {
+      quiet.mockRestore();
+    }
+  });
+
+  it("a printer update read before a chargeback never undoes it; the disputed order is checked until the printer is done, then a won dispute picks up where the printer got to", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    process.env.ORDER_POLL_MINUTES = "1";
+    resetConfigCache();
+    try {
+      const { order } = await paidOrder();
+      await fulfillCheckout(order.checkoutSessionId!);
+      await drainQueue();
+      const stale = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(stale.status).toBe("created");
+      // A status check has read the order and is waiting for the printer when the chargeback lands.
+      vi.setSystemTime(Date.now() + 90_000);
+      const state = await getPrintRouter().provider("mock").getOrderStatus(stale.providerOrderId!);
+      expect(state.status).toBe("in_production");
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: stale.paymentRef!, reason: "disputed" });
+      let o = await applyPrintState(stale, state, "status check");
+      expect(o).toMatchObject({ status: "disputed", providerStatus: "IN_PRODUCTION" });
+      expect(printerStatus(o.statusHistory)).toBe("in_production");
+      // The book is still being made, and its emails and tracking are the evidence for the bank.
+      expect((await deletionBlockers(userId)).map((b) => b.status)).toEqual(["disputed"]);
+
+      // The worker keeps asking the printer, and saves the tracking once it ships...
+      vi.setSystemTime(Date.now() + 65_000);
+      expect(await scheduleOrderChecks()).toBe(1);
+      await drainQueue();
+      o = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(o.status).toBe("disputed");
+      expect(o.trackingUrl).toMatch(/^https:\/\/example.com\/track\//);
+      expect(printerStatus(o.statusHistory)).toBe("shipped");
+      // ...and stops once the printer is done with it.
+      vi.setSystemTime(Date.now() + 65_000);
+      expect(await scheduleOrderChecks()).toBe(1);
+      await drainQueue();
+      expect(printerStatus((await db.order.findUniqueOrThrow({ where: { id: order.id } })).statusHistory)).toBe("delivered");
+      vi.setSystemTime(Date.now() + 65_000);
+      expect(await scheduleOrderChecks()).toBe(0);
+
+      // Won (the message is signed like any payment webhook): the order shows what the printer did meanwhile.
+      const body = JSON.stringify({ type: "payment.dispute_closed", paymentRef: stale.paymentRef, won: true });
+      await handlePaymentWebhook(body, { "x-mock-signature": sign(body, MOCK_PAYMENT_WEBHOOK_SECRET) });
+      o = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(o.status).toBe("delivered");
+      expect((o.statusHistory as Array<{ message?: string; detail?: string }>).at(-1)).toMatchObject({ message: "Payment dispute closed: the payment stands", detail: "payment provider" });
+      expect((getEmailProvider() as MockEmailProvider).lastTo("test@example.com")?.subject).toMatch(/delivered/i);
+      expect(await deletionBlockers(userId)).toEqual([]);
+    } finally {
+      delete process.env.ORDER_POLL_MINUTES;
+      resetConfigCache();
+      quiet.mockRestore();
+    }
+  });
+
+  it("a dispute closed before the book was printed: won sends it to the printer, lost refunds it", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const dispute = async (orderId: string) => {
+        const paid = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+        await handlePaymentEvent({ type: "payment.reversed", paymentRef: paid.paymentRef!, reason: "disputed" });
+        await drainQueue(); // the print job is skipped
+        expect(await db.order.findUniqueOrThrow({ where: { id: orderId } })).toMatchObject({ status: "disputed", providerOrderId: null });
+      };
+      const won = await paidOrder();
+      await fulfillCheckout(won.order.checkoutSessionId!);
+      await dispute(won.order.id);
+      // Closed by an admin, since the payment provider's message never came.
+      expect(await closeDispute(won.order.id, true, "admin")).toEqual({ ok: true, status: "paid" });
+      expect((await closeDispute(won.order.id, true, "admin")).ok).toBe(false);
+      await drainQueue();
+      expect((await db.order.findUniqueOrThrow({ where: { id: won.order.id } })).status).toBe("created");
+
+      const lost = await paidOrder();
+      await fulfillCheckout(lost.order.checkoutSessionId!);
+      await dispute(lost.order.id);
+      expect(await closeDispute(lost.order.id, false, "admin")).toEqual({ ok: true, status: "refunded" });
+      await drainQueue();
+      expect(await db.order.findUniqueOrThrow({ where: { id: lost.order.id } })).toMatchObject({ status: "refunded", providerOrderId: null });
+      expect((await refundOrder(lost.order.id)).ok).toBe(false);
+    } finally {
+      quiet.mockRestore();
+    }
+  });
+
+  it("a chargeback that lands while the print files are being prepared stops the print job", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const storage = getStorage();
+    const signedUrl = storage.signedUrl.bind(storage);
+    try {
+      const { order } = await paidOrder();
+      await fulfillCheckout(order.checkoutSessionId!);
+      const paid = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      vi.spyOn(storage, "signedUrl").mockImplementationOnce(async (...args: Parameters<typeof storage.signedUrl>) => {
+        await handlePaymentEvent({ type: "payment.reversed", paymentRef: paid.paymentRef!, reason: "disputed" });
+        return signedUrl(...args);
+      });
+      expect(await submitOrder(order.id, 1)).toEqual({ skipped: true });
+      expect(await db.order.findUniqueOrThrow({ where: { id: order.id } })).toMatchObject({ status: "disputed", providerOrderId: null });
+    } finally {
+      vi.restoreAllMocks();
       quiet.mockRestore();
     }
   });

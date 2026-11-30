@@ -29,8 +29,13 @@ import { enqueue } from "../jobs/queue";
 import { STATUS_LABELS, type OrderStatus } from "../orders/status";
 import { deletedEmailFor, deletedEmailHash } from "./deleted";
 
-/** Order statuses that mean the printer (or we) still have work to do on it. */
-export const OPEN_ORDER_STATUSES: OrderStatus[] = ["paid", "created", "in_production", "shipped", "rejected", "failed"];
+/**
+ * Order statuses that mean the printer (or we) still have work to do on it. A disputed order
+ * waits for the bank: the book may still be printing, and its order emails and tracking are the
+ * evidence for answering the chargeback. It stops blocking once the dispute closes (won: back to
+ * its own status; lost: refunded).
+ */
+export const OPEN_ORDER_STATUSES: OrderStatus[] = ["paid", "created", "in_production", "shipped", "rejected", "failed", "disputed"];
 
 /** Unpaid order statuses: the order is simply removed. */
 const UNPAID_ORDER_STATUSES = ["awaiting_payment", "payment_failed", "expired"];

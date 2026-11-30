@@ -63,7 +63,7 @@ export class MockPaymentProvider implements PaymentProvider {
     const given = headers["x-mock-signature"] ?? "";
     if (given.length !== mac.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(mac))) throw new WebhookSignatureError();
     const e = JSON.parse(rawBody) as PaymentEvent;
-    if (e.type === "payment.reversed") return e.paymentRef ? e : null;
+    if (e.type === "payment.reversed" || e.type === "payment.dispute_closed") return e.paymentRef ? e : null;
     return e.type && e.sessionId ? e : null;
   }
 

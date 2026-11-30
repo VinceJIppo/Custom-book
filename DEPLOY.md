@@ -76,9 +76,10 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
 
 - **Stripe** (test mode): Developers > Webhooks > Add endpoint `https://yourdomain.com/api/webhooks/payment`,
   events `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-  `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded` and
-  `charge.dispute.created` (a fully refunded or charged-back credit pack loses its credits,
-  and an order refunded in the Stripe dashboard is marked refunded here too). Copy the signing secret
+  `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`,
+  `charge.dispute.created` and `charge.dispute.closed` (a fully refunded or charged-back credit
+  pack loses its credits, an order refunded in the Stripe dashboard is marked refunded here too,
+  and a chargeback marks the order disputed until Stripe closes it). Copy the signing secret
   (`whsec_...`) into `STRIPE_WEBHOOK_SECRET` on **storystar-web** and save (it redeploys).
 - **Lulu**: on your laptop, with the same sandbox keys in `.env.local`, run
   `npm run lulu:check -- --webhook https://yourdomain.com`.
@@ -140,6 +141,25 @@ On the live site only payments Stripe marks as live count as paid: test-card ord
 the switch never make an account a paying customer and never raise its level, and neither does an
 order that is refunded or charged back. Until the switch, the Credits page and the home page say
 that levels start once StoryStar takes real payments instead of promising one for a printed book.
+A book paid fully with credits counts only while the account also has a card payment that still
+stands (a book or a credit pack), so charging back the pack whose credits paid for it ends the
+paying status and the level it gave.
+
+Chargebacks: when a bank opens one on a printed book, the order shows "Payment disputed" and the
+error log says so. It stops counting as paid, the unspent part of its book credits is taken back,
+and it isn't sent to the printer if it hadn't been yet (one already printing carries on, and its
+tracking is still saved as evidence). Answer the dispute in the Stripe dashboard. When Stripe
+closes it, the order follows by itself: won, it goes back to where the printer got to, counts
+again and gets its book credits back (one never sent is sent then); lost, it is marked refunded
+(the credits used on it stay spent). If that message never arrives, use the Dispute won or Dispute
+lost button on `/admin/orders`. A won chargeback on a credit pack makes it count as paid again,
+but the credits removed when it was opened aren't added back by themselves: add them on
+`/admin/users` if that's right. Parents can't delete their account while an order is disputed.
+
+Still counted as plain "paid" on purpose: the order and pack counts on the account page, the
+paid-order list on the contact page, and the check that asks a parent with paid orders which
+order a message is about. These include test-card, refunded and disputed payments, since a parent
+may still need to ask about any of them; none of them gives credits, paying status or a level.
 
 ## Updating the database later
 

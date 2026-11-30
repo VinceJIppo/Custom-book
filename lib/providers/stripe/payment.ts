@@ -93,12 +93,18 @@ export class StripePaymentProvider implements PaymentProvider {
     } catch {
       throw new WebhookSignatureError();
     }
-    const obj = event.data.object as { id?: string; object?: string; refunded?: boolean; payment_intent?: string | { id?: string } | null };
+    const obj = event.data.object as { id?: string; object?: string; refunded?: boolean; status?: string; payment_intent?: string | { id?: string } | null };
     // A full refund made in the Stripe dashboard, or a chargeback: the payment no longer counts.
     // (A partial refund is a goodwill gesture: the order and its credits stand.)
     const intent = typeof obj.payment_intent === "string" ? obj.payment_intent : obj.payment_intent?.id;
     if (event.type === "charge.refunded") return intent && obj.refunded ? { type: "payment.reversed", paymentRef: intent, reason: "refunded" } : null;
     if (event.type === "charge.dispute.created" && intent) return { type: "payment.reversed", paymentRef: intent, reason: "disputed" };
+    // A dispute closed. Won, an inquiry that never became a chargeback (warning_closed) and one
+    // the card network stopped (prevented) all leave the money with us; lost returns it to the card.
+    if (event.type === "charge.dispute.closed" && intent) {
+      if (obj.status === "lost") return { type: "payment.dispute_closed", paymentRef: intent, won: false };
+      return ["won", "warning_closed", "prevented"].includes(obj.status ?? "") ? { type: "payment.dispute_closed", paymentRef: intent, won: true } : null;
+    }
     if (obj.object !== "checkout.session" || !obj.id) return null;
     switch (event.type) {
       case "checkout.session.completed":

@@ -38,7 +38,9 @@ export interface CheckoutState {
 export type PaymentEvent =
   | { type: "checkout.completed" | "checkout.expired" | "checkout.payment_failed"; sessionId: string }
   /** Money taken back after the fact: a refund (any amount) or a chargeback opened by the bank. */
-  | { type: "payment.reversed"; paymentRef: string; reason: "refunded" | "disputed" };
+  | { type: "payment.reversed"; paymentRef: string; reason: "refunded" | "disputed" }
+  /** A chargeback closed: won (the payment stands after all) or lost (the bank returned the money to the card). */
+  | { type: "payment.dispute_closed"; paymentRef: string; won: boolean };
 
 export interface PaymentProvider {
   readonly name: string;

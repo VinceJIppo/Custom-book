@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import Stripe from "stripe";
 import { customerLines, priceQuote } from "@/lib/orders/pricing";
 import { parseAddress } from "@/lib/orders/address";
-import { shouldApply } from "@/lib/orders/status";
+import { printerStatus, printerStillWorking, shouldApply, statusBeforeDispute } from "@/lib/orders/status";
 import { StripePaymentProvider } from "@/lib/providers/stripe/payment";
 import { isLiveStripeKey } from "@/lib/providers/stripe/keys";
 import { WebhookSignatureError, type PrintQuote } from "@/lib/providers/print/types";
@@ -94,6 +94,32 @@ describe("printer status updates", () => {
     expect(shouldApply("awaiting_payment", "created")).toBe(false);
     // A charged-back order stays disputed, so it never counts as paid again.
     for (const next of ["created", "in_production", "shipped", "delivered", "rejected", "cancelled"] as const) expect(shouldApply("disputed", next), next).toBe(false);
+  });
+
+  it("remember the printer's own status beside a disputed order's, and where a won dispute goes back to", () => {
+    const at = "2026-11-30T00:00:00.000Z";
+    const before = [
+      { at, status: "paid", message: "Payment received" },
+      { at, status: "created", message: "With the printer" },
+    ];
+    expect(printerStatus(before)).toBe("created");
+    const disputed = [...before, { at, status: "disputed", message: "Payment disputed with the bank" }];
+    expect(printerStatus(disputed)).toBe("created");
+    expect(printerStillWorking(disputed)).toBe(true);
+    const later = [...disputed, { at, status: "disputed", message: "Shipped", printer: "shipped" as const }, { at, status: "disputed", message: "Printing", printer: "in_production" as const }];
+    // A late update is kept as the printer's latest word, but a won dispute never moves the order backwards.
+    expect(printerStatus(later)).toBe("in_production");
+    expect(statusBeforeDispute(later)).toEqual({ before: "created", restored: "shipped" });
+    const delivered = [...later, { at, status: "disputed", message: "Delivered", printer: "delivered" as const }];
+    expect(printerStillWorking(delivered)).toBe(false);
+    expect(statusBeforeDispute(delivered)).toEqual({ before: "created", restored: "delivered" });
+    // Disputed before the printer had it: nothing to check, and it goes back to paid.
+    const unsent = [{ at, status: "paid", message: "Payment received" }, { at, status: "disputed", message: "Payment disputed with the bank" }];
+    expect(printerStatus(unsent)).toBeNull();
+    expect(printerStillWorking(unsent)).toBe(false);
+    expect(statusBeforeDispute(unsent)).toEqual({ before: "paid", restored: "paid" });
+    // Sent again after a rejection: the old job's status no longer counts.
+    expect(printerStatus([{ at, status: "rejected" }, { at, status: "paid", message: "Sent again with new print files" }])).toBeNull();
   });
 });
 
@@ -190,5 +216,19 @@ describe("Stripe adapter (no network)", () => {
     expect(await p.parseWebhook(partial, { "stripe-signature": sign(partial) })).toBeNull();
     const dispute = JSON.stringify({ id: "evt_3", object: "event", type: "charge.dispute.created", data: { object: { id: "dp_1", object: "dispute", payment_intent: "pi_1" } } });
     expect(await p.parseWebhook(dispute, { "stripe-signature": sign(dispute) })).toEqual({ type: "payment.reversed", paymentRef: "pi_1", reason: "disputed" });
+    // A dispute closing: won, an inquiry closed without a chargeback, or one the card network
+    // stopped leave the money with us; lost returns it to the card; any other status is ignored.
+    const closed = (status: string) => JSON.stringify({ id: "evt_4", object: "event", type: "charge.dispute.closed", data: { object: { id: "dp_1", object: "dispute", payment_intent: "pi_1", status } } });
+    for (const [status, won] of [
+      ["won", true],
+      ["warning_closed", true],
+      ["prevented", true],
+      ["lost", false],
+    ] as const) {
+      const body = closed(status);
+      expect(await p.parseWebhook(body, { "stripe-signature": sign(body) }), status).toEqual({ type: "payment.dispute_closed", paymentRef: "pi_1", won });
+    }
+    const odd = closed("needs_response");
+    expect(await p.parseWebhook(odd, { "stripe-signature": sign(odd) })).toBeNull();
   });
 });

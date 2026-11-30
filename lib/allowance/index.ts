@@ -14,8 +14,8 @@ import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
 import { priorUsage } from "../accounts/deleted";
-import { countedPayments, ordersRaiseLevels } from "../payments/realMoney";
-import { REVERSED_STATUSES } from "../orders/status";
+import { ordersRaiseLevels } from "../payments/realMoney";
+import { paidCounts } from "../payments/payer";
 
 export const ALLOWANCE_ACTIONS = ["book", "character", "redraw", "rewrite", "theme"] as const;
 export type AllowanceAction = (typeof ALLOWANCE_ACTIONS)[number];
@@ -132,9 +132,8 @@ export async function lifetimeUsage(userId: string) {
 
 export async function getAllowance(userId: string): Promise<Allowance> {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  // On the live site only payments the provider marked live count (never an old test-card
-  // order), and never an order that was refunded or charged back.
-  const paidOrders = await db.order.count({ where: { userId, paidAt: { not: null }, status: { notIn: REVERSED_STATUSES }, ...countedPayments() } });
+  // Only printed books paid with real money that still stands count (see paidCounts).
+  const paidOrders = (await paidCounts(userId)).orders;
   const tier = tierFor(paidOrders, user.tierOverride);
   const since = tier.window === "30d" ? new Date(Date.now() - 30 * 86400_000) : null;
   const used = await countUsage(userId, since, user.characterResetAt);

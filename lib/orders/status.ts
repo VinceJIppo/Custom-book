@@ -38,6 +38,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
  * They never count as paid: not for paying status, account levels or the admin totals.
  */
 export const REVERSED_STATUSES: OrderStatus[] = ["refunded", "disputed"];
+export const isReversed = (status: string) => (REVERSED_STATUSES as string[]).includes(status);
 
 /** Orders the worker keeps checking with the printer. */
 export const OPEN_PRINT_STATUSES: OrderStatus[] = ["created", "in_production", "shipped"];
@@ -58,7 +59,7 @@ const RANK: Partial<Record<OrderStatus, number>> = { created: 1, in_production: 
  */
 export function shouldApply(current: string, next: PrintOrderStatus): boolean {
   if (current === next) return false;
-  if (next === "rejected" || next === "cancelled") return !(REVERSED_STATUSES as string[]).includes(current);
+  if (next === "rejected" || next === "cancelled") return !isReversed(current);
   if (!(current in RANK)) return current === "paid" || current === "rejected";
   return (RANK[next] ?? 0) > (RANK[current as OrderStatus] ?? 0);
 }
@@ -70,6 +71,52 @@ export interface StatusEvent {
   message?: string;
   /** The printer's own code and where it came from (shown to admins only). */
   detail?: string;
+  /**
+   * The printer's status, on an update that left the order's own status alone: a refunded or
+   * disputed order keeps that status while the printer carries on (see printerStatus).
+   */
+  printer?: PrintOrderStatus;
+}
+
+const PRINT_STATUSES: string[] = ["created", "in_production", "shipped", "delivered", "rejected", "cancelled"];
+/** Printer statuses after which the printer does nothing more with the job. */
+const PRINT_DONE: string[] = ["delivered", "rejected", "cancelled"];
+
+/**
+ * The printer's latest status for the current print job, from the history: also known for a
+ * refunded or disputed order, whose own status stays put. Null before the job was sent (or sent again).
+ */
+export function printerStatus(history: unknown): PrintOrderStatus | null {
+  const list = Array.isArray(history) ? (history as StatusEvent[]) : [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const e = list[i];
+    if (e.printer) return e.printer;
+    if (PRINT_STATUSES.includes(e.status)) return e.status as PrintOrderStatus;
+    if (e.status === "paid") return null;
+  }
+  return null;
+}
+
+/** Whether the printer may still change a print job (so its tracking is worth checking for). */
+export const printerStillWorking = (history: unknown) => {
+  const s = printerStatus(history);
+  return s !== null && !PRINT_DONE.includes(s);
+};
+
+/**
+ * For a disputed order whose dispute is won: the status it had before the chargeback (before),
+ * and the one it goes back to (restored), which is that status moved on by what the printer
+ * reported meanwhile, by the usual rules.
+ */
+export function statusBeforeDispute(history: unknown): { before: OrderStatus; restored: OrderStatus } {
+  const list = Array.isArray(history) ? (history as StatusEvent[]) : [];
+  let start = list.length;
+  while (start > 0 && list[start - 1].status === "disputed") start--;
+  // A history cut to its last 50 lines may have lost the line before the chargeback.
+  const before = (start > 0 ? list[start - 1].status : "paid") as OrderStatus;
+  let restored = before;
+  for (const e of list.slice(start)) if (e.printer && shouldApply(restored, e.printer)) restored = e.printer;
+  return { before, restored };
 }
 
 /** A history line in plain words. Older entries carry the printer code in brackets in the message itself; it is dropped. */

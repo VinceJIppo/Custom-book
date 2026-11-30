@@ -24,6 +24,7 @@ const MISMATCH = "The email address didn't match, so nothing was deleted.";
 function blockerNote(b: DeletionBlocker) {
   if (b.status === "shipped") return "on its way; you can delete your account once it's delivered";
   if (b.status === "rejected" || b.status === "failed") return "needs a fix first: open it to send it to the printer again, or write to us at [CONTACT EMAIL] for a refund";
+  if (b.status === "disputed") return "its payment is disputed with your bank; you can delete your account once the bank closes the dispute";
   return "with the printer";
 }
 
