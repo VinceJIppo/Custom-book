@@ -27,6 +27,25 @@ export interface Pagination {
   warnings: string[];
 }
 
+/** Pages before story page 1: belongs-to, dedication and title (see lib/jobs/handlers/story.ts). */
+export const FRONT_MATTER_PAGES = 3;
+
+/**
+ * Story page numbers whose planned spread would start on a right-hand page, so
+ * paginate below would cut it down to one page. Walks the pages the same way
+ * paginate does: a spread that fits fills two pages and shifts every later page by one.
+ */
+export function misplacedSpreads(pages: Array<{ pageNumber: number; layout: string }>, frontPages = FRONT_MATTER_PAGES): number[] {
+  const bad: number[] = [];
+  let used = frontPages;
+  for (const p of [...pages].sort((a, b) => a.pageNumber - b.pageNumber)) {
+    const n = used + 1;
+    if (p.layout === "spread" && isRecto(n)) bad.push(p.pageNumber);
+    used += p.layout === "spread" && !isRecto(n) ? 2 : 1;
+  }
+  return bad;
+}
+
 /**
  * Turns the logical page list into physical interior pages. A spread takes two
  * facing pages and must start on a left-hand (verso) page; if it would start on

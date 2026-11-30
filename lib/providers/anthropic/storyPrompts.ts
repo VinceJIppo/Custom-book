@@ -6,7 +6,7 @@ import { budgetText } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { StoryContext, ThemeDraftRequest } from "../story/types";
-import { ART_STYLES, familyPartFor } from "../../schemas/theme";
+import { ART_STYLES, VIGNETTE_STYLES, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { setupPageCount } from "../../books/setup";
 
@@ -119,8 +119,8 @@ Page layouts:
 - "fullBleed": the picture fills the page; text sits in a box over the picture at the textZone.
 - "imageTop": picture on the top two thirds, text underneath (use textZone "bottom").
 - "textSpot": a mostly text page with a small spot illustration (use textZone "bottom").
-- "spread": one wide picture across two facing pages. Use at most two spreads, only for big moments, and only on odd page numbers (they start on a left-hand page). Use textZone "left" or "right".
-- "textZone" is where the words go, so the picture must leave calm, uncluttered space there (for example open sky at the top, or a plain floor at the bottom).
+- "spread": one wide picture across two facing pages. Use at most two spreads, only for big moments. A spread must start on a left-hand page: the first spread goes on an odd page number, and because it fills two pages, a second spread goes on an even page number. Keep faces and the main action out of the middle of the picture, where the pages fold. Use textZone "left" or "right".
+- "textZone" is where the words go. On "fullBleed" and "spread" pages the words sit over the picture, so the picture must leave calm, uncluttered space there (for example open sky at the top, or a plain floor at the bottom). On "imageTop" and "textSpot" pages the words sit outside the picture, so plan no empty space for them.
 - Vary layouts so the book has rhythm. Start with "fullBleed" on page 1. Pages with more words suit "imageTop" or "textSpot".`;
 
 /** The reading-level rule, as adjusted by the book's voice. */
@@ -497,11 +497,22 @@ export function rewritePrompt(
 
 export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, problems?: string[]): string {
   const cast = [
-    ...(ctx.cast ?? []).map((m) => `${m.nickname || m.name} (${m.kind === "grownup" ? (m.relationship ?? "grown-up") : "child"}, a real person): ${m.look ?? "drawn from their character reference sheet"}`),
+    // Same source as the story writer: the look from their character sheet (with any chosen hair length), then the typed look.
+    ...(ctx.cast ?? []).map((m) => {
+      const name = m.nickname || m.name;
+      const look = ctx.appearance?.people?.[name] ?? m.look ?? "drawn from their character reference sheet";
+      return `${name} (${m.kind === "grownup" ? (m.relationship ?? "grown-up") : "child"}, a real person): ${look}`;
+    }),
     ...ctx.theme.supportingCast.map((c) => `${c.name} (${c.role}): ${c.look}`),
   ].join("\n");
   return [
     `Theme: ${ctx.theme.name}. Setting: ${ctx.theme.setting}. Mood: ${ctx.theme.artDirection.mood}.`,
+    ctx.theme.contentRules.length
+      ? `This story's rules (the pictures must follow them too: put any rule a reader could see, such as safety gear, a grown-up nearby or the shape of something, into mustShow or continuity on every page it applies to): ${ctx.theme.contentRules.join("; ")}`
+      : "",
+    VIGNETTE_STYLES.has(ctx.options.style)
+      ? 'This book uses the vignette look, so the page layout rules in your instructions do not apply: on every page the words sit above one small picture that floats on the page. Use layout "fullBleed" and textZone "top" for every page and no spreads. Frame each scene as a small, airy moment with space around it, and never plan open sky or empty ground for words.'
+      : "",
     `The hero: ${ctx.child.nickname || ctx.child.firstName}, age ${ctx.child.age}.`,
     "Characters as they must look (name real people in each scene's characters exactly as written here, so the illustrator can match their reference sheets):",
     cast,
@@ -520,7 +531,7 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     `For each of the ${ctx.options.length} pages, give the scene (action, characters, setting, mood, framing, mustShow, continuity), the layout and the textZone, following your rules.`,
     "Also list props: every recurring object and supporting character in the story, each by the shortest name the words use for it (for example \"Gizmo\", \"Boing-barrow\", \"Grumblesnoot\"). The app checks that none of them appears in a picture before the words introduce it.",
     "Also write storySummary: the whole story in four to six plain sentences (beginning, problem, attempts, solution, ending) for the illustrator to read before every page.",
-    "And a coverScene: the hero in a joyful pose in the setting that hints at the story without spoiling it, with open sky at the top for the title.",
+    "And a coverScene: the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.",
     retryNote(problems),
   ]
     .filter(Boolean)

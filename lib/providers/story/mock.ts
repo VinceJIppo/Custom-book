@@ -556,7 +556,7 @@ export class MockStoryProvider implements StoryProvider {
           characters: [v.name, v.leader, v.sidekick],
           setting: ctx.theme.setting,
           mood: ctx.theme.artDirection.mood,
-          framing: "heroic full-body shot, open sky above for the title",
+          framing: "heroic full-body shot, whole figure in view",
           mustShow: [`${v.name} smiling in the center`],
           continuity: "",
         },

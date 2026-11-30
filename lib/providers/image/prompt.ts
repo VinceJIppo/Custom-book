@@ -21,7 +21,7 @@ export const STYLE_DESCRIPTIONS: Record<ArtStyle, string> = {
   "gentle-ink-wash":
     "gentle classic picture-book illustration: fine, slightly sketchy pencil-and-ink outlines drawn with few lines, soft muted watercolor washes in honey, sage green, dusty rose and soft grey, delicate leafy branches and simple tufts of grass, tender understated expressions, quiet and calm; a small vignette scene on plain white paper whose edges fade softly into the white with no border, frame or background fill",
   "painted-whimsy":
-    "delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling of childlike wonder: a soft, dreamy pastel palette of blush pink, butter yellow, powder blue, mint and cream with small touches of rose red; rosy cheeks and tiny painted freckles; dainty florals, ribbons, bows, gingham and polka dots; tiny magical details everywhere to discover (wildflowers, strawberries, little stars, teacups, butterflies, lace); gentle glowing light and visible brush and paper texture; sweet, tender and a little enchanted; the scene floats on warm cream paper with soft painterly edges that fade into the paper, no border or frame",
+    "delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling of childlike wonder: a soft, dreamy pastel palette of blush pink, butter yellow, powder blue, mint and cream with small touches of rose red; soft rosy cheeks; dainty florals, ribbons, bows, gingham and polka dots; small, charming details to discover that belong in this story's world; gentle glowing light and visible brush and paper texture; sweet and tender; the scene floats on warm cream paper with soft painterly edges that fade into the paper, no border or frame",
   "whimsical-ink":
     "whimsical, surreal and energetic hand-drawn picture-book illustration: loose, lively pen-and-ink linework with a slightly shaky, scratchy hand-drawn quality and visible pencil-like texture, filled with flat watercolor-style colors from a small bright palette and plenty of white paper; almost no straight lines or right angles anywhere: buildings lean, bulge and droop, towers corkscrew and wobble, roads loop and stairs curl, hills swell like waves, everything has a bouncy, slightly unstable, off-kilter energy; characters are exaggerated and rubbery with rounded or droopy bodies, long bendy limbs, floppy shapes and big expressive faces, including friendly made-up creatures with hybrid, humanlike traits; surreal, absurd settings and impossible contraptions full of pipes, gears, springs, balloons and odd gadgets; playful tilted perspective and lots of motion",
 };
@@ -49,7 +49,7 @@ export function describeBible(name: string, b: CharacterBible): string {
     `face: ${b.faceShape}`,
     `glasses: ${b.glasses || "none"}`,
     `freckles: ${b.freckles || "none"}`,
-    `outfit: ${b.signatureOutfit}`,
+    `usual outfit: ${b.signatureOutfit}`,
   ];
   if (b.otherDetails) parts.push(b.otherDetails);
   return `${name} (the hero, a young child) must look exactly like the character in the reference image: ${parts.join("; ")}.`;
@@ -64,7 +64,7 @@ function castLines(req: IllustrationRequest): string[] {
     const all = [base, c.hairLength].filter(Boolean).join("; ");
     const traits = all ? (c.bible ? ` (${all})` : `: ${all}`) : "";
     if (c.image) {
-      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style.`;
+      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style, changing clothes only when this page's scene says so.`;
       n++;
       return line;
     }
@@ -76,7 +76,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
   const lines = [
     `Illustration for one page of a children's picture book. Art style: ${STYLE_DESCRIPTIONS[req.style]}.`,
     req.characterRef
-      ? `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone, proportions and outfit as in that sheet, in the same art style.`
+      ? `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's scene says otherwise (for example pajamas, a coat and mittens, or a helmet).`
       : "",
     req.bible ? describeBible(req.childName, req.bible) : "",
     ...castLines(req),
@@ -108,8 +108,12 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
 }
 
 export function buildCharacterSheetPrompt(opts: { style: ArtStyle; outfit?: string; variant: number; subject?: "child" | "grownup"; hairLength?: string }): string {
+  // Each try draws one picture without seeing the earlier ones, so every try names its own pose,
+  // and the third try names its own outfit color (only when the parent typed no outfit).
+  const tryNumber = opts.variant % 3;
+  const color = tryNumber === 2 && !opts.outfit ? " in soft sage green" : "";
   if (opts.subject === "grownup") {
-    const variety = ["", "Offer a slightly different interpretation (different expression and pose), keeping the likeness.", "Offer a fresh interpretation with a different, still neutral outfit color, keeping the likeness."][opts.variant % 3];
+    const pose = ["", "This time: a warm open laugh and a relaxed mid-step pose in the front view.", "This time: a calm, gentle smile with hands clasped in front."][tryNumber];
     return [
       `Create a character turnaround sheet for a children's picture book, in this art style: ${STYLE_DESCRIPTIONS[opts.style]}.`,
       "The attached photos show a real grown-up (a parent or family member). Turn them into a warm, friendly illustrated character who is clearly recognizable as this person: same hair color and style, eye color, skin tone, face shape, glasses, beard or freckles if present, and the same approximate age.",
@@ -117,25 +121,21 @@ export function buildCharacterSheetPrompt(opts: { style: ArtStyle; outfit?: stri
         ? `Her hair must be drawn as ${HAIR_LENGTHS[opts.hairLength as HairLength].prompt}, worn down, in all three views, even if a photo shows it a different length or tied up.`
         : "",
       "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Kind, happy expression.",
-      `Outfit: ${opts.outfit || "a simple, neutral everyday outfit"}.`,
-      variety,
+      `Outfit: ${opts.outfit || `a simple, neutral everyday outfit${color}`}.`,
+      pose,
       NO_TEXT_RULE,
       SAFETY_RULE,
     ]
       .filter(Boolean)
       .join("\n");
   }
-  const variety = [
-    "",
-    "Offer a slightly different interpretation from a typical first take (different expression and pose), keeping the likeness.",
-    "Offer a fresh interpretation with a different, still neutral outfit color, keeping the likeness.",
-  ][opts.variant % 3];
+  const pose = ["", "This time: a big open-mouthed laugh and a playful mid-step pose in the front view.", "This time: a calm, shy smile with hands clasped in front."][tryNumber];
   return [
     `Create a character turnaround sheet for a children's picture book, in this art style: ${STYLE_DESCRIPTIONS[opts.style]}.`,
     "The attached photos show the real child. Turn them into an illustrated character who is clearly recognizable as this child: same hair color and style, eye color, skin tone, face shape, glasses or freckles if present. Keep the child's age; do not make them look older.",
     "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Friendly, happy expression.",
-    `Outfit: ${opts.outfit || "a simple, neutral everyday outfit (plain t-shirt, comfortable pants or shorts, sneakers)"}.`,
-    variety,
+    `Outfit: ${opts.outfit || `a simple, neutral everyday outfit${color} (plain t-shirt, comfortable pants or shorts, sneakers)`}.`,
+    pose,
     NO_TEXT_RULE,
     SAFETY_RULE,
   ]
@@ -149,7 +149,12 @@ export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; ch
     opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",
     `Requested change: ${opts.instruction}`,
     `Art style: ${STYLE_DESCRIPTIONS[opts.style]}.`,
-    opts.textZone ? ZONE_SPACE[opts.textZone] : "",
+    // Same choice as the first drawing: vignette pages print the words above the picture, never on it.
+    VIGNETTE_STYLES.has(opts.style)
+      ? "Keep the picture's soft edges fading into the plain paper around it."
+      : opts.textZone
+        ? ZONE_SPACE[opts.textZone]
+        : "",
     NO_TEXT_RULE,
     SAFETY_RULE,
   ]
