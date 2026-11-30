@@ -34,9 +34,9 @@ export async function hit(kind: RateKind, key: string, limit: number, windowMs: 
   return (await db.rateEvent.count({ where, take: limit + 1 })) <= limit;
 }
 
-/** Attempts in the window, without recording one. */
-export async function recent(kind: RateKind, key: string, windowMs: number): Promise<number> {
-  return db.rateEvent.count({ where: { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } } });
+/** Attempts in the window, without recording one. With `cap`, counting stops there (enough to answer "any?" or "at least n?"). */
+export async function recent(kind: RateKind, key: string, windowMs: number, cap?: number): Promise<number> {
+  return db.rateEvent.count({ where: { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } }, take: cap });
 }
 
 /** Deletes counters older than two days (the worker calls this now and then). */

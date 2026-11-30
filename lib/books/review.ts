@@ -95,10 +95,11 @@ async function rewritePageRangeLocked(userId: string, bookId: string, from: numb
   const lo = Math.max(1, Math.min(from, to));
   const hi = Math.min(story.length, Math.max(from, to));
   if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo > hi) return { ok: false, message: "Choose which pages to change." };
-  const note = await vetNote(userId, instruction, 0.15);
-  if (typeof note !== "string") return { ok: false, message: note.error };
+  // Free refusals before vetNote, which ends in the (paid) word check.
   const outline = outlineFor(book);
   if (!outline) return { ok: false, message: "This story has no plan to work from. Rewrite the whole story instead." };
+  const note = await vetNote(userId, instruction, 0.15);
+  if (typeof note !== "string") return { ok: false, message: note.error };
   const ctx = await storyContextWithLooks(book, storyContextFor(book));
   const target = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
   const res = await oneAtATime(userId, () =>

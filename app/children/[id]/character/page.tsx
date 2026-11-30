@@ -27,7 +27,7 @@ function Img({ src, alt, className }: { src: string; alt: string; className?: st
   return <img src={src} alt={alt} className={className} />;
 }
 
-export default async function CharacterPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ approved?: string; deleted?: string; characterDeleted?: string; deleteError?: string; new?: string }> }) {
+export default async function CharacterPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ approved?: string; deleted?: string; characterDeleted?: string; deleteError?: string; approveError?: string; new?: string }> }) {
   const user = await requireOnboardedUser();
   const { id } = await params;
   const sp = await searchParams;
@@ -94,6 +94,11 @@ export default async function CharacterPage({ params, searchParams }: { params: 
       {sp.deleteError && (
         <p className="ss-note ss-note--error" role="alert">
           {sp.deleteError}
+        </p>
+      )}
+      {sp.approveError && (
+        <p className="ss-note ss-note--error" role="alert">
+          {sp.approveError}
         </p>
       )}
       {sp.approved && (

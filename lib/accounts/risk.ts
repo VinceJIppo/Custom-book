@@ -28,7 +28,8 @@ export async function decideSignup(email: string, ipHash: string | null): Promis
   if (isAdminEmail(email)) return { approval: "approved", decision: "approved", reasons: [] };
   if (await inboxWasDeclined(email)) return { approval: "rejected", decision: "rejected", reasons: ["Declined or blocked before"] };
   const mode = approvalMode();
-  const unchecked = (await recent("signin.unchecked", emailKeyHash(email), 2 * HOUR)) > 0;
+  // A note from lib/auth/magicLink.ts (its window there must stay within this look-back minus the link's life).
+  const unchecked = (await recent("signin.unchecked", emailKeyHash(email), 2 * HOUR, 1)) > 0;
   if (mode === "off") {
     return unchecked ? { approval: "pending", decision: "pending", reasons: ["The bot check couldn't run when the link was sent"] } : { approval: "approved", decision: "approved", reasons: [] };
   }

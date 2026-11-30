@@ -4,7 +4,7 @@ import { resetConfigCache, getConfig } from "@/lib/config";
 import { getEmailProvider, resetProviders } from "@/lib/providers/registry";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { requestSignInLink, redeemSignInLink } from "@/lib/auth/magicLink";
-import { emailKey, isThrowawayEmail } from "@/lib/accounts/emailKey";
+import { emailKey, emailKeyHash, isThrowawayEmail } from "@/lib/accounts/emailKey";
 import { isApproved } from "@/lib/accounts/mode";
 import { blockAccount } from "@/lib/accounts/approval";
 import { creditProblem, getCredits, rewardForOrder } from "@/lib/credits";
@@ -13,7 +13,9 @@ import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { dailyUsage } from "@/lib/cost/usage";
 import { inlineCallProblem } from "@/lib/cost/inlineGuard";
 import { checkSpendAlerts } from "@/lib/cost/alerts";
-import { hit, HOUR } from "@/lib/rateLimit";
+import { hit, HOUR, recent } from "@/lib/rateLimit";
+import { LOCK_BUSY } from "@/lib/credits/lock";
+import { approveSheetOption } from "@/lib/characters/service";
 import { claimNext, enqueue } from "@/lib/jobs/queue";
 import { runJob } from "@/lib/jobs/runner";
 import { retryProblem } from "@/lib/books/service";
@@ -57,6 +59,15 @@ async function makeBook(userId: string, data: { status?: string; estimatedCostUs
     data: { userId, childId: child.id, themeId: theme.id, themeSnapshot: {}, childSnapshot: {}, style: "crayon", trimSize: "square-8.5", options: {}, status: data.status ?? "generating", estimatedCostUsd: data.estimatedCostUsd ?? null },
   });
 }
+
+/** A character drawing waiting for the parent to use it (with the child it belongs to). */
+async function makeDraftSheet(userId: string) {
+  const child = await db.childProfile.create({ data: { userId, firstName: "Isla", age: 5, pronouns: "she", favorites: {}, friends: [] } });
+  return db.characterSheet.create({ data: { childId: child.id, style: "crayon", status: "draft", imageKeys: [`sheets/${child.id}/0.png`] } });
+}
+
+const bibleJobs = () => db.generationJob.count({ where: { type: "character.bible" } });
+const sheetStatus = async (id: string) => (await db.characterSheet.findUniqueOrThrow({ where: { id } })).status;
 
 /** Asks for a link and uses it, like a person clicking the email. */
 async function signUp(email: string, ip = "198.51.100.10") {
@@ -209,6 +220,35 @@ describe("the sign-in form's bot checks", () => {
     expect(event.decision).toBe("pending");
     expect(event.reasons).toContain("The bot check couldn't run when the link was sent");
   });
+
+  const notes = () => db.rateEvent.count({ where: { kind: "signin.unchecked" } });
+
+  it("a sign-in without the bot check leaves at most two notes per inbox an hour", async () => {
+    setEnv({ TURNSTILE_SITE_KEY: "site", TURNSTILE_SECRET_KEY: "secret" });
+    let sent = 0;
+    for (let i = 0; i < 12; i++) if ((await requestSignInLink("repeat@example.com", { ip: "192.0.2.20" })).ok) sent++;
+    expect(sent).toBe(5);
+    expect(await notes()).toBe(2);
+  });
+
+  it("no bot-check note when no link is sent", async () => {
+    setEnv({ TURNSTILE_SITE_KEY: "site", TURNSTILE_SECRET_KEY: "secret", SIGNIN_LINKS_PER_NETWORK_PER_HOUR: "2" });
+    let sent = 0;
+    for (let i = 0; i < 10; i++) if ((await requestSignInLink(`cycle${i}@example.com`, { ip: "192.0.2.21" })).ok) sent++;
+    expect(sent).toBe(2);
+    expect(await notes()).toBe(2);
+  });
+
+  it("an account is still held when its bot-check note was written earlier in the hour", async () => {
+    setEnv({ TURNSTILE_SITE_KEY: "site", TURNSTILE_SECRET_KEY: "secret" });
+    const earlier = new Date(Date.now() - 55 * 60_000);
+    const key = emailKeyHash("held@example.com");
+    await db.rateEvent.createMany({ data: [0, 1].map(() => ({ kind: "signin.unchecked", key, createdAt: earlier })) });
+    const r = await signUp("held@example.com");
+    expect(await notes()).toBe(2);
+    expect(r.user!.approval).toBe("pending");
+    expect(r.event!.reasons).toContain("The bot check couldn't run when the link was sent");
+  });
 });
 
 describe("free credits from test payments", () => {
@@ -282,6 +322,53 @@ describe("spending limits", () => {
   });
 });
 
+describe("approving a character drawing", () => {
+  it("five approvals of one drawing at once queue one description", async () => {
+    const user = await makeUser("parent@example.com");
+    const sheet = await makeDraftSheet(user.id);
+    const results = await Promise.all(Array.from({ length: 5 }, () => approveSheetOption(user.id, sheet.id, 0)));
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    for (const r of results) if (!r.ok) expect([LOCK_BUSY, "That drawing can't be used any more."]).toContain(r.message);
+    expect(await sheetStatus(sheet.id)).toBe("approved");
+    expect(await bibleJobs()).toBe(1);
+    // Approving it again later changes nothing.
+    expect(await approveSheetOption(user.id, sheet.id, 0)).toEqual({ ok: false, message: "That drawing can't be used any more." });
+    expect(await bibleJobs()).toBe(1);
+  });
+
+  it("waits while another money decision is running", async () => {
+    const user = await makeUser("parent@example.com");
+    const sheet = await makeDraftSheet(user.id);
+    await db.user.update({ where: { id: user.id }, data: { moneyLockUntil: new Date(Date.now() + 60_000) } });
+    expect(await approveSheetOption(user.id, sheet.id, 0)).toEqual({ ok: false, message: LOCK_BUSY });
+    expect(await sheetStatus(sheet.id)).toBe("draft");
+    expect(await bibleJobs()).toBe(0);
+  });
+
+  it("needs credits and room under the daily cap for its description, never for admins", async () => {
+    const broke = await makeUser("broke@example.com");
+    await getCredits(broke.id);
+    await db.creditLot.updateMany({ where: { userId: broke.id }, data: { remainingUsd: 0 } });
+    const brokeSheet = await makeDraftSheet(broke.id);
+    expect(await approveSheetOption(broke.id, brokeSheet.id, 0)).toMatchObject({ ok: false, message: expect.stringMatching(/out of credits/) });
+    expect(await sheetStatus(brokeSheet.id)).toBe("draft");
+
+    const busy = await makeUser("busy@example.com");
+    await db.spendLog.create({ data: { userId: busy.id, costUsd: 9.99, kind: "book.pages", payer: false } });
+    const busySheet = await makeDraftSheet(busy.id);
+    expect(await approveSheetOption(busy.id, busySheet.id, 0)).toMatchObject({ ok: false, message: expect.stringMatching(/today's generation budget/) });
+    expect(await sheetStatus(busySheet.id)).toBe("draft");
+    expect(await bibleJobs()).toBe(0);
+
+    const admin = await makeUser(ADMIN);
+    await getCredits(admin.id);
+    await db.creditLot.updateMany({ where: { userId: admin.id }, data: { remainingUsd: 0 } });
+    const adminSheet = await makeDraftSheet(admin.id);
+    expect(await approveSheetOption(admin.id, adminSheet.id, 0)).toMatchObject({ ok: true });
+    expect(await bibleJobs()).toBe(1);
+  });
+});
+
 describe("blocking and the worker", () => {
   it("blocks an account: signed out, queued work stopped, nothing new, and the worker skips its jobs", async () => {
     const user = await makeUser("spender@example.com");
@@ -325,6 +412,9 @@ describe("blocking and the worker", () => {
     for (let i = 0; i < 10; i++) await hit("book.retry", "same-key", 3, HOUR);
     expect(await db.rateEvent.count({ where: { kind: "book.retry", key: "same-key" } })).toBe(4);
     expect(await hit("book.retry", "same-key", 3, HOUR)).toBe(false);
+    // A read can stop counting early when all it needs is "any?".
+    expect(await recent("book.retry", "same-key", HOUR)).toBe(4);
+    expect(await recent("book.retry", "same-key", HOUR, 1)).toBe(1);
   });
 
   it("emails the admins once a day when spend passes the alert level", async () => {

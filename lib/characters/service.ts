@@ -1,5 +1,7 @@
 import { creditProblem } from "../credits";
 import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
+import { jobEstimate } from "../credits/hold";
+import { underBudget } from "../books/pages";
 import { moderate } from "../safety/moderate";
 import { recordInlineSpend } from "../credits/spend";
 import { Prisma } from "@prisma/client";
@@ -194,32 +196,47 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
   return { ok: true, sheetId: sheet.id };
 }
 
+export type ApproveSheetResult = { ok: true; deletedPhotos: number } | { ok: false; message: string };
+
 /**
  * Approves one option: it becomes the child's character for this style, the
  * Character Bible is generated from it, and the original photos are deleted
  * when the parent has that option on (the default).
  */
-export async function approveSheetOption(userId: string, sheetId: string, index: number) {
+export async function approveSheetOption(userId: string, sheetId: string, index: number): Promise<ApproveSheetResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts): approving queues a paid description.
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ApproveSheetResult, () => approveSheetOptionLocked(userId, sheetId, index));
+}
+
+async function approveSheetOptionLocked(userId: string, sheetId: string, index: number): Promise<ApproveSheetResult> {
+  const gone: ApproveSheetResult = { ok: false, message: "That drawing can't be used any more." };
   const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId } }, include: { child: true } });
-  if (!sheet || sheet.status !== "draft") return { ok: false as const, message: "That drawing can't be used any more." };
+  if (!sheet || sheet.status !== "draft") return gone;
   const imageKeys = sheet.imageKeys as string[];
-  if (!Number.isInteger(index) || index < 0 || index >= imageKeys.length) return { ok: false as const, message: "Pick one of the options." };
+  if (!Number.isInteger(index) || index < 0 || index >= imageKeys.length) return { ok: false, message: "Pick one of the options." };
+  // The description is paid work: credits (less what's set aside), the free budget and the daily cap.
+  const money = await underBudget(userId, jobEstimate("character.bible"));
+  if (money) return { ok: false, message: money };
 
   // Each try is its own sheet, so the drawings from earlier tries are retired along with any old character.
   const passedOver = await db.characterSheet.findMany({ where: { childId: sheet.childId, style: sheet.style, status: "draft", id: { not: sheet.id } } });
-  await db.$transaction(async (tx) => {
-    await tx.characterSheet.updateMany({ where: { childId: sheet.childId, style: sheet.style, status: "approved" }, data: { status: "rejected" } });
+  const claimed = await db.$transaction(async (tx) => {
+    // Only a drawing still waiting can be approved, so each drawing queues at most one description.
+    const won = await tx.characterSheet.updateMany({ where: { id: sheet.id, status: "draft" }, data: { status: "approved", selectedIndex: index, approvedAt: new Date(), bibleStatus: "pending" } });
+    if (won.count !== 1) return false;
+    await tx.characterSheet.updateMany({ where: { childId: sheet.childId, style: sheet.style, status: "approved", id: { not: sheet.id } }, data: { status: "rejected" } });
     await tx.characterSheet.updateMany({ where: { id: { in: passedOver.map((s) => s.id) }, status: "draft" }, data: { status: "rejected" } });
-    await tx.characterSheet.update({ where: { id: sheet.id }, data: { status: "approved", selectedIndex: index, approvedAt: new Date(), bibleStatus: "pending" } });
     await tx.childProfile.update({ where: { id: sheet.childId }, data: { activeCharacterSheetId: sheet.id } });
     await enqueue("character.bible", { sheetId: sheet.id }, { userId, childId: sheet.childId }, tx);
+    return true;
   });
+  if (!claimed) return gone;
   // Unchosen options and the earlier tries' drawings are no longer needed (they still count as tries).
   for (const [i, key] of imageKeys.entries()) if (i !== index) await getStorage().delete(key);
   for (const s of passedOver) for (const key of s.imageKeys as string[]) await getStorage().delete(key).catch(() => undefined);
   let deletedPhotos = 0;
   if (sheet.child.deleteOriginalsAfterApproval) deletedPhotos = await deleteAllPhotos(sheet.childId);
-  return { ok: true as const, deletedPhotos };
+  return { ok: true, deletedPhotos };
 }
 
 /**

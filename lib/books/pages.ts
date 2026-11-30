@@ -161,10 +161,6 @@ async function requestNewCoverLocked(userId: string, bookId: string, note?: stri
   if (!book) return { ok: false, message: "Book not found." };
   if (book.status !== "ready") return { ok: false, message: "The cover can be redrawn once the book is finished." };
   const clean = note?.trim().slice(0, 300) || undefined;
-  if (clean) {
-    const problem = await checkNote(clean, userId);
-    if (problem) return { ok: false, message: problem };
-  }
   const active = await db.generationJob.count({ where: { bookId, type: "book.cover", status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "The cover is already being redrawn." };
   const overLimit = await checkAllowance(userId, "redraw");
@@ -172,6 +168,11 @@ async function requestNewCoverLocked(userId: string, bookId: string, note?: stri
   const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
   const budget = await underBudget(userId, price);
   if (budget) return { ok: false, message: budget };
+  // The (paid) word check after the free ones, so a redraw that would be refused never pays for one.
+  if (clean) {
+    const problem = await checkNote(clean, userId);
+    if (problem) return { ok: false, message: problem };
+  }
   await db.$transaction(async (tx) => {
     // "generating" shows progress; the cover job sets the book back to ready when it's done.
     await tx.book.update({ where: { id: book.id }, data: { status: "generating" } });

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
@@ -7,7 +8,8 @@ import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/re
 import { requestNewCover, updatePageText } from "@/lib/books/pages";
 import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
-import { resetProviders } from "@/lib/providers/registry";
+import { getModeration, resetProviders } from "@/lib/providers/registry";
+import { getCredits } from "@/lib/credits";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getStorage } from "@/lib/storage";
@@ -60,7 +62,9 @@ describe("changing the story during review", () => {
     await drainQueue();
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     process.env.STORY_REVIEW = "false";
+    process.env.CREDITS_ENABLED = "false";
     resetConfigCache();
     resetProviders();
   });
@@ -140,5 +144,39 @@ describe("changing the story during review", () => {
 
     const other = await makeUser("other@example.com");
     expect((await requestNewCover(other.id, bookId)).ok).toBe(false);
+  });
+
+  it("a cover redraw that would be refused never pays for a word check on its note", async () => {
+    await approveStory(userId, bookId);
+    await drainQueue();
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    process.env.CREDITS_ENABLED = "true";
+    resetConfigCache();
+    await getCredits(userId);
+    await db.creditLot.updateMany({ where: { userId }, data: { remainingUsd: 0 } });
+    const check = vi.spyOn(getModeration(), "check");
+    expect(await requestNewCover(userId, bookId, "show Charlie waving")).toMatchObject({ ok: false, message: expect.stringMatching(/out of credits/) });
+    expect(check).not.toHaveBeenCalled();
+    expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: { in: ["queued", "running"] } } })).toBe(0);
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+  });
+
+  it("a cover note is still word-checked once the free checks pass", async () => {
+    await approveStory(userId, bookId);
+    await drainQueue();
+    const check = vi.spyOn(getModeration(), "check");
+    expect(await requestNewCover(userId, bookId, "show Spider-Man waving")).toMatchObject({ ok: false, message: expect.stringMatching(/Spider-Man/) });
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: "queued" } })).toBe(0);
+    expect(await requestNewCover(userId, bookId, "show Charlie waving")).toEqual({ ok: true });
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: "queued" } })).toBe(1);
+  });
+
+  it("a page rewrite refused for a missing story plan never pays for a word check on its note", async () => {
+    await db.book.update({ where: { id: bookId }, data: { outline: Prisma.DbNull } });
+    const check = vi.spyOn(getModeration(), "check");
+    expect(await rewritePageRange(userId, bookId, 1, 2, "make Charlie braver")).toMatchObject({ ok: false, message: expect.stringMatching(/no plan/) });
+    expect(check).not.toHaveBeenCalled();
   });
 });
