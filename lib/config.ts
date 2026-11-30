@@ -157,6 +157,12 @@ const EnvSchema = z.object({
   /** Comma-separated emails that can see the admin orders page (single-user mode: that user). */
   ADMIN_EMAILS: z.string().optional(),
   /**
+   * A long random value for an uptime monitor: /api/health?worker=1&token=<value> says whether
+   * the background worker is running (503 while it is late). Without the right value that address
+   * answers 403, so the public can't see whether the warnings and background work are running.
+   */
+  HEALTH_TOKEN: z.string().trim().optional(),
+  /**
    * The public support address (e.g. support@your-domain, forwarded to your inbox). Contact
    * page requests are emailed here with the parent as the reply-to; without it they go to
    * ADMIN_EMAILS. Every request is also saved and listed at /admin/support.

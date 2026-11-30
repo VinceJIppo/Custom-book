@@ -7,41 +7,40 @@
  */
 import { db } from "../db";
 import { getConfig } from "../config";
-import { getEmailProvider } from "../providers/registry";
-import { errorMessage, log } from "../log";
-import { hit, DAY, HOUR } from "../rateLimit";
+import { emailAdminsOnce } from "../adminMail";
+import { DAY, HOUR } from "../rateLimit";
 import { siteSpendToday, startOfToday } from "./siteBudget";
 
 const appUrl = () => getConfig().APP_URL.replace(/\/$/, "");
 const money = (n: number) => `$${n.toFixed(2)}`;
 
-function adminEmails() {
-  return (getConfig().ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim())
-    .filter(Boolean);
-}
-
-/** Sends one alert, once a day per kind (the key includes today's date). */
+/**
+ * Sends one alert, once a day per kind (the key includes today's date). The alert is recorded
+ * only after at least one admin address accepted the email, so if the send fails it goes out on
+ * the next check (every few minutes) instead of being lost for the day. Only one process sends
+ * a given alert at a time.
+ */
 async function alertOnce(kind: string, subject: string, line: string): Promise<boolean> {
   const day = startOfToday().toISOString().slice(0, 10);
-  if (!(await hit("admin.alert", `${day}:${kind}`, 1, DAY))) return false;
   const link = `${appUrl()}/admin/spend`;
-  for (const to of adminEmails()) {
-    try {
-      await getEmailProvider().send({
-        to,
-        subject: `[StoryStar] ${subject}`,
-        text: `${line}\n\nSee today's spend, top spenders and new accounts: ${link}`,
-        html: `<p>${line.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)}</p><p><a href="${link}">See today's spend</a></p>`,
-        idempotencyKey: `alert-${day}-${kind}-${to}`,
-      });
-    } catch (err) {
-      log.warn("Admin alert email failed", { kind, err: errorMessage(err) });
-    }
-  }
-  log.warn(`Admin alert: ${subject}`, { line });
-  return true;
+  return emailAdminsOnce({
+    kind: "admin.alert",
+    key: `${day}:${kind}`,
+    windowMs: DAY,
+    what: "Admin alert",
+    summary: subject,
+    meta: { kind, line },
+    build: (to) => ({
+      subject: `[StoryStar] ${subject}`,
+      text: `${line}\n\nSee today's spend, top spenders and new accounts: ${link}`,
+      html: `<p>${line.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)}</p><p><a href="${link}">See today's spend</a></p>`,
+      // The same key on every try today, though the numbers in the text may have moved on. If a
+      // send that looked failed did get through, the email service refuses the next try as a
+      // reused key (or, with the same text, answers as for the first), so it isn't delivered
+      // twice, and emailAdmins counts that address as done (lib/adminMail.ts).
+      idempotencyKey: `alert-${day}-${kind}-${to}`,
+    }),
+  });
 }
 
 /** Each spend alert fires again when spend passes the next of these multiples of its line. */

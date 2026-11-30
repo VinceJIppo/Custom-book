@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { Prisma, SupportRequest } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
+import { adminEmails } from "../admin";
 import { getStorage } from "../storage";
 import { userPrefix } from "../accounts/deleteAccount";
 import { getEmailProvider } from "../providers/registry";
@@ -284,10 +285,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export function supportInbox(): string[] {
   const c = getConfig();
   if (c.SUPPORT_EMAIL) return [c.SUPPORT_EMAIL];
-  return (c.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim())
-    .filter(Boolean);
+  return adminEmails();
 }
 
 /** The subject: tags first so inbox filters (and phone alerts for P0 and P1) can match them. */

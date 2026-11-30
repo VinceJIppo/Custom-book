@@ -42,9 +42,13 @@ async function main() {
   const { backfillSignupEvents, thinSignupLog } = await import("../lib/accounts/signupLog");
   const { sendApprovalDigest } = await import("../lib/accounts/approval");
   const { repairStuckBooks } = await import("../lib/jobs/aiJobs");
+  const { recordWorkerHeartbeat } = await import("../lib/jobs/heartbeat");
   backfillSignupEvents().catch((err) => log.error("Sign-up log backfill failed", { err }));
+  // The check-in comes from this timer and never at start-up, so a worker that crashes on every
+  // start doesn't look alive. The website warns the admins when check-ins stop (lib/jobs/heartbeat.ts).
   const guardTimer = setInterval(() => {
     if (stopping) return;
+    recordWorkerHeartbeat().catch((err) => log.error("Worker heartbeat failed", { err }));
     checkSpendAlerts().catch((err) => log.error("Spend alert check failed", { err }));
     sendApprovalDigest().catch((err) => log.error("Approval digest failed", { err }));
     pruneRateEvents().catch((err) => log.error("Rate counter cleanup failed", { err }));

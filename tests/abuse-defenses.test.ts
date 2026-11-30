@@ -19,6 +19,7 @@ import { handlePaymentEvent, handlePaymentWebhook, refundOrder } from "@/lib/ord
 import { dailyUsage } from "@/lib/cost/usage";
 import { inlineCallProblem } from "@/lib/cost/inlineGuard";
 import { checkSpendAlerts } from "@/lib/cost/alerts";
+import { startOfToday } from "@/lib/cost/siteBudget";
 import { hit, HOUR, recent } from "@/lib/rateLimit";
 import { LOCK_BUSY } from "@/lib/credits/lock";
 import { approveSheetOption } from "@/lib/characters/service";
@@ -27,7 +28,9 @@ import { claimNext, enqueue } from "@/lib/jobs/queue";
 import { runJob } from "@/lib/jobs/runner";
 import { retryProblem } from "@/lib/books/service";
 import { deleteAccount } from "@/lib/accounts/deleteAccount";
-import { makeUser, resetDb } from "./helpers";
+import { claimAdminSend } from "@/lib/adminMail";
+import { ResendEmailProvider } from "@/lib/providers/resend/email";
+import { makeUser, RecordingEmail, resetDb } from "./helpers";
 
 const ADMIN = "owner@storystar.test";
 const mail = () => getEmailProvider() as MockEmailProvider;
@@ -719,5 +722,128 @@ describe("blocking and the worker", () => {
     await db.spendLog.create({ data: { userId: null, costUsd: 16, kind: "test" } });
     expect(await checkSpendAlerts()).toEqual(["free-budget", "free-over-x1"]);
     expect(mail().lastTo(ADMIN)?.subject).toMatch(/Free accounts are \$6\.00 over/);
+  });
+});
+
+describe("admin alerts that fail to send", () => {
+  let email: RecordingEmail;
+  const alertKey = (kind: string) => `${startOfToday().toISOString().slice(0, 10)}:${kind}`;
+  const recorded = (kind: string) => db.rateEvent.count({ where: { kind: "admin.alert", key: alertKey(kind) } });
+  /** The worker's next check, 5 minutes on: the last send's claim has run out. */
+  const nextCheck = () => db.rateEvent.updateMany({ where: { kind: "admin.alert", key: { startsWith: "sending:" } }, data: { createdAt: new Date(Date.now() - 5 * 60_000) } });
+
+  beforeEach(async () => {
+    email = new RecordingEmail();
+    resetProviders({ email });
+    setEnv({ SITE_DAILY_ALERT_USD: "5" });
+    await db.spendLog.create({ data: { userId: null, costUsd: 6, kind: "test", payer: true } });
+  });
+  // SITE_DAILY_ALERT_USD is in KEYS, so the file's afterEach clears it.
+  afterEach(() => resetProviders());
+
+  it("a spend alert that fails to send goes out on the next check, with the same key", async () => {
+    email.failAll = true;
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(email.attempts).toHaveLength(1);
+    expect(await recorded("site-spend-x1")).toBe(0);
+    // While that send's claim lasts, nobody else sends.
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(email.attempts).toHaveLength(1);
+    email.failAll = false;
+    await nextCheck();
+    expect(await checkSpendAlerts()).toEqual(["site-spend-x1"]);
+    expect(email.to(ADMIN)).toHaveLength(1);
+    expect(email.to(ADMIN)[0].idempotencyKey).toBe(email.attempts[0].idempotencyKey);
+    expect(await recorded("site-spend-x1")).toBe(1);
+    // Then it's done for the day.
+    await nextCheck();
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(email.to(ADMIN)).toHaveLength(1);
+  });
+
+  it("one admin address failing still counts as sent", async () => {
+    setEnv({ ADMIN_EMAILS: `${ADMIN}, second@storystar.test` });
+    email.failFor.add("second@storystar.test");
+    expect(await checkSpendAlerts()).toEqual(["site-spend-x1"]);
+    expect(email.to(ADMIN)).toHaveLength(1);
+    await nextCheck();
+    expect(await checkSpendAlerts()).toEqual([]);
+  });
+
+  it("checks at the same moment send each alert exactly once", async () => {
+    setEnv({ ADMIN_EMAILS: `${ADMIN}, second@storystar.test` });
+    const results = await Promise.all(Array.from({ length: 10 }, () => checkSpendAlerts()));
+    // One of the racing checks always gets the send, so racing can't hold the alert back.
+    expect(results.filter((r) => r.includes("site-spend-x1"))).toHaveLength(1);
+    expect(email.to(ADMIN)).toHaveLength(1);
+    expect(email.to("second@storystar.test")).toHaveLength(1);
+    await nextCheck();
+    await checkSpendAlerts();
+    expect(email.to(ADMIN)).toHaveLength(1);
+  });
+
+  it("exactly one of the callers racing for a send claim gets it, and it runs out after 4 minutes", async () => {
+    const won = await Promise.all(Array.from({ length: 10 }, () => claimAdminSend("admin.alert", "race")));
+    expect(won.filter(Boolean)).toHaveLength(1);
+    expect(await claimAdminSend("admin.alert", "race")).toBe(false);
+    // 3 minutes on it still holds; 5 minutes on, one new caller takes it over.
+    const age = (ms: number) => db.rateEvent.updateMany({ where: { key: "sending:race" }, data: { createdAt: new Date(Date.now() - ms) } });
+    await age(3 * 60_000);
+    expect(await claimAdminSend("admin.alert", "race")).toBe(false);
+    await age(5 * 60_000);
+    const again = await Promise.all(Array.from({ length: 10 }, () => claimAdminSend("admin.alert", "race")));
+    expect(again.filter(Boolean)).toHaveLength(1);
+    // One row per claim, however often it is tried.
+    expect(await db.rateEvent.count({ where: { key: "sending:race" } })).toBe(1);
+  });
+
+  it("a retry the email service already delivered (a reused key) counts as sent and stops the retries", async () => {
+    // A small stand-in for Resend's idempotency: the first request with a key is delivered but
+    // its answer is lost (a connection reset), the same key with the same body gets the first
+    // answer again, and with a different body a 409 invalid_idempotent_request.
+    const seen = new Map<string, string>();
+    const delivered: string[] = [];
+    let requests = 0;
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      requests++;
+      const key = (init.headers as Record<string, string>)["Idempotency-Key"];
+      const body = String(init.body);
+      const first = seen.get(key);
+      if (first === undefined) {
+        seen.set(key, body);
+        delivered.push(body);
+        throw new TypeError("fetch failed: socket hang up");
+      }
+      if (first === body) return Response.json({ id: "email_1" });
+      return Response.json({ statusCode: 409, name: "invalid_idempotent_request", message: "Same idempotency key used with a different request payload." }, { status: 409 });
+    }) as unknown as typeof fetch;
+    resetProviders({ email: new ResendEmailProvider({ apiKey: "re_test", from: "StoryStar <hi@storystar.test>", fetchImpl }) });
+
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(delivered).toHaveLength(1);
+    expect(await recorded("site-spend-x1")).toBe(0);
+    // By the next check the spend has moved on, so the alert's text differs under the same key.
+    await db.spendLog.create({ data: { userId: null, costUsd: 1, kind: "test", payer: true } });
+    await nextCheck();
+    expect(await checkSpendAlerts()).toEqual(["site-spend-x1"]);
+    expect(requests).toBe(2);
+    expect(await recorded("site-spend-x1")).toBe(1);
+    // Done for the day: no more tries, and the admin got it once.
+    await nextCheck();
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(requests).toBe(2);
+    expect(delivered).toHaveLength(1);
+  });
+
+  it("with no ADMIN_EMAILS the alert is logged once and still emailed once an admin is set", async () => {
+    setEnv({ ADMIN_EMAILS: undefined });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(warn.mock.calls.filter(([line]) => String(line).includes("ADMIN_EMAILS is empty"))).toHaveLength(1);
+    expect(email.attempts).toHaveLength(0);
+    setEnv({ ADMIN_EMAILS: ADMIN });
+    expect(await checkSpendAlerts()).toEqual(["site-spend-x1"]);
+    expect(email.to(ADMIN)).toHaveLength(1);
   });
 });

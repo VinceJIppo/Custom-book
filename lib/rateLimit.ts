@@ -18,7 +18,8 @@ export type RateKind =
   | "book.retry"
   | "book.start"
   | "admin.approval.email"
-  | "admin.alert";
+  | "admin.alert"
+  | "worker.heartbeat";
 
 /**
  * Records one attempt and says whether it is within `limit` attempts per `windowMs` (this one
@@ -32,6 +33,26 @@ export async function hit(kind: RateKind, key: string, limit: number, windowMs: 
   if ((await db.rateEvent.count({ where, take: limit + 1 })) > limit) return false;
   await db.rateEvent.create({ data: { kind, key } });
   return (await db.rateEvent.count({ where, take: limit + 1 })) <= limit;
+}
+
+/**
+ * Takes a hold on `key` for `holdMs`, for work that only one process may do at a time. Exactly
+ * one of any callers racing for a free hold gets it (unlike hit(), where racing callers can all
+ * be refused): the hold is one RateEvent row with a fixed id, made if it doesn't exist, or taken
+ * over once it is older than `holdMs` by an update that only one caller can match. A hold is
+ * never released early: it runs out `holdMs` after it was taken.
+ */
+export async function claim(kind: RateKind, key: string, holdMs: number): Promise<boolean> {
+  const id = `claim:${kind}:${key}`;
+  try {
+    await db.rateEvent.create({ data: { id, kind, key } });
+    return true;
+  } catch (err) {
+    if ((err as { code?: string }).code !== "P2002") throw err;
+  }
+  const now = new Date();
+  const taken = await db.rateEvent.updateMany({ where: { id, createdAt: { lt: new Date(now.getTime() - holdMs) } }, data: { createdAt: now } });
+  return taken.count === 1;
 }
 
 /** Attempts in the window, without recording one. With `cap`, counting stops there (enough to answer "any?" or "at least n?"). */

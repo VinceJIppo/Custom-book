@@ -5,10 +5,12 @@
  * hour, and the parent gets an email when they're approved. An admin can also block any
  * account: it is signed out, its queued work stops, and it stays blocked in every mode.
  */
-import type { User } from "@prisma/client";
+import crypto from "node:crypto";
+import type { Prisma, User } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
-import { isAdminEmail } from "../admin";
+import { adminEmails, isAdminEmail } from "../admin";
+import { claimAdminSend, emailAdmins } from "../adminMail";
 import { getEmailProvider } from "../providers/registry";
 import { ensureSignupCredits } from "../credits";
 import { errorMessage, log } from "../log";
@@ -19,13 +21,6 @@ export { approvalMode, approvalRequired, isApproved } from "./mode";
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const appUrl = () => getConfig().APP_URL.replace(/\/$/, "");
 
-function adminEmails() {
-  return (getConfig().ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim())
-    .filter(Boolean);
-}
-
 /** Tells the admins a new account is waiting: it joins the next "accounts are waiting" email. */
 export async function notifyAdminsOfRequest(user: Pick<User, "id" | "email" | "approval" | "approvalRequestedAt">) {
   if (user.approval !== "pending" || user.approvalRequestedAt) return;
@@ -34,36 +29,59 @@ export async function notifyAdminsOfRequest(user: Pick<User, "id" | "email" | "a
   await sendApprovalDigest();
 }
 
+/** The most accounts one email names. The rest are counted in it, then named in the next one. */
+const NAMES_PER_EMAIL = 20;
+
+/** Waiting accounts that no sent "accounts are waiting" email has named yet. */
+const unreported = { approval: "pending", deletedAt: null, approvalRequestedAt: { not: null }, approvalReportedAt: null } satisfies Prisma.UserWhereInput;
+
+async function sentInLastHour() {
+  const last = await db.rateEvent.findFirst({ where: { kind: "admin.approval.email", key: "sent" }, orderBy: { createdAt: "desc" } });
+  return !!last && Date.now() - last.createdAt.getTime() < HOUR;
+}
+
 /**
- * One "accounts are waiting" email for the admins, at most once an hour, listing everyone new
- * since the last one. The worker calls this every few minutes too, so an account that signs up
- * just after an email still gets reported once the hour is up, and none is ever dropped.
+ * One "accounts are waiting" email for the admins, at most once an hour. It names the oldest
+ * waiting accounts that no earlier email named (up to 20, and says how many more there are).
+ * Those accounts are marked as named, and the hour starts, only once at least one admin address
+ * accepted the email. So a failed send is tried again on the worker's next run (every few
+ * minutes), accounts past the first 20 are named in the next email, and none is ever dropped.
+ * Only one caller sends at a time, so sign-ups at the same moment can't each send an email.
  */
 export async function sendApprovalDigest(): Promise<boolean> {
-  const last = await db.rateEvent.findFirst({ where: { kind: "admin.approval.email", key: "sent" }, orderBy: { createdAt: "desc" } });
-  if (last && Date.now() - last.createdAt.getTime() < HOUR) return false;
-  // Counters are kept two days, so with none, look back that far.
-  const since = last?.createdAt ?? new Date(Date.now() - 2 * 86400_000);
-  const fresh = await db.user.findMany({ where: { approval: "pending", deletedAt: null, approvalRequestedAt: { gt: since } }, select: { email: true }, orderBy: { approvalRequestedAt: "asc" }, take: 20 });
+  // With nobody to tell, nothing is marked: the accounts are named once ADMIN_EMAILS is set.
+  if (!adminEmails().length) return false;
+  if (await sentInLastHour()) return false;
+  if (!(await db.user.count({ where: unreported, take: 1 }))) return false;
+  if (!(await claimAdminSend("admin.approval.email", "digest"))) return false;
+  // Another caller may have sent one just before this one claimed the send.
+  if (await sentInLastHour()) return false;
+  const fresh = await db.user.findMany({ where: unreported, select: { id: true, email: true }, orderBy: [{ approvalRequestedAt: "asc" }, { id: "asc" }], take: NAMES_PER_EMAIL });
   if (!fresh.length) return false;
-  await db.rateEvent.create({ data: { kind: "admin.approval.email", key: "sent" } });
+  const more = (await db.user.count({ where: unreported })) - fresh.length;
   const waiting = await db.user.count({ where: { approval: "pending", deletedAt: null } });
   const link = `${appUrl()}/admin/accounts`;
   const names = fresh.map((u) => u.email).join(", ");
-  const line = `New since the last email: ${names}. ${waiting} account${waiting === 1 ? " is" : "s are"} waiting in total. (We send at most one of these emails an hour.)`;
-  for (const to of adminEmails()) {
-    try {
-      await getEmailProvider().send({
-        to,
-        subject: `[StoryStar] ${fresh.length} new account${fresh.length === 1 ? "" : "s"} to approve`,
-        text: `${line}\n\nApprove or decline: ${link}`,
-        html: `<p>${esc(line)}</p><p><a href="${link}">Approve or decline</a></p>`,
-        idempotencyKey: `approval-digest-${since.toISOString()}-${to}`,
-      });
-    } catch (err) {
-      log.warn("Approval digest email failed", { err: errorMessage(err) });
-    }
-  }
+  const line = `New since the last email: ${names}${more > 0 ? ` (and ${more} more not named here)` : ""}. ${waiting} account${waiting === 1 ? " is" : "s are"} waiting in total. (We send at most one of these emails an hour.)`;
+  const text = `${line}\n\nApprove or decline: ${link}`;
+  // Keyed on the email's own words: if a send that looked failed did get through, the email
+  // service drops the retry instead of delivering it twice.
+  const digest = crypto.createHash("sha256").update(text).digest("hex").slice(0, 24);
+  const delivered = await emailAdmins(
+    (to) => ({
+      subject: `[StoryStar] ${fresh.length} new account${fresh.length === 1 ? "" : "s"} to approve`,
+      text,
+      html: `<p>${esc(line)}</p><p><a href="${link}">Approve or decline</a></p>`,
+      idempotencyKey: `approval-digest-${digest}-${to}`,
+    }),
+    "Approval digest",
+  );
+  if (!delivered) return false;
+  await db.$transaction([
+    db.rateEvent.create({ data: { kind: "admin.approval.email", key: "sent" } }),
+    // An account deleted while the email went out keeps no approval history.
+    db.user.updateMany({ where: { id: { in: fresh.map((u) => u.id) }, approvalReportedAt: null, deletedAt: null }, data: { approvalReportedAt: new Date() } }),
+  ]);
   return true;
 }
 

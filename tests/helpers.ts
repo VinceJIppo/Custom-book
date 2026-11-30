@@ -4,6 +4,7 @@ import type { BookOptions } from "@/lib/schemas/book";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { resetSignupBackfill } from "@/lib/accounts/signupLog";
 import { resetPayerCache } from "@/lib/payments/payer";
+import type { EmailMessage, EmailProvider } from "@/lib/providers/email/types";
 
 export const sampleChild: ChildSnapshot = {
   id: "child_test",
@@ -49,4 +50,28 @@ export async function resetDb() {
 
 export async function makeUser(email = "test@example.com") {
   return db.user.create({ data: { email, ageConfirmedAt: new Date() } });
+}
+
+/**
+ * An email provider for tests that keeps every message it accepted and every attempt. Addresses
+ * in `failFor` (or every address while `failAll` is on) fail like an email service outage.
+ */
+export class RecordingEmail implements EmailProvider {
+  readonly name = "recording";
+  readonly sent: EmailMessage[] = [];
+  readonly attempts: EmailMessage[] = [];
+  failAll = false;
+  failFor = new Set<string>();
+  /** Runs inside each send, before it succeeds or fails (to act while an email is going out). */
+  during?: (m: EmailMessage) => Promise<void>;
+  async send(m: EmailMessage) {
+    this.attempts.push(m);
+    await this.during?.(m);
+    if (this.failAll || this.failFor.has(m.to)) throw new Error("Resend failed (HTTP 503)");
+    this.sent.push(m);
+    return { id: `rec_${this.sent.length}` };
+  }
+  to(address: string) {
+    return this.sent.filter((m) => m.to === address);
+  }
 }

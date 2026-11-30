@@ -5,6 +5,7 @@ import { getConfig } from "@/lib/config";
 import { getStorage } from "@/lib/storage";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { S3Storage } from "@/lib/storage/s3";
+import { formatUtc, oldestWaitingJob, workerStatus } from "@/lib/jobs/heartbeat";
 import { moveMisplacedAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +54,37 @@ async function storageChecks(): Promise<Check[]> {
   return out;
 }
 
-/** Admin-only: checks storage (R2) and which AI providers are switched on. */
+/** "less than a minute", "1 minute", "40 minutes", "3 hours" or "2 days". */
+function duration(ms: number) {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return "less than a minute";
+  if (minutes < 120) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 48 ? `${hours} hours` : `${Math.floor(hours / 24)} days`;
+}
+
+/** Whether the background worker has checked in lately, and how long the oldest job has waited. */
+async function workerCheck(): Promise<Check> {
+  const name = "Background worker";
+  const now = new Date();
+  try {
+    const [status, oldest] = await Promise.all([workerStatus(now), oldestWaitingJob(now)]);
+    const queue = oldest ? `Oldest job waiting: ${duration(now.getTime() - oldest.getTime())}.` : "No jobs waiting.";
+    if (status.ok && status.lastSeen) return { name, ok: true, detail: `Last checked in ${duration(now.getTime() - status.lastSeen.getTime())} ago. ${queue}` };
+    const since = status.lastSeen
+      ? `No check-in since ${formatUtc(status.lastSeen)} (${duration(now.getTime() - status.lastSeen.getTime())} ago).`
+      : "No check-in yet (the first one comes 5 minutes after the worker starts).";
+    return {
+      name,
+      ok: false,
+      detail: `${since} Until it runs, books aren't being made, and alerts, the approval email and clean-ups have stopped. Look at the worker's logs in Render (storystar-web with one service, storystar-worker with two). ${queue}`,
+    };
+  } catch (err) {
+    return { name, ok: false, detail: `Couldn't read the worker's check-in: ${String(err).slice(0, 300)}` };
+  }
+}
+
+/** Admin-only: checks the background worker, storage (R2) and which AI providers are switched on. */
 export default async function AdminHealth({ searchParams }: { searchParams: Promise<{ moved?: string; skipped?: string; error?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
@@ -69,6 +100,7 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
   const c = getConfig();
   const p = activeProviderNames();
   const checks: Check[] = [
+    await workerCheck(),
     ...(await storageChecks()),
     { name: "Photo checker (vision)", ok: p.vision !== "mock", detail: `${p.vision}${p.vision === "mock" ? " (photos aren't really checked)" : ""}` },
     { name: "ANTHROPIC_API_KEY", ok: !!c.ANTHROPIC_API_KEY, detail: c.ANTHROPIC_API_KEY ? "set" : "missing" },
