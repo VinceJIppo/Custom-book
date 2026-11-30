@@ -6,6 +6,7 @@ import type { Prisma } from "@prisma/client";
 import { checkAllowance } from "./allowance";
 import { db } from "./db";
 import { ThemeConfigSchema, type ThemeConfig } from "./schemas/theme";
+import { cleanHeading } from "./schemas/storyText";
 import { findProtectedNames } from "./safety/protectedNames";
 import { getStoryProvider } from "./providers/registry";
 import { dailyUsage } from "./cost/usage";
@@ -96,7 +97,9 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   }
 
   const slug = await uniqueSlug(value.id || value.name, userId);
-  const config: ThemeConfig = { ...value, id: slug, licensed: false };
+  // The name is shown as a page heading and a card title: no commas or dashes, and a capital first letter.
+  const name = cleanHeading(value.name);
+  const config: ThemeConfig = { ...value, name: name.length >= 2 ? name : value.name, id: slug, licensed: false };
   const theme = await db.$transaction(async (tx) => {
     const t = await tx.theme.create({ data: { slug, name: config.name, config: config as unknown as Prisma.InputJsonValue, ownerId: userId, isBuiltIn: false } });
     await recordInlineSpend(userId, "theme.draft", usage, { payload: { themeId: t.id } }, tx);

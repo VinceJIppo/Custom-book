@@ -28,3 +28,27 @@ describe("Anthropic key", () => {
     expect(getConfig().ANTHROPIC_API_KEY).toBe("sk-ant-test-fallback");
   });
 });
+
+describe("per-step story effort", () => {
+  const saved = process.env.STORY_STEP_EFFORT;
+  afterEach(() => {
+    if (saved === undefined) delete process.env.STORY_STEP_EFFORT;
+    else process.env.STORY_STEP_EFFORT = saved;
+    resetConfigCache();
+  });
+
+  it("is empty by default, so every step keeps today's level", () => {
+    delete process.env.STORY_STEP_EFFORT;
+    resetConfigCache();
+    expect(getConfig().STORY_STEP_EFFORT).toEqual({});
+  });
+
+  it("parses step=level pairs and refuses a typo at start-up", () => {
+    process.env.STORY_STEP_EFFORT = "setup=medium,manuscript=medium";
+    resetConfigCache();
+    expect(getConfig().STORY_STEP_EFFORT).toEqual({ setup: "medium", manuscript: "medium" });
+    process.env.STORY_STEP_EFFORT = "setpu=medium";
+    resetConfigCache();
+    expect(() => getConfig()).toThrow(/STORY_STEP_EFFORT/);
+  });
+});

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { continuityProblems } from "../../books/continuity";
-import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, StoryContext, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
+import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
 import type { Effort } from "./client";
+import type { StepEffort, StoryStep } from "./effort";
 import {
   CharacterBibleSchema,
   EditorReportSchema,
@@ -251,10 +252,17 @@ export class AnthropicStoryProvider implements StoryProvider {
   private readonly claude: ClaudeJson;
 
   private readonly effort: Effort;
+  private readonly stepEffort: StepEffort;
 
-  constructor(opts: ClaudeOptions) {
+  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort }) {
     this.claude = new ClaudeJson(opts);
     this.effort = opts.effort;
+    this.stepEffort = opts.stepEffort ?? {};
+  }
+
+  /** A step's effort: the STORY_STEP_EFFORT override when there is one, else today's level (undefined = STORY_EFFORT). */
+  private effortFor(step: StoryStep, today?: Effort): Effort | undefined {
+    return this.stepEffort[step] ?? today;
   }
 
   async generateOutline(ctx: StoryContext): Promise<WithUsage<Outline>> {
@@ -264,6 +272,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       system: STORY_SYSTEM_PROMPT,
       build: (p) => outlinePrompt(ctx, p),
       // Every plan gets full thinking: a weak plan can't be fixed by later steps.
+      effort: this.effortFor("outline"),
       wire: WireOutline,
       schema: OutlineSchema,
       extraCheck: (o) => {
@@ -299,6 +308,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       schema: StorySetupSchema,
       extraCheck: (s) => setupProblems(s, n),
       maxTokens: 16000,
+      effort: this.effortFor("setup"),
     });
   }
 
@@ -350,6 +360,7 @@ export class AnthropicStoryProvider implements StoryProvider {
             extraCheck: numbering,
             softCheck: (m) => verse(m.pages, proseCtx),
             maxTokens: 48000,
+            effort: this.effortFor("manuscript"),
           }),
         ),
       );
@@ -372,7 +383,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           wire: WireBlind,
           schema: BlindReadSchema,
           maxTokens: 16000,
-          effort: this.lightEffort,
+          effort: this.effortFor("blind", this.lightEffort),
         }),
       );
       const report = await run(
@@ -383,7 +394,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           wire: WireEditor,
           schema: EditorReportSchema,
           maxTokens: 24000,
-          effort: this.lightEffort,
+          effort: this.effortFor("editor", this.lightEffort),
         }),
       );
       const full = withSlips({ ...report, retelling: retellingText(blind).slice(0, 2000), round });
@@ -404,7 +415,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           },
           softCheck: (x) => verse(applyPatch(manuscript, x).pages, c),
           maxTokens: 32000,
-          effort: mode === "polish" ? this.lightEffort : undefined,
+          effort: this.effortFor(mode, mode === "polish" ? this.lightEffort : undefined),
         }),
       );
       manuscript = cleanManuscript(applyPatch(manuscript, p));
@@ -421,6 +432,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           extraCheck: numbering,
           softCheck: (x) => verse(x.pages, c),
           maxTokens: 48000,
+          effort: this.effortFor("fullRewrite"),
         }),
       );
       manuscript = cleanManuscript({ pages: m.pages, dedication: m.dedication || manuscript.dedication, backCoverBlurb: m.backCoverBlurb || manuscript.backCoverBlurb });
@@ -466,6 +478,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           extraCheck: numbering,
           softCheck: (x) => verse(x.pages, ctx),
           maxTokens: 48000,
+          effort: this.effortFor("verse"),
         }),
       );
       manuscript = cleanManuscript({ pages: v.pages, dedication: manuscript.dedication, backCoverBlurb: v.backCoverBlurb || manuscript.backCoverBlurb });
@@ -486,6 +499,7 @@ export class AnthropicStoryProvider implements StoryProvider {
    * editor's comparison with the plan. Doesn't change anything.
    */
   async scoreStory(outline: Outline, pages: Array<{ pageNumber: number; text: string }>, ctx: StoryContext): Promise<WithUsage<StoryScore>> {
+    // The judges keep a fixed level (never STORY_STEP_EFFORT), so scores stay comparable across runs.
     const blind = await this.claude.generate({ label: "score: blind reader", system: blindReaderSystemPrompt(ctx.options.readingLevel), build: () => blindReadPrompt(ctx, pages), wire: WireBlind, schema: BlindReadSchema, maxTokens: 16000, effort: this.lightEffort });
     const report = await this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: 24000, effort: this.lightEffort });
     return {
@@ -538,7 +552,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const res = await this.claude.generate({
       label: "art direction",
       system: ART_SYSTEM_PROMPT,
-      effort: this.lightEffort,
+      effort: this.effortFor("art", this.lightEffort),
       build: (p) => artDirectionPrompt(ctx, outline, manuscriptPages, p),
       wire: WireArt,
       schema: ArtSchema,
@@ -560,12 +574,13 @@ export class AnthropicStoryProvider implements StoryProvider {
   async revisePages(outline: Outline, pages: Array<{ pageNumber: number; text: string }>, target: number[], instruction: string, ctx: StoryContext): Promise<WithUsage<{ pages: Array<{ pageNumber: number; text: string }> }>> {
     const n = ctx.options.length;
     const wanted = new Set(target);
-    const issues = target.map((page) => ({ page, problem: "The parent asked for a change to this page.", fix: instruction }));
+    // The parent's note once, for the range as a whole (never copied onto every page as an editor's problem).
+    const edit = { from: Math.min(...target), to: Math.max(...target), note: instruction };
     const res = await this.claude.generate({
       label: "rewrite pages",
       system: STORY_SYSTEM_PROMPT,
-      build: (problems) =>
-        rewritePrompt(ctx, outline, pages, issues, [...(problems ?? []), `Change ONLY pages ${target.join(", ")}. Every other page stays exactly as it is, so make the changed pages fit the pages around them.`]),
+      build: (problems) => rewritePrompt(ctx, outline, pages, [], problems, "parent", edit),
+      effort: this.effortFor("revisePages"),
       wire: WirePatch,
       schema: PatchSchema,
       extraCheck: (x) => {
@@ -579,14 +594,15 @@ export class AnthropicStoryProvider implements StoryProvider {
     return { usage: res.usage, value: { pages: changed } };
   }
 
-  async reviseText(page: { text: string; scene: Scene | null }, instruction: string, ctx: StoryContext): Promise<WithUsage<{ text: string }>> {
+  async reviseText(page: { text: string; scene: Scene | null }, instruction: string, ctx: StoryContext, around: PageSurroundings = {}): Promise<WithUsage<{ text: string }>> {
     const res = await this.claude.generate({
       label: "revise",
       system: STORY_SYSTEM_PROMPT,
-      build: () => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx),
+      build: () => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around),
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
       maxTokens: 8000,
+      effort: this.effortFor("reviseText"),
     });
     return { ...res, value: { text: cleanDashes(res.value.text) } };
   }
@@ -616,6 +632,7 @@ export class AnthropicStoryProvider implements StoryProvider {
         return hits.length ? [`Remove ${hits.map((h) => h.name).join(", ")}: use only original characters and places.`] : [];
       },
       maxTokens: 16000,
+      effort: this.effortFor("theme"),
     });
   }
 }

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import { jsonFormat, type ModelCallResult, type ModelCaller } from "@/lib/providers/anthropic/client";
+import { parseStepEffort } from "@/lib/providers/anthropic/effort";
+import { revisePrompt, rewritePrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { OutlineSchema, StoryPagesResultSchema, validateStoryPages } from "@/lib/schemas/story";
 import { PermanentProviderError } from "@/lib/providers/types";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
@@ -249,6 +251,84 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(prompts[0]).toContain('Story idea "The Power Nobody Saw"');
     expect(prompts[0]).toMatch(/STORY BUDGET for 12 pages/);
     expect(efforts).toEqual([undefined]);
+  });
+
+  it("a parent's change to a range of pages: the note once, for the range, with the pages around it held fixed", async () => {
+    const outline = await spineOutline(ctx);
+    const note = "add a dragon who helps";
+    const draft = manuscript("Draft").pages;
+    const { caller, prompts } = scripted([
+      reply({ pages: [{ pageNumber: 3, text: "A dragon peeked over the hill." }, { pageNumber: 12, text: "Stray change." }], dedication: "", backCoverBlurb: "" }),
+    ]);
+    const res = await provider(caller).revisePages(outline, draft, [3, 4, 5, 6, 7, 8, 9, 10], note, ctx);
+    const prompt = prompts[0];
+    expect(prompt.split(JSON.stringify(note)).length - 1).toBe(1); // the note appears once, not once per page
+    expect(prompt).toMatch(/asked for this change to pages 3 to 10/);
+    expect(prompt).toMatch(/Apply the note to the range as a whole, not to every page/);
+    expect(prompt).toMatch(/page 3 must still follow from page 2 and page 10 must lead into page 11/);
+    expect(prompt).not.toMatch(/previous answer/);
+    expect(prompt).not.toMatch(/The editor found these problems/);
+    expect(prompt).not.toMatch(/Change the plan where the editor's fixes need it/);
+    // Pages outside the range never change, even if the model returns them.
+    expect(res.value.pages).toEqual([{ pageNumber: 3, text: "A dragon peeked over the hill." }]);
+  });
+
+  it("a parent's change that starts on page 1 or ends on the last page names no page outside the book", async () => {
+    const outline = await spineOutline(ctx);
+    const draft = manuscript("Draft").pages;
+    const first = rewritePrompt(ctx, outline, draft, [], undefined, "parent", { from: 1, to: 1, note: "make it sunny" });
+    expect(first).toMatch(/asked for this change to page 1: "make it sunny"/);
+    expect(first).toMatch(/so page 1 must lead into page 2\./);
+    expect(first).not.toMatch(/page 0/);
+    const last = rewritePrompt(ctx, outline, draft, [], undefined, "parent", { from: 11, to: 12, note: "a cozier ending" });
+    expect(last).toMatch(/so page 11 must still follow from page 10\./);
+    expect(last).not.toMatch(/page 13/);
+  });
+
+  it("a one-page edit sees the pages on either side and the character guide", async () => {
+    const { caller, prompts } = scripted([reply({ text: "A funnier line." })]);
+    const res = await provider(caller).reviseText({ text: "Old line.", scene: null }, "make it funnier", ctx, {
+      before: "The page before this one.",
+      after: "The page after this one.",
+      characters: [{ name: "Pip", species: "a small red fox" }],
+    });
+    expect(res.value.text).toBe("A funnier line.");
+    expect(prompts[0]).toContain('The page before: "The page before this one."');
+    expect(prompts[0]).toContain('The page after: "The page after this one."');
+    expect(prompts[0]).toContain("Characters (keep each one's kind and the same names): Pip: a small red fox");
+    expect(prompts[0]).toMatch(/so the new text must follow from the page before and lead into the page after\./);
+    // Without neighbours it never pretends to show them.
+    const alone = revisePrompt("Old line.", "Teddy waves", "shorter", ctx);
+    expect(alone).not.toMatch(/The page before|The page after/);
+    expect(alone).toMatch(/The new text must match the picture\./);
+  });
+
+  it("STORY_STEP_EFFORT overrides chosen steps and leaves every other step at today's level", async () => {
+    const outline = await spineOutline(ctx);
+    const efforts: Array<string | undefined> = [];
+    const replies = [
+      reply(manuscript("Draft")),
+      blind(),
+      reply({ verdict: "revise", overall: "A plot hole.", retellingMatch: 0.5, issues: [{ page: 8, problem: "The rule is never stated.", fix: "State it on page 2.", severity: "major" }] }),
+      reply(manuscript("Fixed")),
+      blind(),
+      pass(),
+    ];
+    const caller: ModelCaller = async ({ effort }) => {
+      efforts.push(effort);
+      return replies.shift()!;
+    };
+    const p = new AnthropicStoryProvider({ model: "claude-sonnet-5-5", effort: "high", fallbacks: true, caller, stepEffort: parseStepEffort("manuscript=medium, fullRewrite=low") });
+    await p.writeManuscript(outline, ctx);
+    // write, blind, edit, full rewrite, blind, edit: only the two listed steps change.
+    expect(efforts).toEqual(["medium", "medium", "medium", "low", "medium", "medium"]);
+  });
+
+  it("parses step efforts strictly, so a typo can't run a comparison at today's levels", () => {
+    expect(parseStepEffort("")).toEqual({});
+    expect(parseStepEffort("setup=medium,manuscript=medium,fullRewrite=medium,rewrite=medium")).toEqual({ setup: "medium", manuscript: "medium", fullRewrite: "medium", rewrite: "medium" });
+    expect(() => parseStepEffort("manuscrpt=medium")).toThrow(/not step=level/);
+    expect(() => parseStepEffort("setup=fast")).toThrow(/Levels: low, medium/);
   });
 
   it("removes long dashes from the printed words", async () => {

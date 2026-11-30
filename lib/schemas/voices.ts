@@ -47,7 +47,7 @@ Rhythm and rhyme
 - Rhyme on stressed syllables. Never force a rhyme by twisting word order or picking a word that doesn't fit the meaning.
 - Put each line of verse on its own line (use a line break between lines).
 - Save the best rhyme for the last line on a page so turning the page feels like a reward.
-- A short refrain may come back at most three times. Characters should say or chant it for a reason in the story, it changes slightly at the end, and it never states the lesson.
+- A short refrain may come back at most three times (for ages 2 to 4, a join-in phrase can come back on most pages). Characters should say or chant it for a reason in the story, it changes slightly at the end, and it never states the lesson.
 - The story always comes first: never let a rhyme bend what happens, add a filler word ("ho ho", "oh my"), or introduce something that isn't part of the plot. Use a near-rhyme or a plain line instead.
 
 Invented words
@@ -86,7 +86,7 @@ ${NEVER_COPY}`,
     guide: `Write in a quiet, gentle voice with a simple, unhurried wisdom.
 
 Words and rhythm
-- Plain, everyday words and short sentences. Leave room: say less than you could, and let the pictures and the pauses do the rest.
+- Plain, everyday words and short sentences. Leave room for feelings and mood: say less than you could about them, and let the pauses and the pictures carry them. Every reason the story depends on (why something went wrong, why a try didn't work, why the fix works) is still said plainly in the words, because a child who only hears the words must be able to follow the story.
 - One small idea per page. The pace is slow, like a walk on a calm afternoon.
 - Read it aloud: it should sound soft and warm, never sing-song. No rhyme unless it happens naturally.
 

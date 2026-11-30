@@ -35,6 +35,14 @@ describe("voice definitions", () => {
     }
   });
 
+  it("agree with the story rules: quiet books still say every reason, toddler refrains can repeat", () => {
+    const quiet = VOICES["quiet-wisdom"].guide;
+    expect(quiet).toMatch(/Leave room for feelings and mood/);
+    expect(quiet).toMatch(/Every reason the story depends on .* is still said plainly in the words/);
+    expect(quiet).not.toMatch(/let the pictures and the pauses do the rest/);
+    expect(VOICES["rhyming-mischief"].guide).toMatch(/at most three times \(for ages 2 to 4, a join-in phrase can come back on most pages\)/);
+  });
+
   it("is part of the book options and optional for old books", () => {
     const base = { length: 16, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false };
     expect(BookOptionsSchema.parse(base).voice).toBeUndefined();

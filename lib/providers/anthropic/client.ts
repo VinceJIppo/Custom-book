@@ -4,6 +4,7 @@ import type { z } from "zod";
 import { PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { tokenCostUsd } from "../../cost/prices";
 import { log } from "../../log";
+import type { Effort } from "./effort";
 
 /**
  * Shared Claude caller for every Anthropic-backed feature: one request shape,
@@ -45,7 +46,7 @@ export function jsonFormat(wire: z.ZodType): JsonFormat {
   return { type, schema };
 }
 
-export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+export type { Effort } from "./effort";
 
 export interface ClaudeOptions {
   model: string;

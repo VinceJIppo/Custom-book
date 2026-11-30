@@ -65,3 +65,9 @@ export function cleanDashes(text: string): string {
 export function cleanTitle(title: string): string {
   return cleanDashes(title).replace(/\s*,\s*/g, " ").replace(/\s{2,}/g, " ").trim();
 }
+
+/** A title shown as a heading (a theme name): cleaned like a book title, and starting with a capital letter. */
+export function cleanHeading(title: string): string {
+  const t = cleanTitle(title);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
