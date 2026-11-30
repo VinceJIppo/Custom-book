@@ -402,6 +402,45 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(prompts[4]).toMatch(/List mustShow details for pages 3/);
   });
 
+  it("asks art direction again when a second spread would start on a right-hand page", async () => {
+    const outline = await spineOutline(ctx);
+    const a = await art();
+    const flat = a.pages.map((p) => ({ ...p, layout: "fullBleed", textZone: "top" }));
+    const spreadsOn = (pages: number[]) => ({ ...a, pages: flat.map((p) => (pages.includes(p.pageNumber) ? { ...p, layout: "spread", textZone: "left" } : p)) });
+    const { caller, prompts } = scripted([reply(manuscript("Draft")), blind(), pass(), reply(spreadsOn([3, 9])), reply(spreadsOn([3, 8]))]);
+    const res = await provider(caller).generatePages(outline, ctx);
+    expect(prompts[4]).toMatch(/The spread on page 9 would start on a right-hand page/);
+    expect(prompts[4]).not.toMatch(/The spread on page 3 /);
+    expect(res.value.pages.filter((p) => p.layout === "spread").map((p) => p.pageNumber)).toEqual([3, 8]);
+  });
+
+  it("a spread still misplaced after one more try becomes a single page instead of failing the book", async () => {
+    const outline = await spineOutline(ctx);
+    const a = await art();
+    const flat = a.pages.map((p) => ({ ...p, layout: "fullBleed", textZone: "top" }));
+    const bad = { ...a, pages: flat.map((p) => ([3, 9].includes(p.pageNumber) ? { ...p, layout: "spread", textZone: "left" } : p)) };
+    const { caller, prompts } = scripted([reply(manuscript("Draft")), blind(), pass(), reply(bad), reply(bad)]);
+    const res = await provider(caller).generatePages(outline, ctx);
+    expect(prompts).toHaveLength(5); // one more try, then accepted
+    expect(prompts[4]).toMatch(/The spread on page 9 would start on a right-hand page/);
+    const page = (n: number) => res.value.pages.find((p) => p.pageNumber === n)!;
+    expect(page(3)).toMatchObject({ layout: "spread", textZone: "left" });
+    expect(page(9)).toMatchObject({ layout: "fullBleed", textZone: "left" });
+  });
+
+  it("vignette books get the same layout on every page, whatever the plan picked", async () => {
+    const vctx = { ...ctx, options: { ...ctx.options, style: "painted-whimsy" as const } };
+    const outline = await spineOutline(vctx);
+    const a = await art();
+    // Three spreads, one on a right-hand page: no retry, the layouts are set in code.
+    const planned = { ...a, pages: a.pages.map((p) => ([2, 5, 7].includes(p.pageNumber) ? { ...p, layout: "spread", textZone: "left" } : p)) };
+    const { caller, prompts } = scripted([reply(planned)]);
+    const res = await provider(caller).directArt(outline, manuscript("Final").pages, vctx);
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toMatch(/This book uses the vignette look/);
+    expect(res.value.pages.every((p) => p.layout === "fullBleed" && p.textZone === "top")).toBe(true);
+  });
+
   it("retries a cut-off answer (max tokens) with feedback instead of crashing", async () => {
     const good = await spineOutline(ctx);
     const cut = JSON.stringify(good).slice(0, 500);

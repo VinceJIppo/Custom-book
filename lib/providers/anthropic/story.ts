@@ -23,7 +23,7 @@ import {
 } from "../../schemas/story";
 import { note } from "../../schemas/story";
 import { cleanDashes, cleanTitle, verseProblems, verseShape } from "../../schemas/storyText";
-import { ART_STYLES, ThemeConfigSchema, type ThemeConfig } from "../../schemas/theme";
+import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, type ThemeConfig } from "../../schemas/theme";
 import { sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, type ClaudeOptions } from "./client";
 import {
@@ -50,6 +50,7 @@ import { findProtectedNames } from "../../safety/protectedNames";
 import { setupProblems } from "../../books/setup";
 import { budgetProblems } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
+import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 
 /*
  * Wire schemas sent to the API as structured-output formats. They carry the
@@ -549,6 +550,13 @@ export class AnthropicStoryProvider implements StoryProvider {
   async directArt(outline: Outline, pages: ArtInputPage[], ctx: StoryContext): Promise<WithUsage<ArtDirection>> {
     const n = ctx.options.length;
     const manuscriptPages = pages.map((p) => ({ pageNumber: p.pageNumber, text: p.text }));
+    // The vignette looks print every page the same way (words above one small picture), so layouts are set below, not checked.
+    const vignette = VIGNETTE_STYLES.has(ctx.options.style);
+    // A misplaced spread is worth one more try, but never a failed book: settleLayouts below makes it one page.
+    const spreadNotes = (pages: Array<{ pageNumber: number; layout: string }>) =>
+      vignette
+        ? []
+        : misplacedSpreads(pages).map((p) => `The spread on page ${p} would start on a right-hand page and be cut down to one page. Use another layout there, or move the spread to a page where it starts on the left.`);
     const res = await this.claude.generate({
       label: "art direction",
       system: ART_SYSTEM_PROMPT,
@@ -558,16 +566,18 @@ export class AnthropicStoryProvider implements StoryProvider {
       schema: ArtSchema,
       extraCheck: (a) => {
         const problems = numberingProblems(a.pages, n);
-        const spreads = a.pages.filter((pg) => pg.layout === "spread").length;
-        if (spreads > 2) problems.push(`Use at most 2 spreads (you used ${spreads}).`);
+        if (!vignette) {
+          const spreads = a.pages.filter((pg) => pg.layout === "spread").length;
+          if (spreads > 2) problems.push(`Use at most 2 spreads (you used ${spreads}).`);
+        }
         const empty = a.pages.filter((pg) => pg.scene.mustShow.length === 0).map((pg) => pg.pageNumber);
         if (empty.length) problems.push(`List mustShow details for pages ${empty.join(", ")}.`);
         return problems;
       },
-      softCheck: (a) => earlyPropProblems(a.pages, manuscriptPages, a.props),
+      softCheck: (a) => [...earlyPropProblems(a.pages, manuscriptPages, a.props), ...spreadNotes(a.pages)],
       maxTokens: 64000,
     });
-    return { usage: res.usage, value: { pages: res.value.pages, coverScene: res.value.coverScene, storySummary: res.value.storySummary } };
+    return { usage: res.usage, value: { pages: settleLayouts(res.value.pages, ctx.options.style), coverScene: res.value.coverScene, storySummary: res.value.storySummary } };
   }
 
   /** Rewrites the chosen pages from the parent's note; returns only pages that changed. */

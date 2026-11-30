@@ -30,7 +30,7 @@ import { maybeFinalizeBook } from "./finalize";
 import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
-import type { ArtStyle } from "../../schemas/theme";
+import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
 import type { CastRef, IllustrationRequest, StoryContextForArt } from "../../providers/image/types";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText } from "../../schemas/child";
@@ -166,14 +166,33 @@ export interface ArtArgs {
   targetOverride?: { widthPx: number; heightPx: number };
 }
 
+/**
+ * Print pixels for a picture. The vignette looks print every picture except a spread under
+ * the words, in the same space, so those pictures are all drawn at one shape (the imageTop
+ * shape: the page width and about two thirds of its height) whatever layout the plan names.
+ * The page shows a vignette picture whole at any shape, so an edit keeps the shape it was drawn at.
+ */
+export function artTargetPx(args: Pick<ArtArgs, "book" | "layout" | "targetOverride" | "editFrom">) {
+  if (args.targetOverride) return { ...args.targetOverride, aspect: args.targetOverride.widthPx / args.targetOverride.heightPx };
+  const trim = getTrim(args.book.trimSize);
+  if (!VIGNETTE_STYLES.has(args.book.style) || args.layout === "spread") return illustrationTargetPx(args.layout, trim);
+  const target = illustrationTargetPx("imageTop", trim);
+  const src = args.editFrom;
+  if (!src?.width || !src?.height) return target;
+  const aspect = src.width / src.height;
+  return { widthPx: target.widthPx, heightPx: Math.round(target.widthPx / aspect), aspect: Math.round(aspect * 10000) / 10000 };
+}
+
+/** Where the words sit on the picture: nowhere when they're printed beside it (imageTop and textSpot pages). */
+export function pictureTextZone(page: Pick<Page, "layout" | "textZone">): TextZone | null {
+  return page.layout === "textSpot" || page.layout === "imageTop" ? null : (page.textZone as TextZone);
+}
+
 /** Everything the image model needs for one new picture. Shared by single pictures and overnight batches. */
 export async function prepareIllustration(args: ArtArgs) {
   const { book } = args;
   const ctx = storyContextFor(book);
-  const trim = getTrim(book.trimSize);
-  const target = args.targetOverride
-    ? { ...args.targetOverride, aspect: args.targetOverride.widthPx / args.targetOverride.heightPx }
-    : illustrationTargetPx(args.layout, trim);
+  const target = artTargetPx(args);
   const aspect = args.aspectOverride ?? target.aspect;
   const character = await characterFor(book);
   const childName = ctx.child.nickname || ctx.child.firstName;
@@ -187,6 +206,7 @@ export async function prepareIllustration(args: ArtArgs) {
     aspect,
     targetPx: target,
     textZone: args.textZone,
+    layout: args.layout,
     palette: ctx.theme.artDirection.palette,
     label: args.label,
     note,
@@ -475,7 +495,7 @@ export async function pageArtArgs(page: Page & { book: Book }, note?: string): P
     // Each character in the scene carries their kind: "Old Willa (a tall grey goose)".
     scene: withSpecies(SceneSchema.parse(page.scene), bookGuide(page.book)),
     layout: page.layout as Layout,
-    textZone: page.layout === "textSpot" ? null : (page.textZone as TextZone),
+    textZone: pictureTextZone(page),
     label: `Page ${page.storyNumber ?? page.index}`,
     note,
     story: await storyFor(page.book, page),
@@ -561,7 +581,7 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
     book: page.book,
     scene: SceneSchema.parse(page.scene),
     layout: page.layout as Layout,
-    textZone: page.layout === "textSpot" ? null : (page.textZone as TextZone),
+    textZone: pictureTextZone(page),
     label: `Page ${page.storyNumber ?? page.index}`,
     note,
     editFrom: source,

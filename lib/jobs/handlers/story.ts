@@ -12,6 +12,7 @@ import { applySetup } from "../../books/setup";
 import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/types";
 import type { StoryPagesResult } from "../../schemas/story";
 import { notifyStoryReady } from "../../books/notify";
+import { settleLayouts } from "../../books/paginate";
 
 async function loadBook(job: GenerationJob) {
   if (!job.bookId) throw new PermanentProviderError("Job has no book");
@@ -70,7 +71,8 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   const { value, usage } = result as WithUsage<ManuscriptResult & Partial<StoryPagesResult>>;
   const dedication = ctx.options.dedication || value.dedication;
   const childName = ctx.child.nickname || ctx.child.firstName;
-  const planned = new Map((value.pages as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>).map((p) => [p.pageNumber, p]));
+  // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
+  const planned = new Map(settleLayouts(value.pages as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>, book.style).map((p) => [p.pageNumber, p]));
 
   await db.$transaction(async (tx) => {
     // Safe to re-run: replace any pages from an earlier partial attempt.

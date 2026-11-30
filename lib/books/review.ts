@@ -23,6 +23,7 @@ import { bookSpentSoFar } from "../credits/hold";
 /** A high-side figure for writing the whole story again (plan and words). */
 const STORY_REWRITE_USD = 1.2;
 import { queuePictures } from "./pictures";
+import { settleLayouts } from "./paginate";
 import { recordInlineSpend } from "../credits/spend";
 import type { JobOutcome } from "../jobs/types";
 
@@ -170,7 +171,8 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
     ctx,
   );
   await db.$transaction(async (tx) => {
-    for (const plan of res.value.pages) {
+    // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
+    for (const plan of settleLayouts(res.value.pages, book.style)) {
       const page = story.find((p) => p.storyNumber === plan.pageNumber);
       if (page) await tx.page.update({ where: { id: page.id }, data: { scene: plan.scene as unknown as Prisma.InputJsonValue, layout: plan.layout, textZone: plan.textZone } });
     }

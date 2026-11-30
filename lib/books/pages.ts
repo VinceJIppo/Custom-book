@@ -10,6 +10,7 @@ import { getStoryProvider } from "../providers/registry";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { OutlineSchema, STORY_LAYOUTS, TEXT_ZONES, type StoryLayout, type TextZone } from "../schemas/story";
 import type { PageSurroundings } from "../providers/story/types";
+import { VIGNETTE_STYLES } from "../schemas/theme";
 import { storyContextFor } from "./context";
 import { getConfig } from "../config";
 import { dailyUsage } from "../cost/usage";
@@ -197,6 +198,8 @@ export async function changeLayout(userId: string, pageId: string, layout: strin
   if (!page || page.kind !== "story") return { ok: false, message: "Only story pages can change layout." };
   if (!(STORY_LAYOUTS as readonly string[]).includes(layout)) return { ok: false, message: "Unknown layout." };
   if (!(TEXT_ZONES as readonly string[]).includes(textZone)) return { ok: false, message: "Unknown text position." };
+  // The vignette looks print one picture under the words on every page; a spread would put its subject on the fold.
+  if (layout === "spread" && VIGNETTE_STYLES.has(page.book.style)) return { ok: false, message: "This look shows one picture per page." };
   const zone: TextZone = layout === "imageTop" || layout === "textSpot" ? "bottom" : (textZone as TextZone);
   await db.$transaction(async (tx) => {
     await snapshotPage(page.id, `Layout: ${layout}`, tx);
