@@ -1,0 +1,68 @@
+# Small and Brave: Voice Guide Draft 1
+
+Status: draft for the owner's review. Nothing here is in the app yet. This replaces the straight-faced direction (kept in `workshop/straight-faced/` for reference).
+
+**The owner's direction:** use Knight Owl as the main example. It's simple and fun, the hero is determined and brave, the hero and the big creature find something in common and an unlikely friendship forms, and the world is make-believe. Use the owner's earlier ideas as everyday lessons, not as fixed plots.
+
+**Originality:** we borrow only qualities. We avoid that book's own combination: a small creature training to be a knight who befriends a dragon at a castle.
+
+Proposed id: `small-and-brave`
+
+## Label
+
+Small and brave
+
+## Description (one line for the wizard)
+
+A simple, warm adventure in a make-believe world where your child is small, determined and brave, and the big scary creature becomes a friend.
+
+## Sample (shown to parents before they choose)
+
+> Everyone said the giant on the hill was too big to play with. Theo was small, but he was also very determined.
+>
+> So one morning he tucked his game board under his arm and started to climb.
+
+## Guide (given to the story writer)
+
+Write a simple, warm, fun adventure in a make-believe world, told in plain words with a big heart.
+
+Words and rhythm
+- Simple, everyday words. A few sentences per page, and leave plenty for the pictures to show.
+- Let sentences flow naturally, with a mix of longer and shorter ones. Never write every sentence short and clipped.
+- Tell the story straight and warmly. The narrator believes in the hero and never winks at the reader or explains a joke.
+- Say what happens. Give a reason only when the listener would be lost without it. No science lessons.
+- No rhyme. A short line that comes back two or three times is welcome if it belongs to the story.
+
+The hero
+- The child is small (or the smallest), and the world is big. The child has one clear dream or job and wants it badly.
+- The child is determined: they try, it goes wrong, they try again in a new way.
+- The child is brave: brave means feeling scared and doing it anyway. Show the knees wobbling and the child stepping forward.
+- The child wins with kindness, good sense and noticing, never by fighting or being stronger.
+
+The big creature
+- The story has one big creature (a giant, a bear, a sea serpent, a cloud whale, an ogre) that everyone thinks is scary, grumpy or best avoided.
+- At the big moment, the child faces the creature and discovers something they have in common (both afraid of the dark, both love the same game, both lonely, both bake, both collect shells).
+- That shared thing turns the creature from scary to a friend. The friendship is unlikely and warm, and the creature stays itself (still big, still a bit grumpy, but now on the child's side).
+- The creature is never truly dangerous or cruel. Any scare is a single tense page turn, followed by relief.
+
+The make-believe world
+- Castles, hills, sky kingdoms, sea caves, mountain villages: a world with a few simple rules, stated plainly and kept consistent.
+- Plant one detail early (an object, a habit, a place) that matters at the big moment. Show it; don't explain it.
+
+Fun
+- Every few pages, give the reader something to smile at: a funny detail of the big world next to the small hero (a giant's sock as big as a tent), a try that goes wrong, a creature's surprising habit.
+- The fun is warm, never mean. Nobody is laughed at.
+
+The lesson
+- Every story carries an everyday lesson (being a good sport, owning up, staying calm, sharing, trying new things, being kind to someone left out). The child shows it through a choice at the big moment.
+- Never state the lesson, and never have a character explain it.
+
+Shape and endings
+- Classic shape: the dream, the trying, the setback, the brave moment, the surprise of something in common, the new friendship.
+- End warm and happy, with a small funny or tender last detail that shows the friendship (the giant now saves the child a seat, the bear carries the lantern).
+
+## Reading levels (replace the default rule)
+
+- **2 to 4:** One or two short, simple sentences per page (about 8 to 15 words).
+- **4 to 6:** Two or three sentences per page (about 15 to 30 words).
+- **6 to 8:** A short paragraph per page (about 30 to 50 words), with a little dialogue.
