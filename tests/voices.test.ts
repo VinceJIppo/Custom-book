@@ -38,7 +38,8 @@ describe("voice definitions", () => {
   it("agree with the story rules: quiet books still say every reason, toddler refrains can repeat", () => {
     const quiet = VOICES["quiet-wisdom"].guide;
     expect(quiet).toMatch(/Leave room for feelings and mood/);
-    expect(quiet).toMatch(/Every reason the story depends on .* is still said plainly in the words/);
+    expect(quiet).toMatch(/Every reason the story depends on .* is still said in the words/);
+    expect(quiet).toMatch(/why the fix works comes when the hero finds it, never earlier/);
     expect(quiet).not.toMatch(/let the pictures and the pauses do the rest/);
     const rhyme = VOICES["rhyming-mischief"];
     expect(rhyme.guide).toMatch(/at most three times \(for ages 2 to 4, a join-in phrase can come back on most pages in the same words\)/);

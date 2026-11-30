@@ -5,10 +5,30 @@ import { budgetProblems, budgetText, storyBudget } from "@/lib/books/budget";
 import { applySetup, setupProblems } from "@/lib/books/setup";
 import { outlinePrompt, manuscriptPrompt, STORY_SYSTEM_PROMPT } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
+import { helperProblems, madeUpCharacters } from "@/lib/providers/anthropic/story";
 import type { StorySetup } from "@/lib/schemas/story";
 import { sampleChild, sampleOptions, superhero } from "./helpers";
 
 const ctx = { child: sampleChild, theme: superhero(), options: { ...sampleOptions, length: 12 as const, voice: "classic" as const } };
+
+describe("named made-up characters", () => {
+  const cast = [
+    { id: "sib", kind: "child" as const, name: "Oliver", age: 3, pronouns: "he" as const, relationship: "sibling" },
+    { id: "mom", kind: "grownup" as const, name: "Bina", nickname: "Mama", pronouns: "she" as const, relationship: "Mom" },
+  ];
+  const guide = (...names: string[]) => ({ characters: names.map((name) => ({ name, species: "someone", look: "as drawn" })) });
+
+  it("counts only characters who are not the hero or a real person", () => {
+    const toddler = { ...ctx, cast, options: { ...ctx.options, length: 16 as const, readingLevel: "2-4" as const } };
+    expect(madeUpCharacters(guide("Teddy", "Oliver", "Mama (Bina)", "Luma", "Clementine", "Pipkin"), toddler)).toEqual(["Luma", "Clementine", "Pipkin"]);
+    const problems = helperProblems(guide("Teddy", "Oliver", "Mama", "Luma", "Clementine", "Pipkin"), toddler);
+    expect(problems[0]).toMatch(/names 3 made-up characters \(Luma, Clementine, Pipkin\), but the story budget allows at most 1/);
+    expect(problems[0]).toMatch(/no cameos/);
+    expect(helperProblems(guide("Teddy", "Mama", "Luma"), toddler)).toEqual([]);
+    const older = { ...ctx, cast, options: { ...ctx.options, length: 16 as const, readingLevel: "4-6" as const } };
+    expect(helperProblems(guide("Teddy", "Oliver", "Luma", "Pipkin"), older)).toEqual([]);
+  });
+});
 
 describe("story budget", () => {
   it("fits fewer characters and tries into shorter books", () => {

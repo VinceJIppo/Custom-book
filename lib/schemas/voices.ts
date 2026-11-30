@@ -86,7 +86,7 @@ ${NEVER_COPY}`,
     guide: `Write in a quiet, gentle voice with a simple, unhurried wisdom.
 
 Words and rhythm
-- Plain, everyday words and short sentences. Leave room for feelings and mood: say less than you could about them, and let the pauses and the pictures carry them. Every reason the story depends on (why something went wrong, why a try didn't work, why the fix works) is still said plainly in the words, because a child who only hears the words must be able to follow the story.
+- Plain, everyday words and short sentences. Leave room for feelings and mood: show them in a small action or a pause, and never name or explain them. Every reason the story depends on (why something went wrong, why a try didn't work, why the fix works) is still said in the words, because a child who only hears the words must be able to follow the story. Say each reason once, briefly, at the moment it matters: why the fix works comes when the hero finds it, never earlier, so the ending stays a discovery.
 - One small idea per page. The pace is slow, like a walk on a calm afternoon.
 - Read it aloud: it should sound soft and warm, never sing-song. No rhyme unless it happens naturally.
 

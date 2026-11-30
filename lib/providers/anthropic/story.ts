@@ -48,7 +48,7 @@ import {
   themePrompt, chosenStarter } from "./storyPrompts";
 import { findProtectedNames } from "../../safety/protectedNames";
 import { setupPageCount, setupProblems } from "../../books/setup";
-import { budgetProblems } from "../../books/budget";
+import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 
@@ -248,6 +248,24 @@ const WireTheme = z.object({
   contentRules: z.array(z.string()),
 });
 
+/** Named made-up characters in a plan: everyone in the character guide who isn't the hero or one of the real people. */
+export function madeUpCharacters(o: Pick<Outline, "characters">, ctx: StoryContext): string[] {
+  const real = [ctx.child.firstName, ctx.child.nickname, ...(ctx.cast ?? []).flatMap((c) => [c.name, c.nickname])]
+    .filter((x): x is string => !!x && !!x.trim())
+    .map((x) => new RegExp(`\\b${escapeRegExp(x.trim())}\\b`, "i"));
+  return o.characters.map((c) => c.name).filter((name) => !real.some((re) => re.test(name)));
+}
+
+/** A plan with more named made-up characters than the story budget allows for this age. */
+export function helperProblems(o: Pick<Outline, "characters">, ctx: StoryContext): string[] {
+  const allowed = storyBudget(ctx.options.length, ctx.options.readingLevel).helpers;
+  const extra = madeUpCharacters(o, ctx);
+  if (extra.length <= allowed) return [];
+  return [
+    `This plan names ${extra.length} made-up characters (${extra.join(", ")}), but the story budget allows at most ${allowed} for this age. Keep only the ${allowed === 1 ? "one" : "ones"} the solution needs and leave the others out of the story completely (no cameos), giving their jobs to the hero or a character you keep.`,
+  ];
+}
+
 /**
  * The opening plan sometimes lists every page of the book in openingPages, not just the opening.
  * Its pages field already holds the whole book, so keep pages 1 to k there instead of paying for
@@ -304,6 +322,8 @@ export class AnthropicStoryProvider implements StoryProvider {
         if (badSetups.length) problems.push(`Set these up before they pay off: ${badSetups.join(", ")}.`);
         return problems;
       },
+      // Toddler books allow one made-up character: a crowded plan gets one more try, then is accepted.
+      softCheck: (o) => (ctx.options.readingLevel === "2-4" ? helperProblems(o, ctx) : []),
       maxTokens: 48000,
     });
     return { ...res, value: { ...res.value, title: cleanTitle(res.value.title) } };
