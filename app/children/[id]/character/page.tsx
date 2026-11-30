@@ -11,7 +11,7 @@ import { CharacterBibleSchema } from "@/lib/schemas/story";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { isAdminEmail } from "@/lib/admin";
 import { approveSheetAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
-import { BibleForm, PhotoUpload, StartSheetForm } from "@/components/CharacterForms";
+import { ApproveSheetButton, BibleForm, PhotoUpload, StartSheetForm } from "@/components/CharacterForms";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { DeleteCharacterButton } from "@/components/DeleteCharacterButton";
 
@@ -211,9 +211,7 @@ export default async function CharacterPage({ params, searchParams }: { params: 
                       <input type="hidden" name="childId" value={child.id} />
                       <input type="hidden" name="index" value={i} />
                       <Img src={u} alt={s.urls.length > 1 ? `Character option ${i + 1}` : `${name}'s new character`} className="aspect-[3/2] w-full rounded-[var(--radius-sm)] bg-paper-raised object-cover" />
-                      <button className="ss-btn ss-btn--secondary ss-btn--sm ss-btn--block" data-testid={`approve-${i}`}>
-                        {s.urls.length > 1 ? `Use option ${i + 1}` : "Use this character"}
-                      </button>
+                      <ApproveSheetButton label={s.urls.length > 1 ? `Use option ${i + 1}` : "Use this character"} testId={`approve-${i}`} />
                     </form>
                   ))}
                 </div>

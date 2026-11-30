@@ -16,6 +16,7 @@ import { checkSpendAlerts } from "@/lib/cost/alerts";
 import { hit, HOUR, recent } from "@/lib/rateLimit";
 import { LOCK_BUSY } from "@/lib/credits/lock";
 import { approveSheetOption } from "@/lib/characters/service";
+import { getStorage } from "@/lib/storage";
 import { claimNext, enqueue } from "@/lib/jobs/queue";
 import { runJob } from "@/lib/jobs/runner";
 import { retryProblem } from "@/lib/books/service";
@@ -60,10 +61,11 @@ async function makeBook(userId: string, data: { status?: string; estimatedCostUs
   });
 }
 
-/** A character drawing waiting for the parent to use it (with the child it belongs to). */
-async function makeDraftSheet(userId: string) {
+/** A character drawing (or a set of options) waiting for the parent to use it, with the child it belongs to. */
+async function makeDraftSheet(userId: string, options = 1) {
   const child = await db.childProfile.create({ data: { userId, firstName: "Isla", age: 5, pronouns: "she", favorites: {}, friends: [] } });
-  return db.characterSheet.create({ data: { childId: child.id, style: "crayon", status: "draft", imageKeys: [`sheets/${child.id}/0.png`] } });
+  const imageKeys = Array.from({ length: options }, (_, i) => `sheets/${child.id}/${i}.png`);
+  return db.characterSheet.create({ data: { childId: child.id, style: "crayon", status: "draft", imageKeys } });
 }
 
 const bibleJobs = () => db.generationJob.count({ where: { type: "character.bible" } });
@@ -327,13 +329,58 @@ describe("approving a character drawing", () => {
     const user = await makeUser("parent@example.com");
     const sheet = await makeDraftSheet(user.id);
     const results = await Promise.all(Array.from({ length: 5 }, () => approveSheetOption(user.id, sheet.id, 0)));
-    expect(results.filter((r) => r.ok)).toHaveLength(1);
-    for (const r of results) if (!r.ok) expect([LOCK_BUSY, "That drawing can't be used any more."]).toContain(r.message);
+    expect(results.some((r) => r.ok)).toBe(true);
+    for (const r of results) if (!r.ok) expect(r.message).toBe(LOCK_BUSY);
     expect(await sheetStatus(sheet.id)).toBe("approved");
     expect(await bibleJobs()).toBe(1);
-    // Approving it again later changes nothing.
-    expect(await approveSheetOption(user.id, sheet.id, 0)).toEqual({ ok: false, message: "That drawing can't be used any more." });
+  });
+
+  it("a second click on the drawing just used says it's done and queues and deletes nothing", async () => {
+    const user = await makeUser("parent@example.com");
+    const sheet = await makeDraftSheet(user.id, 2);
+    expect(await approveSheetOption(user.id, sheet.id, 0)).toEqual({ ok: true, deletedPhotos: 0 });
+    // A photo added since then stays, even though originals are deleted on approval.
+    await db.childPhoto.create({ data: { childId: sheet.childId, storageKey: `photos/${sheet.childId}.jpg`, width: 10, height: 10 } });
+    const deleted = vi.spyOn(getStorage(), "delete");
+    expect(await approveSheetOption(user.id, sheet.id, 0)).toEqual({ ok: true, deletedPhotos: 0 });
+    // The other option was erased by the first click, so it can't be used now.
+    expect(await approveSheetOption(user.id, sheet.id, 1)).toEqual({ ok: false, message: "That drawing can't be used any more." });
     expect(await bibleJobs()).toBe(1);
+    expect(deleted).not.toHaveBeenCalled();
+    expect(await db.childPhoto.count({ where: { childId: sheet.childId } })).toBe(1);
+    expect((await db.characterSheet.findUniqueOrThrow({ where: { id: sheet.id } })).selectedIndex).toBe(0);
+  });
+
+  it("only a drawing still waiting can be claimed, even when the first read was out of date", async () => {
+    const user = await makeUser("parent@example.com");
+    const sheet = await makeDraftSheet(user.id, 2);
+    const stale = await db.characterSheet.findFirstOrThrow({ where: { id: sheet.id }, include: { child: true } });
+    expect(await approveSheetOption(user.id, sheet.id, 0)).toEqual({ ok: true, deletedPhotos: 0 });
+    // Later approvals read the drawing as it was before the first one saved (as when a lease lapses mid-way).
+    const read = vi.spyOn(db.characterSheet, "findFirst");
+    const deleted = vi.spyOn(getStorage(), "delete");
+    read.mockResolvedValueOnce(stale as never);
+    expect(await approveSheetOption(user.id, sheet.id, 1)).toEqual({ ok: false, message: "That drawing can't be used any more." });
+    read.mockResolvedValueOnce(stale as never);
+    expect(await approveSheetOption(user.id, sheet.id, 0)).toEqual({ ok: true, deletedPhotos: 0 });
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(await bibleJobs()).toBe(1);
+    expect(deleted).not.toHaveBeenCalled();
+    expect((await db.characterSheet.findUniqueOrThrow({ where: { id: sheet.id } })).selectedIndex).toBe(0);
+  });
+
+  it("lets go of the money lock before erasing the unused option and the photos", async () => {
+    const user = await makeUser("parent@example.com");
+    const sheet = await makeDraftSheet(user.id, 2);
+    await db.childPhoto.create({ data: { childId: sheet.childId, storageKey: `photos/${sheet.childId}.jpg`, width: 10, height: 10 } });
+    const lockDuringDelete: Array<Date | null> = [];
+    vi.spyOn(getStorage(), "delete").mockImplementation(async () => {
+      lockDuringDelete.push((await db.user.findUniqueOrThrow({ where: { id: user.id } })).moneyLockUntil);
+    });
+    expect(await approveSheetOption(user.id, sheet.id, 1)).toEqual({ ok: true, deletedPhotos: 1 });
+    // One delete for the unused option, one for the photo, both after the lock was released.
+    expect(lockDuringDelete).toEqual([null, null]);
+    expect(await db.childPhoto.count({ where: { childId: sheet.childId } })).toBe(0);
   });
 
   it("waits while another money decision is running", async () => {

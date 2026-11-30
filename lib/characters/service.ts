@@ -198,6 +198,11 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
 
 export type ApproveSheetResult = { ok: true; deletedPhotos: number } | { ok: false; message: string };
 
+/** What the locked part decided, and the storage it leaves to clean up once the lock is released (none for a repeat click). */
+type ApproveClaim =
+  | { ok: false; message: string }
+  | { ok: true; cleanup: { childId: string; unchosenKeys: string[]; passedOverKeys: string[]; deleteOriginals: boolean } | null };
+
 /**
  * Approves one option: it becomes the child's character for this style, the
  * Character Bible is generated from it, and the original photos are deleted
@@ -205,13 +210,30 @@ export type ApproveSheetResult = { ok: true; deletedPhotos: number } | { ok: fal
  */
 export async function approveSheetOption(userId: string, sheetId: string, index: number): Promise<ApproveSheetResult> {
   // One money decision at a time for this account (lib/credits/lock.ts): approving queues a paid description.
-  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ApproveSheetResult, () => approveSheetOptionLocked(userId, sheetId, index));
+  const claim = await withMoneyLock<ApproveClaim>(userId, { ok: false, message: LOCK_BUSY }, () => claimSheetOption(userId, sheetId, index));
+  if (!claim.ok) return claim;
+  const c = claim.cleanup;
+  if (!c) return { ok: true, deletedPhotos: 0 };
+  // The clean-up is slow storage work with no money decision in it, so it runs after the lock is released.
+  // Unchosen options and the earlier tries' drawings are no longer needed (they still count as tries).
+  for (const key of c.unchosenKeys) await getStorage().delete(key);
+  for (const key of c.passedOverKeys) await getStorage().delete(key).catch(() => undefined);
+  return { ok: true, deletedPhotos: c.deleteOriginals ? await deleteAllPhotos(c.childId) : 0 };
 }
 
-async function approveSheetOptionLocked(userId: string, sheetId: string, index: number): Promise<ApproveSheetResult> {
-  const gone: ApproveSheetResult = { ok: false, message: "That drawing can't be used any more." };
+/** True when this option is already the child's character: a repeat click on the drawing just chosen. */
+async function alreadyChosen(sheetId: string, index: number) {
+  const s = await db.characterSheet.findUnique({ where: { id: sheetId }, select: { status: true, selectedIndex: true, child: { select: { activeCharacterSheetId: true } } } });
+  return s?.status === "approved" && s.selectedIndex === index && s.child.activeCharacterSheetId === sheetId;
+}
+
+async function claimSheetOption(userId: string, sheetId: string, index: number): Promise<ApproveClaim> {
+  const gone: ApproveClaim = { ok: false, message: "That drawing can't be used any more." };
+  // A repeat click on the option just chosen succeeds again but queues nothing and has nothing left to delete.
+  const repeat = async (): Promise<ApproveClaim> => ((await alreadyChosen(sheetId, index)) ? { ok: true, cleanup: null } : gone);
   const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId } }, include: { child: true } });
-  if (!sheet || sheet.status !== "draft") return gone;
+  if (!sheet) return gone;
+  if (sheet.status !== "draft") return repeat();
   const imageKeys = sheet.imageKeys as string[];
   if (!Number.isInteger(index) || index < 0 || index >= imageKeys.length) return { ok: false, message: "Pick one of the options." };
   // The description is paid work: credits (less what's set aside), the free budget and the daily cap.
@@ -230,13 +252,17 @@ async function approveSheetOptionLocked(userId: string, sheetId: string, index: 
     await enqueue("character.bible", { sheetId: sheet.id }, { userId, childId: sheet.childId }, tx);
     return true;
   });
-  if (!claimed) return gone;
-  // Unchosen options and the earlier tries' drawings are no longer needed (they still count as tries).
-  for (const [i, key] of imageKeys.entries()) if (i !== index) await getStorage().delete(key);
-  for (const s of passedOver) for (const key of s.imageKeys as string[]) await getStorage().delete(key).catch(() => undefined);
-  let deletedPhotos = 0;
-  if (sheet.child.deleteOriginalsAfterApproval) deletedPhotos = await deleteAllPhotos(sheet.childId);
-  return { ok: true, deletedPhotos };
+  // Lost to another approval (only possible once a lease has lapsed): nothing queued and nothing deleted here.
+  if (!claimed) return repeat();
+  return {
+    ok: true,
+    cleanup: {
+      childId: sheet.childId,
+      unchosenKeys: imageKeys.filter((_, i) => i !== index),
+      passedOverKeys: passedOver.flatMap((s) => s.imageKeys as string[]),
+      deleteOriginals: sheet.child.deleteOriginalsAfterApproval,
+    },
+  };
 }
 
 /**
