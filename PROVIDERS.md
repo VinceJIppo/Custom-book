@@ -93,10 +93,11 @@ Adapter folder: `lib/providers/anthropic/` (shared caller in `client.ts`).
     Below 0.7 on either, the page is redrawn once with the specific problems as corrections.
     If it still fails, it's flagged for the parent with "Likeness:" and "Story:" notes.
     About $0.01 to $0.02 per check.
-- **Moderation:** a free word list first blocks never-fine words (weapons, drugs, sexual words,
-  swearing). Everything else goes to Claude, which reads the whole text (up to 8,000 characters)
-  and decides gray-area words like "dead" or "blood" from the context ("our dog is dead",
-  "a blood test"). Offline, the mock blocks the gray-area words too.
+- **Moderation:** a free word list first blocks never-fine words (violence and weapons, drugs,
+  sexual words, swearing). Everything else goes to Claude, which reads the whole text (up to 8,000
+  characters; a longer text is refused, never cut) and decides gray-area words like "dead" or
+  "blood" from the context ("our dog is dead", "a blood test"). Claude also flags swearing and
+  name-calling aimed at anyone. Offline, the mock blocks the gray-area words too.
 - **Character Bible and theme drafts:** one call each.
 - Refusal fallbacks are on (`STORY_FALLBACKS`): a request a safety classifier declines
   is re-run on a fallback model in the same call.

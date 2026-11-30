@@ -42,9 +42,9 @@ async function uniqueSlug(base: string, ownerId: string) {
   return `${root}-${Date.now().toString(36)}`;
 }
 
-/** Protected-name and moderation checks over every text field of a theme. */
-async function checkThemeText(config: ThemeConfig, userId?: string, opts: { reserved?: boolean } = {}): Promise<{ message: string; suggestedThemeIds?: string[] } | null> {
-  const text = [
+/** Every text field of a theme, joined into the one text the word checks read. */
+export function themeCheckText(config: ThemeConfig): string {
+  return [
     config.name,
     config.pitch,
     config.setting,
@@ -54,6 +54,11 @@ async function checkThemeText(config: ThemeConfig, userId?: string, opts: { rese
     ...config.storyBeats,
     ...config.contentRules,
   ].join(". ");
+}
+
+/** Protected-name and moderation checks over every text field of a theme. */
+async function checkThemeText(config: ThemeConfig, userId?: string, opts: { reserved?: boolean } = {}): Promise<{ message: string; suggestedThemeIds?: string[] } | null> {
+  const text = themeCheckText(config);
   const hits = findProtectedNames(text);
   if (hits.length) return { message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };
   const mod = userId && opts.reserved ? await moderateReserved(text, { userId }) : await moderate(text, userId ? { userId } : undefined);

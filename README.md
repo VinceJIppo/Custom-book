@@ -307,7 +307,7 @@ Browser ── Next.js App Router (server actions, API routes)
 - Protected-names check (`lib/safety/protected-names.json`) on favorites, lessons,
   dedications and instructions, with original-theme suggestions. Child, pet and friend
   names are never checked (a real child can be called Elsa).
-- Moderation check on all parent free text (mock word list for now).
+- Moderation check on all parent free text: a free word list, then Claude when a key is set (the offline mock blocks a wider list).
 - All files are encrypted at rest: by the app (AES-256-GCM) with the local driver, and by the storage provider with R2. Files are served only via short-lived signed URLs.
 - "Delete this child and everything about them" removes their files and all DB rows.
 - Logs strip image data and base64 (`lib/log.ts`).

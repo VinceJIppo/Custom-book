@@ -64,6 +64,13 @@ describe("mock moderation", () => {
     expect((await first.check("damn")).ok).toBe(false);
     expect((await first.check("a drunk pirate")).ok).toBe(false);
     expect((await first.check("hello there")).ok).toBe(true);
+    // Everyday uses of gray-area words reach Claude instead of being refused for free.
+    for (const gentle of ["bath bombs", "loves to shoot hoops", "making a volcano explode", "naked mole rats", "he hates bath time", "learning that calling people stupid hurts"]) {
+      expect((await first.check(gentle)).ok, gentle).toBe(true);
+    }
+    // Never-fine words stay blocked even in a harmless phrase (by design: a deterministic gate).
+    expect((await first.check("water gun fights in the garden")).ok).toBe(false);
+    expect((await first.check("spreading butter with a butter knife")).ok).toBe(false);
   });
 });
 
