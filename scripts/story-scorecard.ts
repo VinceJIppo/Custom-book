@@ -10,6 +10,9 @@
  *   npm run story-scorecard                          10 stories, 12 pages, mixed themes and voices
  *   npm run story-scorecard -- --count 4 --length 16
  *   npm run story-scorecard -- --label after-fix --compare story-lab/scorecard-<earlier>.json
+ *   npm run story-scorecard -- --parent --themes wishing-garden,red-rock-loop --ages 3,5 --no-score
+ *     The parent flow: each base story's own idea and voice, 16 pages, reading level from the
+ *     hero's age. --no-score skips the scoring calls (score saved stories with story-judge).
  *
  * Needs ANTHROPIC_API_KEY in .env.local (in a cloud session: STORYSTAR_ANTHROPIC_API_KEY in the environment) (roughly $0.40 to $0.90 per story; 10 stories
  * is a few dollars). Without it, the offline mock writer is used (only checks the script).
@@ -25,6 +28,12 @@ import type { CastMemberSnapshot } from "../lib/schemas/child";
 
 interface Row {
   theme: string;
+  themeId?: string;
+  starterId?: string;
+  age?: number;
+  readingLevel?: string;
+  outline?: unknown;
+  pages?: Array<{ pageNumber: number; text: string }>;
   kind: string;
   voice: string;
   title: string;
@@ -44,23 +53,30 @@ const VOICES = ["classic", "rhyming-mischief", "quiet-wisdom", "adventure", "bed
 async function main() {
   const { values } = parseArgs({
     options: {
-      count: { type: "string", default: "10" },
+      count: { type: "string", default: "" },
       length: { type: "string", default: "12" },
       label: { type: "string", default: "" },
       compare: { type: "string", default: "" },
+      parent: { type: "boolean", default: false },
+      themes: { type: "string", default: "" },
+      ages: { type: "string", default: "" },
+      "no-score": { type: "boolean", default: false },
     },
   });
   const { loadBuiltInThemeFiles } = await import("../lib/themes");
   const { getStoryProvider } = await import("../lib/providers/registry");
   const { applySetup } = await import("../lib/books/setup");
   const { completeGuide } = await import("../lib/books/appearance");
-  const { BookOptionsSchema } = await import("../lib/schemas/book");
+  const { BookOptionsSchema, readingLevelForAge } = await import("../lib/schemas/book");
 
   const story = getStoryProvider();
   if (story.name === "mock") console.log("No ANTHROPIC_API_KEY found: using the offline mock writer (scores are meaningless; this only checks the script).\n");
-  const themes = loadBuiltInThemeFiles().filter((t) => !t.hidden);
-  const count = Math.max(1, Number(values.count) || 10);
-  const length = Number(values.length) || 12;
+  const wanted = values.themes ? values.themes.split(",").map((s) => s.trim()) : [];
+  const visible = loadBuiltInThemeFiles().filter((t) => !t.hidden);
+  const themes = wanted.length ? wanted.map((id) => visible.find((t) => t.id === id) ?? (() => { throw new Error(`No visible theme ${id}`); })()) : visible;
+  const ages = values.ages ? values.ages.split(",").map(Number) : [];
+  const count = Math.max(1, Number(values.count) || (values.parent ? themes.length : 10));
+  const length = values.parent ? 16 : Number(values.length) || 12;
 
   // A family with enough people to test the story budget.
   const child = { id: "score-hero", firstName: "Theo", age: 5, pronouns: "he" as const, favorites: { colors: ["green"], animals: ["otters"], foods: ["pancakes"], activities: ["building forts"] }, friends: [] };
@@ -73,11 +89,13 @@ async function main() {
   for (let i = 0; i < count; i++) {
     const theme = themes[i % themes.length];
     const starters = theme.starters ?? [];
-    // Alternate ready-made stories and brand-new ones.
-    const starter = i % 2 === 0 ? starters[Math.floor(i / 2) % Math.max(1, starters.length)] : undefined;
-    const voice = VOICES[i % VOICES.length];
-    const options = BookOptionsSchema.parse({ length, readingLevel: "4-6", style: theme.artDirection.defaultStyle, trimSize: "square-8.5", includePet: false, includeFriend: false, voice, cast: cast.map((c) => ({ profileId: c.id, part: c.part })), starterId: starter?.id });
-    const ctx = { child, theme, options, cast };
+    // Parent flow: the base story's own idea and voice. Otherwise alternate ready-made and brand-new stories.
+    const starter = values.parent ? starters[0] : i % 2 === 0 ? starters[Math.floor(i / 2) % Math.max(1, starters.length)] : undefined;
+    const voice = values.parent ? (starter?.voice ?? "quiet-wisdom") : VOICES[i % VOICES.length];
+    const age = ages.length ? ages[i % ages.length] : child.age;
+    const readingLevel = values.parent ? readingLevelForAge(age) : "4-6";
+    const options = BookOptionsSchema.parse({ length, readingLevel, style: theme.artDirection.defaultStyle, trimSize: "square-8.5", includePet: false, includeFriend: false, voice, cast: cast.map((c) => ({ profileId: c.id, part: c.part })), starterId: starter?.id });
+    const ctx = { child: { ...child, age }, theme, options, cast };
     const kind = starter ? `ready-made: ${starter.title}` : "brand-new";
     process.stdout.write(`${i + 1}/${count} ${theme.name} (${kind}, ${voice}) ... `);
     const t0 = Date.now();
@@ -87,11 +105,17 @@ async function main() {
       const setup = await story.planSetup(planned, ctx);
       const outline = applySetup(planned, setup.value);
       const written = await story.writeManuscript(outline, ctx);
-      const score = story.scoreStory ? await story.scoreStory(outline, written.value.pages, ctx) : null;
+      const score = story.scoreStory && !values["no-score"] ? await story.scoreStory(outline, written.value.pages, ctx) : null;
       const cost = spine.usage.costUsd + setup.usage.costUsd + written.usage.costUsd + (score?.usage.costUsd ?? 0);
       const s = score?.value;
       rows.push({
         theme: theme.name,
+        themeId: theme.id,
+        starterId: starter?.id,
+        age,
+        readingLevel,
+        outline,
+        pages: written.value.pages.map((p) => ({ pageNumber: p.pageNumber, text: p.text })),
         kind,
         voice,
         title: outline.title,
