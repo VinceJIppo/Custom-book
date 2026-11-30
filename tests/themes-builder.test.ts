@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
-import { deleteCustomTheme, draftCustomTheme, duplicateTheme, getOwnTheme, saveCustomTheme } from "@/lib/customThemes";
+import { deleteCustomTheme, draftCustomTheme, duplicateTheme, getOwnTheme, saveCustomTheme, themeCheckText } from "@/lib/customThemes";
+import { AnthropicModerationProvider, MAX_CHARS } from "@/lib/providers/anthropic/moderation";
+import type { ModelCaller } from "@/lib/providers/anthropic/client";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { resetProviders } from "@/lib/providers/registry";
 import { createChild } from "@/lib/children/service";
@@ -104,6 +107,47 @@ describe("custom theme builder", () => {
     const good = await saveCustomTheme(userId, t.id, { ...t.config, name: "Seashell Cove" });
     expect(good.ok).toBe(true);
     expect((await getOwnTheme(userId, t.id))?.name).toBe("Seashell Cove");
+  });
+
+  it("the longest theme the schema allows still fits in one word check", () => {
+    // Limits read from the schema itself, so a later schema change that makes themes longer fails here.
+    type Limits = { maxLength?: number; maxItems?: number; items?: Limits; properties?: Record<string, Limits> };
+    const p = (z.toJSONSchema(ThemeConfigSchema, { io: "input", unrepresentable: "any" }) as Limits).properties!;
+    const fill = (n: number | undefined, tag: string) => `${tag} ${"a".repeat(Math.max(0, n! - tag.length - 1))}`;
+    const cast = p.supportingCast.items!.properties!;
+    const longest = {
+      ...mockDraftTheme({ description: "loves rockets" }),
+      name: fill(p.name.maxLength, "Name"),
+      pitch: fill(p.pitch.maxLength, "Pitch"),
+      setting: fill(p.setting.maxLength, "Setting"),
+      powerIdeas: fill(p.powerIdeas.maxLength, "Powers"),
+      supportingCast: Array.from({ length: p.supportingCast.maxItems! }, (_, i) => ({
+        name: fill(cast.name.maxLength, `Pal${i}`),
+        role: fill(cast.role.maxLength, `Role${i}`),
+        look: fill(cast.look.maxLength, `Look${i}`),
+      })),
+      storyBeats: Array.from({ length: p.storyBeats.maxItems! }, (_, i) => fill(p.storyBeats.items!.maxLength, `Beat${i}`)),
+      contentRules: Array.from({ length: p.contentRules.maxItems! }, (_, i) => fill(p.contentRules.items!.maxLength, `Rule${i}`)),
+    };
+    longest.artDirection = { ...longest.artDirection, mood: fill(p.artDirection.properties!.mood.maxLength, "Mood") };
+    const parsed = ThemeConfigSchema.parse(longest);
+    const text = themeCheckText(parsed);
+    expect(text.length).toBeGreaterThan(6000);
+    expect(text.length).toBeLessThanOrEqual(MAX_CHARS);
+  });
+
+  it("a drafted theme with an everyday gray-area word goes to Claude instead of being refused for free", async () => {
+    const seen: string[] = [];
+    const caller: ModelCaller = async ({ content }) => {
+      seen.push(JSON.stringify(content));
+      return { text: JSON.stringify({ allowed: true, categories: [], friendlyMessage: "" }), stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 500, output_tokens: 50 } };
+    };
+    resetProviders({ moderation: new AnthropicModerationProvider({ model: "claude-sonnet-5-5", effort: "low", fallbacks: false, caller }) });
+    const r = await draftCustomTheme(userId, { description: "She loves volcanoes and making a volcano explode with baking soda", childAge: 5 });
+    if (!r.ok) throw new Error(r.message);
+    // One check of the description, one of the finished draft (whose pitch repeats the description).
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toContain("volcano explode");
   });
 
   it("duplicates built-in themes, protects them from edits, and blocks deleting used themes", async () => {
