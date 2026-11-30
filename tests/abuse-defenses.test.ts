@@ -13,12 +13,13 @@ import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { dailyUsage } from "@/lib/cost/usage";
 import { inlineCallProblem } from "@/lib/cost/inlineGuard";
 import { checkSpendAlerts } from "@/lib/cost/alerts";
+import { startOfToday } from "@/lib/cost/siteBudget";
 import { hit, HOUR } from "@/lib/rateLimit";
 import { claimNext, enqueue } from "@/lib/jobs/queue";
 import { runJob } from "@/lib/jobs/runner";
 import { retryProblem } from "@/lib/books/service";
 import { deleteAccount } from "@/lib/accounts/deleteAccount";
-import { makeUser, resetDb } from "./helpers";
+import { makeUser, RecordingEmail, resetDb } from "./helpers";
 
 const ADMIN = "owner@storystar.test";
 const mail = () => getEmailProvider() as MockEmailProvider;
@@ -345,5 +346,73 @@ describe("blocking and the worker", () => {
     await db.spendLog.create({ data: { userId: null, costUsd: 16, kind: "test" } });
     expect(await checkSpendAlerts()).toEqual(["free-budget", "free-over-x1"]);
     expect(mail().lastTo(ADMIN)?.subject).toMatch(/Free accounts are \$6\.00 over/);
+  });
+});
+
+describe("admin alerts that fail to send", () => {
+  let email: RecordingEmail;
+  const alertKey = (kind: string) => `${startOfToday().toISOString().slice(0, 10)}:${kind}`;
+  const recorded = (kind: string) => db.rateEvent.count({ where: { kind: "admin.alert", key: alertKey(kind) } });
+  /** The worker's next check, 5 minutes on: the last send's claim has run out. */
+  const nextCheck = () => db.rateEvent.updateMany({ where: { kind: "admin.alert", key: { startsWith: "sending:" } }, data: { createdAt: new Date(Date.now() - 5 * 60_000) } });
+
+  beforeEach(async () => {
+    email = new RecordingEmail();
+    resetProviders({ email });
+    setEnv({ SITE_DAILY_ALERT_USD: "5" });
+    await db.spendLog.create({ data: { userId: null, costUsd: 6, kind: "test", payer: true } });
+  });
+
+  it("a spend alert that fails to send goes out on the next check, with the same key", async () => {
+    email.failAll = true;
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(email.attempts).toHaveLength(1);
+    expect(await recorded("site-spend-x1")).toBe(0);
+    // While that send's claim lasts, nobody else sends.
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(email.attempts).toHaveLength(1);
+    email.failAll = false;
+    await nextCheck();
+    expect(await checkSpendAlerts()).toEqual(["site-spend-x1"]);
+    expect(email.to(ADMIN)).toHaveLength(1);
+    expect(email.to(ADMIN)[0].idempotencyKey).toBe(email.attempts[0].idempotencyKey);
+    expect(await recorded("site-spend-x1")).toBe(1);
+    // Then it's done for the day.
+    await nextCheck();
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(email.to(ADMIN)).toHaveLength(1);
+  });
+
+  it("one admin address failing still counts as sent", async () => {
+    setEnv({ ADMIN_EMAILS: `${ADMIN}, second@storystar.test` });
+    email.failFor.add("second@storystar.test");
+    expect(await checkSpendAlerts()).toEqual(["site-spend-x1"]);
+    expect(email.to(ADMIN)).toHaveLength(1);
+    await nextCheck();
+    expect(await checkSpendAlerts()).toEqual([]);
+  });
+
+  it("checks at the same moment send each alert at most once", async () => {
+    setEnv({ ADMIN_EMAILS: `${ADMIN}, second@storystar.test` });
+    await Promise.all(Array.from({ length: 10 }, () => checkSpendAlerts()));
+    expect(email.to(ADMIN).length).toBeLessThanOrEqual(1);
+    expect(email.to("second@storystar.test").length).toBeLessThanOrEqual(1);
+    // Checks that raced may all have stood back; the next one sends it.
+    await nextCheck();
+    await checkSpendAlerts();
+    expect(email.to(ADMIN)).toHaveLength(1);
+    expect(email.to("second@storystar.test")).toHaveLength(1);
+  });
+
+  it("with no ADMIN_EMAILS the alert is logged once and still emailed once an admin is set", async () => {
+    setEnv({ ADMIN_EMAILS: undefined });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(await checkSpendAlerts()).toEqual([]);
+    expect(warn.mock.calls.filter(([line]) => String(line).includes("ADMIN_EMAILS is empty"))).toHaveLength(1);
+    expect(email.attempts).toHaveLength(0);
+    setEnv({ ADMIN_EMAILS: ADMIN });
+    expect(await checkSpendAlerts()).toEqual(["site-spend-x1"]);
+    expect(email.to(ADMIN)).toHaveLength(1);
   });
 });

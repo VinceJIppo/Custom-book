@@ -1,0 +1,76 @@
+/**
+ * Emails for the admins (ADMIN_EMAILS) that must not be lost or sent twice: the "accounts are
+ * waiting" email, the spend alerts and the stopped-worker warning. Each one follows the same
+ * steps. A short claim lets only one process send at a time, so the website and the worker (or
+ * many sign-ups at once) can't each send their own copy. Then the email goes to every admin, and
+ * it is recorded as sent only once at least one address accepted it, so a failed send is tried
+ * again on the next timer tick instead of being lost.
+ */
+import type { EmailMessage } from "./providers/email/types";
+import { db } from "./db";
+import { getEmailProvider } from "./providers/registry";
+import { adminEmails } from "./admin";
+import { errorMessage, log } from "./log";
+import { hit, recent, type RateKind } from "./rateLimit";
+
+/** How long one sender holds its claim: shorter than the 5-minute timers, so the next tick can try again. */
+export const SEND_CLAIM_MS = 4 * 60_000;
+
+/**
+ * Claims the right to send one admin email for a few minutes. When two callers race, both can be
+ * refused, which is fine: the next timer tick tries again.
+ */
+export function claimAdminSend(kind: RateKind, key: string): Promise<boolean> {
+  return hit(kind, `sending:${key}`, 1, SEND_CLAIM_MS);
+}
+
+/**
+ * Sends one email to each admin. An address that fails is logged and skipped. Returns how many
+ * addresses accepted it: 0 when ADMIN_EMAILS is empty or every send failed.
+ */
+export async function emailAdmins(build: (to: string) => Omit<EmailMessage, "to">, what: string, meta: Record<string, unknown> = {}): Promise<number> {
+  let delivered = 0;
+  for (const to of adminEmails()) {
+    try {
+      await getEmailProvider().send({ ...build(to), to });
+      delivered++;
+    } catch (err) {
+      log.warn(`${what} email failed`, { ...meta, err: errorMessage(err) });
+    }
+  }
+  return delivered;
+}
+
+/**
+ * Sends one admin email at most once per `windowMs` for each `key`. It is recorded (a RateEvent
+ * of `kind` with that key) only after at least one admin address accepted it, so until then each
+ * call tries again. Returns whether it went out. With ADMIN_EMAILS empty it is only logged, once
+ * per window, and not recorded, so it still goes out if ADMIN_EMAILS is set later.
+ */
+export async function emailAdminsOnce(opts: {
+  kind: RateKind;
+  key: string;
+  windowMs: number;
+  /** For the server log: what this is ("Admin alert"), a one-line summary and any details. */
+  what: string;
+  summary: string;
+  meta?: Record<string, unknown>;
+  build: (to: string) => Omit<EmailMessage, "to">;
+}): Promise<boolean> {
+  const { kind, key, windowMs, what, summary, meta = {}, build } = opts;
+  if (await recent(kind, key, windowMs)) return false;
+  if (!adminEmails().length) {
+    if (await hit(kind, `logged:${key}`, 1, windowMs)) log.warn(`${what} (ADMIN_EMAILS is empty, so no email): ${summary}`, meta);
+    return false;
+  }
+  if (!(await claimAdminSend(kind, key))) return false;
+  // Another process may have sent it just before this one claimed the send.
+  if (await recent(kind, key, windowMs)) return false;
+  if (!(await emailAdmins(build, what, meta))) {
+    log.warn(`${what} not sent, trying again on the next check: ${summary}`, meta);
+    return false;
+  }
+  await db.rateEvent.create({ data: { kind, key } });
+  log.warn(`${what}: ${summary}`, meta);
+  return true;
+}

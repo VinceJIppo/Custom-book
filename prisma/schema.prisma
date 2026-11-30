@@ -24,6 +24,9 @@ model User {
   /// "approved" | "pending" | "rejected". Existing accounts default to approved.
   approval       String    @default("approved")
   approvalRequestedAt DateTime?
+  /// When this waiting account was first named in an admin "accounts are waiting" email that
+  /// was sent. Accounts not named yet go in the next one (lib/accounts/approval.ts).
+  approvalReportedAt  DateTime?
   /// Rewards: an admin can set a tier ("starter" | "member" | "star") regardless of orders.
   tierOverride   String?
   /// Rewards: extra allowance granted by an admin, on top of the tier.

@@ -18,7 +18,8 @@ export type RateKind =
   | "book.retry"
   | "book.start"
   | "admin.approval.email"
-  | "admin.alert";
+  | "admin.alert"
+  | "worker.heartbeat";
 
 /**
  * Records one attempt and says whether it is within `limit` attempts per `windowMs` (this one

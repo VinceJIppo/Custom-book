@@ -219,6 +219,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
             name: null,
             ageConfirmedAt: null,
             approvalRequestedAt: null,
+            approvalReportedAt: null,
             tierOverride: null,
             bonusBooks: 0,
             bonusCharacters: 0,
