@@ -79,6 +79,34 @@ describe("Claude vision and moderation (no network)", () => {
     expect(r).toMatchObject({ ok: false, message: "Please leave out addresses." });
   });
 
+  it("moderation blocks never-fine words for free and sends gray-area words to the model", async () => {
+    const { caller, seen } = scripted([
+      { allowed: true, categories: [], friendlyMessage: "" },
+      { allowed: true, categories: [], friendlyMessage: "" },
+      { allowed: false, categories: ["violence"], friendlyMessage: "Please keep it gentle." },
+    ]);
+    const m = new AnthropicModerationProvider({ ...opts, caller });
+    for (const blocked of ["damn it", "he took a knife", "a drunk pirate", "sexy dress"]) expect((await m.check(blocked)).ok).toBe(false);
+    expect(seen).toHaveLength(0);
+    expect((await m.check("Our dog Biscuit is dead and she misses him")).ok).toBe(true);
+    expect((await m.check("loves root beer floats")).ok).toBe(true);
+    expect(JSON.stringify(seen[0].content)).toContain("Biscuit is dead");
+    const violent = await m.check("he wants to shoot his sister");
+    expect(violent).toMatchObject({ ok: false, message: "Please keep it gentle." });
+    expect(seen).toHaveLength(3);
+  });
+
+  it("moderation sends the whole text, up to 8000 characters", async () => {
+    const { caller, seen } = scripted([{ allowed: true, categories: [], friendlyMessage: "" }, { allowed: true, categories: [], friendlyMessage: "" }]);
+    const m = new AnthropicModerationProvider({ ...opts, caller });
+    const theme = `${"A tiny moon village with lantern houses. ".repeat(120)}MARKER-AT-THE-END`;
+    expect(theme.length).toBeGreaterThan(4900);
+    await m.check(theme);
+    expect(String(seen[0].content)).toContain("MARKER-AT-THE-END");
+    await m.check(`${"x".repeat(8000)}PAST-THE-LIMIT`);
+    expect(String(seen[1].content)).not.toContain("PAST-THE-LIMIT");
+  });
+
   it("theme drafting rejects drafts that contain protected characters and retries", async () => {
     const base = {
       id: "star-pals", name: "Star Pals", genre: "space", ageRange: [3, 7], pitch: "The child flies to the stars with friends.",

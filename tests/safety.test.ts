@@ -49,6 +49,22 @@ describe("mock moderation", () => {
     expect((await mod.check("he has a gun")).ok).toBe(false);
     expect((await mod.check("hello there")).ok).toBe(true); // "hell" inside a word is fine
   });
+
+  it("offline, gray-area words stay blocked", async () => {
+    expect((await mod.check("Our dog is dead")).ok).toBe(false);
+    expect((await mod.check("loves root beer floats")).ok).toBe(false);
+  });
+
+  it("as a first pass, blocks only never-fine words and lets gray-area words through", async () => {
+    const first = new MockModerationProvider({ firstPassOnly: true });
+    expect((await first.check("Our dog is dead")).ok).toBe(true);
+    expect((await first.check("loves root beer floats")).ok).toBe(true);
+    expect((await first.check("Grandpa has to have a blood test")).ok).toBe(true);
+    expect((await first.check("he has a gun")).ok).toBe(false);
+    expect((await first.check("damn")).ok).toBe(false);
+    expect((await first.check("a drunk pirate")).ok).toBe(false);
+    expect((await first.check("hello there")).ok).toBe(true);
+  });
 });
 
 describe("log sanitizer", () => {

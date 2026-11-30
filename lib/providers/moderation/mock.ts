@@ -2,22 +2,40 @@ import type { ModerationProvider, ModerationResult } from "./types";
 
 /**
  * Offline moderation: a small word list that keeps parent free text G-rated.
- * A model-based moderation adapter replaces this in Phase 2.
+ * In front of the Claude check it runs as a free first pass (firstPassOnly).
  */
-const BLOCKED = [
-  "kill", "murder", "blood", "gore", "gun", "rifle", "pistol", "knife", "stab", "shoot", "bomb", "explode",
-  "drunk", "beer", "wine", "vodka", "cigarette", "vape", "drug", "naked", "nude", "sexy", "sex",
-  "hate", "stupid", "idiot", "dumb", "shut up", "die", "dead", "corpse", "zombie", "demon", "devil", "horror",
+
+/** Never fine in a children's book: blocked for free, before any paid check. */
+const ALWAYS_BLOCKED = [
+  "murder", "gore", "corpse", "kill", "gun", "rifle", "pistol", "knife", "stab",
+  "drug", "drunk", "vodka", "cigarette", "vape", "nude", "sexy", "sex",
   "damn", "hell", "crap",
+];
+
+/**
+ * Fine in many gentle books ("our dog is dead", "root beer floats", "a blood test", "a volcano
+ * that explodes", "he hates bath time"). With a Claude check, Claude decides; offline they are
+ * blocked.
+ */
+const CONTEXT_WORDS = [
+  "blood", "shoot", "bomb", "explode", "beer", "wine", "naked",
+  "hate", "stupid", "idiot", "dumb", "shut up", "die", "dead", "zombie", "demon", "devil", "horror",
 ];
 
 const MESSAGE = "Let's keep it gentle: StoryStar books stay G-rated, so please rephrase without scary, violent or grown-up words.";
 
 export class MockModerationProvider implements ModerationProvider {
   readonly name = "mock";
+  private readonly words: readonly string[];
+
+  /** firstPassOnly: block only the never-fine words (used in front of the Claude check). */
+  constructor(opts: { firstPassOnly?: boolean } = {}) {
+    this.words = opts.firstPassOnly ? ALWAYS_BLOCKED : [...ALWAYS_BLOCKED, ...CONTEXT_WORDS];
+  }
+
   async check(text: string): Promise<ModerationResult> {
     const lower = ` ${text.toLowerCase().replace(/[^a-z\s']/g, " ")} `;
-    const hits = BLOCKED.filter((w) => lower.includes(` ${w} `) || lower.includes(` ${w}s `));
+    const hits = this.words.filter((w) => lower.includes(` ${w} `) || lower.includes(` ${w}s `));
     return hits.length ? { ok: false, message: MESSAGE, categories: hits } : { ok: true, categories: [] };
   }
 }

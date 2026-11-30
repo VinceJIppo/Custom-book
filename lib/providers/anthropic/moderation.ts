@@ -9,11 +9,18 @@ Flag: violence or weapons used against anyone, sexual content, drugs or alcohol,
 
 const Wire = z.object({ allowed: z.boolean(), categories: z.array(z.string()), friendlyMessage: z.string() });
 
-/** Model-based moderation, with the offline word list as a fast first pass. */
+/** Longest text sent to Claude. The longest joined text (a full custom theme) is under 6,000 characters. */
+const MAX_CHARS = 8000;
+
+/**
+ * Model-based moderation. A free first pass blocks the never-fine words (weapons, drugs,
+ * sexual words, swearing) before any paid call; gray-area words such as "dead" or "blood"
+ * ("our dog is dead", "a blood test") go to Claude, which decides from the context.
+ */
 export class AnthropicModerationProvider implements ModerationProvider {
   readonly name = "anthropic";
   private readonly claude: ClaudeJson;
-  private readonly quick = new MockModerationProvider();
+  private readonly quick = new MockModerationProvider({ firstPassOnly: true });
 
   constructor(opts: ClaudeOptions) {
     this.claude = new ClaudeJson(opts);
@@ -26,7 +33,7 @@ export class AnthropicModerationProvider implements ModerationProvider {
     const res = await this.claude.generate({
       label: "moderation",
       system: SYSTEM,
-      build: () => `Text to review:\n${JSON.stringify(text.slice(0, 2000))}\nIf not allowed, write a one-sentence friendly message to the parent explaining what to change, without repeating anything inappropriate.`,
+      build: () => `Text to review:\n${JSON.stringify(text.slice(0, MAX_CHARS))}\nIf not allowed, write a one-sentence friendly message to the parent explaining what to change, without repeating anything inappropriate.`,
       wire: Wire,
       schema: z.object({ allowed: z.boolean(), categories: z.array(z.string()).max(8), friendlyMessage: z.string().max(300) }),
       maxTokens: 2000,
