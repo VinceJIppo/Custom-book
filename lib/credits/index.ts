@@ -221,15 +221,35 @@ export async function rewardForOrder(userId: string, orderId: string, tx: Tx) {
   await grantCredits(userId, amount, "order", { sourceKey: `order:${orderId}`, orderId, note: "Thanks for ordering a book" }, tx);
 }
 
+/** Shown in the credit history when a chargeback on a book order takes its credits back. */
+export const CHARGEBACK_REWARD_NOTE = "Order charged back: book credits removed";
+
+/**
+ * Takes back what's left of an order's own credits (the ones the book came with). Call it once
+ * per refund or chargeback, inside the transaction that marks the order: the lot is emptied.
+ */
+export async function takeBackOrderReward(userId: string, orderId: string, note: string, tx: Tx) {
+  const reward = await tx.creditLot.findUnique({ where: { sourceKey: `order:${orderId}` } });
+  if (!reward || reward.remainingUsd <= 0) return;
+  await tx.creditLot.update({ where: { id: reward.id }, data: { remainingUsd: 0 } });
+  await tx.creditEntry.create({ data: { userId, kind: "refund", amountUsd: -reward.remainingUsd, orderId, note } });
+}
+
+/**
+ * A chargeback on a book order closed in our favor: the book's own credits it took back come
+ * back (once), as a new batch that pays off any deficit first.
+ */
+export async function restoreOrderReward(userId: string, orderId: string, tx: Tx) {
+  const taken = await tx.creditEntry.findMany({ where: { userId, orderId, kind: "refund", note: CHARGEBACK_REWARD_NOTE }, select: { amountUsd: true } });
+  const amount = -taken.reduce((s, e) => s + e.amountUsd, 0);
+  if (amount > 0) await grantCredits(userId, amount, "order", { sourceKey: `order-restored:${orderId}`, orderId, note: "Payment dispute closed: book credits returned" }, tx);
+}
+
 /** A refunded order: give back credits used on it, and take back the unspent part of its reward. */
 export async function reverseOrderCredits(userId: string, orderId: string) {
   if (!creditsEnabled()) return;
   await db.$transaction(async (tx) => {
-    const reward = await tx.creditLot.findUnique({ where: { sourceKey: `order:${orderId}` } });
-    if (reward && reward.remainingUsd > 0) {
-      await tx.creditLot.update({ where: { id: reward.id }, data: { remainingUsd: 0 } });
-      await tx.creditEntry.create({ data: { userId, kind: "refund", amountUsd: -reward.remainingUsd, orderId, note: "Order refunded: book credits removed" } });
-    }
+    await takeBackOrderReward(userId, orderId, "Order refunded: book credits removed", tx);
     const used = await tx.creditEntry.findFirst({ where: { orderId, kind: "redeem" } });
     if (used) await grantCredits(userId, -used.amountUsd, "refund", { sourceKey: `refund:${orderId}`, orderId, note: "Order refunded: credits returned" }, tx);
   });

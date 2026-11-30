@@ -1,5 +1,5 @@
 import type { Allowance } from "@/lib/allowance";
-import { ACTION_LABELS, ALLOWANCE_ACTIONS } from "@/lib/allowance";
+import { ACTION_LABELS, ALLOWANCE_ACTIONS, LEVELS_NOT_OPEN } from "@/lib/allowance";
 import { Star } from "@/components/brand/Star";
 
 /** "Your plan": tier, what's left, and how to unlock more. */
@@ -36,9 +36,13 @@ export function PlanCard({ a }: { a: Allowance }) {
       {a.next && (
         <p className="ss-note mt-5 flex items-start gap-2">
           <Star className="mt-[3px] h-3.5 w-3.5 text-persimmon" />
-          <span>
-            Order {a.next.ordersNeeded === 1 ? "a printed copy of one of your books" : `${a.next.ordersNeeded} more printed books`} to become a <strong>{a.next.tier.label}</strong>: {a.next.tier.pitch}
-          </span>
+          {a.ordersCount ? (
+            <span>
+              Order {a.next.ordersNeeded === 1 ? "a printed copy of one of your books" : `${a.next.ordersNeeded} more printed books`} to become a <strong>{a.next.tier.label}</strong>: {a.next.tier.pitch}
+            </span>
+          ) : (
+            <span>{LEVELS_NOT_OPEN}</span>
+          )}
         </p>
       )}
     </section>

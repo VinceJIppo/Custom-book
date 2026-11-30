@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { customerLines, formatMoney } from "@/lib/orders/pricing";
-import { isAdmin, refreshOrderStatus, refundOrder, resendOrder, shippingQuotes, startCheckout, getOrder } from "@/lib/orders/service";
+import { closeDispute, isAdmin, refreshOrderStatus, refundOrder, resendOrder, shippingQuotes, startCheckout, getOrder } from "@/lib/orders/service";
 import { getPaymentProvider } from "@/lib/providers/registry";
 import { MockPaymentProvider } from "@/lib/providers/payment/mock";
 import { getConfig } from "@/lib/config";
@@ -95,6 +95,16 @@ export async function refundOrderAction(fd: FormData) {
   if (!isAdmin(user)) redirect("/orders");
   const res = await refundOrder(String(fd.get("orderId") ?? ""));
   redirect(`/admin/orders${res.ok ? "?refunded=1" : `?error=${encodeURIComponent(res.message)}`}`);
+}
+
+/** Admin: close a chargeback by hand when the payment provider's message never came. */
+export async function closeDisputeAction(fd: FormData) {
+  const user = await getCurrentUser();
+  if (!isAdmin(user)) redirect("/orders");
+  const outcome = fd.get("outcome");
+  if (outcome !== "won" && outcome !== "lost") redirect(`/admin/orders?error=${encodeURIComponent("Choose whether the dispute was won or lost.")}`);
+  const res = await closeDispute(String(fd.get("orderId") ?? ""), outcome === "won", "admin");
+  redirect(`/admin/orders${res.ok ? "?disputeClosed=1" : `?error=${encodeURIComponent(res.message)}`}`);
 }
 
 /** The offline test checkout's Pay and Cancel buttons. */

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
@@ -9,7 +11,10 @@ import { addPhoto, startCharacterSheet } from "@/lib/characters/service";
 import { drainQueue } from "@/lib/jobs/runner";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { resetProviders } from "@/lib/providers/registry";
-import { checkAllowance, getAllowance, tierFor, TIERS } from "@/lib/allowance";
+import { checkAllowance, getAllowance, LEVELS_NOT_OPEN, tierFor, TIERS, unlockMessage } from "@/lib/allowance";
+import { PlanCard } from "@/components/PlanCard";
+import { CreditsCard } from "@/components/CreditsCard";
+import type { CreditSummary } from "@/lib/credits";
 import { makeUser, resetDb } from "./helpers";
 
 const options = { length: 12, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false };
@@ -25,6 +30,52 @@ describe("allowance tiers", () => {
     expect(TIERS.starter.limits.book).toBe(1);
     expect(TIERS.member.limits.book).toBeGreaterThan(TIERS.starter.limits.book);
     expect(TIERS.star.limits.book).toBeGreaterThan(TIERS.member.limits.book);
+  });
+});
+
+describe("level wording", () => {
+  const PROD = { NODE_ENV: "production", APP_URL: "https://storystar.test", STORAGE_SIGNING_SECRET: "s".repeat(32), STORAGE_ENCRYPTION_KEY: "k".repeat(32) };
+  const credits: CreditSummary = { enabled: true, balanceUsd: 5, lots: [], expiringSoonUsd: 0, nextExpiry: null, redeemableUsd: 0 };
+  let saved: Record<string, string | undefined>;
+  const set = (vars: Record<string, string | undefined>) => {
+    for (const [k, v] of Object.entries(vars)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    resetConfigCache();
+  };
+  beforeEach(async () => {
+    saved = Object.fromEntries(["ALLOWANCES_ENABLED", "STRIPE_SECRET_KEY", "ALLOW_LIVE_ORDERS", ...Object.keys(PROD)].map((k) => [k, process.env[k]]));
+    set({ ALLOWANCES_ENABLED: "true" });
+    await resetDb();
+  });
+  afterEach(() => set(saved));
+
+  it("promises a level for a printed book only once those orders count", async () => {
+    const userId = (await makeUser("first-timer@example.com")).id;
+    // Outside production every order counts, so the usual line shows.
+    const local = await getAllowance(userId);
+    expect(local.ordersCount).toBe(true);
+    expect(unlockMessage(local, "character")).toMatch(/Order a printed copy of one of your books to become a Member/);
+
+    // The live site with Stripe in test mode: test-card orders never count toward a level.
+    set({ ...PROD, STRIPE_SECRET_KEY: "sk_test_x", ALLOW_LIVE_ORDERS: undefined });
+    const test = await getAllowance(userId);
+    expect(test).toMatchObject({ ordersCount: false, next: { tier: { id: "member" } } });
+    expect(unlockMessage(test, "character")).toContain(LEVELS_NOT_OPEN);
+    expect(unlockMessage(test, "character")).not.toMatch(/Order a printed/);
+    for (const html of [renderToStaticMarkup(createElement(PlanCard, { a: test })), renderToStaticMarkup(createElement(CreditsCard, { c: credits, a: test, canBuy: false }))]) {
+      expect(html).toContain(LEVELS_NOT_OPEN);
+      expect(html).not.toMatch(/to become a|to reach/);
+    }
+
+    // Real payments: the promise is true again.
+    set({ STRIPE_SECRET_KEY: "sk_live_x", ALLOW_LIVE_ORDERS: "true" });
+    const live = await getAllowance(userId);
+    expect(live.ordersCount).toBe(true);
+    expect(unlockMessage(live, "character")).toMatch(/to become a Member/);
+    expect(renderToStaticMarkup(createElement(PlanCard, { a: live }))).toMatch(/to become a <strong>Member<\/strong>/);
+    expect(renderToStaticMarkup(createElement(CreditsCard, { c: credits, a: live }))).toContain("Order 1 more printed book to reach Member.");
   });
 });
 

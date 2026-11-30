@@ -46,6 +46,14 @@ describe("the terms page", () => {
     expect(TERMS.lede).toMatch(/you are responsible for the photos and words you give us/);
     expect(TERMS.lede).toMatch(/Lulu, our print partner, is responsible for the quality of the printing/);
   });
+
+  it("promises credits from purchases only once real payments start", () => {
+    const credits = TERMS.sections.flatMap(all).find((s) => s.id === "credits")!;
+    expect(credits.bullets.join(" ")).toContain("Once StoryStar starts taking real payments, you also get credits with every printed book you buy");
+    // The old promise with no condition: a sentence that starts with it, anywhere in the Terms.
+    const sentences = TERMS.sections.flatMap(all).flatMap((s) => [...s.paragraphs, ...s.bullets]).flatMap((t) => t.split(/(?<=[.!?:])\s+/));
+    for (const s of sentences) expect(s, s).not.toMatch(/^you also get credits with every printed book/i);
+  });
 });
 
 describe("the contact page", () => {

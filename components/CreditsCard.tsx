@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CreditSummary } from "@/lib/credits";
-import type { Allowance } from "@/lib/allowance";
+import { LEVELS_NOT_OPEN, type Allowance } from "@/lib/allowance";
 
 const date = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
@@ -16,7 +16,7 @@ export function CreditsCard({ c, a, canBuy = true }: { c: CreditSummary; a: Allo
           Making a book uses credits for the writing and pictures (usually $1 to $3 a book).
           {c.expiringSoonUsd > 0 && c.nextExpiry && ` $${c.expiringSoonUsd.toFixed(2)} expires on ${date(c.nextExpiry)}.`}
           {!a.unlimited && ` Your level: ${a.tier.label}.`}
-          {a.next && ` Order ${a.next.ordersNeeded} more printed book${a.next.ordersNeeded === 1 ? "" : "s"} to reach ${a.next.tier.label}.`}
+          {a.next && (a.ordersCount ? ` Order ${a.next.ordersNeeded} more printed book${a.next.ordersNeeded === 1 ? "" : "s"} to reach ${a.next.tier.label}.` : ` ${LEVELS_NOT_OPEN}`)}
         </p>
       </div>
       <Link href="/credits" className="ss-btn ss-btn--secondary ss-btn--sm shrink-0 self-start sm:self-auto" data-testid="credits-link">

@@ -1,15 +1,21 @@
+import crypto from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { resetConfigCache, getConfig } from "@/lib/config";
-import { getEmailProvider, resetProviders } from "@/lib/providers/registry";
+import { getEmailProvider, getPaymentProvider, resetProviders } from "@/lib/providers/registry";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
+import { MockPaymentProvider, MOCK_PAYMENT_WEBHOOK_SECRET } from "@/lib/providers/payment/mock";
+import { WebhookSignatureError } from "@/lib/providers/print/types";
 import { requestSignInLink, redeemSignInLink } from "@/lib/auth/magicLink";
 import { emailKey, emailKeyHash, isThrowawayEmail } from "@/lib/accounts/emailKey";
 import { isApproved } from "@/lib/accounts/mode";
 import { blockAccount } from "@/lib/accounts/approval";
 import { creditProblem, getCredits, rewardForOrder } from "@/lib/credits";
 import { startCreditPurchase, PACKS_NOT_OPEN } from "@/lib/credits/purchase";
-import { paymentsGiveCredits } from "@/lib/payments/realMoney";
+import { paymentsAreReal, paymentsGiveCredits } from "@/lib/payments/realMoney";
+import { isPayer, resetPayerCache } from "@/lib/payments/payer";
+import { getAllowance } from "@/lib/allowance";
+import { handlePaymentEvent, handlePaymentWebhook, refundOrder } from "@/lib/orders/service";
 import { dailyUsage } from "@/lib/cost/usage";
 import { inlineCallProblem } from "@/lib/cost/inlineGuard";
 import { checkSpendAlerts } from "@/lib/cost/alerts";
@@ -253,7 +259,238 @@ describe("the sign-in form's bot checks", () => {
   });
 });
 
+/** The settings the live site runs with (the production start-up checks pass with these). */
+const PROD = { NODE_ENV: "production", APP_URL: "https://storystar.test", STORAGE_SIGNING_SECRET: "s".repeat(32), STORAGE_ENCRYPTION_KEY: "k".repeat(32) };
+/** Checkout taking real money. */
+const LIVE = { STRIPE_SECRET_KEY: "sk_live_x", ALLOW_LIVE_ORDERS: "true" };
+
+/** Runs with these settings, then puts back what was there before. */
+async function withEnv<T>(vars: Record<string, string | undefined>, fn: () => Promise<T>): Promise<T> {
+  const before = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));
+  setEnv(vars);
+  try {
+    return await fn();
+  } finally {
+    setEnv(before);
+  }
+}
+
 describe("free credits from test payments", () => {
+  it("counts payments as real only with a live key, restricted keys included, and live orders on", async () => {
+    await withEnv({ ...PROD, STRIPE_SECRET_KEY: undefined, ALLOW_LIVE_ORDERS: undefined }, async () => {
+      for (const [key, allow, real] of [
+        ["sk_test_x", "true", false],
+        ["rk_test_x", "true", false],
+        ["rk_live_x", "false", false],
+        ["sk_live_x", "false", false],
+        ["rk_live_x", "true", true],
+        ["sk_live_x", "true", true],
+      ] as const) {
+        setEnv({ STRIPE_SECRET_KEY: key, ALLOW_LIVE_ORDERS: allow });
+        expect(paymentsAreReal(), `${key} ${allow}`).toBe(real);
+        expect(paymentsGiveCredits("buyer@example.com"), `${key} ${allow}`).toBe(real);
+      }
+    });
+  });
+
+  it("only live payments make a paying customer or raise the level on the live site", async () => {
+    const user = await makeUser("buyer@example.com");
+    resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
+    await withEnv({ ...PROD, ...LIVE }, async () => {
+      expect(paymentsAreReal()).toBe(true);
+      // Test-card payments from before the switch to real money.
+      await db.order.create({ data: { userId: user.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: false } });
+      await db.creditPurchase.create({ data: { userId: user.id, amountUsd: 10, priceCents: 1000, paymentProvider: "stripe", status: "paid", paidAt: new Date(), live: false } });
+      resetPayerCache();
+      expect(await isPayer(user.id)).toBe(false);
+      const before = await getAllowance(user.id);
+      expect(before.paidOrders).toBe(0);
+      expect(before.tier.id).toBe("starter");
+      // A live pack makes a paying customer; a live book order also raises the level.
+      await db.creditPurchase.create({ data: { userId: user.id, amountUsd: 10, priceCents: 1000, paymentProvider: "stripe", status: "paid", paidAt: new Date(), live: true } });
+      resetPayerCache();
+      expect(await isPayer(user.id)).toBe(true);
+      expect((await getAllowance(user.id)).tier.id).toBe("starter");
+      await db.order.create({ data: { userId: user.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: true } });
+      const after = await getAllowance(user.id);
+      expect(after.paidOrders).toBe(1);
+      expect(after.tier.id).toBe("member");
+    });
+  });
+
+  it("outside production a test-card order still counts, so paying customers can be tried locally", async () => {
+    const user = await makeUser("buyer@example.com");
+    await db.order.create({ data: { userId: user.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: false } });
+    expect(await isPayer(user.id)).toBe(true);
+    expect((await getAllowance(user.id)).paidOrders).toBe(1);
+  });
+
+  it("a chargeback on a book order ends paying status and the level after real payments start", async () => {
+    const user = await makeUser("buyer@example.com");
+    resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
+    await withEnv({ ...PROD, ...LIVE }, async () => {
+      const order = await db.order.create({
+        data: { userId: user.id, provider: "mock", bookTitle: "T", status: "in_production", paidAt: new Date(), live: true, paymentProvider: "mock", paymentRef: "pi_live_1" },
+      });
+      expect(await isPayer(user.id)).toBe(true);
+      expect((await getAllowance(user.id)).tier.id).toBe("member");
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_live_1", reason: "disputed" });
+      // No cache reset here: the chargeback itself drops the cached answer.
+      expect(await isPayer(user.id)).toBe(false);
+      const a = await getAllowance(user.id);
+      expect(a.paidOrders).toBe(0);
+      expect(a.tier.id).toBe("starter");
+      const disputed = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(disputed.status).toBe("disputed");
+      expect((disputed.statusHistory as Array<{ status: string }>).filter((h) => h.status === "disputed")).toHaveLength(1);
+      // The same event again changes nothing.
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_live_1", reason: "disputed" });
+      expect((await db.order.findUniqueOrThrow({ where: { id: order.id } })).statusHistory).toEqual(disputed.statusHistory);
+    });
+  });
+
+  it("a chargeback takes back what's left of the book's own credits, once; a won dispute gives them back and the order counts again", async () => {
+    const user = await makeUser("buyer@example.com");
+    resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
+    await withEnv({ ...PROD, ...LIVE }, async () => {
+      const order = await db.order.create({
+        data: {
+          userId: user.id,
+          provider: "mock",
+          bookTitle: "T",
+          status: "in_production",
+          statusHistory: [{ at: new Date().toISOString(), status: "in_production", message: "Printing" }],
+          paidAt: new Date(),
+          live: true,
+          paymentProvider: "mock",
+          paymentRef: "pi_live_2",
+        },
+      });
+      await db.$transaction((tx) => rewardForOrder(user.id, order.id, tx));
+      // Some of the book's own credits are already spent.
+      const reward = await db.creditLot.findUniqueOrThrow({ where: { sourceKey: `order:${order.id}` } });
+      await db.creditLot.update({ where: { id: reward.id }, data: { remainingUsd: reward.amountUsd - 2 } });
+      const unspent = reward.amountUsd - 2;
+      expect(unspent).toBeGreaterThan(0);
+      const balance = async () => (await getCredits(user.id)).balanceUsd;
+      const before = await balance();
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_live_2", reason: "disputed" });
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_live_2", reason: "disputed" });
+      expect(await balance()).toBeCloseTo(before - unspent, 6);
+      expect(await db.creditEntry.findMany({ where: { userId: user.id, kind: "refund" }, select: { amountUsd: true, note: true } })).toEqual([
+        { amountUsd: -unspent, note: "Order charged back: book credits removed" },
+      ]);
+      expect((await getAllowance(user.id)).tier.id).toBe("starter");
+
+      // The bank sides with us (the message may come twice): the order is back where it was, counts
+      // again, and its credits come back once.
+      await handlePaymentEvent({ type: "payment.dispute_closed", paymentRef: "pi_live_2", won: true });
+      await handlePaymentEvent({ type: "payment.dispute_closed", paymentRef: "pi_live_2", won: true });
+      expect(await balance()).toBeCloseTo(before, 6);
+      const o = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(o.status).toBe("in_production");
+      expect((o.statusHistory as Array<{ message?: string }>).at(-1)?.message).toBe("Payment dispute closed: the payment stands");
+      expect(await isPayer(user.id)).toBe(true);
+      expect((await getAllowance(user.id)).tier.id).toBe("member");
+    });
+  });
+
+  it("a lost chargeback marks the order refunded: the credits used on it stay spent and it never counts again", async () => {
+    const user = await makeUser("buyer@example.com");
+    resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
+    await withEnv({ ...PROD, ...LIVE }, async () => {
+      const order = await db.order.create({
+        data: { userId: user.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: true, paymentProvider: "mock", paymentRef: "pi_live_3", creditCents: 1000, totalCents: 4000 },
+      });
+      await db.$transaction(async (tx) => {
+        await tx.creditEntry.create({ data: { userId: user.id, kind: "redeem", amountUsd: -10, orderId: order.id, note: "Used toward a printed book" } });
+        await rewardForOrder(user.id, order.id, tx);
+      });
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_live_3", reason: "disputed" });
+      const afterDispute = (await getCredits(user.id)).balanceUsd;
+      await handlePaymentEvent({ type: "payment.dispute_closed", paymentRef: "pi_live_3", won: false });
+      const o = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(o.status).toBe("refunded");
+      expect((await getCredits(user.id)).balanceUsd).toBe(afterDispute);
+      expect(await db.creditEntry.count({ where: { userId: user.id, kind: "grant", note: { contains: "returned" } } })).toBe(0);
+      expect(await isPayer(user.id)).toBe(false);
+      expect((await getAllowance(user.id)).tier.id).toBe("starter");
+      // Nor can an admin then refund it a second time.
+      expect((await refundOrder(order.id)).ok).toBe(false);
+    });
+  });
+
+  it("books paid with credits stop counting once the card payment behind them is charged back", async () => {
+    const user = await makeUser("buyer@example.com");
+    resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
+    await withEnv({ ...PROD, ...LIVE }, async () => {
+      // A live pack, its credits spent on a book paid fully with credits (live, since the account had paid).
+      await db.creditPurchase.create({ data: { userId: user.id, amountUsd: 100, priceCents: 10000, paymentProvider: "mock", paymentRef: "pi_pack", status: "paid", paidAt: new Date(), live: true } });
+      await db.order.create({ data: { userId: user.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: true, paymentProvider: "credits", paymentRef: "credits_1" } });
+      expect(await isPayer(user.id)).toBe(true);
+      expect((await getAllowance(user.id)).tier.id).toBe("member");
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      // The pack is charged back after its credits were spent (nothing is left to take back).
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_pack", reason: "disputed" });
+      expect(await isPayer(user.id)).toBe(false);
+      let a = await getAllowance(user.id);
+      expect(a.paidOrders).toBe(0);
+      expect(a.tier.id).toBe("starter");
+
+      // The same when the card payment was a printed book: the books its credits paid for go with it.
+      const other = await makeUser("second@example.com");
+      await db.order.create({ data: { userId: other.id, provider: "mock", bookTitle: "T", status: "delivered", paidAt: new Date(), live: true, paymentProvider: "mock", paymentRef: "pi_card" } });
+      await db.order.create({ data: { userId: other.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: true, paymentProvider: "credits", paymentRef: "credits_2" } });
+      await db.order.create({ data: { userId: other.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: true, paymentProvider: "credits", paymentRef: "credits_3" } });
+      expect((await getAllowance(other.id)).tier.id).toBe("star");
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_card", reason: "disputed" });
+      expect(await isPayer(other.id)).toBe(false);
+      a = await getAllowance(other.id);
+      expect(a.paidOrders).toBe(0);
+      expect(a.tier.id).toBe("starter");
+    });
+  });
+
+  it("a refund ends paying status straight away, from the admin button or the payment dashboard", async () => {
+    const user = await makeUser("buyer@example.com");
+    resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
+    await withEnv({ ...PROD, ...LIVE }, async () => {
+      const paid = (ref: string) =>
+        db.order.create({ data: { userId: user.id, provider: "mock", bookTitle: "T", status: "paid", paidAt: new Date(), live: true, paymentProvider: "mock", paymentRef: ref } });
+      const first = await paid("pi_r1");
+      expect(await isPayer(user.id)).toBe(true); // now cached
+      expect((await refundOrder(first.id)).ok).toBe(true);
+      // No cache reset: the refund drops the cached answer.
+      expect(await isPayer(user.id)).toBe(false);
+
+      await paid("pi_r2");
+      resetPayerCache(); // the order above was written straight to the database, not paid through checkout
+      expect(await isPayer(user.id)).toBe(true);
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_r2", reason: "refunded" });
+      expect(await isPayer(user.id)).toBe(false);
+    });
+  });
+
+  it("the live site's offline checkout refuses every payment webhook, since its signing secret is public", async () => {
+    const sign = (body: string) => crypto.createHmac("sha256", MOCK_PAYMENT_WEBHOOK_SECRET).update(body).digest("hex");
+    await withEnv({ ...PROD, STRIPE_SECRET_KEY: undefined, PAYMENT_PROVIDER: undefined }, async () => {
+      resetProviders({ email: new MockEmailProvider() });
+      expect(getPaymentProvider()).toBeInstanceOf(MockPaymentProvider);
+      for (const event of [
+        { type: "payment.reversed", paymentRef: "credits_someorder", reason: "refunded" },
+        { type: "checkout.completed", sessionId: "mock_cs_someone" },
+      ]) {
+        const body = JSON.stringify(event);
+        await expect(handlePaymentWebhook(body, { "x-mock-signature": sign(body) })).rejects.toBeInstanceOf(WebhookSignatureError);
+      }
+    });
+    resetProviders({ email: new MockEmailProvider() });
+  });
+
   it("are only for admins on the live site until checkout takes real money", async () => {
     const prod = { NODE_ENV: "production", APP_URL: "https://storystar.test", STORAGE_SIGNING_SECRET: "s".repeat(32), STORAGE_ENCRYPTION_KEY: "k".repeat(32) };
     const before = Object.fromEntries(Object.keys(prod).map((k) => [k, process.env[k]]));
