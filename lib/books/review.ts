@@ -27,7 +27,8 @@ const PAGES_REWRITE_USD = 0.15;
 import { queuePictures } from "./pictures";
 import { settleLayouts } from "./paginate";
 import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
-import { ceilingFor, withCostCeiling } from "../cost/ceiling";
+import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
+import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
 import type { JobOutcome } from "../jobs/types";
 
 export type ReviewResult = { ok: true; message: string; undoTag?: string } | { ok: false; message: string };
@@ -109,9 +110,9 @@ async function rewritePageRangeLocked(userId: string, bookId: string, from: numb
   const spend = { bookId: book.id, payload: { note, scope: "pages" } };
   let res;
   try {
-    // At most COST_CEILING_FACTOR times a rewrite's usual cost before a new try (lib/cost/ceiling.ts).
+    // At most COST_CEILING_FACTOR times a rewrite's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
     res = await oneAtATime(userId, () =>
-      withCostCeiling("page.revise", ceilingFor(PAGES_REWRITE_USD), () =>
+      withCostCeiling("page.revise", ceilingFor(PAGES_REWRITE_USD, storyTryUsd(MAX_TOKENS.revisePages, INPUT_TOKENS.revisePages)), () =>
         getStoryProvider().revisePages(
           outline,
           story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })),

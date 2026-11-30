@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ModerationProvider, ModerationResult } from "../moderation/types";
 import { ClaudeJson, retryNote, type ClaudeOptions } from "./client";
+import { MAX_TOKENS } from "./limits";
 import { RefusalError, type Usage } from "../types";
 import { MockModerationProvider } from "../moderation/mock";
 import { log } from "../../log";
@@ -54,7 +55,7 @@ export class AnthropicModerationProvider implements ModerationProvider {
           `Text to review:\n${JSON.stringify(text)}\nIf not allowed, write a one-sentence friendly message to the parent explaining what to change, without repeating anything inappropriate.${retryNote(p)}`,
         wire: Wire,
         schema: z.object({ allowed: z.boolean(), categories: z.array(z.string()).max(8), friendlyMessage: z.string().max(300) }),
-        maxTokens: 2000,
+        maxTokens: MAX_TOKENS.moderation,
       });
     } catch (err) {
       // The AI service refused the words themselves: an answer about the words (not allowed), not

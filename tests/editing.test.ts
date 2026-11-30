@@ -188,22 +188,23 @@ describe("single-page editing", () => {
       expect(await spentByUser()).toBeCloseTo(0.03, 6);
     });
 
-    it("stops a rewrite at its cost ceiling and charges what it used", async () => {
+    it("a rewrite cut off at its full room still gets its one retry, then stops at its cost ceiling", async () => {
       const p = await storyPage(2);
-      // Each try costs $0.102, over the $0.10 ceiling (2 times $0.05): no second try.
-      const calls = claudeAnswering({ usage: { input_tokens: 1000, output_tokens: 10_000 } });
+      // Every answer runs out of room (8,000 tokens): $0.082 a try. The ceiling ($0.05 plus one full
+      // try, $0.142) leaves room for the retry, and stops the third try.
+      const calls = claudeAnswering({ stopReason: "max_tokens", usage: { input_tokens: 1000, output_tokens: 8000 } });
       const r = await reviseTextWithAI(userId, p.id, "make it rhyme");
       expect(r).toEqual({ ok: false, message: "This took much longer than usual, so we stopped it to keep costs down. Please try again with shorter or simpler wording." });
-      expect(calls).toHaveLength(1);
+      expect(calls).toHaveLength(2);
       expect((await storyPage(2)).text).toBe(p.text);
       const row = await db.generationJob.findFirstOrThrow({ where: { userId, type: "page.revise" } });
-      expect(row.costUsd).toBeCloseTo(0.102, 6);
-      // A higher factor leaves room for the usual retry.
-      process.env.COST_CEILING_FACTOR = "3";
+      expect(row.costUsd).toBeCloseTo(2 * 0.082, 6);
+      // A higher factor leaves room for the third try too.
+      process.env.COST_CEILING_FACTOR = "4";
       resetConfigCache();
-      const more = claudeAnswering({ usage: { input_tokens: 1000, output_tokens: 10_000 } });
-      await reviseTextWithAI(userId, p.id, "make it rhyme");
-      expect(more).toHaveLength(2);
+      const more = claudeAnswering({ stopReason: "max_tokens", usage: { input_tokens: 1000, output_tokens: 8000 } });
+      expect(await reviseTextWithAI(userId, p.id, "make it rhyme")).toEqual({ ok: false, message: "We couldn't rewrite this page just now. Try saying it differently." });
+      expect(more).toHaveLength(3);
     });
 
     it("the usual retry still happens under the ceiling, and a cut-off answer is tried again thinking less", async () => {

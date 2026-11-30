@@ -118,12 +118,14 @@ async function countUsage(userId: string, since: Date | null, characterResetAt?:
     db.generationJob.count({ where: { userId, type: "page.edit", status: { not: "failed" }, createdAt: created } }),
     db.generationJob.findMany({ where: { userId, type: { in: ["page.illustrate", "book.cover"] }, status: { not: "failed" }, createdAt: created }, select: { payload: true } }),
     db.generationJob.findMany({ where: { userId, type: "page.revise", createdAt: created }, select: { payload: true } }),
-    db.generationJob.count({ where: { userId, type: "theme.draft", createdAt: created } }),
+    db.generationJob.findMany({ where: { userId, type: "theme.draft", createdAt: created }, select: { payload: true } }),
   ]);
   const redraws = illustrateJobs.filter((j) => (j.payload as { redraw?: boolean }).redraw).length;
-  // An AI rewrite that failed is charged for what it cost, but doesn't use up a rewrite (lib/credits/spend.ts).
-  const rewrites = rewrite.filter((j) => !(j.payload as { failed?: unknown } | null)?.failed).length;
-  return { book, character, redraw: edits + redraws, rewrite: rewrites, theme };
+  // An AI rewrite or theme draft that failed (the AI call, our word check of it, or saving it) is
+  // charged for what it cost, but doesn't use up a rewrite or a theme (lib/credits/spend.ts). A
+  // finished draft our checks refused (its words not allowed) still counts, as it always has.
+  const done = (j: { payload: unknown }) => !(j.payload as { failed?: unknown } | null)?.failed;
+  return { book, character, redraw: edits + redraws, rewrite: rewrite.filter(done).length, theme: theme.filter(done).length };
 }
 
 /** Everything an account has used, ever (saved when an account is deleted). */

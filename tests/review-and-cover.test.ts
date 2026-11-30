@@ -21,6 +21,9 @@ import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
 import type { ArtInputPage } from "@/lib/providers/story/types";
+import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
+import type { ModelCaller } from "@/lib/providers/anthropic/client";
+import { MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { makeUser, resetDb } from "./helpers";
 
 const childInput = { firstName: "Charlie", age: 3, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] };
@@ -186,6 +189,45 @@ describe("changing the story during review", () => {
     expect((row.payload as { failed?: string; scope?: string })).toMatchObject({ scope: "pages", failed: expect.stringMatching(/failed after 3 attempts/) });
     expect((await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd).toBeCloseTo(0.3, 6);
     expect((await lifetimeUsage(userId)).rewrite).toBe(0);
+  });
+
+  /** A real story provider whose every answer runs out of room (`output` tokens), with `input` tokens in. */
+  function alwaysCutOff(output: number, input: number) {
+    let calls = 0;
+    const caller: ModelCaller = async () => {
+      calls++;
+      return { text: "{\"pages\":", stopReason: "max_tokens", model: "claude-sonnet-5-5", usage: { input_tokens: input, output_tokens: output } };
+    };
+    resetProviders({ image: new MockImageProvider(), upscaler: new MockUpscaler(), story: new AnthropicStoryProvider({ model: "claude-sonnet-5-5", effort: "high", fallbacks: false, caller }), moderation: new MockModerationProvider() });
+    return () => calls;
+  }
+
+  it("a page-range rewrite cut off at its full room still gets its one retry before its cost ceiling", async () => {
+    // 32,000 tokens out and 8,000 in: $0.336 a try. The ceiling ($0.15 plus one full try) is above
+    // one try, so the retry runs, and below two, so a third doesn't.
+    const calls = alwaysCutOff(MAX_TOKENS.revisePages, 8000);
+    const before = await storyPages();
+    const res = await rewritePageRange(userId, bookId, 3, 5, "make Charlie braver");
+    expect(res).toEqual({ ok: false, message: "This took much longer than usual, so we stopped it to keep costs down. Please try again with shorter or simpler wording." });
+    expect(calls()).toBe(2);
+    expect((await storyPages()).map((p) => p.text)).toEqual(before.map((p) => p.text));
+    const row = await db.generationJob.findFirstOrThrow({ where: { bookId, type: "page.revise" } });
+    expect(row.costUsd).toBeCloseTo(2 * 0.336, 6);
+    expect((await lifetimeUsage(userId)).rewrite).toBe(0);
+  });
+
+  it("the picture plans, cut off at their full room, still get their one retry before the job's cost ceiling", async () => {
+    // The words changed since plans were made (none yet), so approving runs the art direction job.
+    expect((await approveStory(userId, bookId, "now")).ok).toBe(true);
+    expect(await db.generationJob.count({ where: { bookId, type: "book.artdirect", status: "queued" } })).toBe(1);
+    // 64,000 tokens out and 12,000 in: $0.664 a try, over twice the job's $0.25 figure.
+    const calls = alwaysCutOff(MAX_TOKENS.artDirection, 12_000);
+    await drainQueue({ maxJobs: 1 });
+    expect(calls()).toBe(2);
+    const job = await db.generationJob.findFirstOrThrow({ where: { bookId, type: "book.artdirect" } });
+    expect(job.status).toBe("failed");
+    expect(job.error).toMatch(/longer than usual/);
+    expect(job.costUsd).toBeCloseTo(2 * 0.664, 6);
   });
 
   it("a page rewrite refused for a missing story plan never pays for a word check on its note", async () => {

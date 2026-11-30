@@ -2,8 +2,9 @@ import { creditProblem } from "./credits";
 import { LOCK_BUSY, withMoneyLock } from "./credits/lock";
 import { moderate } from "./safety/moderate";
 import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "./credits/spend";
-import { addCost, afterPaid } from "./providers/types";
-import { ceilingFor, withCostCeiling } from "./cost/ceiling";
+import { addCost, afterPaid, type Usage } from "./providers/types";
+import { ceilingFor, storyTryUsd, withCostCeiling } from "./cost/ceiling";
+import { INPUT_TOKENS, MAX_TOKENS } from "./providers/anthropic/limits";
 import type { Prisma } from "@prisma/client";
 import { checkAllowance } from "./allowance";
 import { db } from "./db";
@@ -101,26 +102,38 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   // the draft, so nothing after the paid call can fail for a limit reason.
   const reserve = await inlineCallProblem(userId, "moderation.check", CHECK_USD);
   if (reserve) return { ok: false, message: reserve };
-  let drafted;
+  // A draft of these same words already paid for, but not kept because our word check of it failed
+  // for a moment (or saving it failed): its words are checked again instead of paying for a new draft.
+  const earlier = await unfinishedDraft(userId, description, input.childAge);
+  let drafted: { value: ThemeConfig; usage?: Usage; problem: Awaited<ReturnType<typeof checkThemeText>> } | null;
   try {
     drafted = await oneAtATime(userId, async () => {
-      // At most COST_CEILING_FACTOR times a draft's usual cost before a new try (lib/cost/ceiling.ts).
-      const d = await withCostCeiling("theme.draft", ceilingFor(THEME_DRAFT_USD), () => getStoryProvider().draftTheme({ description, childAge: input.childAge }));
+      if (earlier) return { value: earlier.config, problem: await checkThemeText(earlier.config, userId, { reserved: true }) };
+      // At most COST_CEILING_FACTOR times a draft's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
+      const d = await withCostCeiling("theme.draft", ceilingFor(THEME_DRAFT_USD, storyTryUsd(MAX_TOKENS.draftTheme, INPUT_TOKENS.draftTheme)), () => getStoryProvider().draftTheme({ description, childAge: input.childAge }));
       // A check that fails after a good draft still owes the draft.
       const problem = await afterPaid(d.usage, () => checkThemeText(d.value, userId, { reserved: true }));
       return { ...d, problem };
     });
   } catch (err) {
-    // A failed draft still cost money: charged, and it counts as a draft, like one that fails our checks.
+    // A failed draft still cost money: charged, but it doesn't use up a theme (recorded as failed).
     await recordFailedInlineSpend(userId, "theme.draft", err, { payload: { rejected: true } });
     return { ok: false, message: failedCallMessage(err, "We couldn't draft that theme just now. Try describing it a little differently.") };
   }
   if (!drafted) return { ok: false, message: BUSY_MESSAGE };
   const { value, usage, problem } = drafted;
+  const keep = { description, childAge: input.childAge ?? null, config: value };
+  if (problem?.couldntCheck) {
+    // Our check failed, not the draft: the draft is charged, doesn't use up a theme, and is kept so
+    // the next try only checks its words again.
+    if (usage) await recordInlineSpend(userId, "theme.draft", usage, { payload: { rejected: true, failed: "The word check of the draft failed for a moment", draft: keep } });
+    return { ok: false, message: problem.message };
+  }
   if (problem) {
-    // The draft still cost money: charge it, so failed drafts can't be repeated for free.
-    await recordInlineSpend(userId, "theme.draft", usage, { payload: { rejected: true } });
-    if (problem.couldntCheck) return { ok: false, message: problem.message };
+    // The draft still cost money: charge it, so failed drafts can't be repeated for free. A draft
+    // our checks refused counts as a draft.
+    if (earlier) await db.generationJob.updateMany({ where: { id: earlier.rowId }, data: { payload: { rejected: true } } });
+    else if (usage) await recordInlineSpend(userId, "theme.draft", usage, { payload: { rejected: true } });
     return { ok: false, message: "The draft didn't pass our checks. Try describing it differently.", suggestedThemeIds: problem.suggestedThemeIds };
   }
 
@@ -134,15 +147,41 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   try {
     const theme = await db.$transaction(async (tx) => {
       const t = await tx.theme.create({ data: { slug, name: config.name, config: config as unknown as Prisma.InputJsonValue, ownerId: userId, isBuiltIn: false } });
-      await recordInlineSpend(userId, "theme.draft", usage, { payload: { themeId: t.id } }, tx);
+      // A draft paid for earlier now counts as this theme's draft (it was charged then).
+      if (earlier) await tx.generationJob.update({ where: { id: earlier.rowId }, data: { payload: { themeId: t.id } } });
+      else if (usage) await recordInlineSpend(userId, "theme.draft", usage, { payload: { themeId: t.id } }, tx);
       return t;
     });
     return { ok: true, themeId: theme.id };
   } catch (err) {
-    // The save failed after the paid draft: the draft is still charged.
-    await recordFailedInlineSpend(userId, "theme.draft", addCost(err, usage), { payload: { rejected: true } });
+    // The save failed after the paid draft: the draft is still charged, doesn't use up a theme, and
+    // is kept for the next try.
+    if (!earlier) await recordFailedInlineSpend(userId, "theme.draft", addCost(err, usage), { payload: { rejected: true, draft: keep } });
     return { ok: false, message: "We couldn't save that theme just now. Please try again." };
   }
+}
+
+/** How long a paid draft that wasn't kept (see unfinishedDraft) waits for its next try. */
+const UNFINISHED_DRAFT_MS = 24 * 3600_000;
+
+/**
+ * The latest draft of these same words (and age) from the last day that was paid for but not kept
+ * because our word check of it failed for a moment, or saving it failed. Null if there is none.
+ */
+async function unfinishedDraft(userId: string, description: string, childAge?: number): Promise<{ rowId: string; config: ThemeConfig } | null> {
+  const rows = await db.generationJob.findMany({
+    where: { userId, type: "theme.draft", createdAt: { gte: new Date(Date.now() - UNFINISHED_DRAFT_MS) } },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    select: { id: true, payload: true },
+  });
+  for (const r of rows) {
+    const d = (r.payload as { draft?: { description?: unknown; childAge?: unknown; config?: unknown } } | null)?.draft;
+    if (!d || d.description !== description || (d.childAge ?? null) !== (childAge ?? null)) continue;
+    const parsed = ThemeConfigSchema.safeParse(d.config);
+    if (parsed.success) return { rowId: r.id, config: parsed.data };
+  }
+  return null;
 }
 
 export async function saveCustomTheme(userId: string, themeId: string, raw: unknown): Promise<ThemeResult> {

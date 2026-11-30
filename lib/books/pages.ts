@@ -3,7 +3,8 @@ import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { moderate } from "../safety/moderate";
 import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
 import { addCost } from "../providers/types";
-import { ceilingFor, withCostCeiling } from "../cost/ceiling";
+import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
+import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
 import type { Book, Prisma } from "@prisma/client";
 import { checkAllowance } from "../allowance";
 import { db } from "../db";
@@ -123,9 +124,9 @@ async function reviseTextWithAILocked(userId: string, pageId: string, instructio
   const spend = { bookId: page.bookId, pageId: page.id, payload: { pageId: page.id, note } };
   let res;
   try {
-    // At most COST_CEILING_FACTOR times a rewrite's usual cost before a new try (lib/cost/ceiling.ts).
+    // At most COST_CEILING_FACTOR times a rewrite's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
     res = await oneAtATime(userId, () =>
-      withCostCeiling("page.revise", ceilingFor(REWRITE_USD), () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx, around)),
+      withCostCeiling("page.revise", ceilingFor(REWRITE_USD, storyTryUsd(MAX_TOKENS.revise, INPUT_TOKENS.revise)), () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx, around)),
     );
   } catch (err) {
     // A failed rewrite is charged for what it cost (it doesn't use up a rewrite) and the page stays as it was.

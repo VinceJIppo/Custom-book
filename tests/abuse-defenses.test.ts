@@ -23,9 +23,10 @@ import { checkSpendAlerts } from "@/lib/cost/alerts";
 import { startOfToday } from "@/lib/cost/siteBudget";
 import { hit, HOUR, recent } from "@/lib/rateLimit";
 import { LOCK_BUSY } from "@/lib/credits/lock";
-import { addPhoto, approveSheetOption } from "@/lib/characters/service";
+import { addPhoto, approveSheetOption, PHOTO_REFUSED } from "@/lib/characters/service";
 import { COULDNT_CHECK, moderate } from "@/lib/safety/moderate";
 import { AnthropicModerationProvider } from "@/lib/providers/anthropic/moderation";
+import { AnthropicVisionProvider } from "@/lib/providers/anthropic/vision";
 import type { ModelCaller } from "@/lib/providers/anthropic/client";
 import { CostCeilingError } from "@/lib/providers/types";
 import { ceilingReached, noteSpend, spentUnderCeiling, withCostCeiling } from "@/lib/cost/ceiling";
@@ -690,6 +691,46 @@ describe("AI calls a parent waits on that fail", () => {
     expect((row.payload as { childId?: string; failed?: string })).toEqual({ childId: child.id, failed: "fetch failed" });
     expect(await spent(user.id)).toBeCloseTo(0.03, 6);
     expect((await getCredits(user.id)).balanceUsd).toBeCloseTo(5 - 0.03, 6);
+  });
+
+  describe("photo checks by Claude", () => {
+    const good = { faces: 1, faceClearlyVisible: true, problems: [], mainFace: null };
+    async function withCaller(replies: Array<Partial<{ text: string; stopReason: string; output: number }>>) {
+      const user = await makeUser("parent@example.com");
+      const child = await db.childProfile.create({ data: { userId: user.id, firstName: "Isla", age: 5, pronouns: "she", favorites: {}, friends: [] } });
+      let calls = 0;
+      const caller: ModelCaller = async () => {
+        const r = replies[Math.min(calls++, replies.length - 1)];
+        return { text: r.text ?? "{", stopReason: r.stopReason ?? "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 2000, output_tokens: r.output ?? 1000 } };
+      };
+      resetProviders({ email: new MockEmailProvider(), vision: new AnthropicVisionProvider({ model: "claude-sonnet-5-5", effort: "medium", fallbacks: false, caller }) });
+      const photo = await sharp({ create: { width: 640, height: 640, channels: 3, background: "#c0a080" } }).jpeg().toBuffer();
+      const r = await addPhoto(user.id, child.id, photo, true);
+      return { r, calls: () => calls, user, child };
+    }
+
+    it("a photo the AI service refuses to look at gets a final answer, not 'try again'", async () => {
+      const { r, calls, user, child } = await withCaller([{ text: "", stopReason: "refusal", output: 100 }]);
+      expect(r).toMatchObject({ ok: false, message: PHOTO_REFUSED });
+      expect(calls()).toBe(1);
+      expect(await db.childPhoto.count({ where: { childId: child.id } })).toBe(0);
+      // 2,000 in and 100 out: charged.
+      expect(await spent(user.id)).toBeCloseTo(0.005, 6);
+    });
+
+    it("a check cut off at its full room (8,000 tokens) still gets its one retry under the ceiling", async () => {
+      const { r, calls, user } = await withCaller([{ stopReason: "max_tokens", output: 8000 }, { text: JSON.stringify(good), output: 1000 }]);
+      expect(r).toMatchObject({ ok: true });
+      expect(calls()).toBe(2);
+      expect(await spent(user.id)).toBeCloseTo(0.084 + 0.014, 6);
+    });
+
+    it("a check that keeps running out of room stops at its ceiling after the retry, with a final answer", async () => {
+      const { r, calls, user } = await withCaller([{ stopReason: "max_tokens", output: 8000 }]);
+      expect(r).toMatchObject({ ok: false, message: PHOTO_REFUSED });
+      expect(calls()).toBe(2);
+      expect(await spent(user.id)).toBeCloseTo(2 * 0.084, 6);
+    });
   });
 
   it("a word check that fails for a moment is charged, refuses the words for now and is not remembered", async () => {

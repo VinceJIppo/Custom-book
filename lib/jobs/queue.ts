@@ -124,13 +124,18 @@ export type RecordedUsage = Partial<Usage> & {
   earlierCostUsd?: number;
 };
 
-/** Adds this try's pictures to the ones earlier tries of the same job drew. */
+/**
+ * Adds this try's pictures to the ones earlier tries of the same job drew, and keeps what "Try
+ * again" set aside (earlierDraws, earlierCostUsd), so the next automatic try still gets the fresh
+ * picture budget and cost ceiling that "Try again" gave it.
+ */
 function withPriorDraws(job: GenerationJob, usage: Usage) {
   const prior = (job.usage ?? {}) as RecordedUsage;
   return {
     ...usage,
     imageCalls: (prior.imageCalls ?? 0) + (usage.imageCalls ?? 0),
     ...(prior.earlierDraws ? { earlierDraws: prior.earlierDraws } : {}),
+    ...(prior.earlierCostUsd ? { earlierCostUsd: prior.earlierCostUsd } : {}),
   } as unknown as Prisma.InputJsonValue;
 }
 

@@ -6,6 +6,8 @@ import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { explainFailure } from "@/lib/books/progress";
 import { jobCeilingUsd } from "@/lib/credits/hold";
+import { tokenCostUsd } from "@/lib/cost/prices";
+import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { resetProviders } from "@/lib/providers/registry";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
@@ -196,6 +198,29 @@ describe("what a story job costs when it fails", () => {
     expect(calls()).toBe(3);
   });
 
+  it("after Try again, a paid failure that may be tried again still leaves the next try a fresh ceiling", async () => {
+    const calls = alwaysCutOff();
+    const bookId = await startBook();
+    const job = await outlineJob(bookId);
+    await db.generationJob.update({ where: { id: job.id }, data: { costUsd: 2.5 } });
+    await drainQueue();
+    expect(calls()).toBe(0);
+    expect((await retryJob(job.id, userId)).count).toBe(1);
+    // The first try after Try again: three cut-off answers ($1.446), then it waits to try again.
+    await drainQueue();
+    expect(calls()).toBe(3);
+    const waiting = await outlineJob(bookId);
+    expect(waiting.status).toBe("queued");
+    expect((waiting.usage as { earlierCostUsd?: number }).earlierCostUsd).toBe(2.5);
+    // The next automatic try counts only what was spent since Try again, so it still runs.
+    await runAgain();
+    expect(calls()).toBe(5);
+    const done = await outlineJob(bookId);
+    expect(done).toMatchObject({ status: "failed", attempts: 2 });
+    expect(done.costUsd).toBeCloseTo(2.5 + 5 * 0.482, 6);
+    expect((done.usage as { earlierCostUsd?: number }).earlierCostUsd).toBe(2.5);
+  });
+
   it("the ceiling scales with the book: longer and rhyming books get more room", async () => {
     const book = (o: object) => db.book.create({ data: { userId, childId, themeId, themeSnapshot: {}, childSnapshot: {}, style: "crayon", trimSize: "square-8.5", options: o } });
     resetProviders({ story: new AnthropicStoryProvider({ model: "claude-sonnet-5-5", effort: "high", fallbacks: false, caller: async () => { throw new Error("not used"); } }) });
@@ -206,5 +231,32 @@ describe("what a story job costs when it fails", () => {
     expect(await jobCeilingUsd({ type: "book.outline", bookId: null })).toBe(2);
     expect(await jobCeilingUsd({ type: "page.illustrate", bookId: null })).toBeNull();
     expect(await jobCeilingUsd({ type: "book.pages", bookId: "gone" })).toBe(2);
+    // The picture plans grow with the book too.
+    const artShort = await jobCeilingUsd({ type: "book.artdirect", bookId: (await book({ length: 12, readingLevel: "4-6", voice: "classic" })).id });
+    const artLong = await jobCeilingUsd({ type: "book.artdirect", bookId: (await book({ length: 32, readingLevel: "4-6", voice: "classic" })).id });
+    expect(artLong!).toBeGreaterThan(artShort!);
+  });
+
+  it("every ceiling leaves room for one full try of its largest call at the real limits, so a cut-off answer is tried again", async () => {
+    const sonnet = (out: number, input: number) => tokenCostUsd("claude-sonnet-5-5", { inputTokens: input, outputTokens: out });
+    const book = (o: object) => db.book.create({ data: { userId, childId, themeId, themeSnapshot: {}, childSnapshot: {}, style: "crayon", trimSize: "square-8.5", options: o } });
+    resetProviders({ story: new AnthropicStoryProvider({ model: "claude-sonnet-5-5", effort: "high", fallbacks: false, caller: async () => { throw new Error("not used"); } }) });
+    const short = (await book({ length: 12, readingLevel: "4-6", voice: "classic" })).id;
+    const long = (await book({ length: 32, readingLevel: "4-6", voice: "classic" })).id;
+    // One try cut off at its full room, with its real input: the ceiling is above it, so the retry runs.
+    const cases: Array<[string, string | null, number, number]> = [
+      ["book.outline", null, MAX_TOKENS.outline, 3000],
+      ["book.pages", short, MAX_TOKENS.manuscript, 15_000],
+      ["book.pages", long, MAX_TOKENS.artDirection, 15_000],
+      ["book.artdirect", short, MAX_TOKENS.artDirection, 12_000],
+      ["book.artdirect", long, MAX_TOKENS.artDirection, 15_000],
+      ["character.bible", null, MAX_TOKENS.describeCharacter, 3000],
+    ];
+    for (const [type, bookId, out, input] of cases) {
+      const cap = (await jobCeilingUsd({ type, bookId }))!;
+      expect(cap, type).toBeGreaterThan(sonnet(out, input));
+    }
+    // The picture plans: $0.25 plus one full try (64,000 out and 16,000 in), not just twice $0.25.
+    expect(await jobCeilingUsd({ type: "book.artdirect", bookId: short })).toBeCloseTo(0.25 + sonnet(MAX_TOKENS.artDirection, INPUT_TOKENS.artDirection), 6);
   });
 });

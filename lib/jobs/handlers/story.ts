@@ -79,53 +79,55 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   const { value, usage } = result as WithUsage<ManuscriptResult & Partial<StoryPagesResult>>;
   const dedication = ctx.options.dedication || value.dedication;
   const childName = ctx.child.nickname || ctx.child.firstName;
-  // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
-  const planned = new Map(settleLayouts(value.pages as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>, book.style).map((p) => [p.pageNumber, p]));
 
-  // If the save fails, the error still carries what the words cost.
-  const saved = await afterPaid(usage, () => db.$transaction(async (tx) => {
-    // The book (or its child) was deleted while the words were written: nothing to save, but the words are still charged.
-    if (!(await tx.book.findUnique({ where: { id: book.id }, select: { id: true } }))) return false;
-    // Safe to re-run: replace any pages from an earlier partial attempt.
-    await tx.page.deleteMany({ where: { bookId: book.id } });
-    const rows: Prisma.PageCreateManyInput[] = [
-      { bookId: book.id, index: 0, kind: "belongsTo", layout: "belongsTo", text: childName, textZone: "bottom" },
-      { bookId: book.id, index: 1, kind: "dedication", layout: "dedication", text: dedication, textZone: "bottom" },
-      { bookId: book.id, index: 2, kind: "title", layout: "title", text: book.title ?? outline.title, textZone: "top" },
-      ...value.pages.map((p, i) => {
-        const plan = planned.get(p.pageNumber);
-        return {
-          bookId: book.id,
-          index: 3 + i,
-          kind: "story",
-          storyNumber: p.pageNumber,
-          text: p.text,
-          // No picture plan yet in review mode: made after approval.
-          scene: plan?.scene ? (plan.scene as Prisma.InputJsonValue) : undefined,
-          layout: plan?.layout ?? "fullBleed",
-          textZone: plan?.textZone ?? "bottom",
-          imageStatus: "pending",
-        };
-      }),
-      { bookId: book.id, index: 3 + value.pages.length, kind: "theEnd", layout: "theEnd", text: "The End", textZone: "bottom" },
-    ];
-    await tx.page.createMany({ data: rows });
-    const cur = ((await tx.book.findUnique({ where: { id: book.id }, select: { outline: true } }))?.outline ?? {}) as Record<string, unknown>;
-    const next: Record<string, unknown> = { ...cur, editorNotes: value.editorNotes, draft: null, drafting: null };
-    if (value.coverScene) {
-      // The illustrator reads the summary before every page.
-      // artText: the words the picture plans were made for, so later edits know to refresh them.
-      Object.assign(next, { coverScene: value.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])) });
-    }
-    await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, outline: next as Prisma.InputJsonValue } });
-    if (review) {
-      // Stop here: the parent reads (and can edit) the words before any picture is paid for.
-      await tx.book.update({ where: { id: book.id }, data: { status: "story_review" } });
-    } else {
-      await queuePictures(book, tx);
-    }
-    return true;
-  }));
+  // If laying out the pages or saving them fails, the error still carries what the words cost.
+  const saved = await afterPaid(usage, async () => {
+    // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
+    const planned = new Map(settleLayouts(value.pages as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>, book.style).map((p) => [p.pageNumber, p]));
+    return db.$transaction(async (tx) => {
+      // The book (or its child) was deleted while the words were written: nothing to save, but the words are still charged.
+      if (!(await tx.book.findUnique({ where: { id: book.id }, select: { id: true } }))) return false;
+      // Safe to re-run: replace any pages from an earlier partial attempt.
+      await tx.page.deleteMany({ where: { bookId: book.id } });
+      const rows: Prisma.PageCreateManyInput[] = [
+        { bookId: book.id, index: 0, kind: "belongsTo", layout: "belongsTo", text: childName, textZone: "bottom" },
+        { bookId: book.id, index: 1, kind: "dedication", layout: "dedication", text: dedication, textZone: "bottom" },
+        { bookId: book.id, index: 2, kind: "title", layout: "title", text: book.title ?? outline.title, textZone: "top" },
+        ...value.pages.map((p, i) => {
+          const plan = planned.get(p.pageNumber);
+          return {
+            bookId: book.id,
+            index: 3 + i,
+            kind: "story",
+            storyNumber: p.pageNumber,
+            text: p.text,
+            // No picture plan yet in review mode: made after approval.
+            scene: plan?.scene ? (plan.scene as Prisma.InputJsonValue) : undefined,
+            layout: plan?.layout ?? "fullBleed",
+            textZone: plan?.textZone ?? "bottom",
+            imageStatus: "pending",
+          };
+        }),
+        { bookId: book.id, index: 3 + value.pages.length, kind: "theEnd", layout: "theEnd", text: "The End", textZone: "bottom" },
+      ];
+      await tx.page.createMany({ data: rows });
+      const cur = ((await tx.book.findUnique({ where: { id: book.id }, select: { outline: true } }))?.outline ?? {}) as Record<string, unknown>;
+      const next: Record<string, unknown> = { ...cur, editorNotes: value.editorNotes, draft: null, drafting: null };
+      if (value.coverScene) {
+        // The illustrator reads the summary before every page.
+        // artText: the words the picture plans were made for, so later edits know to refresh them.
+        Object.assign(next, { coverScene: value.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])) });
+      }
+      await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, outline: next as Prisma.InputJsonValue } });
+      if (review) {
+        // Stop here: the parent reads (and can edit) the words before any picture is paid for.
+        await tx.book.update({ where: { id: book.id }, data: { status: "story_review" } });
+      } else {
+        await queuePictures(book, tx);
+      }
+      return true;
+    });
+  });
   if (!saved) return { usage, result: { gone: true } };
   if (review) await notifyStoryReady(book.id);
   return { usage, result: { pages: value.pages.length } };

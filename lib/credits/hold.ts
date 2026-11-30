@@ -7,9 +7,10 @@ import type { GenerationJob } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { getStoryProvider, imageProviderChoice } from "../providers/registry";
-import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, VISION_CHECK_USD } from "../cost/prices";
+import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "../cost/prices";
 import { estimateBookCost } from "../cost/estimate";
-import { ceilingFor } from "../cost/ceiling";
+import { ceilingFor, storyTryUsd } from "../cost/ceiling";
+import { INPUT_TOKENS, LARGEST_PAGES_CALL, MAX_TOKENS } from "../providers/anthropic/limits";
 import { verseShape } from "../schemas/storyText";
 import type { ReadingLevel } from "../schemas/book";
 import type { VoiceId } from "../schemas/voices";
@@ -18,7 +19,7 @@ import type { VoiceId } from "../schemas/voices";
 export function jobEstimate(type: string): number {
   if (type === "book.outline" || type === "book.pages") return 1;
   if (type === "book.artdirect") return 0.25;
-  const pic = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration + (VISION_CHECK_USD.anthropic ?? 0.02);
+  const pic = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration + (VISION_CHECK_USD.anthropic ?? 0.03);
   if (type === "page.illustrate" || type === "page.edit" || type === "book.cover") return pic;
   if (type === "character.sheet") return (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perSheetOption * 2;
   return 0.05;
@@ -26,21 +27,30 @@ export function jobEstimate(type: string): number {
 
 /**
  * The cost ceiling for one try of a story job (lib/cost/ceiling.ts): COST_CEILING_FACTOR times
- * its high-side figure. For writing a book's words, the figure grows with the book: the larger of
- * the job estimate and the story line of the book estimate for its page count, half as much again
- * for a rhyming book (it is written as prose, then put into verse and checked again). Null for
- * jobs with no ceiling: pictures (MAX_DRAWS_PER_PICTURE caps them), and jobs that make no AI call.
- * Never throws: a lookup that fails means no ceiling for this try.
+ * its high-side figure, and never less than that figure plus one full try of the job's largest call
+ * (so a cut-off answer still gets its usual retry). For a book's words and its picture plans, the
+ * figure grows with the book: the larger of the job estimate and that part of the book estimate for
+ * its page count; the words get half as much again for a rhyming book (it is written as prose, then
+ * put into verse and checked again). Null for jobs with no ceiling: pictures (MAX_DRAWS_PER_PICTURE
+ * caps them), and jobs that make no AI call. Never throws: a lookup that fails means no ceiling.
  */
 export async function jobCeilingUsd(job: Pick<GenerationJob, "type" | "bookId">): Promise<number | null> {
   try {
-    if (job.type === "book.outline" || job.type === "book.artdirect" || job.type === "character.bible") return ceilingFor(jobEstimate(job.type));
-    if (job.type !== "book.pages") return null;
+    if (job.type === "book.outline") return ceilingFor(jobEstimate(job.type), storyTryUsd(MAX_TOKENS.outline, INPUT_TOKENS.outline));
+    if (job.type === "character.bible") return ceilingFor(jobEstimate(job.type), storyTryUsd(MAX_TOKENS.describeCharacter, INPUT_TOKENS.describeCharacter));
+    if (job.type !== "book.pages" && job.type !== "book.artdirect") return null;
     const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, select: { options: true } }) : null;
     const o = (book?.options ?? {}) as { length?: number; voice?: VoiceId; readingLevel?: ReadingLevel };
-    const story = estimateBookCost({ storyPages: o.length ?? 16, storyProvider: getStoryProvider().name, storyModel: getConfig().STORY_MODEL, imageProvider: "mock", upscaler: "mock" }).lines[0]?.usd ?? 0;
+    const pages = o.length ?? 16;
+    const model = getConfig().STORY_MODEL;
+    if (job.type === "book.artdirect") {
+      const b = STORY_TOKEN_BUDGET.artDirection;
+      const art = tokenCostUsd(model, { inputTokens: b.base.input + b.perPage.input * pages, outputTokens: b.base.output + b.perPage.output * pages });
+      return ceilingFor(Math.max(jobEstimate(job.type), art), storyTryUsd(MAX_TOKENS.artDirection, INPUT_TOKENS.artDirection));
+    }
+    const story = estimateBookCost({ storyPages: pages, storyProvider: getStoryProvider().name, storyModel: model, imageProvider: "mock", upscaler: "mock" }).lines[0]?.usd ?? 0;
     const rhymes = o.readingLevel && verseShape(o.voice, o.readingLevel) ? 1.5 : 1;
-    return ceilingFor(Math.max(jobEstimate(job.type), story) * rhymes);
+    return ceilingFor(Math.max(jobEstimate(job.type), story) * rhymes, storyTryUsd(LARGEST_PAGES_CALL, INPUT_TOKENS.pages));
   } catch {
     return null;
   }

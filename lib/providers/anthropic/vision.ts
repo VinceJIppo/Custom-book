@@ -3,13 +3,13 @@ import type { PageCheck, PageCheckInput, PhotoCheck, VisionProvider } from "../v
 import type { ImageData, WithUsage } from "../types";
 import { list, note } from "../../schemas/story";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
+import { MAX_TOKENS } from "./limits";
 
 /**
- * Room for a check's answer and its thinking. Only what is used is billed; at the old 4,000 a
- * careful check could be cut off before answering. The checks keep their level of care on a retry
- * (lowerEffortOnCutOff: false): the room is the fix.
+ * Room for a check's answer and its thinking (MAX_TOKENS.check). Only what is used is billed. The
+ * checks keep their level of care on a retry (lowerEffortOnCutOff: false): the room is the fix.
  */
-const CHECK_MAX_TOKENS = 8000;
+const CHECK_MAX_TOKENS = MAX_TOKENS.check;
 
 const VISION_SYSTEM = `You check images for a children's picture book app used by parents. Be accurate and concise. Report only what you can see. Never identify real people; describe visual traits only.`;
 

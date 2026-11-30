@@ -140,7 +140,8 @@ many accounts could spend your money. Before you stop approving every account by
    `SIGNUP_AUTO_APPROVE_PER_DAY` (new accounts approved without you per day). Pick them from
    how many new families you expect and what you'd be willing to lose on a bad day.
    `COST_CEILING_FACTOR` (2 by default) caps each story step and each AI rewrite, theme draft,
-   word check or photo check: once one has cost that many times its usual figure, it stops
+   word check, photo check or picture check: once one has cost that many times its usual figure
+   (and always at least one full try more, so a cut-off answer is still tried again), it stops
    before its next try and is charged for what it used. In the first week, search the web and
    worker logs for "cost ceiling". If real books stop there, raise it (to 3, say).
    Failed AI calls are charged like any other, so they show in `/admin/spend` too.

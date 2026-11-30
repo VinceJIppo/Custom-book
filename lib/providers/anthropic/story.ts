@@ -26,6 +26,7 @@ import { cleanDashes, cleanTitle, verseProblems, verseShape } from "../../schema
 import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, type ThemeConfig } from "../../schemas/theme";
 import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
+import { MAX_TOKENS } from "./limits";
 import {
   ART_SYSTEM_PROMPT,
   DESCRIBE_CHARACTER_PROMPT,
@@ -324,7 +325,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       },
       // Toddler books allow one made-up character: a crowded plan gets one more try, then is accepted.
       softCheck: (o) => (ctx.options.readingLevel === "2-4" ? helperProblems(o, ctx) : []),
-      maxTokens: 48000,
+      maxTokens: MAX_TOKENS.outline,
     });
     return { ...res, value: { ...res.value, title: cleanTitle(res.value.title) } };
   }
@@ -343,7 +344,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       wire: WireSetup,
       schema: z.preprocess(trimOpeningPages(setupPageCount(n)), StorySetupSchema) as z.ZodType<StorySetup>,
       extraCheck: (s) => setupProblems(s, n),
-      maxTokens: 16000,
+      maxTokens: MAX_TOKENS.setup,
       effort: this.effortFor("setup"),
     });
   }
@@ -405,7 +406,7 @@ export class AnthropicStoryProvider implements StoryProvider {
             schema: ManuscriptSchema,
             extraCheck: numbering,
             softCheck: (m) => verse(m.pages, proseCtx),
-            maxTokens: 48000,
+            maxTokens: MAX_TOKENS.manuscript,
             effort: this.effortFor("manuscript"),
           }),
         ),
@@ -428,7 +429,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           build: () => blindReadPrompt(c, manuscript.pages),
           wire: WireBlind,
           schema: BlindReadSchema,
-          maxTokens: 16000,
+          maxTokens: MAX_TOKENS.blindReader,
           effort: this.effortFor("blind", this.lightEffort),
         }),
       );
@@ -439,7 +440,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           build: () => editorPrompt(c, outline, manuscript.pages, blind),
           wire: WireEditor,
           schema: EditorReportSchema,
-          maxTokens: 24000,
+          maxTokens: MAX_TOKENS.editor,
           effort: this.effortFor("editor", this.lightEffort),
         }),
       );
@@ -460,7 +461,7 @@ export class AnthropicStoryProvider implements StoryProvider {
             return bad.length ? [`Only pages 1 to ${n} exist (you returned ${bad.join(", ")}).`] : [];
           },
           softCheck: (x) => verse(applyPatch(manuscript, x).pages, c),
-          maxTokens: 32000,
+          maxTokens: MAX_TOKENS.patch,
           effort: this.effortFor(mode, mode === "polish" ? this.lightEffort : undefined),
         }),
       );
@@ -477,7 +478,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           schema: RedraftSchema,
           extraCheck: numbering,
           softCheck: (x) => verse(x.pages, c),
-          maxTokens: 48000,
+          maxTokens: MAX_TOKENS.fullRewrite,
           effort: this.effortFor("fullRewrite"),
         }),
       );
@@ -523,7 +524,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           schema: RedraftSchema,
           extraCheck: numbering,
           softCheck: (x) => verse(x.pages, ctx),
-          maxTokens: 48000,
+          maxTokens: MAX_TOKENS.verse,
           effort: this.effortFor("verse"),
         }),
       );
@@ -546,9 +547,9 @@ export class AnthropicStoryProvider implements StoryProvider {
    */
   async scoreStory(outline: Outline, pages: Array<{ pageNumber: number; text: string }>, ctx: StoryContext): Promise<WithUsage<StoryScore>> {
     // The judges keep a fixed level (never STORY_STEP_EFFORT), so scores stay comparable across runs.
-    const blind = await this.claude.generate({ label: "score: blind reader", system: blindReaderSystemPrompt(ctx.options.readingLevel), build: () => blindReadPrompt(ctx, pages), wire: WireBlind, schema: BlindReadSchema, maxTokens: 16000, effort: this.lightEffort });
+    const blind = await this.claude.generate({ label: "score: blind reader", system: blindReaderSystemPrompt(ctx.options.readingLevel), build: () => blindReadPrompt(ctx, pages), wire: WireBlind, schema: BlindReadSchema, maxTokens: MAX_TOKENS.blindReader, effort: this.lightEffort });
     const report = await afterPaid(blind.usage, () =>
-      this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: 24000, effort: this.lightEffort }),
+      this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: MAX_TOKENS.editor, effort: this.lightEffort }),
     );
     return {
       value: {
@@ -628,7 +629,7 @@ export class AnthropicStoryProvider implements StoryProvider {
         return problems;
       },
       softCheck: (a) => [...earlyPropProblems(a.pages, manuscriptPages, a.props), ...spreadNotes(a.pages)],
-      maxTokens: 64000,
+      maxTokens: MAX_TOKENS.artDirection,
     });
     return { usage: res.usage, value: { pages: settleLayouts(res.value.pages, ctx.options.style), coverScene: res.value.coverScene, storySummary: res.value.storySummary } };
   }
@@ -651,7 +652,7 @@ export class AnthropicStoryProvider implements StoryProvider {
         return bad.length ? [`Only pages 1 to ${n} exist (you returned ${bad.join(", ")}).`] : [];
       },
       softCheck: (x) => verseProblems(x.pages.filter((pg) => wanted.has(pg.pageNumber)), ctx.options.voice, ctx.options.readingLevel),
-      maxTokens: 32000,
+      maxTokens: MAX_TOKENS.revisePages,
     });
     const changed = res.value.pages.filter((pg) => wanted.has(pg.pageNumber)).map((pg) => ({ pageNumber: pg.pageNumber, text: cleanDashes(pg.text) }));
     return { usage: res.usage, value: { pages: changed } };
@@ -664,7 +665,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       build: (p) => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around) + retryNote(p),
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
-      maxTokens: 8000,
+      maxTokens: MAX_TOKENS.revise,
       effort: this.effortFor("reviseText"),
     });
     return { ...res, value: { text: cleanDashes(res.value.text) } };
@@ -677,7 +678,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       build: (p) => [imageBlock(sheet), { type: "text", text: DESCRIBE_CHARACTER_PROMPT + retryNote(p) }],
       wire: WireBible,
       schema: CharacterBibleSchema,
-      maxTokens: 8000,
+      maxTokens: MAX_TOKENS.describeCharacter,
     });
   }
 
@@ -694,7 +695,7 @@ export class AnthropicStoryProvider implements StoryProvider {
         const hits = findProtectedNames(text);
         return hits.length ? [`Remove ${hits.map((h) => h.name).join(", ")}: use only original characters and places.`] : [];
       },
-      maxTokens: 16000,
+      maxTokens: MAX_TOKENS.draftTheme,
       effort: this.effortFor("theme"),
     });
   }

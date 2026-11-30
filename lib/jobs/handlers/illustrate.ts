@@ -21,12 +21,15 @@ import {
 import { COVER_TITLE_BAND, getTrim, illustrationTargetPx } from "../../print/geometry";
 import {
   afterPaid,
+  costOf,
   PermanentProviderError,
   sumUsage,
   type ImageData,
   type Usage,
 } from "../../providers/types";
 import { toReference } from "../../images/process";
+import { checkCeilingUsd, withCostCeiling } from "../../cost/ceiling";
+import { VISION_CHECK_USD } from "../../cost/prices";
 import { maybeFinalizeBook } from "./finalize";
 import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
@@ -280,8 +283,10 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
     if (canCheck) {
       const vision = getVisionProvider();
       const sheet = heroInScene ? character : null;
+      // Each check has its own cost ceiling, like a photo check (lib/cost/ceiling.ts).
+      const checkCap = checkCeilingUsd(vision.model, VISION_CHECK_USD[vision.name] ?? 0.03);
       const check = async (img: ImageData) => {
-        const r = await vision.checkPage({
+        const r = await withCostCeiling("picture.check", checkCap, async () => vision.checkPage({
           page: await toReference(img),
           sheet: sheet?.image ?? null,
           bible: sheet?.bible ?? null,
@@ -290,19 +295,23 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           mustShow: args.scene.mustShow ?? [],
           // The picture check also holds every character to the book's guide (species, colors, glasses...).
           continuity: [args.scene.continuity ?? "", ...(args.story?.characters ?? [])].filter(Boolean).join(" "),
-        });
+        }));
         usages.push(r.usage);
         return r.value;
       };
       const scoreOf = (c: Awaited<ReturnType<typeof check>>) =>
         Math.min(c.likeness?.score ?? 1, c.story.score);
-      // A failed check never costs a redraw: keep the picture, note it wasn't checked.
+      // A failed check never costs a redraw: keep the picture, note it wasn't checked. What the
+      // failed check spent (its paid tries) is still charged with the picture.
       const safeCheck = async (img: ImageData) => {
         try {
           return await check(img);
         } catch (err) {
+          const paid = costOf(err);
+          if (paid) usages.push(paid);
           log.warn("Picture check failed; keeping the picture unchecked", {
             err: errorMessage(err),
+            costUsd: paid?.costUsd ?? 0,
           });
           return null;
         }

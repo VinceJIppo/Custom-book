@@ -2,7 +2,9 @@ import crypto from "node:crypto";
 import { getModeration } from "../providers/registry";
 import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
 import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "../cost/inlineGuard";
-import { ceilingFor, withCostCeiling } from "../cost/ceiling";
+import { ceilingFor, oneTryUsd, withCostCeiling } from "../cost/ceiling";
+import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
+import { getConfig } from "../config";
 import { errorMessage, log } from "../log";
 import type { ModerationResult } from "../providers/moderation/types";
 
@@ -28,8 +30,9 @@ export const COULDNT_CHECK = "We couldn't check those words just now. Please try
 async function checkAndCharge(text: string, who: { userId: string; bookId?: string }): Promise<ModerationResult & { limited?: boolean }> {
   let res: ModerationResult;
   try {
-    // At most COST_CEILING_FACTOR times a check's usual cost before a new try (lib/cost/ceiling.ts).
-    res = await withCostCeiling("moderation.check", ceilingFor(CHECK_USD), () => getModeration().check(text));
+    // At most COST_CEILING_FACTOR times a check's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
+    const oneTry = oneTryUsd(getConfig().VISION_MODEL, MAX_TOKENS.moderation, INPUT_TOKENS.moderation);
+    res = await withCostCeiling("moderation.check", ceilingFor(CHECK_USD, oneTry), () => getModeration().check(text));
   } catch (err) {
     // The failed check still cost money: charge it like any other.
     await recordFailedInlineSpend(who.userId, "moderation.check", err, { bookId: who.bookId });
