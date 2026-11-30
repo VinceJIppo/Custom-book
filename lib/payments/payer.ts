@@ -6,7 +6,8 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
-import { paymentsAreReal } from "./realMoney";
+import { countedPayments, paymentsAreReal } from "./realMoney";
+import { REVERSED_STATUSES } from "../orders/status";
 
 const cache = new Map<string, { payer: boolean; at: number }>();
 const CACHE_MS = 60_000;
@@ -17,9 +18,11 @@ export async function isPayer(userId: string | null | undefined, client: Prisma.
   if (getConfig().NODE_ENV === "production" && !paymentsAreReal()) return false;
   const hit = cache.get(userId);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.payer;
+  // On the live site only payments the provider marked live count (never an old test-card
+  // order), and never an order that was refunded or charged back.
   const [orders, packs] = await Promise.all([
-    client.order.count({ where: { userId, paidAt: { not: null }, status: { not: "refunded" } } }),
-    client.creditPurchase.count({ where: { userId, status: "paid" } }),
+    client.order.count({ where: { userId, paidAt: { not: null }, status: { notIn: REVERSED_STATUSES }, ...countedPayments() } }),
+    client.creditPurchase.count({ where: { userId, status: "paid", ...countedPayments() } }),
   ]);
   const payer = orders + packs > 0;
   cache.set(userId, { payer, at: Date.now() });

@@ -125,7 +125,11 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
       <section>
         <h2 className="title">Levels</h2>
-        <p className="body-s mt-1 text-ink-muted">Ordering printed books moves you up a level, with room for more characters and custom themes. You&apos;re at {a.unlimited ? "an admin level (no limits)" : a.tier.label}.</p>
+        <p className="body-s mt-1 text-ink-muted" data-testid="levels-note">
+          {/* Test-card orders never count toward a level, so promise one only once real payments do. */}
+          {a.ordersCount ? "Ordering printed books moves you up a level" : "Levels start once StoryStar takes real payments. Then ordering printed books moves you up a level"}, with room for more characters and custom themes. You&apos;re at{" "}
+          {a.unlimited ? "an admin level (no limits)" : a.tier.label}.
+        </p>
         <ul className="mt-4 grid gap-4 sm:grid-cols-3">
           {TIER_IDS.map((id) => {
             const t = TIERS[id];

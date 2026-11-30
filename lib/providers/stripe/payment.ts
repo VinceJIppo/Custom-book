@@ -9,6 +9,7 @@
  */
 import Stripe from "stripe";
 import { WebhookSignatureError } from "../print/types";
+import { isLiveStripeKey } from "./keys";
 import type { CheckoutRequest, CheckoutSession, CheckoutState, PaymentEvent, PaymentProvider } from "../payment/types";
 
 export interface StripeOptions {
@@ -27,8 +28,8 @@ export class StripePaymentProvider implements PaymentProvider {
   private readonly stripe: Stripe;
 
   constructor(private readonly opts: StripeOptions) {
-    if (opts.secretKey.startsWith("sk_live_") && !opts.allowLive) {
-      throw new Error("STRIPE_SECRET_KEY is a live key, which charges real cards. Use a test key (sk_test_...), or set ALLOW_LIVE_ORDERS=true when you're ready.");
+    if (isLiveStripeKey(opts.secretKey) && !opts.allowLive) {
+      throw new Error("STRIPE_SECRET_KEY is a live key (sk_live_ or rk_live_), which charges real cards. Use a test key (sk_test_ or rk_test_), or set ALLOW_LIVE_ORDERS=true when you're ready.");
     }
     this.stripe = opts.client ?? new Stripe(opts.secretKey);
   }
@@ -79,6 +80,8 @@ export class StripePaymentProvider implements PaymentProvider {
       paymentRef: typeof pi === "string" ? pi : pi?.id,
       amountCents: s.amount_total ?? undefined,
       orderId: s.client_reference_id ?? s.metadata?.orderId ?? undefined,
+      // Stripe's own answer to "was this real money?" (live keys), never guessed from the id.
+      live: s.livemode === true,
     };
   }
 

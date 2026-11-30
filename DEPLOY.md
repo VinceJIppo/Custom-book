@@ -136,6 +136,10 @@ many accounts could spend your money. Before you stop approving every account by
 
 Credit packs and the credits that come with a printed book are only given for real payments:
 until `ALLOW_LIVE_ORDERS=true` with a live Stripe key, only admins get credits from test payments.
+On the live site only payments Stripe marks as live count as paid: test-card orders made before
+the switch never make an account a paying customer and never raise its level, and neither does an
+order that is refunded or charged back. Until the switch, the Credits page and the home page say
+that levels start once StoryStar takes real payments instead of promising one for a printed book.
 
 ## Updating the database later
 

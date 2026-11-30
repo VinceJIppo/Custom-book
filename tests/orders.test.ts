@@ -188,6 +188,78 @@ describe("print orders (mock printer and mock checkout)", () => {
     expect(await getStorage().exists(ob.interiorPdfKey!)).toBe(false);
   });
 
+  it("records whether each payment was live (only the provider's own answer makes it live)", async () => {
+    const offline = await paidOrder();
+    await fulfillCheckout(offline.order.checkoutSessionId!);
+    expect((await db.order.findUniqueOrThrow({ where: { id: offline.order.id } })).live).toBe(false);
+    // A provider that reports real money (Stripe in live mode).
+    class LiveCheckout extends MockPaymentProvider {
+      async getCheckout(sessionId: string) {
+        return { ...(await super.getCheckout(sessionId)), live: true };
+      }
+    }
+    resetProviders({ printRouter: new PrintRouter([new MockPrintProvider(60)]), payment: new LiveCheckout(), email: new MockEmailProvider() });
+    const live = await paidOrder();
+    await fulfillCheckout(live.order.checkoutSessionId!);
+    expect(await db.order.findUniqueOrThrow({ where: { id: live.order.id } })).toMatchObject({ status: "paid", live: true });
+  });
+
+  it("the offline checkout refuses webhooks when it runs on the live site", async () => {
+    const closed = new MockPaymentProvider({ acceptWebhooks: false });
+    for (const event of [
+      { type: "payment.reversed", paymentRef: "credits_someorder", reason: "refunded" },
+      { type: "checkout.completed", sessionId: "mock_cs_someone" },
+    ]) {
+      const body = JSON.stringify(event);
+      const headers = { "x-mock-signature": sign(body, MOCK_PAYMENT_WEBHOOK_SECRET) };
+      await expect(closed.parseWebhook(body, headers)).rejects.toBeInstanceOf(WebhookSignatureError);
+      // The same message is taken everywhere else (tests and local runs use it).
+      expect(await new MockPaymentProvider().parseWebhook(body, headers)).toEqual(event);
+    }
+  });
+
+  it("a chargeback marks the order disputed: it stays that way, keeps the printer's tracking, and one not yet sent is never printed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const dispute = async (paymentRef: string) => {
+      const body = JSON.stringify({ type: "payment.reversed", paymentRef, reason: "disputed" });
+      await handlePaymentWebhook(body, { "x-mock-signature": sign(body, MOCK_PAYMENT_WEBHOOK_SECRET) });
+    };
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      // Already with the printer.
+      const { order } = await paidOrder();
+      await fulfillCheckout(order.checkoutSessionId!);
+      await drainQueue();
+      let o = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(o.status).toBe("created");
+      await dispute(o.paymentRef!);
+      o = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(o.status).toBe("disputed");
+      expect((o.statusHistory as Array<{ status: string; message?: string }>).at(-1)).toMatchObject({ status: "disputed", message: "Payment disputed with the bank" });
+      // Later printer updates save the tracking but never move it back to a paid status.
+      vi.setSystemTime(Date.now() + 5 * 60_000);
+      const body = JSON.stringify({ providerOrderId: o.providerOrderId });
+      await handlePrintWebhook("mock", body, { "x-mock-signature": sign(body, MOCK_WEBHOOK_SECRET) });
+      o = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(o.status).toBe("disputed");
+      expect(o.trackingUrl).toMatch(/^https:\/\/example.com\/track\//);
+      // The bank handles a disputed payment: it can't be refunded or sent again from here.
+      expect((await refundOrder(o.id)).ok).toBe(false);
+      expect((await resendOrder(userId, o.id)).ok).toBe(false);
+
+      // Disputed before the print job was sent: it's never sent.
+      const second = await paidOrder();
+      await fulfillCheckout(second.order.checkoutSessionId!);
+      await dispute((await db.order.findUniqueOrThrow({ where: { id: second.order.id } })).paymentRef!);
+      await drainQueue();
+      const s = await db.order.findUniqueOrThrow({ where: { id: second.order.id } });
+      expect(s).toMatchObject({ status: "disputed", providerOrderId: null });
+      expect(quiet).toHaveBeenCalled();
+    } finally {
+      quiet.mockRestore();
+    }
+  });
+
   it("rejected by the printer -> fix path: send again with new files, no new charge", async () => {
     const { order } = await paidOrder({ ...address, name: "Reject Test" });
     await fulfillCheckout(order.checkoutSessionId!);

@@ -13,6 +13,7 @@ export const ORDER_STATUSES = [
   "cancelled",
   "failed",
   "refunded",
+  "disputed",
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
@@ -29,7 +30,14 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
   failed: "Couldn't reach the printer",
   refunded: "Refunded",
+  disputed: "Payment disputed",
 };
+
+/**
+ * Paid orders whose money was taken back: refunded, or charged back through the bank (disputed).
+ * They never count as paid: not for paying status, account levels or the admin totals.
+ */
+export const REVERSED_STATUSES: OrderStatus[] = ["refunded", "disputed"];
 
 /** Orders the worker keeps checking with the printer. */
 export const OPEN_PRINT_STATUSES: OrderStatus[] = ["created", "in_production", "shipped"];
@@ -43,12 +51,14 @@ const RANK: Partial<Record<OrderStatus, number>> = { created: 1, in_production: 
 
 /**
  * Whether a printer update should change the order's status. Rejected and
- * cancelled always apply; otherwise only forward moves do (webhooks can
- * arrive out of order).
+ * cancelled always apply (except over a refund or chargeback); otherwise only
+ * forward moves do (webhooks can arrive out of order). A disputed order keeps
+ * that status, so it never counts as paid again; the printer's own status and
+ * tracking are still saved on it.
  */
 export function shouldApply(current: string, next: PrintOrderStatus): boolean {
   if (current === next) return false;
-  if (next === "rejected" || next === "cancelled") return current !== "refunded";
+  if (next === "rejected" || next === "cancelled") return !(REVERSED_STATUSES as string[]).includes(current);
   if (!(current in RANK)) return current === "paid" || current === "rejected";
   return (RANK[next] ?? 0) > (RANK[current as OrderStatus] ?? 0);
 }

@@ -4,6 +4,7 @@ import { customerLines, priceQuote } from "@/lib/orders/pricing";
 import { parseAddress } from "@/lib/orders/address";
 import { shouldApply } from "@/lib/orders/status";
 import { StripePaymentProvider } from "@/lib/providers/stripe/payment";
+import { isLiveStripeKey } from "@/lib/providers/stripe/keys";
 import { WebhookSignatureError, type PrintQuote } from "@/lib/providers/print/types";
 
 const printer: PrintQuote = { currency: "USD", shippingLevel: "MAIL", printCost: 17.28, shippingCost: 5.39, fulfillmentCost: 0.81, fees: 0.5, tax: 1.78, total: 23.98 };
@@ -91,6 +92,8 @@ describe("printer status updates", () => {
     expect(shouldApply("rejected", "created")).toBe(true); // sent again
     expect(shouldApply("refunded", "cancelled")).toBe(false);
     expect(shouldApply("awaiting_payment", "created")).toBe(false);
+    // A charged-back order stays disputed, so it never counts as paid again.
+    for (const next of ["created", "in_production", "shipped", "delivered", "rejected", "cancelled"] as const) expect(shouldApply("disputed", next), next).toBe(false);
   });
 });
 
@@ -104,9 +107,35 @@ describe("Stripe adapter (no network)", () => {
     return { client, create, retrieve, refunds };
   }
 
-  it("refuses live keys unless live orders are allowed", () => {
+  it("refuses live keys unless live orders are allowed, restricted keys included", () => {
     expect(() => new StripePaymentProvider({ secretKey: "sk_live_x", allowLive: false })).toThrow(/live key/);
     expect(() => new StripePaymentProvider({ secretKey: "sk_live_x", allowLive: true, client: fakeClient().client })).not.toThrow();
+    expect(() => new StripePaymentProvider({ secretKey: "rk_live_x", allowLive: false })).toThrow(/live key \(sk_live_ or rk_live_\)/);
+    expect(() => new StripePaymentProvider({ secretKey: "rk_live_x", allowLive: true, client: fakeClient().client })).not.toThrow();
+    expect(() => new StripePaymentProvider({ secretKey: "rk_test_x", allowLive: false, client: fakeClient().client })).not.toThrow();
+  });
+
+  it("the live-key guard and the real-money check agree on which keys are live", () => {
+    for (const key of ["sk_live_x", "rk_live_x", "sk_test_x", "rk_test_x"]) {
+      let refused = false;
+      try {
+        new StripePaymentProvider({ secretKey: key, allowLive: false, client: fakeClient().client });
+      } catch {
+        refused = true;
+      }
+      expect(refused, key).toBe(isLiveStripeKey(key));
+    }
+    expect(isLiveStripeKey("sk_live_x") && isLiveStripeKey("rk_live_x")).toBe(true);
+    expect(isLiveStripeKey(undefined) || isLiveStripeKey("") || isLiveStripeKey("pk_live_x")).toBe(false);
+  });
+
+  it("reports a live-mode session as live, and a test-mode one as not", async () => {
+    const { client, retrieve } = fakeClient();
+    const p = new StripePaymentProvider({ secretKey: "sk_live_x", allowLive: true, client });
+    retrieve.mockResolvedValueOnce({ id: "cs_live_1", status: "complete", payment_status: "paid", payment_intent: "pi_1", amount_total: 2999, client_reference_id: "order_1", metadata: {}, livemode: true } as never);
+    expect((await p.getCheckout("cs_live_1")).live).toBe(true);
+    retrieve.mockResolvedValueOnce({ id: "cs_test_1", status: "complete", payment_status: "paid", payment_intent: "pi_1", amount_total: 2999, client_reference_id: "order_1", metadata: {}, livemode: false } as never);
+    expect((await p.getCheckout("cs_test_1")).live).toBe(false);
   });
 
   it("creates a one-hour hosted checkout for the exact amount, tagged with the order", async () => {
@@ -128,7 +157,7 @@ describe("Stripe adapter (no network)", () => {
   it("reports a session as paid only when Stripe says so, and refunds by payment intent", async () => {
     const { client, refunds } = fakeClient();
     const p = new StripePaymentProvider({ secretKey: "sk_test_x", allowLive: false, client });
-    expect(await p.getCheckout("cs_test_1")).toEqual({ id: "cs_test_1", status: "complete", paid: true, paymentRef: "pi_1", amountCents: 2999, orderId: "order_1" });
+    expect(await p.getCheckout("cs_test_1")).toEqual({ id: "cs_test_1", status: "complete", paid: true, paymentRef: "pi_1", amountCents: 2999, orderId: "order_1", live: false });
     expect(await p.refund("pi_1")).toEqual({ id: "re_1" });
     expect(refunds).toHaveBeenCalledWith({ payment_intent: "pi_1" }, { idempotencyKey: "refund-pi_1" });
   });

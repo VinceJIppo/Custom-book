@@ -19,6 +19,12 @@ export const MOCK_PAYMENT_WEBHOOK_SECRET = "mock-payment-webhook-secret";
 export class MockPaymentProvider implements PaymentProvider {
   readonly name = "mock";
 
+  /**
+   * acceptWebhooks: false on the live site. The signing secret above is public, so anyone could
+   * sign a message; admins' test orders there complete through the return page instead.
+   */
+  constructor(private readonly opts: { acceptWebhooks?: boolean } = {}) {}
+
   async createCheckout(req: CheckoutRequest): Promise<CheckoutSession> {
     const id = `mock_cs_${crypto.randomUUID().replace(/-/g, "")}`;
     store.set(id, { id, status: "open", paid: false, amountCents: req.amountCents, orderId: req.orderId, successUrl: req.successUrl.replace("{CHECKOUT_SESSION_ID}", id), cancelUrl: req.cancelUrl });
@@ -52,6 +58,7 @@ export class MockPaymentProvider implements PaymentProvider {
 
   /** Body: { type, sessionId }, signed (HMAC-SHA256 hex) with MOCK_PAYMENT_WEBHOOK_SECRET in x-mock-signature. */
   async parseWebhook(rawBody: string, headers: Record<string, string>): Promise<PaymentEvent | null> {
+    if (this.opts.acceptWebhooks === false) throw new WebhookSignatureError("The offline test checkout takes no webhooks on the live site.");
     const mac = crypto.createHmac("sha256", MOCK_PAYMENT_WEBHOOK_SECRET).update(rawBody).digest("hex");
     const given = headers["x-mock-signature"] ?? "";
     if (given.length !== mac.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(mac))) throw new WebhookSignatureError();

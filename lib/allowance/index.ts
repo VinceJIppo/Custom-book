@@ -14,6 +14,8 @@ import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
 import { priorUsage } from "../accounts/deleted";
+import { countedPayments, ordersRaiseLevels } from "../payments/realMoney";
+import { REVERSED_STATUSES } from "../orders/status";
 
 export const ALLOWANCE_ACTIONS = ["book", "character", "redraw", "rewrite", "theme"] as const;
 export type AllowanceAction = (typeof ALLOWANCE_ACTIONS)[number];
@@ -58,6 +60,9 @@ export const TIERS: Record<TierId, Tier> = {
   },
 };
 
+/** Shown while a printed book can't move anyone up a level (checkout takes test payments only). */
+export const LEVELS_NOT_OPEN = "Levels start once StoryStar takes real payments. Then ordering printed books moves you up a level.";
+
 export const ACTION_LABELS: Record<AllowanceAction, { one: string; many: string }> = {
   book: { one: "new book", many: "new books" },
   character: { one: "character try", many: "character tries" },
@@ -75,6 +80,12 @@ export interface Allowance {
   remaining: Record<AllowanceAction, number>;
   /** The next tier and how many more printed orders reach it. */
   next: { tier: Tier; ordersNeeded: number } | null;
+  /**
+   * Whether ordering a printed book now counts toward the next level. False on the live site
+   * while checkout takes test payments only: those orders never count, so the pages say levels
+   * start once StoryStar takes real payments instead of promising one.
+   */
+  ordersCount: boolean;
   /** When a rolling-window allowance frees up its oldest use (30d tiers only). */
   windowDays: number | null;
   /** When an admin last reset the character count (null = never). */
@@ -121,7 +132,9 @@ export async function lifetimeUsage(userId: string) {
 
 export async function getAllowance(userId: string): Promise<Allowance> {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  const paidOrders = await db.order.count({ where: { userId, paidAt: { not: null }, status: { not: "refunded" } } });
+  // On the live site only payments the provider marked live count (never an old test-card
+  // order), and never an order that was refunded or charged back.
+  const paidOrders = await db.order.count({ where: { userId, paidAt: { not: null }, status: { notIn: REVERSED_STATUSES }, ...countedPayments() } });
   const tier = tierFor(paidOrders, user.tierOverride);
   const since = tier.window === "30d" ? new Date(Date.now() - 30 * 86400_000) : null;
   const used = await countUsage(userId, since, user.characterResetAt);
@@ -147,6 +160,7 @@ export async function getAllowance(userId: string): Promise<Allowance> {
     used,
     remaining,
     next: nextTier && !user.tierOverride ? { tier: nextTier, ordersNeeded: Math.max(1, nextTier.minPaidOrders - paidOrders) } : null,
+    ordersCount: ordersRaiseLevels(),
     windowDays: since ? 30 : null,
     characterResetAt: user.characterResetAt,
   };
@@ -157,6 +171,7 @@ export function unlockMessage(a: Allowance, action: AllowanceAction): string {
   const label = ACTION_LABELS[action];
   const limit = a.limits[action];
   const used = a.tier.window === "lifetime" ? `You've used the ${limit === 1 ? label.one : `${limit} ${label.many}`} included with your first try.` : `You've used this month's ${limit} ${label.many}.`;
+  if (a.next && !a.ordersCount) return `${used} ${LEVELS_NOT_OPEN}`;
   if (a.next) {
     const n = a.next.ordersNeeded;
     return `${used} Order ${n === 1 ? "a printed copy of one of your books" : `${n} more printed books`} to become a ${a.next.tier.label}: ${a.next.tier.pitch}`;

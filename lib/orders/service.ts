@@ -11,7 +11,8 @@
  * about money is trusted.
  */
 import { getCredits, redeemForOrder, reverseOrderCredits, rewardForOrder } from "../credits";
-import { paymentsGiveCredits } from "../payments/realMoney";
+import { paymentsAreReal, paymentsGiveCredits } from "../payments/realMoney";
+import { forgetPayer, isPayer } from "../payments/payer";
 import { handleCreditPurchaseEvent, reverseCreditPurchase } from "../credits/purchase";
 import type { Order, Prisma } from "@prisma/client";
 import { db } from "../db";
@@ -27,7 +28,7 @@ import { isAdminEmail } from "../admin";
 import { notifyOrderStatus } from "./notify";
 import { GiftNoteSchema, parseAddress } from "./address";
 import { formatMoney, priceQuote, type CustomerQuote } from "./pricing";
-import { OPEN_PRINT_STATUSES, pushHistory, shouldApply, STATUS_LABELS, type OrderStatus } from "./status";
+import { OPEN_PRINT_STATUSES, pushHistory, REVERSED_STATUSES, shouldApply, STATUS_LABELS, type OrderStatus } from "./status";
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; message: string; errors?: Record<string, string> };
 
@@ -199,9 +200,12 @@ export async function startCheckout(
     const frozen = await freezeFiles(order, o.book, o.exp, 1);
     const appUrl = getConfig().APP_URL.replace(/\/$/, "");
     if (dueCents === 0) {
-      // Paid entirely with credits: no card checkout.
+      // Paid entirely with credits: no card checkout. It counts as a real payment only while the
+      // site takes real money AND the account has already paid real money, so a free account
+      // paying with welcome or goodwill credits doesn't become a paying customer.
       await db.order.update({ where: { id: order.id }, data: { ...frozen } });
-      await markPaid(order.id, `credits_${order.id}`);
+      const live = paymentsAreReal() && (await isPayer(order.userId));
+      await markPaid(order.id, `credits_${order.id}`, live);
       return { ok: true, orderId: order.id, url: `${appUrl}/orders/${order.id}` };
     }
     const session = await payment.createCheckout({
@@ -240,14 +244,15 @@ export async function fulfillCheckout(sessionId: string): Promise<Order | null> 
   if (state.amountCents != null && state.amountCents !== order.totalCents - order.creditCents) {
     log.error("Paid amount differs from the order total", { orderId: order.id, paid: state.amountCents, expected: order.totalCents - order.creditCents });
   }
-  return markPaid(order.id, state.paymentRef);
+  return markPaid(order.id, state.paymentRef, state.live === true);
 }
 
 /**
  * Moves an order to "paid" exactly once: queues the print job, takes any credits
- * applied at checkout, and adds the per-book credits.
+ * applied at checkout, and adds the per-book credits. `live` records whether real
+ * money was taken (only those orders count as paid on the live site).
  */
-async function markPaid(orderId: string, paymentRef?: string): Promise<Order | null> {
+async function markPaid(orderId: string, paymentRef: string | undefined, live = false): Promise<Order | null> {
   const order = await db.order.findUnique({ where: { id: orderId } });
   if (!order) return null;
   const moved = await db.$transaction(async (tx) => {
@@ -257,6 +262,7 @@ async function markPaid(orderId: string, paymentRef?: string): Promise<Order | n
         status: "paid",
         paidAt: new Date(),
         paymentRef,
+        live,
         statusHistory: pushHistory(order.statusHistory, { status: "paid", message: order.creditCents ? `Payment received (${formatMoney(order.creditCents, order.currency)} in credits)` : "Payment received" }) as unknown as Prisma.InputJsonValue,
       },
     });
@@ -268,6 +274,7 @@ async function markPaid(orderId: string, paymentRef?: string): Promise<Order | n
   });
   const fresh = await db.order.findUnique({ where: { id: order.id } });
   if (moved) {
+    forgetPayer(order.userId);
     log.info("Order paid", { orderId: order.id });
     if (fresh) await notifyOrderStatus(fresh, "paid");
   }
@@ -305,22 +312,36 @@ export async function handlePaymentEvent(event: PaymentEvent) {
 /**
  * A refund made in the payment dashboard, or a chargeback. A credit pack loses what's left of
  * its credits (and the account its paying status); an order refunded outside the app is marked
- * refunded with its book credits taken back. A chargeback is logged loudly for an admin.
+ * refunded with its book credits taken back. A chargeback marks the order disputed, so it no
+ * longer counts as paid (paying status, account level), and is logged loudly for an admin.
  */
 async function handlePaymentReversed(paymentRef: string, reason: "refunded" | "disputed") {
-  const pack = await db.creditPurchase.findFirst({ where: { paymentRef } });
+  // A refund or chargeback message can only reverse a payment that this provider took. An order
+  // paid fully with credits (paymentProvider "credits", with a reference anyone can work out) is
+  // never touched by one: those are refunded with the admin Refund button. After a switch of
+  // provider (the offline checkout to Stripe), messages no longer reach the old provider's orders.
+  const provider = getPaymentProvider().name;
+  const pack = await db.creditPurchase.findFirst({ where: { paymentRef, paymentProvider: provider } });
   if (pack) return reverseCreditPurchase(pack.id, reason);
-  const order = await db.order.findFirst({ where: { paymentRef } });
+  const order = await db.order.findFirst({ where: { paymentRef, paymentProvider: provider } });
   if (!order) return null;
   if (reason === "disputed") {
-    log.error("Chargeback opened on an order: check it in the payment dashboard, and block the account if it's abuse", { orderId: order.id, userId: order.userId });
-    return order;
+    // The bank is taking the money back. The order keeps this status (a printer update can't
+    // move it back to a paid one), and one not yet sent to the printer isn't sent.
+    const r = await db.order.updateMany({
+      where: { id: order.id, status: { notIn: REVERSED_STATUSES } },
+      data: { status: "disputed", statusHistory: pushHistory(order.statusHistory, { status: "disputed", message: "Payment disputed with the bank" }) as unknown as Prisma.InputJsonValue },
+    });
+    forgetPayer(order.userId);
+    if (r.count === 1) log.error("Chargeback opened on an order: check it in the payment dashboard, and block the account if it's abuse", { orderId: order.id, userId: order.userId });
+    return db.order.findUnique({ where: { id: order.id } });
   }
   const r = await db.order.updateMany({
     where: { id: order.id, status: { not: "refunded" } },
     data: { status: "refunded", statusHistory: pushHistory(order.statusHistory, { status: "refunded", message: "Refunded" }) as unknown as Prisma.InputJsonValue },
   });
   if (r.count === 1) await reverseOrderCredits(order.userId, order.id);
+  forgetPayer(order.userId);
   return db.order.findUnique({ where: { id: order.id } });
 }
 
@@ -522,14 +543,21 @@ export async function refundOrder(orderId: string): Promise<Result<{ refundId: s
     return { ok: false, message: "Only orders that aren't being printed can be refunded here. Cancel the print job with the printer first." };
   }
   try {
-    const r = await getPaymentProvider().refund(order.paymentRef);
+    const payment = getPaymentProvider();
+    // Only the provider that took the payment can refund it. An order paid fully with credits,
+    // or one paid through an earlier provider (the offline checkout before Stripe was set), has
+    // no card payment here: it's marked refunded and the credits used on it come back.
+    const byCard = order.paymentProvider === payment.name;
+    const r = byCard ? await payment.refund(order.paymentRef) : { id: order.paymentProvider };
+    const message = byCard ? `Refunded (${r.id})` : order.paymentProvider === "credits" ? "Refunded (credits returned)" : `Refunded (no card refund: paid through ${order.paymentProvider})`;
     // The refund webhook can arrive first and mark the order itself: the credits are taken
     // back once, by whichever marks it refunded.
     const marked = await db.order.updateMany({
       where: { id: order.id, status: { not: "refunded" } },
-      data: { status: "refunded", statusHistory: pushHistory(order.statusHistory, { status: "refunded", message: `Refunded (${r.id})` }) as unknown as Prisma.InputJsonValue },
+      data: { status: "refunded", statusHistory: pushHistory(order.statusHistory, { status: "refunded", message }) as unknown as Prisma.InputJsonValue },
     });
     if (marked.count === 1) await reverseOrderCredits(order.userId, order.id);
+    forgetPayer(order.userId);
     const queuedJobs = await db.generationJob.findMany({ where: { type: "order.submit", status: "queued" }, select: { id: true, payload: true } });
     const ids = queuedJobs.filter((j) => (j.payload as { orderId?: string }).orderId === orderId).map((j) => j.id);
     if (ids.length) await db.generationJob.updateMany({ where: { id: { in: ids } }, data: { status: "cancelled" } });

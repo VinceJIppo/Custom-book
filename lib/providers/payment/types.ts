@@ -31,6 +31,8 @@ export interface CheckoutState {
   paymentRef?: string;
   amountCents?: number;
   orderId?: string;
+  /** True only when the provider took real money (Stripe live mode). The offline checkout leaves it unset, and unset means not live. */
+  live?: boolean;
 }
 
 export type PaymentEvent =
