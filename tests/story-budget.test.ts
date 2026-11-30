@@ -1,5 +1,5 @@
 import { audienceText } from "@/lib/books/audience";
-import { EDITOR_SYSTEM_PROMPT, blindReadPrompt, blindReaderSystemPrompt, editorPrompt, editorSystemPrompt, setupPrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { EDITOR_SYSTEM_PROMPT, STORY_JUDGE_VERSION, blindReadPrompt, blindReaderSystemPrompt, editorPrompt, editorSystemPrompt, setupPrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { describe, expect, it } from "vitest";
 import { budgetProblems, budgetText, storyBudget } from "@/lib/books/budget";
 import { applySetup, setupProblems } from "@/lib/books/setup";
@@ -102,7 +102,12 @@ describe("the plan follows the story budget", () => {
     // The kid summary example is a pattern with blanks, so the example story is shown only once.
     const prompt = outlinePrompt(ctx);
     expect(prompt).not.toMatch(/Nell|Grandpa/);
-    expect(prompt).toContain("[Hero] loves [something]. But one day [problem], because [reason].");
+    // The pattern uses every linking word it asks for, and one try sentence per failed try.
+    expect(prompt).toContain("[Hero] loves [something]. But one day [problem], because [reason], so [hero] wants [goal].");
+    expect(prompt).toContain('Write one "tries ..., but ..." sentence for each failed try in attempts.');
+    // The helper says out loud why he can't help (a listener only hears the words).
+    expect(example).toMatch(/Page 3: "My shell is far too heavy for rough water," said Moss\./);
+    expect(example).toMatch(/her friend can't help and says why/);
   });
 });
 
@@ -138,6 +143,11 @@ describe("the editor and the first-time listener", () => {
     const prompt = blindReadPrompt(ctx, pages);
     expect(prompt).toMatch(/Leave the list empty when nothing is unclear\./);
     expect(prompt).not.toMatch(/only if nothing at all is unclear/);
+  });
+
+  it("names the judge wording, so a scorecard compared across this change says the ruler moved", () => {
+    // scoreStory reuses these two prompts. Change STORY_JUDGE_VERSION whenever their wording changes.
+    expect(STORY_JUDGE_VERSION).toMatch(/major only for plot gaps/);
   });
 
   it("lets a toddler book's join-in phrase come back on most pages", () => {

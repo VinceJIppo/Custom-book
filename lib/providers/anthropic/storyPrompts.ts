@@ -75,7 +75,7 @@ Safety and originality
 What "makes sense" looks like (a short example in plain prose; never copy its plot, names or words):
 Page 1: After breakfast, Nell always fed the ducks at the pond with Moss, the old tortoise who lived under the willow. She stood on the flat stones along the edge, the ones that stayed dry even when the pond was high. The littlest duck, Dot, always waddled right up to her shoes.
 Page 2: One morning, Dot wasn't there. "She's stuck on the island," said Moss. "The rain made the water too rough for her little feet."
-Page 3: Moss was a tortoise, far too slow and heavy to paddle out. Nell looked at the island. "Then I'll find a way," she said.
+Page 3: "My shell is far too heavy for rough water," said Moss. Nell looked at the island. "Then I'll find a way," she said.
 Page 4: Nell tried throwing bread to the island, but the wind blew it back. Dot needed to come home, not just eat.
 Page 5: Then Nell looked down at the flat stones under her feet.
 Page 6: She laid the stones one by one, a little path across the water. Dot peeped. She hopped from stone to stone.
@@ -230,7 +230,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     "",
     `Plan the story spine before any words are written. The book has exactly ${n} story pages.`,
     `- kidSummary: first, the whole story in ${aud.summary} ${aud.listener} could say back,` +
-      " in order, using \"wants\", \"but\", \"because\" and \"so\". The shape, not the words: \"[Hero] loves [something]. But one day [problem], because [reason]. [Hero] tries [a try], but [why it fails]. So [hero] [uses the thing set up earlier], and [ending].\" If you can't say it this simply, the story is too complicated: simplify it before planning the pages.",
+      " in order, using \"wants\", \"but\", \"because\" and \"so\". The shape, not the words: \"[Hero] loves [something]. But one day [problem], because [reason], so [hero] wants [goal]. [Hero] tries [a try], but [why it fails]. So [hero] [uses the thing set up earlier], and [ending].\" Write one \"tries ..., but ...\" sentence for each failed try in attempts. If you can't say it this simply, the story is too complicated: simplify it before planning the pages.",
     "- title: short, includes the child's name or nickname, suits the voice, and has no commas or dashes. premise: one line.",
     "- worldRule: how the magic or situation in this world works, in one or two plain sentences, including why the obvious quick fix will not work.",
     "- problem: what goes wrong and WHY, in kid logic. goal: what the hero wants because of it.",
@@ -336,6 +336,14 @@ export function blindReaderSystemPrompt(level: ReadingLevel): string {
   const who = audienceFor(level).listener.replace(/^a /, "");
   return BLIND_READER_SYSTEM_PROMPT.replace("a bright five-year-old's grown-up", `a bright ${who}'s grown-up`);
 }
+
+/**
+ * Names the wording of the two judges that scoreStory reuses (the first-time listener and the
+ * editor). Change it whenever their prompts change: the story scorecard saves it, and a
+ * comparison with a run scored by other wording says the ruler moved too. To compare stories
+ * written before and after a change, score both with one checkout's judges (scripts/story-judge.ts).
+ */
+export const STORY_JUDGE_VERSION = "2026-11-30: major only for plot gaps, the listener not pushed to find confusion";
 
 /** The blind reader: hears only the words, never the plan, and retells the story. */
 export const BLIND_READER_SYSTEM_PROMPT = `You are a bright five-year-old's grown-up, listening to a picture book read aloud for the very first time. You have NOT seen any plan, pictures or notes: only the words below. Retell the story honestly, exactly as you understood it from the words, then list every moment where a child listening would be lost.

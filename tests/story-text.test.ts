@@ -45,4 +45,13 @@ describe("book titles", () => {
     expect(cleanTitle("Theo — and the Rainbow Seed")).toBe("Theo and the Rainbow Seed");
     expect(cleanTitle("Theo and the Rainbow Seed")).toBe("Theo and the Rainbow Seed");
   });
+
+  it("headings (theme names) also drop a lone hyphen and start with a capital", async () => {
+    const { cleanHeading } = await import("@/lib/schemas/storyText");
+    expect(cleanHeading("pip, pop")).toBe("Pip pop");
+    expect(cleanHeading("Pip - the Moon Garden")).toBe("Pip the Moon Garden");
+    expect(cleanHeading("A -")).toBe("A");
+    expect(cleanHeading("- Moon Garden")).toBe("Moon Garden");
+    expect(cleanHeading("Moon-Glow Meadow")).toBe("Moon-Glow Meadow");
+  });
 });

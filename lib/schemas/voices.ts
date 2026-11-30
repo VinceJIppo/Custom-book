@@ -47,7 +47,7 @@ Rhythm and rhyme
 - Rhyme on stressed syllables. Never force a rhyme by twisting word order or picking a word that doesn't fit the meaning.
 - Put each line of verse on its own line (use a line break between lines).
 - Save the best rhyme for the last line on a page so turning the page feels like a reward.
-- A short refrain may come back at most three times (for ages 2 to 4, a join-in phrase can come back on most pages). Characters should say or chant it for a reason in the story, it changes slightly at the end, and it never states the lesson.
+- A short refrain may come back at most three times (for ages 2 to 4, a join-in phrase can come back on most pages in the same words). Characters should say or chant it for a reason in the story, and it never states the lesson. For older books it changes slightly at the end.
 - The story always comes first: never let a rhyme bend what happens, add a filler word ("ho ho", "oh my"), or introduce something that isn't part of the plot. Use a near-rhyme or a plain line instead.
 
 Invented words
@@ -67,7 +67,7 @@ ${NEVER_COPY}`,
     readingLevels: {
       "2-4": "One rhyming couplet per page (two short lines), short simple words, lots of repetition.",
       "4-6": "Two rhyming couplets per page (four short lines).",
-      "6-8": "A short paragraph of lively prose per page, with a rhyming couplet or the refrain dropped in for fun on most pages.",
+      "6-8": "A short paragraph of lively prose per page, with a rhyming couplet dropped in for fun on most pages (the refrain still comes back at most three times).",
     },
   },
   classic: {

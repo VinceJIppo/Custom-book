@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { getConfig, resetConfigCache } from "@/lib/config";
+import { getStoryProvider, resetProviders } from "@/lib/providers/registry";
 
 describe("Anthropic key", () => {
   const saved = { a: process.env.ANTHROPIC_API_KEY, s: process.env.STORYSTAR_ANTHROPIC_API_KEY };
@@ -50,5 +51,26 @@ describe("per-step story effort", () => {
     process.env.STORY_STEP_EFFORT = "setpu=medium";
     resetConfigCache();
     expect(() => getConfig()).toThrow(/STORY_STEP_EFFORT/);
+  });
+
+  it("reaches the story provider the app uses (so a scorecard run really uses the chosen levels)", () => {
+    const keep = { p: process.env.STORY_PROVIDER, k: process.env.ANTHROPIC_API_KEY };
+    try {
+      process.env.STORY_PROVIDER = "anthropic";
+      process.env.ANTHROPIC_API_KEY = "sk-ant-test-dummy";
+      process.env.STORY_STEP_EFFORT = "setup=medium";
+      resetConfigCache();
+      resetProviders();
+      const story = getStoryProvider();
+      expect(story.name).toBe("anthropic");
+      expect((story as unknown as { stepEffort: object }).stepEffort).toEqual({ setup: "medium" });
+    } finally {
+      for (const [k, v] of [["STORY_PROVIDER", keep.p], ["ANTHROPIC_API_KEY", keep.k]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+      resetConfigCache();
+      resetProviders();
+    }
   });
 });

@@ -68,6 +68,7 @@ async function main() {
   const { applySetup } = await import("../lib/books/setup");
   const { completeGuide } = await import("../lib/books/appearance");
   const { BookOptionsSchema, readingLevelForAge } = await import("../lib/schemas/book");
+  const { STORY_JUDGE_VERSION } = await import("../lib/providers/anthropic/storyPrompts");
 
   const story = getStoryProvider();
   if (story.name === "mock") console.log("No ANTHROPIC_API_KEY found: using the offline mock writer (scores are meaningless; this only checks the script).\n");
@@ -139,6 +140,8 @@ async function main() {
   const ok = rows.filter((r) => !r.error);
   const avg = (f: (r: Row) => number) => (ok.length ? ok.reduce((s, r) => s + f(r), 0) / ok.length : 0);
   const summary = {
+    /** Which judge wording scored these stories (see STORY_JUDGE_VERSION). */
+    judge: values["no-score"] ? "" : STORY_JUDGE_VERSION,
     stories: rows.length,
     failed: rows.length - ok.length,
     avgRetellingMatch: avg((r) => r.retellingMatch),
@@ -149,13 +152,22 @@ async function main() {
     avgCostUsd: avg((r) => r.costUsd),
   };
 
+  const stamp = values.label || new Date().toISOString().replace(/[:.]/g, "-");
+  const dir = path.join(process.cwd(), "story-lab");
+  const base = path.join(dir, `scorecard-${stamp}`);
+
   let compareLines: string[] = [];
   if (values.compare) {
-    const prev = JSON.parse(fs.readFileSync(values.compare, "utf8")).summary as typeof summary;
+    const prev = JSON.parse(fs.readFileSync(values.compare, "utf8")).summary as Omit<typeof summary, "judge"> & { judge?: string };
     const d = (a: number, b: number, digits = 2) => `${a.toFixed(digits)} → ${b.toFixed(digits)} (${b - a >= 0 ? "+" : ""}${(b - a).toFixed(digits)})`;
+    // Scores from different judge wording measure with a different ruler: say so before the numbers.
+    const rulerMoved = (prev.judge ?? "") !== summary.judge;
+    const rulerNote = `The two runs were scored by different judge wording (${prev.judge || "an older or unscored run"} and ${summary.judge || "an unscored run"}), so these numbers move partly because the ruler changed. To compare the stories themselves, score both runs with one checkout's judges (for --parent runs: npx tsx scripts/story-judge.ts --before ${values.compare} --after ${path.relative(process.cwd(), base)}.json).`;
+    if (rulerMoved) console.log(`\nNote: ${rulerNote}\n`);
     compareLines = [
       `## Compared with ${path.basename(values.compare)}`,
       "",
+      ...(rulerMoved ? [`> ${rulerNote}`, ""] : []),
       `- Retelling match (higher is better): ${d(prev.avgRetellingMatch, summary.avgRetellingMatch)}`,
       `- Confusing moments per story (lower is better): ${d(prev.avgConfusing, summary.avgConfusing)}`,
       `- Major issues per story (lower is better): ${d(prev.avgMajorIssues, summary.avgMajorIssues)}`,
@@ -165,8 +177,6 @@ async function main() {
     ];
   }
 
-  const stamp = values.label || new Date().toISOString().replace(/[:.]/g, "-");
-  const dir = path.join(process.cwd(), "story-lab");
   fs.mkdirSync(dir, { recursive: true });
   const md = [
     `# Story scorecard${values.label ? `: ${values.label}` : ""}`,
@@ -193,7 +203,6 @@ async function main() {
       "",
     ]),
   ].join("\n");
-  const base = path.join(dir, `scorecard-${stamp}`);
   fs.writeFileSync(`${base}.md`, md);
   fs.writeFileSync(`${base}.json`, JSON.stringify({ summary, rows: rows.map(({ words: _w, ...r }) => r) }, null, 2));
   console.log(`\nRetelling match ${summary.avgRetellingMatch.toFixed(2)}, ${summary.cleanStories} of ${rows.length} clean, $${summary.avgCostUsd.toFixed(2)} and ${summary.avgSeconds.toFixed(0)}s per story.`);

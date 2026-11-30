@@ -98,8 +98,11 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
 
   const slug = await uniqueSlug(value.id || value.name, userId);
   // The name is shown as a page heading and a card title: no commas or dashes, and a capital first letter.
-  const name = cleanHeading(value.name);
-  const config: ThemeConfig = { ...value, name: name.length >= 2 ? name : value.name, id: slug, licensed: false };
+  // A name that cleans down to almost nothing falls back to a clean name, never to the raw one.
+  const cleaned = cleanHeading(value.name);
+  const fromSlug = cleanHeading(slug.replace(/-/g, " "));
+  const name = cleaned.length >= 2 ? cleaned : fromSlug.length >= 2 ? fromSlug : "My theme";
+  const config: ThemeConfig = { ...value, name, id: slug, licensed: false };
   const theme = await db.$transaction(async (tx) => {
     const t = await tx.theme.create({ data: { slug, name: config.name, config: config as unknown as Prisma.InputJsonValue, ownerId: userId, isBuiltIn: false } });
     await recordInlineSpend(userId, "theme.draft", usage, { payload: { themeId: t.id } }, tx);
@@ -111,7 +114,10 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
 export async function saveCustomTheme(userId: string, themeId: string, raw: unknown): Promise<ThemeResult> {
   const theme = await db.theme.findFirst({ where: { id: themeId, ownerId: userId, isBuiltIn: false } });
   if (!theme) return { ok: false, message: "You can only edit your own themes. Duplicate a built-in theme to customize it." };
-  const parsed = ThemeConfigSchema.safeParse({ ...(raw as object), id: theme.slug, licensed: false });
+  // The parent's own name is a heading too: cleaned the same way as a drafted one.
+  const input = { ...(raw as object), id: theme.slug, licensed: false } as Record<string, unknown>;
+  if (typeof input.name === "string") input.name = cleanHeading(input.name);
+  const parsed = ThemeConfigSchema.safeParse(input);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
     for (const i of parsed.error.issues) errors[i.path.join(".")] ??= i.message;
