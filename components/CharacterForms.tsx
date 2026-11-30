@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { saveBibleAction, startSheetAction, uploadPhotosAction } from "@/app/actions";
 import type { CharacterBible } from "@/lib/schemas/story";
 import { cropToJpeg, headAndShoulders, openPhoto, PhotoCropper, type Box } from "./PhotoCropper";
@@ -277,6 +278,16 @@ export function StartSheetForm({
         </p>
       )}
     </form>
+  );
+}
+
+/** The button that uses a drawing. It is disabled while its form is sending, so one click sends one request. */
+export function ApproveSheetButton({ label, testId }: { label: string; testId: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button disabled={pending} className="ss-btn ss-btn--secondary ss-btn--sm ss-btn--block" data-testid={testId}>
+      {pending ? "Saving..." : label}
+    </button>
   );
 }
 

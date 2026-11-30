@@ -249,7 +249,7 @@ export async function approveSheetAction(fd: FormData) {
   const user = await getCurrentUser();
   const childId = String(fd.get("childId") ?? "");
   const res = await approveSheetOption(user.id, String(fd.get("sheetId") ?? ""), Number(fd.get("index")));
-  redirect(`/children/${childId}/character${res.ok ? `?approved=1&deleted=${res.deletedPhotos}` : "?approveError=1"}`);
+  redirect(`/children/${childId}/character?${res.ok ? `approved=1&deleted=${res.deletedPhotos}` : `approveError=${encodeURIComponent(res.message)}`}`);
 }
 
 export async function saveBibleAction(_prev: { ok?: boolean; message?: string } | null, fd: FormData): Promise<{ ok?: boolean; message?: string }> {

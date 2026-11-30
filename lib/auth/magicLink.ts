@@ -68,11 +68,8 @@ export async function requestSignInLink(rawEmail: unknown, ctx: LinkContext = {}
     // Cloudflare looked at a real check and said no: the same answer for every address.
     if (check === "failed" && ctx.turnstileToken) return { ok: false, message: "Please complete the check that you're not a robot, then ask for your link again." };
     // No check (it couldn't load in this browser: a blocker, a school network) or Cloudflare is
-    // down: the link still goes out, and a new account waits for review.
-    if (check !== "passed") {
-      checked = false;
-      await db.rateEvent.create({ data: { kind: "signin.unchecked", key: emailKeyHash(email) } });
-    }
+    // down: the link still goes out, and a new account waits for review (noted below).
+    if (check !== "passed") checked = false;
   }
   const sentRecently = await db.loginToken.count({ where: { email, createdAt: { gte: new Date(Date.now() - HOUR) } } });
   if (sentRecently >= MAX_LINKS_PER_HOUR) return { ok: false, message: "We've sent several links already. Check your inbox (and spam folder), or try again in an hour." };
@@ -90,6 +87,13 @@ export async function requestSignInLink(rawEmail: unknown, ctx: LinkContext = {}
       return { ok: false, message: "We're getting a lot of new sign-ups right now. Please try again in an hour." };
     }
   }
+
+  // The bot check didn't pass: note it for this inbox, so a new account made from this link waits
+  // for review (lib/accounts/risk.ts). It's a note, not a limit, so the answer is ignored. It's
+  // written only here, once a link really goes out (after every limit above), and at most twice
+  // an hour per inbox, so skipping the check can't grow the table. Keep the window no longer than
+  // the 2-hour look-back in risk.ts minus LINK_MINUTES, or a link could outlive its note.
+  if (!checked) await hit("signin.unchecked", emailKeyHash(email), 1, HOUR);
 
   const token = newToken();
   await db.loginToken.create({ data: { email, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + LINK_MINUTES * 60_000) } });
