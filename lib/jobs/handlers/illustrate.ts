@@ -206,6 +206,7 @@ export async function prepareIllustration(args: ArtArgs) {
     aspect,
     targetPx: target,
     textZone: args.textZone,
+    layout: args.layout,
     palette: ctx.theme.artDirection.palette,
     label: args.label,
     note,

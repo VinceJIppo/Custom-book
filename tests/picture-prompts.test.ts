@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "@prisma/client";
-import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, STYLE_DESCRIPTIONS } from "@/lib/providers/image/prompt";
+import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, STYLE_DESCRIPTIONS, techniqueOf } from "@/lib/providers/image/prompt";
 import { ART_SYSTEM_PROMPT, artDirectionPrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
-import { misplacedSpreads, paginate, type LogicalPageRef } from "@/lib/books/paginate";
+import { misplacedSpreads, paginate, settleLayouts, type LogicalPageRef } from "@/lib/books/paginate";
 import { artTargetPx, pictureTextZone } from "@/lib/jobs/handlers/illustrate";
 import { getTrim, illustrationTargetPx } from "@/lib/print/geometry";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
@@ -52,6 +52,53 @@ describe("page picture prompt", () => {
     const p = buildIllustrationPrompt(request({ cast: [{ name: "Mama", label: "Teddy's mom", image: img(20), bible: null }] }));
     expect(p).toMatch(/Draw Mama exactly like that sheet, in the same art style, changing clothes only when this page's scene says so/);
   });
+
+  it("recurring characters keep their kind and never gain glasses, but may change what the scene changes", () => {
+    const p = buildIllustrationPrompt(request({ story: { summary: "", pageText: "", characters: ["Teddy (a young boy): yellow t-shirt, no hat.", "Pip (a small red fox): blue scarf."] } }));
+    expect(p).toMatch(/never change their species and never add glasses/);
+    expect(p).toMatch(/keep their colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed/);
+    // The old blanket order fought a scene that puts on a helmet or pajamas.
+    expect(p).not.toMatch(/never change their species, colors, size, clothes or accessories/);
+  });
+
+  it("a spread keeps faces off the fold and the words' side clear", () => {
+    const left = buildIllustrationPrompt(request({ style: "crayon", layout: "spread", textZone: "left" }));
+    expect(left).toMatch(/spans two facing pages that fold down the middle: keep every face and the main action well to one side of the center line/);
+    expect(left).toMatch(/Keep the left third of the image calm/);
+    expect(left).toMatch(/Put the faces and main action in the right half of the picture, well away from the middle/);
+    expect(left).not.toMatch(/right two thirds/);
+    expect(buildIllustrationPrompt(request({ style: "crayon", layout: "spread", textZone: "right" }))).toMatch(/in the left half of the picture/);
+    // A spread in a vignette book (only older books have one) is not centered on the fold either.
+    const vignette = buildIllustrationPrompt(request({ layout: "spread", textZone: "left" }));
+    expect(vignette).toMatch(/fold down the middle/);
+    expect(vignette).not.toMatch(/vignette in the middle of a plain white page/);
+  });
+
+  it("single pages get no fold line", () => {
+    const page = buildIllustrationPrompt(request({ style: "crayon", layout: "fullBleed", textZone: "left" }));
+    expect(page).not.toMatch(/fold/);
+    expect(page).toMatch(/Put the main action in the right two thirds/);
+    expect(buildIllustrationPrompt(request({ layout: "fullBleed" }))).toMatch(/vignette in the middle of a plain white page/);
+  });
+});
+
+describe("character sheets and edits use the painting technique only", () => {
+  it("the house style's scene dressing stays off sheets and edits, but pages keep it", () => {
+    const sheet = buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0 });
+    const grownup = buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0, subject: "grownup" });
+    const edit = buildEditPrompt({ instruction: "make him smile", style: "painted-whimsy", childName: "Teddy", hasCharacterRef: true, textZone: null });
+    for (const p of [sheet, grownup, edit]) {
+      expect(p).toContain(techniqueOf("painted-whimsy"));
+      expect(p).not.toMatch(/gingham|bows|polka dots|belong in this story's world|warm cream paper/);
+    }
+    expect(techniqueOf("painted-whimsy")).toMatch(/gouache and soft watercolor/);
+    expect(buildIllustrationPrompt(request())).toContain(STYLE_DESCRIPTIONS["painted-whimsy"]);
+  });
+
+  it("other styles keep their full text everywhere", () => {
+    expect(techniqueOf("crayon")).toBe(STYLE_DESCRIPTIONS.crayon);
+    expect(buildCharacterSheetPrompt({ style: "crayon", variant: 0 })).toContain(STYLE_DESCRIPTIONS.crayon);
+  });
 });
 
 describe("picture edit prompt", () => {
@@ -73,7 +120,7 @@ describe("character drawing tries", () => {
     const tries = [0, 1, 2].map((variant) => buildCharacterSheetPrompt({ style: "painted-whimsy", variant }));
     expect(new Set(tries).size).toBe(3);
     expect(tries[1]).toMatch(/open-mouthed laugh/);
-    expect(tries[2]).toMatch(/shy smile with hands clasped/);
+    expect(tries[2]).toMatch(/shy smile with hands clasped in front in the front view/);
     expect(tries.join(" ")).not.toMatch(/interpretation/);
   });
 
@@ -88,7 +135,7 @@ describe("character drawing tries", () => {
   it("grown-ups get the same concrete tries", () => {
     const third = buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 2, subject: "grownup" });
     expect(third).toMatch(/outfit in soft sage green/);
-    expect(third).toMatch(/hands clasped/);
+    expect(third).toMatch(/hands clasped in front in the front view/);
     expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 2, subject: "grownup", outfit: "a blue sweater" })).not.toMatch(/sage green/);
     expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 1, subject: "grownup" })).toMatch(/laugh/);
   });
@@ -111,7 +158,7 @@ describe("art direction prompt", () => {
   it("carries the story's picture rules into the scenes", async () => {
     const p = await prompt(ctx({ theme: theme("red-rock-loop") }));
     expect(p).toMatch(/This story's rules \(the pictures must follow them too/);
-    expect(p).toMatch(/into mustShow or continuity on every page it applies to/);
+    expect(p).toMatch(/into continuity on every page it applies to; use mustShow for it only when that page's words are about it, and keep mustShow to at most 6 items/);
     expect(p).toContain("a buckled helmet on every riding page");
   });
 
@@ -139,7 +186,7 @@ describe("art direction prompt", () => {
 
   it("places a second spread on an even page and keeps faces off the fold", () => {
     expect(ART_SYSTEM_PROMPT).toMatch(/a second spread goes on an even page number/);
-    expect(ART_SYSTEM_PROMPT).toMatch(/Keep faces and the main action out of the middle of the picture, where the pages fold/);
+    expect(ART_SYSTEM_PROMPT).toMatch(/Keep faces and the main action out of the middle of the picture, where the pages fold, and say in that page's action where the faces go/);
     expect(ART_SYSTEM_PROMPT).not.toMatch(/only on odd page numbers/);
     expect(ART_SYSTEM_PROMPT).toMatch(/On "imageTop" and "textSpot" pages the words sit outside the picture/);
   });
@@ -164,6 +211,24 @@ describe("spread placement", () => {
     expect(misplacedSpreads(plan(16, []))).toEqual([]);
     expect(paginate(book(plan(16, [3, 8]).map((p) => p.layout)), rules).warnings).toEqual([]);
     expect(paginate(book(plan(16, [3, 9]).map((p) => p.layout)), rules).warnings[0]).toMatch(/right-hand page/);
+  });
+
+  it("settles a misplaced spread into one page, keeping its words' side, so paginate has nothing to cut", () => {
+    const planned = plan(16, [3, 9]).map((p) => ({ ...p, textZone: p.layout === "spread" ? "left" : "top" }));
+    const settled = settleLayouts(planned, "crayon");
+    expect(settled.find((p) => p.pageNumber === 3)).toMatchObject({ layout: "spread", textZone: "left" });
+    expect(settled.find((p) => p.pageNumber === 9)).toMatchObject({ layout: "fullBleed", textZone: "left" });
+    expect(misplacedSpreads(settled)).toEqual([]);
+    expect(paginate(book(settled.map((p) => p.layout)), rules).warnings).toEqual([]);
+    // Nothing to fix: the same plans come back.
+    const fine = plan(16, [3, 8]);
+    expect(settleLayouts(fine, "crayon")).toBe(fine);
+  });
+
+  it("vignette books get one layout on every page, from any plan", () => {
+    const settled = settleLayouts(plan(12, [3, 8]).map((p) => ({ ...p, textZone: "bottom" })), "gentle-ink-wash");
+    expect(settled.every((p) => p.layout === "fullBleed" && p.textZone === "top")).toBe(true);
+    expect(settleLayouts(plan(12, []).map((p) => ({ ...p, textZone: "bottom" })), "painted-whimsy").every((p) => p.textZone === "top")).toBe(true);
   });
 });
 

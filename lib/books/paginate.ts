@@ -1,6 +1,7 @@
 import { isRecto } from "../print/geometry";
 import { paddingKinds, planPadding, type PageCountRules, type PaddingPlan } from "../print/padding";
 import type { Layout } from "../schemas/story";
+import { VIGNETTE_STYLES } from "../schemas/theme";
 
 export interface LogicalPageRef {
   id: string;
@@ -44,6 +45,19 @@ export function misplacedSpreads(pages: Array<{ pageNumber: number; layout: stri
     used += p.layout === "spread" && !isRecto(n) ? 2 : 1;
   }
   return bad;
+}
+
+/**
+ * The layouts a book can print, applied to picture plans before they are saved (by every
+ * story provider, so the rule never depends on which one made the plans). The vignette looks
+ * print every page the same way, words above one small picture, so every page is fullBleed
+ * with the words at the top. In the other looks a spread that would start on a right-hand
+ * page becomes one full page, so its picture is drawn at the page's own shape and never cropped.
+ */
+export function settleLayouts<P extends { pageNumber: number; layout?: string; textZone?: string }>(pages: P[], style: string): P[] {
+  if (VIGNETTE_STYLES.has(style)) return pages.map((p) => ({ ...p, layout: "fullBleed" as const, textZone: "top" as const }));
+  const bad = new Set(misplacedSpreads(pages.map((p) => ({ pageNumber: p.pageNumber, layout: p.layout ?? "fullBleed" }))));
+  return bad.size ? pages.map((p) => (bad.has(p.pageNumber) ? { ...p, layout: "fullBleed" as const } : p)) : pages;
 }
 
 /**

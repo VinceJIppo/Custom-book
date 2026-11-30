@@ -334,6 +334,20 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(res.value.pages.filter((p) => p.layout === "spread").map((p) => p.pageNumber)).toEqual([3, 8]);
   });
 
+  it("a spread still misplaced after one more try becomes a single page instead of failing the book", async () => {
+    const outline = await spineOutline(ctx);
+    const a = await art();
+    const flat = a.pages.map((p) => ({ ...p, layout: "fullBleed", textZone: "top" }));
+    const bad = { ...a, pages: flat.map((p) => ([3, 9].includes(p.pageNumber) ? { ...p, layout: "spread", textZone: "left" } : p)) };
+    const { caller, prompts } = scripted([reply(manuscript("Draft")), blind(), pass(), reply(bad), reply(bad)]);
+    const res = await provider(caller).generatePages(outline, ctx);
+    expect(prompts).toHaveLength(5); // one more try, then accepted
+    expect(prompts[4]).toMatch(/The spread on page 9 would start on a right-hand page/);
+    const page = (n: number) => res.value.pages.find((p) => p.pageNumber === n)!;
+    expect(page(3)).toMatchObject({ layout: "spread", textZone: "left" });
+    expect(page(9)).toMatchObject({ layout: "fullBleed", textZone: "left" });
+  });
+
   it("vignette books get the same layout on every page, whatever the plan picked", async () => {
     const vctx = { ...ctx, options: { ...ctx.options, style: "painted-whimsy" as const } };
     const outline = await spineOutline(vctx);

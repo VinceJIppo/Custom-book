@@ -119,7 +119,7 @@ Page layouts:
 - "fullBleed": the picture fills the page; text sits in a box over the picture at the textZone.
 - "imageTop": picture on the top two thirds, text underneath (use textZone "bottom").
 - "textSpot": a mostly text page with a small spot illustration (use textZone "bottom").
-- "spread": one wide picture across two facing pages. Use at most two spreads, only for big moments. A spread must start on a left-hand page: the first spread goes on an odd page number, and because it fills two pages, a second spread goes on an even page number. Keep faces and the main action out of the middle of the picture, where the pages fold. Use textZone "left" or "right".
+- "spread": one wide picture across two facing pages. Use at most two spreads, only for big moments. A spread must start on a left-hand page: the first spread goes on an odd page number, and because it fills two pages, a second spread goes on an even page number. Keep faces and the main action out of the middle of the picture, where the pages fold, and say in that page's action where the faces go (for example "Teddy on the right-hand page, well away from the middle"). Use textZone "left" or "right".
 - "textZone" is where the words go. On "fullBleed" and "spread" pages the words sit over the picture, so the picture must leave calm, uncluttered space there (for example open sky at the top, or a plain floor at the bottom). On "imageTop" and "textSpot" pages the words sit outside the picture, so plan no empty space for them.
 - Vary layouts so the book has rhythm. Start with "fullBleed" on page 1. Pages with more words suit "imageTop" or "textSpot".`;
 
@@ -508,7 +508,7 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
   return [
     `Theme: ${ctx.theme.name}. Setting: ${ctx.theme.setting}. Mood: ${ctx.theme.artDirection.mood}.`,
     ctx.theme.contentRules.length
-      ? `This story's rules (the pictures must follow them too: put any rule a reader could see, such as safety gear, a grown-up nearby or the shape of something, into mustShow or continuity on every page it applies to): ${ctx.theme.contentRules.join("; ")}`
+      ? `This story's rules (the pictures must follow them too: put any rule a reader could see, such as safety gear, a grown-up nearby or the shape of something, into continuity on every page it applies to; use mustShow for it only when that page's words are about it, and keep mustShow to at most 6 items): ${ctx.theme.contentRules.join("; ")}`
       : "",
     VIGNETTE_STYLES.has(ctx.options.style)
       ? 'This book uses the vignette look, so the page layout rules in your instructions do not apply: on every page the words sit above one small picture that floats on the page. Use layout "fullBleed" and textZone "top" for every page and no spreads. Frame each scene as a small, airy moment with space around it, and never plan open sky or empty ground for words.'

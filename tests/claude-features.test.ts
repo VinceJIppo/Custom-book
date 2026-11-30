@@ -31,6 +31,8 @@ describe("Claude vision and moderation (no network)", () => {
     expect(text).toContain("His hat landed on his head.");
     expect(text).toContain("teapot hat on the Mayor's head");
     expect(text).toContain("upside down");
+    // Clothes the scene calls for are fine; glasses nobody asked for never are.
+    expect(text).toContain("such as pajamas or a helmet, are fine, but added glasses never are");
     expect((await v.checkPage(pageInput)).value.ok).toBe(true);
   });
 

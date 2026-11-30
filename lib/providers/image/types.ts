@@ -1,5 +1,5 @@
 import type { ArtStyle } from "../../schemas/theme";
-import type { CharacterBible, Scene, TextZone } from "../../schemas/story";
+import type { CharacterBible, Layout, Scene, TextZone } from "../../schemas/story";
 import type { ImageData, WithUsage } from "../types";
 
 export interface IllustrationRequest {
@@ -15,6 +15,8 @@ export interface IllustrationRequest {
   targetPx?: { widthPx: number; heightPx: number };
   /** Where the layout will put text; the art must leave this area clean. */
   textZone: TextZone | null;
+  /** The page layout ("spread" pictures cross the fold between two pages). */
+  layout?: Layout;
   palette: string[];
   /** Human label for mocks and logs, e.g. "Page 4". */
   label: string;

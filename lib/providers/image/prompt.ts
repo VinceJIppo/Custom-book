@@ -26,6 +26,17 @@ export const STYLE_DESCRIPTIONS: Record<ArtStyle, string> = {
     "whimsical, surreal and energetic hand-drawn picture-book illustration: loose, lively pen-and-ink linework with a slightly shaky, scratchy hand-drawn quality and visible pencil-like texture, filled with flat watercolor-style colors from a small bright palette and plenty of white paper; almost no straight lines or right angles anywhere: buildings lean, bulge and droop, towers corkscrew and wobble, roads loop and stairs curl, hills swell like waves, everything has a bouncy, slightly unstable, off-kilter energy; characters are exaggerated and rubbery with rounded or droopy bodies, long bendy limbs, floppy shapes and big expressive faces, including friendly made-up creatures with hybrid, humanlike traits; surreal, absurd settings and impossible contraptions full of pipes, gears, springs, balloons and odd gadgets; playful tilted perspective and lots of motion",
 };
 
+/**
+ * How a style is painted, without its scene dressing or page layout. Character sheets (one
+ * figure on a plain background) and edits (change only what was asked) use this, so a sheet's
+ * outfit never picks up the house style's bows and gingham. Pages keep the full style text.
+ */
+const TECHNIQUE: Partial<Record<ArtStyle, string>> = {
+  "painted-whimsy":
+    "delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling: soft, dreamy pastel colors, soft rosy cheeks, gentle glowing light and visible brush and paper texture",
+};
+export const techniqueOf = (style: ArtStyle) => TECHNIQUE[style] ?? STYLE_DESCRIPTIONS[style];
+
 export const NO_TEXT_RULE =
   "Absolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.";
 
@@ -40,6 +51,23 @@ const ZONE_SPACE: Record<TextZone, string> = {
   right:
     "Keep the right third of the image calm and uncluttered with no faces or important details there, because text will be placed over it. Put the main action in the left two thirds.",
 };
+
+/** A spread crosses the fold between two pages, so the words' space also says where the faces go. */
+const SPREAD_ZONE_SPACE: Partial<Record<TextZone, string>> = {
+  left: "Keep the left third of the image calm and uncluttered with no faces or important details there, because text will be placed over it. Put the faces and main action in the right half of the picture, well away from the middle.",
+  right:
+    "Keep the right third of the image calm and uncluttered with no faces or important details there, because text will be placed over it. Put the faces and main action in the left half of the picture, well away from the middle.",
+};
+
+const SPREAD_FOLD = "This picture spans two facing pages that fold down the middle: keep every face and the main action well to one side of the center line, never on it.";
+
+/** The line that keeps room for the words (and, on a spread, keeps faces off the fold). */
+function spaceLine(req: IllustrationRequest): string {
+  if (req.layout === "spread") return [req.textZone ? (SPREAD_ZONE_SPACE[req.textZone] ?? ZONE_SPACE[req.textZone]) : "", SPREAD_FOLD].filter(Boolean).join(" ");
+  if (VIGNETTE_STYLES.has(req.style))
+    return "Draw the scene as a small, airy vignette in the middle of a plain white page: generous empty white space all around, edges fading softly into the white paper, no background color filling the frame.";
+  return req.textZone ? ZONE_SPACE[req.textZone] : "";
+}
 
 export function describeBible(name: string, b: CharacterBible): string {
   const parts = [
@@ -81,7 +109,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     req.bible ? describeBible(req.childName, req.bible) : "",
     ...castLines(req),
     req.story?.characters?.length
-      ? `Recurring characters, drawn exactly the same on every page of this book (never change their species, colors, size, clothes or accessories, and never add glasses, hats or anything not listed): ${req.story.characters.join(" ")}`
+      ? `Recurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed): ${req.story.characters.join(" ")}`
       : "",
     req.story?.summary ? `The whole story, for context (draw only this page's moment): ${req.story.summary}` : "",
     req.story?.previousMoment ? `The page before shows: ${req.story.previousMoment}.` : "",
@@ -94,11 +122,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Setting: ${req.scene.setting}.`,
     `Mood: ${req.scene.mood}. Camera: ${req.scene.framing}.`,
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",
-    VIGNETTE_STYLES.has(req.style)
-      ? "Draw the scene as a small, airy vignette in the middle of a plain white page: generous empty white space all around, edges fading softly into the white paper, no background color filling the frame."
-      : req.textZone
-        ? ZONE_SPACE[req.textZone]
-        : "",
+    spaceLine(req),
     req.note ? `Parent's note for this picture: ${req.note}` : "",
     "Keep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.",
     NO_TEXT_RULE,
@@ -113,9 +137,9 @@ export function buildCharacterSheetPrompt(opts: { style: ArtStyle; outfit?: stri
   const tryNumber = opts.variant % 3;
   const color = tryNumber === 2 && !opts.outfit ? " in soft sage green" : "";
   if (opts.subject === "grownup") {
-    const pose = ["", "This time: a warm open laugh and a relaxed mid-step pose in the front view.", "This time: a calm, gentle smile with hands clasped in front."][tryNumber];
+    const pose = ["", "This time: a warm open laugh and a relaxed mid-step pose in the front view.", "This time: a calm, gentle smile with hands clasped in front in the front view."][tryNumber];
     return [
-      `Create a character turnaround sheet for a children's picture book, in this art style: ${STYLE_DESCRIPTIONS[opts.style]}.`,
+      `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
       "The attached photos show a real grown-up (a parent or family member). Turn them into a warm, friendly illustrated character who is clearly recognizable as this person: same hair color and style, eye color, skin tone, face shape, glasses, beard or freckles if present, and the same approximate age.",
       opts.hairLength && opts.hairLength in HAIR_LENGTHS
         ? `Her hair must be drawn as ${HAIR_LENGTHS[opts.hairLength as HairLength].prompt}, worn down, in all three views, even if a photo shows it a different length or tied up.`
@@ -129,9 +153,9 @@ export function buildCharacterSheetPrompt(opts: { style: ArtStyle; outfit?: stri
       .filter(Boolean)
       .join("\n");
   }
-  const pose = ["", "This time: a big open-mouthed laugh and a playful mid-step pose in the front view.", "This time: a calm, shy smile with hands clasped in front."][tryNumber];
+  const pose = ["", "This time: a big open-mouthed laugh and a playful mid-step pose in the front view.", "This time: a calm, shy smile with hands clasped in front in the front view."][tryNumber];
   return [
-    `Create a character turnaround sheet for a children's picture book, in this art style: ${STYLE_DESCRIPTIONS[opts.style]}.`,
+    `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
     "The attached photos show the real child. Turn them into an illustrated character who is clearly recognizable as this child: same hair color and style, eye color, skin tone, face shape, glasses or freckles if present. Keep the child's age; do not make them look older.",
     "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Friendly, happy expression.",
     `Outfit: ${opts.outfit || `a simple, neutral everyday outfit${color} (plain t-shirt, comfortable pants or shorts, sneakers)`}.`,
@@ -148,7 +172,7 @@ export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; ch
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
     opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",
     `Requested change: ${opts.instruction}`,
-    `Art style: ${STYLE_DESCRIPTIONS[opts.style]}.`,
+    `Art style: ${techniqueOf(opts.style)}.`,
     // Same choice as the first drawing: vignette pages print the words above the picture, never on it.
     VIGNETTE_STYLES.has(opts.style)
       ? "Keep the picture's soft edges fading into the plain paper around it."
