@@ -57,6 +57,7 @@ export function getStoryProvider(): StoryProvider {
         apiKey: requireKey("STORY_PROVIDER", c.ANTHROPIC_API_KEY, "anthropic"),
         model: c.STORY_MODEL,
         effort: c.STORY_EFFORT,
+        stepEffort: c.STORY_STEP_EFFORT,
         fallbacks: c.STORY_FALLBACKS,
       })
     : new MockStoryProvider();

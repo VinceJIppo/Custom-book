@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
+import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, getOwnTheme, saveCustomTheme } from "@/lib/customThemes";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { resetProviders } from "@/lib/providers/registry";
@@ -25,6 +26,54 @@ describe("custom theme builder", () => {
     expect(t?.config.genre).toBe("space");
     expect(t?.config.id).toBe(t?.slug);
     expect((await listThemesForUser(userId)).some((x) => x.id === r.themeId)).toBe(true);
+  });
+
+  it("a drafted theme name never has a comma and starts with a capital (it is shown as a heading)", async () => {
+    const original = MockStoryProvider.prototype.draftTheme;
+    const spy = vi.spyOn(MockStoryProvider.prototype, "draftTheme").mockImplementation(async function (this: MockStoryProvider, req) {
+      const d = await original.call(this, req);
+      return { ...d, value: { ...d.value, name: "pip, pop" } };
+    });
+    try {
+      const r = await draftCustomTheme(userId, { description: "She loves bubbles and the moon garden" });
+      if (!r.ok) throw new Error(r.message);
+      const t = await getOwnTheme(userId, r.themeId);
+      expect(t?.config.name).toBe("Pip pop");
+      expect(t?.name).toBe("Pip pop");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("a drafted name that cleans down to almost nothing falls back to a clean name, not the raw one", async () => {
+    const original = MockStoryProvider.prototype.draftTheme;
+    const spy = vi.spyOn(MockStoryProvider.prototype, "draftTheme").mockImplementation(async function (this: MockStoryProvider, req) {
+      const d = await original.call(this, req);
+      return { ...d, value: { ...d.value, id: "moon-garden", name: "A," } };
+    });
+    try {
+      const r = await draftCustomTheme(userId, { description: "She loves bubbles and the moon garden" });
+      if (!r.ok) throw new Error(r.message);
+      const t = await getOwnTheme(userId, r.themeId);
+      expect(t?.config.name).toBe("Moon garden");
+      expect(t?.name).not.toMatch(/,/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("a name the parent types is cleaned the same way before it is saved", async () => {
+    const r = await draftCustomTheme(userId, { description: "She loves the ocean and seashells" });
+    if (!r.ok) throw new Error(r.message);
+    const t = (await getOwnTheme(userId, r.themeId))!;
+    expect(await saveCustomTheme(userId, t.id, { ...t.config, name: "pip, pop" })).toMatchObject({ ok: true });
+    const saved = await getOwnTheme(userId, t.id);
+    expect(saved?.name).toBe("Pip pop");
+    expect(saved?.config.name).toBe("Pip pop");
+    // A name that cleans down to one letter is reported on the name field, never saved raw.
+    const short = await saveCustomTheme(userId, t.id, { ...t.config, name: "A," });
+    expect(short.ok).toBe(false);
+    if (!short.ok) expect(Object.keys(short.errors ?? {})).toContain("name");
   });
 
   it("every mock draft passes the theme schema", () => {

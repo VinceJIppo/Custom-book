@@ -73,13 +73,21 @@ export interface StoryScore {
   issues: EditorReport["issues"];
 }
 
+/** What a one-page edit can see of the rest of the book: the pages on either side and the character guide. */
+export interface PageSurroundings {
+  before?: string | null;
+  after?: string | null;
+  characters?: Array<{ name: string; species: string }>;
+}
+
 export interface StoryProvider {
   readonly name: string;
   generateOutline(ctx: StoryContext): Promise<WithUsage<Outline>>;
   /** The setup agent: plans the opening pages so the hero has a clear reason to set off. */
   planSetup(outline: Outline, ctx: StoryContext): Promise<WithUsage<StorySetup>>;
   generatePages(outline: Outline, ctx: StoryContext, opts?: ManuscriptOptions): Promise<WithUsage<StoryPagesResult>>;
-  reviseText(page: { text: string; scene: Scene | null }, instruction: string, ctx: StoryContext): Promise<WithUsage<{ text: string }>>;
+  /** Rewrites one page from the parent's note; `around` lets it fit the pages on either side. */
+  reviseText(page: { text: string; scene: Scene | null }, instruction: string, ctx: StoryContext, around?: PageSurroundings): Promise<WithUsage<{ text: string }>>;
   /** Rewrites some pages of a finished manuscript from the parent's note, keeping them in step with the rest. Returns only changed pages. */
   revisePages(outline: Outline, pages: Array<{ pageNumber: number; text: string }>, target: number[], instruction: string, ctx: StoryContext): Promise<WithUsage<{ pages: Array<{ pageNumber: number; text: string }> }>>;
   /**

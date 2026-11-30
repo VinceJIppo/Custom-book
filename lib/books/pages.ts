@@ -2,13 +2,14 @@ import { creditProblem } from "../credits";
 import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { moderate } from "../safety/moderate";
 import { recordInlineSpend } from "../credits/spend";
-import type { Prisma } from "@prisma/client";
+import type { Book, Prisma } from "@prisma/client";
 import { checkAllowance } from "../allowance";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
 import { getStoryProvider } from "../providers/registry";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
-import { STORY_LAYOUTS, TEXT_ZONES, type StoryLayout, type TextZone } from "../schemas/story";
+import { OutlineSchema, STORY_LAYOUTS, TEXT_ZONES, type StoryLayout, type TextZone } from "../schemas/story";
+import type { PageSurroundings } from "../providers/story/types";
 import { storyContextFor } from "./context";
 import { getConfig } from "../config";
 import { dailyUsage } from "../cost/usage";
@@ -83,6 +84,16 @@ export async function updatePageText(userId: string, pageId: string, text: strin
   return { ok: true };
 }
 
+/** The story pages on either side and the book's character guide, so a one-page edit still fits the book. */
+async function pageSurroundings(page: { bookId: string; storyNumber: number | null; book: Pick<Book, "outline"> }): Promise<PageSurroundings> {
+  const plan = OutlineSchema.safeParse(page.book.outline);
+  const characters = plan.success ? plan.data.characters.map((c) => ({ name: c.name, species: c.species })) : [];
+  const n = page.storyNumber;
+  if (n == null) return { characters };
+  const near = await db.page.findMany({ where: { bookId: page.bookId, kind: "story", storyNumber: { in: [n - 1, n + 1] } }, select: { storyNumber: true, text: true } });
+  return { before: near.find((p) => p.storyNumber === n - 1)?.text ?? null, after: near.find((p) => p.storyNumber === n + 1)?.text ?? null, characters };
+}
+
 /** Ask the story model to rewrite one page's text. Runs inline: it takes a few seconds. */
 export async function reviseTextWithAI(userId: string, pageId: string, instruction: string): Promise<EditResult & { text?: string }> {
   // One money decision at a time for this account (lib/credits/lock.ts).
@@ -102,7 +113,8 @@ async function reviseTextWithAILocked(userId: string, pageId: string, instructio
   const problem = await checkNote(note, userId);
   if (problem) return { ok: false, message: problem };
   const ctx = storyContextFor(page.book);
-  const res = await oneAtATime(userId, () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx));
+  const around = await pageSurroundings(page);
+  const res = await oneAtATime(userId, () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx, around));
   if (!res) return { ok: false, message: BUSY_MESSAGE };
   await db.$transaction(async (tx) => {
     await snapshotPage(page.id, `Text revised: ${note}`, tx);

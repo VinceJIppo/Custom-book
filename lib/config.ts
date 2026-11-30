@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseStepEffort } from "./providers/anthropic/effort";
 
 /**
  * All runtime configuration, validated once. Every provider choice defaults to
@@ -63,6 +64,21 @@ const EnvSchema = z.object({
   STORY_EFFORT: z
     .enum(["low", "medium", "high", "xhigh", "max"])
     .default("high"),
+  /**
+   * Per-step effort for scorecard comparisons, e.g. "setup=medium,manuscript=medium,fullRewrite=medium".
+   * Steps not listed keep today's level. Steps: lib/providers/anthropic/effort.ts (STORY_STEPS).
+   */
+  STORY_STEP_EFFORT: z
+    .string()
+    .default("")
+    .transform((v, c) => {
+      try {
+        return parseStepEffort(v);
+      } catch (e) {
+        c.addIssue({ code: "custom", message: (e as Error).message });
+        return z.NEVER;
+      }
+    }),
   STORY_FALLBACKS: bool.default(true),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),

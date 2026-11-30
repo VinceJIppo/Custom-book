@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
+import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { drainQueue } from "@/lib/jobs/runner";
@@ -49,6 +50,25 @@ describe("single-page editing", () => {
     expect(r.ok).toBe(true);
     expect((await storyPage(2)).text).toContain("Revised");
     expect(await db.generationJob.count({ where: { pageId: p.id, type: "page.revise" } })).toBe(1);
+  });
+
+  it("a one-page rewrite is given the pages on either side and the character guide", async () => {
+    const spy = vi.spyOn(MockStoryProvider.prototype, "reviseText");
+    try {
+      const [p1, p2, p3] = [await storyPage(1), await storyPage(2), await storyPage(3)];
+      expect((await reviseTextWithAI(userId, p2.id, "make it funnier")).ok).toBe(true);
+      const around = spy.mock.calls[0][3];
+      expect(around?.before).toBe(p1.text);
+      expect(around?.after).toBe(p3.text);
+      expect(around?.characters?.length).toBeGreaterThan(0);
+      expect(around?.characters?.[0]).toEqual({ name: expect.any(String), species: expect.any(String) });
+      // The first page has no page before it.
+      expect((await reviseTextWithAI(userId, p1.id, "shorter")).ok).toBe(true);
+      expect(spy.mock.calls[1][3]?.before).toBeNull();
+      expect(spy.mock.calls[1][3]?.after).toBe((await storyPage(2)).text);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("redraws or edits only one page, keeping the old picture in history", async () => {

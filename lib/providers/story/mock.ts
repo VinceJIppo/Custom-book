@@ -1,4 +1,4 @@
-import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, StoryContext, StoryProvider, ThemeDraftRequest } from "./types";
+import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, ThemeDraftRequest } from "./types";
 import type { ThemeConfig } from "../../schemas/theme";
 import type { CharacterBible, Outline, Scene, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import { setupPageCount } from "../../books/setup";
@@ -598,7 +598,7 @@ export class MockStoryProvider implements StoryProvider {
     };
   }
 
-  async reviseText(page: { text: string }, instruction: string): Promise<WithUsage<{ text: string }>> {
+  async reviseText(page: { text: string }, instruction: string, _ctx?: StoryContext, _around?: PageSurroundings): Promise<WithUsage<{ text: string }>> {
     const note = instruction.trim().replace(/\s+/g, " ").slice(0, 80);
     return { value: { text: `${page.text} (Revised: ${note})` }, usage: mockUsage() };
   }
