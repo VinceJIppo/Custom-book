@@ -139,6 +139,11 @@ many accounts could spend your money. Before you stop approving every account by
    20 and 50 times it) and
    `SIGNUP_AUTO_APPROVE_PER_DAY` (new accounts approved without you per day). Pick them from
    how many new families you expect and what you'd be willing to lose on a bad day.
+   `COST_CEILING_FACTOR` (2 by default) caps each story step and each AI rewrite, theme draft,
+   word check or photo check: once one has cost that many times its usual figure, it stops
+   before its next try and is charged for what it used. In the first week, search the web and
+   worker logs for "cost ceiling". If real books stop there, raise it (to 3, say).
+   Failed AI calls are charged like any other, so they show in `/admin/spend` too.
 4. **Switch.** Approve or decline everyone waiting at `/admin/accounts` (accounts already
    waiting keep waiting in every mode), then set `NEW_ACCOUNT_APPROVAL=auto`. Accounts that look risky still wait for you, with the reason
    shown. Watch `/admin/spend` for a week; block an account from `/admin/users` if it spends

@@ -3,9 +3,16 @@
  * without a hold several books could start on the same balance and run far past it. The
  * credit check, the daily cap and the site's free budget all count what's held.
  */
+import type { GenerationJob } from "@prisma/client";
 import { db } from "../db";
-import { imageProviderChoice } from "../providers/registry";
+import { getConfig } from "../config";
+import { getStoryProvider, imageProviderChoice } from "../providers/registry";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, VISION_CHECK_USD } from "../cost/prices";
+import { estimateBookCost } from "../cost/estimate";
+import { ceilingFor } from "../cost/ceiling";
+import { verseShape } from "../schemas/storyText";
+import type { ReadingLevel } from "../schemas/book";
+import type { VoiceId } from "../schemas/voices";
 
 /** A high-side figure for one job (a queued redraw, a retried step). */
 export function jobEstimate(type: string): number {
@@ -15,6 +22,28 @@ export function jobEstimate(type: string): number {
   if (type === "page.illustrate" || type === "page.edit" || type === "book.cover") return pic;
   if (type === "character.sheet") return (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perSheetOption * 2;
   return 0.05;
+}
+
+/**
+ * The cost ceiling for one try of a story job (lib/cost/ceiling.ts): COST_CEILING_FACTOR times
+ * its high-side figure. For writing a book's words, the figure grows with the book: the larger of
+ * the job estimate and the story line of the book estimate for its page count, half as much again
+ * for a rhyming book (it is written as prose, then put into verse and checked again). Null for
+ * jobs with no ceiling: pictures (MAX_DRAWS_PER_PICTURE caps them), and jobs that make no AI call.
+ * Never throws: a lookup that fails means no ceiling for this try.
+ */
+export async function jobCeilingUsd(job: Pick<GenerationJob, "type" | "bookId">): Promise<number | null> {
+  try {
+    if (job.type === "book.outline" || job.type === "book.artdirect" || job.type === "character.bible") return ceilingFor(jobEstimate(job.type));
+    if (job.type !== "book.pages") return null;
+    const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, select: { options: true } }) : null;
+    const o = (book?.options ?? {}) as { length?: number; voice?: VoiceId; readingLevel?: ReadingLevel };
+    const story = estimateBookCost({ storyPages: o.length ?? 16, storyProvider: getStoryProvider().name, storyModel: getConfig().STORY_MODEL, imageProvider: "mock", upscaler: "mock" }).lines[0]?.usd ?? 0;
+    const rhymes = o.readingLevel && verseShape(o.voice, o.readingLevel) ? 1.5 : 1;
+    return ceilingFor(Math.max(jobEstimate(job.type), story) * rhymes);
+  } catch {
+    return null;
+  }
 }
 
 /**

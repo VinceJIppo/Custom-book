@@ -7,7 +7,7 @@ import { getStoryProvider } from "../../providers/registry";
 import { outlineFor, storyContextFor } from "../../books/context";
 import { completeGuide, storyContextWithLooks } from "../../books/appearance";
 import type { JobOutcome } from "../types";
-import { PermanentProviderError, sumUsage, type Usage, type WithUsage } from "../../providers/types";
+import { afterPaid, PermanentProviderError, sumUsage, type Usage, type WithUsage } from "../../providers/types";
 import { applySetup } from "../../books/setup";
 import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/types";
 import type { StoryPagesResult } from "../../schemas/story";
@@ -26,30 +26,38 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
   const ctx = await storyContextWithLooks(book, storyContextFor(book));
   let outline = outlineFor(book);
   const provider = getStoryProvider();
+  // Only calls that returned; a step that fails after them (a save, the setup step) still owes them.
   const usages: Usage[] = [];
-  if (!outline) {
-    const res = await provider.generateOutline(ctx);
-    usages.push(res.usage);
-    // Every theme character and the pet get a stated kind of animal, even if the plan left them out.
-    outline = { ...res.value, characters: completeGuide(res.value.characters, ctx) };
-    // Saved before the setup step, so a retry doesn't plan the spine again.
-    await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue, title: outline.title } });
-  }
-  if (!outline.setup) {
-    // The setup agent plans the opening: the hero's world, what goes wrong, and why they set off.
-    const res = await provider.planSetup(outline, ctx);
-    usages.push(res.usage);
-    outline = applySetup(outline, res.value);
-    await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue } });
-  }
-  await enqueue("book.pages", {}, { userId: book.userId, bookId: book.id });
-  return { usage: usages.length ? sumUsage(usages[0].provider, usages) : undefined, result: { title: outline.title } };
+  return afterPaid(usages, async () => {
+    if (!outline) {
+      const res = await provider.generateOutline(ctx);
+      usages.push(res.usage);
+      // Every theme character and the pet get a stated kind of animal, even if the plan left them out.
+      outline = { ...res.value, characters: completeGuide(res.value.characters, ctx) };
+      // Saved before the setup step, so a retry doesn't plan the spine again.
+      await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue, title: outline.title } });
+    }
+    if (!outline.setup) {
+      // The setup agent plans the opening: the hero's world, what goes wrong, and why they set off.
+      const res = await provider.planSetup(outline, ctx);
+      usages.push(res.usage);
+      outline = applySetup(outline, res.value);
+      await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue } });
+    }
+    await enqueue("book.pages", {}, { userId: book.userId, bookId: book.id });
+    return { usage: usages.length ? sumUsage(usages[0].provider, usages) : undefined, result: { title: outline.title } };
+  });
 }
 
-/** Merges fields into the book's stored outline JSON (progress and drafts live there while writing). */
+/**
+ * Merges fields into the book's stored outline JSON (progress and drafts live there while writing).
+ * If the book was deleted meanwhile, the writing stops here for good instead of paying for more
+ * steps (the provider adds what the steps so far cost to the error).
+ */
 async function patchOutline(bookId: string, patch: Record<string, unknown>) {
   const cur = await db.book.findUnique({ where: { id: bookId }, select: { outline: true } });
-  await db.book.update({ where: { id: bookId }, data: { outline: { ...((cur?.outline ?? {}) as object), ...patch } as Prisma.InputJsonValue } });
+  const saved = cur ? await db.book.updateMany({ where: { id: bookId }, data: { outline: { ...((cur.outline ?? {}) as object), ...patch } as Prisma.InputJsonValue } }) : { count: 0 };
+  if (saved.count === 0) throw new PermanentProviderError("Book no longer exists");
 }
 
 export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
@@ -74,7 +82,10 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
   const planned = new Map(settleLayouts(value.pages as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>, book.style).map((p) => [p.pageNumber, p]));
 
-  await db.$transaction(async (tx) => {
+  // If the save fails, the error still carries what the words cost.
+  const saved = await afterPaid(usage, () => db.$transaction(async (tx) => {
+    // The book (or its child) was deleted while the words were written: nothing to save, but the words are still charged.
+    if (!(await tx.book.findUnique({ where: { id: book.id }, select: { id: true } }))) return false;
     // Safe to re-run: replace any pages from an earlier partial attempt.
     await tx.page.deleteMany({ where: { bookId: book.id } });
     const rows: Prisma.PageCreateManyInput[] = [
@@ -113,7 +124,9 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
     } else {
       await queuePictures(book, tx);
     }
-  });
+    return true;
+  }));
+  if (!saved) return { usage, result: { gone: true } };
   if (review) await notifyStoryReady(book.id);
   return { usage, result: { pages: value.pages.length } };
 }

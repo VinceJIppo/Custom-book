@@ -20,7 +20,7 @@
 import sharp from "sharp";
 import { referenceImages, type BatchImageProvider, type BatchItem, type BatchResult, type BatchState, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
 import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, nearestAspect } from "../image/prompt";
-import { PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
+import { afterPaid, PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
 
 export const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
 export const GEMINI_API_REVISION = "2026-05-20";
@@ -180,7 +180,10 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
     const results: ImageData[] = [];
     let cost = 0;
     for (let i = 0; i < input.count; i++) {
-      const r = await this.call(buildCharacterSheetPrompt({ style: input.style, outfit: input.outfit, variant: (input.firstVariant ?? 0) + i, subject: input.subject, hairLength: input.hairLength }), input.photos.slice(0, 4), 3 / 2, "2K");
+      // A later option that fails still owes the options already drawn.
+      const r = await afterPaid(i ? { provider: this.name, model: this.model, imageCalls: i, costUsd: Math.round(cost * 1e6) / 1e6 } : undefined, () =>
+        this.call(buildCharacterSheetPrompt({ style: input.style, outfit: input.outfit, variant: (input.firstVariant ?? 0) + i, subject: input.subject, hairLength: input.hairLength }), input.photos.slice(0, 4), 3 / 2, "2K"),
+      );
       results.push(r.value);
       cost += r.usage.costUsd;
     }

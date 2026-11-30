@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { AnthropicVisionProvider } from "@/lib/providers/anthropic/vision";
 import { AnthropicModerationProvider, MAX_CHARS } from "@/lib/providers/anthropic/moderation";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
-import type { ModelCaller, ModelCallResult } from "@/lib/providers/anthropic/client";
+import { ClaudeJson, retryNote, type ModelCaller, type ModelCallResult } from "@/lib/providers/anthropic/client";
+import { CostCeilingError } from "@/lib/providers/types";
+import { withCostCeiling } from "@/lib/cost/ceiling";
 
 function scripted(replies: unknown[]) {
   const seen: Array<{ system: string; content: unknown }> = [];
@@ -135,5 +138,74 @@ describe("Claude vision and moderation (no network)", () => {
     const r = await s.draftTheme({ description: "loves space" });
     expect(r.value.supportingCast[0].name).toBe("Pip Comet");
     expect(JSON.stringify(seen[1].content)).toMatch(/Remove Star Wars/);
+  });
+});
+
+describe("tries, cut-off answers and the cost ceiling (no network)", () => {
+  const Wire = z.object({ ok: z.boolean() });
+  /** Every answer is `reply`; records each call's effort, token limit and prompt. */
+  function recording(reply: (n: number) => Partial<ModelCallResult>) {
+    const calls: Array<{ effort?: string; maxTokens: number; content: string }> = [];
+    const caller: ModelCaller = async ({ effort, maxTokens, content }) => {
+      calls.push({ effort, maxTokens, content: JSON.stringify(content) });
+      return { text: "not json", stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 2000 }, ...reply(calls.length) };
+    };
+    return { caller, calls };
+  }
+  const ask = (caller: ModelCaller) =>
+    new ClaudeJson({ ...opts, effort: "high", caller }).generate({ label: "test", system: "s", build: (p) => `Answer.${retryNote(p)}`, wire: Wire, schema: Wire, maxTokens: 1000 });
+
+  it("a cut-off answer is tried again thinking one level less, and is never a final failure on its own", async () => {
+    const { caller, calls } = recording(() => ({ stopReason: "max_tokens" }));
+    const err = await ask(caller).catch((e) => e);
+    expect(calls).toHaveLength(3);
+    expect(calls.map((c) => c.effort)).toEqual([undefined, "medium", "low"]);
+    expect(calls[1].content).toMatch(/cut off because it was too long/);
+    expect(calls[1].content).not.toMatch(/think less/);
+    // Not permanent: the job may still try again, within its cost ceiling.
+    expect(err.permanent).toBeUndefined();
+    expect(err.usage.costUsd).toBeCloseTo(3 * 0.022, 6);
+  });
+
+  it("stops before a new try once the work has spent its ceiling, never looking ahead", async () => {
+    // $0.03 a try against a $0.05 ceiling: the second try still runs (no lookahead), the third doesn't.
+    const { caller, calls } = recording(() => ({ usage: { input_tokens: 1000, output_tokens: 2800 } }));
+    const err = await withCostCeiling("test", 0.05, () => ask(caller)).catch((e) => e);
+    expect(calls).toHaveLength(2);
+    expect(err).toBeInstanceOf(CostCeilingError);
+    expect(err.permanent).toBe(true);
+    expect(err.usage.costUsd).toBeCloseTo(0.06, 6);
+    expect(err.usage.attempts).toBe(2);
+    // A ceiling already spent stops the very first try, with nothing to charge.
+    const none = recording(() => ({}));
+    const stopped = await withCostCeiling("test", 0, () => ask(none.caller)).catch((e) => e);
+    expect(stopped).toBeInstanceOf(CostCeilingError);
+    expect(stopped.usage).toBeUndefined();
+    expect(none.calls).toHaveLength(0);
+    // Outside any ceiling, the usual three tries.
+    const free = recording(() => ({}));
+    expect((await ask(free.caller).catch((e) => e)).permanent).toBeUndefined();
+    expect(free.calls).toHaveLength(3);
+  });
+
+  it("picture and photo checks get room to answer, keep their care on a retry, and hear what was wrong", async () => {
+    const photo = { faces: 1, faceClearlyVisible: true, problems: [], mainFace: null };
+    const { caller, calls } = recording((n) => (n === 1 ? { stopReason: "max_tokens" } : { text: JSON.stringify(photo) }));
+    const v = new AnthropicVisionProvider({ ...opts, caller });
+    expect((await v.checkPhoto(img)).value.ok).toBe(true);
+    expect(calls.map((c) => c.maxTokens)).toEqual([8000, 8000]);
+    expect(calls.map((c) => c.effort)).toEqual([undefined, undefined]);
+    expect(calls[1].content).toMatch(/cut off because it was too long/);
+    const page = { likenessScore: 0.9, likenessIssues: [], storyScore: 0.9, missing: [] };
+    const pc = recording((n) => ({ text: n === 1 ? "{" : JSON.stringify(page) }));
+    await new AnthropicVisionProvider({ ...opts, caller: pc.caller }).checkPage({ page: img, sheet: null, bible: null, childName: "Teddy", pageText: "Hi.", mustShow: [], continuity: "" });
+    expect(pc.calls[1].content).toMatch(/not valid JSON/);
+  });
+
+  it("a word check that gets a bad answer tries again knowing what was wrong", async () => {
+    const { caller, calls } = recording((n) => ({ text: n === 1 ? "{" : JSON.stringify({ allowed: true, categories: [], friendlyMessage: "" }) }));
+    const m = new AnthropicModerationProvider({ ...opts, caller });
+    expect((await m.check("Our dog is dead and we miss him")).ok).toBe(true);
+    expect(calls[1].content).toMatch(/not valid JSON/);
   });
 });

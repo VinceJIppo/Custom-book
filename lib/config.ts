@@ -261,6 +261,11 @@ const EnvSchema = z.object({
   JOB_LEASE_SECONDS: z.coerce.number().int().min(10).default(300),
   /** Most pictures one picture job may draw across all its tries (each one is billed). */
   MAX_DRAWS_PER_PICTURE: z.coerce.number().int().min(1).max(20).default(4),
+  /**
+   * Cost ceiling for each story job and each AI call a parent waits for: this many times what the
+   * work was checked or held at. Only new tries stop at the ceiling (lib/cost/ceiling.ts).
+   */
+  COST_CEILING_FACTOR: z.coerce.number().min(1).max(10).default(2),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema> & {

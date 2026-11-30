@@ -3,7 +3,8 @@ import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { jobEstimate } from "../credits/hold";
 import { underBudget } from "../books/pages";
 import { moderate } from "../safety/moderate";
-import { recordInlineSpend } from "../credits/spend";
+import { recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
+import { ceilingFor, withCostCeiling } from "../cost/ceiling";
 import { Prisma } from "@prisma/client";
 import { checkAllowance } from "../allowance";
 import { db } from "../db";
@@ -76,15 +77,19 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
 
   // A paid check: within the account's hourly limit, daily cap and credits, one at a time.
   const vision = getVisionProvider();
+  const checkUsd = VISION_CHECK_USD[vision.name] ?? 0.02;
   if (vision.name !== "mock") {
-    const blocked = await inlineCallProblem(userId, "photo.check", VISION_CHECK_USD[vision.name] ?? 0.02);
+    const blocked = await inlineCallProblem(userId, "photo.check", checkUsd);
     if (blocked) return { ok: false, message: blocked, problems: [] };
   }
   let check;
   try {
-    check = await oneAtATime(userId, () => vision.checkPhoto(photo, grownUp ? "grownup" : "child"));
+    // At most COST_CEILING_FACTOR times a check's usual cost before a new try (lib/cost/ceiling.ts).
+    check = await oneAtATime(userId, () => withCostCeiling("photo.check", ceilingFor(checkUsd), () => vision.checkPhoto(photo, grownUp ? "grownup" : "child")));
     if (!check) return { ok: false, message: BUSY_MESSAGE, problems: [] };
   } catch (err) {
+    // The failed check still cost money: charged like any other.
+    await recordFailedInlineSpend(userId, "photo.check", err, { payload: { childId } });
     log.error("Photo check failed", { childId, err: String(err) });
     return { ok: false, message: "We couldn't check this photo just now. Please try again in a few minutes.", problems: [], detail: `Photo check (vision provider): ${String(err).slice(0, 300)}` };
   }

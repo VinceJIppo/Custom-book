@@ -13,7 +13,7 @@
 import sharp from "sharp";
 import { referenceImages, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
 import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt } from "../image/prompt";
-import { PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
+import { afterPaid, PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
 
 export const OPENAI_BASE = "https://api.openai.com/v1";
 export const OPENAI_TOKEN_PRICES = { textIn: 5, imageIn: 8, imageOut: 30 };
@@ -135,7 +135,10 @@ export class OpenAIImageProvider implements ImageProvider {
     const out: ImageData[] = [];
     let cost = 0;
     for (let i = 0; i < input.count; i++) {
-      const r = await this.call(buildCharacterSheetPrompt({ style: input.style, outfit: input.outfit, variant: (input.firstVariant ?? 0) + i, subject: input.subject, hairLength: input.hairLength }), input.photos.slice(0, 4), 3 / 2, { widthPx: 2048, heightPx: 1365 });
+      // A later option that fails still owes the options already drawn.
+      const r = await afterPaid(i ? { provider: this.name, model: this.model, imageCalls: i, costUsd: Math.round(cost * 1e6) / 1e6 } : undefined, () =>
+        this.call(buildCharacterSheetPrompt({ style: input.style, outfit: input.outfit, variant: (input.firstVariant ?? 0) + i, subject: input.subject, hairLength: input.hairLength }), input.photos.slice(0, 4), 3 / 2, { widthPx: 2048, heightPx: 1365 }),
+      );
       out.push(r.value);
       cost += r.usage.costUsd;
     }

@@ -1,7 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
+import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
+import { getCredits } from "@/lib/credits";
+import { lifetimeUsage } from "@/lib/allowance";
+import { resetConfigCache } from "@/lib/config";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, getOwnTheme, saveCustomTheme, themeCheckText } from "@/lib/customThemes";
 import { AnthropicModerationProvider, MAX_CHARS } from "@/lib/providers/anthropic/moderation";
 import type { ModelCaller } from "@/lib/providers/anthropic/client";
@@ -148,6 +152,73 @@ describe("custom theme builder", () => {
     // One check of the description, one of the finished draft (whose pitch repeats the description).
     expect(seen).toHaveLength(2);
     expect(seen[1]).toContain("volcano explode");
+  });
+
+  describe("drafts that fail", () => {
+    const yodaTheme = {
+      id: "star-pals", name: "Star Pals", genre: "space", ageRange: [3, 7], pitch: "The child flies to the stars with friends.",
+      setting: "A tiny moon village with lantern houses", supportingCast: [{ name: "Yoda", role: "guide", look: "small green sage" }],
+      storyBeats: ["morning", "launch", "trouble", "idea", "teamwork", "home"], powerIdeas: "", artDirection: { defaultStyle: "soft-3d", palette: ["#111111", "#222222", "#333333", "#444444"], mood: "calm" },
+      contentRules: ["gentle"],
+    };
+    /** A real story provider answering every draft with `theme`, at 1,000 tokens in and 2,000 out ($0.022). */
+    function claudeDrafting(theme: unknown) {
+      let calls = 0;
+      const caller: ModelCaller = async () => {
+        calls++;
+        return { text: JSON.stringify(theme), stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 2000 } };
+      };
+      return { story: new AnthropicStoryProvider({ model: "claude-sonnet-5-5", effort: "medium", fallbacks: false, caller }), calls: () => calls };
+    }
+    const spent = async () => (await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
+    afterEach(() => {
+      process.env.CREDITS_ENABLED = "false";
+      resetConfigCache();
+      resetProviders();
+    });
+
+    it("charges a draft that keeps using a protected name, and counts it as a draft", async () => {
+      process.env.CREDITS_ENABLED = "true";
+      resetConfigCache();
+      const before = (await getCredits(userId)).balanceUsd;
+      const { story, calls } = claudeDrafting(yodaTheme);
+      resetProviders({ story });
+      const r = await draftCustomTheme(userId, { description: "He loves space, planets and little green guides" });
+      expect(r).toEqual({ ok: false, message: "We couldn't draft that theme just now. Try describing it a little differently." });
+      expect(calls()).toBe(3);
+      const rows = await db.generationJob.findMany({ where: { userId, type: "theme.draft" } });
+      expect(rows).toHaveLength(1);
+      expect(rows[0].costUsd).toBeCloseTo(0.066, 6);
+      expect((rows[0].payload as { failed?: string }).failed).toMatch(/Remove Star Wars/);
+      expect(await spent()).toBeCloseTo(0.066, 6);
+      expect((await getCredits(userId)).balanceUsd).toBeCloseTo(before - 0.066, 6);
+      expect((await lifetimeUsage(userId)).theme).toBe(1);
+      expect(await db.theme.count({ where: { ownerId: userId } })).toBe(0);
+    });
+
+    it("charges the draft when the word check of the draft fails, and says the words couldn't be checked", async () => {
+      const { story } = claudeDrafting({ ...yodaTheme, supportingCast: [{ name: "Pip Comet", role: "guide", look: "small silver robot" }] });
+      let checks = 0;
+      const moderation = {
+        name: "anthropic",
+        async check() {
+          // The description passes; the check of the finished draft fails after a paid try.
+          if (++checks === 1) return { ok: true, categories: [], usage: { provider: "anthropic", costUsd: 0.002 } };
+          throw Object.assign(new Error("fetch failed"), { usage: { provider: "anthropic", costUsd: 0.003 } });
+        },
+      };
+      resetProviders({ story, moderation });
+      const r = await draftCustomTheme(userId, { description: "He loves space, planets and moon villages" });
+      expect(r).toEqual({ ok: false, message: "We couldn't check those words just now. Please try again in a minute." });
+      expect(checks).toBe(2);
+      const draft = await db.generationJob.findFirstOrThrow({ where: { userId, type: "theme.draft" } });
+      expect(draft.costUsd).toBeCloseTo(0.022, 6);
+      const words = await db.generationJob.findMany({ where: { userId, type: "moderation.check" }, orderBy: { createdAt: "asc" } });
+      expect(words.map((w) => w.costUsd)).toEqual([0.002, 0.003]);
+      expect((words[1].payload as { failed?: string }).failed).toBe("fetch failed");
+      expect(await spent()).toBeCloseTo(0.027, 6);
+      expect(await db.theme.count({ where: { ownerId: userId } })).toBe(0);
+    });
   });
 
   it("duplicates built-in themes, protects them from edits, and blocks deleting used themes", async () => {

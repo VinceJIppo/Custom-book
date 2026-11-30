@@ -1,7 +1,9 @@
 import { creditProblem } from "../credits";
 import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { moderate } from "../safety/moderate";
-import { recordInlineSpend } from "../credits/spend";
+import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
+import { addCost } from "../providers/types";
+import { ceilingFor, withCostCeiling } from "../cost/ceiling";
 import type { Book, Prisma } from "@prisma/client";
 import { checkAllowance } from "../allowance";
 import { db } from "../db";
@@ -95,6 +97,9 @@ async function pageSurroundings(page: { bookId: string; storyNumber: number | nu
   return { before: near.find((p) => p.storyNumber === n - 1)?.text ?? null, after: near.find((p) => p.storyNumber === n + 1)?.text ?? null, characters };
 }
 
+/** A high-side figure for rewriting one page (the money checks and its cost ceiling). */
+const REWRITE_USD = 0.05;
+
 /** Ask the story model to rewrite one page's text. Runs inline: it takes a few seconds. */
 export async function reviseTextWithAI(userId: string, pageId: string, instruction: string): Promise<EditResult & { text?: string }> {
   // One money decision at a time for this account (lib/credits/lock.ts).
@@ -109,20 +114,37 @@ async function reviseTextWithAILocked(userId: string, pageId: string, instructio
   // The free checks first, then the (paid) word check.
   const overLimit = await checkAllowance(userId, "rewrite");
   if (overLimit) return { ok: false, message: overLimit };
-  const budget = await underBudget(userId, 0.05);
+  const budget = await underBudget(userId, REWRITE_USD);
   if (budget) return { ok: false, message: budget };
   const problem = await checkNote(note, userId);
   if (problem) return { ok: false, message: problem };
   const ctx = storyContextFor(page.book);
   const around = await pageSurroundings(page);
-  const res = await oneAtATime(userId, () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx, around));
+  const spend = { bookId: page.bookId, pageId: page.id, payload: { pageId: page.id, note } };
+  let res;
+  try {
+    // At most COST_CEILING_FACTOR times a rewrite's usual cost before a new try (lib/cost/ceiling.ts).
+    res = await oneAtATime(userId, () =>
+      withCostCeiling("page.revise", ceilingFor(REWRITE_USD), () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx, around)),
+    );
+  } catch (err) {
+    // A failed rewrite is charged for what it cost (it doesn't use up a rewrite) and the page stays as it was.
+    await recordFailedInlineSpend(userId, "page.revise", err, spend);
+    return { ok: false, message: failedCallMessage(err, "We couldn't rewrite this page just now. Try saying it differently.") };
+  }
   if (!res) return { ok: false, message: BUSY_MESSAGE };
-  await db.$transaction(async (tx) => {
-    await snapshotPage(page.id, `Text revised: ${note}`, tx);
-    await tx.page.update({ where: { id: page.id }, data: { text: res.value.text } });
-    // Record the spend against the book like any other generation, and charge credits.
-    await recordInlineSpend(userId, "page.revise", res.usage, { bookId: page.bookId, pageId: page.id, payload: { pageId: page.id, note } }, tx);
-  });
+  try {
+    await db.$transaction(async (tx) => {
+      await snapshotPage(page.id, `Text revised: ${note}`, tx);
+      await tx.page.update({ where: { id: page.id }, data: { text: res.value.text } });
+      // Record the spend against the book like any other generation, and charge credits.
+      await recordInlineSpend(userId, "page.revise", res.usage, spend, tx);
+    });
+  } catch (err) {
+    // The save failed after the paid rewrite (the page may have been deleted meanwhile): still charged.
+    await recordFailedInlineSpend(userId, "page.revise", addCost(err, res.usage), spend);
+    return { ok: false, message: "We couldn't save the new words just now. Please try again." };
+  }
   return { ok: true, text: res.value.text };
 }
 

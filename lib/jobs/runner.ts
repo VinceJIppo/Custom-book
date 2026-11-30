@@ -7,7 +7,10 @@ import {
   fail,
   reclaimExpired,
   type JobType,
+  type RecordedUsage,
 } from "./queue";
+import { jobCeilingUsd } from "../credits/hold";
+import { withCostCeiling } from "../cost/ceiling";
 import { getConfig } from "../config";
 import { db } from "../db";
 import { isAdminEmail } from "../admin";
@@ -17,7 +20,7 @@ import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
 import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { handlers } from "./handlers";
 import { errorMessage, log } from "../log";
-import type { Usage } from "../providers/types";
+import { CostCeilingError, type Usage } from "../providers/types";
 
 
 /**
@@ -79,10 +82,17 @@ export async function runJob(job: GenerationJob) {
   );
   beat.unref?.();
   try {
-    const outcome = await handler(job);
+    // A cost ceiling for this try (lib/cost/ceiling.ts). The job's earlier automatic tries count
+    // against it; "Try again" (retryJob) starts a fresh one.
+    const cap = await jobCeilingUsd(job);
+    const before = Math.max(0, job.costUsd - ((job.usage as RecordedUsage | null)?.earlierCostUsd ?? 0));
+    const outcome = await withCostCeiling(job.type, cap == null ? null : cap - before, () => handler(job));
     await complete(job, outcome.result, outcome.usage);
     log.info(`Job ${job.type} ${job.id} done in ${Date.now() - started}ms`);
   } catch (err) {
+    if (err instanceof CostCeilingError) {
+      log.warn(`Job ${job.type} ${job.id} stopped at its cost ceiling`, { jobId: job.id, type: job.type, capUsd: err.capUsd, spentUsd: err.spentUsd, earlierTriesUsd: job.costUsd });
+    }
     const permanent = !!(err as { permanent?: boolean }).permanent;
     // complete() charges even when its own write fails, so only a handler's cost comes through here.
     const usage = (err as { usage?: Usage }).usage;

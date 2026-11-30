@@ -10,6 +10,7 @@ import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getModeration, resetProviders } from "@/lib/providers/registry";
 import { getCredits } from "@/lib/credits";
+import { lifetimeUsage } from "@/lib/allowance";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getStorage } from "@/lib/storage";
@@ -171,6 +172,20 @@ describe("changing the story during review", () => {
     expect(await requestNewCover(userId, bookId, "show Charlie waving")).toEqual({ ok: true });
     expect(check).toHaveBeenCalledTimes(1);
     expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: "queued" } })).toBe(1);
+  });
+
+  it("charges a page-range rewrite that fails after the AI answered, changes nothing and keeps the rewrite allowance", async () => {
+    const before = await storyPages();
+    vi.spyOn(story, "revisePages").mockRejectedValue(Object.assign(new Error("rewrite pages failed after 3 attempts: (root): bad"), { usage: { provider: "anthropic", costUsd: 0.3, attempts: 3 } }));
+    const res = await rewritePageRange(userId, bookId, 3, 5, "make Charlie braver");
+    expect(res).toEqual({ ok: false, message: "We couldn't rewrite those pages just now. Try saying it differently." });
+    expect((await storyPages()).map((p) => p.text)).toEqual(before.map((p) => p.text));
+    expect(await db.pageVersion.count({ where: { page: { bookId } } })).toBe(0);
+    const row = await db.generationJob.findFirstOrThrow({ where: { bookId, type: "page.revise" } });
+    expect(row.costUsd).toBe(0.3);
+    expect((row.payload as { failed?: string; scope?: string })).toMatchObject({ scope: "pages", failed: expect.stringMatching(/failed after 3 attempts/) });
+    expect((await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd).toBeCloseTo(0.3, 6);
+    expect((await lifetimeUsage(userId)).rewrite).toBe(0);
   });
 
   it("a page rewrite refused for a missing story plan never pays for a word check on its note", async () => {

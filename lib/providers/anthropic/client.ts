@@ -1,10 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
-import { PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
+import { addCost, CostCeilingError, RefusalError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { tokenCostUsd } from "../../cost/prices";
+import { ceilingReached, noteSpend } from "../../cost/ceiling";
 import { log } from "../../log";
-import type { Effort } from "./effort";
+import { EFFORTS, type Effort } from "./effort";
 
 /**
  * Shared Claude caller for every Anthropic-backed feature: one request shape,
@@ -129,21 +130,44 @@ export class ClaudeJson {
     maxTokens: number;
     /** Reasoning effort for this step (defaults to the configured STORY_EFFORT). */
     effort?: Effort;
+    /**
+     * Whether a cut-off answer makes the next try think one level less (the default). Checks that
+     * must stay as careful as they are (the picture and photo checks) keep their level and get
+     * room to answer instead.
+     */
+    lowerEffortOnCutOff?: boolean;
   }): Promise<WithUsage<T>> {
     const usages: Usage[] = [];
     let problems: string[] | undefined;
     let softRetries = 0;
+    let effort = opts.effort;
     for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
-      const res = await this.call({ system: opts.system, content: opts.build(problems), format: jsonFormat(opts.wire), maxTokens: opts.maxTokens, effort: opts.effort });
-      usages.push(this.toUsage(res));
+      // The work this call belongs to may have spent its ceiling (lib/cost/ceiling.ts): no new try then.
+      const stop = ceilingReached();
+      if (stop) {
+        log.warn(`${opts.label}: cost ceiling reached, no new try`, { attempt, label: stop.label, capUsd: stop.capUsd, spentUsd: stop.spentUsd });
+        throw addCost(new CostCeilingError(stop.label, stop.capUsd, stop.spentUsd), usages);
+      }
+      let res: ModelCallResult;
+      try {
+        res = await this.call({ system: opts.system, content: opts.build(problems), format: jsonFormat(opts.wire), maxTokens: opts.maxTokens, effort });
+      } catch (err) {
+        // A try that fails to connect after paid tries still owes those tries.
+        throw addCost(err, usages);
+      }
+      const cost = this.toUsage(res);
+      usages.push(cost);
+      noteSpend(cost.costUsd);
       if (res.stopReason === "refusal") {
-        const err = new PermanentProviderError("The AI service declined this request. Try different wording or a different theme.");
+        const err = new RefusalError();
         (err as Error & { usage?: Usage }).usage = sumUsage(this.name, usages);
         throw err;
       }
       if (res.stopReason === "max_tokens") {
-        problems = ["The answer was cut off because it was too long. Keep every field concise and think less before answering."];
-        log.warn(`${opts.label}: cut off at max tokens`, { attempt });
+        problems = ["The answer was cut off because it was too long. Keep every field concise."];
+        // The next try thinks one level less, so it has room left to answer.
+        if (opts.lowerEffortOnCutOff !== false) effort = lowerEffort(effort ?? this.opts.effort);
+        log.warn(`${opts.label}: cut off at max tokens`, { attempt, nextEffort: effort });
         continue;
       }
       let raw: unknown;
@@ -180,6 +204,11 @@ export class ClaudeJson {
     (err as Error & { usage?: Usage }).usage = sumUsage(this.name, usages);
     throw err;
   }
+}
+
+/** One reasoning level below `e` (the lowest stays where it is). */
+export function lowerEffort(e: Effort): Effort {
+  return EFFORTS[Math.max(0, EFFORTS.indexOf(e) - 1)];
 }
 
 export function retryNote(problems?: string[]) {

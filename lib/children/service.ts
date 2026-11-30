@@ -162,12 +162,21 @@ export async function deleteChildEverything(userId: string, childId: string) {
     where: { OR: [{ bookId: { in: bookIds } }, { childId }], status: { in: ["queued", "running"] } },
     data: { status: "cancelled" },
   });
-  const files = await getStorage().deletePrefix(keys.childPrefix(userId, childId));
+  let files = await getStorage().deletePrefix(keys.childPrefix(userId, childId));
   await db.$transaction([
     // Unpaid orders go; paid ones stay as records (their book link and frozen PDFs are removed).
     db.order.deleteMany({ where: { bookId: { in: bookIds }, status: { in: ["awaiting_payment", "expired", "payment_failed"] } } }),
     db.childProfile.delete({ where: { id: childId } }),
   ]);
+  // Once more now the rows are gone: a picture a running job stored between the first pass and
+  // the delete would otherwise be left behind. A job that stores one after this finds no page
+  // or book to save it on and removes it itself.
+  files += await getStorage()
+    .deletePrefix(keys.childPrefix(userId, childId))
+    .catch((err) => {
+      log.warn("Second pass over a deleted child's files failed", { err: err instanceof Error ? err.message : String(err) });
+      return 0;
+    });
   log.info("Deleted child and all data", { files, books: bookIds.length });
   return { ok: true as const, files, books: bookIds.length };
 }

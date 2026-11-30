@@ -1,7 +1,9 @@
 import { creditProblem } from "./credits";
 import { LOCK_BUSY, withMoneyLock } from "./credits/lock";
 import { moderate } from "./safety/moderate";
-import { recordInlineSpend } from "./credits/spend";
+import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "./credits/spend";
+import { addCost, afterPaid } from "./providers/types";
+import { ceilingFor, withCostCeiling } from "./cost/ceiling";
 import type { Prisma } from "@prisma/client";
 import { checkAllowance } from "./allowance";
 import { db } from "./db";
@@ -57,13 +59,23 @@ export function themeCheckText(config: ThemeConfig): string {
   ].join(". ");
 }
 
-/** Protected-name and moderation checks over every text field of a theme. */
-async function checkThemeText(config: ThemeConfig, userId?: string, opts: { reserved?: boolean } = {}): Promise<{ message: string; suggestedThemeIds?: string[] } | null> {
+/** A high-side figure for one theme draft (the daily cap check and its cost ceiling). */
+const THEME_DRAFT_USD = 0.1;
+
+/**
+ * Protected-name and moderation checks over every text field of a theme. `couldntCheck`: the word
+ * check failed for a moment (no judgement on the words).
+ */
+async function checkThemeText(
+  config: ThemeConfig,
+  userId?: string,
+  opts: { reserved?: boolean } = {},
+): Promise<{ message: string; suggestedThemeIds?: string[]; couldntCheck?: boolean } | null> {
   const text = themeCheckText(config);
   const hits = findProtectedNames(text);
   if (hits.length) return { message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };
   const mod = userId && opts.reserved ? await moderateReserved(text, { userId }) : await moderate(text, userId ? { userId } : undefined);
-  return mod.ok ? null : { message: mod.message ?? "Please keep the theme gentle and G-rated." };
+  return mod.ok ? null : { message: mod.message ?? "Please keep the theme gentle and G-rated.", couldntCheck: mod.limited };
 }
 
 export async function draftCustomTheme(userId: string, input: { description: string; childAge?: number }): Promise<ThemeResult> {
@@ -81,7 +93,7 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   const overLimit = (await checkAllowance(userId, "theme")) ?? (await creditProblem(userId, 0.05));
   if (overLimit) return { ok: false, message: overLimit };
   const cap = getConfig().DAILY_COST_CAP_USD;
-  if ((await dailyUsage(userId)).costUsd + 0.1 > cap) return { ok: false, message: `That would go over today's generation budget of $${cap.toFixed(2)}.` };
+  if ((await dailyUsage(userId)).costUsd + THEME_DRAFT_USD > cap) return { ok: false, message: `That would go over today's generation budget of $${cap.toFixed(2)}.` };
   const mod = await moderate(description, { userId });
   if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
 
@@ -89,15 +101,26 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   // the draft, so nothing after the paid call can fail for a limit reason.
   const reserve = await inlineCallProblem(userId, "moderation.check", CHECK_USD);
   if (reserve) return { ok: false, message: reserve };
-  const drafted = await oneAtATime(userId, async () => {
-    const d = await getStoryProvider().draftTheme({ description, childAge: input.childAge });
-    return { ...d, problem: await checkThemeText(d.value, userId, { reserved: true }) };
-  });
+  let drafted;
+  try {
+    drafted = await oneAtATime(userId, async () => {
+      // At most COST_CEILING_FACTOR times a draft's usual cost before a new try (lib/cost/ceiling.ts).
+      const d = await withCostCeiling("theme.draft", ceilingFor(THEME_DRAFT_USD), () => getStoryProvider().draftTheme({ description, childAge: input.childAge }));
+      // A check that fails after a good draft still owes the draft.
+      const problem = await afterPaid(d.usage, () => checkThemeText(d.value, userId, { reserved: true }));
+      return { ...d, problem };
+    });
+  } catch (err) {
+    // A failed draft still cost money: charged, and it counts as a draft, like one that fails our checks.
+    await recordFailedInlineSpend(userId, "theme.draft", err, { payload: { rejected: true } });
+    return { ok: false, message: failedCallMessage(err, "We couldn't draft that theme just now. Try describing it a little differently.") };
+  }
   if (!drafted) return { ok: false, message: BUSY_MESSAGE };
   const { value, usage, problem } = drafted;
   if (problem) {
     // The draft still cost money: charge it, so failed drafts can't be repeated for free.
     await recordInlineSpend(userId, "theme.draft", usage, { payload: { rejected: true } });
+    if (problem.couldntCheck) return { ok: false, message: problem.message };
     return { ok: false, message: "The draft didn't pass our checks. Try describing it differently.", suggestedThemeIds: problem.suggestedThemeIds };
   }
 
@@ -108,12 +131,18 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   const fromSlug = cleanHeading(slug.replace(/-/g, " "));
   const name = cleaned.length >= 2 ? cleaned : fromSlug.length >= 2 ? fromSlug : "My theme";
   const config: ThemeConfig = { ...value, name, id: slug, licensed: false };
-  const theme = await db.$transaction(async (tx) => {
-    const t = await tx.theme.create({ data: { slug, name: config.name, config: config as unknown as Prisma.InputJsonValue, ownerId: userId, isBuiltIn: false } });
-    await recordInlineSpend(userId, "theme.draft", usage, { payload: { themeId: t.id } }, tx);
-    return t;
-  });
-  return { ok: true, themeId: theme.id };
+  try {
+    const theme = await db.$transaction(async (tx) => {
+      const t = await tx.theme.create({ data: { slug, name: config.name, config: config as unknown as Prisma.InputJsonValue, ownerId: userId, isBuiltIn: false } });
+      await recordInlineSpend(userId, "theme.draft", usage, { payload: { themeId: t.id } }, tx);
+      return t;
+    });
+    return { ok: true, themeId: theme.id };
+  } catch (err) {
+    // The save failed after the paid draft: the draft is still charged.
+    await recordFailedInlineSpend(userId, "theme.draft", addCost(err, usage), { payload: { rejected: true } });
+    return { ok: false, message: "We couldn't save that theme just now. Please try again." };
+  }
 }
 
 export async function saveCustomTheme(userId: string, themeId: string, raw: unknown): Promise<ThemeResult> {

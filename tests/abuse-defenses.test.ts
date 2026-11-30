@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { resetConfigCache, getConfig } from "@/lib/config";
@@ -22,7 +23,12 @@ import { checkSpendAlerts } from "@/lib/cost/alerts";
 import { startOfToday } from "@/lib/cost/siteBudget";
 import { hit, HOUR, recent } from "@/lib/rateLimit";
 import { LOCK_BUSY } from "@/lib/credits/lock";
-import { approveSheetOption } from "@/lib/characters/service";
+import { addPhoto, approveSheetOption } from "@/lib/characters/service";
+import { COULDNT_CHECK, moderate } from "@/lib/safety/moderate";
+import { AnthropicModerationProvider } from "@/lib/providers/anthropic/moderation";
+import type { ModelCaller } from "@/lib/providers/anthropic/client";
+import { CostCeilingError } from "@/lib/providers/types";
+import { ceilingReached, noteSpend, spentUnderCeiling, withCostCeiling } from "@/lib/cost/ceiling";
 import { getStorage } from "@/lib/storage";
 import { claimNext, enqueue } from "@/lib/jobs/queue";
 import { runJob } from "@/lib/jobs/runner";
@@ -653,6 +659,116 @@ describe("approving a character drawing", () => {
     const adminSheet = await makeDraftSheet(admin.id);
     expect(await approveSheetOption(admin.id, adminSheet.id, 0)).toMatchObject({ ok: true });
     expect(await bibleJobs()).toBe(1);
+  });
+});
+
+describe("AI calls a parent waits on that fail", () => {
+  const spent = async (userId: string) => (await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
+  const paidError = (costUsd: number, message = "fetch failed") => Object.assign(new Error(message), { usage: { provider: "anthropic", costUsd } });
+  afterEach(() => resetProviders());
+
+  it("charges a photo check that fails after the AI answered, and keeps nothing", async () => {
+    const user = await makeUser("parent@example.com");
+    const child = await db.childProfile.create({ data: { userId: user.id, firstName: "Isla", age: 5, pronouns: "she", favorites: {}, friends: [] } });
+    const vision = {
+      name: "anthropic",
+      model: "claude-sonnet-5-5",
+      checkPhoto: async () => {
+        throw paidError(0.03);
+      },
+      checkPage: async () => {
+        throw new Error("not used");
+      },
+    };
+    resetProviders({ email: new MockEmailProvider(), vision });
+    const photo = await sharp({ create: { width: 640, height: 640, channels: 3, background: "#c0a080" } }).jpeg().toBuffer();
+    const r = await addPhoto(user.id, child.id, photo, true);
+    expect(r).toMatchObject({ ok: false, message: "We couldn't check this photo just now. Please try again in a few minutes." });
+    expect(await db.childPhoto.count({ where: { childId: child.id } })).toBe(0);
+    const row = await db.generationJob.findFirstOrThrow({ where: { userId: user.id, type: "photo.check" } });
+    expect(row.costUsd).toBe(0.03);
+    expect((row.payload as { childId?: string; failed?: string })).toEqual({ childId: child.id, failed: "fetch failed" });
+    expect(await spent(user.id)).toBeCloseTo(0.03, 6);
+    expect((await getCredits(user.id)).balanceUsd).toBeCloseTo(5 - 0.03, 6);
+  });
+
+  it("a word check that fails for a moment is charged, refuses the words for now and is not remembered", async () => {
+    const user = await makeUser("parent@example.com");
+    let calls = 0;
+    const moderation = {
+      name: "anthropic",
+      async check() {
+        if (++calls === 1) throw paidError(0.003);
+        return { ok: true, categories: [], usage: { provider: "anthropic", costUsd: 0.002 } };
+      },
+    };
+    resetProviders({ email: new MockEmailProvider(), moderation });
+    const first = await moderate("Our puppy Biscuit loves the beach", { userId: user.id });
+    expect(first).toEqual({ ok: false, categories: [], message: COULDNT_CHECK, limited: true });
+    const failed = await db.generationJob.findFirstOrThrow({ where: { userId: user.id, type: "moderation.check" } });
+    expect(failed.costUsd).toBe(0.003);
+    // The next save checks the same words again (and they pass).
+    expect(await moderate("Our puppy Biscuit loves the beach", { userId: user.id })).toMatchObject({ ok: true });
+    expect(calls).toBe(2);
+    expect(await spent(user.id)).toBeCloseTo(0.005, 6);
+    // With the service down and nothing spent, the words are still refused (never let through unchecked) and nothing is charged.
+    moderation.check = async () => {
+      throw new Error("fetch failed");
+    };
+    expect(await moderate("A new note for the dedication", { userId: user.id })).toMatchObject({ ok: false, limited: true });
+    expect(await spent(user.id)).toBeCloseTo(0.005, 6);
+  });
+
+  it("when the AI refuses the words themselves, that is a normal 'not allowed' answer: charged once and remembered", async () => {
+    const user = await makeUser("parent@example.com");
+    let calls = 0;
+    const caller: ModelCaller = async () => {
+      calls++;
+      return { text: "", stopReason: "refusal", model: "claude-sonnet-5-5", usage: { input_tokens: 500, output_tokens: 100 } };
+    };
+    resetProviders({ email: new MockEmailProvider(), moderation: new AnthropicModerationProvider({ model: "claude-sonnet-5-5", effort: "low", fallbacks: false, caller }) });
+    const first = await moderate("Some words the service won't read", { userId: user.id });
+    expect(first).toMatchObject({ ok: false, message: "Please rephrase so it suits a children's book." });
+    expect((first as { limited?: boolean }).limited).toBeUndefined();
+    expect(await moderate("Some words the service won't read", { userId: user.id })).toMatchObject({ ok: false, message: "Please rephrase so it suits a children's book." });
+    expect(calls).toBe(1);
+    expect(await spent(user.id)).toBeCloseTo(0.002, 6);
+  });
+
+  it("a word check stopped for good (its cost ceiling) is a final answer too, written for parents", async () => {
+    const user = await makeUser("parent@example.com");
+    const moderation = {
+      name: "anthropic",
+      async check(): Promise<never> {
+        throw Object.assign(new CostCeilingError("moderation.check", 0.04, 0.05), { usage: { provider: "anthropic", costUsd: 0.05 } });
+      },
+    };
+    resetProviders({ email: new MockEmailProvider(), moderation });
+    const r = await moderate("A long note", { userId: user.id });
+    expect(r).toEqual({ ok: false, categories: [], message: "This took much longer than usual, so we stopped it to keep costs down. Please try again with shorter or simpler wording." });
+    expect(await spent(user.id)).toBeCloseTo(0.05, 6);
+  });
+
+  it("two pieces of work running at once keep separate cost ceilings", async () => {
+    const tick = () => new Promise((r) => setTimeout(r, 2));
+    const run = (label: string, cap: number, costs: number[]) =>
+      withCostCeiling(label, cap, async () => {
+        const seen: boolean[] = [];
+        for (const c of costs) {
+          await tick();
+          seen.push(!!ceilingReached());
+          noteSpend(c);
+        }
+        return { seen, spent: spentUnderCeiling() };
+      });
+    const [a, b] = await Promise.all([run("a", 0.1, [0.06, 0.06, 0.06]), run("b", 1, [0.01, 0.01, 0.01])]);
+    expect(a.seen).toEqual([false, false, true]);
+    expect(a.spent).toBeCloseTo(0.18, 6);
+    expect(b.seen).toEqual([false, false, false]);
+    expect(b.spent).toBeCloseTo(0.03, 6);
+    // Outside any ceiling nothing is metered, and a null ceiling switches it off inside another one.
+    expect(ceilingReached()).toBeNull();
+    expect(await withCostCeiling("outer", 0, () => withCostCeiling("inner", null, async () => ceilingReached()))).toBeNull();
   });
 });
 

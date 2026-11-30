@@ -472,6 +472,46 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(err.usage.costUsd).toBeGreaterThan(0);
   });
 
+  it("a later step that fails still reports what the earlier steps cost", async () => {
+    const outline = await spineOutline(ctx);
+    // The manuscript and the blind read answer; the editor gives invalid JSON three times.
+    const { caller } = scripted([reply(manuscript("Draft")), blind(), reply("x"), reply("y"), reply("z")]);
+    const err = await provider(caller).writeManuscript(outline, ctx).catch((e) => e);
+    expect(err.message).toMatch(/editor failed after 3 attempts/);
+    expect(err.usage.costUsd).toBeCloseTo(5 * 0.022, 6);
+    expect(err.usage.attempts).toBe(5);
+  });
+
+  it("a save that fails mid-manuscript carries the cost so far, and stops the writing", async () => {
+    const outline = await spineOutline(ctx);
+    const { caller, prompts } = scripted([reply(manuscript("Draft")), blind(), pass()]);
+    const save = async () => {
+      throw new PermanentProviderError("Book no longer exists");
+    };
+    const err = await provider(caller).writeManuscript(outline, ctx, { save }).catch((e) => e);
+    expect(err).toBeInstanceOf(PermanentProviderError);
+    expect(prompts).toHaveLength(1);
+    expect(err.usage.costUsd).toBeCloseTo(0.022, 6);
+  });
+
+  it("generatePages keeps the words' cost when the picture plans fail", async () => {
+    const outline = await spineOutline(ctx);
+    const { caller } = scripted([reply(manuscript("Draft")), blind(), pass(), reply("x"), reply("y"), reply("z")]);
+    const err = await provider(caller).generatePages(outline, ctx).catch((e) => e);
+    expect(err.message).toMatch(/art direction failed after 3 attempts/);
+    expect(err.usage.costUsd).toBeCloseTo(6 * 0.022, 6);
+    expect(err.usage.attempts).toBe(6);
+  });
+
+  it("a try that fails to connect after a paid try still carries the paid try's cost", async () => {
+    const good = await spineOutline(ctx);
+    const { caller } = scripted([reply(JSON.stringify(good).slice(0, 300), { stopReason: "max_tokens" })]);
+    const err = await provider(caller).generateOutline(ctx).catch((e) => e);
+    expect(err.message).toBe("no more scripted replies");
+    expect(err.usage.costUsd).toBeCloseTo(0.022, 6);
+    expect(err.permanent).toBeUndefined();
+  });
+
   it("puts the child and theme in the prompt but never raw instructions outside the JSON payload", async () => {
     const good = await spineOutline(ctx);
     const { caller, prompts } = scripted([reply(good)]);

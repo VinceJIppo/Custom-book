@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ModerationProvider, ModerationResult } from "../moderation/types";
-import { ClaudeJson, type ClaudeOptions } from "./client";
+import { ClaudeJson, retryNote, type ClaudeOptions } from "./client";
+import { RefusalError, type Usage } from "../types";
 import { MockModerationProvider } from "../moderation/mock";
 import { log } from "../../log";
 
@@ -18,6 +19,9 @@ const Wire = z.object({ allowed: z.boolean(), categories: z.array(z.string()), f
 export const MAX_CHARS = 8000;
 
 const TOO_LONG = "That's more text than we can check at once. Please shorten it a little.";
+
+/** The answer when the words aren't allowed and the model gave no message of its own. */
+const REPHRASE = "Please rephrase so it suits a children's book.";
 
 /**
  * Model-based moderation. A free first pass blocks the never-fine words (violence and weapons,
@@ -41,17 +45,24 @@ export class AnthropicModerationProvider implements ModerationProvider {
       log.warn("moderation: text over the limit refused", { chars: text.length, limit: MAX_CHARS });
       return { ok: false, categories: ["too long"], message: TOO_LONG };
     }
-    const res = await this.claude.generate({
-      label: "moderation",
-      system: SYSTEM,
-      build: () => `Text to review:\n${JSON.stringify(text)}\nIf not allowed, write a one-sentence friendly message to the parent explaining what to change, without repeating anything inappropriate.`,
-      wire: Wire,
-      schema: z.object({ allowed: z.boolean(), categories: z.array(z.string()).max(8), friendlyMessage: z.string().max(300) }),
-      maxTokens: 2000,
-    });
+    let res;
+    try {
+      res = await this.claude.generate({
+        label: "moderation",
+        system: SYSTEM,
+        build: (p) =>
+          `Text to review:\n${JSON.stringify(text)}\nIf not allowed, write a one-sentence friendly message to the parent explaining what to change, without repeating anything inappropriate.${retryNote(p)}`,
+        wire: Wire,
+        schema: z.object({ allowed: z.boolean(), categories: z.array(z.string()).max(8), friendlyMessage: z.string().max(300) }),
+        maxTokens: 2000,
+      });
+    } catch (err) {
+      // The AI service refused the words themselves: an answer about the words (not allowed), not
+      // a check that failed, so it is charged and remembered like any other answer.
+      if (err instanceof RefusalError) return { ok: false, categories: ["refused"], message: REPHRASE, usage: (err as { usage?: Usage }).usage };
+      throw err;
+    }
     const v = res.value;
-    return v.allowed
-      ? { ok: true, categories: [], usage: res.usage }
-      : { ok: false, categories: v.categories, message: v.friendlyMessage || "Please rephrase so it suits a children's book.", usage: res.usage };
+    return v.allowed ? { ok: true, categories: [], usage: res.usage } : { ok: false, categories: v.categories, message: v.friendlyMessage || REPHRASE, usage: res.usage };
   }
 }

@@ -20,6 +20,7 @@ import {
 } from "../../schemas/story";
 import { COVER_TITLE_BAND, getTrim, illustrationTargetPx } from "../../print/geometry";
 import {
+  afterPaid,
   PermanentProviderError,
   sumUsage,
   type ImageData,
@@ -535,6 +536,8 @@ async function predrawnFor(job: GenerationJob): Promise<WithUsage<ImageData> | u
   const stored = await getStorage().get(p.predrawnKey);
   if (!stored) return undefined;
   const image = await loadImage(p.predrawnKey);
+  // The batch job charges the picture when it collects it, so predrawnUsage costs 0 here and only
+  // counts the draw (MAX_DRAWS_PER_PICTURE). Jobs queued before that change still carry the price.
   return { value: image, usage: p.predrawnUsage ?? { provider: getImageProvider().name, costUsd: 0, imageCalls: 1 } };
 }
 
@@ -557,14 +560,34 @@ export async function illustrateHandler(
     priorDraws: priorDraws(job),
     predrawn: await predrawnFor(job),
   });
-  await dropPredrawn(job);
-  const stored = await storeRender(page.book, page, version, r);
-  await db.page.update({ where: { id: page.id }, data: pageUpdate(r, stored) });
-  await maybeFinalizeBook(page.book.id);
-  return {
-    usage: r.usage,
-    result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },
-  };
+  // From here a failure still carries the picture's cost, so it is charged.
+  return afterPaid(r.usage, async () => {
+    await dropPredrawn(job);
+    const stored = await storeRender(page.book, page, version, r);
+    if (!(await savePicture(page.id, r, stored))) return { usage: r.usage, result: { gone: true } };
+    await maybeFinalizeBook(page.book.id);
+    return {
+      usage: r.usage,
+      result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },
+    };
+  });
+}
+
+/**
+ * Saves a finished picture on its page. False when the page is gone (its book or child was
+ * deleted while the picture was drawn): the files just stored are removed, and the picture is
+ * still charged by the caller.
+ */
+async function savePicture(pageId: string, r: RenderResult, stored: { printKey: string; workingKey: string }) {
+  const saved = await db.page.updateMany({ where: { id: pageId }, data: pageUpdate(r, stored) });
+  if (saved.count > 0) return true;
+  await removeStored([stored.printKey, stored.workingKey]);
+  return false;
+}
+
+/** Best effort: removes files a job stored for something that no longer exists. */
+async function removeStored(keysToRemove: string[]) {
+  for (const key of new Set(keysToRemove)) await getStorage().delete(key).catch(() => undefined);
 }
 
 /** Edit the current picture with a note ("make him smile"), keeping the composition. */
@@ -588,12 +611,15 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
     story: await storyFor(page.book, page),
     priorDraws: priorDraws(job),
   });
-  const stored = await storeRender(page.book, page, version, r);
-  await db.page.update({ where: { id: page.id }, data: pageUpdate(r, stored) });
-  return {
-    usage: r.usage,
-    result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },
-  };
+  // From here a failure still carries the picture's cost, so it is charged.
+  return afterPaid(r.usage, async () => {
+    const stored = await storeRender(page.book, page, version, r);
+    if (!(await savePicture(page.id, r, stored))) return { usage: r.usage, result: { gone: true } };
+    return {
+      usage: r.usage,
+      result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },
+    };
+  });
 }
 
 export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
@@ -607,22 +633,32 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
     priorDraws: priorDraws(job),
     predrawn: await predrawnFor(job),
   });
-  await dropPredrawn(job);
-  const ext = extFor(r.print.mimeType);
-  const outline = (book.outline ?? {}) as { coverVersion?: number };
-  // A redraw gets a new file name, so browsers and the print files pick up the new cover.
-  const coverVersion = (outline.coverVersion ?? book.version) + (redraw ? 1 : 0);
-  const key = keys.coverImage(book.userId, book.childId, book.id, coverVersion, ext);
-  await getStorage().put(key, r.print.data, r.print.mimeType);
-  const fresh = await db.book.findUniqueOrThrow({ where: { id: book.id }, select: { outline: true, coverImageKey: true } });
-  await db.book.update({
-    where: { id: book.id },
-    data: {
-      coverImageKey: key,
-      outline: { ...((fresh.outline ?? {}) as object), coverFit: "below-title", coverVersion } as unknown as Prisma.InputJsonValue,
-    },
+  // From here a failure still carries the picture's cost, so it is charged.
+  return afterPaid(r.usage, async () => {
+    await dropPredrawn(job);
+    const ext = extFor(r.print.mimeType);
+    const outline = (book.outline ?? {}) as { coverVersion?: number };
+    // A redraw gets a new file name, so browsers and the print files pick up the new cover.
+    const coverVersion = (outline.coverVersion ?? book.version) + (redraw ? 1 : 0);
+    const key = keys.coverImage(book.userId, book.childId, book.id, coverVersion, ext);
+    await getStorage().put(key, r.print.data, r.print.mimeType);
+    const fresh = await db.book.findUnique({ where: { id: book.id }, select: { outline: true, coverImageKey: true } });
+    const saved = fresh
+      ? await db.book.updateMany({
+          where: { id: book.id },
+          data: {
+            coverImageKey: key,
+            outline: { ...((fresh.outline ?? {}) as object), coverFit: "below-title", coverVersion } as unknown as Prisma.InputJsonValue,
+          },
+        })
+      : { count: 0 };
+    if (!fresh || saved.count === 0) {
+      // The book (or its child) was deleted while the cover was drawn: remove the file, still charge the picture.
+      await removeStored([key]);
+      return { usage: r.usage, result: { gone: true } };
+    }
+    if (fresh.coverImageKey && fresh.coverImageKey !== key) await getStorage().delete(fresh.coverImageKey).catch(() => undefined);
+    await maybeFinalizeBook(book.id);
+    return { usage: r.usage, result: { key, qaScore: r.qaScore } };
   });
-  if (fresh.coverImageKey && fresh.coverImageKey !== key) await getStorage().delete(fresh.coverImageKey).catch(() => undefined);
-  await maybeFinalizeBook(book.id);
-  return { usage: r.usage, result: { key, qaScore: r.qaScore } };
 }

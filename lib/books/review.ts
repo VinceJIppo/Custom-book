@@ -12,7 +12,7 @@ import { db } from "../db";
 import { enqueue } from "../jobs/queue";
 import { checkAllowance } from "../allowance";
 import { getStoryProvider } from "../providers/registry";
-import { PermanentProviderError } from "../providers/types";
+import { addCost, afterPaid, PermanentProviderError } from "../providers/types";
 import { SceneSchema, StoryLayoutSchema, TextZoneSchema } from "../schemas/story";
 import { storyContextFor, outlineFor } from "./context";
 import { storyContextWithLooks } from "./appearance";
@@ -22,9 +22,12 @@ import { bookSpentSoFar } from "../credits/hold";
 
 /** A high-side figure for writing the whole story again (plan and words). */
 const STORY_REWRITE_USD = 1.2;
+/** A high-side figure for rewriting a range of pages (the money checks and its cost ceiling). */
+const PAGES_REWRITE_USD = 0.15;
 import { queuePictures } from "./pictures";
 import { settleLayouts } from "./paginate";
-import { recordInlineSpend } from "../credits/spend";
+import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
+import { ceilingFor, withCostCeiling } from "../cost/ceiling";
 import type { JobOutcome } from "../jobs/types";
 
 export type ReviewResult = { ok: true; message: string; undoTag?: string } | { ok: false; message: string };
@@ -99,20 +102,32 @@ async function rewritePageRangeLocked(userId: string, bookId: string, from: numb
   // Free refusals before vetNote, which ends in the (paid) word check.
   const outline = outlineFor(book);
   if (!outline) return { ok: false, message: "This story has no plan to work from. Rewrite the whole story instead." };
-  const note = await vetNote(userId, instruction, 0.15);
+  const note = await vetNote(userId, instruction, PAGES_REWRITE_USD);
   if (typeof note !== "string") return { ok: false, message: note.error };
   const ctx = await storyContextWithLooks(book, storyContextFor(book));
   const target = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-  const res = await oneAtATime(userId, () =>
-    getStoryProvider().revisePages(
-      outline,
-      story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })),
-      target,
-      note,
-      ctx,
-    ),
-  );
+  const spend = { bookId: book.id, payload: { note, scope: "pages" } };
+  let res;
+  try {
+    // At most COST_CEILING_FACTOR times a rewrite's usual cost before a new try (lib/cost/ceiling.ts).
+    res = await oneAtATime(userId, () =>
+      withCostCeiling("page.revise", ceilingFor(PAGES_REWRITE_USD), () =>
+        getStoryProvider().revisePages(
+          outline,
+          story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })),
+          target,
+          note,
+          ctx,
+        ),
+      ),
+    );
+  } catch (err) {
+    // A failed rewrite is charged for what it cost (it doesn't use up a rewrite) and the pages stay as they were.
+    await recordFailedInlineSpend(book.userId, "page.revise", err, spend);
+    return { ok: false, message: failedCallMessage(err, "We couldn't rewrite those pages just now. Try saying it differently.") };
+  }
   if (!res) return { ok: false, message: BUSY_MESSAGE };
+  const paid = res;
   const changed = res.value.pages.filter((p) => p.text.trim());
   if (!changed.length) {
     // The call still cost money: charge it like any other rewrite.
@@ -120,15 +135,21 @@ async function rewritePageRangeLocked(userId: string, bookId: string, from: numb
     return { ok: false, message: "The rewrite didn't change anything. Try describing the change differently." };
   }
   const tag = `Story rewrite ${Date.now().toString(36)}`;
-  await db.$transaction(async (tx) => {
-    for (const c of changed) {
-      const page = story.find((p) => p.storyNumber === c.pageNumber);
-      if (!page) continue;
-      await snapshotPage(page.id, `${tag}: ${note}`, tx);
-      await tx.page.update({ where: { id: page.id }, data: { text: c.text } });
-    }
-    await recordSpend(tx, book, `Pages ${lo} to ${hi}: ${note}`, res.usage);
-  });
+  try {
+    await db.$transaction(async (tx) => {
+      for (const c of changed) {
+        const page = story.find((p) => p.storyNumber === c.pageNumber);
+        if (!page) continue;
+        await snapshotPage(page.id, `${tag}: ${note}`, tx);
+        await tx.page.update({ where: { id: page.id }, data: { text: c.text } });
+      }
+      await recordSpend(tx, book, `Pages ${lo} to ${hi}: ${note}`, paid.usage);
+    });
+  } catch (err) {
+    // The save failed after the paid rewrite (the book may have been deleted meanwhile): still charged.
+    await recordFailedInlineSpend(book.userId, "page.revise", addCost(err, paid.usage), spend);
+    return { ok: false, message: "We couldn't save the new words just now. Please try again." };
+  }
   const which = changed.map((c) => c.pageNumber);
   return { ok: true, message: `Rewrote ${which.length === 1 ? `page ${which[0]}` : `pages ${which.join(", ")}`}.`, undoTag: tag };
 }
@@ -171,7 +192,8 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
     }),
     ctx,
   );
-  await db.$transaction(async (tx) => {
+  // If saving fails (the book was deleted meanwhile), the error still carries the paid call's cost.
+  await afterPaid(res.usage, () => db.$transaction(async (tx) => {
     // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
     for (const plan of settleLayouts(res.value.pages, book.style)) {
       const page = story.find((p) => p.storyNumber === plan.pageNumber);
@@ -189,7 +211,7 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
       },
     });
     await queuePictures(book, tx);
-  });
+  }));
   return { usage: res.usage, result: { pages: res.value.pages.length } };
 }
 

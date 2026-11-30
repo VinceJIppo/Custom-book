@@ -24,8 +24,8 @@ import {
 import { note } from "../../schemas/story";
 import { cleanDashes, cleanTitle, verseProblems, verseShape } from "../../schemas/storyText";
 import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, type ThemeConfig } from "../../schemas/theme";
-import { sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
-import { ClaudeJson, imageBlock, type ClaudeOptions } from "./client";
+import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
+import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
 import {
   ART_SYSTEM_PROMPT,
   DESCRIBE_CHARACTER_PROMPT,
@@ -366,8 +366,18 @@ export class AnthropicStoryProvider implements StoryProvider {
    * Progress is saved after every stage so a retry never starts over.
    */
   async writeManuscript(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions = {}): Promise<WithUsage<ManuscriptResult>> {
-    const n = ctx.options.length;
     const usages: Usage[] = [];
+    try {
+      return await this.writeManuscriptSteps(outline, ctx, opts, usages);
+    } catch (err) {
+      // A later step (or a save) that fails still owes the steps that already finished.
+      throw addCost(err, usages);
+    }
+  }
+
+  /** The stages of writeManuscript. `usages` collects only the calls that returned. */
+  private async writeManuscriptSteps(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions, usages: Usage[]): Promise<WithUsage<ManuscriptResult>> {
+    const n = ctx.options.length;
     const run = async <T>(r: Promise<WithUsage<T>>) => {
       const out = await r;
       usages.push(out.usage);
@@ -537,7 +547,9 @@ export class AnthropicStoryProvider implements StoryProvider {
   async scoreStory(outline: Outline, pages: Array<{ pageNumber: number; text: string }>, ctx: StoryContext): Promise<WithUsage<StoryScore>> {
     // The judges keep a fixed level (never STORY_STEP_EFFORT), so scores stay comparable across runs.
     const blind = await this.claude.generate({ label: "score: blind reader", system: blindReaderSystemPrompt(ctx.options.readingLevel), build: () => blindReadPrompt(ctx, pages), wire: WireBlind, schema: BlindReadSchema, maxTokens: 16000, effort: this.lightEffort });
-    const report = await this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: 24000, effort: this.lightEffort });
+    const report = await afterPaid(blind.usage, () =>
+      this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: 24000, effort: this.lightEffort }),
+    );
     return {
       value: {
         retellingMatch: report.value.retellingMatch ?? 0,
@@ -560,25 +572,31 @@ export class AnthropicStoryProvider implements StoryProvider {
   /** The words, then the picture plans (used when parents don't review the story first). */
   async generatePages(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions = {}): Promise<WithUsage<StoryPagesResult>> {
     const n = ctx.options.length;
+    // writeManuscript's own failures already carry what its steps cost.
     const written = await this.writeManuscript(outline, ctx, opts);
-    const art = await this.directArt(outline, written.value.pages, ctx);
-    const textByPage = new Map(written.value.pages.map((p) => [p.pageNumber, p.text]));
-    const pages: StoryPage[] = art.value.pages
-      .sort((a, b) => a.pageNumber - b.pageNumber)
-      .map((p) => ({ pageNumber: p.pageNumber, text: textByPage.get(p.pageNumber) ?? "", scene: p.scene, layout: p.layout, textZone: p.textZone }));
-    const problems = validateStoryPages(pages, n);
-    if (problems.length) throw new Error(`The story pages didn't line up: ${problems.join(" ")}`);
-    return {
-      value: {
-        pages,
-        dedication: written.value.dedication,
-        backCoverBlurb: written.value.backCoverBlurb,
-        coverScene: art.value.coverScene,
-        storySummary: art.value.storySummary,
-        editorNotes: written.value.editorNotes,
-      },
-      usage: sumUsage(this.name, [written.usage, art.usage]),
-    };
+    const spent: Usage[] = [written.usage];
+    // From here a failure (the picture plans, or the check below) still owes the words and the plans.
+    return afterPaid(spent, async () => {
+      const art = await this.directArt(outline, written.value.pages, ctx);
+      spent.push(art.usage);
+      const textByPage = new Map(written.value.pages.map((p) => [p.pageNumber, p.text]));
+      const pages: StoryPage[] = art.value.pages
+        .sort((a, b) => a.pageNumber - b.pageNumber)
+        .map((p) => ({ pageNumber: p.pageNumber, text: textByPage.get(p.pageNumber) ?? "", scene: p.scene, layout: p.layout, textZone: p.textZone }));
+      const problems = validateStoryPages(pages, n);
+      if (problems.length) throw new Error(`The story pages didn't line up: ${problems.join(" ")}`);
+      return {
+        value: {
+          pages,
+          dedication: written.value.dedication,
+          backCoverBlurb: written.value.backCoverBlurb,
+          coverScene: art.value.coverScene,
+          storySummary: art.value.storySummary,
+          editorNotes: written.value.editorNotes,
+        },
+        usage: sumUsage(this.name, [written.usage, art.usage]),
+      };
+    });
   }
 
   /** Picture plans for the words as they now stand (also used after a parent edits the story). */
@@ -643,7 +661,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const res = await this.claude.generate({
       label: "revise",
       system: STORY_SYSTEM_PROMPT,
-      build: () => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around),
+      build: (p) => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around) + retryNote(p),
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
       maxTokens: 8000,
@@ -656,7 +674,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     return this.claude.generate({
       label: "describeCharacter",
       system: STORY_SYSTEM_PROMPT,
-      build: () => [imageBlock(sheet), { type: "text", text: DESCRIBE_CHARACTER_PROMPT }],
+      build: (p) => [imageBlock(sheet), { type: "text", text: DESCRIBE_CHARACTER_PROMPT + retryNote(p) }],
       wire: WireBible,
       schema: CharacterBibleSchema,
       maxTokens: 8000,
