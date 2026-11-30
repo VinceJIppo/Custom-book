@@ -72,6 +72,16 @@ describe("the setup agent", () => {
     expect(manuscriptPrompt(ctx, outline)).toMatch(/Pages 1 to 3 are the opening, planned in setup/);
   });
 
+  it("keeps only the opening when the answer lists every page in openingPages, without a retry", async () => {
+    const mock = new MockStoryProvider();
+    const spine = (await mock.generateOutline(ctx)).value;
+    const tooMany = { ...goodSetup, openingPages: [...goodSetup.openingPages, ...Array.from({ length: 9 }, (_, i) => beat(i + 4, `Later page ${i + 4}.`))] };
+    const { caller } = scripted([reply(tooMany)]);
+    const res = await new AnthropicStoryProvider({ model: "claude-sonnet-5-5", effort: "high", fallbacks: true, caller }).planSetup(spine, ctx);
+    expect(res.usage.attempts).toBe(1);
+    expect(res.value.openingPages.map((p) => p.pageNumber)).toEqual([1, 2, 3]);
+  });
+
   it("writer and editor both know how a story should open", () => {
     expect(STORY_SYSTEM_PROMPT).toMatch(/Never start in the middle of the action/);
     expect(EDITOR_SYSTEM_PROMPT).toMatch(/Does the opening set the story up\?/);

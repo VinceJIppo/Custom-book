@@ -47,7 +47,7 @@ import {
   rewritePrompt,
   themePrompt, chosenStarter } from "./storyPrompts";
 import { findProtectedNames } from "../../safety/protectedNames";
-import { setupProblems } from "../../books/setup";
+import { setupPageCount, setupProblems } from "../../books/setup";
 import { budgetProblems } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
@@ -248,6 +248,21 @@ const WireTheme = z.object({
   contentRules: z.array(z.string()),
 });
 
+/**
+ * The opening plan sometimes lists every page of the book in openingPages, not just the opening.
+ * Its pages field already holds the whole book, so keep pages 1 to k there instead of paying for
+ * a retry. Anything else wrong with the opening is still caught by setupProblems.
+ */
+export function trimOpeningPages(k: number) {
+  return (v: unknown): unknown => {
+    if (!v || typeof v !== "object") return v;
+    const o = v as { openingPages?: unknown };
+    if (!Array.isArray(o.openingPages) || o.openingPages.length <= k) return v;
+    const kept = o.openingPages.filter((p) => typeof (p as { pageNumber?: unknown } | null)?.pageNumber === "number" && (p as { pageNumber: number }).pageNumber <= k);
+    return kept.length ? { ...o, openingPages: kept } : v;
+  };
+}
+
 export class AnthropicStoryProvider implements StoryProvider {
   readonly name = "anthropic";
   private readonly claude: ClaudeJson;
@@ -306,7 +321,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       system: SETUP_SYSTEM_PROMPT,
       build: (p) => setupPrompt(ctx, outline, p),
       wire: WireSetup,
-      schema: StorySetupSchema,
+      schema: z.preprocess(trimOpeningPages(setupPageCount(n)), StorySetupSchema) as z.ZodType<StorySetup>,
       extraCheck: (s) => setupProblems(s, n),
       maxTokens: 16000,
       effort: this.effortFor("setup"),
