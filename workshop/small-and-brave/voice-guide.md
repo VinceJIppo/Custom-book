@@ -1,4 +1,4 @@
-# Small and Brave: Voice Guide Draft 3
+# Big-hearted Adventures: Voice Guide Draft 4
 
 Status: draft for the owner's review. Nothing here is in the app yet. This replaces the straight-faced direction (kept in `workshop/straight-faced/` for reference).
 
@@ -10,11 +10,11 @@ Status: draft for the owner's review. Nothing here is in the app yet. This repla
 
 **Originality:** we borrow only qualities. We avoid each book's own combination: a small creature training to be a knight who befriends a dragon at a castle, and a strict town overrun by puppies.
 
-Proposed id: `small-and-brave`
+Proposed id: `big-hearted` (the workshop folder keeps its old name, small-and-brave, for now)
 
 ## Label
 
-Small and brave
+Big-hearted adventures
 
 ## Description (one line for the wizard)
 
@@ -22,9 +22,9 @@ A simple, warm and funny make-believe adventure where your child's good heart wi
 
 ## Sample (shown to parents before they choose)
 
-> Everyone said the giant on the hill was too big to play with. Theo was small, but he was also very determined.
+> On the big hill lived Grumbold the giant, who loved board games more than anybody.
 >
-> So one morning he tucked his game board under his arm and started to climb.
+> But when Grumbold lost, he flipped the board. One piece landed in the duck pond. One has never been found.
 
 ## Guide (given to the story writer)
 
