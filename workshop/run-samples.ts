@@ -63,7 +63,7 @@ async function main() {
   (VOICES as Record<string, unknown>)[VOICE_ID] = {
     id: VOICE_ID,
     label: values["editor-note"]
-      ? `${section(md, "Label")} (a dry, deadpan voice: jokes, odd facts, make-believe and a grown-up's calm are left unexplained on purpose, so do not ask for reasons; flag only real plot gaps a child could not follow)`
+      ? `${section(md, "Label")} (${md.includes("## Editor note") ? section(md, "Editor note (proposed; the workshop runner passes it to the editor with --editor-note)") : "a dry, deadpan voice: jokes, odd facts, make-believe and a grown-up's calm are left unexplained on purpose, so do not ask for reasons; flag only real plot gaps a child could not follow"})`
       : section(md, "Label"),
     description: section(md, "Description (one line for the wizard)"),
     sample: section(md, "Sample (shown to parents before they choose)").replace(/^> ?/gm, ""),

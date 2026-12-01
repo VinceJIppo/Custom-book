@@ -76,6 +76,10 @@ Shape and endings
 - Classic shape: the dream, the trying, the setback, the brave moment, the surprise of something in common, the new friendship.
 - End warm and happy, with a small funny or tender last detail that shows the friendship (the giant now saves the child a seat, the bear carries the lantern).
 
+## Editor note (proposed; the workshop runner passes it to the editor with --editor-note)
+
+This voice is simple, warm and fun. Keep pages short. Flag a missing reason only if a child could not follow what happens. Do not ask for reasons behind jokes, funny details, make-believe rules or a character's feelings that the story already shows.
+
 ## Reading levels (replace the default rule)
 
 - **2 to 4:** One or two short, simple sentences per page (about 10 to 20 words).
