@@ -1,10 +1,12 @@
-# Small and Brave: Voice Guide Draft 1
+# Small and Brave: Voice Guide Draft 2
 
 Status: draft for the owner's review. Nothing here is in the app yet. This replaces the straight-faced direction (kept in `workshop/straight-faced/` for reference).
 
 **The owner's direction:** use Knight Owl as the main example. It's simple and fun, the hero is determined and brave, the hero and the big creature find something in common and an unlikely friendship forms, and the world is make-believe. Use the owner's earlier ideas as everyday lessons, not as fixed plots.
 
-**Originality:** we borrow only qualities. We avoid that book's own combination: a small creature training to be a knight who befriends a dragon at a castle.
+**Second example (added in draft 2):** The Great Puppy Invasion. A strict, serious town treats something adorable as a terrible emergency, the grown-ups overreact, one brave child faces it and turns the town around, and the book celebrates play and trying new things.
+
+**Originality:** we borrow only qualities. We avoid each book's own combination: a small creature training to be a knight who befriends a dragon at a castle, and a strict town overrun by puppies.
 
 Proposed id: `small-and-brave`
 
@@ -45,6 +47,12 @@ The big creature
 - That shared thing turns the creature from scary to a friend. The friendship is unlikely and warm, and the creature stays itself (still big, still a bit grumpy, but now on the child's side).
 - The creature is never truly dangerous or cruel. Any scare is a single tense page turn, followed by relief.
 
+The comic emergency (use when the story calls for it)
+- Sometimes the big creature is not one creature but a whole silly emergency: something harmless or lovely (snow, bubbles, a parade of ducks) treated by a very serious place as a disaster.
+- The grown-ups or townsfolk overreact in big, funny, gentle ways (meetings, rules, signs, everyone hiding indoors). The narrator reports the alarm with a straight face.
+- The child is the one brave enough to go and look, sees the truth, and shows everyone. Then the whole place joins in.
+- The grown-ups are silly, never mean, and they change their minds happily at the end.
+
 The make-believe world
 - Castles, hills, sky kingdoms, sea caves, mountain villages: a world with a few simple rules, stated plainly and kept consistent.
 - Plant one detail early (an object, a habit, a place) that matters at the big moment. Show it; don't explain it.
@@ -56,6 +64,7 @@ Fun
 The lesson
 - Every story carries an everyday lesson (being a good sport, owning up, staying calm, sharing, trying new things, being kind to someone left out). The child shows it through a choice at the big moment.
 - Never state the lesson, and never have a character explain it.
+- Play, trying new things and seeing past first impressions are especially good lessons for this voice.
 
 Shape and endings
 - Classic shape: the dream, the trying, the setback, the brave moment, the surprise of something in common, the new friendship.

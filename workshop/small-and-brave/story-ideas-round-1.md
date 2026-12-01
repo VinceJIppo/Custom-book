@@ -38,6 +38,21 @@ Make-believe worlds, each with a big creature, something in common and an everyd
 - **World:** a rocky shore where the fog rolls in, with a sea cave nobody visits
 - **Idea:** The child wants the most beautiful shell on the whole shore for their collection. It's in the sea cave, where the grumpy old sea turtle lives. The child bravely wades in and finds the turtle surrounded by shells: it's a collector too. Each wants the same shell. The child offers to trade their best shell for a look. The turtle has never had someone to show its collection to. Now they meet at low tide every week.
 
+## 7. The Snow Day Emergency (comic emergency)
+
+- **Lesson:** trying new things, and making time to play
+- **World:** a very tidy kingdom where the Royal Rulebook has a rule for everything, and nobody has ever seen snow
+- **Idea:** One morning white stuff falls from the sky. The royal court calls an emergency meeting. Signs go up: Stay Indoors. The Royal Guard hides behind a very small umbrella. The child, the smallest person in the palace, is brave enough to open the door. The snow is cold and soft and wonderful. The child makes a snowball, then a sled run, then a snow king with the crown slightly crooked. One by one the court tiptoes out, and by evening the king is sledding. The Rulebook gets a new page: Rule 1, Snow Days.
+
+## 8. The Giant Who Was Afraid of Dogs (a child and their dog)
+
+- **Lesson:** being gentle, and patience
+- **World:** a land of giants where the trees are the size of towers
+- **Idea:** The child and their dog wander into the land of giants. The dog barks once, and the biggest giant of all climbs a tree. He is terribly afraid of dogs. The child teaches the dog to sit, wait and be gentle, and shows the giant how to hold out his hand, very slowly. The dog sniffs, wags and licks his enormous thumb. They find they all love fetch. The giant's stick is a whole log, and the dog is very pleased about it.
+- **Needs:** the family's dog in the book. Today the app supports a pet only as an optional extra with a name and type, so a dog-starring base story needs the app changes in `workshop/straight-faced/pets-notes.md`.
+
 ## Not Included on Purpose
 
-- A small creature training to be a knight, and a dragon at a castle. That's Knight Owl's own combination, so we stay clear of it. Dragons and castles can appear on their own if the owner wants them, in a different shape.
+- A small creature training to be a knight, and a dragon at a castle: Knight Owl's own combination.
+- A strict town overrun by puppies: The Great Puppy Invasion's own premise.
+- We stay clear of both. Dragons and castles can appear on their own if the owner wants them, in a different shape.
