@@ -1,8 +1,10 @@
-# Small and Brave: Voice Guide Draft 2
+# Small and Brave: Voice Guide Draft 3
 
 Status: draft for the owner's review. Nothing here is in the app yet. This replaces the straight-faced direction (kept in `workshop/straight-faced/` for reference).
 
 **The owner's direction:** use Knight Owl as the main example. It's simple and fun, the hero is determined and brave, the hero and the big creature find something in common and an unlikely friendship forms, and the world is make-believe. Use the owner's earlier ideas as everyday lessons, not as fixed plots.
+
+**Owner's note (draft 3):** the two books are examples of the tone of voice, not the subject. Not every story is about bravery: each story carries the virtue that fits it.
 
 **Second example (added in draft 2):** The Great Puppy Invasion. A strict, serious town treats something adorable as a terrible emergency, the grown-ups overreact, one brave child faces it and turns the town around, and the book celebrates play and trying new things.
 
@@ -16,7 +18,7 @@ Small and brave
 
 ## Description (one line for the wizard)
 
-A simple, warm adventure in a make-believe world where your child is small, determined and brave, and the big scary creature becomes a friend.
+A simple, warm and funny make-believe adventure where your child's good heart wins the day and an unlikely friend is made.
 
 ## Sample (shown to parents before they choose)
 
@@ -33,16 +35,18 @@ Words and rhythm
 - Let sentences flow naturally, with a mix of longer and shorter ones. Never write every sentence short and clipped.
 - Tell the story straight and warmly. The narrator believes in the hero and never winks at the reader or explains a joke.
 - Say what happens. Give a reason only when the listener would be lost without it. No science lessons.
+- Introduce everything before the story leans on it. The first time something appears, say plainly what it is ("Grumbold loved board games" before "he flipped the board"). A listener hearing the story for the first time must never have to guess what a thing is.
 - No rhyme. A short line that comes back two or three times is welcome if it belongs to the story.
 
 The hero
 - The child is small (or the smallest), and the world is big. The child has one clear dream or job and wants it badly.
 - The child is determined: they try, it goes wrong, they try again in a new way.
-- The child is brave: brave means feeling scared and doing it anyway. Show the knees wobbling and the child stepping forward.
-- The child wins with kindness, good sense and noticing, never by fighting or being stronger.
+- The story's own virtue is what wins the day: kindness, honesty, patience, sharing, being a good sport, owning up, curiosity, or courage when the story is about courage. Do not make every story about being brave.
+- When the child is scared, show it simply (wobbly knees) and let them step forward anyway, but only if fear belongs in this story.
+- The child wins with their good heart and good sense, never by fighting or being stronger.
 
 The big creature
-- The story has one big creature (a giant, a bear, a sea serpent, a cloud whale, an ogre) that everyone thinks is scary, grumpy or best avoided.
+- Most stories have one big creature (a giant, a bear, a sea serpent, a cloud whale, an ogre) that everyone thinks is scary, grumpy or best avoided.
 - At the big moment, the child faces the creature and discovers something they have in common (both afraid of the dark, both love the same game, both lonely, both bake, both collect shells).
 - That shared thing turns the creature from scary to a friend. The friendship is unlikely and warm, and the creature stays itself (still big, still a bit grumpy, but now on the child's side).
 - The creature is never truly dangerous or cruel. Any scare is a single tense page turn, followed by relief.

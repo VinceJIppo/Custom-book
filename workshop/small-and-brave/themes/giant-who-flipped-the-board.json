@@ -6,7 +6,7 @@
     3,
     8
   ],
-  "pitch": "In a valley of tiny villages, nobody will play games with the giant on the hill, because he flips the board when he loses. The smallest player in the valley climbs up to play him anyway.",
+  "pitch": "In a valley of tiny villages, nobody will play board games with the giant on the hill, because he flips the board when he loses. The child climbs up to play him anyway.",
   "setting": "A green valley of tiny villages with red roofs, under one big round hill where a giant lives in a stone house with a door as tall as a tree; game pieces the size of barrels lie scattered in the fields from old flipped games",
   "supportingCast": [
     {
@@ -44,7 +44,9 @@
     "flipped pieces land far away in funny places, never on anyone",
     "the child wins over the giant by being a good sport, not by beating him",
     "no fighting and no weapons",
-    "only original characters and an original game (never a real board game)"
+    "only original characters and an original game (never a real board game)",
+    "the story says plainly that the giant loves board games before any board is flipped",
+    "the child thinks of saying 'Good game' themselves at the big moment; no grown-up teaches it in the story"
   ],
   "familyParts": {
     "grownUp": "Packs the child a snack for the climb and waves from the bottom of the hill, a little worried, but lets the child go.",
@@ -58,8 +60,8 @@
       "title": "The Giant Who Flipped the Board",
       "trait": "Sportsmanship",
       "whimsy": 5,
-      "summary": "Nobody in the valley will play with the giant on the hill. He flips the board when he loses. Your child is small, determined and climbing up to play him anyway.",
-      "idea": "The giant on the hill loves games but flips the board when he loses, and the pieces land three villages away, so nobody plays with him. The child, the smallest player in the valley, climbs up to play anyway. The child wins the first game: the board flips. The child gathers the pieces and asks to play again. This time the giant wins. The child's lip wobbles, but they shake his enormous finger and say, \"Good game.\" Nobody has ever said that to him. They find they both hate losing and both love playing. The giant learns to say it too, and keeps the pieces in a bucket, just in case."
+      "summary": "Nobody in the valley will play board games with the giant on the hill. When he loses, he flips the board. Your child climbs up to play him anyway.",
+      "idea": "The giant on the hill loves board games, but when he loses he flips the board, and the pieces land three villages away, so nobody plays with him. The child climbs up to play anyway. The child wins the first game: the board flips. The child gathers the pieces and asks to play again. This time the giant wins. The child's lip wobbles, but they shake his enormous finger and say, \"Good game.\" Nobody has ever said that to him. They find they both hate losing and both love playing. The giant learns to say it too, and keeps the pieces in a bucket, just in case."
     }
   ],
   "licensed": false
