@@ -1,4 +1,4 @@
-# Big-hearted Adventures: Voice Guide Draft 4
+# Big-hearted Adventures: Voice Guide Draft 5
 
 Status: draft for the owner's review. Nothing here is in the app yet. This replaces the straight-faced direction (kept in `workshop/straight-faced/` for reference).
 
@@ -25,6 +25,8 @@ A simple, warm and funny make-believe adventure where your child's good heart wi
 > On the big hill lived Grumbold the giant, who loved board games more than anybody.
 >
 > But when Grumbold lost, he flipped the board. One piece landed in the duck pond. One has never been found.
+
+**Reference example:** `examples/giant-who-flipped-the-board.md` (approved by the owner).
 
 ## Guide (given to the story writer)
 
@@ -76,6 +78,6 @@ Shape and endings
 
 ## Reading levels (replace the default rule)
 
-- **2 to 4:** One or two short, simple sentences per page (about 8 to 15 words).
-- **4 to 6:** Two or three sentences per page (about 15 to 30 words).
-- **6 to 8:** A short paragraph per page (about 30 to 50 words), with a little dialogue.
+- **2 to 4:** One or two short, simple sentences per page (about 10 to 20 words).
+- **4 to 6:** Two to four sentences per page (about 25 to 40 words), like the approved giant story.
+- **6 to 8:** A short paragraph per page (about 40 to 60 words), with a little dialogue.
