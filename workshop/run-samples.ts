@@ -5,7 +5,7 @@
  * editing the guide changes the next run. Nothing in lib/, app/ or themes/ changes:
  * the draft voice is added to the in-memory voice list only while this runs.
  *
- *   npx tsx workshop/straight-faced/run-samples.ts --stories a-perfectly-normal-day,cookies-for-the-moon \
+ *   npx tsx workshop/run-samples.ts --voice straight-faced --stories a-perfectly-normal-day,cookies-for-the-moon \
  *     --hero Theo --age 5 --pronouns he --grownup "Mom:Mama:she" --siblings "" --out workshop/straight-faced/round-1-raw.md
  */
 import nextEnv from "@next/env";
@@ -15,8 +15,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-const DIR = path.join(process.cwd(), "workshop", "straight-faced");
-const VOICE_ID = "straight-faced";
 const NEVER_COPY =
   "Never quote or closely imitate any published book. Never use another author's invented words, catchphrases, characters or titles, and never mention real authors in the story.";
 
@@ -31,6 +29,8 @@ function section(md: string, heading: string): string {
 async function main() {
   const { values } = parseArgs({
     options: {
+      // The workshop folder holding voice-guide.md and themes/ (also the voice id).
+      voice: { type: "string", default: "straight-faced" },
       stories: { type: "string", default: "a-perfectly-normal-day,cookies-for-the-moon" },
       hero: { type: "string", default: "Theo" },
       age: { type: "string", default: "5" },
@@ -44,11 +44,13 @@ async function main() {
     },
   });
 
-  const { VOICES } = await import("../../lib/schemas/voices");
-  const { ThemeConfigSchema } = await import("../../lib/schemas/theme");
-  const { getStoryProvider } = await import("../../lib/providers/registry");
-  const { applySetup } = await import("../../lib/books/setup");
-  const { BookOptionsSchema, readingLevelForAge } = await import("../../lib/schemas/book");
+  const VOICE_ID = values.voice!;
+  const DIR = path.join(process.cwd(), "workshop", VOICE_ID);
+  const { VOICES } = await import("../lib/schemas/voices");
+  const { ThemeConfigSchema } = await import("../lib/schemas/theme");
+  const { getStoryProvider } = await import("../lib/providers/registry");
+  const { applySetup } = await import("../lib/books/setup");
+  const { BookOptionsSchema, readingLevelForAge } = await import("../lib/schemas/book");
 
   // The draft voice, from the workshop guide.
   const md = fs.readFileSync(path.join(DIR, "voice-guide.md"), "utf8");

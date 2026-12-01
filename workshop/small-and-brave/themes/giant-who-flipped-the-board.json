@@ -1,0 +1,66 @@
+{
+  "id": "giant-who-flipped-the-board",
+  "name": "The Giant Who Flipped the Board",
+  "genre": "make-believe adventure",
+  "ageRange": [
+    3,
+    8
+  ],
+  "pitch": "In a valley of tiny villages, nobody will play games with the giant on the hill, because he flips the board when he loses. The smallest player in the valley climbs up to play him anyway.",
+  "setting": "A green valley of tiny villages with red roofs, under one big round hill where a giant lives in a stone house with a door as tall as a tree; game pieces the size of barrels lie scattered in the fields from old flipped games",
+  "supportingCast": [
+    {
+      "name": "Grumbold",
+      "role": "the giant on the hill who loves games and hates losing",
+      "look": "an enormous round giant with a bushy orange beard, a patched green waistcoat, one sock with a hole at the big toe, and a game board as big as a barn door"
+    }
+  ],
+  "storyBeats": [
+    "a valley that loves games",
+    "game pieces in the fields",
+    "nobody plays with the giant",
+    "the smallest player",
+    "the long climb",
+    "the game begins",
+    "the giant loses and the board flips",
+    "the child plays again and loses",
+    "good game",
+    "something in common",
+    "a new friend"
+  ],
+  "powerIdeas": "The child's determination and good manners when losing are what change the giant. A favorite color can be the child's game piece.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#6E9A6A",
+      "#D9733F",
+      "#E8E2C8",
+      "#4E7FB0"
+    ],
+    "mood": "bright, sunny make-believe with huge things next to a very small hero, funny details in every corner"
+  },
+  "contentRules": [
+    "the giant is grumpy and loud but never cruel and never hurts anyone",
+    "flipped pieces land far away in funny places, never on anyone",
+    "the child wins over the giant by being a good sport, not by beating him",
+    "no fighting and no weapons",
+    "only original characters and an original game (never a real board game)"
+  ],
+  "familyParts": {
+    "grownUp": "Packs the child a snack for the climb and waves from the bottom of the hill, a little worried, but lets the child go.",
+    "youngerChild": "Comes along and rides the giant's flying game pieces home at the end, very pleased.",
+    "olderChild": "Says nobody can beat the giant, then cheers loudest when the child shakes his hand.",
+    "withoutGrownUp": "The child sets off from their village alone; a grown-up's voice calls 'Be back by supper' from a window, never named or shown."
+  },
+  "starters": [
+    {
+      "id": "giant-who-flipped-the-board",
+      "title": "The Giant Who Flipped the Board",
+      "trait": "Sportsmanship",
+      "whimsy": 5,
+      "summary": "Nobody in the valley will play with the giant on the hill. He flips the board when he loses. Your child is small, determined and climbing up to play him anyway.",
+      "idea": "The giant on the hill loves games but flips the board when he loses, and the pieces land three villages away, so nobody plays with him. The child, the smallest player in the valley, climbs up to play anyway. The child wins the first game: the board flips. The child gathers the pieces and asks to play again. This time the giant wins. The child's lip wobbles, but they shake his enormous finger and say, \"Good game.\" Nobody has ever said that to him. They find they both hate losing and both love playing. The giant learns to say it too, and keeps the pieces in a bucket, just in case."
+    }
+  ],
+  "licensed": false
+}
