@@ -73,7 +73,7 @@ The lesson
 - Play, trying new things and seeing past first impressions are especially good lessons for this voice.
 
 Shape and endings
-- Classic shape: the dream, the trying, the setback, the brave moment, the surprise of something in common, the new friendship.
+- Classic shape: the dream, the trying, the setback, the big moment, the surprise of something in common, the new friendship.
 - End warm and happy, with a small funny or tender last detail that shows the friendship (the giant now saves the child a seat, the bear carries the lantern).
 
 ## Editor note (proposed; the workshop runner passes it to the editor with --editor-note)
@@ -83,5 +83,5 @@ This voice is simple, warm and fun. Keep pages short. Flag a missing reason only
 ## Reading levels (replace the default rule)
 
 - **2 to 4:** One or two short, simple sentences per page (about 10 to 20 words).
-- **4 to 6:** Two to four sentences per page (about 25 to 40 words), like the approved giant story.
+- **4 to 6:** Two to four sentences per page (about 25 to 40 words).
 - **6 to 8:** A short paragraph per page (about 40 to 60 words), with a little dialogue.

@@ -40,6 +40,8 @@ async function main() {
       length: { type: "string", default: "16" },
       // Workshop test only: the app's editor sees just the voice label, so this appends a note to it.
       "editor-note": { type: "boolean", default: false },
+      // Use the voice already in the app (by id) instead of the draft guide; themes still come from --voice.
+      "app-voice": { type: "string", default: "" },
       out: { type: "string", default: path.join("workshop", "straight-faced", "samples-raw.md") },
     },
   });
@@ -60,7 +62,8 @@ async function main() {
     if (!m) throw new Error(`No reading level "${label}" in voice-guide.md`);
     return m[1].trim();
   };
-  (VOICES as Record<string, unknown>)[VOICE_ID] = {
+  const appVoice = values["app-voice"] || "";
+  if (!appVoice) (VOICES as Record<string, unknown>)[VOICE_ID] = {
     id: VOICE_ID,
     label: values["editor-note"]
       ? `${section(md, "Label")} (${md.includes("## Editor note") ? section(md, "Editor note (proposed; the workshop runner passes it to the editor with --editor-note)") : "a dry, deadpan voice: jokes, odd facts, make-believe and a grown-up's calm are left unexplained on purpose, so do not ask for reasons; flag only real plot gaps a child could not follow"})`
@@ -104,7 +107,7 @@ async function main() {
       cast: cast.map((c) => ({ profileId: c.id })),
       starterId: starter.id,
     });
-    (options as { voice: string }).voice = VOICE_ID; // the draft voice isn't in the app's list
+    (options as { voice: string }).voice = appVoice || VOICE_ID; // a draft voice isn't in the app's list
     const child = { id: "sample-hero", firstName: values.hero!, age, pronouns: values.pronouns as "he" | "she" | "they", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] };
     const ctx = { child, theme, options, cast } as never;
 
