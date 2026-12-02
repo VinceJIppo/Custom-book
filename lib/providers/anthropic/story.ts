@@ -21,7 +21,7 @@ import {
   type StoryPagesResult,
 } from "../../schemas/story";
 import { note } from "../../schemas/story";
-import { cleanDashes, cleanTitle, verseProblems, verseShape } from "../../schemas/storyText";
+import { cleanDashes, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
 import { ART_STYLES, ThemeConfigSchema, type ThemeConfig } from "../../schemas/theme";
 import { sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, type ClaudeOptions } from "./client";
@@ -330,7 +330,11 @@ export class AnthropicStoryProvider implements StoryProvider {
     // Rhyming books are written and checked as prose, then put into verse.
     const inVerse = !!verseShape(ctx.options.voice, ctx.options.readingLevel);
     const proseCtx: StoryContext = inVerse ? { ...ctx, options: { ...ctx.options, voice: "classic" } } : ctx;
-    const verse = (pages: Array<{ pageNumber: number; text: string }>, c: StoryContext) => verseProblems(pages, c.options.voice, c.options.readingLevel);
+    // Page-shape checks: verse line limits, and the page word cap for prose voices that set one.
+    const verse = (pages: Array<{ pageNumber: number; text: string }>, c: StoryContext) => [
+      ...verseProblems(pages, c.options.voice, c.options.readingLevel),
+      ...proseProblems(pages, c.options.voice, c.options.readingLevel),
+    ];
     const resume = opts.resume && opts.resume.pages.length === n ? opts.resume : null;
     let manuscript: Manuscript = resume ? { pages: resume.pages, dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : (null as unknown as Manuscript);
     const editorNotes: EditorReport[] = resume ? [...resume.editorNotes] : [];

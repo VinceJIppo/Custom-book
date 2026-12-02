@@ -1,5 +1,5 @@
 import type { ReadingLevel } from "./book";
-import type { VoiceId } from "./voices";
+import { VOICES, type VoiceId } from "./voices";
 
 /**
  * Rules for the words that get printed in a book: line lengths for verse,
@@ -43,6 +43,17 @@ export function verseProblems(pages: Array<{ pageNumber: number; text: string }>
     });
   }
   return problems.slice(0, 12);
+}
+
+/** Problems with prose page length for voices that cap it, phrased as instructions for a redraft. */
+export function proseProblems(pages: Array<{ pageNumber: number; text: string }>, voice: VoiceId | undefined, level: ReadingLevel): string[] {
+  const cap = voice ? VOICES[voice]?.maxWordsPerPage?.[level] : undefined;
+  if (!cap) return [];
+  return pages
+    .map((p) => ({ page: p.pageNumber, n: words(p.text) }))
+    .filter((p) => p.n > cap)
+    .map((p) => `Page ${p.page} has ${p.n} words; keep it to ${cap} words or fewer. Cut explaining and repeated details, never events.`)
+    .slice(0, 12);
 }
 
 /**

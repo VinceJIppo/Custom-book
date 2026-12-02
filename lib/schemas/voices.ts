@@ -9,7 +9,7 @@ import type { ReadingLevel } from "./book";
  * Voices describe qualities, never authors: naming authors pulls in their
  * lines, characters and coined words, which a printed book must not contain.
  */
-export const VOICE_IDS = ["rhyming-mischief", "classic", "quiet-wisdom", "bedtime", "adventure"] as const;
+export const VOICE_IDS = ["rhyming-mischief", "classic", "quiet-wisdom", "bedtime", "adventure", "big-hearted"] as const;
 export const VoiceIdSchema = z.enum(VOICE_IDS);
 export type VoiceId = z.infer<typeof VoiceIdSchema>;
 
@@ -29,6 +29,13 @@ export interface Voice {
   guide: string;
   /** Replaces the default reading-level rule for this voice (null = use the default). */
   readingLevels: Record<ReadingLevel, string> | null;
+  /** Most words on one page of prose, per reading level. Longer pages are sent back for a redraft. */
+  maxWordsPerPage?: Record<ReadingLevel, number>;
+  /**
+   * Told to the editor (who otherwise sees only the voice's name). A voice with a note also asks
+   * the writer to say a reason only where a child needs it, instead of every reason.
+   */
+  editorNote?: string;
 }
 
 const NEVER_COPY =
@@ -123,6 +130,66 @@ ${NEVER_COPY}`,
     sample: "WHOOSH! The rocket shot up. Then: clunk. Then: uh-oh.",
     guide: `Write in a punchy, high-energy adventure voice. Short, snappy sentences; bold sound effects (WHOOSH! KER-SPLASH!) that kids love to shout; quick back-and-forth dialogue; and page endings that make the reader desperate to turn the page. Keep the humor big and the peril cartoonish: exciting, never frightening. The child is brave, quick-thinking and saves the day. ${NEVER_COPY}`,
     readingLevels: null,
+  },
+  "big-hearted": {
+    id: "big-hearted",
+    label: "Big-hearted adventures",
+    description: "A simple, warm and funny make-believe adventure where your child's good heart wins the day and an unlikely friend is made.",
+    sample: "On the big hill lived Grumbold the giant, who loved board games more than anybody.\n\nBut when Grumbold lost, he flipped the board. One piece landed in the duck pond. One has never been found.",
+    guide: `Write a simple, warm, fun adventure in a make-believe world, told in plain words with a big heart.
+
+Words and rhythm
+- Simple, everyday words. A few sentences per page, and leave plenty for the pictures to show.
+- Let sentences flow naturally, with a mix of longer and shorter ones. Never write every sentence short and clipped.
+- Tell the story straight and warmly. The narrator believes in the hero and never winks at the reader or explains a joke.
+- Say what happens. Give a reason only when the listener would be lost without it. No science lessons.
+- Introduce everything before the story leans on it. The first time something appears, say plainly what it is ("Grumbold loved board games" before "he flipped the board"). A listener hearing the story for the first time must never have to guess what a thing is.
+- No rhyme. A short line that comes back two or three times is welcome if it belongs to the story.
+
+The hero
+- The child is small (or the smallest), and the world is big. The child has one clear dream or job and wants it badly.
+- The child is determined: they try, it goes wrong, they try again in a new way.
+- The story's own virtue is what wins the day: kindness, honesty, patience, sharing, being a good sport, owning up, curiosity, or courage when the story is about courage. Do not make every story about being brave.
+- When the child is scared, show it simply (wobbly knees) and let them step forward anyway, but only if fear belongs in this story.
+- The child wins with their good heart and good sense, never by fighting or being stronger.
+
+The big creature
+- Most stories have one big creature (a giant, a bear, a sea serpent, a cloud whale, an ogre) that everyone thinks is scary, grumpy or best avoided.
+- At the big moment, the child faces the creature and discovers something they have in common (both afraid of the dark, both love the same game, both lonely, both bake, both collect shells).
+- That shared thing turns the creature from scary to a friend. The friendship is unlikely and warm, and the creature stays itself (still big, still a bit grumpy, but now on the child's side).
+- The creature is never truly dangerous or cruel. Any scare is a single tense page turn, followed by relief.
+
+The comic emergency (use when the story calls for it)
+- Sometimes the big creature is not one creature but a whole silly emergency: something harmless or lovely (snow, bubbles, a parade of ducks) treated by a very serious place as a disaster.
+- The grown-ups or townsfolk overreact in big, funny, gentle ways (meetings, rules, signs, everyone hiding indoors). The narrator reports the alarm with a straight face.
+- The child is the one brave enough to go and look, sees the truth, and shows everyone. Then the whole place joins in.
+- The grown-ups are silly, never mean, and they change their minds happily at the end.
+
+The make-believe world
+- Castles, hills, sky kingdoms, sea caves, mountain villages: a world with a few simple rules, stated plainly and kept consistent.
+- Plant one detail early (an object, a habit, a place) that matters at the big moment. Show it; don't explain it.
+
+Fun
+- Every few pages, give the reader something to smile at: a funny detail of the big world next to the small hero (a giant's sock as big as a tent), a try that goes wrong, a creature's surprising habit.
+- The fun is warm, never mean. Nobody is laughed at.
+
+The lesson
+- Every story carries an everyday lesson (being a good sport, owning up, staying calm, sharing, trying new things, being kind to someone left out). The child shows it through a choice at the big moment.
+- Never state the lesson, and never have a character explain it.
+- Play, trying new things and seeing past first impressions are especially good lessons for this voice.
+
+Shape and endings
+- Classic shape: the dream, the trying, the setback, the big moment, the surprise of something in common, the new friendship.
+- End warm and happy, with a small funny or tender last detail that shows the friendship (the giant now saves the child a seat, the bear carries the lantern).
+
+${NEVER_COPY}`,
+    readingLevels: {
+      "2-4": "One or two short, simple sentences per page (about 10 to 20 words).",
+      "4-6": "Two to four sentences per page (about 25 to 40 words).",
+      "6-8": "A short paragraph per page (about 40 to 60 words), with a little dialogue.",
+    },
+    maxWordsPerPage: { "2-4": 20, "4-6": 40, "6-8": 60 },
+    editorNote: "This voice is simple, warm and fun. Keep pages short. Flag a missing reason only if a child could not follow what happens. Do not ask for reasons behind jokes, funny details, make-believe rules or a character's feelings that the story already shows.",
   },
 };
 

@@ -129,7 +129,14 @@ export function readingRule(ctx: StoryContext): string {
   const voice = voiceFor(ctx.options);
   const shape = verseShape(ctx.options.voice, ctx.options.readingLevel);
   const limits = shape ? ` Every line has at most ${shape.maxWordsPerLine} words, with a steady beat; at most ${shape.maxLines} lines per page.` : "";
-  return `${level.label}: ${voice.readingLevels?.[ctx.options.readingLevel] ?? level.rule}${limits}`;
+  const cap = voice.maxWordsPerPage?.[ctx.options.readingLevel];
+  const words = cap ? ` At most ${cap} words on any page.` : "";
+  return `${level.label}: ${voice.readingLevels?.[ctx.options.readingLevel] ?? level.rule}${limits}${words}`;
+}
+
+/** Voices with an editor note want a reason said only where a child needs it, not every reason. */
+function lightReasons(ctx: StoryContext): boolean {
+  return !!voiceFor(ctx.options).editorNote;
 }
 
 /** The voice style guide, placed after the book details so it takes priority on tone. */
@@ -296,7 +303,10 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
     `Write the whole story now, as one continuous manuscript split into exactly ${n} pages. Write only the words a reader will read aloud; no picture instructions.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     outline.kidSummary.length
-      ? "- Every sentence of kidSummary must happen clearly in the words, on a page a listener can point to: a child who only hears the story (never sees the plan or the pictures) must be able to say it back. Say the reasons out loud in the words (\"because...\", \"so...\"); never leave them only in the plan."
+      ? "- Every sentence of kidSummary must happen clearly in the words, on a page a listener can point to: a child who only hears the story (never sees the plan or the pictures) must be able to say it back. " +
+        (lightReasons(ctx)
+          ? "Say a reason only where a child needs it to follow the plot, and say it once; don't explain jokes, small details or things the pictures show."
+          : "Say the reasons out loud in the words (\"because...\", \"so...\"); never leave them only in the plan.")
       : "",
     budgetText(n, ctx.options.readingLevel),
     audienceText(ctx.options.readingLevel),
@@ -385,7 +395,7 @@ export function fullRewritePrompt(
     "The editor and a first-time listener found these problems:",
     issues.map((i) => `- ${i.page ? `Page ${i.page}` : "Whole book"}: ${i.problem} Fix: ${i.fix}`).join("\n"),
     "",
-    `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, every reason is said in the words, and every sentence of kidSummary happens on a page.`,
+    `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, ${lightReasons(ctx) ? "every reason a child needs to follow the plot is said once in the words" : "every reason is said in the words"}, and every sentence of kidSummary happens on a page.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     budgetText(ctx.options.length, ctx.options.readingLevel),
     audienceText(ctx.options.readingLevel),
@@ -430,6 +440,7 @@ function manuscriptText(pages: Array<{ pageNumber: number; text: string }>): str
 export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, blind?: BlindRead): string {
   return [
     `This is a draft picture book for a ${ctx.child.age}-year-old (${readingRule(ctx)}), in the "${voiceFor(ctx.options).label}" voice.`,
+    voiceFor(ctx.options).editorNote ? `About this voice: ${voiceFor(ctx.options).editorNote}` : "",
     audienceText(ctx.options.readingLevel),
     "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
     "The author's plan:",
@@ -445,7 +456,9 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
           "A reader who has NEVER seen the plan heard the draft read aloud and retold it like this:",
           retellingText(blind),
           "",
-          "You know the plan, so you will fill gaps the listener can't: trust the listener. Compare their retelling with kidSummary and the plan. Every part of kidSummary they missed or got wrong, every reason they say is \"not said\", and every confusing moment they list is a \"major\" issue on the page where the words need to say more (unless their question is answered plainly in the words and they simply misread it).",
+          lightReasons(ctx)
+            ? "You know the plan, so you will fill gaps the listener can't: trust the listener. Compare their retelling with kidSummary and the plan. Every part of kidSummary they missed or got wrong, and every moment where they could not follow what happens, is a \"major\" issue on the page where the words need to say more. A reason they call \"not said\" is major only if the plot can't be followed without it; leave jokes, small details and make-believe rules unexplained."
+            : "You know the plan, so you will fill gaps the listener can't: trust the listener. Compare their retelling with kidSummary and the plan. Every part of kidSummary they missed or got wrong, every reason they say is \"not said\", and every confusing moment they list is a \"major\" issue on the page where the words need to say more (unless their question is answered plainly in the words and they simply misread it).",
           "retellingMatch: 0 to 1, how much of kidSummary came through in their retelling (1 = all of it, clearly).",
         ].join("\n")
       : "retellingMatch: 1 if a child would retell kidSummary from the words alone, lower if not.",
