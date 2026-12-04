@@ -18,7 +18,7 @@ Big-hearted adventures
 
 ## Description (one line for the wizard)
 
-A simple, warm and funny make-believe adventure where your child's good heart wins the day and an unlikely friend is made.
+A simple, warm and funny story, make-believe or everyday, where your child's good heart wins the day.
 
 ## Sample (shown to parents before they choose)
 
@@ -30,7 +30,7 @@ A simple, warm and funny make-believe adventure where your child's good heart wi
 
 ## Guide (given to the story writer)
 
-Write a simple, warm, fun adventure in a make-believe world, told in plain words with a big heart.
+Write a simple, warm, fun story, set in a make-believe world or in everyday life, told in plain words with a big heart.
 
 Words and rhythm
 - Simple, everyday words. A few sentences per page, and leave plenty for the pictures to show.
@@ -59,8 +59,8 @@ The comic emergency (use when the story calls for it)
 - The child is the one brave enough to go and look, sees the truth, and shows everyone. Then the whole place joins in.
 - The grown-ups are silly, never mean, and they change their minds happily at the end.
 
-The make-believe world
-- Castles, hills, sky kingdoms, sea caves, mountain villages: a world with a few simple rules, stated plainly and kept consistent.
+The world
+- Make-believe (castles, hills, sky kingdoms, sea caves, mountain villages) or everyday life (home, the kitchen, the backyard, a real town). A make-believe world has a few simple rules, stated plainly and kept consistent. Everyday facts must be true.
 - Plant one detail early (an object, a habit, a place) that matters at the big moment. Show it; don't explain it.
 
 Fun

@@ -1,0 +1,60 @@
+{
+  "id": "telling-the-moon",
+  "name": "Telling the Moon",
+  "genre": "everyday wonder",
+  "ageRange": [
+    2,
+    8
+  ],
+  "pitch": "Every night the child and a grown-up tell the moon their favorite parts of the day. Then one clear night the moon is gone.",
+  "setting": "A cozy home at night: a window seat looking out over rooftops and a big sky, a row of the child's moon drawings taped along the bedroom wall, a flashlight on the shelf, the kitchen and bathroom windows, and a back step under the stars",
+  "supportingCast": [],
+  "storyBeats": [
+    "favorite parts of the day for the moon",
+    "loud favorites and small favorites",
+    "a drawing every night",
+    "one night the moon is gone",
+    "every window",
+    "under the bed just in case",
+    "the flashlight on the back step",
+    "the row of drawings",
+    "telling the dark sky anyway",
+    "a dark blue page",
+    "a thin silver smile"
+  ],
+  "powerIdeas": "The child's nightly habit of drawing the moon is what solves the mystery. A favorite color can be the crayon used for the drawings.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#2F3B5C",
+      "#E8E2C8",
+      "#C9A23A",
+      "#8C8478"
+    ],
+    "mood": "deep blue nights, warm lamplight and a pale silver moon, cozy with gentle comedy in the search"
+  },
+  "contentRules": [
+    "real world only: the moon never talks or moves on its own",
+    "moon facts are true: it gets thinner each night, is too thin to see for a night or so, and returns as a thin crescent low in the evening sky",
+    "the drawings are shown getting thinner but never explained until the child notices",
+    "the search is funny, never scary; the dark is cozy",
+    "the child and the grown-up both share a favorite part each night"
+  ],
+  "familyParts": {
+    "grownUp": "Shares a favorite part every night (usually something small), holds the flashlight in the search, and lets the child work out the answer.",
+    "youngerChild": "Sits on the window seat too; their favorite part is always the same: snack.",
+    "olderChild": "Says the moon can't just leave, then lets the child prove it.",
+    "withoutGrownUp": "A grown-up's voice says goodnight from the doorway; the child tells the moon alone."
+  },
+  "starters": [
+    {
+      "id": "telling-the-moon",
+      "title": "Telling the Moon",
+      "trait": "Gratitude",
+      "whimsy": 1,
+      "summary": "Every night your child and a grown-up tell the moon their favorite parts of the day. Then one clear night the moon is not there.",
+      "idea": "Every night the child and a grown-up sit at the window seat and tell the moon their favorite parts of the day, and the child draws the moon and tapes it up; each drawing is a little thinner. One clear night the moon is gone. The child checks every window, under the bed just in case, and the back step with a flashlight. No moon. Back in the bedroom the flashlight lands on the row of drawings, each moon thinner than the last. It didn't leave; it got too thin to see. The child tells the dark sky their favorite part anyway. Next evening: a thin silver smile."
+    }
+  ],
+  "licensed": false
+}
