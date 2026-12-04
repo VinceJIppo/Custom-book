@@ -1,5 +1,7 @@
 # Outlines Round 2: Moon, Dog and Baking
 
+**The owner's verdict:** likes 1 (Telling the Moon) and 3 (Where Is Big Cup). Didn't like the first dog story, so it was replaced with a dog-and-new-baby story.
+
 Hand-written by Claude, with no model calls and no cost. Voice: Big-hearted adventures. Each outline is 12 pages: one line per page for what happens, then sample pages in the voice.
 
 "Theo" stands in for the child and "Mama" for whichever grown-up the parent adds. Looks come from the parent's photos. These three stories are set in the real world; see the note at the end.
@@ -44,43 +46,48 @@ Hand-written by Claude, with no model calls and no cost. Voice: Big-hearted adve
 
 ---
 
-## 2. The Dog Under the Table
+## 2. The Best Seat in the House (dog and new baby)
 
-- **Virtue:** Patience and gentleness
-- **Make-believe:** 1 (real world)
-- **World:** home on the day a new dog arrives: a kitchen table with a long tablecloth, a new dog bed nobody is using, a squeaky toy, a window with rain clouds coming
-- **People:** the child and the family's dog (a co-star); a grown-up nearby
+*Replaces "The Dog Under the Table", which the owner didn't like. The owner's brief: for families with a dog and a new baby coming. The baby changes the dog's whole world. At first the dog feels left out, then he finds out the baby drops delicious food from the high chair, loves chase and throws balls, and they become best friends.*
+
+- **Virtue:** Making room (for a new member of the family)
+- **Make-believe:** 1 (real world; the narrator tells us what the dog is thinking)
+- **World:** a family home over the baby's first year: the couch, a new crib, a high chair, the back yard, a ball by the door
+- **Stars:** the family's dog (here "Biscuit", a boy) and the baby (here "Charlie"). The baby is the child the book is made for.
 
 **Outline**
-1. Theo has wanted a dog for his whole life, which is five years. Today, the dog comes home.
-2. The dog (named by the family; here "Biscuit", a girl) takes one look at everybody and hides under the kitchen table.
-3. Theo has a plan for being best friends right away. He throws the squeaky toy. Biscuit stays under the table.
-4. He calls, "Here, Biscuit!" in his biggest, happiest voice. Biscuit backs further under the tablecloth.
-5. He tries crawling under the table too. Biscuit goes out the other side, very fast, and under the couch.
-6. Theo sits on the floor. Being best friends is harder than it looks.
-7. Rain starts, and then a big roll of thunder. Theo doesn't like thunder at all.
-8. Under the couch, Biscuit is shaking too.
-9. Theo has a new idea. He makes a blanket fort right next to the couch, very quietly, and sits inside with a book.
-10. He reads out loud in a soft voice, the way Mama does when he's scared. He doesn't look at the couch. He just reads.
-11. Page by page, a nose comes out. Then a paw. Then a whole Biscuit, who climbs into the fort and puts her head on Theo's knee.
-12. After the storm, they're still in the fort. Theo has finished the book twice. Biscuit is snoring. Best friends, it turns out, take a little time.
+1. Biscuit is the baby of the family. He has the best spot on the couch, all the belly rubs, and the ball all to himself.
+2. One day, new things arrive: a crib, a car seat, and a tiny sock that smells like nobody Biscuit knows. He sniffs everything twice.
+3. Then the baby comes home. Everyone whispers "Shh." Biscuit has never been shushed so much in his life.
+4. The baby gets the laps. The walks get shorter. The ball sits by the door. Biscuit puts his chin on his paws and sighs a big sigh. Nobody hears it.
+5. Biscuit tries to be noticed. He brings the ball (nobody throws it). He lies on the baby's blanket (he is moved off it, gently).
+6. The baby grows. One day the baby sits in a high chair. Biscuit lies underneath it, only because the floor is there.
+7. A pea falls. Then a carrot. Then a whole handful of little O's. Biscuit sits up. The baby looks down, laughs, and drops another.
+8. Biscuit decides this is the best seat in the house. He moves his bed under the high chair. Nobody else wants that seat.
+9. The baby grows. One day the baby starts to crawl. Biscuit trots off, and the baby crawls after him. Chase! Nobody has chased Biscuit in years.
+10. The baby learns to throw. The ball goes almost nowhere. Biscuit fetches it anyway, every single time, and drops it back in the baby's lap.
+11. Now when the baby laughs, Biscuit's tail thumps. When Biscuit barks at the mail carrier, the baby barks too.
+12. At night, Biscuit sleeps beside the crib. He isn't the baby of the family anymore. He's the big brother, and the best seat in the house is wherever the baby is.
 
 **Sample pages**
-> **1.** Theo had wanted a dog for his whole life, which was five years. Today, at last, the dog was coming home.
+> **1.** Biscuit was the baby of the family. He had the best spot on the couch, all the belly rubs, and the ball, all to himself.
 >
-> **2.** Her name was Biscuit. She took one look at everybody, and she went straight under the kitchen table.
+> **3.** Then the baby came home. Everybody whispered, "Shh." Biscuit had never been shushed so much in his whole life.
 >
-> **5.** So Theo crawled under the table too. Biscuit went out the other side, very fast, and under the couch.
+> **7.** A pea fell from the high chair. Then a carrot. Then a whole handful of little O's. Biscuit sat up. The baby looked down at him and laughed, and dropped one more.
+>
+> **12.** At night, Biscuit slept beside the crib. He was not the baby of the family anymore. He was the big brother, and the best seat in the house was wherever the baby was.
 
 **Family parts**
-- **Grown-up:** brings Biscuit home, and says, "She's scared. Give her time," once. Then lets the child find the way.
-- **Younger child:** wants to hug Biscuit right away, and learns to sit quietly in the fort too.
-- **Older child:** brings extra blankets for the fort.
-- **No grown-up added:** a grown-up's hands set down the dog bed, and a voice says, "Give her time."
+- **Grown-up:** brings the baby home, says "Shh" a lot, and near the end throws the ball for both of them.
+- **Older child:** notices Biscuit is sad on page 4 and gives him a secret extra belly rub. A lovely part for a big brother or sister who is also making room.
+- **No grown-up added:** grown-up hands carry the car seat and set down the high chair; voices say "Shh."
 
-**Notes**
-- **This needs the dog in the book.** Today the app only knows a pet's name and type, and the pet is an optional extra. A dog-starring story also needs the dog's looks (a photo or description) so the dog looks the same on every page. See `workshop/straight-faced/pets-notes.md`.
-- **This one is about a new dog.** Families whose dog has lived with them for years would need a different story (for example, a day of adventures with a dog who is already a best friend). That could be a second dog outline.
+**Things to decide**
+- **Whose book is it?** The baby is the child the book is made for, and the dog is the co-star. Families may order it before the baby arrives, when there's no name or photo yet. Options: wait until after the birth; let the parent write "the baby" with no photo until later; or make it the older sibling's book, with the baby and dog as co-stars.
+- **Ages:** the app allows a child aged 1 to 12, so a newborn can't be the hero today. The book would be read aloud by grown-ups and suits ages 0 to 4. The 2 to 4 reading level (short pages) fits best.
+- **The dog:** like any dog story, this needs the app to know the dog's name and looks (see `workshop/straight-faced/pets-notes.md`), and to let the dog be a co-star, not an optional extra.
+- **Safety:** the dropped foods are dog-safe (peas, carrots, plain O's). Never grapes, raisins, chocolate or onion. A grown-up is always in the room when the baby and the dog play.
 
 ---
 
