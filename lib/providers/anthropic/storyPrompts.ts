@@ -618,6 +618,9 @@ export function revisePrompt(text: string, sceneAction: string | null, instructi
 
 export const DESCRIBE_CHARACTER_PROMPT = `This image is a character sheet for the hero of a children's picture book. Describe the character's fixed visual traits so an illustrator can draw them identically on every page. Be specific and concrete (exact colors, lengths, shapes). Use "none" when a trait is absent.`;
 
+/** A family pet's sheet: the same fields as a person's bible, each meaning the animal's trait (PET_BIBLE_LABELS). */
+export const DESCRIBE_PET_PROMPT = `This image is a character sheet for a real family pet in a children's picture book. Describe the animal's fixed visual traits so an illustrator can draw it identically on every page. Be specific and concrete (exact colors, lengths, shapes). Fill the fields like this: hair = the coat's colors, length and texture; eyes = eye color; skinTone = nose color; faceShape = head shape, ears and muzzle; glasses = "none"; freckles = markings and where they are, or "none"; signatureOutfit = the collar or anything it wears, or "none"; otherDetails = what kind of animal it is, its breed look, size and tail.`;
+
 export const THEME_SYSTEM_PROMPT = `You design themes for a personalized picture book app for children aged 2 to 8. A parent describes what their child loves; you design an original world for a story where the child is the hero.
 
 Rules:

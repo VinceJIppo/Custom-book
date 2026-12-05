@@ -3,8 +3,8 @@
 import { startTransition, useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { saveBibleAction, startSheetAction, uploadPhotosAction } from "@/app/actions";
-import type { CharacterBible } from "@/lib/schemas/story";
-import { cropToJpeg, headAndShoulders, openPhoto, PhotoCropper, type Box } from "./PhotoCropper";
+import { PET_BIBLE_LABELS, type CharacterBible } from "@/lib/schemas/story";
+import { cropToJpeg, headAndShoulders, openPhoto, padBox, PhotoCropper, type Box } from "./PhotoCropper";
 
 const input = "ss-input mt-1";
 
@@ -40,9 +40,26 @@ function toOriginal(face: Box, applied: Box | null): Box {
 /**
  * Choose photos, optionally crop each one, then upload. Photos are shrunk to
  * MAX_SIDE in the browser first. When the check finds several faces (or a tiny
- * one), the cropper opens around the main face so one click fixes it.
+ * one), the cropper opens around the main face so one click fixes it. A pet's
+ * photos need no permission box, and the suggested crop is the whole animal.
  */
-export function PhotoUpload({ childId, consentGiven, remaining, grownUp = false, primary = true }: { childId: string; consentGiven: boolean; remaining: number; grownUp?: boolean; /** False when the page already shows its main (persimmon) action. */ primary?: boolean }) {
+export function PhotoUpload({
+  childId,
+  consentGiven,
+  remaining,
+  subject = "child",
+  name,
+  primary = true,
+}: {
+  childId: string;
+  consentGiven: boolean;
+  remaining: number;
+  subject?: "child" | "grownup" | "pet";
+  /** The pet's name, for the crop hints. */
+  name?: string;
+  /** False when the page already shows its main (persimmon) action. */
+  primary?: boolean;
+}) {
   const [state, action, pending] = useActionState(uploadPhotosAction, null);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [cropping, setCropping] = useState<{ id: number; initial: Box | null; reason?: string } | null>(null);
@@ -51,7 +68,10 @@ export function PhotoUpload({ childId, consentGiven, remaining, grownUp = false,
   // Uploaded photos by the name the server saw, so a "crop this" suggestion can reopen the original.
   const [sent, setSent] = useState<Record<string, Picked>>({});
   const nextId = useRef(1);
-  const who = grownUp ? "this person" : "your child";
+  const pet = subject === "pet";
+  const who = pet ? (name ?? "your pet") : subject === "grownup" ? "this person" : "your child";
+  // Pets need no permission box (their check refuses any photo with a person in it).
+  const needsConsent = !pet && !consentGiven;
 
   const choose = async (files: FileList | null) => {
     setNote(null);
@@ -66,7 +86,7 @@ export function PhotoUpload({ childId, consentGiven, remaining, grownUp = false,
 
   const upload = async (items: Picked[]) => {
     if (!items.length) return;
-    if (!consentGiven && !consent) {
+    if (needsConsent && !consent) {
       setNote("Please tick the permission box first.");
       return;
     }
@@ -102,8 +122,9 @@ export function PhotoUpload({ childId, consentGiven, remaining, grownUp = false,
         bitmap={current.bitmap}
         initial={cropping.initial}
         title={cropping.reason ?? `Crop to just ${who}`}
-        hint={`Drag the box over ${who}\u2019s face and shoulders, or drag a corner to resize it. Leave other people out.`}
+        hint={pet ? `Drag the box over ${who}, or drag a corner to resize it. Leave people out.` : `Drag the box over ${who}\u2019s face and shoulders, or drag a corner to resize it. Leave other people out.`}
         onCancel={() => setCropping(null)}
+        primary={primary}
         onDone={(box) => {
           const updated = { ...current, box, thumb: thumbOf(current.bitmap!, box) };
           setCropping(null);
@@ -167,11 +188,11 @@ export function PhotoUpload({ childId, consentGiven, remaining, grownUp = false,
           ))}
         </ul>
       )}
-      {!consentGiven && (
+      {needsConsent && (
         <label className="ss-option body-s">
           <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} className="ss-check mt-0.5 shrink-0" />
           <span>
-            {grownUp
+            {subject === "grownup"
               ? "These are photos of me, or this person has given me permission to upload them."
               : "I am this child\u2019s parent or legal guardian, or I have their permission to upload these photos."}
           </span>
@@ -221,11 +242,16 @@ export function PhotoUpload({ childId, consentGiven, remaining, grownUp = false,
                 data-testid="crop-suggested"
                 onClick={() => {
                   const bmp = original.bitmap!;
-                  const face = toOriginal(r.crop!, original.box);
-                  setCropping({ id: original.id, initial: headAndShoulders(face, bmp.width / bmp.height), reason: `We framed the main face. Adjust the box if it isn\u2019t ${who}, then upload.` });
+                  // The check's box, moved back into the whole photo: a face (framed head and shoulders) or a whole pet (padded a little).
+                  const found = toOriginal(r.crop!, original.box);
+                  setCropping(
+                    pet
+                      ? { id: original.id, initial: padBox(found), reason: `We framed the animal. Adjust the box if it isn\u2019t ${who}, then upload.` }
+                      : { id: original.id, initial: headAndShoulders(found, bmp.width / bmp.height), reason: `We framed the main face. Adjust the box if it isn\u2019t ${who}, then upload.` },
+                  );
                 }}
               >
-                Crop to the main face
+                {pet ? `Crop to just ${who}` : "Crop to the main face"}
               </button>
             )}
           </div>
@@ -244,6 +270,10 @@ export function StartSheetForm({
   options = 1,
   disabled,
   again,
+  primary = !again && !disabled,
+  outfitLabel = "Choose an outfit (optional)",
+  outfitExample = "e.g. yellow raincoat and red boots",
+  blocked = "Add a photo first",
 }: {
   childId: string;
   style: string;
@@ -253,6 +283,13 @@ export function StartSheetForm({
   options?: number;
   disabled: boolean;
   again: boolean;
+  /** The page's one persimmon button (by default only for a first drawing that can start). */
+  primary?: boolean;
+  /** The outfit box's title and example (a newborn's sleepsuit, a pet's collar). */
+  outfitLabel?: string;
+  outfitExample?: string;
+  /** What to do first while drawing can't start (no photo yet, or no description). */
+  blocked?: string;
 }) {
   const each = options > 1 ? `we draw ${options} options to choose from` : "we draw one character";
   const [state, action, pending] = useActionState(startSheetAction, null);
@@ -261,17 +298,17 @@ export function StartSheetForm({
       <input type="hidden" name="childId" value={childId} />
       <input type="hidden" name="style" value={style} />
       <details>
-        <summary className="ss-summary font-semibold">Choose an outfit (optional)</summary>
-        <input name="outfit" maxLength={160} placeholder="e.g. yellow raincoat and red boots" aria-label="Outfit" className={input} />
+        <summary className="ss-summary font-semibold">{outfitLabel}</summary>
+        <input name="outfit" maxLength={160} placeholder={outfitExample} aria-label="Outfit" className={input} />
       </details>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="body-s text-ink-muted">
-          {disabled ? `Add a photo first, then ${each}.` : `Each try, ${each}. ${used} of ${maxRounds} tries used.`}
+          {disabled ? `${blocked}, then ${each}.` : `Each try, ${each}. ${used} of ${maxRounds} tries used.`}
         </p>
         <button
           disabled={pending || disabled || used >= maxRounds}
           data-testid="start-sheet"
-          className={again || disabled ? "ss-btn ss-btn--secondary shrink-0" : "ss-btn ss-btn--primary shrink-0"}
+          className={primary && !disabled ? "ss-btn ss-btn--primary shrink-0" : "ss-btn ss-btn--secondary shrink-0"}
         >
           {pending ? "Starting..." : again ? "Draw again" : "Draw the character"}
         </button>
@@ -286,10 +323,10 @@ export function StartSheetForm({
 }
 
 /** The button that uses a drawing. It is disabled while its form is sending, so one click sends one request. */
-export function ApproveSheetButton({ label, testId }: { label: string; testId: string }) {
+export function ApproveSheetButton({ label, testId, primary = false }: { label: string; testId: string; /** The page's one persimmon button (a single new drawing waiting to be used). */ primary?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button disabled={pending} className="ss-btn ss-btn--secondary ss-btn--sm ss-btn--block" data-testid={testId}>
+    <button disabled={pending} className={`ss-btn ${primary ? "ss-btn--primary" : "ss-btn--secondary"} ss-btn--sm ss-btn--block`} data-testid={testId}>
       {pending ? "Saving..." : label}
     </button>
   );
@@ -306,13 +343,21 @@ const BIBLE_FIELDS: Array<[keyof CharacterBible, string, string]> = [
   ["otherDetails", "Other details", "optional"],
 ];
 
-export function BibleForm({ childId, sheetId, bible }: { childId: string; sheetId: string; bible: CharacterBible }) {
+/** A pet's details: the same fields, each meaning the animal's trait. Glasses is always "none" (sent hidden). */
+const PET_BIBLE_FIELDS: Array<[keyof CharacterBible, string, string]> = (Object.entries(PET_BIBLE_LABELS) as Array<[keyof typeof PET_BIBLE_LABELS, { label: string; hint: string }]>).map(([k, v]) => [
+  k,
+  v.label,
+  k === "otherDetails" ? `optional: ${v.hint}` : v.hint,
+]);
+
+export function BibleForm({ childId, sheetId, bible, pet = false }: { childId: string; sheetId: string; bible: CharacterBible; pet?: boolean }) {
   const [state, action, pending] = useActionState(saveBibleAction, null);
   return (
     <form onSubmit={submitKeeping(action)} className="grid gap-3 sm:grid-cols-2" data-testid="bible-form">
       <input type="hidden" name="childId" value={childId} />
       <input type="hidden" name="sheetId" value={sheetId} />
-      {BIBLE_FIELDS.map(([k, label, hint]) => (
+      {pet && <input type="hidden" name="glasses" value="none" />}
+      {(pet ? PET_BIBLE_FIELDS : BIBLE_FIELDS).map(([k, label, hint]) => (
         <label key={k} className="block min-w-0">
           <span className="label">{label}</span> {hint && <span className="body-s text-ink-muted">{hint}</span>}
           <input name={k} defaultValue={bible[k]} required={k !== "otherDetails"} maxLength={240} className={input} />

@@ -233,6 +233,36 @@ export const CharacterBibleSchema = z.object({
 export type CharacterBible = z.infer<typeof CharacterBibleSchema>;
 
 /**
+ * A pet's bible uses the same fields (so nothing else changes), each meaning an animal's trait:
+ * hair is the coat, skinTone the nose, faceShape the head and ears, freckles the markings and
+ * signatureOutfit the collar. glasses is always "none", so it has no label.
+ */
+export const PET_BIBLE_LABELS: Record<Exclude<keyof CharacterBible, "glasses">, { label: string; hint: string }> = {
+  hair: { label: "Coat", hint: "colors, length and texture" },
+  eyes: { label: "Eyes", hint: "color" },
+  skinTone: { label: "Nose", hint: "color" },
+  faceShape: { label: "Head and ears", hint: "shape and muzzle" },
+  freckles: { label: "Markings", hint: "and where they are, or \"none\"" },
+  signatureOutfit: { label: "Collar", hint: "or \"none\"" },
+  otherDetails: { label: "Other details", hint: "breed look, size and tail" },
+};
+
+/** A pet's bible in one line for the artist, e.g. "coat: short golden fur; eyes: brown; nose: black; ...". */
+export function petBibleText(b: CharacterBible): string {
+  return [
+    `coat: ${b.hair}`,
+    `eyes: ${b.eyes}`,
+    `nose: ${b.skinTone}`,
+    `head and ears: ${b.faceShape}`,
+    `markings: ${b.freckles || "none"}`,
+    `collar: ${b.signatureOutfit || "none"}`,
+    b.otherDetails,
+  ]
+    .filter(Boolean)
+    .join("; ");
+}
+
+/**
  * Checks a set of generated pages against the requested story length.
  * Returns plain-English problems (empty when valid). Used to trigger a retry.
  */

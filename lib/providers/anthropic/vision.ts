@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PageCheck, PageCheckInput, PhotoCheck, VisionProvider } from "../vision/types";
+import type { PageCheck, PageCheckInput, PhotoCheck, PhotoSubject, VisionProvider } from "../vision/types";
 import type { ImageData, WithUsage } from "../types";
 import { list, note } from "../../schemas/story";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
@@ -21,6 +21,16 @@ const PhotoSchema = z.object({
   faceClearlyVisible: z.boolean(),
   problems: list(note(200), 5),
   mainFace: z.object({ left: Frac, top: Frac, width: Frac, height: Frac }).nullable().optional(),
+});
+
+/** A pet's photo: one animal, clearly visible, and no people at all. */
+const WirePetPhoto = z.object({ animals: z.number().int(), people: z.number().int(), animalClearlyVisible: z.boolean(), problems: z.array(z.string()), mainAnimal: WireBox.nullable() });
+const PetPhotoSchema = z.object({
+  animals: z.number().int().min(0).max(50),
+  people: z.number().int().min(0).max(50),
+  animalClearlyVisible: z.boolean(),
+  problems: list(note(200), 5),
+  mainAnimal: z.object({ left: Frac, top: Frac, width: Frac, height: Frac }).nullable().optional(),
 });
 
 const WirePage = z.object({
@@ -60,7 +70,8 @@ export class AnthropicVisionProvider implements VisionProvider {
     return this.claude.model;
   }
 
-  async checkPhoto(photo: ImageData, subject: "child" | "grownup" = "child"): Promise<WithUsage<PhotoCheck>> {
+  async checkPhoto(photo: ImageData, subject: PhotoSubject = "child"): Promise<WithUsage<PhotoCheck>> {
+    if (subject === "pet") return this.checkPetPhoto(photo);
     const res = await this.claude.generate({
       label: "checkPhoto",
       system: VISION_SYSTEM,
@@ -87,6 +98,36 @@ mainFace: the face of the main subject (the largest, sharpest, most central face
     return { value: { faces: v.faces, ok: v.faces === 1 && v.faceClearlyVisible, problems: problems.slice(0, 4), mainFace: box, cropWouldHelp }, usage: res.usage };
   }
 
+  /** A pet's photo: exactly one clearly visible animal and nobody else (a person's hand or face included). faces holds the animals found. */
+  private async checkPetPhoto(photo: ImageData): Promise<WithUsage<PhotoCheck>> {
+    const res = await this.claude.generate({
+      label: "checkPhoto",
+      system: VISION_SYSTEM,
+      build: (p) => [
+        imageBlock(photo),
+        {
+          type: "text",
+          text: `A parent uploaded this photo of their family pet so an illustrator can draw it as a cartoon character in a child's book. Count the animals. Count the people (any human face or body, even partly in view, such as a hand or an arm). Say whether one animal is clearly visible (not blurry, not tiny, not mostly hidden, its face and coat markings visible). List up to 3 short, friendly problems a parent could fix by choosing a different photo; return an empty list if the photo is good.
+mainAnimal: the whole main animal (the largest, sharpest, most central one; with several animals, the one the photo is mostly about) as a box in fractions of the image: left and top of the box's top-left corner, then width and height, each from 0 to 1. Null if there is no animal.${retryNote(p)}`,
+        },
+      ],
+      wire: WirePetPhoto,
+      schema: PetPhotoSchema,
+      maxTokens: CHECK_MAX_TOKENS,
+      lowerEffortOnCutOff: false,
+    });
+    const v = res.value;
+    const problems = [...v.problems];
+    if (v.people > 0) problems.unshift("We found a person in this photo. Crop the photo to just your pet, or use a photo with no people in it.");
+    if (v.animals > 1) problems.unshift(`We found ${v.animals} animals. Crop the photo to just your pet, or use a photo with only them in it.`);
+    if (v.animals === 0) problems.unshift("We couldn't find an animal in this photo.");
+    const box = v.mainAnimal ? clampBox(v.mainAnimal) : null;
+    // Cropping helps when there are other animals or people, or when the pet is small in a big scene.
+    const cropWouldHelp = !!box && (v.animals > 1 || v.people > 0 || box.width * box.height < 0.05);
+    const ok = v.animals === 1 && v.animalClearlyVisible && v.people === 0;
+    return { value: { faces: v.animals, ok, problems: problems.slice(0, 4), mainFace: box, cropWouldHelp }, usage: res.usage };
+  }
+
   async checkPage(input: PageCheckInput): Promise<WithUsage<PageCheck>> {
     const withSheet = !!input.sheet;
     const bible = input.bible
@@ -106,7 +147,7 @@ The words printed on this page: ${JSON.stringify(input.pageText)}
 The picture must show: ${input.mustShow.length ? input.mustShow.map((m) => `"${m}"`).join("; ") : "(see the words)"}
 It must also stay consistent with: ${input.continuity || "(nothing special)"}
 
-1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (different hair color or style, skin tone, glasses, face or age). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${bible} likenessIssues: the drifts, as short phrases.` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
+1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (different hair color or style, skin tone, glasses, face or age). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${input.heroNewborn ? `${input.childName} is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift. ` : ""}${bible} likenessIssues: the drifts, as short phrases.` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
 2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are). missing: each thing that is missing or contradicted, as a short phrase saying what the picture should show instead.
 Ignore art style and any blank space left for text.${retryNote(p)}`,
         },

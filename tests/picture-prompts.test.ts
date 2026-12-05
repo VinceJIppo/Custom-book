@@ -141,6 +141,66 @@ describe("character drawing tries", () => {
   });
 });
 
+describe("a newborn drawn from a description", () => {
+  const description = "a newborn baby with a soft fuzz of fine light brown hair, dark brown eyes and light olive skin; a dimple";
+  const newborn = (over: { variant?: number; outfit?: string } = {}) => buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0, subject: "newborn", description, ...over });
+
+  it("says there are no photos and draws exactly the baby described", () => {
+    const p = newborn();
+    expect(p).toContain("There are no photos.");
+    expect(p).toContain(`exactly as described: ${description}.`);
+    expect(p).not.toMatch(/attached photos/);
+    expect(p).toContain(techniqueOf("painted-whimsy"));
+  });
+
+  it("keeps a tiny baby who is never standing, always dressed, and on their own", () => {
+    const p = newborn();
+    expect(p).toMatch(/Never a toddler: never standing, sitting up alone, crawling or holding anything\./);
+    expect(p).toContain("Outfit: a soft plain long-sleeved sleepsuit.");
+    expect(p).toMatch(/Always fully dressed\. No grown-ups, hands, toys or bottles/);
+    // The home page's portrait crop expects the front view on the left with the head at the top; eyes open for their color.
+    expect(p).toMatch(/on the left a front view .* with the head at the top/);
+    expect(p).toMatch(/eyes open so their color shows/);
+  });
+
+  it("names its own pose on each try, and a typed outfit replaces the sleepsuit", () => {
+    const tries = [0, 1, 2].map((variant) => newborn({ variant }));
+    expect(new Set(tries).size).toBe(3);
+    expect(tries[1]).toMatch(/little fists up by the cheeks/);
+    expect(tries[2]).toMatch(/one tiny foot kicking/);
+    expect(tries[2]).toContain("sleepsuit in soft sage green");
+    const typed = newborn({ variant: 2, outfit: "a white swaddle with blue stars" });
+    expect(typed).toContain("Outfit: a white swaddle with blue stars.");
+    expect(typed).not.toMatch(/sage green|sleepsuit/);
+  });
+
+  it("has no dashes the image service would read", () => {
+    expect([0, 1, 2].map((variant) => newborn({ variant })).join(" ")).not.toMatch(/[–—]/);
+  });
+});
+
+describe("a pet drawn from photos", () => {
+  const pet = (over: { variant?: number; outfit?: string; species?: string } = {}) => buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0, subject: "pet", species: "golden retriever", ...over });
+
+  it("draws only the pet, as a real animal, with no people", () => {
+    const p = pet();
+    expect(p).toContain("The attached photos show a real family pet, a golden retriever.");
+    expect(p).toContain("Draw only the pet: leave out every person, other animal and the photo's background.");
+    expect(p).toMatch(/natural animal anatomy: it stands and moves like a real golden retriever, never like a person/);
+    expect(p).toMatch(/every marking in the same place/);
+    expect(p).not.toMatch(/the real child|grown-up|Keep the child's age/);
+    expect(p).toMatch(/on the left a front view of the whole animal with the face toward us and the head at the top/);
+  });
+
+  it("wears nothing unless the parent asks, and each try is a different look", () => {
+    expect(pet()).toContain("No clothes. Keep a collar only if the photos show one.");
+    expect(pet({ outfit: "a red bandana" })).toContain("It wears: a red bandana.");
+    expect(pet({ outfit: "a red bandana" })).not.toMatch(/No clothes/);
+    expect(new Set([0, 1, 2].map((variant) => pet({ variant }))).size).toBe(3);
+    expect(pet({ species: "owl" })).toContain("a real family pet, an owl.");
+  });
+});
+
 describe("art direction prompt", () => {
   const theme = (id: string) => loadBuiltInThemeFiles().find((t) => t.id === id)!;
   const ctx = (over: Partial<StoryContext> = {}, style: StoryContext["options"]["style"] = "bold-comic"): StoryContext => ({

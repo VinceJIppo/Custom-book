@@ -58,10 +58,14 @@ export interface StoryContextForArt {
 }
 
 export interface CharacterSheetRequest {
-  /** Raw photos of the person. Only ever sent for character sheets. */
+  /** Raw photos of the person or pet. Only ever sent for character sheets. Empty for a newborn (drawn from `description`). */
   photos: ImageData[];
-  /** A child (keep their age) or a grown-up. */
-  subject?: "child" | "grownup";
+  /** A child (keep their age), a grown-up, a newborn baby (no photos) or the family pet. */
+  subject?: "child" | "grownup" | "newborn" | "pet";
+  /** A newborn: how the baby looks, in words (babyLookText). */
+  description?: string;
+  /** A pet: what kind of animal, e.g. "dog" or "golden retriever puppy". */
+  species?: string;
   style: ArtStyle;
   outfit?: string;
   /** A grown-up woman's chosen hair length (key of HAIR_LENGTHS). */

@@ -1,5 +1,6 @@
 import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, ThemeDraftRequest } from "./types";
 import type { ThemeConfig } from "../../schemas/theme";
+import type { ProfileSubject } from "../../schemas/child";
 import type { CharacterBible, Outline, Scene, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import { setupPageCount } from "../../books/setup";
 import { READING_LEVEL_RULES } from "../../schemas/book";
@@ -607,7 +608,38 @@ export class MockStoryProvider implements StoryProvider {
     return { value: mockDraftTheme(req), usage: mockUsage() };
   }
 
-  async describeCharacter(_sheet: ImageData): Promise<WithUsage<CharacterBible>> {
+  async describeCharacter(_sheet: ImageData, subject?: ProfileSubject): Promise<WithUsage<CharacterBible>> {
+    if (subject === "newborn") {
+      return {
+        value: {
+          hair: "a soft fuzz of fine light brown hair",
+          eyes: "dark brown",
+          skinTone: "light olive",
+          faceShape: "round with chubby cheeks",
+          glasses: "none",
+          freckles: "none",
+          signatureOutfit: "a soft pale yellow long-sleeved sleepsuit",
+          otherDetails: "a tiny newborn baby, a few weeks old",
+        },
+        usage: mockUsage(),
+      };
+    }
+    if (subject === "pet") {
+      // The same fields, each meaning the animal's trait (PET_BIBLE_LABELS): coat, nose, markings, collar.
+      return {
+        value: {
+          hair: "short golden coat, smooth and glossy",
+          eyes: "warm brown",
+          skinTone: "black nose",
+          faceShape: "broad head with soft floppy ears and a gentle muzzle",
+          glasses: "none",
+          freckles: "a white patch on the chest",
+          signatureOutfit: "a red collar",
+          otherDetails: "a medium-sized dog with a long feathery tail",
+        },
+        usage: mockUsage(),
+      };
+    }
     return {
       value: {
         hair: "short brown hair, slightly tousled",

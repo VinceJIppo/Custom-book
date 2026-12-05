@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AnthropicVisionProvider } from "@/lib/providers/anthropic/vision";
 import { AnthropicModerationProvider, MAX_CHARS } from "@/lib/providers/anthropic/moderation";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
+import { DESCRIBE_CHARACTER_PROMPT, DESCRIBE_PET_PROMPT } from "@/lib/providers/anthropic/storyPrompts";
 import { ClaudeJson, retryNote, type ModelCaller, type ModelCallResult } from "@/lib/providers/anthropic/client";
 import { CostCeilingError } from "@/lib/providers/types";
 import { withCostCeiling } from "@/lib/cost/ceiling";
@@ -73,6 +74,59 @@ describe("Claude vision and moderation (no network)", () => {
     // One small face in a big scene: fine to use, but cropping would help.
     expect((await v.checkPhoto(img)).value).toMatchObject({ ok: true, cropWouldHelp: true });
     expect((await v.checkPhoto(img)).value).toMatchObject({ ok: true, cropWouldHelp: false });
+  });
+
+  it("pet photo check: one clear animal and no people; counts animals, and offers a crop to the pet", async () => {
+    const box = { left: 0.2, top: 0.3, width: 0.5, height: 0.4 };
+    const { caller, seen } = scripted([
+      { animals: 1, people: 0, animalClearlyVisible: true, problems: [], mainAnimal: box },
+      { animals: 1, people: 1, animalClearlyVisible: true, problems: [], mainAnimal: box },
+      { animals: 2, people: 0, animalClearlyVisible: true, problems: [], mainAnimal: box },
+      { animals: 0, people: 0, animalClearlyVisible: false, problems: ["The photo is very dark."], mainAnimal: null },
+      { animals: 1, people: 0, animalClearlyVisible: true, problems: [], mainAnimal: { left: 0.45, top: 0.45, width: 0.1, height: 0.1 } },
+    ]);
+    const v = new AnthropicVisionProvider({ ...opts, caller });
+    const good = (await v.checkPhoto(img, "pet")).value;
+    expect(good).toEqual({ faces: 1, ok: true, problems: [], mainFace: box, cropWouldHelp: false });
+    const prompt = JSON.stringify(seen[0].content);
+    expect(prompt).toContain("photo of their family pet");
+    expect(prompt).toContain("Count the people");
+    expect(prompt).not.toContain("Count the human faces");
+
+    // Anyone in the picture, even with a perfect pet: refused, with a crop to the animal.
+    const withPerson = (await v.checkPhoto(img, "pet")).value;
+    expect(withPerson).toMatchObject({ ok: false, cropWouldHelp: true, mainFace: box });
+    expect(withPerson.problems[0]).toMatch(/We found a person in this photo\. Crop the photo to just your pet/);
+    const two = (await v.checkPhoto(img, "pet")).value;
+    expect(two).toMatchObject({ faces: 2, ok: false, cropWouldHelp: true });
+    expect(two.problems[0]).toMatch(/We found 2 animals/);
+    const none = (await v.checkPhoto(img, "pet")).value;
+    expect(none).toMatchObject({ faces: 0, ok: false, cropWouldHelp: false, mainFace: null });
+    expect(none.problems).toEqual(["We couldn't find an animal in this photo.", "The photo is very dark."]);
+    // A small pet in a big scene is fine to use, but cropping would help.
+    expect((await v.checkPhoto(img, "pet")).value).toMatchObject({ ok: true, cropWouldHelp: true });
+  });
+
+  it("a pet's sheet is described with the pet prompt, into the same bible fields", async () => {
+    const bible = { hair: "short golden coat", eyes: "brown", skinTone: "black nose", faceShape: "floppy ears", glasses: "none", freckles: "white chest patch", signatureOutfit: "red collar", otherDetails: "a medium dog" };
+    const { caller, seen } = scripted([bible, bible]);
+    const s = new AnthropicStoryProvider({ ...opts, caller });
+    expect((await s.describeCharacter(img, "pet")).value).toEqual(bible);
+    await s.describeCharacter(img, "child");
+    expect(JSON.stringify(seen[0].content)).toContain(JSON.stringify(DESCRIBE_PET_PROMPT).slice(1, -1));
+    expect(JSON.stringify(seen[1].content)).toContain(JSON.stringify(DESCRIBE_CHARACTER_PROMPT).slice(1, -1));
+  });
+
+  it("page check: a newborn hero drawn older counts as drift only when the flag is set", async () => {
+    const { caller, seen } = scripted([
+      { likenessScore: 0.9, likenessIssues: [], storyScore: 0.9, missing: [] },
+      { likenessScore: 0.9, likenessIssues: [], storyScore: 0.9, missing: [] },
+    ]);
+    const v = new AnthropicVisionProvider({ ...opts, caller });
+    await v.checkPage({ ...pageInput, heroNewborn: true });
+    await v.checkPage(pageInput);
+    expect(JSON.stringify(seen[0].content)).toContain("Teddy is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift.");
+    expect(JSON.stringify(seen[1].content)).not.toContain("newborn");
   });
 
   it("moderation uses the word list first, then the model", async () => {

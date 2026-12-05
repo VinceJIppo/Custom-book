@@ -105,6 +105,23 @@ describe("Gemini adapter (no network)", () => {
     await expect(empty.generateIllustration(await request())).rejects.toBeInstanceOf(PermanentProviderError);
   });
 
+  it("draws a newborn from words alone: a text-only body, billed for the output only", async () => {
+    const out = (await png(150, 100)).toString("base64");
+    const { f, calls } = fakeFetch(() => Response.json({ steps: [{ type: "model_output", content: [{ type: "image", data: out, mime_type: "image/png" }] }] }));
+    const g = new GeminiImageProvider({ apiKey: "k", model: "gemini-nano-banana-2.1", pageSize: "auto", fetchImpl: f });
+    expect(g.buildBody("Draw a baby", [], 1.5, "2K").input).toEqual([{ type: "text", text: "Draw a baby" }]);
+    const r = await g.generateCharacterSheet({ subject: "newborn", photos: [], description: "a newborn baby with no hair yet, blue eyes and fair skin", style: "painted-whimsy", count: 1 });
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body.input).toHaveLength(1);
+    expect(body.input[0].type).toBe("text");
+    // The request's description and subject reach the prompt (the whole request goes to the prompt builder).
+    expect(body.input[0].text).toContain("There are no photos.");
+    expect(body.input[0].text).toContain("a newborn baby with no hair yet, blue eyes and fair skin");
+    expect(body.response_format).toMatchObject({ aspect_ratio: "3:2", image_size: "2K" });
+    // 2K output and no input images, from the pricing table.
+    expect(r.usage.costUsd).toBeCloseTo(0.0504, 6);
+  });
+
   it("refuses SVG references rather than sending them", async () => {
     const g = new GeminiImageProvider({ apiKey: "k", model: "m", pageSize: "1K", fetchImpl: fakeFetch(() => Response.json({})).f });
     await expect(g.generateIllustration(await request({ characterRef: { data: Buffer.from("<svg/>"), mimeType: "image/svg+xml", width: 1, height: 1 } }))).rejects.toBeInstanceOf(PermanentProviderError);
@@ -148,5 +165,14 @@ describe("OpenAI adapter (no network)", () => {
     await expect(o.generateIllustration(await request({ characterRef: null }))).rejects.toBeInstanceOf(PermanentProviderError);
     expect(calls[0].url).toMatch(/\/images\/generations$/);
     expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ model: "gpt-image-2.6-flare", quality: "medium", output_format: "png", n: 1 });
+  });
+
+  it("a pet's sheet carries its kind of animal into the prompt", async () => {
+    const out = (await png(96, 64)).toString("base64");
+    const { f, calls } = fakeFetch(() => Response.json({ data: [{ b64_json: out }], usage: { input_tokens: 100, output_tokens: 100 } }));
+    const o = new OpenAIImageProvider({ apiKey: "sk", model: "gpt-image-2.6-sunburst", quality: "high", fetchImpl: f });
+    const photo = { data: await png(), mimeType: "image/png", width: 64, height: 64 };
+    await o.generateCharacterSheet({ subject: "pet", species: "rabbit", photos: [photo], style: "painted-whimsy", count: 1 });
+    expect(String((calls[0].init.body as FormData).get("prompt"))).toContain("a real family pet, a rabbit");
   });
 });

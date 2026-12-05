@@ -4,7 +4,7 @@
  */
 import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
 import type { CharacterBible, TextZone } from "../../schemas/story";
-import type { IllustrationRequest } from "./types";
+import type { CharacterSheetRequest, IllustrationRequest } from "./types";
 import { HAIR_LENGTHS, type HairLength } from "../../schemas/child";
 
 export const STYLE_DESCRIPTIONS: Record<ArtStyle, string> = {
@@ -131,11 +131,49 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
   return lines.filter(Boolean).join("\n");
 }
 
-export function buildCharacterSheetPrompt(opts: { style: ArtStyle; outfit?: string; variant: number; subject?: "child" | "grownup"; hairLength?: string }): string {
+/** What a character sheet prompt is built from: the request (photos and count aside) plus this try's variant. */
+export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "description" | "species"> & { variant: number };
+
+const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
+
+export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): string {
   // Each try draws one picture without seeing the earlier ones, so every try names its own pose,
   // and the third try names its own outfit color (only when the parent typed no outfit).
   const tryNumber = opts.variant % 3;
   const color = tryNumber === 2 && !opts.outfit ? " in soft sage green" : "";
+  if (opts.subject === "newborn") {
+    // No photos: the baby is drawn from the parent's words. Always dressed and on their own (which keeps
+    // the image service's safety filter happy), never a toddler, and the front view on the left with the
+    // head at the top, so the home page's portrait crop finds the face. Eyes open so their color shows.
+    const pose = ["", "This time: a tiny content smile and little fists up by the cheeks.", "This time: wide curious eyes and one tiny foot kicking."][tryNumber];
+    return [
+      `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
+      `There are no photos. Draw an original illustrated newborn baby, a few weeks old${opts.description ? `, exactly as described: ${opts.description}` : ""}.`,
+      "Keep them a tiny newborn in every view: a big round head for the small body, soft round cheeks, short arms and legs curled in, tiny hands. Never a toddler: never standing, sitting up alone, crawling or holding anything.",
+      "Show the same baby three times side by side on a plain light background: on the left a front view of the whole baby lying on their back, seen from above with the head at the top and the face toward us; in the middle a three-quarter view lying on a soft plain blanket; on the right a close-up portrait of the face with the eyes open so their color shows. Peaceful, content expression.",
+      `Outfit: ${opts.outfit || `a soft plain long-sleeved sleepsuit${color}`}. Always fully dressed. No grown-ups, hands, toys or bottles in the picture.`,
+      pose,
+      NO_TEXT_RULE,
+      SAFETY_RULE,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (opts.subject === "pet") {
+    const kind = opts.species?.trim() || "animal";
+    const pose = ["", "This time: a bright, curious look with the head tilted a little in the front view.", "This time: a calm, relaxed look, resting comfortably in the front view."][tryNumber];
+    return [
+      `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
+      `The attached photos show a real family pet, ${article(kind)} ${kind}. Turn it into a friendly illustrated animal character that is clearly recognizable as this exact pet: same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet: leave out every person, other animal and the photo's background.`,
+      "Show the same pet three times side by side on a plain light background: on the left a front view of the whole animal with the face toward us and the head at the top, in the middle a side view nose to tail, on the right a close-up of the face. Happy, gentle expression.",
+      opts.outfit ? `It wears: ${opts.outfit}.` : "No clothes. Keep a collar only if the photos show one.",
+      pose,
+      NO_TEXT_RULE,
+      SAFETY_RULE,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
   if (opts.subject === "grownup") {
     const pose = ["", "This time: a warm open laugh and a relaxed mid-step pose in the front view.", "This time: a calm, gentle smile with hands clasped in front in the front view."][tryNumber];
     return [

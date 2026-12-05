@@ -201,14 +201,13 @@ describe("saving from the forms", () => {
     expect(await db.childProfile.count({ where: { userId, newborn: true } })).toBe(2);
   });
 
-  it("today, with no photo, the drawing service refuses and that refusal is the note", async () => {
+  it("with the real drawing service, a new newborn is drawn from the description with no photo and no note", async () => {
     const url = await redirectOf(saveChildAction(null, newbornForm()));
     const row = await db.childProfile.findFirstOrThrow({ where: { userId } });
     expect(drawing.calls).toHaveLength(1);
-    const note = new URL(url, "http://x").searchParams.get("drawNote");
-    // Until newborns can be drawn without photos this is the photo refusal; afterwards no note at all.
-    if (note !== null) expect(note).toMatch(/\w/);
-    expect(url.startsWith(`/children/${row.id}/character?new=1`)).toBe(true);
+    expect(url).toBe(`/children/${row.id}/character?new=1`);
+    expect(await db.childPhoto.count({ where: { childId: row.id } })).toBe(0);
+    expect(await db.characterSheet.findMany({ where: { childId: row.id } })).toMatchObject([{ status: "generating", style: HOUSE_STYLE }]);
   });
 
   it("other children, and edits, don't start a drawing; a refused save returns the errors", async () => {
