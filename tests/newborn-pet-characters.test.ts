@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { db } from "@/lib/db";
 import { createChild, createPet, updateChild } from "@/lib/children/service";
-import { addPhoto, approveSheetOption, NEWBORN_NO_PHOTO, photoTips, startCharacterSheet } from "@/lib/characters/service";
+import { addPhoto, approveSheetOption, characterPagePrimary, NEWBORN_NO_PHOTO, photoTips, startCharacterSheet } from "@/lib/characters/service";
+import { padBox } from "@/components/PhotoCropper";
 import { drainQueue } from "@/lib/jobs/runner";
 import { resetProviders } from "@/lib/providers/registry";
 import { buildCharacterSheetPrompt } from "@/lib/providers/image/prompt";
@@ -134,6 +135,16 @@ describe("a newborn is drawn from the parent's description", () => {
     expect(done).toMatchObject({ status: "approved", bibleStatus: "ready", bible: { signatureOutfit: expect.stringMatching(/sleepsuit/) } });
   });
 
+  it("a description that stops being valid before the job runs fails the try without calling the artist", async () => {
+    const baby = await created(createChild(userId, newbornInput));
+    const start = await startCharacterSheet(userId, baby, { style: "painted-whimsy" });
+    if (!start.ok) throw new Error(start.message);
+    await db.childProfile.update({ where: { id: baby }, data: { babyLook: { hairAmount: "lots" } } });
+    await drainQueue();
+    expect(image.sheets).toEqual([]);
+    expect(await db.characterSheet.findUniqueOrThrow({ where: { id: start.sheetId } })).toMatchObject({ status: "failed", error: "Describe how June looks first." });
+  });
+
   it("never sends photos kept from before the child was marked a newborn", async () => {
     const teddy = await created(createChild(userId, childInput));
     expect((await addPhoto(userId, teddy, await photo(), true)).ok).toBe(true);
@@ -211,5 +222,46 @@ describe("a pet is drawn from its photos", () => {
     expect(photoTips("pet")[0]).toBe("Just your pet in the photo, with no people.");
     expect(photoTips("grownup")[0]).toBe("Just this person in the photo, facing the camera.");
     expect(photoTips()[0]).toBe("Just your child in the photo, facing the camera.");
+  });
+});
+
+describe("the character page's one persimmon button", () => {
+  const base = { approved: false, generating: false, waitingOptions: null, canDraw: false, newborn: false, hasLook: true, photos: 0 };
+
+  it("asks for photos first, then drawing, then using the one drawing, then the book", () => {
+    expect(characterPagePrimary(base)).toBe("upload");
+    expect(characterPagePrimary({ ...base, photos: 1, canDraw: true })).toBe("draw");
+    expect(characterPagePrimary({ ...base, photos: 1, canDraw: true, waitingOptions: 1 })).toBe("use");
+    expect(characterPagePrimary({ ...base, photos: 1, canDraw: true, waitingOptions: 1, approved: true })).toBe("book");
+    // Approved originals may be deleted: the book stays the main action, never the photo upload.
+    expect(characterPagePrimary({ ...base, approved: true })).toBe("book");
+  });
+
+  it("shows none while a drawing is on its way, while several options wait, or when the tries are used up", () => {
+    expect(characterPagePrimary({ ...base, photos: 1, canDraw: true, generating: true })).toBeNull();
+    expect(characterPagePrimary({ ...base, photos: 1, canDraw: true, waitingOptions: 3 })).toBeNull();
+    expect(characterPagePrimary({ ...base, photos: 2 })).toBeNull();
+  });
+
+  it("a newborn is never asked for photos: drawing, or fixing the description first", () => {
+    const baby = { ...base, newborn: true };
+    expect(characterPagePrimary({ ...baby, canDraw: true })).toBe("draw");
+    expect(characterPagePrimary({ ...baby, hasLook: false })).toBe("describe");
+    expect(characterPagePrimary(baby)).toBeNull();
+    expect(characterPagePrimary({ ...baby, generating: true, hasLook: false })).toBeNull();
+  });
+});
+
+describe("the suggested crop for a pet", () => {
+  it("frames the whole animal with a little room, centered on it and kept inside the photo", () => {
+    const box = padBox({ left: 0.3, top: 0.3, width: 0.4, height: 0.2 });
+    expect(box.width).toBeCloseTo(0.46, 6);
+    expect(box.height).toBeCloseTo(0.23, 6);
+    expect(box.left + box.width / 2).toBeCloseTo(0.5, 6);
+    expect(box.top + box.height / 2).toBeCloseTo(0.4, 6);
+    // An animal at the edge, or filling the photo: the box never leaves the picture.
+    const edge = padBox({ left: 0, top: 0.5, width: 0.5, height: 0.5 });
+    expect(edge).toMatchObject({ left: 0, top: 1 - edge.height });
+    expect(padBox({ left: 0, top: 0, width: 1, height: 1 })).toEqual({ left: 0, top: 0, width: 1, height: 1 });
   });
 });

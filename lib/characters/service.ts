@@ -53,6 +53,34 @@ const PET_PHOTO_TIPS = [
   "A recent photo, in focus.",
 ];
 
+/** The character page's main (persimmon) action. */
+export type CharacterPagePrimary = "book" | "use" | "draw" | "upload" | "describe" | null;
+
+/**
+ * Picks the character page's one persimmon button: the book once there's a character; else the single
+ * drawing waiting to be used; else drawing; else what's missing first (photos, or a newborn's
+ * description). None while a drawing is on its way (there's nothing to click) or while several
+ * options wait to be picked (each has its own button).
+ */
+export function characterPagePrimary(s: {
+  approved: boolean;
+  generating: boolean;
+  /** How many options the newest drawing waiting to be used has; null when none is waiting. */
+  waitingOptions: number | null;
+  canDraw: boolean;
+  newborn: boolean;
+  /** A newborn's description is complete (always true for everyone else). */
+  hasLook: boolean;
+  photos: number;
+}): CharacterPagePrimary {
+  if (s.approved) return "book";
+  if (s.generating) return null;
+  if (s.waitingOptions !== null) return s.waitingOptions === 1 ? "use" : null;
+  if (s.canDraw) return "draw";
+  if (s.newborn) return s.hasLook ? null : "describe";
+  return s.photos === 0 ? "upload" : null;
+}
+
 async function ownedChild(userId: string, childId: string) {
   return db.childProfile.findFirst({ where: { id: childId, userId } });
 }

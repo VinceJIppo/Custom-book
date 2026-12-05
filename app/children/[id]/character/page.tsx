@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireOnboardedUser } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
 import { getConfig } from "@/lib/config";
-import { MAX_PHOTOS, photoTips } from "@/lib/characters/service";
+import { characterPagePrimary, MAX_PHOTOS, photoTips } from "@/lib/characters/service";
 import { ART_STYLE_LABELS, HOUSE_STYLE, type ArtStyle } from "@/lib/schemas/theme";
 import { CharacterBibleSchema } from "@/lib/schemas/story";
 import { babyLookFacts, parseBabyLook, profileSubject } from "@/lib/schemas/child";
@@ -84,27 +84,16 @@ export default async function CharacterPage({
   const canStart = newborn ? !!baby : photos.length > 0;
   const canDrawAgain = canStart && (rounds[HOUSE_STYLE] ?? 0) < cfg.CHARACTER_SHEET_MAX_ROUNDS;
   const waiting = drafts.find((s) => s.status === "draft");
-  // The page's one persimmon button: the book once there's a character; else the single drawing waiting
-  // to be used; else drawing; else what's missing first (photos, or a newborn's description). Nothing
-  // while a drawing is on its way: there's nothing to click.
-  const primary: "book" | "use" | "draw" | "upload" | "describe" | null =
-    approved.length > 0
-      ? "book"
-      : generating
-        ? null
-        : waiting
-          ? waiting.urls.length === 1
-            ? "use"
-            : null
-          : canDrawAgain
-            ? "draw"
-            : newborn
-              ? baby
-                ? null
-                : "describe"
-              : photos.length === 0
-                ? "upload"
-                : null;
+  // The page's one persimmon button (or none while a drawing is on its way).
+  const primary = characterPagePrimary({
+    approved: approved.length > 0,
+    generating,
+    waitingOptions: waiting ? waiting.urls.length : null,
+    canDraw: canDrawAgain,
+    newborn,
+    hasLook: !newborn || !!baby,
+    photos: photos.length,
+  });
   // A refused automatic start (a new newborn), shown until something is drawn.
   const drawNote = sp.drawNote && !sheets.some((s) => s.status === "generating" || s.status === "draft" || s.status === "approved") ? sp.drawNote.slice(0, 300) : null;
   const emptyBible = { hair: "", eyes: "", skinTone: "", faceShape: "", glasses: "none", freckles: "none", signatureOutfit: pet ? "none" : "", otherDetails: "" };
@@ -277,7 +266,7 @@ export default async function CharacterPage({
                 )}
               </div>
               {s.status === "generating" && <DrawingStatus {...characterDrawing(name, cfg.CHARACTER_SHEET_OPTIONS)} startedAt={s.createdAt.toISOString()} />}
-              {s.status === "failed" && <p className="ss-note ss-note--error mt-2">This try didn&apos;t work: {s.error ?? "unknown error"}. It doesn&apos;t count as one of your tries, so draw again.</p>}
+              {s.status === "failed" && <p className="ss-note ss-note--error mt-2">This try didn&apos;t work: {(s.error ?? "unknown error").replace(/\.$/, "")}. It doesn&apos;t count as one of your tries, so draw again.</p>}
               {s.status === "draft" && (
                 <div className={`mt-3 grid gap-4 ${s.urls.length > 1 ? "sm:grid-cols-3" : "max-w-xl"}`}>
                   {s.urls.map((u, i) => (
