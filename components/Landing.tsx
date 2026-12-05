@@ -8,6 +8,7 @@ import {
   NewStoryRibbon,
   type CoverGround,
 } from "@/components/brand/BookCover";
+import { shippedSamples, storyPictures } from "@/lib/themeSamples";
 
 /**
  * The home page for visitors, built to storystar-brand/BRAND.md section 10:
@@ -69,7 +70,11 @@ export function Landing({
   startHref: string;
 }) {
   // The base stories, each from its own world.
-  const stories = houseStories(loadBuiltInThemeFiles()).map((s) => s.starter);
+  const stories = houseStories(loadBuiltInThemeFiles()).map(({ theme, starter }) => ({
+    ...starter,
+    // The story's own picture, or its world's sample pictures (npm run theme-samples).
+    picture: storyPictures(theme.id, [starter.id], shippedSamples(theme.id))[starter.id],
+  }));
   return (
     <div className="-mb-8 -mt-8 sm:-mb-12 sm:-mt-12">
       {/* 1. Hero */}
@@ -193,6 +198,7 @@ export function Landing({
                   title={s.title}
                   ground={GROUNDS[i % GROUNDS.length]}
                   ribbon={i === 0 ? <NewStoryRibbon /> : undefined}
+                  art={s.picture}
                 />
                 <div className="ss-book__meta">
                   <h3 className="ss-book__title">{s.title}</h3>

@@ -107,6 +107,7 @@
   .ss-cover { position: relative; aspect-ratio: 5 / 6; overflow: hidden; border-radius: var(--radius-book); background: var(--cover, #2e4c9e); color: var(--cover-fg, #fffdf8); box-shadow: inset 7px 0 0 rgba(30,42,79,.18), inset 0 0 0 12px var(--cover, #2e4c9e), inset 0 0 0 13.5px #f3c6cd, 0 2px 0 rgba(30,42,79,.08), 0 22px 44px rgba(30,42,79,.22); display: flex; flex-direction: column; justify-content: flex-end; padding: 32px 32px 36px; }
   .ss-cover__sky { position: absolute; left: 0; top: 0; width: 100%; height: 50%; }
   .ss-cover > *:not(.ss-cover__sky):not(.ss-ribbon) { position: relative; }
+  .ss-cover__art { flex: 1 1 0; min-height: 0; width: 100%; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 14px; }
   .ss-cover > .ss-ribbon { position: absolute; top: 26px; left: 0; }
   .ss-cover__starring { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
   .ss-cover__name { font-family: var(--font-script); font-size: 72px; line-height: 68px; color: var(--cover-name, #f2c64b); margin: 2px 0 8px; }
@@ -116,6 +117,7 @@
   .ss-cover--card .ss-cover__name { font-size: 50px; line-height: 50px; margin: 2px 0 4px; }
   .ss-cover--card .ss-cover__title { font-size: 24px; line-height: 28px; }
   .ss-cover--card > .ss-ribbon { top: 18px; }
+  .ss-cover--card .ss-cover__art { margin-bottom: 10px; }
 
   /* Photo frame: delft tile with quarter-round corners ------------------------------- */
   .ss-frame { width: 216px; height: 216px; padding: 20px; border-radius: var(--radius-md); border: 2px solid var(--delft); box-shadow: 0 14px 30px rgba(30,42,79,.16);
@@ -303,6 +305,10 @@
     .ss-chips { flex-wrap: nowrap; overflow-x: auto; margin-left: calc(var(--gutter) * -1); margin-right: calc(var(--gutter) * -1); padding: 0 var(--gutter) 4px; }
     .ss-books { flex-wrap: nowrap; overflow-x: auto; margin-left: calc(var(--gutter) * -1); margin-right: calc(var(--gutter) * -1); padding: 0 var(--gutter) 8px; gap: 16px; }
     .ss-book { flex: none; width: 248px; }
+    /* A small cover with a story picture: a little taller, with smaller words, so the picture shows. */
+    .ss-books .ss-cover--art { aspect-ratio: 3 / 4; }
+    .ss-books .ss-cover--art .ss-cover__name { font-size: 38px; line-height: 38px; margin: 1px 0 3px; }
+    .ss-books .ss-cover--art .ss-cover__title { font-size: 19px; line-height: 23px; }
     .ss-spread { flex-direction: column; flex-basis: 100%; }
     .ss-spread__art { flex: none; aspect-ratio: 4 / 3; }
     .ss-spread__page { flex: none; aspect-ratio: auto; padding: 28px 26px 18px; }

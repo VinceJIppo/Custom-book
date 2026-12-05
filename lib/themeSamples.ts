@@ -6,6 +6,13 @@ import type { ThemeConfig } from "./schemas/theme";
 
 const SAMPLE_DIR = path.join(process.cwd(), "public", "theme-samples");
 
+/** The sample pictures shipped in public/theme-samples/<slug>/ (made with `npm run theme-samples`), up to three. */
+export function shippedSamples(slug: string): string[] {
+  const dir = path.join(SAMPLE_DIR, slug);
+  const files = /^[a-z0-9-]+$/.test(slug) && fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort() : [];
+  return files.slice(0, 3).map((f) => `/theme-samples/${slug}/${f}`);
+}
+
 /**
  * Up to three sample pictures per theme, so parents can see what a theme looks like:
  * 1. pictures shipped in public/theme-samples/<slug>/ (made with `npm run theme-samples`);
@@ -15,9 +22,8 @@ export async function themeSamples(userId: string, themes: Array<{ id: string; s
   const out: Record<string, string[]> = {};
   const needOwn: string[] = [];
   for (const t of themes) {
-    const dir = path.join(SAMPLE_DIR, t.slug);
-    const files = /^[a-z0-9-]+$/.test(t.slug) && fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).sort() : [];
-    if (files.length) out[t.id] = files.slice(0, 3).map((f) => `/theme-samples/${t.slug}/${f}`);
+    const shipped = shippedSamples(t.slug);
+    if (shipped.length) out[t.id] = shipped;
     else needOwn.push(t.id);
   }
   if (needOwn.length) {
