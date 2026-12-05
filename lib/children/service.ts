@@ -1,8 +1,18 @@
 import { moderate } from "../safety/moderate";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getStorage, keys } from "../storage";
-import { ChildProfileInputSchema, ChildSnapshotSchema, GrownUpInputSchema, type ChildProfileInput, type GrownUpInput } from "../schemas/child";
+import {
+  ChildProfileInputSchema,
+  ChildSnapshotSchema,
+  GrownUpInputSchema,
+  PetInputSchema,
+  babyLookText,
+  parseBabyLook,
+  type ChildProfileInput,
+  type GrownUpInput,
+  type PetInput,
+} from "../schemas/child";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
 
@@ -17,7 +27,10 @@ export async function validateChildInput(raw: unknown, userId?: string): Promise
     for (const i of parsed.error.issues) errors[i.path.join(".")] ??= i.message;
     return { ok: false, errors, message: "Please fix the highlighted fields." };
   }
-  const d = parsed.data;
+  // A newborn has age 0 and a baby look; anyone else has neither (whatever else was sent).
+  const d: ChildProfileInput = parsed.data.newborn
+    ? { ...parsed.data, newborn: true, age: 0 }
+    : { ...parsed.data, newborn: undefined, babyLook: undefined };
   // Names (child, pet, friends) are never checked: a real child can be called Elsa.
   const protectedHit = checkFieldsForProtectedNames({
     "favorites.colors": d.favorites.colors,
@@ -26,6 +39,7 @@ export async function validateChildInput(raw: unknown, userId?: string): Promise
     "favorites.activities": d.favorites.activities,
     petType: d.petType,
     lesson: d.lesson,
+    "babyLook.details": d.babyLook?.details,
   });
   if (protectedHit) {
     return {
@@ -35,23 +49,29 @@ export async function validateChildInput(raw: unknown, userId?: string): Promise
       suggestedThemeIds: protectedHit.match.suggestedThemeIds,
     };
   }
-  const freeText = [...Object.values(d.favorites).flat(), d.petType, d.lesson].filter(Boolean).join(". ");
+  // One paid word check per save, over every free-text field.
+  const freeText = [...Object.values(d.favorites).flat(), d.petType, d.lesson, d.babyLook?.details].filter(Boolean).join(". ");
   const mod = await moderate(freeText, userId ? { userId } : undefined);
   if (!mod.ok) return { ok: false, errors: {}, message: mod.message };
   return { ok: true, data: d };
 }
 
 function toRow(d: ChildProfileInput) {
+  const baby = d.newborn ? d.babyLook : undefined;
   return {
     firstName: d.firstName,
     nickname: d.nickname ?? null,
-    age: d.age,
+    age: baby ? 0 : d.age,
     pronouns: d.pronouns,
     favorites: d.favorites as unknown as Prisma.InputJsonValue,
     petName: d.petName ?? null,
     petType: d.petType ?? null,
     friends: d.friends as unknown as Prisma.InputJsonValue,
     lesson: d.lesson ?? null,
+    // A newborn is drawn from their look; unticking newborn clears both.
+    newborn: !!baby,
+    babyLook: baby ? (baby as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+    look: baby ? babyLookText(baby) : null,
   };
 }
 
@@ -118,7 +138,55 @@ export async function updateGrownUp(userId: string, id: string, raw: unknown): P
   return { ok: true, id };
 }
 
-/** Everyone a book can include: the parent's children and grown-ups. */
+/** The family's pets: what kind of animal, how they look and what they're like. */
+export async function validatePetInput(raw: unknown, userId?: string): Promise<{ ok: true; data: PetInput } | Extract<SaveResult, { ok: false }>> {
+  const parsed = PetInputSchema.safeParse({ ...(raw as object), kind: "pet" });
+  if (!parsed.success) {
+    const errors: FieldErrors = {};
+    for (const i of parsed.error.issues) errors[i.path.join(".")] ??= i.message;
+    return { ok: false, errors, message: "Please fix the highlighted fields." };
+  }
+  const d = parsed.data;
+  // The pet's name is never checked (a real dog can be called Pluto); what it is and how it looks are.
+  const hit = checkFieldsForProtectedNames({ species: d.species, look: d.look, about: d.about });
+  if (hit) return { ok: false, errors: { [hit.field]: hit.match.message }, message: hit.match.message, suggestedThemeIds: hit.match.suggestedThemeIds };
+  const text = [d.species, d.look, d.about].filter(Boolean).join(". ");
+  const mod = await moderate(text, userId ? { userId } : undefined);
+  if (!mod.ok) return { ok: false, errors: {}, message: mod.message };
+  return { ok: true, data: d };
+}
+
+function petRow(d: PetInput) {
+  return {
+    kind: "pet",
+    firstName: d.firstName,
+    nickname: d.nickname ?? null,
+    species: d.species,
+    pronouns: d.pronouns,
+    look: d.look ?? null,
+    about: d.about ?? null,
+    age: 0,
+    favorites: { colors: [], animals: [], foods: [], activities: [] } as unknown as Prisma.InputJsonValue,
+    friends: [] as unknown as Prisma.InputJsonValue,
+  };
+}
+
+export async function createPet(userId: string, raw: unknown): Promise<SaveResult> {
+  const v = await validatePetInput(raw, userId);
+  if (!v.ok) return v;
+  const p = await db.childProfile.create({ data: { userId, ...petRow(v.data) } });
+  return { ok: true, id: p.id };
+}
+
+export async function updatePet(userId: string, id: string, raw: unknown): Promise<SaveResult> {
+  const v = await validatePetInput(raw, userId);
+  if (!v.ok) return v;
+  const res = await db.childProfile.updateMany({ where: { id, userId, kind: "pet" }, data: petRow(v.data) });
+  if (res.count !== 1) return { ok: false, errors: {}, message: "Pet not found." };
+  return { ok: true, id };
+}
+
+/** Everyone a book can include: the parent's children, grown-ups and pets. */
 export async function listPeople(userId: string) {
   return db.childProfile.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
 }
@@ -139,6 +207,8 @@ export function childSnapshot(child: NonNullable<Awaited<ReturnType<typeof getCh
     petType: child.petType ?? undefined,
     friends: child.friends,
     lesson: child.lesson ?? undefined,
+    newborn: child.newborn || undefined,
+    babyLook: child.newborn ? (parseBabyLook(child.babyLook) ?? undefined) : undefined,
   });
 }
 

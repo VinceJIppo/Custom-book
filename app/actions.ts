@@ -36,10 +36,23 @@ const opt = (v: FormDataEntryValue | null) => {
 
 function childFromForm(fd: FormData) {
   const lesson = fd.get("lesson") === "__other" ? opt(fd.get("lessonOther")) : opt(fd.get("lesson"));
+  // A newborn has no age field on the form: they're described instead of photographed.
+  const newborn = fd.get("newborn") === "on";
   return {
     firstName: String(fd.get("firstName") ?? ""),
     nickname: opt(fd.get("nickname")),
-    age: fd.get("age"),
+    age: newborn ? 0 : fd.get("age"),
+    newborn,
+    babyLook: newborn
+      ? {
+          hairAmount: opt(fd.get("babyHair")),
+          hairColor: opt(fd.get("babyHairColor")),
+          hairTexture: opt(fd.get("babyHairTexture")),
+          eyeColor: opt(fd.get("babyEyeColor")),
+          skinTone: opt(fd.get("babySkinTone")),
+          details: opt(fd.get("babyDetails")),
+        }
+      : undefined,
     pronouns: fd.get("pronouns"),
     favorites: {
       colors: list(fd.get("colors")),
@@ -61,8 +74,21 @@ export async function saveChildAction(_prev: SaveResult | null, fd: FormData): P
   const res = id ? await updateChild(user.id, id, raw) : await createChild(user.id, raw);
   if (!res.ok) return res;
   revalidatePath("/");
+  if (id) redirect(`/children/${res.id}`);
+  // A new newborn needs no photo, so their drawing starts straight away (as a photo upload does).
+  // The profile is kept whatever happens; a refusal (allowance, credits, daily cap) is shown on the next page.
+  let drawNote: string | undefined;
+  if (raw.newborn) {
+    try {
+      const started = await startCharacterSheet(user.id, res.id, { style: HOUSE_STYLE });
+      if (!started.ok) drawNote = started.message;
+    } catch (err) {
+      log.error("Starting a newborn's drawing failed", { childId: res.id, err: String(err) });
+      drawNote = "We couldn't start the drawing just now. Please try again in a few minutes.";
+    }
+  }
   // A new child goes straight on to their photos and character.
-  redirect(id ? `/children/${res.id}` : `/children/${res.id}/character?new=1`);
+  redirect(`/children/${res.id}/character?new=1${drawNote ? `&drawNote=${encodeURIComponent(drawNote)}` : ""}`);
 }
 
 export async function deleteChildAction(fd: FormData) {

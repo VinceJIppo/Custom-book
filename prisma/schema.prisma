@@ -149,7 +149,8 @@ model ChildProfile {
   id        String  @id @default(cuid())
   userId    String
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// "child" (a book can be made for them) or "grownup" (a parent, grandparent... who can star in a child's book)
+  /// "child" (a book can be made for them), "grownup" (a parent, grandparent... who can star in a
+  /// child's book) or "pet" (the family's animal, drawn from photos, who can join a child's book)
   kind      String  @default("child")
   firstName String
   nickname  String?
@@ -161,7 +162,7 @@ model ChildProfile {
   look      String?
   /// Grown-up women: "short" | "shoulder" | "long", so every drawing keeps the same hair length
   hairLength String?
-  /// Children: 1 to 12. Grown-ups: 0 (not used)
+  /// Children: 1 to 12. Newborns, grown-ups and pets: 0 (not used)
   age       Int
   pronouns  String // "he" | "she" | "they"
   /// { colors: string[], animals: string[], foods: string[], activities: string[] }
@@ -171,6 +172,12 @@ model ChildProfile {
   /// string[]
   friends   Json
   lesson    String?
+  /// Children only: a newborn baby, drawn from babyLook instead of photos
+  newborn   Boolean @default(false)
+  /// Newborns: how the baby looks (a BabyLook from lib/schemas/child.ts: preset hair, eyes and skin plus details)
+  babyLook  Json?
+  /// Pets: what kind of animal, e.g. "dog" or "golden retriever puppy"
+  species   String?
 
   activeCharacterSheetId          String?
   deleteOriginalsAfterApproval    Boolean   @default(true)
@@ -194,7 +201,7 @@ model ChildPhoto {
   storageKey String
   width      Int
   height     Int
-  /// Faces found by the photo check (null when no vision provider ran)
+  /// Faces found by the photo check, or animals found for a pet (null when no vision provider ran)
   faces      Int?
   createdAt  DateTime     @default(now())
 

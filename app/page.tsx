@@ -25,6 +25,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const user = await requireOnboardedUser();
   const { deleted } = await searchParams;
   const grownUps = await db.childProfile.findMany({ where: { userId: user.id, kind: "grownup" }, orderBy: { createdAt: "asc" } });
+  const pets = await db.childProfile.findMany({ where: { userId: user.id, kind: "pet" }, orderBy: { createdAt: "asc" } });
   const children = await db.childProfile.findMany({
     where: { userId: user.id, kind: "child" },
     orderBy: { createdAt: "asc" },
@@ -37,7 +38,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     <div className="space-y-10">
       {deleted && (
         <p className="ss-note ss-note--success" role="status">
-          That child and everything about them has been deleted.
+          That profile and everything about it has been deleted.
         </p>
       )}
 
@@ -104,7 +105,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                       </Link>
                     </h2>
                     <p className="body-s text-ink-muted">
-                      Age {c.age} · {c.books.length} {c.books.length === 1 ? "book" : "books"}
+                      {c.newborn ? "Newborn" : `Age ${c.age}`} · {c.books.length} {c.books.length === 1 ? "book" : "books"}
                     </p>
                   </div>
                 </div>
@@ -154,21 +155,27 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 className="title">Family &amp; friends</h2>
-            <p className="body-s mt-1 text-ink-muted">Grown-ups who can star in your children&apos;s books: a secret-superhero mom, what Grandpa does at work...</p>
+            <p className="body-s mt-1 text-ink-muted">Grown-ups and pets who can star in your children&apos;s books: a secret-superhero mom, what Grandpa does at work, the dog who steals socks...</p>
           </div>
-          <Link href="/people/new" className="ss-btn ss-btn--secondary ss-btn--sm">
-            Add a grown-up
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/people/new" className="ss-btn ss-btn--secondary ss-btn--sm">
+              Add a grown-up
+            </Link>
+            <Link href="/people/new?add=pet" className="ss-btn ss-btn--secondary ss-btn--sm">
+              Add a pet
+            </Link>
+          </div>
         </div>
-        {grownUps.length > 0 && (
+        {grownUps.length + pets.length > 0 && (
           <div className="flex flex-wrap gap-3">
-            {grownUps.map((g) => (
+            {/* Grown-ups first, then pets (name plus what kind of animal). */}
+            {[...grownUps.map((g) => ({ p: g, detail: g.relationship })), ...pets.map((p) => ({ p, detail: p.species }))].map(({ p, detail }) => (
               <Link
-                key={g.id}
-                href={`/children/${g.id}`}
+                key={p.id}
+                href={`/children/${p.id}`}
                 className="inline-flex min-h-11 max-w-full flex-wrap items-baseline gap-x-2 rounded-[var(--radius-md)] border border-line bg-paper-raised px-4 py-2.5 transition-colors hover:border-delft"
               >
-                <span className="font-semibold">{g.nickname || g.firstName}</span> <span className="body-s text-ink-muted">{g.relationship}</span>
+                <span className="font-semibold">{p.nickname || p.firstName}</span> <span className="body-s text-ink-muted">{detail}</span>
               </Link>
             ))}
           </div>

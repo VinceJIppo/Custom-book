@@ -1,9 +1,8 @@
-import { HAIR_LENGTHS, type HairLength } from "@/lib/schemas/child";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireOnboardedUser } from "@/lib/session";
-import { FavoritesSchema } from "@/lib/schemas/child";
+import { FavoritesSchema, HAIR_LENGTHS, babyLookFacts, parseBabyLook, profileSubject, type HairLength } from "@/lib/schemas/child";
 import { deleteChildAction } from "@/app/actions";
 import { bookStatusLabel, bookStatusPill } from "@/lib/books/statusLabels";
 
@@ -15,46 +14,62 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
   const { deleteError } = await searchParams;
   const child = await db.childProfile.findFirst({ where: { id, userId: user.id }, include: { books: { orderBy: { createdAt: "desc" } } } });
   if (!child) notFound();
-  const grownUp = child.kind === "grownup";
+  const subject = profileSubject(child);
+  // Grown-ups and pets join children's books; only children have books of their own.
+  const joinsBooks = subject === "grownup" || subject === "pet";
   const fav = FavoritesSchema.parse(child.favorites);
+  const baby = subject === "newborn" ? parseBabyLook(child.babyLook) : null;
   const friends = child.friends as string[];
   // Books this person appears in as a co-star.
   const castIn = (await db.book.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, castSnapshot: true } })).filter(
     (b) => Array.isArray(b.castSnapshot) && (b.castSnapshot as Array<{ id: string }>).some((c) => c.id === child.id),
   );
-  const facts: Array<[string, string]> = grownUp
-    ? [
-        ["Who they are", child.relationship ?? ""],
-        ["Male or female", child.pronouns === "he" ? "Male" : child.pronouns === "she" ? "Female" : "Not set"],
-        ["Hair length", child.hairLength && child.hairLength in HAIR_LENGTHS ? HAIR_LENGTHS[child.hairLength as HairLength].label : ""],
-        ["About", child.about ?? ""],
-        ["Looks", child.look ?? ""],
-      ]
-    : [
-    ["Age", String(child.age)],
-    ["Male or female", child.pronouns === "he" ? "Male" : child.pronouns === "she" ? "Female" : "Not set"],
-    ["Colors", fav.colors.join(", ")],
-    ["Animals", fav.animals.join(", ")],
-    ["Foods", fav.foods.join(", ")],
-    ["Activities", fav.activities.join(", ")],
-    ["Pet", child.petName ? `${child.petName}${child.petType ? ` (${child.petType})` : ""}` : ""],
-    ["Best friends", friends.join(", ")],
-    ["Lesson", child.lesson ?? ""],
-      ];
-  const books = grownUp ? castIn : [...child.books, ...castIn];
+  const maleOrFemale = child.pronouns === "he" ? "Male" : child.pronouns === "she" ? "Female" : "Not set";
+  const facts: Array<[string, string]> =
+    subject === "grownup"
+      ? [
+          ["Who they are", child.relationship ?? ""],
+          ["Male or female", maleOrFemale],
+          ["Hair length", child.hairLength && child.hairLength in HAIR_LENGTHS ? HAIR_LENGTHS[child.hairLength as HairLength].label : ""],
+          ["About", child.about ?? ""],
+          ["Looks", child.look ?? ""],
+        ]
+      : subject === "pet"
+        ? [
+            ["Kind of animal", child.species ?? ""],
+            ["Boy or girl", child.pronouns === "he" ? "Boy" : child.pronouns === "she" ? "Girl" : "Not sure"],
+            ["Looks", child.look ?? ""],
+            ["About", child.about ?? ""],
+          ]
+        : [
+            ["Age", subject === "newborn" ? "Newborn" : String(child.age)],
+            ["Male or female", maleOrFemale],
+            // A newborn's look: hair, eyes, skin tone and anything else the parent added.
+            ...(baby ? babyLookFacts(baby) : []),
+            ["Colors", fav.colors.join(", ")],
+            ["Animals", fav.animals.join(", ")],
+            ["Foods", fav.foods.join(", ")],
+            ["Activities", fav.activities.join(", ")],
+            ["Pet", child.petName ? `${child.petName}${child.petType ? ` (${child.petType})` : ""}` : ""],
+            ["Best friends", friends.join(", ")],
+            ["Lesson", child.lesson ?? ""],
+          ];
+  const books = joinsBooks ? castIn : [...child.books, ...castIn];
+  const editHref = subject === "grownup" ? `/people/${child.id}/edit` : subject === "pet" ? `/pets/${child.id}/edit` : `/children/${child.id}/edit`;
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="heading min-w-0 break-words">{child.nickname || child.firstName}</h1>
         <div className="flex flex-wrap gap-2">
-          <Link href={grownUp ? `/people/${child.id}/edit` : `/children/${child.id}/edit`} className="ss-btn ss-btn--secondary ss-btn--sm">
+          <Link href={editHref} className="ss-btn ss-btn--secondary ss-btn--sm">
             Edit
           </Link>
-          <Link href={`/children/${child.id}/character`} className={grownUp ? "ss-btn ss-btn--primary ss-btn--sm" : "ss-btn ss-btn--secondary ss-btn--sm"}>
-            Photos &amp; character
+          {/* The one primary: the character for grown-ups and pets, a new book for children. */}
+          <Link href={`/children/${child.id}/character`} className={joinsBooks ? "ss-btn ss-btn--primary ss-btn--sm" : "ss-btn ss-btn--secondary ss-btn--sm"}>
+            {subject === "newborn" ? "Character" : <>Photos &amp; character</>}
           </Link>
-          {!grownUp && (
+          {!joinsBooks && (
             <Link href={`/books/new?childId=${child.id}`} className="ss-btn ss-btn--primary ss-btn--sm">
               New book
             </Link>
@@ -76,7 +91,7 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
       <section>
         <h2 className="title">Books</h2>
         <ul className="mt-3 space-y-2">
-          {books.length === 0 && <li className="text-ink-muted">{grownUp ? "Not in any books yet. Add them to a child's book in the new-book form." : "No books yet."}</li>}
+          {books.length === 0 && <li className="text-ink-muted">{joinsBooks ? "Not in any books yet. Add them to a child's book in the new-book form." : "No books yet."}</li>}
           {books.map((b) => (
             <li key={b.id}>
               <Link

@@ -30,8 +30,20 @@ const nameField = z
   .max(40)
   .regex(/^[\p{L}\p{M}' .-]+$/u, "Letters, spaces, apostrophes and dashes only");
 
-export const PERSON_KINDS = ["child", "grownup"] as const;
+export const PERSON_KINDS = ["child", "grownup", "pet"] as const;
 export type PersonKind = (typeof PERSON_KINDS)[number];
+
+/** What a profile is, for every "is this a child, a baby, a grown-up or a pet?" branch. */
+export type ProfileSubject = "child" | "newborn" | "grownup" | "pet";
+
+/** "child" | "newborn" | "grownup" | "pet" from a profile row or snapshot (older rows have no newborn flag). */
+export function profileSubject(p: { kind?: string | null; newborn?: boolean | null }): ProfileSubject {
+  if (p.kind === "grownup") return "grownup";
+  if (p.kind === "pet") return "pet";
+  return p.newborn ? "newborn" : "child";
+}
+export const isPet = (p: { kind?: string | null }) => p.kind === "pet";
+export const isGrownUp = (p: { kind?: string | null }) => p.kind === "grownup";
 
 const shortText = (max: number) =>
   z
@@ -55,6 +67,115 @@ export function hairLengthText(v: string | null | undefined): string {
   return v && v in HAIR_LENGTHS ? `hair length: ${HAIR_LENGTHS[v as HairLength].prompt}` : "";
 }
 
+// ---------------------------------------------------------------- Newborn babies
+// A newborn is drawn from these choices instead of a photo: a label for the form, words for the artist.
+
+/** How much hair the baby has. */
+export const BABY_HAIR = {
+  none: { label: "No hair yet", prompt: "no hair yet (a smooth little bald head)" },
+  fuzz: { label: "A little fuzz", prompt: "a soft fuzz of fine" },
+  some: { label: "Some hair", prompt: "some short soft" },
+  lots: { label: "Lots of hair", prompt: "lots of thick soft" },
+} as const;
+export const BABY_HAIR_COLORS = {
+  black: { label: "Black", prompt: "black" },
+  "dark-brown": { label: "Dark brown", prompt: "dark brown" },
+  brown: { label: "Brown", prompt: "brown" },
+  "light-brown": { label: "Light brown", prompt: "light brown" },
+  blonde: { label: "Blonde", prompt: "pale blonde" },
+  "strawberry-blonde": { label: "Strawberry blonde", prompt: "strawberry blonde" },
+  red: { label: "Red", prompt: "coppery red" },
+} as const;
+/** Optional. */
+export const BABY_HAIR_TEXTURES = {
+  straight: { label: "Straight", prompt: "straight" },
+  wavy: { label: "Wavy", prompt: "wavy" },
+  curly: { label: "Curly", prompt: "curly" },
+} as const;
+export const BABY_EYE_COLORS = {
+  "dark-brown": { label: "Dark brown", prompt: "dark brown" },
+  brown: { label: "Brown", prompt: "brown" },
+  hazel: { label: "Hazel", prompt: "hazel" },
+  green: { label: "Green", prompt: "green" },
+  blue: { label: "Blue", prompt: "blue" },
+  gray: { label: "Gray", prompt: "gray" },
+  "blue-gray": { label: "Newborn blue-gray", prompt: "newborn blue-gray" },
+} as const;
+/** Text labels only (no color swatches). */
+export const BABY_SKIN_TONES = {
+  "very-fair": { label: "Very fair", prompt: "very fair rosy" },
+  fair: { label: "Fair", prompt: "fair" },
+  light: { label: "Light", prompt: "light peachy" },
+  "light-olive": { label: "Light olive", prompt: "light olive" },
+  olive: { label: "Olive", prompt: "olive" },
+  tan: { label: "Tan", prompt: "warm tan" },
+  "golden-brown": { label: "Golden brown", prompt: "golden brown" },
+  "medium-brown": { label: "Medium brown", prompt: "medium brown" },
+  brown: { label: "Brown", prompt: "brown" },
+  "dark-brown": { label: "Dark brown", prompt: "dark brown" },
+  "deep-brown": { label: "Deep brown", prompt: "deep brown" },
+} as const;
+
+type Preset = Record<string, { label: string; prompt: string }>;
+const blankToUndefined = (v: unknown) => (v === "" || v == null ? undefined : v);
+/** One of a preset map's keys; a blank form value counts as not chosen. */
+const presetOf = <M extends Preset>(map: M, error: string) => z.enum(Object.keys(map) as [keyof M & string, ...(keyof M & string)[]], { error });
+/** Run a cross-field rule even when another field failed, so the form shows every problem at once. */
+const alwaysCheck = { when: (p: { value: unknown }) => typeof p.value === "object" && p.value !== null };
+
+export const BabyLookSchema = z
+  .object({
+    hairAmount: z.preprocess(blankToUndefined, presetOf(BABY_HAIR, "Pick how much hair your baby has.")),
+    hairColor: z.preprocess(blankToUndefined, presetOf(BABY_HAIR_COLORS, "Pick a hair color.").optional()),
+    hairTexture: z.preprocess(blankToUndefined, presetOf(BABY_HAIR_TEXTURES, "Pick straight, wavy or curly, or leave it blank.").optional()),
+    eyeColor: z.preprocess(blankToUndefined, presetOf(BABY_EYE_COLORS, "Pick an eye color.")),
+    skinTone: z.preprocess(blankToUndefined, presetOf(BABY_SKIN_TONES, "Pick a skin tone.")),
+    /** "Anything else": chubby cheeks, a dimple, a little birthmark. */
+    details: shortText(160),
+  })
+  .superRefine((b, ctx) => {
+    if (b.hairAmount !== "none" && !b.hairColor) ctx.addIssue({ code: "custom", path: ["hairColor"], message: "Pick a hair color, or choose No hair yet." });
+  }, alwaysCheck)
+  // No hair means no hair color or texture, whatever the form sent.
+  .transform((b) => (b.hairAmount === "none" ? { ...b, hairColor: undefined, hairTexture: undefined } : b));
+export type BabyLook = z.infer<typeof BabyLookSchema>;
+
+/**
+ * The baby in one sentence for the artist and the story writer, e.g. "a newborn baby with a soft fuzz
+ * of fine light brown hair, dark brown eyes and light olive skin; chubby cheeks and a dimple".
+ */
+export function babyLookText(b: BabyLook): string {
+  const hair =
+    b.hairAmount === "none"
+      ? BABY_HAIR.none.prompt
+      : [BABY_HAIR[b.hairAmount].prompt, b.hairTexture && BABY_HAIR_TEXTURES[b.hairTexture].prompt, b.hairColor && BABY_HAIR_COLORS[b.hairColor].prompt, "hair"].filter(Boolean).join(" ");
+  const text = `a newborn baby with ${hair}, ${BABY_EYE_COLORS[b.eyeColor].prompt} eyes and ${BABY_SKIN_TONES[b.skinTone].prompt} skin`;
+  return b.details ? `${text}; ${b.details}` : text;
+}
+
+/** The baby's look as label and value pairs for profile pages (only what was chosen). */
+export function babyLookFacts(b: BabyLook): Array<[string, string]> {
+  const hair =
+    b.hairAmount === "none"
+      ? BABY_HAIR.none.label
+      : [BABY_HAIR[b.hairAmount].label, b.hairColor && BABY_HAIR_COLORS[b.hairColor].label.toLowerCase(), b.hairTexture && BABY_HAIR_TEXTURES[b.hairTexture].label.toLowerCase()].filter(Boolean).join(", ");
+  const facts: Array<[string, string]> = [
+    ["Hair", hair],
+    ["Eyes", BABY_EYE_COLORS[b.eyeColor].label],
+    ["Skin tone", BABY_SKIN_TONES[b.skinTone].label],
+  ];
+  if (b.details) facts.push(["Anything else", b.details]);
+  return facts;
+}
+
+/** A stored babyLook (JSON column), or null when it is missing or no longer valid. */
+export function parseBabyLook(v: unknown): BabyLook | null {
+  const r = BabyLookSchema.safeParse(v);
+  return r.success ? r.data : null;
+}
+
+// ---------------------------------------------------------------- Grown-ups and pets
+
 /** Who a grown-up is to the children, and what the story writer should know about them. */
 export const GrownUpInputSchema = z.object({
   kind: z.literal("grownup"),
@@ -69,24 +190,51 @@ export const GrownUpInputSchema = z.object({
 });
 export type GrownUpInput = z.infer<typeof GrownUpInputSchema>;
 
-export const ChildProfileInputSchema = z.object({
+const SPECIES_HINT = "What kind of animal? For example dog or cat.";
+
+/** The family's pet: drawn from photos (or "how they look"), and can join a child's book. */
+export const PetInputSchema = z.object({
+  kind: z.literal("pet"),
   firstName: nameField,
   nickname: nameField.optional(),
-  age: z.coerce.number().int().min(1).max(12),
-  pronouns: PronounsSchema,
-  favorites: FavoritesSchema,
-  petName: nameField.optional(),
-  petType: z.string().trim().min(1).max(40).optional(),
-  friends: z.array(nameField).max(4).default([]),
-  lesson: z.string().trim().min(2).max(120).optional(),
+  species: z.string({ error: SPECIES_HINT }).trim().min(2, SPECIES_HINT).max(40, SPECIES_HINT),
+  /** "Boy or girl" is optional: not sure means "they". */
+  pronouns: z.preprocess(blankToUndefined, PronounsSchema.default("they")),
+  look: shortText(240),
+  about: shortText(300),
 });
+export type PetInput = z.infer<typeof PetInputSchema>;
+
+export const ChildProfileInputSchema = z
+  .object({
+    firstName: nameField,
+    nickname: nameField.optional(),
+    /** 1 to 12, or 0 for a newborn. */
+    age: z.coerce.number().int().min(0, "Age must be 1 to 12").max(12, "Age must be 1 to 12"),
+    pronouns: PronounsSchema,
+    favorites: FavoritesSchema,
+    petName: nameField.optional(),
+    petType: z.string().trim().min(1).max(40).optional(),
+    friends: z.array(nameField).max(4).default([]),
+    lesson: z.string().trim().min(2).max(120).optional(),
+    /** A newborn baby: no age and no photo; drawn from babyLook. Optional (never a default) so older snapshots still type-check. */
+    newborn: z.boolean().optional(),
+    babyLook: BabyLookSchema.optional(),
+  })
+  .superRefine((c, ctx) => {
+    if (c.newborn) {
+      if (!c.babyLook) ctx.addIssue({ code: "custom", path: ["babyLook"], message: "Tell us how your baby looks." });
+    } else if (c.age < 1) {
+      ctx.addIssue({ code: "custom", path: ["age"], message: "Age must be 1 to 12" });
+    }
+  }, alwaysCheck);
 export type ChildProfileInput = z.infer<typeof ChildProfileInputSchema>;
 
 /** The child details a book is generated from (frozen into Book.childSnapshot). */
 export const ChildSnapshotSchema = ChildProfileInputSchema.extend({ id: z.string() });
 export type ChildSnapshot = z.infer<typeof ChildSnapshotSchema>;
 
-/** Another person in a book (a grown-up or another child), frozen onto the book. */
+/** Another person in a book (a grown-up, another child or the family pet), frozen onto the book. */
 export const CastMemberSnapshotSchema = z.object({
   id: z.string(),
   kind: z.enum(PERSON_KINDS),
@@ -95,6 +243,10 @@ export const CastMemberSnapshotSchema = z.object({
   relationship: z.string().optional(),
   pronouns: PronounsSchema,
   age: z.number().int().optional(),
+  /** A newborn baby (kind "child"). */
+  newborn: z.boolean().optional(),
+  /** Pets: what kind of animal. */
+  species: z.string().optional(),
   about: z.string().optional(),
   look: z.string().optional(),
   hairLength: HairLengthSchema.optional(),
