@@ -1,0 +1,82 @@
+{
+  "id": "where-is-big-cup",
+  "name": "Saturday Kitchen",
+  "genre": "cozy everyday",
+  "ageRange": [
+    3,
+    8
+  ],
+  "pitch": "Every Saturday the child and a grown-up bake together, and the child knows the measuring cups and spoons as two little families. Today it is banana muffins, the recipe needs one cup of flour, and Big Cup is missing from the stack.",
+  "setting": "A warm home kitchen on a Saturday morning: a step stool at the counter, a recipe card propped up by the flour jar, a drawer where the Cup Family stack inside each other, the Spoon Family on a jingly ring, a shelf of coffee mugs, a cookie jar, spotty bananas, a big mixing bowl, a muffin tin and a hot oven, and upstairs a white bathtub where toys float at bath time",
+  "supportingCast": [
+    {
+      "name": "Big Cup",
+      "role": "the biggest of the Cup Family measuring cups, missing until bath time",
+      "look": "a bright red metal measuring cup that holds one cup, the biggest of four nested red cups; a plain tool with no face; on baking day it is never in the kitchen (the drawer shows a gap at the top of the stack) until bath time"
+    },
+    {
+      "name": "Little Spoon",
+      "role": "the smallest of the Spoon Family measuring spoons, for tiny jobs like salt",
+      "look": "a small silver measuring spoon, the teaspoon, on a jingly metal ring with Big Spoon, the tablespoon; plain kitchen tools with no faces that jingle like keys and never talk or move"
+    }
+  ],
+  "storyBeats": [
+    "Saturday baking with a grown-up and banana muffins today",
+    "the Cup Family stacked like a family going to sleep",
+    "the Spoon Family on a jingly ring; Little Spoon does tiny jobs like the salt",
+    "the recipe card says 1 cup of flour and Big Cup is missing",
+    "the drawer, the sink, the dishwasher, the cookie jar and a much too big mug",
+    "Half Cup is exactly half as big as Big Cup",
+    "two halves make a whole: fill, level, one, two",
+    "a hand reaches for Big Spoon and switches to Little Spoon",
+    "the child mashes, stirs and fills; the kitchen smells like Saturday",
+    "Big Cup found in the bathtub being a boat, left there at bath time last night",
+    "a hot soapy wash, two Half Cups of clean water: two halves make a whole",
+    "the Cup Family tucked in the drawer for the night"
+  ],
+  "powerIdeas": "The child's own thinking (two halves make a whole) saves the muffins, and knowing the spoon rule by heart picks the right spoon. A favorite color can be the child's apron, and a favorite animal can be a bath toy floating next to Big Cup.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#F2D28B",
+      "#C8553D",
+      "#A8714A",
+      "#8FB8C9",
+      "#F4EBDD"
+    ],
+    "mood": "warm Saturday-morning kitchen light, flour dust and spotty bananas, cozy and gently funny, then a soft blue bath time and a sleepy tidy kitchen for the night"
+  },
+  "contentRules": [
+    "real world only: no big creature, no new friend and no talking or moving tools; once Big Cup is missing it is in no picture until bath time, being a boat",
+    "open slowly, one new thing per page: Saturday baking and banana muffins, then the Cup Family, then the Spoon Family and its rule; only then is Big Cup missing",
+    "a longer book spends its extra pages on the child's baking (mashing, stirring, filling, the smell) and a two-page ending, never on new tries, places or culprits",
+    "the Cup Family are Big Cup, Half Cup, Third Cup and Little Quarter, named only by size and stacked biggest to smallest like a family going to sleep",
+    "Spoon Family page: Big Spoon does big jobs, Little Spoon tiny jobs like the salt; then the rule, exactly: \"Big spoon, big job. Little spoon, little job.\"",
+    "the search is funny, never worried (drawer, sink, dishwasher, cookie jar); a mug is much bigger than Big Cup, and too much flour makes muffins as hard as rocks",
+    "the big moment: the child alone sees that Half Cup is half of Big Cup, says \"Two halves make a whole\" and fills and levels it twice; nobody gives the answer",
+    "at the salt the child's hand reaches for Big Spoon, stops in the air and switches to Little Spoon; nobody says a word; no exclamation marks anywhere",
+    "a grown-up always handles the hot oven; a pet sniffs along on the search, a friend helps stir; neither finds or takes Big Cup, eats batter or gives the answer",
+    "who took Big Cup: the child, busy at bath time the night before (or a younger child if their part says so); say so only at the tub, with no scolding",
+    "ending: a hot soapy wash, then the child pours two Half Cups of clean water (not bathwater) into Big Cup and says \"Two halves make a whole\" again",
+    "last page: the Cup Family tucked in the drawer biggest to smallest, like a family going to sleep, never a muffin in a towel; last words \"for the night\""
+  ],
+  "familyParts": {
+    "grownUp": "The child's Saturday baking partner, who taught the spoon rule. Sits on a stool and asks \"Well, baker, what now?\", raises eyebrows and smiles, handles only the hot oven, and leaves the missing cup to the child.",
+    "youngerChild": "Was very busy at bath time the night before: that night Big Cup is found floating in the bathtub, being their boat. The measuring and the thinking are left to the child.",
+    "olderChild": "Reads the recipe card out loud, very seriously, when the baking starts (1 cup of flour), then leaves the problem of the missing cup for the child to solve.",
+    "withoutGrownUp": "A grown-up is never named and their face is never shown: only floury hands and a voice in the kitchen. They say the spoon rule, ask \"What now?\" and handle only the hot oven."
+  },
+  "starters": [
+    {
+      "id": "where-is-big-cup",
+      "title": "Where Is Big Cup",
+      "summary": "Every Saturday your child and a grown-up bake together, with help from the Cup Family and the Spoon Family. Today the muffins need one cup of flour, and Big Cup is nowhere to be found.",
+      "trait": "Problem solving",
+      "whimsy": 1,
+      "voice": "big-hearted",
+      "idea": "Saturday baking with a grown-up. The Cup Family stack like a family going to sleep. On the jingly Spoon Family ring, Little Spoon does tiny jobs like salt: \"Big spoon, big job. Little spoon, little job.\" Muffins need 1 cup of flour. Big Cup is missing; a mug is too big. The child sees Half Cup is half of Big Cup: \"Two halves make a whole.\" Fill, level, twice. Salt: a hand switches to Little Spoon. Bath time: Big Cup is in the tub, the child's boat from last night. After a hot soapy wash it takes two Half Cups of clean water: \"Two halves make a whole.\" The Cup Family is tucked in for the night."
+    }
+  ],
+  "houseOrder": 13,
+  "licensed": false
+}

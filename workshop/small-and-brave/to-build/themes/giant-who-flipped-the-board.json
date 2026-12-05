@@ -1,0 +1,76 @@
+{
+  "id": "giant-who-flipped-the-board",
+  "name": "Board Game Valley",
+  "genre": "make-believe adventure",
+  "ageRange": [
+    3,
+    8
+  ],
+  "pitch": "In a green valley where everybody loves board games, nobody will play with Grumbold the giant on the hill, because when he loses he flips the board. The child climbs the hill with a lucky blue acorn to play him anyway.",
+  "setting": "A green valley of tiny villages with red roofs, porches and window shutters, where everybody loves board games; game pieces the size of barrels lie in the fields from old flipped games, and above it all rises one long steep hill with a stone house at the top whose door is as tall as a tree; inside sits a game board as big as a barn door with a winding path to Cloud Castle",
+  "supportingCast": [
+    {
+      "name": "Grumbold",
+      "role": "the giant on the hill who loves board games and hates losing",
+      "look": "an enormous round giant with a bushy orange beard, a patched green waistcoat and big green socks, one with a hole at the big toe"
+    }
+  ],
+  "storyBeats": [
+    "a valley where everybody loves board games",
+    "a lucky blue acorn, Good game and Again! on the porch at home",
+    "a thump, and a giant who loves board games but flips the board",
+    "game pieces in the fields and every shutter shut",
+    "games are no fun alone",
+    "jam sandwiches and the long steep climb",
+    "a door as tall as a tree, a toe through a holey sock, a glad giant",
+    "a race to Cloud Castle and an acorn in the soup",
+    "Grumbold hangs his head and nods to Again?",
+    "the giant wins and the child lets go of the board",
+    "Good game said back, and I nearly flipped it too",
+    "game-piece sleds into a haystack and a seat saved on the hill"
+  ],
+  "powerIdeas": "Being a good sport, not winning, is what changes the giant. One favorite thing can become a small detail: a favorite food packed as the snack for the climb, or a favorite color painted on Cloud Castle.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#6E9A6A",
+      "#D9733F",
+      "#E8E2C8",
+      "#4E7FB0"
+    ],
+    "mood": "bright, sunny make-believe with huge things next to a very small hero, funny details in every corner, and a warm gold sunset for the ride home"
+  },
+  "contentRules": [
+    "before Grumbold appears, plant: the valley loves board games, the lucky blue acorn piece, and at home the child loses, says 'Good game!' and laughs 'Again!'",
+    "say plainly that Grumbold loves board games before he flips a board; he is grumpy only when he loses, never cruel, and flipped pieces never land on anyone",
+    "the child climbs up because games are no fun alone; lonely Grumbold is glad, not grumpy, at the door ('You came to play?') and sets his board by his soup bowl",
+    "the child plays fair in both games and never lets Grumbold win on purpose; the only try that fails is winning game one, which ends in the flip",
+    "after the flip Grumbold hangs his head; the child fishes out the acorn and asks 'Again?', and he nods, surprised that anyone stayed",
+    "at the big moment nobody prompts the child: they grip the board, nearly flip it, remember 'Good game' from home, let go and shake his huge finger",
+    "the child wins the giant over by being a good sport, never by beating him; the thing they share is the child saying 'I nearly flipped it too'",
+    "fun details: a toe through a holey sock, the acorn plopping in his soup; at sunset Grumbold slides game pieces down like sleds that land softly in a haystack",
+    "back in the valley the child tells everyone 'The giant said Good game!', so the next day the shutters open and the whole valley climbs the hill to play",
+    "last page: Grumbold saves the child a seat, whoever loses says 'Good game', and the very last words are 'Nobody flipped a thing'",
+    "keep pages short and plain: say what happens, give a reason only where a child needs one, and never use shouty capital letters",
+    "only original characters and an original game (a race to Cloud Castle), never a real board game; no fighting and no weapons"
+  ],
+  "familyParts": {
+    "grownUp": "Plays the porch board games at the start and says who Grumbold is when the ground thumps. Packs jam sandwiches for the climb, waves from the bottom of the hill, and is by the haystack when the child sleds down.",
+    "youngerChild": "Wins a porch game at the start. Says \"Me too\" and holds the child's hand up the hill, rides a giant game piece down like a sled at sunset, and helps tell everyone \"The giant said Good game!\"",
+    "olderChild": "Plays the porch board games at the start and climbs the hill too, carrying the sandwiches, but leaves the games against the giant to the child. Rides a giant game piece down the hill at sunset.",
+    "withoutGrownUp": "A grown-up is never named and their face is never shown: their hands move pieces in the porch game and pack the jam sandwiches, and they wave from the bottom of the hill, seen from far away."
+  },
+  "starters": [
+    {
+      "id": "giant-who-flipped-the-board",
+      "title": "The Giant Who Flipped the Board",
+      "summary": "Everybody in the valley loves board games, but nobody will play with Grumbold the giant, because when he loses he flips the board. Your child climbs the hill to play him anyway.",
+      "trait": "Sportsmanship",
+      "whimsy": 5,
+      "voice": "big-hearted",
+      "idea": "The valley loves board games. At home the child plays a lucky blue acorn, loses, says \"Good game!\" and laughs \"Again!\" Grumbold the giant on the hill loves board games too, but flips the board when he loses, so he plays alone. The child climbs up; Grumbold is glad. The acorn wins the race to Cloud Castle, he flips the board and the acorn lands in his soup. He hangs his head. The child fishes it out: \"Again?\" He nods and wins. The child grips the board, remembers home, lets go: \"Good game.\" Nobody ever has. He says it back. \"I nearly flipped it too,\" says the child. Now the whole valley plays."
+    }
+  ],
+  "houseOrder": 10,
+  "licensed": false
+}
