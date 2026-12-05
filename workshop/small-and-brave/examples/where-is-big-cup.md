@@ -18,7 +18,7 @@
 9. Next came the salt. Theo's hand reached for Big Spoon, stopped in the air, and switched to Little Spoon. Little job. Mama didn't say a word. She didn't need to.
 10. Theo mashed the bananas, stirred the batter and filled the muffin cups. Mama slid the tray into the hot oven, and soon the whole kitchen smelled like Saturday.
 11. That night, at bath time, Theo found Big Cup. It was floating in the bathtub, being a boat. Theo had been very busy at bath time the night before.
-12. Theo filled Half Cup with bathwater and poured it into Big Cup. Then he did it again. Big Cup was full, right to the top. "Two halves make a whole," said Theo, and he ate the last muffin in his towel.
+12. Big Cup got a good wash in hot, soapy water. Then Theo poured in two Half Cups of water, and it filled right to the top. "Two halves make a whole," he said, and he tucked the Cup Family in for the night.
 
 ## Family Parts
 
@@ -30,4 +30,8 @@
 
 - The measuring facts are true: two half cups make one cup, a tablespoon (Big Spoon) holds more than a teaspoon (Little Spoon), and you level flour with a knife.
 - A grown-up always handles the hot oven.
-- No exclamation marks. The last words are "in his towel".
+- No exclamation marks. The last words are "for the night".
+
+## Owner's Edits
+
+- Page 12: the old ending (Theo eating a muffin in his towel, after checking with bathwater) made no sense and wasn't sanitary. Now Big Cup is washed in hot, soapy water first, the check uses clean water, and the story ends with the Cup Family tucked in for the night, echoing page 2.
