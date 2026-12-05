@@ -11,8 +11,9 @@ import { getConfig } from "../../config";
 import { log } from "../../log";
 import { enqueue } from "../queue";
 import { getImageProvider } from "../../providers/registry";
-import { supportsBatch, type BatchItem } from "../../providers/image/types";
-import { PermanentProviderError, type Usage } from "../../providers/types";
+import { supportsBatch, type BatchImageProvider, type BatchItem, type BatchResult, type BatchState, type ImageProvider } from "../../providers/image/types";
+import { afterPaid, PermanentProviderError, sumUsage, type Usage } from "../../providers/types";
+import { chargeUsage } from "../../credits";
 import { getStorage, keys } from "../../storage";
 import { coverArtArgs, pageArtArgs, prepareIllustration } from "./illustrate";
 import type { JobOutcome } from "../types";
@@ -111,44 +112,96 @@ export async function batchPollHandler(job: GenerationJob): Promise<JobOutcome> 
     return { result: { waiting: statuses.map((s) => s.state) } };
   }
 
-  const storage = getStorage();
-  const drawn = new Set<string>();
-  const ready: Array<{ key: string; storageKey: string; usage: Usage }> = [];
-  for (const s of statuses) {
-    if (s.state !== "succeeded") continue;
-    for (const r of s.results ?? []) {
-      if (!r.image || !payload.keys.includes(r.key) || drawn.has(r.key)) continue;
-      const ext = r.image.value.mimeType === "image/png" ? "png" : r.image.value.mimeType === "image/svg+xml" ? "svg" : "jpg";
-      const storageKey = `${keys.bookPrefix(book.userId, book.childId, book.id)}batch/${job.id}-${r.key}.${ext}`;
-      await storage.put(storageKey, r.image.value.data, r.image.value.mimeType);
-      ready.push({ key: r.key, storageKey, usage: r.image.usage });
-      drawn.add(r.key);
+  // The batch is paid for at the image service once it has finished, whatever happens to the book
+  // next: charged here, when it is collected. The picture jobs below only count each draw.
+  // (A retry of this same job after a failure below was already charged, so it isn't charged again.)
+  const paid = batchCost(provider.name, statuses);
+  const usage = job.costUsd > 0 ? undefined : paid;
+  return afterPaid(usage, async () => {
+    const storage = getStorage();
+    const drawn = new Set<string>();
+    const ready: Array<{ key: string; storageKey: string; usage: Usage }> = [];
+    for (const s of statuses) {
+      if (s.state !== "succeeded") continue;
+      for (const r of s.results ?? []) {
+        if (!r.image || !payload.keys.includes(r.key) || drawn.has(r.key)) continue;
+        const ext = r.image.value.mimeType === "image/png" ? "png" : r.image.value.mimeType === "image/svg+xml" ? "svg" : "jpg";
+        const storageKey = `${keys.bookPrefix(book.userId, book.childId, book.id)}batch/${job.id}-${r.key}.${ext}`;
+        await storage.put(storageKey, r.image.value.data, r.image.value.mimeType);
+        ready.push({ key: r.key, storageKey, usage: r.image.usage });
+        drawn.add(r.key);
+      }
     }
-  }
-  const missing = payload.keys.filter((k) => !drawn.has(k));
-  await db.$transaction(async (tx) => {
-    for (const r of ready) {
-      const p = { predrawnKey: r.storageKey, predrawnUsage: r.usage } as unknown as Prisma.InputJsonValue;
-      if (r.key === COVER_KEY) await enqueue("book.cover", p, { userId: book.userId, bookId: book.id }, tx);
-      else await enqueue("page.illustrate", { ...(p as object), pageId: r.key }, { userId: book.userId, bookId: book.id, pageId: r.key }, tx);
+    const missing = payload.keys.filter((k) => !drawn.has(k));
+    const queued = await db.$transaction(async (tx) => {
+      // The book (or its child) was deleted while the batch ran: nothing to hand on.
+      if (!(await tx.book.findUnique({ where: { id: book.id }, select: { id: true } }))) return false;
+      for (const r of ready) {
+        // Already charged above: the picture job counts the draw (MAX_DRAWS_PER_PICTURE) at no cost.
+        const predrawnUsage: Usage = { ...r.usage, costUsd: 0, imageCalls: 1 };
+        const p = { predrawnKey: r.storageKey, predrawnUsage } as unknown as Prisma.InputJsonValue;
+        if (r.key === COVER_KEY) await enqueue("book.cover", p, { userId: book.userId, bookId: book.id }, tx);
+        else await enqueue("page.illustrate", { ...(p as object), pageId: r.key }, { userId: book.userId, bookId: book.id, pageId: r.key }, tx);
+      }
+      await queueSingles(book, missing, tx);
+      return true;
+    });
+    if (!queued) {
+      for (const r of ready) await storage.delete(r.storageKey).catch(() => undefined);
+      return { usage, result: { drawn: ready.length, gone: true } };
     }
-    await queueSingles(book, missing, tx);
+    if (missing.length) log.warn("Overnight batch missed some pictures; drawing them now", { bookId: book.id, missing: missing.length, states: statuses.map((s) => s.state) });
+    return { usage, result: { drawn: ready.length, redrawnNow: missing.length, states: statuses.map((s) => s.state) } };
   });
-  if (missing.length) log.warn("Overnight batch missed some pictures; drawing them now", { bookId: book.id, missing: missing.length, states: statuses.map((s) => s.state) });
-  return { result: { drawn: ready.length, redrawnNow: missing.length, states: statuses.map((s) => s.state) } };
+}
+
+/** What the finished batches cost at the image service (every picture they drew), or undefined. */
+function batchCost(provider: string, statuses: Array<{ state: BatchState; results?: BatchResult[] }>): Usage | undefined {
+  const parts = statuses.filter((s) => s.state === "succeeded").flatMap((s) => (s.results ?? []).flatMap((r) => (r.image ? [r.image.usage] : [])));
+  if (!parts.length) return undefined;
+  return { ...sumUsage(provider, parts), imageCalls: parts.reduce((n, u) => n + (u.imageCalls ?? 1), 0) };
+}
+
+/**
+ * A batch check that will never run now (its book or account is being deleted) whose batches
+ * already finished: the image service bills those pictures anyway, so they are charged here.
+ * Best effort: a failure is logged and never blocks the delete.
+ */
+async function chargeFinishedBatches(poll: { id: string; userId: string; bookId: string | null; payload: unknown }, provider: ImageProvider & BatchImageProvider) {
+  const names = (poll.payload as { names?: string[] } | null)?.names ?? [];
+  try {
+    const statuses = await Promise.all(names.map((n) => provider.getIllustrationBatch(n)));
+    const cost = batchCost(provider.name, statuses);
+    if (!cost?.costUsd) return;
+    await chargeUsage(poll.userId, cost.costUsd, { bookId: poll.bookId, jobId: poll.id, note: "book.batch.poll (cancelled)" });
+    log.info("Charged a finished overnight batch whose book is being deleted", { jobId: poll.id, costUsd: cost.costUsd });
+  } catch (err) {
+    log.warn("Couldn't check a finished overnight batch before deleting it", { jobId: poll.id, err: err instanceof Error ? err.message : String(err) });
+  }
 }
 
 /**
  * Stops overnight batches still waiting at the image provider for the matching jobs, and
- * deletes them there (their book or whole account is being deleted). Best effort: a failure
+ * deletes them there (their book or whole account is being deleted). A batch that already
+ * finished is charged first (the image service bills it either way). Best effort: a failure
  * is logged and never blocks the delete.
  */
 export async function cancelProviderBatches(where: Prisma.GenerationJobWhereInput) {
-  const polls = await db.generationJob.findMany({ where: { AND: [where, { type: "book.batch.poll", status: { in: ["queued", "running"] } }] }, select: { payload: true } });
+  const polls = await db.generationJob.findMany({
+    where: { AND: [where, { type: "book.batch.poll", status: { in: ["queued", "running"] } }] },
+    select: { id: true, userId: true, bookId: true, status: true, payload: true },
+  });
   const names = [...new Set(polls.flatMap((j) => (j.payload as { names?: string[] } | null)?.names ?? []))];
   if (!names.length) return 0;
   const provider = getImageProvider();
-  if (!supportsBatch(provider) || !provider.cancelIllustrationBatch) return 0;
+  if (!supportsBatch(provider)) return 0;
+  for (const poll of polls.filter((p) => p.status === "queued")) {
+    // Claimed first, so no worker collects (and charges) the same batch at the same moment. A check
+    // already running collects and charges it itself.
+    const claimed = await db.generationJob.updateMany({ where: { id: poll.id, status: "queued" }, data: { status: "cancelled" } });
+    if (claimed.count === 1) await chargeFinishedBatches(poll, provider);
+  }
+  if (!provider.cancelIllustrationBatch) return 0;
   let cancelled = 0;
   for (const name of names) {
     try {

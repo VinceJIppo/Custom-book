@@ -4,15 +4,15 @@ import { requireOnboardedUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { isAdmin, quoteOf } from "@/lib/orders/service";
 import { formatMoney } from "@/lib/orders/pricing";
-import { STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
+import { isReversed, STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
 import { OrderStatusBadge } from "@/components/OrderStatus";
-import { checkStatusAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
+import { checkStatusAction, closeDisputeAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
 import type { ShippingAddress } from "@/lib/providers/print/types";
 
 export const dynamic = "force-dynamic";
 
 /** Every order with its printer status, plus the actions that need a human. */
-export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ error?: string; refunded?: string; resent?: string; status?: string }> }) {
+export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ error?: string; refunded?: string; resent?: string; status?: string; disputeClosed?: string }> }) {
   const user = await requireOnboardedUser();
   if (!isAdmin(user)) notFound();
   const sp = await searchParams;
@@ -22,9 +22,11 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     take: 200,
     include: { user: { select: { email: true, deletedAt: true } } },
   });
-  const attention = orders.filter((o) => ["failed", "rejected"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created"));
-  const paidCents = orders.filter((o) => o.paidAt && o.status !== "refunded").reduce((s, o) => s + o.totalCents, 0);
-  const marginCents = orders.filter((o) => o.paidAt && o.status !== "refunded").reduce((s, o) => s + Math.round((quoteOf(o)?.margin ?? 0) * 100), 0);
+  const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created"));
+  // Refunded and charged-back orders aren't money in.
+  const counted = orders.filter((o) => o.paidAt && !isReversed(o.status));
+  const paidCents = counted.reduce((s, o) => s + o.totalCents, 0);
+  const marginCents = counted.reduce((s, o) => s + Math.round((quoteOf(o)?.margin ?? 0) * 100), 0);
 
   return (
     <div className="space-y-6">
@@ -47,8 +49,13 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
           Refunded.
         </p>
       )}
+      {sp.disputeClosed && (
+        <p className="ss-note ss-note--success" role="status">
+          Dispute closed.
+        </p>
+      )}
       <nav className="flex flex-wrap gap-2" aria-label="Filter by status">
-        {["", "awaiting_payment", "paid", "created", "in_production", "shipped", "delivered", "rejected", "failed", "refunded"].map((s) => (
+        {["", "awaiting_payment", "paid", "created", "in_production", "shipped", "delivered", "rejected", "failed", "refunded", "disputed"].map((s) => (
           <Link key={s || "all"} href={s ? `/admin/orders?status=${s}` : "/admin/orders"} className={`ss-chip ${sp.status === s || (!sp.status && !s) ? "border-2 border-delft bg-delft-wash" : ""}`} aria-current={sp.status === s || (!sp.status && !s) ? "page" : undefined}>
             {s ? (STATUS_LABELS[s as OrderStatus] ?? s) : "All"}
           </Link>
@@ -92,6 +99,9 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                   </td>
                   <td className="p-3">
                     <OrderStatusBadge status={o.status} />
+                    {o.status === "disputed" && (
+                      <div className="mt-1 max-w-xs text-ink-muted">Chargeback: respond in the payment dashboard. Not counted as paid. Closes here by itself when Stripe closes the dispute; use the buttons only if it doesn&apos;t.</div>
+                    )}
                     {o.statusReason && <div className="mt-1 max-w-xs text-ink-muted">{o.statusReason}</div>}
                   </td>
                   <td className="p-3">
@@ -114,6 +124,20 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                         <input type="hidden" name="back" value={back} />
                         <button className="ss-btn ss-btn--secondary ss-btn--sm whitespace-nowrap">Send again</button>
                       </form>
+                    )}
+                    {o.status === "disputed" && (
+                      <>
+                        <form action={closeDisputeAction}>
+                          <input type="hidden" name="orderId" value={o.id} />
+                          <input type="hidden" name="outcome" value="won" />
+                          <button className="ss-btn ss-btn--secondary ss-btn--sm whitespace-nowrap">Dispute won</button>
+                        </form>
+                        <form action={closeDisputeAction}>
+                          <input type="hidden" name="orderId" value={o.id} />
+                          <input type="hidden" name="outcome" value="lost" />
+                          <button className="ss-btn ss-btn--secondary ss-btn--sm whitespace-nowrap">Dispute lost</button>
+                        </form>
+                      </>
                     )}
                     {["paid", "failed", "rejected", "cancelled"].includes(o.status) && o.paymentRef && (
                       <form action={refundOrderAction}>

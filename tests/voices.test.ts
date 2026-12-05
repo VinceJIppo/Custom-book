@@ -36,6 +36,22 @@ describe("voice definitions", () => {
     }
   });
 
+  it("agree with the story rules: quiet books still say every reason, toddler refrains can repeat", () => {
+    const quiet = VOICES["quiet-wisdom"].guide;
+    expect(quiet).toMatch(/Leave room for feelings and mood/);
+    expect(quiet).toMatch(/Every reason the story depends on .* is still said in the words/);
+    expect(quiet).toMatch(/why the fix works comes when the hero finds it, never earlier/);
+    expect(quiet).not.toMatch(/let the pictures and the pauses do the rest/);
+    const rhyme = VOICES["rhyming-mischief"];
+    expect(rhyme.guide).toMatch(/at most three times \(for ages 2 to 4, a join-in phrase can come back on most pages in the same words\)/);
+    // A toddler join-in phrase stays word for word (the 2 to 4 age guide wants the same words for the same thing).
+    expect(rhyme.guide).toMatch(/For older books it changes slightly at the end/);
+    expect(rhyme.guide).not.toMatch(/it changes slightly at the end, and it never states the lesson/);
+    // Ages 6 to 8 keep the three-times cap the editor checks, so the polish step never strips the repeats out.
+    expect(rhyme.readingLevels?.["6-8"]).not.toMatch(/refrain dropped in for fun on most pages/);
+    expect(rhyme.readingLevels?.["6-8"]).toMatch(/the refrain still comes back at most three times/);
+  });
+
   it("is part of the book options and optional for old books", () => {
     const base = { length: 16, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false };
     expect(BookOptionsSchema.parse(base).voice).toBeUndefined();

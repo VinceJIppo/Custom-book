@@ -2,11 +2,11 @@ import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
 import { verseShape } from "../../schemas/storyText";
 import type { BlindRead, Outline } from "../../schemas/story";
-import { budgetText } from "../../books/budget";
+import { budgetText, storyBudget } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
-import type { StoryContext, ThemeDraftRequest } from "../story/types";
-import { ART_STYLES, familyPartFor } from "../../schemas/theme";
+import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
+import { ART_STYLES, VIGNETTE_STYLES, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { setupPageCount } from "../../books/setup";
 
@@ -30,7 +30,7 @@ Cause and effect
 - Each page happens BECAUSE of the page before it ("so...", "but...", "because..."), never just "and then...". If a page could be removed or moved without anyone noticing, it is not part of the story.
 - There is a clear problem with a cause a child can understand, and the hero wants something specific because of it.
 - If the plot depends on how something in this world works (a magic bell, a machine, a rule), say how it works BEFORE it matters, and never break that rule. If something obvious would solve the problem (pulling a bell's rope, asking a grown-up), explain why it can't, or let it be tried and fail for a stated reason.
-- Rule of three: let the hero try, fail for a clear reason, learn, and try again. The final success uses something set up earlier in the story.
+- Try, fail, try again: the hero tries, fails for a clear reason, learns something, and tries again (the story budget says how many failed tries fit this book). The final success uses something set up earlier in the story.
 - The ending resolves the problem and echoes the opening.
 
 Setups and sensible actions
@@ -66,6 +66,7 @@ Pictures follow the words
 
 Punctuation
 - Never use long dashes (em dashes or en dashes) in anything a reader will see. Use a comma, a full stop, an exclamation mark or "..." instead.
+- A character's thoughts in their own words go in quotation marks, just like speech: "Out one way, back the other," Theo thought. A thought told about needs none: Theo thought about the low wall at home.
 
 Safety and originality
 - Age-appropriate vocabulary for the reading level. Cartoon peril only. Nothing frightening, violent, romantic, or unsafe. No weapons. Everything stays G-rated.
@@ -73,15 +74,15 @@ Safety and originality
 - Follow every content rule listed in the theme.
 
 What "makes sense" looks like (a short example in plain prose; never copy its plot, names or words):
-Page 1: Every morning, Nell fed the ducks at the pond with her grandpa. The littlest duck, Dot, always waddled right up to her shoes.
-Page 2: One morning, Dot wasn't there. "She's stuck on the island," said Grandpa. "The water's too deep for her little legs today."
-Page 3: Grandpa's knee was sore, so he couldn't wade out. Nell looked at the island. "Then I'll find a way," she said.
+Page 1: After breakfast, Nell always fed the ducks at the pond with Moss, the old tortoise who lived under the willow. She stood on the flat stones along the edge, the ones that stayed dry even when the pond was high. The littlest duck, Dot, always waddled right up to her shoes.
+Page 2: One morning, Dot wasn't there. "She's stuck on the island," said Moss. "The rain made the water too rough for her little feet."
+Page 3: "My shell is far too heavy for rough water," said Moss. Nell looked at the island. "Then I'll find a way," she said.
 Page 4: Nell tried throwing bread to the island, but the wind blew it back. Dot needed to come home, not just eat.
-Page 5: Then Nell remembered the flat stones Grandpa had shown her, the ones that stayed dry even when the pond was high.
+Page 5: Then Nell looked down at the flat stones under her feet.
 Page 6: She laid the stones one by one, a little path across the water. Dot peeped. She hopped from stone to stone.
-Page 7: Dot waddled right up to Nell's shoes. Grandpa laughed. "You built her a bridge!"
+Page 7: Dot waddled right up to Nell's shoes. Moss blinked slowly, the way he did when he was pleased. "You built her a path!"
 Page 8: The next morning, the ducks were waiting, and so was the little stone path.
-Why it works: we meet Nell's world and what she loves first; the problem has a reason (deep water); Grandpa can't help and says why; the first try fails for a clear reason; the solution uses something set up earlier (the stones); the ending echoes the opening.`;
+Why it works: we meet Nell's world and what she loves first; the problem has a reason (rough water); her friend can't help and says why; the first try fails for a clear reason; the solution uses something planted on page 1 (the stones); the ending echoes the opening; and no family member appears who wasn't given.`;
 
 export const EDITOR_SYSTEM_PROMPT = `You are a demanding, kind picture-book editor. You read a draft the way a parent reading aloud and a five-year-old listener would experience it, and you find every place the story stops making sense.
 
@@ -93,7 +94,7 @@ Check, in order of importance:
 4. Is every object, character and ability set up before it is used, and named when first seen?
 5. Does every action make everyday sense (the right object for the moment, a visible reason for what each character does)?
 6. Does the hero cause the solution, and do earlier attempts fail for clear reasons?
-7. Is any lesson shown through a choice rather than preached? Is a refrain used at most three times, and kept free of the lesson?
+7. Is any lesson shown through a choice rather than preached? Is any refrain kept free of the lesson, and does it come back only as often as WHO IT'S FOR allows (a join-in phrase on most pages for toddlers; otherwise at most three times)?
 8. Is the reading level and voice respected? For verse, read every line aloud: flag lines that are too long, stumble off the beat, or rhyme by force (an odd word picked only because it rhymes, twisted word order, filler like "you see" or "big, big, BIG"). Quote the line.
 9. Can each page be drawn as one moment? Are lasting visual changes (an upside-down town, night) carried by the words on every page until they end? Are there contradictions (a hat on his head on one page and on his toes the next)?
 10. Do characters stay the same? Check every page against the character guide and appearances: flag any page where an animal changes kind or color, or where a character gains or loses glasses, a hat, an outfit or a carried item without the words showing it happen (no one can change clothes or put on glasses mid-adventure). Flag any physical detail about a character that first appears late in the book, or that contradicts their appearance.
@@ -119,8 +120,8 @@ Page layouts:
 - "fullBleed": the picture fills the page; text sits in a box over the picture at the textZone.
 - "imageTop": picture on the top two thirds, text underneath (use textZone "bottom").
 - "textSpot": a mostly text page with a small spot illustration (use textZone "bottom").
-- "spread": one wide picture across two facing pages. Use at most two spreads, only for big moments, and only on odd page numbers (they start on a left-hand page). Use textZone "left" or "right".
-- "textZone" is where the words go, so the picture must leave calm, uncluttered space there (for example open sky at the top, or a plain floor at the bottom).
+- "spread": one wide picture across two facing pages. Use at most two spreads, only for big moments. A spread must start on a left-hand page: the first spread goes on an odd page number, and because it fills two pages, a second spread goes on an even page number. Keep faces and the main action out of the middle of the picture, where the pages fold, and say in that page's action where the faces go (for example "Teddy on the right-hand page, well away from the middle"). Use textZone "left" or "right".
+- "textZone" is where the words go. On "fullBleed" and "spread" pages the words sit over the picture, so the picture must leave calm, uncluttered space there (for example open sky at the top, or a plain floor at the bottom). On "imageTop" and "textSpot" pages the words sit outside the picture, so plan no empty space for them.
 - Vary layouts so the book has rhythm. Start with "fullBleed" on page 1. Pages with more words suit "imageTop" or "textSpot".`;
 
 /** The reading-level rule, as adjusted by the book's voice. */
@@ -219,6 +220,10 @@ export function chosenStarter(ctx: StoryContext) {
 export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
   const n = ctx.options.length;
   const starter = chosenStarter(ctx);
+  const aud = audienceFor(ctx.options.readingLevel);
+  // The failed tries come from the same budget the plan is checked against, so the two never disagree.
+  const b = storyBudget(n, ctx.options.readingLevel);
+  const fails = b.attempts[0] === b.attempts[1] ? `exactly ${b.attempts[0]}` : `${b.attempts[0]} or ${b.attempts[1]}`;
   return [
     "Here are the details for this book:",
     describeContext(ctx),
@@ -226,17 +231,18 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     voiceBlock(ctx),
     "",
     starter
-      ? `The parent chose this story idea. Build the spine on it: keep its problem, the reason the first tries fail, and how the hero solves it, but tell it with this child as the hero and give the people in otherPeopleInTheStory parts within the story budget. Adapt names, details and the number of pages to this book.\nStory idea "${starter.title}": ${starter.idea}\n`
+      ? `The parent chose this story idea. Build the spine on it: keep its problem, the detail it plants at the start, its failed tries (as many as the story budget allows) and the clever idea that solves it, but tell it with this child as the hero and give the people in otherPeopleInTheStory parts within the story budget. The STORY BUDGET and WHO IT'S FOR below come first: if the idea has more failed tries or more named characters than they allow, keep the ones the solution needs and drop or merge the rest (for a three-year-old, keep one failed try). Adapt names, details and the number of pages to this book.\nStory idea "${starter.title}": ${starter.idea}\n`
       : "",
     budgetText(n, ctx.options.readingLevel),
     audienceText(ctx.options.readingLevel),
     "",
     `Plan the story spine before any words are written. The book has exactly ${n} story pages.`,
-    `- kidSummary: first, the whole story in ${audienceFor(ctx.options.readingLevel).summary} ${audienceFor(ctx.options.readingLevel).listener} could say back,`+" in order, using \"wants\", \"but\", \"because\" and \"so\" (for example: \"Nell loves feeding the ducks. But one day Dot is stuck on the island, because the water is too deep. Grandpa can't wade out. Nell throws bread, but the wind blows it back. So she builds a stone path, and Dot comes home.\"). If you can't say it this simply, the story is too complicated: simplify it before planning the pages.",
+    `- kidSummary: first, the whole story in ${aud.summary} ${aud.listener} could say back,` +
+      " in order, using \"wants\", \"but\", \"because\" and \"so\". The shape, not the words: \"[Hero] loves [something]. But one day [problem], because [reason], so [hero] wants [goal]. [Hero] tries [a try], but [why it fails]. So [hero] [uses the thing set up earlier], and [ending].\" Write one \"tries ..., but ...\" sentence for each failed try in attempts. If you can't say it this simply, the story is too complicated: simplify it before planning the pages.",
     "- title: short, includes the child's name or nickname, suits the voice, and has no commas or dashes. premise: one line.",
     "- worldRule: how the magic or situation in this world works, in one or two plain sentences, including why the obvious quick fix will not work.",
     "- problem: what goes wrong and WHY, in kid logic. goal: what the hero wants because of it.",
-    "- attempts: two or three tries that fail, each with the clear reason it fails. turningPoint: the idea or choice that changes things (it must use something set up earlier). resolution: how the problem is solved by the hero.",
+    `- attempts: ${fails} ${b.attempts[1] === 1 ? "try that fails" : "tries that fail"} (the story budget's number), each with the clear reason it fails. Do not list the try that works. turningPoint: the idea or choice that changes things (it must use something set up earlier). resolution: how the problem is solved by the hero.`,
     "- lessonShown: the choice that shows the lesson (empty if there is no lesson). endingEcho: how the last page echoes the first.",
     "- setups: every object, character or ability the plot relies on, with the page where it is set up and the page where it pays off (set up first).",
     "- continuity: lasting visual facts the illustrator must keep (world changes, recurring props, who travels with the hero) with the page range they apply to. One short sentence per fact.",
@@ -273,8 +279,11 @@ export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: stri
     "Here is the story spine the writer will follow:",
     JSON.stringify(spine, null, 2),
     "",
-    `The book has ${n} story pages. Plan the opening: pages 1 to ${k}. The adventure itself starts on page ${k + 1}, and from page ${k + 1} on the spine's pages stay as planned, so your page ${k} must lead straight into page ${k + 1}'s beat.`,
-    "If the spine's first pages already jump into the adventure, move that action later in your plan's intent and give the reader the setup first. If those first pages hold an event the later pages rely on, keep it in your opening.",
+    budgetText(n, ctx.options.readingLevel),
+    audienceText(ctx.options.readingLevel),
+    "",
+    `The book has ${n} story pages. Plan the opening: pages 1 to ${k}. The adventure itself starts on page ${k + 1}, so your page ${k} must lead straight into the adventure's first beat.`,
+    `If the spine's first pages already jump into the adventure, give the reader the setup first and move that action to page ${k + 1} or later. If those first pages hold an event the later pages rely on, keep it in your opening.`,
     "- homeWorld: the hero's everyday world before anything goes wrong (place, routine, who is around).",
     "- heroWant: what the hero loves or wants, shown in the opening. innerNeed: what they grow in (tie it to the lesson if there is one; empty if none).",
     "- incitingIncident: the \"One day...\" event and its cause. whyItMatters: why it matters to this hero personally. whyTheHero: why the hero (not a grown-up) acts, and why the easy fix won't work.",
@@ -339,6 +348,14 @@ export function blindReaderSystemPrompt(level: ReadingLevel): string {
   return BLIND_READER_SYSTEM_PROMPT.replace("a bright five-year-old's grown-up", `a bright ${who}'s grown-up`);
 }
 
+/**
+ * Names the wording of the two judges that scoreStory reuses (the first-time listener and the
+ * editor). Change it whenever their prompts change: the story scorecard saves it, and a
+ * comparison with a run scored by other wording says the ruler moved too. To compare stories
+ * written before and after a change, score both with one checkout's judges (scripts/story-judge.ts).
+ */
+export const STORY_JUDGE_VERSION = "2026-11-30: major only for plot gaps, the listener not pushed to find confusion";
+
 /** The blind reader: hears only the words, never the plan, and retells the story. */
 export const BLIND_READER_SYSTEM_PROMPT = `You are a bright five-year-old's grown-up, listening to a picture book read aloud for the very first time. You have NOT seen any plan, pictures or notes: only the words below. Retell the story honestly, exactly as you understood it from the words, then list every moment where a child listening would be lost.
 
@@ -355,7 +372,7 @@ export function blindReadPrompt(ctx: StoryContext, pages: Array<{ pageNumber: nu
     "",
     manuscriptText(pages),
     "",
-    "Retell it: whatTheHeroWanted, whatWentWrong, whyItWentWrong, the tries that didn't work and why, howItWasSolved and howItEnded, each in one short sentence (\"not said\" when the words never say). Then confusing: every moment a listening child would be lost, with the page (0 for the whole book) and the question they'd ask. An empty list only if nothing at all is unclear.",
+    "Retell it: whatTheHeroWanted, whatWentWrong, whyItWentWrong, the tries that didn't work and why, howItWasSolved and howItEnded, each in one short sentence (\"not said\" when the words never say). Then confusing: every moment a listening child would be lost, with the page (0 for the whole book) and the question they'd ask. Leave the list empty when nothing is unclear.",
   ].join("\n");
 }
 
@@ -458,7 +475,7 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
           "",
           lightReasons(ctx)
             ? "You know the plan, so you will fill gaps the listener can't: trust the listener. Compare their retelling with kidSummary and the plan. Every part of kidSummary they missed or got wrong, and every moment where they could not follow what happens, is a \"major\" issue on the page where the words need to say more. A reason they call \"not said\" is major only if the plot can't be followed without it; leave jokes, small details and make-believe rules unexplained."
-            : "You know the plan, so you will fill gaps the listener can't: trust the listener. Compare their retelling with kidSummary and the plan. Every part of kidSummary they missed or got wrong, every reason they say is \"not said\", and every confusing moment they list is a \"major\" issue on the page where the words need to say more (unless their question is answered plainly in the words and they simply misread it).",
+            : "You know the plan, so you will fill gaps the listener can't: trust the listener. Compare their retelling with kidSummary and the plan. Any part of kidSummary they missed or got wrong is a \"major\" issue on the page where the words need to say more, and so is any reason they call \"not said\" or any confusing moment that touches the problem, the tries or the solution. A \"not said\" for a reason the plan doesn't have either (a toddler story's simple problem), or a question that doesn't change what happens, is \"minor\". Skip any question the words already answer plainly.",
           "retellingMatch: 0 to 1, how much of kidSummary came through in their retelling (1 = all of it, clearly).",
         ].join("\n")
       : "retellingMatch: 1 if a child would retell kidSummary from the words alone, lower if not.",
@@ -466,10 +483,35 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
   ].filter(Boolean).join("\n");
 }
 
+/** A parent's change to a range of pages while they review the story. */
+export interface ParentEdit {
+  from: number;
+  to: number;
+  note: string;
+}
+
+/** The parent's note, said once for the whole range, with the pages around it held fixed. */
+function parentEditLines(edit: ParentEdit, n: number): string[] {
+  const { from, to, note } = edit;
+  const range = from === to ? `page ${from}` : `pages ${from} to ${to}`;
+  const joins = [
+    from > 1 ? `page ${from} must still follow from page ${from - 1}` : "",
+    to < n ? `page ${to} must lead into page ${to + 1}` : "",
+  ].filter(Boolean);
+  return [
+    `The parent read the story and asked for this change to ${range}: ${JSON.stringify(note)}`,
+    "",
+    `Rewrite only ${range} to make that change, in the book's voice and reading level. Apply the note to the range as a whole, not to every page. Every other page stays exactly as it is${joins.length ? `, so ${joins.join(" and ")}` : ""}. Keep every character's kind and look. If the request can't be met without breaking a story rule (for example adding a relative who isn't in otherPeopleInTheStory), meet the spirit of it within the rules.`,
+    `Return ONLY the pages you change from ${range}, each with its complete new text (pages you leave out stay as they are). The book keeps exactly ${n} pages.`,
+    "Return an empty dedication and backCoverBlurb.",
+  ];
+}
+
 /**
  * Asks for only the pages that need to change. "rewrite" answers the first
  * editor review (may touch many pages); "polish" answers the last review and
- * changes as little as possible.
+ * changes as little as possible; "parent" makes a parent's change to a range of
+ * pages (pass `edit`; `issues` is ignored).
  */
 export function rewritePrompt(
   ctx: StoryContext,
@@ -477,9 +519,11 @@ export function rewritePrompt(
   pages: Array<{ pageNumber: number; text: string }>,
   issues: Array<{ page: number; problem: string; fix: string }>,
   problems?: string[],
-  mode: "rewrite" | "polish" = "rewrite",
+  mode: "rewrite" | "polish" | "parent" = "rewrite",
+  edit?: ParentEdit,
 ): string {
-  return [
+  const n = ctx.options.length;
+  const head = [
     "Here are the details for this book:",
     describeContext(ctx),
     "",
@@ -491,13 +535,20 @@ export function rewritePrompt(
     "Your current manuscript:",
     manuscriptText(pages),
     "",
+  ];
+  if (mode === "parent") {
+    if (!edit) throw new Error("rewritePrompt: parent mode needs the parent's edit.");
+    return [...head, ...parentEditLines(edit, n), `Reading level: ${readingRule(ctx)}`, retryNote(problems)].filter(Boolean).join("\n");
+  }
+  return [
+    ...head,
     mode === "polish" ? "The editor's final notes:" : "The editor found these problems:",
     issues.map((i) => `- ${i.page ? `Page ${i.page}` : "Whole book"}: ${i.problem} Fix: ${i.fix}`).join("\n"),
     "",
     mode === "polish"
       ? "This is the final polish. Fix every note while changing as little as possible: keep every page that works exactly as it is."
       : "Fix every problem while keeping what already works. Change the plan where the editor's fixes need it, but keep the story's cause and effect intact from start to finish.",
-    `Return ONLY the pages you change, each with its complete new text (pages you leave out stay as they are). The book keeps exactly ${ctx.options.length} pages and the reading level (${readingRule(ctx)}).`,
+    `Return ONLY the pages you change, each with its complete new text (pages you leave out stay as they are). The book keeps exactly ${n} pages and the reading level (${readingRule(ctx)}).`,
     "Make sure the pages you change still fit the pages around them.",
     ctx.options.dedication
       ? "Return an empty dedication (the parent wrote it), and an empty backCoverBlurb unless the fixes need a new one."
@@ -510,11 +561,22 @@ export function rewritePrompt(
 
 export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, problems?: string[]): string {
   const cast = [
-    ...(ctx.cast ?? []).map((m) => `${m.nickname || m.name} (${m.kind === "grownup" ? (m.relationship ?? "grown-up") : "child"}, a real person): ${m.look ?? "drawn from their character reference sheet"}`),
+    // Same source as the story writer: the look from their character sheet (with any chosen hair length), then the typed look.
+    ...(ctx.cast ?? []).map((m) => {
+      const name = m.nickname || m.name;
+      const look = ctx.appearance?.people?.[name] ?? m.look ?? "drawn from their character reference sheet";
+      return `${name} (${m.kind === "grownup" ? (m.relationship ?? "grown-up") : "child"}, a real person): ${look}`;
+    }),
     ...ctx.theme.supportingCast.map((c) => `${c.name} (${c.role}): ${c.look}`),
   ].join("\n");
   return [
     `Theme: ${ctx.theme.name}. Setting: ${ctx.theme.setting}. Mood: ${ctx.theme.artDirection.mood}.`,
+    ctx.theme.contentRules.length
+      ? `This story's rules (the pictures must follow them too: put any rule a reader could see, such as safety gear, a grown-up nearby or the shape of something, into continuity on every page it applies to; use mustShow for it only when that page's words are about it, and keep mustShow to at most 6 items): ${ctx.theme.contentRules.join("; ")}`
+      : "",
+    VIGNETTE_STYLES.has(ctx.options.style)
+      ? 'This book uses the vignette look, so the page layout rules in your instructions do not apply: on every page the words sit above one small picture that floats on the page. Use layout "fullBleed" and textZone "top" for every page and no spreads. Frame each scene as a small, airy moment with space around it, and never plan open sky or empty ground for words.'
+      : "",
     `The hero: ${ctx.child.nickname || ctx.child.firstName}, age ${ctx.child.age}.`,
     "Characters as they must look (name real people in each scene's characters exactly as written here, so the illustrator can match their reference sheets):",
     cast,
@@ -533,23 +595,35 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     `For each of the ${ctx.options.length} pages, give the scene (action, characters, setting, mood, framing, mustShow, continuity), the layout and the textZone, following your rules.`,
     "Also list props: every recurring object and supporting character in the story, each by the shortest name the words use for it (for example \"Gizmo\", \"Boing-barrow\", \"Grumblesnoot\"). The app checks that none of them appears in a picture before the words introduce it.",
     "Also write storySummary: the whole story in four to six plain sentences (beginning, problem, attempts, solution, ending) for the illustrator to read before every page.",
-    "And a coverScene: the hero in a joyful pose in the setting that hints at the story without spoiling it, with open sky at the top for the title.",
+    "And a coverScene: the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.",
     retryNote(problems),
   ]
     .filter(Boolean)
     .join("\n");
 }
 
-export function revisePrompt(text: string, sceneAction: string | null, instruction: string, ctx: StoryContext): string {
+export function revisePrompt(text: string, sceneAction: string | null, instruction: string, ctx: StoryContext, around: PageSurroundings = {}): string {
+  const characters = around.characters ?? [];
+  const neighbours = !!(around.before || around.after);
+  const musts = [around.before ? "follow from the page before" : "", around.after ? "lead into the page after" : "", sceneAction ? "match the picture" : ""].filter(Boolean);
+  const mustText = musts.length > 1 ? `${musts.slice(0, -1).join(", ")} and ${musts.at(-1)}` : (musts[0] ?? "");
+  const consistency = [
+    mustText ? `${neighbours ? "The pages around it stay as they are, so the" : "The"} new text must ${mustText}.` : "",
+    neighbours ? "Keep the same names, and any refrain or rhyme the pages around it use." : "Keep the story consistent with the rest of the book.",
+    "Return only the new page text.",
+  ].filter(Boolean).join(" ");
   return [
     `Revise the text of one page in a picture book about ${ctx.child.nickname || ctx.child.firstName} (${ctx.child.pronouns}).`,
     `Reading level: ${readingRule(ctx)}`,
     voiceBlock(ctx),
     "Keep the page in this voice unless the parent's request asks for something different.",
+    characters.length ? `Characters (keep each one's kind and the same names): ${characters.map((c) => `${c.name}: ${c.species}`).join("; ")}` : "",
     sceneAction ? `The picture on this page shows: ${sceneAction}` : "",
+    around.before ? `The page before: ${JSON.stringify(around.before)}` : "",
     `Current text: ${JSON.stringify(text)}`,
+    around.after ? `The page after: ${JSON.stringify(around.after)}` : "",
     `The parent's request: ${JSON.stringify(instruction)}`,
-    "Keep the story consistent with the picture and the rest of the book. Return only the new page text.",
+    consistency,
   ]
     .filter(Boolean)
     .join("\n");
@@ -566,6 +640,7 @@ Rules:
 - 6 to 10 story beats that form a clear arc with a cozy ending.
 - A palette of 4 hex colors that suit the mood, and a default art style from: ${ART_STYLES.join(", ")}.
 - 2 to 5 content rules specific to this theme that keep it gentle.
+- The name is a short title that starts with a capital letter and has no commas or dashes.
 - The id is a short lowercase slug with dashes.`;
 
 export function themePrompt(req: ThemeDraftRequest, problems?: string[]): string {

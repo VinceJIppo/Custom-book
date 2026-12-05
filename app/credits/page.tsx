@@ -59,7 +59,8 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           {money(c.balanceUsd)}
         </h1>
         <p className="mt-3 max-w-2xl text-ink-muted">
-          Credits pay for the AI that writes your stories and paints the pictures, at what it actually costs us. A book usually uses $1 to $3. Every printed book you buy adds ${cfg.CREDIT_PER_BOOK_USD.toFixed(0)}, and credits last {cfg.CREDIT_EXPIRY_MONTHS} months.
+          Credits pay for the AI that writes your stories and paints the pictures, at what it actually costs us. A book usually uses $1 to $3.
+          {packsOpen ? ` Every printed book you buy adds $${cfg.CREDIT_PER_BOOK_USD.toFixed(0)}.` : ""} Credits last {cfg.CREDIT_EXPIRY_MONTHS} months.
         </p>
         {bought != null && (
           <p className="ss-note ss-note--success mt-4" role="status">
@@ -79,7 +80,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
       </section>
 
       <section className="ss-card ss-card--piped">
-        <h2 className="title">Add credits</h2>
+        <h2 className="title">{packsOpen ? "Add credits" : "Using credits"}</h2>
         {!packsOpen && (
           <p className="mt-3 text-ink-muted" data-testid="packs-not-open">
             {PACKS_NOT_OPEN}
@@ -124,7 +125,11 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
       <section>
         <h2 className="title">Levels</h2>
-        <p className="body-s mt-1 text-ink-muted">Ordering printed books moves you up a level, with room for more characters and custom themes. You&apos;re at {a.unlimited ? "an admin level (no limits)" : a.tier.label}.</p>
+        <p className="body-s mt-1 text-ink-muted" data-testid="levels-note">
+          {/* Test-card orders never count toward a level, so promise one only once real payments do. */}
+          {a.ordersCount ? "Ordering printed books moves you up a level" : "Levels start once StoryStar takes real payments. Then ordering printed books moves you up a level"}, with room for more characters and custom themes. You&apos;re at{" "}
+          {a.unlimited ? "an admin level (no limits)" : a.tier.label}.
+        </p>
         <ul className="mt-4 grid gap-4 sm:grid-cols-3">
           {TIER_IDS.map((id) => {
             const t = TIERS[id];

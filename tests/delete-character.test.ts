@@ -1,10 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { db } from "@/lib/db";
-import { createChild } from "@/lib/children/service";
+import { createChild, deleteChildEverything } from "@/lib/children/service";
+import { createAndStartBook } from "@/lib/books/service";
+import { requestNewCover } from "@/lib/books/pages";
+import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
+import { MockStoryProvider } from "@/lib/providers/story/mock";
+import { MockImageProvider } from "@/lib/providers/image/mock";
+import { MockUpscaler } from "@/lib/providers/upscale/mock";
 import { addPhoto, approveSheetOption, approvedSheetFor, deleteCharacterSheet, roundsUsed, startCharacterSheet } from "@/lib/characters/service";
 import { drainQueue } from "@/lib/jobs/runner";
-import { getStorage } from "@/lib/storage";
+import { getStorage, keys } from "@/lib/storage";
 import { resetProviders } from "@/lib/providers/registry";
 import { makeUser, resetDb } from "./helpers";
 
@@ -69,5 +75,82 @@ describe("deleting characters", () => {
     const other = await makeUser("other@example.com");
     expect((await deleteCharacterSheet(other.id, sheet.id)).ok).toBe(false);
     expect((await db.characterSheet.findUniqueOrThrow({ where: { id: sheet.id } })).status).toBe("approved");
+  });
+});
+
+describe("deleting a child while their work is running", () => {
+  let userId: string;
+  let childId: string;
+  let themeId: string;
+  const options = { length: 12, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false };
+  const spent = async () => (await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
+  beforeEach(async () => {
+    resetProviders();
+    await resetDb();
+    await syncBuiltInThemes(true);
+    userId = (await makeUser()).id;
+    themeId = (await listThemesForUser(userId)).find((t) => t.slug === "superhero-squad")!.id;
+    const child = await createChild(userId, { firstName: "Mia", age: 5, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] });
+    if (!child.ok) throw new Error("child");
+    childId = child.id;
+  });
+  afterEach(() => resetProviders());
+
+  async function startBook() {
+    const res = await createAndStartBook(userId, { childId, themeId, options });
+    if (!res.ok) throw new Error(res.message);
+    return res.bookId;
+  }
+
+  /** Pictures that delete the child the first time one is drawn, each costing $0.05. */
+  function imagesThatDeleteTheChild() {
+    const images = new MockImageProvider();
+    const draw = images.generateIllustration.bind(images);
+    let deleted = false;
+    images.generateIllustration = async (req) => {
+      const r = await draw(req);
+      if (!deleted) {
+        deleted = true;
+        await deleteChildEverything(userId, childId);
+      }
+      return { ...r, usage: { provider: "fake", costUsd: 0.05, imageCalls: 1 } };
+    };
+    return images;
+  }
+
+  it("charges a story step whose child was deleted while it ran", async () => {
+    const story = new MockStoryProvider();
+    const plan = story.generateOutline.bind(story);
+    story.generateOutline = async (ctx) => {
+      const r = await plan(ctx);
+      await deleteChildEverything(userId, childId);
+      return { ...r, usage: { provider: "anthropic", costUsd: 0.3 } };
+    };
+    resetProviders({ story });
+    await startBook();
+    await drainQueue();
+    expect(await spent()).toBeCloseTo(0.3, 6);
+    expect(await db.generationJob.count({ where: { userId } })).toBe(0);
+  });
+
+  it("charges a picture whose child was deleted while it was drawn, and leaves no file behind", async () => {
+    await startBook();
+    resetProviders({ image: imagesThatDeleteTheChild(), upscaler: new MockUpscaler() });
+    await drainQueue();
+    // One picture was drawn before the delete stopped the rest.
+    expect(await spent()).toBeCloseTo(0.05, 6);
+    expect(await getStorage().deletePrefix(keys.childPrefix(userId, childId))).toBe(0);
+  });
+
+  it("deleting a child while its cover is redrawn charges the cover and removes it", async () => {
+    const bookId = await startBook();
+    await drainQueue();
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    resetProviders({ image: imagesThatDeleteTheChild(), upscaler: new MockUpscaler() });
+    expect(await requestNewCover(userId, bookId, "at the beach")).toEqual({ ok: true });
+    await drainQueue();
+    expect(await spent()).toBeCloseTo(0.05, 6);
+    expect(await db.book.count({ where: { id: bookId } })).toBe(0);
+    expect(await getStorage().deletePrefix(keys.childPrefix(userId, childId))).toBe(0);
   });
 });

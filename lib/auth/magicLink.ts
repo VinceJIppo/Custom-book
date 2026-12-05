@@ -18,7 +18,7 @@ import { decideSignup } from "../accounts/risk";
 import { recordSignup } from "../accounts/signupLog";
 import { emailKeyHash } from "../accounts/emailKey";
 import { checkTurnstile, hashIp, turnstileEnabled } from "../security/turnstile";
-import { hit, recent, HOUR } from "../rateLimit";
+import { hit, HOUR } from "../rateLimit";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { db } from "../db";
@@ -62,11 +62,14 @@ export async function requestSignInLink(rawEmail: unknown, ctx: LinkContext = {}
   if (ctx.honeypot?.trim()) return { ok: true };
   const email = normalizeEmail(rawEmail);
   if (!email) return { ok: false, message: "Enter a valid email address." };
+  let checked = true;
   if (turnstileEnabled()) {
     const check = await checkTurnstile(ctx.turnstileToken, ctx.ip);
-    if (check === "failed") return { ok: false, message: "Please complete the check that you're not a robot, then ask for your link again." };
-    // Cloudflare is down: let the person through, and hold a new account for review.
-    if (check === "unavailable") await db.rateEvent.create({ data: { kind: "signin.unchecked", key: emailKeyHash(email) } });
+    // Cloudflare looked at a real check and said no: the same answer for every address.
+    if (check === "failed" && ctx.turnstileToken) return { ok: false, message: "Please complete the check that you're not a robot, then ask for your link again." };
+    // No check (it couldn't load in this browser: a blocker, a school network) or Cloudflare is
+    // down: the link still goes out, and a new account waits for review (noted below).
+    if (check !== "passed") checked = false;
   }
   const sentRecently = await db.loginToken.count({ where: { email, createdAt: { gte: new Date(Date.now() - HOUR) } } });
   if (sentRecently >= MAX_LINKS_PER_HOUR) return { ok: false, message: "We've sent several links already. Check your inbox (and spam folder), or try again in an hour." };
@@ -78,10 +81,19 @@ export async function requestSignInLink(rawEmail: unknown, ctx: LinkContext = {}
     if (!(await hit("signin.link.network", hashIp(ctx.ip || "unknown"), cfg.SIGNIN_LINKS_PER_NETWORK_PER_HOUR, HOUR))) {
       return { ok: false, message: "We've sent a lot of sign-in links to new addresses from your network in the last hour. Please try again a little later." };
     }
-    if (!(await hit("signin.link.new", "all", cfg.SIGNIN_NEW_EMAIL_LINKS_PER_HOUR, HOUR))) {
+    // Unchecked requests have their own, smaller bucket, so scripts skipping the check can't use
+    // up the sign-ups real parents need.
+    if (!(await hit(checked ? "signin.link.new" : "signin.link.unchecked", "all", checked ? cfg.SIGNIN_NEW_EMAIL_LINKS_PER_HOUR : cfg.SIGNIN_UNCHECKED_LINKS_PER_HOUR, HOUR))) {
       return { ok: false, message: "We're getting a lot of new sign-ups right now. Please try again in an hour." };
     }
   }
+
+  // The bot check didn't pass: note it for this inbox, so a new account made from this link waits
+  // for review (lib/accounts/risk.ts). It's a note, not a limit, so the answer is ignored. It's
+  // written only here, once a link really goes out (after every limit above), and at most twice
+  // an hour per inbox, so skipping the check can't grow the table. Keep the window no longer than
+  // the 2-hour look-back in risk.ts minus LINK_MINUTES, or a link could outlive its note.
+  if (!checked) await hit("signin.unchecked", emailKeyHash(email), 1, HOUR);
 
   const token = newToken();
   await db.loginToken.create({ data: { email, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + LINK_MINUTES * 60_000) } });
@@ -140,12 +152,6 @@ export async function redeemSignInLink(
 async function createAccount(email: string, ip: string | null) {
   const ipHash = ip ? hashIp(ip) : null;
   const decision = await decideSignup(email, ipHash);
-  // Cloudflare's bot check couldn't run when this link was asked for: an admin takes a look.
-  if (decision.approval === "approved" && decision.decision === "auto" && (await recent("signin.unchecked", emailKeyHash(email), 2 * HOUR))) {
-    decision.approval = "pending";
-    decision.decision = "pending";
-    decision.reasons.push("The bot check couldn't run when the link was sent");
-  }
   try {
     return await db.$transaction(async (tx) => {
       const created = await tx.user.create({ data: { email, approval: decision.approval } });

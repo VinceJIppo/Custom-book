@@ -20,17 +20,21 @@ import {
 } from "../../schemas/story";
 import { COVER_TITLE_BAND, getTrim, illustrationTargetPx } from "../../print/geometry";
 import {
+  afterPaid,
+  costOf,
   PermanentProviderError,
   sumUsage,
   type ImageData,
   type Usage,
 } from "../../providers/types";
 import { toReference } from "../../images/process";
+import { checkCeilingUsd, withCostCeiling } from "../../cost/ceiling";
+import { VISION_CHECK_USD } from "../../cost/prices";
 import { maybeFinalizeBook } from "./finalize";
 import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
-import type { ArtStyle } from "../../schemas/theme";
+import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
 import type { CastRef, IllustrationRequest, StoryContextForArt } from "../../providers/image/types";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText } from "../../schemas/child";
@@ -166,14 +170,33 @@ export interface ArtArgs {
   targetOverride?: { widthPx: number; heightPx: number };
 }
 
+/**
+ * Print pixels for a picture. The vignette looks print every picture except a spread under
+ * the words, in the same space, so those pictures are all drawn at one shape (the imageTop
+ * shape: the page width and about two thirds of its height) whatever layout the plan names.
+ * The page shows a vignette picture whole at any shape, so an edit keeps the shape it was drawn at.
+ */
+export function artTargetPx(args: Pick<ArtArgs, "book" | "layout" | "targetOverride" | "editFrom">) {
+  if (args.targetOverride) return { ...args.targetOverride, aspect: args.targetOverride.widthPx / args.targetOverride.heightPx };
+  const trim = getTrim(args.book.trimSize);
+  if (!VIGNETTE_STYLES.has(args.book.style) || args.layout === "spread") return illustrationTargetPx(args.layout, trim);
+  const target = illustrationTargetPx("imageTop", trim);
+  const src = args.editFrom;
+  if (!src?.width || !src?.height) return target;
+  const aspect = src.width / src.height;
+  return { widthPx: target.widthPx, heightPx: Math.round(target.widthPx / aspect), aspect: Math.round(aspect * 10000) / 10000 };
+}
+
+/** Where the words sit on the picture: nowhere when they're printed beside it (imageTop and textSpot pages). */
+export function pictureTextZone(page: Pick<Page, "layout" | "textZone">): TextZone | null {
+  return page.layout === "textSpot" || page.layout === "imageTop" ? null : (page.textZone as TextZone);
+}
+
 /** Everything the image model needs for one new picture. Shared by single pictures and overnight batches. */
 export async function prepareIllustration(args: ArtArgs) {
   const { book } = args;
   const ctx = storyContextFor(book);
-  const trim = getTrim(book.trimSize);
-  const target = args.targetOverride
-    ? { ...args.targetOverride, aspect: args.targetOverride.widthPx / args.targetOverride.heightPx }
-    : illustrationTargetPx(args.layout, trim);
+  const target = artTargetPx(args);
   const aspect = args.aspectOverride ?? target.aspect;
   const character = await characterFor(book);
   const childName = ctx.child.nickname || ctx.child.firstName;
@@ -187,6 +210,7 @@ export async function prepareIllustration(args: ArtArgs) {
     aspect,
     targetPx: target,
     textZone: args.textZone,
+    layout: args.layout,
     palette: ctx.theme.artDirection.palette,
     label: args.label,
     note,
@@ -259,8 +283,10 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
     if (canCheck) {
       const vision = getVisionProvider();
       const sheet = heroInScene ? character : null;
+      // Each check has its own cost ceiling, like a photo check (lib/cost/ceiling.ts).
+      const checkCap = checkCeilingUsd(vision.model, VISION_CHECK_USD[vision.name] ?? 0.03);
       const check = async (img: ImageData) => {
-        const r = await vision.checkPage({
+        const r = await withCostCeiling("picture.check", checkCap, async () => vision.checkPage({
           page: await toReference(img),
           sheet: sheet?.image ?? null,
           bible: sheet?.bible ?? null,
@@ -269,19 +295,23 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           mustShow: args.scene.mustShow ?? [],
           // The picture check also holds every character to the book's guide (species, colors, glasses...).
           continuity: [args.scene.continuity ?? "", ...(args.story?.characters ?? [])].filter(Boolean).join(" "),
-        });
+        }));
         usages.push(r.usage);
         return r.value;
       };
       const scoreOf = (c: Awaited<ReturnType<typeof check>>) =>
         Math.min(c.likeness?.score ?? 1, c.story.score);
-      // A failed check never costs a redraw: keep the picture, note it wasn't checked.
+      // A failed check never costs a redraw: keep the picture, note it wasn't checked. What the
+      // failed check spent (its paid tries) is still charged with the picture.
       const safeCheck = async (img: ImageData) => {
         try {
           return await check(img);
         } catch (err) {
+          const paid = costOf(err);
+          if (paid) usages.push(paid);
           log.warn("Picture check failed; keeping the picture unchecked", {
             err: errorMessage(err),
+            costUsd: paid?.costUsd ?? 0,
           });
           return null;
         }
@@ -475,7 +505,7 @@ export async function pageArtArgs(page: Page & { book: Book }, note?: string): P
     // Each character in the scene carries their kind: "Old Willa (a tall grey goose)".
     scene: withSpecies(SceneSchema.parse(page.scene), bookGuide(page.book)),
     layout: page.layout as Layout,
-    textZone: page.layout === "textSpot" ? null : (page.textZone as TextZone),
+    textZone: pictureTextZone(page),
     label: `Page ${page.storyNumber ?? page.index}`,
     note,
     story: await storyFor(page.book, page),
@@ -515,6 +545,8 @@ async function predrawnFor(job: GenerationJob): Promise<WithUsage<ImageData> | u
   const stored = await getStorage().get(p.predrawnKey);
   if (!stored) return undefined;
   const image = await loadImage(p.predrawnKey);
+  // The batch job charges the picture when it collects it, so predrawnUsage costs 0 here and only
+  // counts the draw (MAX_DRAWS_PER_PICTURE). Jobs queued before that change still carry the price.
   return { value: image, usage: p.predrawnUsage ?? { provider: getImageProvider().name, costUsd: 0, imageCalls: 1 } };
 }
 
@@ -537,14 +569,34 @@ export async function illustrateHandler(
     priorDraws: priorDraws(job),
     predrawn: await predrawnFor(job),
   });
-  await dropPredrawn(job);
-  const stored = await storeRender(page.book, page, version, r);
-  await db.page.update({ where: { id: page.id }, data: pageUpdate(r, stored) });
-  await maybeFinalizeBook(page.book.id);
-  return {
-    usage: r.usage,
-    result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },
-  };
+  // From here a failure still carries the picture's cost, so it is charged.
+  return afterPaid(r.usage, async () => {
+    await dropPredrawn(job);
+    const stored = await storeRender(page.book, page, version, r);
+    if (!(await savePicture(page.id, r, stored))) return { usage: r.usage, result: { gone: true } };
+    await maybeFinalizeBook(page.book.id);
+    return {
+      usage: r.usage,
+      result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },
+    };
+  });
+}
+
+/**
+ * Saves a finished picture on its page. False when the page is gone (its book or child was
+ * deleted while the picture was drawn): the files just stored are removed, and the picture is
+ * still charged by the caller.
+ */
+async function savePicture(pageId: string, r: RenderResult, stored: { printKey: string; workingKey: string }) {
+  const saved = await db.page.updateMany({ where: { id: pageId }, data: pageUpdate(r, stored) });
+  if (saved.count > 0) return true;
+  await removeStored([stored.printKey, stored.workingKey]);
+  return false;
+}
+
+/** Best effort: removes files a job stored for something that no longer exists. */
+async function removeStored(keysToRemove: string[]) {
+  for (const key of new Set(keysToRemove)) await getStorage().delete(key).catch(() => undefined);
 }
 
 /** Edit the current picture with a note ("make him smile"), keeping the composition. */
@@ -561,19 +613,22 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
     book: page.book,
     scene: SceneSchema.parse(page.scene),
     layout: page.layout as Layout,
-    textZone: page.layout === "textSpot" ? null : (page.textZone as TextZone),
+    textZone: pictureTextZone(page),
     label: `Page ${page.storyNumber ?? page.index}`,
     note,
     editFrom: source,
     story: await storyFor(page.book, page),
     priorDraws: priorDraws(job),
   });
-  const stored = await storeRender(page.book, page, version, r);
-  await db.page.update({ where: { id: page.id }, data: pageUpdate(r, stored) });
-  return {
-    usage: r.usage,
-    result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },
-  };
+  // From here a failure still carries the picture's cost, so it is charged.
+  return afterPaid(r.usage, async () => {
+    const stored = await storeRender(page.book, page, version, r);
+    if (!(await savePicture(page.id, r, stored))) return { usage: r.usage, result: { gone: true } };
+    return {
+      usage: r.usage,
+      result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },
+    };
+  });
 }
 
 export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
@@ -587,22 +642,32 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
     priorDraws: priorDraws(job),
     predrawn: await predrawnFor(job),
   });
-  await dropPredrawn(job);
-  const ext = extFor(r.print.mimeType);
-  const outline = (book.outline ?? {}) as { coverVersion?: number };
-  // A redraw gets a new file name, so browsers and the print files pick up the new cover.
-  const coverVersion = (outline.coverVersion ?? book.version) + (redraw ? 1 : 0);
-  const key = keys.coverImage(book.userId, book.childId, book.id, coverVersion, ext);
-  await getStorage().put(key, r.print.data, r.print.mimeType);
-  const fresh = await db.book.findUniqueOrThrow({ where: { id: book.id }, select: { outline: true, coverImageKey: true } });
-  await db.book.update({
-    where: { id: book.id },
-    data: {
-      coverImageKey: key,
-      outline: { ...((fresh.outline ?? {}) as object), coverFit: "below-title", coverVersion } as unknown as Prisma.InputJsonValue,
-    },
+  // From here a failure still carries the picture's cost, so it is charged.
+  return afterPaid(r.usage, async () => {
+    await dropPredrawn(job);
+    const ext = extFor(r.print.mimeType);
+    const outline = (book.outline ?? {}) as { coverVersion?: number };
+    // A redraw gets a new file name, so browsers and the print files pick up the new cover.
+    const coverVersion = (outline.coverVersion ?? book.version) + (redraw ? 1 : 0);
+    const key = keys.coverImage(book.userId, book.childId, book.id, coverVersion, ext);
+    await getStorage().put(key, r.print.data, r.print.mimeType);
+    const fresh = await db.book.findUnique({ where: { id: book.id }, select: { outline: true, coverImageKey: true } });
+    const saved = fresh
+      ? await db.book.updateMany({
+          where: { id: book.id },
+          data: {
+            coverImageKey: key,
+            outline: { ...((fresh.outline ?? {}) as object), coverFit: "below-title", coverVersion } as unknown as Prisma.InputJsonValue,
+          },
+        })
+      : { count: 0 };
+    if (!fresh || saved.count === 0) {
+      // The book (or its child) was deleted while the cover was drawn: remove the file, still charge the picture.
+      await removeStored([key]);
+      return { usage: r.usage, result: { gone: true } };
+    }
+    if (fresh.coverImageKey && fresh.coverImageKey !== key) await getStorage().delete(fresh.coverImageKey).catch(() => undefined);
+    await maybeFinalizeBook(book.id);
+    return { usage: r.usage, result: { key, qaScore: r.qaScore } };
   });
-  if (fresh.coverImageKey && fresh.coverImageKey !== key) await getStorage().delete(fresh.coverImageKey).catch(() => undefined);
-  await maybeFinalizeBook(book.id);
-  return { usage: r.usage, result: { key, qaScore: r.qaScore } };
 }

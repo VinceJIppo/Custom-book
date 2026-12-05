@@ -1,14 +1,34 @@
 import { audienceText } from "@/lib/books/audience";
-import { EDITOR_SYSTEM_PROMPT, blindReaderSystemPrompt, editorSystemPrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { EDITOR_SYSTEM_PROMPT, STORY_JUDGE_VERSION, blindReadPrompt, blindReaderSystemPrompt, editorPrompt, editorSystemPrompt, setupPrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { describe, expect, it } from "vitest";
 import { budgetProblems, budgetText, storyBudget } from "@/lib/books/budget";
 import { applySetup, setupProblems } from "@/lib/books/setup";
 import { outlinePrompt, manuscriptPrompt, STORY_SYSTEM_PROMPT } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
+import { helperProblems, madeUpCharacters } from "@/lib/providers/anthropic/story";
 import type { StorySetup } from "@/lib/schemas/story";
 import { sampleChild, sampleOptions, superhero } from "./helpers";
 
 const ctx = { child: sampleChild, theme: superhero(), options: { ...sampleOptions, length: 12 as const, voice: "classic" as const } };
+
+describe("named made-up characters", () => {
+  const cast = [
+    { id: "sib", kind: "child" as const, name: "Oliver", age: 3, pronouns: "he" as const, relationship: "sibling" },
+    { id: "mom", kind: "grownup" as const, name: "Bina", nickname: "Mama", pronouns: "she" as const, relationship: "Mom" },
+  ];
+  const guide = (...names: string[]) => ({ characters: names.map((name) => ({ name, species: "someone", look: "as drawn" })) });
+
+  it("counts only characters who are not the hero or a real person", () => {
+    const toddler = { ...ctx, cast, options: { ...ctx.options, length: 16 as const, readingLevel: "2-4" as const } };
+    expect(madeUpCharacters(guide("Teddy", "Oliver", "Mama (Bina)", "Luma", "Clementine", "Pipkin"), toddler)).toEqual(["Luma", "Clementine", "Pipkin"]);
+    const problems = helperProblems(guide("Teddy", "Oliver", "Mama", "Luma", "Clementine", "Pipkin"), toddler);
+    expect(problems[0]).toMatch(/names 3 made-up characters \(Luma, Clementine, Pipkin\), but the story budget allows at most 1/);
+    expect(problems[0]).toMatch(/no cameos/);
+    expect(helperProblems(guide("Teddy", "Mama", "Luma"), toddler)).toEqual([]);
+    const older = { ...ctx, cast, options: { ...ctx.options, length: 16 as const, readingLevel: "4-6" as const } };
+    expect(helperProblems(guide("Teddy", "Oliver", "Luma", "Pipkin"), older)).toEqual([]);
+  });
+});
 
 describe("story budget", () => {
   it("fits fewer characters and tries into shorter books", () => {
@@ -62,5 +82,97 @@ describe("age-aware stories", () => {
     expect(editorSystemPrompt("4-6")).toBe(EDITOR_SYSTEM_PROMPT);
     expect(audienceText("2-4")).toMatch(/three-year-old/);
     expect(audienceText("2-4")).toMatch(/Repetition/);
+  });
+});
+
+describe("the plan follows the story budget", () => {
+  const at = (length: 12 | 16 | 20 | 24, readingLevel: "2-4" | "4-6" | "6-8") => ({ ...ctx, options: { ...ctx.options, length, readingLevel } });
+
+  it("asks for the budget's own number of failed tries, never two or three", () => {
+    expect(outlinePrompt(at(16, "2-4"))).toContain("attempts: exactly 1 try that fails (the story budget's number)");
+    expect(outlinePrompt(at(16, "4-6"))).toContain("attempts: 1 or 2 tries that fail");
+    expect(outlinePrompt(at(16, "6-8"))).toContain("attempts: exactly 2 tries that fail");
+    expect(outlinePrompt(at(24, "4-6"))).toContain("attempts: 2 or 3 tries that fail");
+    expect(outlinePrompt(at(16, "4-6"))).not.toMatch(/two or three tries/);
+    expect(outlinePrompt(at(16, "4-6"))).toMatch(/Do not list the try that works/);
+  });
+
+  it("a chosen story idea gives way to the budget and the age guide", () => {
+    const theme = { ...superhero(), starters: [{ id: "glow", title: "The Lost Glow", idea: "A jar of moonlight and a pep talk don't work. The hero notices the dew." }] };
+    const prompt = outlinePrompt({ ...at(16, "2-4"), theme, options: { ...at(16, "2-4").options, starterId: "glow" } });
+    expect(prompt).toContain('Story idea "The Lost Glow"');
+    expect(prompt).toMatch(/The STORY BUDGET and WHO IT'S FOR below come first/);
+    expect(prompt).toMatch(/for a three-year-old, keep one failed try/);
+    // The budget and age guide really are below the idea.
+    expect(prompt.indexOf("STORY BUDGET for 16 pages")).toBeGreaterThan(prompt.indexOf('Story idea "The Lost Glow"'));
+    expect(prompt.indexOf("WHO IT'S FOR: this book is read aloud")).toBeGreaterThan(prompt.indexOf('Story idea "The Lost Glow"'));
+  });
+
+  it("the writer's rules point to the budget for how many tries fit", () => {
+    expect(STORY_SYSTEM_PROMPT).not.toMatch(/Rule of three/);
+    expect(STORY_SYSTEM_PROMPT).toMatch(/Try, fail, try again: .*the story budget says how many failed tries fit this book/);
+  });
+
+  it("the worked example has no relative nobody listed and plants its solution on page 1", () => {
+    const family = /\b(mom|mommy|mum|mama|dad|daddy|papa|brother|sister|sibling|grandma|grandpa|grandmother|grandfather|granny|aunt|uncle)s?\b/i;
+    const example = STORY_SYSTEM_PROMPT.slice(STORY_SYSTEM_PROMPT.indexOf('What "makes sense" looks like'));
+    expect(example).not.toMatch(family);
+    expect(example).toMatch(/Page 1: [^\n]*flat stones/);
+    expect(example).toMatch(/no family member appears who wasn't given/);
+    // The kid summary example is a pattern with blanks, so the example story is shown only once.
+    const prompt = outlinePrompt(ctx);
+    expect(prompt).not.toMatch(/Nell|Grandpa/);
+    // The pattern uses every linking word it asks for, and one try sentence per failed try.
+    expect(prompt).toContain("[Hero] loves [something]. But one day [problem], because [reason], so [hero] wants [goal].");
+    expect(prompt).toContain('Write one "tries ..., but ..." sentence for each failed try in attempts.');
+    // The helper says out loud why he can't help (a listener only hears the words).
+    expect(example).toMatch(/Page 3: "My shell is far too heavy for rough water," said Moss\./);
+    expect(example).toMatch(/her friend can't help and says why/);
+  });
+});
+
+describe("the opening planner", () => {
+  it("knows the budget and the listener, and has one clear rule for the later pages", async () => {
+    const toddler = { ...ctx, options: { ...ctx.options, readingLevel: "2-4" as const } };
+    const spine = (await new MockStoryProvider().generateOutline(toddler)).value;
+    const prompt = setupPrompt(toddler, spine);
+    expect(prompt).toMatch(/WHO IT'S FOR: this book is read aloud to a three-year-old/);
+    expect(prompt).toMatch(/STORY BUDGET for 12 pages/);
+    expect(prompt).toMatch(/exactly 1 failed try/);
+    expect(prompt).toMatch(/Plan the opening: pages 1 to 3\. The adventure itself starts on page 4, so your page 3 must lead straight into the adventure's first beat\./);
+    expect(prompt).toMatch(/move that action to page 4 or later/);
+    expect(prompt).not.toMatch(/stay as planned|plan's intent/);
+  });
+});
+
+describe("the editor and the first-time listener", () => {
+  const pages = [{ pageNumber: 1, text: "Teddy loved the bell." }];
+  const blind = { whatTheHeroWanted: "To ring the bell.", whatWentWrong: "It went quiet.", whyItWentWrong: "not said", tries: [], howItWasSolved: "A laugh.", howItEnded: "It rang.", confusing: [] };
+
+  it("keeps major for plot gaps and grades other questions minor", async () => {
+    const outline = (await new MockStoryProvider().generateOutline(ctx)).value;
+    const prompt = editorPrompt(ctx, outline, pages, blind);
+    expect(prompt).toMatch(/trust the listener/);
+    expect(prompt).toMatch(/Any part of kidSummary they missed or got wrong is a "major" issue/);
+    expect(prompt).toMatch(/any confusing moment that touches the problem, the tries or the solution/);
+    expect(prompt).toMatch(/a question that doesn't change what happens, is "minor"/);
+    expect(prompt).not.toMatch(/every confusing moment they list is a "major" issue/);
+  });
+
+  it("the listener is not pushed to find something confusing", () => {
+    const prompt = blindReadPrompt(ctx, pages);
+    expect(prompt).toMatch(/Leave the list empty when nothing is unclear\./);
+    expect(prompt).not.toMatch(/only if nothing at all is unclear/);
+  });
+
+  it("names the judge wording, so a scorecard compared across this change says the ruler moved", () => {
+    // scoreStory reuses these two prompts. Change STORY_JUDGE_VERSION whenever their wording changes.
+    expect(STORY_JUDGE_VERSION).toMatch(/major only for plot gaps/);
+  });
+
+  it("lets a toddler book's join-in phrase come back on most pages", () => {
+    expect(EDITOR_SYSTEM_PROMPT).toMatch(/does it come back only as often as WHO IT'S FOR allows \(a join-in phrase on most pages for toddlers; otherwise at most three times\)/);
+    expect(EDITOR_SYSTEM_PROMPT).not.toMatch(/Is a refrain used at most three times/);
+    expect(editorSystemPrompt("2-4")).toMatch(/a three-year-old listener/);
   });
 });

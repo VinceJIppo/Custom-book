@@ -1,41 +1,105 @@
 /**
  * Credits set aside for work already under way. Costs are charged when each job finishes, so
  * without a hold several books could start on the same balance and run far past it. The
- * credit check and the daily cap both count what's held.
+ * credit check, the daily cap and the site's free budget all count what's held.
  */
+import type { GenerationJob } from "@prisma/client";
 import { db } from "../db";
-import { imageProviderChoice } from "../providers/registry";
-import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, VISION_CHECK_USD } from "../cost/prices";
+import { getConfig } from "../config";
+import { getStoryProvider, imageProviderChoice } from "../providers/registry";
+import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "../cost/prices";
+import { estimateBookCost } from "../cost/estimate";
+import { ceilingFor, storyTryUsd } from "../cost/ceiling";
+import { INPUT_TOKENS, LARGEST_PAGES_CALL, MAX_TOKENS } from "../providers/anthropic/limits";
+import { verseShape } from "../schemas/storyText";
+import type { ReadingLevel } from "../schemas/book";
+import type { VoiceId } from "../schemas/voices";
 
 /** A high-side figure for one job (a queued redraw, a retried step). */
 export function jobEstimate(type: string): number {
   if (type === "book.outline" || type === "book.pages") return 1;
   if (type === "book.artdirect") return 0.25;
-  const pic = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration + (VISION_CHECK_USD.anthropic ?? 0.02);
+  const pic = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration + (VISION_CHECK_USD.anthropic ?? 0.03);
   if (type === "page.illustrate" || type === "page.edit" || type === "book.cover") return pic;
   if (type === "character.sheet") return (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perSheetOption * 2;
   return 0.05;
 }
 
 /**
- * What this account's unfinished work may still cost: for each book being made, its estimate
- * less what it has spent; for other queued or running jobs (a redraw, a character drawing), a
- * high-side figure each.
+ * The cost ceiling for one try of a story job (lib/cost/ceiling.ts): COST_CEILING_FACTOR times
+ * its high-side figure, and never less than that figure plus one full try of the job's largest call
+ * (so a cut-off answer still gets its usual retry). For a book's words and its picture plans, the
+ * figure grows with the book: the larger of the job estimate and that part of the book estimate for
+ * its page count; the words get half as much again for a rhyming book (it is written as prose, then
+ * put into verse and checked again). Null for jobs with no ceiling: pictures (MAX_DRAWS_PER_PICTURE
+ * caps them), and jobs that make no AI call. Never throws: a lookup that fails means no ceiling.
  */
-export async function heldUsd(userId: string): Promise<number> {
+export async function jobCeilingUsd(job: Pick<GenerationJob, "type" | "bookId">): Promise<number | null> {
+  try {
+    if (job.type === "book.outline") return ceilingFor(jobEstimate(job.type), storyTryUsd(MAX_TOKENS.outline, INPUT_TOKENS.outline));
+    if (job.type === "character.bible") return ceilingFor(jobEstimate(job.type), storyTryUsd(MAX_TOKENS.describeCharacter, INPUT_TOKENS.describeCharacter));
+    if (job.type !== "book.pages" && job.type !== "book.artdirect") return null;
+    const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, select: { options: true } }) : null;
+    const o = (book?.options ?? {}) as { length?: number; voice?: VoiceId; readingLevel?: ReadingLevel };
+    const pages = o.length ?? 16;
+    const model = getConfig().STORY_MODEL;
+    if (job.type === "book.artdirect") {
+      const b = STORY_TOKEN_BUDGET.artDirection;
+      const art = tokenCostUsd(model, { inputTokens: b.base.input + b.perPage.input * pages, outputTokens: b.base.output + b.perPage.output * pages });
+      return ceilingFor(Math.max(jobEstimate(job.type), art), storyTryUsd(MAX_TOKENS.artDirection, INPUT_TOKENS.artDirection));
+    }
+    const story = estimateBookCost({ storyPages: pages, storyProvider: getStoryProvider().name, storyModel: model, imageProvider: "mock", upscaler: "mock" }).lines[0]?.usd ?? 0;
+    const rhymes = o.readingLevel && verseShape(o.voice, o.readingLevel) ? 1.5 : 1;
+    return ceilingFor(Math.max(jobEstimate(job.type), story) * rhymes, storyTryUsd(LARGEST_PAGES_CALL, INPUT_TOKENS.pages));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What each account's unfinished work may still cost (only accounts with work under way appear):
+ * - a book still being built (no cover yet, or story pages waiting for pictures) holds the rest
+ *   of its estimate, and at least the price of its queued and running jobs;
+ * - a finished book sent back for a redraw, and work outside a book being made (a character
+ *   drawing, a redraw), hold a high-side figure per queued or running job.
+ */
+export async function heldByUser(userIds?: string[]): Promise<Map<string, number>> {
+  const scope = userIds ? { userId: { in: userIds } } : {};
   const [books, jobs] = await Promise.all([
-    db.book.findMany({ where: { userId, status: "generating" }, select: { id: true, estimatedCostUsd: true } }),
-    db.generationJob.findMany({ where: { userId, status: { in: ["queued", "running"] } }, select: { type: true, bookId: true } }),
+    db.book.findMany({
+      where: { ...scope, status: "generating" },
+      select: { id: true, userId: true, estimatedCostUsd: true, coverImageKey: true, pages: { where: { kind: "story", imageStatus: { in: ["pending", "failed"] } }, select: { id: true }, take: 1 } },
+    }),
+    db.generationJob.findMany({ where: { ...scope, status: { in: ["queued", "running"] } }, select: { type: true, bookId: true, userId: true } }),
   ]);
-  let held = 0;
-  if (books.length) {
-    const spent = await db.generationJob.groupBy({ by: ["bookId"], where: { bookId: { in: books.map((b) => b.id) } }, _sum: { costUsd: true } });
-    for (const b of books) {
+  const held = new Map<string, number>();
+  const add = (userId: string | null, usd: number) => {
+    if (userId && usd > 0) held.set(userId, (held.get(userId) ?? 0) + usd);
+  };
+  const building = books.filter((b) => !b.coverImageKey || b.pages.length > 0);
+  const buildingIds = new Set(building.map((b) => b.id));
+  const activeByBook = new Map<string, number>();
+  for (const j of jobs) {
+    if (j.bookId && buildingIds.has(j.bookId)) activeByBook.set(j.bookId, (activeByBook.get(j.bookId) ?? 0) + jobEstimate(j.type));
+    else add(j.userId, jobEstimate(j.type));
+  }
+  if (building.length) {
+    const spent = await db.generationJob.groupBy({ by: ["bookId"], where: { bookId: { in: building.map((b) => b.id) } }, _sum: { costUsd: true } });
+    for (const b of building) {
       const used = spent.find((s) => s.bookId === b.id)?._sum.costUsd ?? 0;
-      held += Math.max(0, (b.estimatedCostUsd ?? 0) - used);
+      add(b.userId, Math.max(0, (b.estimatedCostUsd ?? 0) - used, activeByBook.get(b.id) ?? 0));
     }
   }
-  const making = new Set(books.map((b) => b.id));
-  for (const j of jobs) if (!j.bookId || !making.has(j.bookId)) held += jobEstimate(j.type);
-  return Math.round(held * 1e4) / 1e4;
+  for (const [k, v] of held) held.set(k, Math.round(v * 1e4) / 1e4);
+  return held;
+}
+
+/** What this account's unfinished work may still cost. */
+export async function heldUsd(userId: string): Promise<number> {
+  return (await heldByUser([userId])).get(userId) ?? 0;
+}
+
+/** What a book has cost so far (all its jobs, finished or not). */
+export async function bookSpentSoFar(bookId: string): Promise<number> {
+  return (await db.generationJob.aggregate({ where: { bookId }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
 }

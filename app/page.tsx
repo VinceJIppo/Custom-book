@@ -11,6 +11,7 @@ import { activeProviderNames } from "@/lib/providers/registry";
 import { getAllowance } from "@/lib/allowance";
 import { PlanCard } from "@/components/PlanCard";
 import { CreditsCard } from "@/components/CreditsCard";
+import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getCredits } from "@/lib/credits";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +64,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </div>
       </div>
 
-      {credits.enabled ? <CreditsCard c={credits} a={allowance} /> : <PlanCard a={allowance} />}
+      {credits.enabled ? <CreditsCard c={credits} a={allowance} canBuy={paymentsGiveCredits(user.email)} /> : <PlanCard a={allowance} />}
 
       {children.length === 0 ? (
         <div className="ss-card ss-card--piped px-6 py-10 text-center sm:py-12">

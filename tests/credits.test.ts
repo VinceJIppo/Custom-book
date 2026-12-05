@@ -177,6 +177,10 @@ describe("usage credits", () => {
       const refund = await refundOrder(order.id);
       expect(refund.ok).toBe(true);
       expect(await balance(userId)).toBe(20);
+      // The refund webhook arriving afterwards changes nothing.
+      const paid = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: paid.paymentRef!, reason: "refunded" });
+      expect(await balance(userId)).toBe(20);
     });
 
     it("credits that cover the whole order skip the card checkout", async () => {
@@ -187,6 +191,99 @@ describe("usage credits", () => {
       expect(order).toMatchObject({ status: "paid", paymentProvider: "credits", checkoutSessionId: null });
       expect(order.creditCents).toBe(order.totalCents);
       expect(await balance(userId)).toBeCloseTo(505 - order.totalCents / 100 + 5, 6);
+    });
+
+    it("a refund message can't give back the credits used on an order paid fully with credits", async () => {
+      await grantCredits(userId, 500, "admin");
+      const start = await startCheckout(userId, { bookId, exportId, address, shippingLevel: "MAIL", useCredits: true });
+      if (!start.ok) throw new Error(start.message);
+      const order = await db.order.findUniqueOrThrow({ where: { id: start.orderId } });
+      expect(order.paymentProvider).toBe("credits");
+      const before = await balance(userId);
+      // The reference is easy to work out from the order's own address, so a forged message could name it.
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: `credits_${order.id}`, reason: "refunded" });
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: `credits_${order.id}`, reason: "disputed" });
+      expect((await db.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("paid");
+      expect(await balance(userId)).toBe(before);
+      expect(await db.creditEntry.count({ where: { userId, kind: "refund" } })).toBe(0);
+    });
+
+    it("an admin can refund an order paid fully with credits: no card refund is asked for, and the credits come back once", async () => {
+      await grantCredits(userId, 500, "admin");
+      const start = await startCheckout(userId, { bookId, exportId, address, shippingLevel: "MAIL", useCredits: true });
+      if (!start.ok) throw new Error(start.message);
+      const order = await db.order.findUniqueOrThrow({ where: { id: start.orderId } });
+      // Stripe rejects a credits_ reference as an unknown payment.
+      class CardOnly extends MockPaymentProvider {
+        async refund(): Promise<{ id: string }> {
+          throw new Error("No such payment_intent");
+        }
+      }
+      resetProviders({ printRouter: new PrintRouter([new MockPrintProvider(60)]), payment: new CardOnly(), email: new MockEmailProvider() });
+      const r = await refundOrder(order.id);
+      expect(r.ok).toBe(true);
+      const refunded = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(refunded.status).toBe("refunded");
+      expect((refunded.statusHistory as Array<{ message?: string }>).at(-1)?.message).toBe("Refunded (credits returned)");
+      expect(await balance(userId)).toBe(505); // the credits used come back; the book's own $5 goes
+      expect((await refundOrder(order.id)).ok).toBe(false);
+      expect(await balance(userId)).toBe(505);
+    });
+
+    it("an order paid fully with credits counts as live only while the site takes real payments and the account has paid real money", async () => {
+      await grantCredits(userId, 500, "admin");
+      const creditsOnly = async () => {
+        const start = await startCheckout(userId, { bookId, exportId, address, shippingLevel: "MAIL", useCredits: true });
+        if (!start.ok) throw new Error(start.message);
+        return db.order.findUniqueOrThrow({ where: { id: start.orderId } });
+      };
+      // Test payments: never live.
+      expect(await creditsOnly()).toMatchObject({ paymentProvider: "credits", live: false });
+      await db.order.deleteMany({ where: { userId } });
+      setEnv({ STRIPE_SECRET_KEY: "sk_live_x", ALLOW_LIVE_ORDERS: "true" });
+      try {
+        // Real payments, but an account that never paid: welcome or goodwill credits don't make a
+        // paying customer, and neither does another book paid the same way.
+        expect((await creditsOnly()).live).toBe(false);
+        expect((await creditsOnly()).live).toBe(false);
+        // Once it has paid by card (outside production every payment counts), spending credits counts too.
+        const card = await startCheckout(userId, { bookId, exportId, address, shippingLevel: "MAIL" });
+        if (!card.ok) throw new Error(card.message);
+        const cardOrder = await db.order.findUniqueOrThrow({ where: { id: card.orderId } });
+        (getPaymentProvider() as MockPaymentProvider).pay(cardOrder.checkoutSessionId!);
+        await fulfillCheckout(cardOrder.checkoutSessionId!);
+        expect((await creditsOnly()).live).toBe(true);
+      } finally {
+        setEnv({ STRIPE_SECRET_KEY: undefined, ALLOW_LIVE_ORDERS: undefined });
+      }
+    });
+
+    it("an admin refund of an order paid through an earlier payment provider asks no card provider and returns the credits used", async () => {
+      await grantCredits(userId, 15, "admin"); // $20 in total
+      const start = await startCheckout(userId, { bookId, exportId, address, shippingLevel: "MAIL", useCredits: true });
+      if (!start.ok) throw new Error(start.message);
+      const order = await db.order.findUniqueOrThrow({ where: { id: start.orderId } });
+      (getPaymentProvider() as MockPaymentProvider).pay(order.checkoutSessionId!);
+      await fulfillCheckout(order.checkoutSessionId!);
+      expect(await db.order.findUniqueOrThrow({ where: { id: order.id } })).toMatchObject({ status: "paid", paymentProvider: "mock" });
+      expect(await balance(userId)).toBe(10); // 20 - 15 used + 5 for the book
+      // The site has since moved to Stripe, which knows nothing of the offline checkout's payments.
+      class Stripeish extends MockPaymentProvider {
+        async refund(): Promise<{ id: string }> {
+          throw new Error("No such payment_intent");
+        }
+      }
+      const stripe = new Stripeish();
+      Object.defineProperty(stripe, "name", { value: "stripe" });
+      resetProviders({ printRouter: new PrintRouter([new MockPrintProvider(60)]), payment: stripe, email: new MockEmailProvider() });
+      const r = await refundOrder(order.id);
+      expect(r).toEqual({ ok: true, refundId: "mock" });
+      const refunded = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(refunded.status).toBe("refunded");
+      expect((refunded.statusHistory as Array<{ message?: string }>).at(-1)?.message).toBe("Refunded (no card refund: paid through mock)");
+      expect(await balance(userId)).toBe(20); // the $15 used comes back; the book's own $5 goes
+      expect((await refundOrder(order.id)).ok).toBe(false);
+      expect(await balance(userId)).toBe(20);
     });
 
     it("with $5 or less, nothing can be used at checkout, and the order still earns $5", async () => {
@@ -211,7 +308,17 @@ describe("usage credits", () => {
       (getPaymentProvider() as MockPaymentProvider).pay(purchase.checkoutSessionId!);
       await Promise.all([fulfillCreditPurchase(purchase.checkoutSessionId!), handlePaymentEvent({ type: "checkout.completed", sessionId: purchase.checkoutSessionId! })]);
       expect(await balance(userId)).toBe(15);
-      expect((await db.creditPurchase.findUniqueOrThrow({ where: { id: purchase.id } })).status).toBe("paid");
+      const paid = await db.creditPurchase.findUniqueOrThrow({ where: { id: purchase.id } });
+      expect(paid).toMatchObject({ status: "paid", live: false }); // the offline checkout never takes real money
+      // Refunded in the payment dashboard (the webhook may arrive twice): the pack's credits go, once.
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: paid.paymentRef!, reason: "refunded" });
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: paid.paymentRef!, reason: "refunded" });
+      expect(await balance(userId)).toBe(5);
+      expect((await db.creditPurchase.findUniqueOrThrow({ where: { id: purchase.id } })).status).toBe("refunded");
+      // Opening the return page again never makes a refunded pack paid again.
+      await fulfillCreditPurchase(purchase.checkoutSessionId!);
+      expect((await db.creditPurchase.findUniqueOrThrow({ where: { id: purchase.id } })).status).toBe("refunded");
+      expect(await balance(userId)).toBe(5);
     });
   });
 });

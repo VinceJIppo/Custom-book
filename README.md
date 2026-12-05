@@ -110,7 +110,7 @@ Order form -> shipping options (printer price + your margin + card fee = one tot
   a phone number, state codes where required) and Lulu's corrections are offered.
 - **Rejected orders** show Lulu's reason and a fix path: make new print files, then "Send to the
   printer again" (no new charge). Admins can also check status, resend and refund.
-- **Safety switch:** live Stripe keys (`sk_live_`) and Lulu production are refused unless
+- **Safety switch:** live Stripe keys (`sk_live_` or `rk_live_`) and Lulu production are refused unless
   `ALLOW_LIVE_ORDERS=true`.
 - **Lulu sandbox payment:** a new Lulu print job waits as UNPAID until it's paid in the Lulu
   developer portal, unless a card is on file there (then it moves on by itself). The order page
@@ -307,7 +307,7 @@ Browser ── Next.js App Router (server actions, API routes)
 - Protected-names check (`lib/safety/protected-names.json`) on favorites, lessons,
   dedications and instructions, with original-theme suggestions. Child, pet and friend
   names are never checked (a real child can be called Elsa).
-- Moderation check on all parent free text (mock word list for now).
+- Moderation check on all parent free text: a free word list, then Claude when a key is set (the offline mock blocks a wider list).
 - All files are encrypted at rest: by the app (AES-256-GCM) with the local driver, and by the storage provider with R2. Files are served only via short-lived signed URLs.
 - "Delete this child and everything about them" removes their files and all DB rows.
 - Logs strip image data and base64 (`lib/log.ts`).

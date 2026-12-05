@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { db } from "@/lib/db";
-import { createChild } from "@/lib/children/service";
+import { createChild, deleteChildEverything } from "@/lib/children/service";
+import { getStorage, keys } from "@/lib/storage";
 import { createAndStartBook } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
 import { updatePageText } from "@/lib/books/pages";
@@ -107,6 +108,11 @@ describe("cost savers", () => {
     resetProviders();
   });
 
+  /** Runs queued jobs one at a time until `done`. */
+  async function runUntil(done: () => Promise<boolean>) {
+    for (let i = 0; i < 30 && !(await done()); i++) await drainQueue({ maxJobs: 1 });
+  }
+
   async function newBook(extra: Record<string, unknown> = {}) {
     const res = await createAndStartBook(userId, { childId, themeId, options: { ...options, ...extra } });
     if (!res.ok) throw new Error(res.message);
@@ -157,8 +163,66 @@ describe("cost savers", () => {
     expect(book.pages.filter((p) => p.kind === "story").every((p) => p.imageStatus === "ready" && p.imageKey)).toBe(true);
     const pageJobs = await jobsOf(bookId, "page.illustrate");
     expect(pageJobs.every((j) => (j.payload as { predrawnKey?: string }).predrawnKey)).toBe(true);
-    // Batch price is recorded on each picture.
-    expect(pageJobs.every((j) => Math.abs(j.costUsd - 0.025) < 1e-9)).toBe(true);
+    // The batch is charged once, when it is collected (13 pictures at the batch price) ...
+    const polls = await jobsOf(bookId, "book.batch.poll");
+    expect(polls).toHaveLength(1);
+    expect(polls[0].costUsd).toBeCloseTo(13 * 0.025, 9);
+    expect((await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd).toBeCloseTo(13 * 0.025, 9);
+    // ... and each picture job only counts its draw, so nothing is charged twice.
+    expect(pageJobs.every((j) => j.costUsd === 0 && (j.usage as { imageCalls?: number }).imageCalls === 1)).toBe(true);
+  });
+
+  it("overnight: a finished batch is still charged when the child is deleted before its pictures are saved", async () => {
+    const bookId = await newBook({ pictureSpeed: "overnight" });
+    await approveStory(userId, bookId);
+    // The batch is sent, then collected: the picture jobs are queued but haven't run.
+    await runUntil(async () => (await jobsOf(bookId, "page.illustrate")).length > 0);
+    expect(await db.generationJob.count({ where: { bookId, type: "page.illustrate", status: "queued" } })).toBe(12);
+    expect((await deleteChildEverything(userId, childId)).ok).toBe(true);
+    await drainQueue();
+    expect((await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd).toBeCloseTo(13 * 0.025, 9);
+    expect(await getStorage().deletePrefix(keys.childPrefix(userId, childId))).toBe(0);
+  });
+
+  it("overnight: a batch that finished but was never collected is charged when the child is deleted", async () => {
+    const bookId = await newBook({ pictureSpeed: "overnight" });
+    await approveStory(userId, bookId);
+    // Only the batch is sent; the check that would collect it is still queued.
+    await runUntil(async () => (await db.generationJob.count({ where: { bookId, type: "book.batch.poll" } })) > 0);
+    expect(await db.generationJob.count({ where: { bookId, type: "book.batch.poll", status: "queued" } })).toBe(1);
+    expect((await deleteChildEverything(userId, childId)).ok).toBe(true);
+    await drainQueue();
+    expect((await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd).toBeCloseTo(13 * 0.025, 9);
+    expect(images.polls).toBe(1); // checked once, by the delete
+  });
+
+  it("overnight: a collection that fails after the batch is charged is tried again without charging it twice", async () => {
+    const bookId = await newBook({ pictureSpeed: "overnight" });
+    await approveStory(userId, bookId);
+    await runUntil(async () => (await db.generationJob.count({ where: { bookId, type: "book.batch.poll" } })) > 0);
+    // Storing the first collected picture fails once: the batch was already paid for.
+    const storage = getStorage();
+    const put = storage.put.bind(storage);
+    let failed = 0;
+    const spy = vi.spyOn(storage, "put").mockImplementation(async (key, ...rest) => {
+      if (key.includes("/batch/") && !failed++) throw new Error("storage unavailable");
+      return put(key, ...rest);
+    });
+    await drainQueue({ maxJobs: 1 });
+    const poll = (await jobsOf(bookId, "book.batch.poll"))[0];
+    expect(poll.status).toBe("queued");
+    expect(poll.costUsd).toBeCloseTo(13 * 0.025, 9);
+    const spent = async () => (await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd;
+    expect(await spent()).toBeCloseTo(13 * 0.025, 9);
+    // The retry collects the pictures and hands them on, charging nothing more.
+    spy.mockRestore();
+    await db.generationJob.updateMany({ where: { status: "queued" }, data: { runAfter: new Date(0) } });
+    await drainQueue();
+    expect((await jobsOf(bookId, "book.batch.poll"))[0]).toMatchObject({ status: "succeeded" });
+    expect((await jobsOf(bookId, "book.batch.poll"))[0].costUsd).toBeCloseTo(13 * 0.025, 9);
+    expect(await spent()).toBeCloseTo(13 * 0.025, 9);
+    expect(images.singles).toBe(0);
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
   });
 
   it("overnight: checks back until the batch is done, and draws anything it missed the normal way", async () => {
@@ -181,6 +245,32 @@ describe("cost savers", () => {
     await drainQueue();
     expect(images.singles).toBe(13);
     expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+  });
+
+  it("a picture check that fails after paid tries keeps the picture unchecked, and its cost is charged with the picture", async () => {
+    setEnv({ PICTURE_CHECK: "flag", STORY_REVIEW: "false" });
+    // A raster mock so the check runs (SVG mock art is never checked).
+    images.generateIllustration = async (req) => {
+      const w = 200;
+      const h = Math.round(200 / req.aspect);
+      const data = await sharp({ create: { width: w, height: h, channels: 3, background: "#abcdef" } }).png().toBuffer();
+      return { value: { data, mimeType: "image/png", width: w, height: h }, usage: { provider: "fake", costUsd: 0.05, imageCalls: 1 } };
+    };
+    const vision = failingVision();
+    vision.checkPage = async () => {
+      vision.checks++;
+      throw Object.assign(new Error("checkPage failed after 3 attempts"), { usage: { provider: "anthropic", costUsd: 0.04, attempts: 3 } });
+    };
+    resetProviders({ image: images, vision, upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
+    const bookId = await newBook();
+    const pages = await db.page.findMany({ where: { bookId, kind: "story" } });
+    expect(pages.every((p) => p.imageStatus === "ready")).toBe(true);
+    expect(pages[0].qaIssues).toEqual(["Not checked: the picture check was unavailable"]);
+    expect(vision.checks).toBe(13);
+    const pictureJobs = await db.generationJob.findMany({ where: { bookId, type: { in: ["page.illustrate", "book.cover"] } } });
+    expect(pictureJobs).toHaveLength(13);
+    expect(pictureJobs.every((j) => Math.abs(j.costUsd - 0.09) < 1e-9)).toBe(true);
+    expect((await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd).toBeCloseTo(13 * 0.09, 9);
   });
 
   it("flag mode: a failed picture check keeps the picture and flags it, with no automatic redraw", async () => {

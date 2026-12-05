@@ -92,10 +92,11 @@ envVarGroups:
         value: production
       - key: AUTH_MODE
         value: email
-      # New accounts wait for your approval (approve at /admin/accounts). When you open sign-ups,
-      # change this to "auto" (see DEPLOY.md, "Opening sign-ups"), not "false".
+      # "auto": new accounts are approved straight away (up to SIGNUP_AUTO_APPROVE_PER_DAY a day);
+      # only ones that look risky wait at /admin/accounts. "true" makes every account wait for you
+      # again; "false" turns review off completely. See DEPLOY.md, "Opening sign-ups".
       - key: NEW_ACCOUNT_APPROVAL
-        value: "true"
+        value: auto
       - key: STORAGE_DRIVER
         value: s3
       - key: S3_REGION

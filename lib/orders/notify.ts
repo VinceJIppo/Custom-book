@@ -6,6 +6,7 @@
 import type { Order } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
+import { adminEmails } from "../admin";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { formatMoney } from "./pricing";
@@ -49,8 +50,7 @@ export async function notifyOrderStatus(order: Order, status: string) {
       idempotencyKey: `order-${order.id}-${status}-${order.providerOrderId ?? "0"}`,
     });
     if (status === "rejected" || status === "failed") {
-      const admins = (getConfig().ADMIN_EMAILS ?? "").split(",").map((e) => e.trim()).filter(Boolean);
-      for (const to of admins) {
+      for (const to of adminEmails()) {
         await email.send({
           to,
           subject: `[StoryStar admin] Order ${order.id.slice(-8).toUpperCase()} is ${status}`,

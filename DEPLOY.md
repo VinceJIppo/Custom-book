@@ -64,6 +64,15 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
 4. **Apply**. The first deploy builds the image (a few minutes), applies the database migrations,
    and starts the app (website and worker together). When it's live, `https://<service>.onrender.com/api/health`
    answers `{"ok":true}`.
+   The worker checks in every 5 minutes. If it stops checking in for 15 minutes, `ADMIN_EMAILS` get
+   an email (at most one a day while it stays stopped) and `/admin/health` shows when it last
+   checked in. The host's health check keeps passing either way, so Render never restarts the
+   website because of the worker.
+   For a warning that doesn't depend on email, add `HEALTH_TOKEN` in the dashboard (a long random
+   value, e.g. from `openssl rand -hex 24`) and point an uptime monitor at
+   `/api/health?worker=1&token=<HEALTH_TOKEN>`. It answers `{"ok":true,"worker":"ok"}`, or 503
+   while the worker is late. Without the right token it answers 403, so visitors can't see whether
+   the worker (and with it every warning email) is running.
 
 ## 4. Your domain
 
@@ -74,10 +83,17 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
 
 ## 5. Webhooks
 
-- **Stripe** (test mode): Developers > Webhooks > Add endpoint `https://yourdomain.com/api/webhooks/payment`,
+- **Stripe** (test mode): in the Dashboard open Workbench, then the Webhooks tab, and create an event
+  destination for your account with the **Snapshot** payload format (the app reads the full event, so
+  Thin events won't work), destination type Webhook endpoint, URL `https://yourdomain.com/api/webhooks/payment`,
   events `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-  `checkout.session.async_payment_failed`, `checkout.session.expired`. Copy the signing secret
+  `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`,
+  `charge.dispute.created` and `charge.dispute.closed` (a fully refunded or charged-back credit
+  pack loses its credits, an order refunded in the Stripe dashboard is marked refunded here too,
+  and a chargeback marks the order disputed until Stripe closes it). Copy the signing secret
   (`whsec_...`) into `STRIPE_WEBHOOK_SECRET` on **storystar-web** and save (it redeploys).
+  To add events to an endpoint you already have, open it in the same Webhooks tab, edit it, select the
+  extra events and save. The signing secret doesn't change, so Render needs no update.
 - **Lulu**: on your laptop, with the same sandbox keys in `.env.local`, run
   `npm run lulu:check -- --webhook https://yourdomain.com`.
 
@@ -114,26 +130,62 @@ many accounts could spend your money. Before you stop approving every account by
    its billing in Google AI Studio or Google Cloud: lower the quotas if you can and turn on
    budget emails (a Google budget alert only emails you; it doesn't stop spending). Check the
    exact options in each console, and set them well above a normal day.
-2. **Turnstile.** In Cloudflare, create a Turnstile widget for your domain and set
-   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Render. The sign-in and contact forms
-   then check for bots. If Cloudflare can't be reached, people can still sign in and new
-   accounts wait for you.
+2. **Turnstile.** In Cloudflare, create a Turnstile widget and add every hostname the site
+   is reached on: your domain, its `www.` form if you use one, and the `onrender.com` address
+   (a hostname missing from the widget fails every check there). Set `TURNSTILE_SITE_KEY` and
+   `TURNSTILE_SECRET_KEY` in Render. The sign-in and contact forms then check for bots. If
+   the check can't run (Cloudflare down, or the widget blocked by the browser), people can
+   still sign in, up to `SIGNIN_UNCHECKED_LINKS_PER_HOUR` new addresses an hour, and new
+   accounts made that way wait for you.
 3. **The budget and limits.** The defaults are in `.env.example`: `FREE_DAILY_BUDGET_USD`
    (what accounts that have never paid may spend in a day, all together),
-   `SITE_DAILY_ALERT_USD` (an email when the day's spend passes it) and
+   `SITE_DAILY_ALERT_USD` (an email when the day's spend passes it, and again at 2, 5, 10,
+   20 and 50 times it) and
    `SIGNUP_AUTO_APPROVE_PER_DAY` (new accounts approved without you per day). Pick them from
    how many new families you expect and what you'd be willing to lose on a bad day.
-4. **Switch.** Approve or decline everyone waiting at `/admin/accounts`, then set
-   `NEW_ACCOUNT_APPROVAL=auto`. Accounts that look risky still wait for you, with the reason
+   `COST_CEILING_FACTOR` (2 by default) caps each story step and each AI rewrite, theme draft,
+   word check, photo check or picture check: once one has cost that many times its usual figure
+   (and always at least one full try more, so a cut-off answer is still tried again), it stops
+   before its next try and is charged for what it used. In the first week, search the web and
+   worker logs for "cost ceiling". If real books stop there, raise it (to 3, say).
+   Failed AI calls are charged like any other, so they show in `/admin/spend` too.
+4. **Switch.** Approve or decline everyone waiting at `/admin/accounts` (accounts already
+   waiting keep waiting in every mode), then set `NEW_ACCOUNT_APPROVAL=auto`. Accounts that look risky still wait for you, with the reason
    shown. Watch `/admin/spend` for a week; block an account from `/admin/users` if it spends
    oddly. Raise the daily number step by step.
 
 Credit packs and the credits that come with a printed book are only given for real payments:
 until `ALLOW_LIVE_ORDERS=true` with a live Stripe key, only admins get credits from test payments.
+On the live site only payments Stripe marks as live count as paid: test-card orders made before
+the switch never make an account a paying customer and never raise its level, and neither does an
+order that is refunded or charged back. Until the switch, the Credits page and the home page say
+that levels start once StoryStar takes real payments instead of promising one for a printed book.
+A book paid fully with credits counts only while the account also has a card payment that still
+stands (a book or a credit pack), so charging back the pack whose credits paid for it ends the
+paying status and the level it gave.
+
+Chargebacks: when a bank opens one on a printed book, the order shows "Payment disputed" and the
+error log says so. It stops counting as paid, the unspent part of its book credits is taken back,
+and it isn't sent to the printer if it hadn't been yet (one already printing carries on, and its
+tracking is still saved as evidence). Answer the dispute in the Stripe dashboard. When Stripe
+closes it, the order follows by itself: won, it goes back to where the printer got to, counts
+again and gets its book credits back (one never sent is sent then); lost, it is marked refunded
+(the credits used on it stay spent). If that message never arrives, use the Dispute won or Dispute
+lost button on `/admin/orders`. A won chargeback on a credit pack makes it count as paid again,
+but the credits removed when it was opened aren't added back by themselves: add them on
+`/admin/users` if that's right. Parents can't delete their account while an order is disputed.
+
+Still counted as plain "paid" on purpose: the order and pack counts on the account page, the
+paid-order list on the contact page, and the check that asks a parent with paid orders which
+order a message is about. These include test-card, refunded and disputed payments, since a parent
+may still need to ask about any of them; none of them gives credits, paying status or a level.
 
 ## Updating the database later
 
 Edit `prisma/schema.prisma` as usual and run `npm run db:push` locally. For production, add a
 migration with `SHADOW_DATABASE_URL=<an empty Postgres> npm run db:migration -- <name>`, commit it,
 and deploy: Render applies it before the new version goes live. `npm run test:postgres` runs the
-tests against Postgres.
+tests against Postgres. It is a check before you deploy, not a step on the live site: run it
+anywhere that has an empty, throwaway Postgres database (your computer, or a Claude cloud session,
+which has Postgres installed), with `TEST_DATABASE_URL` pointing at that database. Never point it
+at the Render database: the tests delete the rows they use.

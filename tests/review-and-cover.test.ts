@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
@@ -7,7 +8,9 @@ import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/re
 import { requestNewCover, updatePageText } from "@/lib/books/pages";
 import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
-import { resetProviders } from "@/lib/providers/registry";
+import { getModeration, resetProviders } from "@/lib/providers/registry";
+import { getCredits } from "@/lib/credits";
+import { lifetimeUsage } from "@/lib/allowance";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getStorage } from "@/lib/storage";
@@ -18,6 +21,9 @@ import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
 import type { ArtInputPage } from "@/lib/providers/story/types";
+import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
+import type { ModelCaller } from "@/lib/providers/anthropic/client";
+import { MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { makeUser, resetDb } from "./helpers";
 
 const childInput = { firstName: "Charlie", age: 3, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] };
@@ -60,7 +66,9 @@ describe("changing the story during review", () => {
     await drainQueue();
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     process.env.STORY_REVIEW = "false";
+    process.env.CREDITS_ENABLED = "false";
     resetConfigCache();
     resetProviders();
   });
@@ -140,5 +148,92 @@ describe("changing the story during review", () => {
 
     const other = await makeUser("other@example.com");
     expect((await requestNewCover(other.id, bookId)).ok).toBe(false);
+  });
+
+  it("a cover redraw that would be refused never pays for a word check on its note", async () => {
+    await approveStory(userId, bookId);
+    await drainQueue();
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    process.env.CREDITS_ENABLED = "true";
+    resetConfigCache();
+    await getCredits(userId);
+    await db.creditLot.updateMany({ where: { userId }, data: { remainingUsd: 0 } });
+    const check = vi.spyOn(getModeration(), "check");
+    expect(await requestNewCover(userId, bookId, "show Charlie waving")).toMatchObject({ ok: false, message: expect.stringMatching(/out of credits/) });
+    expect(check).not.toHaveBeenCalled();
+    expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: { in: ["queued", "running"] } } })).toBe(0);
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+  });
+
+  it("a cover note is still word-checked once the free checks pass", async () => {
+    await approveStory(userId, bookId);
+    await drainQueue();
+    const check = vi.spyOn(getModeration(), "check");
+    expect(await requestNewCover(userId, bookId, "show Spider-Man waving")).toMatchObject({ ok: false, message: expect.stringMatching(/Spider-Man/) });
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: "queued" } })).toBe(0);
+    expect(await requestNewCover(userId, bookId, "show Charlie waving")).toEqual({ ok: true });
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: "queued" } })).toBe(1);
+  });
+
+  it("charges a page-range rewrite that fails after the AI answered, changes nothing and keeps the rewrite allowance", async () => {
+    const before = await storyPages();
+    vi.spyOn(story, "revisePages").mockRejectedValue(Object.assign(new Error("rewrite pages failed after 3 attempts: (root): bad"), { usage: { provider: "anthropic", costUsd: 0.3, attempts: 3 } }));
+    const res = await rewritePageRange(userId, bookId, 3, 5, "make Charlie braver");
+    expect(res).toEqual({ ok: false, message: "We couldn't rewrite those pages just now. Try saying it differently." });
+    expect((await storyPages()).map((p) => p.text)).toEqual(before.map((p) => p.text));
+    expect(await db.pageVersion.count({ where: { page: { bookId } } })).toBe(0);
+    const row = await db.generationJob.findFirstOrThrow({ where: { bookId, type: "page.revise" } });
+    expect(row.costUsd).toBe(0.3);
+    expect((row.payload as { failed?: string; scope?: string })).toMatchObject({ scope: "pages", failed: expect.stringMatching(/failed after 3 attempts/) });
+    expect((await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd).toBeCloseTo(0.3, 6);
+    expect((await lifetimeUsage(userId)).rewrite).toBe(0);
+  });
+
+  /** A real story provider whose every answer runs out of room (`output` tokens), with `input` tokens in. */
+  function alwaysCutOff(output: number, input: number) {
+    let calls = 0;
+    const caller: ModelCaller = async () => {
+      calls++;
+      return { text: "{\"pages\":", stopReason: "max_tokens", model: "claude-sonnet-5-5", usage: { input_tokens: input, output_tokens: output } };
+    };
+    resetProviders({ image: new MockImageProvider(), upscaler: new MockUpscaler(), story: new AnthropicStoryProvider({ model: "claude-sonnet-5-5", effort: "high", fallbacks: false, caller }), moderation: new MockModerationProvider() });
+    return () => calls;
+  }
+
+  it("a page-range rewrite cut off at its full room still gets its one retry before its cost ceiling", async () => {
+    // 32,000 tokens out and 8,000 in: $0.336 a try. The ceiling ($0.15 plus one full try) is above
+    // one try, so the retry runs, and below two, so a third doesn't.
+    const calls = alwaysCutOff(MAX_TOKENS.revisePages, 8000);
+    const before = await storyPages();
+    const res = await rewritePageRange(userId, bookId, 3, 5, "make Charlie braver");
+    expect(res).toEqual({ ok: false, message: "This took much longer than usual, so we stopped it to keep costs down. Please try again with shorter or simpler wording." });
+    expect(calls()).toBe(2);
+    expect((await storyPages()).map((p) => p.text)).toEqual(before.map((p) => p.text));
+    const row = await db.generationJob.findFirstOrThrow({ where: { bookId, type: "page.revise" } });
+    expect(row.costUsd).toBeCloseTo(2 * 0.336, 6);
+    expect((await lifetimeUsage(userId)).rewrite).toBe(0);
+  });
+
+  it("the picture plans, cut off at their full room, still get their one retry before the job's cost ceiling", async () => {
+    // The words changed since plans were made (none yet), so approving runs the art direction job.
+    expect((await approveStory(userId, bookId, "now")).ok).toBe(true);
+    expect(await db.generationJob.count({ where: { bookId, type: "book.artdirect", status: "queued" } })).toBe(1);
+    // 64,000 tokens out and 12,000 in: $0.664 a try, over twice the job's $0.25 figure.
+    const calls = alwaysCutOff(MAX_TOKENS.artDirection, 12_000);
+    await drainQueue({ maxJobs: 1 });
+    expect(calls()).toBe(2);
+    const job = await db.generationJob.findFirstOrThrow({ where: { bookId, type: "book.artdirect" } });
+    expect(job.status).toBe("failed");
+    expect(job.error).toMatch(/longer than usual/);
+    expect(job.costUsd).toBeCloseTo(2 * 0.664, 6);
+  });
+
+  it("a page rewrite refused for a missing story plan never pays for a word check on its note", async () => {
+    await db.book.update({ where: { id: bookId }, data: { outline: Prisma.DbNull } });
+    const check = vi.spyOn(getModeration(), "check");
+    expect(await rewritePageRange(userId, bookId, 1, 2, "make Charlie braver")).toMatchObject({ ok: false, message: expect.stringMatching(/no plan/) });
+    expect(check).not.toHaveBeenCalled();
   });
 });

@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import Stripe from "stripe";
 import { customerLines, priceQuote } from "@/lib/orders/pricing";
 import { parseAddress } from "@/lib/orders/address";
-import { shouldApply } from "@/lib/orders/status";
+import { printerStatus, printerStillWorking, shouldApply, statusBeforeDispute } from "@/lib/orders/status";
 import { StripePaymentProvider } from "@/lib/providers/stripe/payment";
+import { isLiveStripeKey } from "@/lib/providers/stripe/keys";
 import { WebhookSignatureError, type PrintQuote } from "@/lib/providers/print/types";
 
 const printer: PrintQuote = { currency: "USD", shippingLevel: "MAIL", printCost: 17.28, shippingCost: 5.39, fulfillmentCost: 0.81, fees: 0.5, tax: 1.78, total: 23.98 };
@@ -91,6 +92,34 @@ describe("printer status updates", () => {
     expect(shouldApply("rejected", "created")).toBe(true); // sent again
     expect(shouldApply("refunded", "cancelled")).toBe(false);
     expect(shouldApply("awaiting_payment", "created")).toBe(false);
+    // A charged-back order stays disputed, so it never counts as paid again.
+    for (const next of ["created", "in_production", "shipped", "delivered", "rejected", "cancelled"] as const) expect(shouldApply("disputed", next), next).toBe(false);
+  });
+
+  it("remember the printer's own status beside a disputed order's, and where a won dispute goes back to", () => {
+    const at = "2026-11-30T00:00:00.000Z";
+    const before = [
+      { at, status: "paid", message: "Payment received" },
+      { at, status: "created", message: "With the printer" },
+    ];
+    expect(printerStatus(before)).toBe("created");
+    const disputed = [...before, { at, status: "disputed", message: "Payment disputed with the bank" }];
+    expect(printerStatus(disputed)).toBe("created");
+    expect(printerStillWorking(disputed)).toBe(true);
+    const later = [...disputed, { at, status: "disputed", message: "Shipped", printer: "shipped" as const }, { at, status: "disputed", message: "Printing", printer: "in_production" as const }];
+    // A late update is kept as the printer's latest word, but a won dispute never moves the order backwards.
+    expect(printerStatus(later)).toBe("in_production");
+    expect(statusBeforeDispute(later)).toEqual({ before: "created", restored: "shipped" });
+    const delivered = [...later, { at, status: "disputed", message: "Delivered", printer: "delivered" as const }];
+    expect(printerStillWorking(delivered)).toBe(false);
+    expect(statusBeforeDispute(delivered)).toEqual({ before: "created", restored: "delivered" });
+    // Disputed before the printer had it: nothing to check, and it goes back to paid.
+    const unsent = [{ at, status: "paid", message: "Payment received" }, { at, status: "disputed", message: "Payment disputed with the bank" }];
+    expect(printerStatus(unsent)).toBeNull();
+    expect(printerStillWorking(unsent)).toBe(false);
+    expect(statusBeforeDispute(unsent)).toEqual({ before: "paid", restored: "paid" });
+    // Sent again after a rejection: the old job's status no longer counts.
+    expect(printerStatus([{ at, status: "rejected" }, { at, status: "paid", message: "Sent again with new print files" }])).toBeNull();
   });
 });
 
@@ -104,9 +133,35 @@ describe("Stripe adapter (no network)", () => {
     return { client, create, retrieve, refunds };
   }
 
-  it("refuses live keys unless live orders are allowed", () => {
+  it("refuses live keys unless live orders are allowed, restricted keys included", () => {
     expect(() => new StripePaymentProvider({ secretKey: "sk_live_x", allowLive: false })).toThrow(/live key/);
     expect(() => new StripePaymentProvider({ secretKey: "sk_live_x", allowLive: true, client: fakeClient().client })).not.toThrow();
+    expect(() => new StripePaymentProvider({ secretKey: "rk_live_x", allowLive: false })).toThrow(/live key \(sk_live_ or rk_live_\)/);
+    expect(() => new StripePaymentProvider({ secretKey: "rk_live_x", allowLive: true, client: fakeClient().client })).not.toThrow();
+    expect(() => new StripePaymentProvider({ secretKey: "rk_test_x", allowLive: false, client: fakeClient().client })).not.toThrow();
+  });
+
+  it("the live-key guard and the real-money check agree on which keys are live", () => {
+    for (const key of ["sk_live_x", "rk_live_x", "sk_test_x", "rk_test_x"]) {
+      let refused = false;
+      try {
+        new StripePaymentProvider({ secretKey: key, allowLive: false, client: fakeClient().client });
+      } catch {
+        refused = true;
+      }
+      expect(refused, key).toBe(isLiveStripeKey(key));
+    }
+    expect(isLiveStripeKey("sk_live_x") && isLiveStripeKey("rk_live_x")).toBe(true);
+    expect(isLiveStripeKey(undefined) || isLiveStripeKey("") || isLiveStripeKey("pk_live_x")).toBe(false);
+  });
+
+  it("reports a live-mode session as live, and a test-mode one as not", async () => {
+    const { client, retrieve } = fakeClient();
+    const p = new StripePaymentProvider({ secretKey: "sk_live_x", allowLive: true, client });
+    retrieve.mockResolvedValueOnce({ id: "cs_live_1", status: "complete", payment_status: "paid", payment_intent: "pi_1", amount_total: 2999, client_reference_id: "order_1", metadata: {}, livemode: true } as never);
+    expect((await p.getCheckout("cs_live_1")).live).toBe(true);
+    retrieve.mockResolvedValueOnce({ id: "cs_test_1", status: "complete", payment_status: "paid", payment_intent: "pi_1", amount_total: 2999, client_reference_id: "order_1", metadata: {}, livemode: false } as never);
+    expect((await p.getCheckout("cs_test_1")).live).toBe(false);
   });
 
   it("creates a one-hour hosted checkout for the exact amount, tagged with the order", async () => {
@@ -128,7 +183,7 @@ describe("Stripe adapter (no network)", () => {
   it("reports a session as paid only when Stripe says so, and refunds by payment intent", async () => {
     const { client, refunds } = fakeClient();
     const p = new StripePaymentProvider({ secretKey: "sk_test_x", allowLive: false, client });
-    expect(await p.getCheckout("cs_test_1")).toEqual({ id: "cs_test_1", status: "complete", paid: true, paymentRef: "pi_1", amountCents: 2999, orderId: "order_1" });
+    expect(await p.getCheckout("cs_test_1")).toEqual({ id: "cs_test_1", status: "complete", paid: true, paymentRef: "pi_1", amountCents: 2999, orderId: "order_1", live: false });
     expect(await p.refund("pi_1")).toEqual({ id: "re_1" });
     expect(refunds).toHaveBeenCalledWith({ payment_intent: "pi_1" }, { idempotencyKey: "refund-pi_1" });
   });
@@ -153,5 +208,27 @@ describe("Stripe adapter (no network)", () => {
     await expect(noSecret.parseWebhook(body, { "stripe-signature": sign(body) })).rejects.toBeInstanceOf(WebhookSignatureError);
     const other = event("customer.created").replace("checkout.session", "customer");
     expect(await p.parseWebhook(other, { "stripe-signature": sign(other) })).toBeNull();
+    // Full refunds and chargebacks reverse the payment; a partial refund doesn't.
+    const charge = (type: string, extra: object) => JSON.stringify({ id: "evt_2", object: "event", type, data: { object: { id: "ch_1", object: "charge", payment_intent: "pi_1", ...extra } } });
+    const full = charge("charge.refunded", { refunded: true });
+    expect(await p.parseWebhook(full, { "stripe-signature": sign(full) })).toEqual({ type: "payment.reversed", paymentRef: "pi_1", reason: "refunded" });
+    const partial = charge("charge.refunded", { refunded: false });
+    expect(await p.parseWebhook(partial, { "stripe-signature": sign(partial) })).toBeNull();
+    const dispute = JSON.stringify({ id: "evt_3", object: "event", type: "charge.dispute.created", data: { object: { id: "dp_1", object: "dispute", payment_intent: "pi_1" } } });
+    expect(await p.parseWebhook(dispute, { "stripe-signature": sign(dispute) })).toEqual({ type: "payment.reversed", paymentRef: "pi_1", reason: "disputed" });
+    // A dispute closing: won, an inquiry closed without a chargeback, or one the card network
+    // stopped leave the money with us; lost returns it to the card; any other status is ignored.
+    const closed = (status: string) => JSON.stringify({ id: "evt_4", object: "event", type: "charge.dispute.closed", data: { object: { id: "dp_1", object: "dispute", payment_intent: "pi_1", status } } });
+    for (const [status, won] of [
+      ["won", true],
+      ["warning_closed", true],
+      ["prevented", true],
+      ["lost", false],
+    ] as const) {
+      const body = closed(status);
+      expect(await p.parseWebhook(body, { "stripe-signature": sign(body) }), status).toEqual({ type: "payment.dispute_closed", paymentRef: "pi_1", won });
+    }
+    const odd = closed("needs_response");
+    expect(await p.parseWebhook(odd, { "stripe-signature": sign(odd) })).toBeNull();
   });
 });

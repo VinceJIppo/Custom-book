@@ -75,24 +75,31 @@ export async function claimNext(
 ): Promise<GenerationJob | null> {
   for (let tries = 0; tries < 5; tries++) {
     const now = new Date();
-    const waiting = await db.generationJob.findMany({
-      where: {
-        status: "queued",
-        runAfter: { lte: now },
-        ...(types ? { type: { in: types } } : {}),
-      },
-      orderBy: [{ runAfter: "asc" }, { createdAt: "asc" }],
-      select: { id: true, userId: true },
-      take: 50,
-    });
-    if (!waiting.length) return null;
-    // Take turns between accounts: the oldest job of the account with the fewest jobs running,
-    // so one account's long queue (a script, or a parent redrawing every page) can't hold up
-    // everyone else's books. Jobs with no account (orders) go first.
+    const ready: Prisma.GenerationJobWhereInput = {
+      status: "queued",
+      runAfter: { lte: now },
+      ...(types ? { type: { in: types } } : {}),
+    };
+    // Take turns between accounts: first choose the account (the one with the fewest jobs
+    // running, then the one waiting longest), then its oldest job. Choosing the account first
+    // means one account's long queue (a script, or a parent redrawing every page) can't fill
+    // the view and hold up everyone else's books. Jobs with no account (orders) go first.
+    const accounts = await db.generationJob.groupBy({ by: ["userId"], where: ready, _min: { runAfter: true } });
+    if (!accounts.length) return null;
     const running = await db.generationJob.groupBy({ by: ["userId"], where: { status: "running" }, _count: { _all: true } });
     const busy = new Map(running.map((r) => [r.userId, r._count._all]));
     const load = (userId: string | null) => (userId ? (busy.get(userId) ?? 0) : -1);
-    const candidate = waiting.reduce((best, j) => (load(j.userId) < load(best.userId) ? j : best));
+    const waitedSince = (a: (typeof accounts)[number]) => a._min.runAfter?.getTime() ?? 0;
+    const pick = accounts.reduce((best, a) => {
+      const d = load(a.userId) - load(best.userId);
+      return d < 0 || (d === 0 && waitedSince(a) < waitedSince(best)) ? a : best;
+    });
+    const candidate = await db.generationJob.findFirst({
+      where: { ...ready, userId: pick.userId },
+      orderBy: [{ runAfter: "asc" }, { createdAt: "asc" }],
+      select: { id: true },
+    });
+    if (!candidate) continue;
     const claimed = await db.generationJob.updateMany({
       where: { id: candidate.id, status: "queued" },
       data: {
@@ -110,18 +117,25 @@ export async function claimNext(
   return null;
 }
 
-type RecordedUsage = Partial<Usage> & {
+export type RecordedUsage = Partial<Usage> & {
   imageCalls?: number;
   earlierDraws?: number;
+  /** What the job had cost before its latest "Try again" (so the next round's cost is known). */
+  earlierCostUsd?: number;
 };
 
-/** Adds this try's pictures to the ones earlier tries of the same job drew. */
+/**
+ * Adds this try's pictures to the ones earlier tries of the same job drew, and keeps what "Try
+ * again" set aside (earlierDraws, earlierCostUsd), so the next automatic try still gets the fresh
+ * picture budget and cost ceiling that "Try again" gave it.
+ */
 function withPriorDraws(job: GenerationJob, usage: Usage) {
   const prior = (job.usage ?? {}) as RecordedUsage;
   return {
     ...usage,
     imageCalls: (prior.imageCalls ?? 0) + (usage.imageCalls ?? 0),
     ...(prior.earlierDraws ? { earlierDraws: prior.earlierDraws } : {}),
+    ...(prior.earlierCostUsd ? { earlierCostUsd: prior.earlierCostUsd } : {}),
   } as unknown as Prisma.InputJsonValue;
 }
 
@@ -130,9 +144,12 @@ export async function complete(
   result: Prisma.InputJsonValue | undefined,
   usage?: Usage,
 ) {
-  await db.generationJob.update({
-    where: { id: job.id },
-    data: {
+  try {
+    // updateMany: if the job's book or child was deleted while it ran, there's no row to update,
+    // but the AI call still cost money, so it is charged below all the same.
+    await db.generationJob.updateMany({
+      where: { id: job.id },
+      data: {
       status: "succeeded",
       result: result ?? undefined,
       provider: usage?.provider,
@@ -142,9 +159,11 @@ export async function complete(
       lockedUntil: null,
       finishedAt: new Date(),
       error: null,
-    },
-  });
-  if (usage?.costUsd) await chargeUsage(job.userId, usage.costUsd, { bookId: job.bookId, jobId: job.id, note: job.type });
+      },
+    });
+  } finally {
+    if (usage?.costUsd) await chargeUsage(job.userId, usage.costUsd, { bookId: job.bookId, jobId: job.id, note: job.type });
+  }
 }
 
 /** Exponential backoff: 2s, 4s, 8s ... capped at 2 minutes. */
@@ -157,9 +176,12 @@ export async function fail(
   err: unknown,
   opts: { permanent?: boolean; usage?: Usage } = {},
 ) {
-  const retry = !opts.permanent && job.attempts < job.maxAttempts;
+  let retry = !opts.permanent && job.attempts < job.maxAttempts;
   const msg = errorMessage(err);
-  await db.generationJob.update({
+  // Failed tries are billed by the provider too, so they're charged like any other call, even
+  // if the job's row is gone (its book or child was deleted while it ran).
+  if (opts.usage?.costUsd) await chargeUsage(job.userId, opts.usage.costUsd, { bookId: job.bookId, jobId: job.id, note: `${job.type} (failed try)` });
+  const updated = await db.generationJob.updateMany({
     where: { id: job.id },
     data: {
       status: retry ? "queued" : "failed",
@@ -175,8 +197,7 @@ export async function fail(
       finishedAt: retry ? null : new Date(),
     },
   });
-  // Failed tries are billed by the provider too, so they're charged like any other call.
-  if (opts.usage?.costUsd) await chargeUsage(job.userId, opts.usage.costUsd, { bookId: job.bookId, jobId: job.id, note: `${job.type} (failed try)` });
+  if (updated.count === 0) retry = false; // the job is gone: nothing to try again
   log.warn(
     `Job ${job.type} ${job.id} ${retry ? "will retry" : "failed"}: ${msg}`,
     { attempt: job.attempts },
@@ -194,13 +215,15 @@ export async function retryJob(jobId: string, userId: string) {
   });
   if (!job) return { count: 0 };
   const u = (job.usage ?? {}) as RecordedUsage;
-  const usage = job.usage
-    ? ({
-        ...u,
-        imageCalls: 0,
-        earlierDraws: (u.earlierDraws ?? 0) + (u.imageCalls ?? 0),
-      } as unknown as Prisma.InputJsonValue)
-    : undefined;
+  const usage =
+    job.usage || job.costUsd > 0
+      ? ({
+          ...u,
+          imageCalls: 0,
+          earlierDraws: (u.earlierDraws ?? 0) + (u.imageCalls ?? 0),
+          earlierCostUsd: job.costUsd,
+        } as unknown as Prisma.InputJsonValue)
+      : undefined;
   return db.generationJob.updateMany({
     where: { id: jobId, userId, status: "failed" },
     data: {

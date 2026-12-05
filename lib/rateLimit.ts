@@ -9,26 +9,55 @@ export type RateKind =
   | "signin.link.network"
   | "signin.link.new"
   | "signin.unchecked"
+  | "signin.link.unchecked"
+  | "signup.auto.network"
+  | "signup.auto.day"
   | "photo.check"
   | "moderation.check"
+  | "moderation.unfunded"
   | "book.retry"
   | "book.start"
   | "admin.approval.email"
-  | "admin.alert";
+  | "admin.alert"
+  | "worker.heartbeat";
 
 /**
  * Records one attempt and says whether it is within `limit` attempts per `windowMs` (this one
- * included). An attempt over the limit is still recorded, so hammering keeps it closed.
+ * included). Once a key is over its limit, further attempts are refused without being written,
+ * so hammering one key can't grow the table (or the count) without end; the limit reopens as
+ * the window moves past the recorded attempts.
  */
 export async function hit(kind: RateKind, key: string, limit: number, windowMs: number): Promise<boolean> {
+  const where = { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } };
+  // Counts stop at limit + 1: all that matters is whether the limit is passed.
+  if ((await db.rateEvent.count({ where, take: limit + 1 })) > limit) return false;
   await db.rateEvent.create({ data: { kind, key } });
-  const count = await db.rateEvent.count({ where: { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } } });
-  return count <= limit;
+  return (await db.rateEvent.count({ where, take: limit + 1 })) <= limit;
 }
 
-/** Attempts in the window, without recording one. */
-export async function recent(kind: RateKind, key: string, windowMs: number): Promise<number> {
-  return db.rateEvent.count({ where: { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } } });
+/**
+ * Takes a hold on `key` for `holdMs`, for work that only one process may do at a time. Exactly
+ * one of any callers racing for a free hold gets it (unlike hit(), where racing callers can all
+ * be refused): the hold is one RateEvent row with a fixed id, made if it doesn't exist, or taken
+ * over once it is older than `holdMs` by an update that only one caller can match. A hold is
+ * never released early: it runs out `holdMs` after it was taken.
+ */
+export async function claim(kind: RateKind, key: string, holdMs: number): Promise<boolean> {
+  const id = `claim:${kind}:${key}`;
+  try {
+    await db.rateEvent.create({ data: { id, kind, key } });
+    return true;
+  } catch (err) {
+    if ((err as { code?: string }).code !== "P2002") throw err;
+  }
+  const now = new Date();
+  const taken = await db.rateEvent.updateMany({ where: { id, createdAt: { lt: new Date(now.getTime() - holdMs) } }, data: { createdAt: now } });
+  return taken.count === 1;
+}
+
+/** Attempts in the window, without recording one. With `cap`, counting stops there (enough to answer "any?" or "at least n?"). */
+export async function recent(kind: RateKind, key: string, windowMs: number, cap?: number): Promise<number> {
+  return db.rateEvent.count({ where: { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } }, take: cap });
 }
 
 /** Deletes counters older than two days (the worker calls this now and then). */

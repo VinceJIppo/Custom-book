@@ -57,6 +57,7 @@ export function getStoryProvider(): StoryProvider {
         apiKey: requireKey("STORY_PROVIDER", c.ANTHROPIC_API_KEY, "anthropic"),
         model: c.STORY_MODEL,
         effort: c.STORY_EFFORT,
+        stepEffort: c.STORY_STEP_EFFORT,
         fallbacks: c.STORY_FALLBACKS,
       })
     : new MockStoryProvider();
@@ -149,7 +150,7 @@ export function getPaymentProvider(): PaymentProvider {
   return (cache.payment =
     paymentProviderChoice() === "stripe"
       ? new StripePaymentProvider({ secretKey: requireKey("PAYMENT_PROVIDER", c.STRIPE_SECRET_KEY, "stripe"), webhookSecret: c.STRIPE_WEBHOOK_SECRET, allowLive: c.ALLOW_LIVE_ORDERS })
-      : new MockPaymentProvider());
+      : new MockPaymentProvider({ acceptWebhooks: c.NODE_ENV !== "production" }));
 }
 
 export function emailProviderChoice(): "mock" | "resend" {

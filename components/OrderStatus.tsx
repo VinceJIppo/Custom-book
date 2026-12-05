@@ -13,6 +13,7 @@ const TONE: Record<string, string> = {
   cancelled: "",
   expired: "",
   refunded: "",
+  disputed: "ss-pill--attention",
 };
 
 export function OrderStatusBadge({ status }: { status: string }) {

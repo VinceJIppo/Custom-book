@@ -1,0 +1,46 @@
+import type { Prisma } from "@prisma/client";
+import { db } from "../db";
+import type { JobType } from "./queue";
+
+/**
+ * Jobs that spend money on AI. Blocking an account stops these; clean-up, orders, print files
+ * and collecting overnight pictures already paid for always run.
+ */
+export const AI_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "book.cover", "book.batch", "page.illustrate", "page.edit", "page.revise", "character.sheet", "character.bible"];
+export const AI_JOB_SET = new Set<string>(AI_JOBS);
+
+/**
+ * Stops books that are being made (blocked accounts, or books left with no work queued):
+ * pages waiting for a picture keep the one they have or are marked failed, and the book is
+ * marked failed, so it holds no credits and shows "Try again" once that's possible. A job still
+ * running finishes on a book that is no longer "generating", so it isn't marked ready.
+ */
+export async function stopBooks(where: Prisma.BookWhereInput) {
+  const making = { ...where, status: "generating" };
+  await db.page.updateMany({ where: { book: making, imageStatus: "pending", imageKey: { not: null } }, data: { imageStatus: "ready" } });
+  await db.page.updateMany({ where: { book: making, imageStatus: "pending", imageKey: null }, data: { imageStatus: "failed" } });
+  return db.book.updateMany({ where: making, data: { status: "failed" } });
+}
+
+/** Stops an account's AI work: queued AI jobs, books being made and characters being drawn. */
+export async function stopAccountWork(userId: string, reason: string) {
+  await db.generationJob.updateMany({ where: { userId, status: "queued", type: { in: AI_JOBS } }, data: { status: "failed", error: reason, finishedAt: new Date() } });
+  await stopBooks({ userId });
+  await db.characterSheet.updateMany({ where: { child: { userId }, status: "generating" }, data: { status: "failed", error: reason } });
+  await db.characterSheet.updateMany({ where: { child: { userId }, bibleStatus: "pending" }, data: { bibleStatus: "failed" } });
+}
+
+/**
+ * Books stuck "generating" for over an hour with no work queued or running (a lost job, an
+ * earlier block): stopped the same way, so they show "Try again" and hold no credits.
+ */
+export async function repairStuckBooks(now = new Date()) {
+  const stale = await db.book.findMany({ where: { status: "generating", updatedAt: { lt: new Date(now.getTime() - 3600_000) } }, select: { id: true }, take: 200 });
+  if (!stale.length) return 0;
+  const active = new Set(
+    (await db.generationJob.findMany({ where: { bookId: { in: stale.map((b) => b.id) }, status: { in: ["queued", "running"] } }, select: { bookId: true } })).map((j) => j.bookId),
+  );
+  const stuck = stale.map((b) => b.id).filter((id) => !active.has(id));
+  if (!stuck.length) return 0;
+  return (await stopBooks({ id: { in: stuck } })).count;
+}

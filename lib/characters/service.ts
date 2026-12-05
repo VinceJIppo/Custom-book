@@ -1,6 +1,10 @@
 import { creditProblem } from "../credits";
+import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
+import { jobEstimate } from "../credits/hold";
+import { underBudget } from "../books/pages";
 import { moderate } from "../safety/moderate";
-import { recordInlineSpend } from "../credits/spend";
+import { recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
+import { checkCeilingUsd, withCostCeiling } from "../cost/ceiling";
 import { Prisma } from "@prisma/client";
 import { checkAllowance } from "../allowance";
 import { db } from "../db";
@@ -19,6 +23,9 @@ import { log } from "../log";
 import type { FaceBox } from "../providers/vision/types";
 
 export const MAX_PHOTOS = 3;
+
+/** A photo check that stopped for good (refused by the AI service, or far past its cost ceiling). */
+export const PHOTO_REFUSED = "We can't use this photo. Please choose a different one.";
 
 /** Photo tips for a child, or for a grown-up (parent, grandparent...). */
 export function photoTips(grownUp = false) {
@@ -73,17 +80,28 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
 
   // A paid check: within the account's hourly limit, daily cap and credits, one at a time.
   const vision = getVisionProvider();
+  const checkUsd = VISION_CHECK_USD[vision.name] ?? 0.03;
   if (vision.name !== "mock") {
-    const blocked = await inlineCallProblem(userId, "photo.check", VISION_CHECK_USD[vision.name] ?? 0.02);
+    const blocked = await inlineCallProblem(userId, "photo.check", checkUsd);
     if (blocked) return { ok: false, message: blocked, problems: [] };
   }
   let check;
   try {
-    check = await oneAtATime(userId, () => vision.checkPhoto(photo, grownUp ? "grownup" : "child"));
+    // At most COST_CEILING_FACTOR times a check's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
+    check = await oneAtATime(userId, () => withCostCeiling("photo.check", checkCeilingUsd(vision.model, checkUsd), () => vision.checkPhoto(photo, grownUp ? "grownup" : "child")));
     if (!check) return { ok: false, message: BUSY_MESSAGE, problems: [] };
   } catch (err) {
+    // The failed check still cost money: charged like any other.
+    await recordFailedInlineSpend(userId, "photo.check", err, { payload: { childId } });
+    const detail = `Photo check (vision provider): ${String(err).slice(0, 300)}`;
+    if ((err as { permanent?: boolean }).permanent) {
+      // A final answer for this photo (the AI service won't look at it, or the check ran far too
+      // long): checking the same photo again would get the same, and cost money each time.
+      log.warn("Photo check stopped for good", { childId, err: String(err) });
+      return { ok: false, message: PHOTO_REFUSED, problems: [], detail };
+    }
     log.error("Photo check failed", { childId, err: String(err) });
-    return { ok: false, message: "We couldn't check this photo just now. Please try again in a few minutes.", problems: [], detail: `Photo check (vision provider): ${String(err).slice(0, 300)}` };
+    return { ok: false, message: "We couldn't check this photo just now. Please try again in a few minutes.", problems: [], detail };
   }
   await recordInlineSpend(userId, "photo.check", check.usage, { payload: { childId } });
   if (!check.value.ok) {
@@ -140,6 +158,11 @@ export async function hasHouseCharacter(childId: string) {
 }
 
 export async function startCharacterSheet(userId: string, childId: string, input: { style: string; outfit?: string }): Promise<StartSheetResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts).
+  return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as StartSheetResult, () => startCharacterSheetLocked(userId, childId, input));
+}
+
+async function startCharacterSheetLocked(userId: string, childId: string, input: { style: string; outfit?: string }): Promise<StartSheetResult> {
   const child = await ownedChild(userId, childId);
   if (!child) return { ok: false, message: "Child not found." };
   const style = ArtStyleSchema.safeParse(input.style);
@@ -188,32 +211,73 @@ export async function startCharacterSheet(userId: string, childId: string, input
   return { ok: true, sheetId: sheet.id };
 }
 
+export type ApproveSheetResult = { ok: true; deletedPhotos: number } | { ok: false; message: string };
+
+/** What the locked part decided, and the storage it leaves to clean up once the lock is released (none for a repeat click). */
+type ApproveClaim =
+  | { ok: false; message: string }
+  | { ok: true; cleanup: { childId: string; unchosenKeys: string[]; passedOverKeys: string[]; deleteOriginals: boolean } | null };
+
 /**
  * Approves one option: it becomes the child's character for this style, the
  * Character Bible is generated from it, and the original photos are deleted
  * when the parent has that option on (the default).
  */
-export async function approveSheetOption(userId: string, sheetId: string, index: number) {
+export async function approveSheetOption(userId: string, sheetId: string, index: number): Promise<ApproveSheetResult> {
+  // One money decision at a time for this account (lib/credits/lock.ts): approving queues a paid description.
+  const claim = await withMoneyLock<ApproveClaim>(userId, { ok: false, message: LOCK_BUSY }, () => claimSheetOption(userId, sheetId, index));
+  if (!claim.ok) return claim;
+  const c = claim.cleanup;
+  if (!c) return { ok: true, deletedPhotos: 0 };
+  // The clean-up is slow storage work with no money decision in it, so it runs after the lock is released.
+  // Unchosen options and the earlier tries' drawings are no longer needed (they still count as tries).
+  for (const key of c.unchosenKeys) await getStorage().delete(key);
+  for (const key of c.passedOverKeys) await getStorage().delete(key).catch(() => undefined);
+  return { ok: true, deletedPhotos: c.deleteOriginals ? await deleteAllPhotos(c.childId) : 0 };
+}
+
+/** True when this option is already the child's character: a repeat click on the drawing just chosen. */
+async function alreadyChosen(sheetId: string, index: number) {
+  const s = await db.characterSheet.findUnique({ where: { id: sheetId }, select: { status: true, selectedIndex: true, child: { select: { activeCharacterSheetId: true } } } });
+  return s?.status === "approved" && s.selectedIndex === index && s.child.activeCharacterSheetId === sheetId;
+}
+
+async function claimSheetOption(userId: string, sheetId: string, index: number): Promise<ApproveClaim> {
+  const gone: ApproveClaim = { ok: false, message: "That drawing can't be used any more." };
+  // A repeat click on the option just chosen succeeds again but queues nothing and has nothing left to delete.
+  const repeat = async (): Promise<ApproveClaim> => ((await alreadyChosen(sheetId, index)) ? { ok: true, cleanup: null } : gone);
   const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId } }, include: { child: true } });
-  if (!sheet || sheet.status !== "draft") return { ok: false as const, message: "That drawing can't be used any more." };
+  if (!sheet) return gone;
+  if (sheet.status !== "draft") return repeat();
   const imageKeys = sheet.imageKeys as string[];
-  if (!Number.isInteger(index) || index < 0 || index >= imageKeys.length) return { ok: false as const, message: "Pick one of the options." };
+  if (!Number.isInteger(index) || index < 0 || index >= imageKeys.length) return { ok: false, message: "Pick one of the options." };
+  // The description is paid work: credits (less what's set aside), the free budget and the daily cap.
+  const money = await underBudget(userId, jobEstimate("character.bible"));
+  if (money) return { ok: false, message: money };
 
   // Each try is its own sheet, so the drawings from earlier tries are retired along with any old character.
   const passedOver = await db.characterSheet.findMany({ where: { childId: sheet.childId, style: sheet.style, status: "draft", id: { not: sheet.id } } });
-  await db.$transaction(async (tx) => {
-    await tx.characterSheet.updateMany({ where: { childId: sheet.childId, style: sheet.style, status: "approved" }, data: { status: "rejected" } });
+  const claimed = await db.$transaction(async (tx) => {
+    // Only a drawing still waiting can be approved, so each drawing queues at most one description.
+    const won = await tx.characterSheet.updateMany({ where: { id: sheet.id, status: "draft" }, data: { status: "approved", selectedIndex: index, approvedAt: new Date(), bibleStatus: "pending" } });
+    if (won.count !== 1) return false;
+    await tx.characterSheet.updateMany({ where: { childId: sheet.childId, style: sheet.style, status: "approved", id: { not: sheet.id } }, data: { status: "rejected" } });
     await tx.characterSheet.updateMany({ where: { id: { in: passedOver.map((s) => s.id) }, status: "draft" }, data: { status: "rejected" } });
-    await tx.characterSheet.update({ where: { id: sheet.id }, data: { status: "approved", selectedIndex: index, approvedAt: new Date(), bibleStatus: "pending" } });
     await tx.childProfile.update({ where: { id: sheet.childId }, data: { activeCharacterSheetId: sheet.id } });
     await enqueue("character.bible", { sheetId: sheet.id }, { userId, childId: sheet.childId }, tx);
+    return true;
   });
-  // Unchosen options and the earlier tries' drawings are no longer needed (they still count as tries).
-  for (const [i, key] of imageKeys.entries()) if (i !== index) await getStorage().delete(key);
-  for (const s of passedOver) for (const key of s.imageKeys as string[]) await getStorage().delete(key).catch(() => undefined);
-  let deletedPhotos = 0;
-  if (sheet.child.deleteOriginalsAfterApproval) deletedPhotos = await deleteAllPhotos(sheet.childId);
-  return { ok: true as const, deletedPhotos };
+  // Lost to another approval (only possible once a lease has lapsed): nothing queued and nothing deleted here.
+  if (!claimed) return repeat();
+  return {
+    ok: true,
+    cleanup: {
+      childId: sheet.childId,
+      unchosenKeys: imageKeys.filter((_, i) => i !== index),
+      passedOverKeys: passedOver.flatMap((s) => s.imageKeys as string[]),
+      deleteOriginals: sheet.child.deleteOriginalsAfterApproval,
+    },
+  };
 }
 
 /**

@@ -18,11 +18,11 @@ export function approvalRequired() {
 }
 
 /**
- * True when this account may use the app. Admins always may. An account an admin declined or
- * blocked never may, whatever the mode (switching approval off must not let them back in).
+ * True when this account may use the app: admins, and approved accounts. In "off" mode new
+ * sign-ups are approved straight away, but an account waiting for review (one from before the
+ * switch, or one whose bot check couldn't run) still waits, and an account an admin declined or
+ * blocked never gets in, whatever the mode.
  */
 export function isApproved(user: Pick<User, "email" | "approval">) {
-  if (isAdminEmail(user.email)) return true;
-  if (user.approval === "rejected") return false;
-  return approvalMode() === "off" || user.approval === "approved";
+  return isAdminEmail(user.email) || user.approval === "approved";
 }

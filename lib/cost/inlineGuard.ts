@@ -3,18 +3,21 @@
  * the parent waits). Each is a small cost, but nothing else limited them: a script could call
  * them in a loop, even at a zero balance. Now each one needs:
  * - room in the account's hourly limit (counted before the call, so parallel requests can't all slip through),
- * - room under the account's daily cap and the site's budget for free accounts,
- * - for photo checks, credits to cover it,
+ * - room under the account's daily cap,
+ * - for photo checks, credits to cover it (and the site's free budget, through the credit check),
+ * - for word checks, credits to cover it, or else one of a few unfunded checks a day, so a parent
+ *   at zero can still fix a name or a note (word checks never wait for the site's free budget:
+ *   editing what you've made is never paused),
  * - and only one such call per account at a time.
  * Admins are never limited.
  */
 import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
-import { creditProblem } from "../credits";
-import { hit, HOUR } from "../rateLimit";
+import { creditProblem, creditsEnabled, getCredits } from "../credits";
+import { paymentsGiveCredits } from "../payments/realMoney";
+import { hit, DAY, HOUR } from "../rateLimit";
 import { dailyUsage } from "./usage";
-import { freeBudgetProblem } from "./siteBudget";
 
 const BUSY = "We're still checking your last change. Please wait a moment, then try again.";
 
@@ -42,14 +45,20 @@ export async function inlineCallProblem(userId: string, kind: "moderation.check"
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
   if (!user || isAdminEmail(user.email)) return null;
   const cfg = getConfig();
-  const perHour = kind === "photo.check" ? cfg.PHOTO_CHECKS_PER_HOUR : cfg.MODERATION_CHECKS_PER_HOUR;
-  if (!(await hit(kind, userId, perHour, HOUR))) {
-    return kind === "photo.check" ? "You've checked a lot of photos in the last hour. Please wait a little, then try again." : "You've made a lot of changes in the last hour. Please wait a little, then try again.";
+  const words = kind === "moderation.check";
+  if (!(await hit(kind, userId, words ? cfg.MODERATION_CHECKS_PER_HOUR : cfg.PHOTO_CHECKS_PER_HOUR, HOUR))) {
+    return words ? "You've made a lot of changes in the last hour. Please wait a little, then try again." : "You've checked a lot of photos in the last hour. Please wait a little, then try again.";
   }
   if ((await dailyUsage(userId)).costUsd + estimateUsd > cfg.DAILY_COST_CAP_USD) {
-    return `You've reached today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Please try again tomorrow.`;
+    return words ? "You've made a lot of changes today. Please try again tomorrow." : `You've reached today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Please try again tomorrow.`;
   }
-  // Photo checks need credits (the drawing that follows does too). Word checks don't, so a
-  // parent at a zero balance can still edit names and notes; the limits above bound them.
-  return kind === "photo.check" ? creditProblem(userId, estimateUsd) : freeBudgetProblem(user, estimateUsd);
+  if (!words) return creditProblem(userId, estimateUsd);
+  // Word checks: the balance (not less what's set aside, so editing while a book is being made
+  // is fine). At zero or below, a small daily allowance.
+  if (creditsEnabled() && (await getCredits(userId)).balanceUsd < estimateUsd) {
+    if (!(await hit("moderation.unfunded", userId, cfg.UNFUNDED_WORD_CHECKS_PER_DAY, DAY))) {
+      return paymentsGiveCredits(user.email) ? "You're out of credits. Add credits on the Credits page to keep making changes." : "You're out of credits for today's changes. Please try again tomorrow.";
+    }
+  }
+  return null;
 }

@@ -14,9 +14,9 @@ import { isAdminEmail } from "../admin";
 import { db } from "../db";
 import { approvalMode } from "./mode";
 import { emailKeyHash, isThrowawayEmail } from "./emailKey";
-import { backfillSignupEvents, inboxWasDeclined, type SignupDecisionKind } from "./signupLog";
+import { inboxWasDeclined, type SignupDecisionKind } from "./signupLog";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
-import { DAY } from "../rateLimit";
+import { DAY, HOUR, hit, recent } from "../rateLimit";
 
 export interface SignupDecision {
   approval: "approved" | "pending" | "rejected";
@@ -28,10 +28,13 @@ export async function decideSignup(email: string, ipHash: string | null): Promis
   if (isAdminEmail(email)) return { approval: "approved", decision: "approved", reasons: [] };
   if (await inboxWasDeclined(email)) return { approval: "rejected", decision: "rejected", reasons: ["Declined or blocked before"] };
   const mode = approvalMode();
-  if (mode === "off") return { approval: "approved", decision: "approved", reasons: [] };
+  // A note from lib/auth/magicLink.ts (its window there must stay within this look-back minus the link's life).
+  const unchecked = (await recent("signin.unchecked", emailKeyHash(email), 2 * HOUR, 1)) > 0;
+  if (mode === "off") {
+    return unchecked ? { approval: "pending", decision: "pending", reasons: ["The bot check couldn't run when the link was sent"] } : { approval: "approved", decision: "approved", reasons: [] };
+  }
 
   const cfg = getConfig();
-  await backfillSignupEvents();
   // In "all" mode everyone waits; the same checks are shown to the admin as hints.
   const reasons: string[] = [];
   if (isThrowawayEmail(email)) reasons.push("Throwaway email service");
@@ -42,7 +45,18 @@ export async function decideSignup(email: string, ipHash: string | null): Promis
   }
   if (mode === "all") return { approval: "pending", decision: "pending", reasons };
   if (await freeBudgetUsedUp()) reasons.push("Today's budget for free accounts is used up");
+  // Cloudflare's bot check couldn't run when the link was asked for: an admin takes a look.
+  if (unchecked) reasons.push("The bot check couldn't run when the link was sent");
   const autoToday = await db.signupEvent.count({ where: { decision: "auto", createdAt: { gte: startOfToday() } } });
   if (autoToday >= cfg.SIGNUP_AUTO_APPROVE_PER_DAY) reasons.push(`Today's limit of ${cfg.SIGNUP_AUTO_APPROVE_PER_DAY} automatic approvals is reached`);
-  return reasons.length ? { approval: "pending", decision: "pending", reasons } : { approval: "approved", decision: "auto", reasons: [] };
+  if (reasons.length) return { approval: "pending", decision: "pending", reasons };
+  // Reserve a slot first and count after (lib/rateLimit.ts), so links used at the same moment
+  // count each other and can't all slip under the network and daily limits.
+  if (ipHash && !(await hit("signup.auto.network", ipHash, cfg.SIGNUP_MAX_PER_NETWORK_PER_DAY, DAY))) {
+    return { approval: "pending", decision: "pending", reasons: ["Several accounts from this network in the last day"] };
+  }
+  if (!(await hit("signup.auto.day", startOfToday().toISOString(), cfg.SIGNUP_AUTO_APPROVE_PER_DAY, DAY))) {
+    return { approval: "pending", decision: "pending", reasons: [`Today's limit of ${cfg.SIGNUP_AUTO_APPROVE_PER_DAY} automatic approvals is reached`] };
+  }
+  return { approval: "approved", decision: "auto", reasons: [] };
 }

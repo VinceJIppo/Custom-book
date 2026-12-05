@@ -57,5 +57,10 @@ export const IMAGE_PRICES: Record<string, { perIllustration: number; perUpscale:
 /** Planning figure when the image provider is not configured yet. */
 export const PLANNING_IMAGE_PRICE = { perIllustration: 0.115, perUpscale: 0, perSheetOption: 0.06 };
 
-/** High-side cost of one vision check (page check: likeness plus words-vs-picture; or photo check). */
-export const VISION_CHECK_USD: Record<string, number> = { mock: 0, anthropic: 0.02 };
+/**
+ * High-side usual cost of one vision check (page check: likeness plus words-vs-picture; or photo
+ * check) at Sonnet prices: about 4,000 tokens in (two pictures and the prompt) and up to about 2,000
+ * out (thinking and the answer). A check that runs long is cut off and tried again, which can cost
+ * more; its cost ceiling (lib/cost/ceiling.ts, checkCeilingUsd) bounds that.
+ */
+export const VISION_CHECK_USD: Record<string, number> = { mock: 0, anthropic: 0.03 };

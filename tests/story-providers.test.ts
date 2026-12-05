@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import { jsonFormat, type ModelCallResult, type ModelCaller } from "@/lib/providers/anthropic/client";
+import { parseStepEffort } from "@/lib/providers/anthropic/effort";
+import { revisePrompt, rewritePrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { OutlineSchema, StoryPagesResultSchema, validateStoryPages } from "@/lib/schemas/story";
 import { PermanentProviderError } from "@/lib/providers/types";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
@@ -251,6 +253,84 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(efforts).toEqual([undefined]);
   });
 
+  it("a parent's change to a range of pages: the note once, for the range, with the pages around it held fixed", async () => {
+    const outline = await spineOutline(ctx);
+    const note = "add a dragon who helps";
+    const draft = manuscript("Draft").pages;
+    const { caller, prompts } = scripted([
+      reply({ pages: [{ pageNumber: 3, text: "A dragon peeked over the hill." }, { pageNumber: 12, text: "Stray change." }], dedication: "", backCoverBlurb: "" }),
+    ]);
+    const res = await provider(caller).revisePages(outline, draft, [3, 4, 5, 6, 7, 8, 9, 10], note, ctx);
+    const prompt = prompts[0];
+    expect(prompt.split(JSON.stringify(note)).length - 1).toBe(1); // the note appears once, not once per page
+    expect(prompt).toMatch(/asked for this change to pages 3 to 10/);
+    expect(prompt).toMatch(/Apply the note to the range as a whole, not to every page/);
+    expect(prompt).toMatch(/page 3 must still follow from page 2 and page 10 must lead into page 11/);
+    expect(prompt).not.toMatch(/previous answer/);
+    expect(prompt).not.toMatch(/The editor found these problems/);
+    expect(prompt).not.toMatch(/Change the plan where the editor's fixes need it/);
+    // Pages outside the range never change, even if the model returns them.
+    expect(res.value.pages).toEqual([{ pageNumber: 3, text: "A dragon peeked over the hill." }]);
+  });
+
+  it("a parent's change that starts on page 1 or ends on the last page names no page outside the book", async () => {
+    const outline = await spineOutline(ctx);
+    const draft = manuscript("Draft").pages;
+    const first = rewritePrompt(ctx, outline, draft, [], undefined, "parent", { from: 1, to: 1, note: "make it sunny" });
+    expect(first).toMatch(/asked for this change to page 1: "make it sunny"/);
+    expect(first).toMatch(/so page 1 must lead into page 2\./);
+    expect(first).not.toMatch(/page 0/);
+    const last = rewritePrompt(ctx, outline, draft, [], undefined, "parent", { from: 11, to: 12, note: "a cozier ending" });
+    expect(last).toMatch(/so page 11 must still follow from page 10\./);
+    expect(last).not.toMatch(/page 13/);
+  });
+
+  it("a one-page edit sees the pages on either side and the character guide", async () => {
+    const { caller, prompts } = scripted([reply({ text: "A funnier line." })]);
+    const res = await provider(caller).reviseText({ text: "Old line.", scene: null }, "make it funnier", ctx, {
+      before: "The page before this one.",
+      after: "The page after this one.",
+      characters: [{ name: "Pip", species: "a small red fox" }],
+    });
+    expect(res.value.text).toBe("A funnier line.");
+    expect(prompts[0]).toContain('The page before: "The page before this one."');
+    expect(prompts[0]).toContain('The page after: "The page after this one."');
+    expect(prompts[0]).toContain("Characters (keep each one's kind and the same names): Pip: a small red fox");
+    expect(prompts[0]).toMatch(/so the new text must follow from the page before and lead into the page after\./);
+    // Without neighbours it never pretends to show them.
+    const alone = revisePrompt("Old line.", "Teddy waves", "shorter", ctx);
+    expect(alone).not.toMatch(/The page before|The page after/);
+    expect(alone).toMatch(/The new text must match the picture\./);
+  });
+
+  it("STORY_STEP_EFFORT overrides chosen steps and leaves every other step at today's level", async () => {
+    const outline = await spineOutline(ctx);
+    const efforts: Array<string | undefined> = [];
+    const replies = [
+      reply(manuscript("Draft")),
+      blind(),
+      reply({ verdict: "revise", overall: "A plot hole.", retellingMatch: 0.5, issues: [{ page: 8, problem: "The rule is never stated.", fix: "State it on page 2.", severity: "major" }] }),
+      reply(manuscript("Fixed")),
+      blind(),
+      pass(),
+    ];
+    const caller: ModelCaller = async ({ effort }) => {
+      efforts.push(effort);
+      return replies.shift()!;
+    };
+    const p = new AnthropicStoryProvider({ model: "claude-sonnet-5-5", effort: "high", fallbacks: true, caller, stepEffort: parseStepEffort("manuscript=medium, fullRewrite=low") });
+    await p.writeManuscript(outline, ctx);
+    // write, blind, edit, full rewrite, blind, edit: only the two listed steps change.
+    expect(efforts).toEqual(["medium", "medium", "medium", "low", "medium", "medium"]);
+  });
+
+  it("parses step efforts strictly, so a typo can't run a comparison at today's levels", () => {
+    expect(parseStepEffort("")).toEqual({});
+    expect(parseStepEffort("setup=medium,manuscript=medium,fullRewrite=medium,rewrite=medium")).toEqual({ setup: "medium", manuscript: "medium", fullRewrite: "medium", rewrite: "medium" });
+    expect(() => parseStepEffort("manuscrpt=medium")).toThrow(/not step=level/);
+    expect(() => parseStepEffort("setup=fast")).toThrow(/Levels: low, medium/);
+  });
+
   it("removes long dashes from the printed words", async () => {
     const outline = await spineOutline(ctx);
     const m = manuscript("Draft");
@@ -322,6 +402,45 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(prompts[4]).toMatch(/List mustShow details for pages 3/);
   });
 
+  it("asks art direction again when a second spread would start on a right-hand page", async () => {
+    const outline = await spineOutline(ctx);
+    const a = await art();
+    const flat = a.pages.map((p) => ({ ...p, layout: "fullBleed", textZone: "top" }));
+    const spreadsOn = (pages: number[]) => ({ ...a, pages: flat.map((p) => (pages.includes(p.pageNumber) ? { ...p, layout: "spread", textZone: "left" } : p)) });
+    const { caller, prompts } = scripted([reply(manuscript("Draft")), blind(), pass(), reply(spreadsOn([3, 9])), reply(spreadsOn([3, 8]))]);
+    const res = await provider(caller).generatePages(outline, ctx);
+    expect(prompts[4]).toMatch(/The spread on page 9 would start on a right-hand page/);
+    expect(prompts[4]).not.toMatch(/The spread on page 3 /);
+    expect(res.value.pages.filter((p) => p.layout === "spread").map((p) => p.pageNumber)).toEqual([3, 8]);
+  });
+
+  it("a spread still misplaced after one more try becomes a single page instead of failing the book", async () => {
+    const outline = await spineOutline(ctx);
+    const a = await art();
+    const flat = a.pages.map((p) => ({ ...p, layout: "fullBleed", textZone: "top" }));
+    const bad = { ...a, pages: flat.map((p) => ([3, 9].includes(p.pageNumber) ? { ...p, layout: "spread", textZone: "left" } : p)) };
+    const { caller, prompts } = scripted([reply(manuscript("Draft")), blind(), pass(), reply(bad), reply(bad)]);
+    const res = await provider(caller).generatePages(outline, ctx);
+    expect(prompts).toHaveLength(5); // one more try, then accepted
+    expect(prompts[4]).toMatch(/The spread on page 9 would start on a right-hand page/);
+    const page = (n: number) => res.value.pages.find((p) => p.pageNumber === n)!;
+    expect(page(3)).toMatchObject({ layout: "spread", textZone: "left" });
+    expect(page(9)).toMatchObject({ layout: "fullBleed", textZone: "left" });
+  });
+
+  it("vignette books get the same layout on every page, whatever the plan picked", async () => {
+    const vctx = { ...ctx, options: { ...ctx.options, style: "painted-whimsy" as const } };
+    const outline = await spineOutline(vctx);
+    const a = await art();
+    // Three spreads, one on a right-hand page: no retry, the layouts are set in code.
+    const planned = { ...a, pages: a.pages.map((p) => ([2, 5, 7].includes(p.pageNumber) ? { ...p, layout: "spread", textZone: "left" } : p)) };
+    const { caller, prompts } = scripted([reply(planned)]);
+    const res = await provider(caller).directArt(outline, manuscript("Final").pages, vctx);
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toMatch(/This book uses the vignette look/);
+    expect(res.value.pages.every((p) => p.layout === "fullBleed" && p.textZone === "top")).toBe(true);
+  });
+
   it("retries a cut-off answer (max tokens) with feedback instead of crashing", async () => {
     const good = await spineOutline(ctx);
     const cut = JSON.stringify(good).slice(0, 500);
@@ -351,6 +470,46 @@ describe("AnthropicStoryProvider (no network)", () => {
     const err = await p.generateOutline(ctx).catch((e) => e);
     expect(err.message).toMatch(/failed after 3 attempts/);
     expect(err.usage.costUsd).toBeGreaterThan(0);
+  });
+
+  it("a later step that fails still reports what the earlier steps cost", async () => {
+    const outline = await spineOutline(ctx);
+    // The manuscript and the blind read answer; the editor gives invalid JSON three times.
+    const { caller } = scripted([reply(manuscript("Draft")), blind(), reply("x"), reply("y"), reply("z")]);
+    const err = await provider(caller).writeManuscript(outline, ctx).catch((e) => e);
+    expect(err.message).toMatch(/editor failed after 3 attempts/);
+    expect(err.usage.costUsd).toBeCloseTo(5 * 0.022, 6);
+    expect(err.usage.attempts).toBe(5);
+  });
+
+  it("a save that fails mid-manuscript carries the cost so far, and stops the writing", async () => {
+    const outline = await spineOutline(ctx);
+    const { caller, prompts } = scripted([reply(manuscript("Draft")), blind(), pass()]);
+    const save = async () => {
+      throw new PermanentProviderError("Book no longer exists");
+    };
+    const err = await provider(caller).writeManuscript(outline, ctx, { save }).catch((e) => e);
+    expect(err).toBeInstanceOf(PermanentProviderError);
+    expect(prompts).toHaveLength(1);
+    expect(err.usage.costUsd).toBeCloseTo(0.022, 6);
+  });
+
+  it("generatePages keeps the words' cost when the picture plans fail", async () => {
+    const outline = await spineOutline(ctx);
+    const { caller } = scripted([reply(manuscript("Draft")), blind(), pass(), reply("x"), reply("y"), reply("z")]);
+    const err = await provider(caller).generatePages(outline, ctx).catch((e) => e);
+    expect(err.message).toMatch(/art direction failed after 3 attempts/);
+    expect(err.usage.costUsd).toBeCloseTo(6 * 0.022, 6);
+    expect(err.usage.attempts).toBe(6);
+  });
+
+  it("a try that fails to connect after a paid try still carries the paid try's cost", async () => {
+    const good = await spineOutline(ctx);
+    const { caller } = scripted([reply(JSON.stringify(good).slice(0, 300), { stopReason: "max_tokens" })]);
+    const err = await provider(caller).generateOutline(ctx).catch((e) => e);
+    expect(err.message).toBe("no more scripted replies");
+    expect(err.usage.costUsd).toBeCloseTo(0.022, 6);
+    expect(err.permanent).toBeUndefined();
   });
 
   it("puts the child and theme in the prompt but never raw instructions outside the JSON payload", async () => {

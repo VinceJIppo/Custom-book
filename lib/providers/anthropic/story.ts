@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { continuityProblems } from "../../books/continuity";
-import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, StoryContext, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
+import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
 import type { Effort } from "./client";
+import type { StepEffort, StoryStep } from "./effort";
 import {
   CharacterBibleSchema,
   EditorReportSchema,
@@ -21,10 +22,11 @@ import {
   type StoryPagesResult,
 } from "../../schemas/story";
 import { note } from "../../schemas/story";
-import { cleanDashes, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
-import { ART_STYLES, ThemeConfigSchema, type ThemeConfig } from "../../schemas/theme";
-import { sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
-import { ClaudeJson, imageBlock, type ClaudeOptions } from "./client";
+import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
+import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, type ThemeConfig } from "../../schemas/theme";
+import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
+import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
+import { MAX_TOKENS } from "./limits";
 import {
   ART_SYSTEM_PROMPT,
   DESCRIBE_CHARACTER_PROMPT,
@@ -46,9 +48,10 @@ import {
   rewritePrompt,
   themePrompt, chosenStarter } from "./storyPrompts";
 import { findProtectedNames } from "../../safety/protectedNames";
-import { setupProblems } from "../../books/setup";
-import { budgetProblems } from "../../books/budget";
+import { setupPageCount, setupProblems } from "../../books/setup";
+import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
+import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 
 /*
  * Wire schemas sent to the API as structured-output formats. They carry the
@@ -218,7 +221,7 @@ function applyPatch(m: Manuscript, patch: Patch): Manuscript {
 }
 
 function cleanManuscript(m: Manuscript): Manuscript {
-  return { pages: m.pages.map((p) => ({ ...p, text: cleanDashes(p.text) })), dedication: cleanDashes(m.dedication), backCoverBlurb: cleanDashes(m.backCoverBlurb) };
+  return { pages: m.pages.map((p) => ({ ...p, text: cleanStoryText(p.text) })), dedication: cleanDashes(m.dedication), backCoverBlurb: cleanDashes(m.backCoverBlurb) };
 }
 
 const WireRevision = z.object({ text: z.string() });
@@ -246,15 +249,55 @@ const WireTheme = z.object({
   contentRules: z.array(z.string()),
 });
 
+/** Named made-up characters in a plan: everyone in the character guide who isn't the hero or one of the real people. */
+export function madeUpCharacters(o: Pick<Outline, "characters">, ctx: StoryContext): string[] {
+  const real = [ctx.child.firstName, ctx.child.nickname, ...(ctx.cast ?? []).flatMap((c) => [c.name, c.nickname])]
+    .filter((x): x is string => !!x && !!x.trim())
+    .map((x) => new RegExp(`\\b${escapeRegExp(x.trim())}\\b`, "i"));
+  return o.characters.map((c) => c.name).filter((name) => !real.some((re) => re.test(name)));
+}
+
+/** A plan with more named made-up characters than the story budget allows for this age. */
+export function helperProblems(o: Pick<Outline, "characters">, ctx: StoryContext): string[] {
+  const allowed = storyBudget(ctx.options.length, ctx.options.readingLevel).helpers;
+  const extra = madeUpCharacters(o, ctx);
+  if (extra.length <= allowed) return [];
+  return [
+    `This plan names ${extra.length} made-up characters (${extra.join(", ")}), but the story budget allows at most ${allowed} for this age. Keep only the ${allowed === 1 ? "one" : "ones"} the solution needs and leave the others out of the story completely (no cameos), giving their jobs to the hero or a character you keep.`,
+  ];
+}
+
+/**
+ * The opening plan sometimes lists every page of the book in openingPages, not just the opening.
+ * Its pages field already holds the whole book, so keep pages 1 to k there instead of paying for
+ * a retry. Anything else wrong with the opening is still caught by setupProblems.
+ */
+export function trimOpeningPages(k: number) {
+  return (v: unknown): unknown => {
+    if (!v || typeof v !== "object") return v;
+    const o = v as { openingPages?: unknown };
+    if (!Array.isArray(o.openingPages) || o.openingPages.length <= k) return v;
+    const kept = o.openingPages.filter((p) => typeof (p as { pageNumber?: unknown } | null)?.pageNumber === "number" && (p as { pageNumber: number }).pageNumber <= k);
+    return kept.length ? { ...o, openingPages: kept } : v;
+  };
+}
+
 export class AnthropicStoryProvider implements StoryProvider {
   readonly name = "anthropic";
   private readonly claude: ClaudeJson;
 
   private readonly effort: Effort;
+  private readonly stepEffort: StepEffort;
 
-  constructor(opts: ClaudeOptions) {
+  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort }) {
     this.claude = new ClaudeJson(opts);
     this.effort = opts.effort;
+    this.stepEffort = opts.stepEffort ?? {};
+  }
+
+  /** A step's effort: the STORY_STEP_EFFORT override when there is one, else today's level (undefined = STORY_EFFORT). */
+  private effortFor(step: StoryStep, today?: Effort): Effort | undefined {
+    return this.stepEffort[step] ?? today;
   }
 
   async generateOutline(ctx: StoryContext): Promise<WithUsage<Outline>> {
@@ -264,6 +307,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       system: STORY_SYSTEM_PROMPT,
       build: (p) => outlinePrompt(ctx, p),
       // Every plan gets full thinking: a weak plan can't be fixed by later steps.
+      effort: this.effortFor("outline"),
       wire: WireOutline,
       schema: OutlineSchema,
       extraCheck: (o) => {
@@ -279,7 +323,9 @@ export class AnthropicStoryProvider implements StoryProvider {
         if (badSetups.length) problems.push(`Set these up before they pay off: ${badSetups.join(", ")}.`);
         return problems;
       },
-      maxTokens: 48000,
+      // Toddler books allow one made-up character: a crowded plan gets one more try, then is accepted.
+      softCheck: (o) => (ctx.options.readingLevel === "2-4" ? helperProblems(o, ctx) : []),
+      maxTokens: MAX_TOKENS.outline,
     });
     return { ...res, value: { ...res.value, title: cleanTitle(res.value.title) } };
   }
@@ -296,9 +342,10 @@ export class AnthropicStoryProvider implements StoryProvider {
       system: SETUP_SYSTEM_PROMPT,
       build: (p) => setupPrompt(ctx, outline, p),
       wire: WireSetup,
-      schema: StorySetupSchema,
+      schema: z.preprocess(trimOpeningPages(setupPageCount(n)), StorySetupSchema) as z.ZodType<StorySetup>,
       extraCheck: (s) => setupProblems(s, n),
-      maxTokens: 16000,
+      maxTokens: MAX_TOKENS.setup,
+      effort: this.effortFor("setup"),
     });
   }
 
@@ -320,8 +367,18 @@ export class AnthropicStoryProvider implements StoryProvider {
    * Progress is saved after every stage so a retry never starts over.
    */
   async writeManuscript(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions = {}): Promise<WithUsage<ManuscriptResult>> {
-    const n = ctx.options.length;
     const usages: Usage[] = [];
+    try {
+      return await this.writeManuscriptSteps(outline, ctx, opts, usages);
+    } catch (err) {
+      // A later step (or a save) that fails still owes the steps that already finished.
+      throw addCost(err, usages);
+    }
+  }
+
+  /** The stages of writeManuscript. `usages` collects only the calls that returned. */
+  private async writeManuscriptSteps(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions, usages: Usage[]): Promise<WithUsage<ManuscriptResult>> {
+    const n = ctx.options.length;
     const run = async <T>(r: Promise<WithUsage<T>>) => {
       const out = await r;
       usages.push(out.usage);
@@ -353,7 +410,8 @@ export class AnthropicStoryProvider implements StoryProvider {
             schema: ManuscriptSchema,
             extraCheck: numbering,
             softCheck: (m) => verse(m.pages, proseCtx),
-            maxTokens: 48000,
+            maxTokens: MAX_TOKENS.manuscript,
+            effort: this.effortFor("manuscript"),
           }),
         ),
       );
@@ -375,8 +433,8 @@ export class AnthropicStoryProvider implements StoryProvider {
           build: () => blindReadPrompt(c, manuscript.pages),
           wire: WireBlind,
           schema: BlindReadSchema,
-          maxTokens: 16000,
-          effort: this.lightEffort,
+          maxTokens: MAX_TOKENS.blindReader,
+          effort: this.effortFor("blind", this.lightEffort),
         }),
       );
       const report = await run(
@@ -386,8 +444,8 @@ export class AnthropicStoryProvider implements StoryProvider {
           build: () => editorPrompt(c, outline, manuscript.pages, blind),
           wire: WireEditor,
           schema: EditorReportSchema,
-          maxTokens: 24000,
-          effort: this.lightEffort,
+          maxTokens: MAX_TOKENS.editor,
+          effort: this.effortFor("editor", this.lightEffort),
         }),
       );
       const full = withSlips({ ...report, retelling: retellingText(blind).slice(0, 2000), round });
@@ -407,8 +465,8 @@ export class AnthropicStoryProvider implements StoryProvider {
             return bad.length ? [`Only pages 1 to ${n} exist (you returned ${bad.join(", ")}).`] : [];
           },
           softCheck: (x) => verse(applyPatch(manuscript, x).pages, c),
-          maxTokens: 32000,
-          effort: mode === "polish" ? this.lightEffort : undefined,
+          maxTokens: MAX_TOKENS.patch,
+          effort: this.effortFor(mode, mode === "polish" ? this.lightEffort : undefined),
         }),
       );
       manuscript = cleanManuscript(applyPatch(manuscript, p));
@@ -424,7 +482,8 @@ export class AnthropicStoryProvider implements StoryProvider {
           schema: RedraftSchema,
           extraCheck: numbering,
           softCheck: (x) => verse(x.pages, c),
-          maxTokens: 48000,
+          maxTokens: MAX_TOKENS.fullRewrite,
+          effort: this.effortFor("fullRewrite"),
         }),
       );
       manuscript = cleanManuscript({ pages: m.pages, dedication: m.dedication || manuscript.dedication, backCoverBlurb: m.backCoverBlurb || manuscript.backCoverBlurb });
@@ -469,7 +528,8 @@ export class AnthropicStoryProvider implements StoryProvider {
           schema: RedraftSchema,
           extraCheck: numbering,
           softCheck: (x) => verse(x.pages, ctx),
-          maxTokens: 48000,
+          maxTokens: MAX_TOKENS.verse,
+          effort: this.effortFor("verse"),
         }),
       );
       manuscript = cleanManuscript({ pages: v.pages, dedication: manuscript.dedication, backCoverBlurb: v.backCoverBlurb || manuscript.backCoverBlurb });
@@ -490,8 +550,11 @@ export class AnthropicStoryProvider implements StoryProvider {
    * editor's comparison with the plan. Doesn't change anything.
    */
   async scoreStory(outline: Outline, pages: Array<{ pageNumber: number; text: string }>, ctx: StoryContext): Promise<WithUsage<StoryScore>> {
-    const blind = await this.claude.generate({ label: "score: blind reader", system: blindReaderSystemPrompt(ctx.options.readingLevel), build: () => blindReadPrompt(ctx, pages), wire: WireBlind, schema: BlindReadSchema, maxTokens: 16000, effort: this.lightEffort });
-    const report = await this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: 24000, effort: this.lightEffort });
+    // The judges keep a fixed level (never STORY_STEP_EFFORT), so scores stay comparable across runs.
+    const blind = await this.claude.generate({ label: "score: blind reader", system: blindReaderSystemPrompt(ctx.options.readingLevel), build: () => blindReadPrompt(ctx, pages), wire: WireBlind, schema: BlindReadSchema, maxTokens: MAX_TOKENS.blindReader, effort: this.lightEffort });
+    const report = await afterPaid(blind.usage, () =>
+      this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: MAX_TOKENS.editor, effort: this.lightEffort }),
+    );
     return {
       value: {
         retellingMatch: report.value.retellingMatch ?? 0,
@@ -514,62 +577,78 @@ export class AnthropicStoryProvider implements StoryProvider {
   /** The words, then the picture plans (used when parents don't review the story first). */
   async generatePages(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions = {}): Promise<WithUsage<StoryPagesResult>> {
     const n = ctx.options.length;
+    // writeManuscript's own failures already carry what its steps cost.
     const written = await this.writeManuscript(outline, ctx, opts);
-    const art = await this.directArt(outline, written.value.pages, ctx);
-    const textByPage = new Map(written.value.pages.map((p) => [p.pageNumber, p.text]));
-    const pages: StoryPage[] = art.value.pages
-      .sort((a, b) => a.pageNumber - b.pageNumber)
-      .map((p) => ({ pageNumber: p.pageNumber, text: textByPage.get(p.pageNumber) ?? "", scene: p.scene, layout: p.layout, textZone: p.textZone }));
-    const problems = validateStoryPages(pages, n);
-    if (problems.length) throw new Error(`The story pages didn't line up: ${problems.join(" ")}`);
-    return {
-      value: {
-        pages,
-        dedication: written.value.dedication,
-        backCoverBlurb: written.value.backCoverBlurb,
-        coverScene: art.value.coverScene,
-        storySummary: art.value.storySummary,
-        editorNotes: written.value.editorNotes,
-      },
-      usage: sumUsage(this.name, [written.usage, art.usage]),
-    };
+    const spent: Usage[] = [written.usage];
+    // From here a failure (the picture plans, or the check below) still owes the words and the plans.
+    return afterPaid(spent, async () => {
+      const art = await this.directArt(outline, written.value.pages, ctx);
+      spent.push(art.usage);
+      const textByPage = new Map(written.value.pages.map((p) => [p.pageNumber, p.text]));
+      const pages: StoryPage[] = art.value.pages
+        .sort((a, b) => a.pageNumber - b.pageNumber)
+        .map((p) => ({ pageNumber: p.pageNumber, text: textByPage.get(p.pageNumber) ?? "", scene: p.scene, layout: p.layout, textZone: p.textZone }));
+      const problems = validateStoryPages(pages, n);
+      if (problems.length) throw new Error(`The story pages didn't line up: ${problems.join(" ")}`);
+      return {
+        value: {
+          pages,
+          dedication: written.value.dedication,
+          backCoverBlurb: written.value.backCoverBlurb,
+          coverScene: art.value.coverScene,
+          storySummary: art.value.storySummary,
+          editorNotes: written.value.editorNotes,
+        },
+        usage: sumUsage(this.name, [written.usage, art.usage]),
+      };
+    });
   }
 
   /** Picture plans for the words as they now stand (also used after a parent edits the story). */
   async directArt(outline: Outline, pages: ArtInputPage[], ctx: StoryContext): Promise<WithUsage<ArtDirection>> {
     const n = ctx.options.length;
     const manuscriptPages = pages.map((p) => ({ pageNumber: p.pageNumber, text: p.text }));
+    // The vignette looks print every page the same way (words above one small picture), so layouts are set below, not checked.
+    const vignette = VIGNETTE_STYLES.has(ctx.options.style);
+    // A misplaced spread is worth one more try, but never a failed book: settleLayouts below makes it one page.
+    const spreadNotes = (pages: Array<{ pageNumber: number; layout: string }>) =>
+      vignette
+        ? []
+        : misplacedSpreads(pages).map((p) => `The spread on page ${p} would start on a right-hand page and be cut down to one page. Use another layout there, or move the spread to a page where it starts on the left.`);
     const res = await this.claude.generate({
       label: "art direction",
       system: ART_SYSTEM_PROMPT,
-      effort: this.lightEffort,
+      effort: this.effortFor("art", this.lightEffort),
       build: (p) => artDirectionPrompt(ctx, outline, manuscriptPages, p),
       wire: WireArt,
       schema: ArtSchema,
       extraCheck: (a) => {
         const problems = numberingProblems(a.pages, n);
-        const spreads = a.pages.filter((pg) => pg.layout === "spread").length;
-        if (spreads > 2) problems.push(`Use at most 2 spreads (you used ${spreads}).`);
+        if (!vignette) {
+          const spreads = a.pages.filter((pg) => pg.layout === "spread").length;
+          if (spreads > 2) problems.push(`Use at most 2 spreads (you used ${spreads}).`);
+        }
         const empty = a.pages.filter((pg) => pg.scene.mustShow.length === 0).map((pg) => pg.pageNumber);
         if (empty.length) problems.push(`List mustShow details for pages ${empty.join(", ")}.`);
         return problems;
       },
-      softCheck: (a) => earlyPropProblems(a.pages, manuscriptPages, a.props),
-      maxTokens: 64000,
+      softCheck: (a) => [...earlyPropProblems(a.pages, manuscriptPages, a.props), ...spreadNotes(a.pages)],
+      maxTokens: MAX_TOKENS.artDirection,
     });
-    return { usage: res.usage, value: { pages: res.value.pages, coverScene: res.value.coverScene, storySummary: res.value.storySummary } };
+    return { usage: res.usage, value: { pages: settleLayouts(res.value.pages, ctx.options.style), coverScene: res.value.coverScene, storySummary: res.value.storySummary } };
   }
 
   /** Rewrites the chosen pages from the parent's note; returns only pages that changed. */
   async revisePages(outline: Outline, pages: Array<{ pageNumber: number; text: string }>, target: number[], instruction: string, ctx: StoryContext): Promise<WithUsage<{ pages: Array<{ pageNumber: number; text: string }> }>> {
     const n = ctx.options.length;
     const wanted = new Set(target);
-    const issues = target.map((page) => ({ page, problem: "The parent asked for a change to this page.", fix: instruction }));
+    // The parent's note once, for the range as a whole (never copied onto every page as an editor's problem).
+    const edit = { from: Math.min(...target), to: Math.max(...target), note: instruction };
     const res = await this.claude.generate({
       label: "rewrite pages",
       system: STORY_SYSTEM_PROMPT,
-      build: (problems) =>
-        rewritePrompt(ctx, outline, pages, issues, [...(problems ?? []), `Change ONLY pages ${target.join(", ")}. Every other page stays exactly as it is, so make the changed pages fit the pages around them.`]),
+      build: (problems) => rewritePrompt(ctx, outline, pages, [], problems, "parent", edit),
+      effort: this.effortFor("revisePages"),
       wire: WirePatch,
       schema: PatchSchema,
       extraCheck: (x) => {
@@ -577,32 +656,33 @@ export class AnthropicStoryProvider implements StoryProvider {
         return bad.length ? [`Only pages 1 to ${n} exist (you returned ${bad.join(", ")}).`] : [];
       },
       softCheck: (x) => verseProblems(x.pages.filter((pg) => wanted.has(pg.pageNumber)), ctx.options.voice, ctx.options.readingLevel),
-      maxTokens: 32000,
+      maxTokens: MAX_TOKENS.revisePages,
     });
-    const changed = res.value.pages.filter((pg) => wanted.has(pg.pageNumber)).map((pg) => ({ pageNumber: pg.pageNumber, text: cleanDashes(pg.text) }));
+    const changed = res.value.pages.filter((pg) => wanted.has(pg.pageNumber)).map((pg) => ({ pageNumber: pg.pageNumber, text: cleanStoryText(pg.text) }));
     return { usage: res.usage, value: { pages: changed } };
   }
 
-  async reviseText(page: { text: string; scene: Scene | null }, instruction: string, ctx: StoryContext): Promise<WithUsage<{ text: string }>> {
+  async reviseText(page: { text: string; scene: Scene | null }, instruction: string, ctx: StoryContext, around: PageSurroundings = {}): Promise<WithUsage<{ text: string }>> {
     const res = await this.claude.generate({
       label: "revise",
       system: STORY_SYSTEM_PROMPT,
-      build: () => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx),
+      build: (p) => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around) + retryNote(p),
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
-      maxTokens: 8000,
+      maxTokens: MAX_TOKENS.revise,
+      effort: this.effortFor("reviseText"),
     });
-    return { ...res, value: { text: cleanDashes(res.value.text) } };
+    return { ...res, value: { text: cleanStoryText(res.value.text) } };
   }
 
   describeCharacter(sheet: ImageData): Promise<WithUsage<CharacterBible>> {
     return this.claude.generate({
       label: "describeCharacter",
       system: STORY_SYSTEM_PROMPT,
-      build: () => [imageBlock(sheet), { type: "text", text: DESCRIBE_CHARACTER_PROMPT }],
+      build: (p) => [imageBlock(sheet), { type: "text", text: DESCRIBE_CHARACTER_PROMPT + retryNote(p) }],
       wire: WireBible,
       schema: CharacterBibleSchema,
-      maxTokens: 8000,
+      maxTokens: MAX_TOKENS.describeCharacter,
     });
   }
 
@@ -619,7 +699,8 @@ export class AnthropicStoryProvider implements StoryProvider {
         const hits = findProtectedNames(text);
         return hits.length ? [`Remove ${hits.map((h) => h.name).join(", ")}: use only original characters and places.`] : [];
       },
-      maxTokens: 16000,
+      maxTokens: MAX_TOKENS.draftTheme,
+      effort: this.effortFor("theme"),
     });
   }
 }

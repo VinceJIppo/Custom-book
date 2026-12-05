@@ -5,51 +5,84 @@
  * hour, and the parent gets an email when they're approved. An admin can also block any
  * account: it is signed out, its queued work stops, and it stays blocked in every mode.
  */
-import type { User } from "@prisma/client";
+import crypto from "node:crypto";
+import type { Prisma, User } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
-import { isAdminEmail } from "../admin";
+import { adminEmails, isAdminEmail } from "../admin";
+import { claimAdminSend, emailAdmins } from "../adminMail";
 import { getEmailProvider } from "../providers/registry";
 import { ensureSignupCredits } from "../credits";
 import { errorMessage, log } from "../log";
-import { hit, HOUR } from "../rateLimit";
+import { HOUR } from "../rateLimit";
+import { stopAccountWork } from "../jobs/aiJobs";
 export { approvalMode, approvalRequired, isApproved } from "./mode";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const appUrl = () => getConfig().APP_URL.replace(/\/$/, "");
 
-function adminEmails() {
-  return (getConfig().ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim())
-    .filter(Boolean);
-}
-
-/**
- * Tells the admins a new account is waiting (each account once). At most one email an hour,
- * so a burst of sign-ups can't fill the inbox: the email says how many are waiting in all.
- */
+/** Tells the admins a new account is waiting: it joins the next "accounts are waiting" email. */
 export async function notifyAdminsOfRequest(user: Pick<User, "id" | "email" | "approval" | "approvalRequestedAt">) {
   if (user.approval !== "pending" || user.approvalRequestedAt) return;
   const claimed = await db.user.updateMany({ where: { id: user.id, approvalRequestedAt: null }, data: { approvalRequestedAt: new Date() } });
   if (claimed.count !== 1) return;
-  if (!(await hit("admin.approval.email", "all", 1, HOUR))) return;
+  await sendApprovalDigest();
+}
+
+/** The most accounts one email names. The rest are counted in it, then named in the next one. */
+const NAMES_PER_EMAIL = 20;
+
+/** Waiting accounts that no sent "accounts are waiting" email has named yet. */
+const unreported = { approval: "pending", deletedAt: null, approvalRequestedAt: { not: null }, approvalReportedAt: null } satisfies Prisma.UserWhereInput;
+
+async function sentInLastHour() {
+  const last = await db.rateEvent.findFirst({ where: { kind: "admin.approval.email", key: "sent" }, orderBy: { createdAt: "desc" } });
+  return !!last && Date.now() - last.createdAt.getTime() < HOUR;
+}
+
+/**
+ * One "accounts are waiting" email for the admins, at most once an hour. It names the oldest
+ * waiting accounts that no earlier email named (up to 20, and says how many more there are).
+ * Those accounts are marked as named, and the hour starts, only once at least one admin address
+ * accepted the email. So a failed send is tried again on the worker's next run (every few
+ * minutes), accounts past the first 20 are named in the next email, and none is ever dropped.
+ * Only one caller sends at a time, so sign-ups at the same moment can't each send an email.
+ */
+export async function sendApprovalDigest(): Promise<boolean> {
+  // With nobody to tell, nothing is marked: the accounts are named once ADMIN_EMAILS is set.
+  if (!adminEmails().length) return false;
+  if (await sentInLastHour()) return false;
+  if (!(await db.user.count({ where: unreported, take: 1 }))) return false;
+  if (!(await claimAdminSend("admin.approval.email", "digest"))) return false;
+  // Another caller may have sent one just before this one claimed the send.
+  if (await sentInLastHour()) return false;
+  const fresh = await db.user.findMany({ where: unreported, select: { id: true, email: true }, orderBy: [{ approvalRequestedAt: "asc" }, { id: "asc" }], take: NAMES_PER_EMAIL });
+  if (!fresh.length) return false;
+  const more = (await db.user.count({ where: unreported })) - fresh.length;
   const waiting = await db.user.count({ where: { approval: "pending", deletedAt: null } });
   const link = `${appUrl()}/admin/accounts`;
-  const line = `${user.email} signed up and is waiting for approval. ${waiting} account${waiting === 1 ? " is" : "s are"} waiting in total. (We email at most once an hour.)`;
-  for (const to of adminEmails()) {
-    try {
-      await getEmailProvider().send({
-        to,
-        subject: `[StoryStar] New account to approve: ${user.email}`,
-        text: `${line}\n\nApprove or decline: ${link}`,
-        html: `<p>${esc(line)}</p><p><a href="${link}">Approve or decline</a></p>`,
-        idempotencyKey: `approval-request-${user.id}-${to}`,
-      });
-    } catch (err) {
-      log.warn("Approval request email failed", { userId: user.id, err: errorMessage(err) });
-    }
-  }
+  const names = fresh.map((u) => u.email).join(", ");
+  const line = `New since the last email: ${names}${more > 0 ? ` (and ${more} more not named here)` : ""}. ${waiting} account${waiting === 1 ? " is" : "s are"} waiting in total. (We send at most one of these emails an hour.)`;
+  const text = `${line}\n\nApprove or decline: ${link}`;
+  // Keyed on the email's own words: if a send that looked failed did get through, the email
+  // service drops the retry instead of delivering it twice.
+  const digest = crypto.createHash("sha256").update(text).digest("hex").slice(0, 24);
+  const delivered = await emailAdmins(
+    (to) => ({
+      subject: `[StoryStar] ${fresh.length} new account${fresh.length === 1 ? "" : "s"} to approve`,
+      text,
+      html: `<p>${esc(line)}</p><p><a href="${link}">Approve or decline</a></p>`,
+      idempotencyKey: `approval-digest-${digest}-${to}`,
+    }),
+    "Approval digest",
+  );
+  if (!delivered) return false;
+  await db.$transaction([
+    db.rateEvent.create({ data: { kind: "admin.approval.email", key: "sent" } }),
+    // An account deleted while the email went out keeps no approval history.
+    db.user.updateMany({ where: { id: { in: fresh.map((u) => u.id) }, approvalReportedAt: null, deletedAt: null }, data: { approvalReportedAt: new Date() } }),
+  ]);
+  return true;
 }
 
 export type ApprovalResult = { ok: true } | { ok: false; message: string };
@@ -85,21 +118,26 @@ export async function declineAccount(admin: Pick<User, "email">, userId: string)
 
 /**
  * An admin blocks an account (spending fast, a bot, abuse). It is signed out everywhere, its
- * queued work is stopped, it can't start anything that costs money, and its inbox stays
- * declined if it signs up again. approveAccount unblocks it.
+ * AI work stops (books being made are marked failed, so they hold no credits and can be tried
+ * again if it's unblocked), it can't start anything that costs money, and its inbox stays
+ * declined if it signs up again. Orders and clean-up still run. unblockAccount reverses it.
  */
 export async function blockAccount(admin: Pick<User, "email">, userId: string): Promise<ApprovalResult> {
   if (!isAdminEmail(admin.email)) return { ok: false, message: "Only admins can block accounts." };
   const target = await db.user.findUnique({ where: { id: userId }, select: { email: true, deletedAt: true } });
   if (!target || target.deletedAt) return { ok: false, message: "That account doesn't exist." };
   if (isAdminEmail(target.email)) return { ok: false, message: "Admins can't be blocked." };
-  await db.$transaction([
-    db.user.update({ where: { id: userId }, data: { approval: "rejected" } }),
-    db.session.deleteMany({ where: { userId } }),
-    db.generationJob.updateMany({ where: { userId, status: "queued" }, data: { status: "failed", error: "This account was blocked." } }),
-  ]);
+  await db.$transaction([db.user.update({ where: { id: userId }, data: { approval: "rejected" } }), db.session.deleteMany({ where: { userId } })]);
+  await stopAccountWork(userId, "This account was blocked.");
   log.warn("Account blocked", { userId });
   return { ok: true };
+}
+
+/** An admin unblocks an account: it can sign in and make things again. No welcome email. */
+export async function unblockAccount(admin: Pick<User, "email">, userId: string): Promise<ApprovalResult> {
+  if (!isAdminEmail(admin.email)) return { ok: false, message: "Only admins can unblock accounts." };
+  const r = await db.user.updateMany({ where: { id: userId, approval: "rejected", deletedAt: null }, data: { approval: "approved" } });
+  return r.count === 1 ? { ok: true } : { ok: false, message: "That account isn't blocked." };
 }
 
 export async function pendingAccounts() {

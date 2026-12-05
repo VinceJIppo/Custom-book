@@ -3,7 +3,7 @@ import { db } from "../../db";
 import { getStorage, keys } from "../../storage";
 import { getImageProvider, getStoryProvider } from "../../providers/registry";
 import { MockStoryProvider } from "../../providers/story/mock";
-import { PermanentProviderError, type ImageData } from "../../providers/types";
+import { afterPaid, PermanentProviderError, type ImageData } from "../../providers/types";
 import { toReference } from "../../images/process";
 import { getConfig } from "../../config";
 import type { ArtStyle } from "../../schemas/theme";
@@ -44,17 +44,26 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     // Each new try starts from the next prompt variant (a different expression, pose or outfit color).
     firstVariant: Math.max(0, sheet.round - 1),
   });
-  const imageKeys: string[] = [];
-  for (const [i, img] of value.entries()) {
-    const key = keys.sheetImage(sheet.child.userId, sheet.childId, sheet.id, i, extFor(img.mimeType));
-    await getStorage().put(key, img.data, img.mimeType);
-    imageKeys.push(key);
-  }
-  await db.characterSheet.update({
-    where: { id: sheet.id },
-    data: { imageKeys: imageKeys as unknown as Prisma.InputJsonValue, status: "draft", costUsd: usage.costUsd, error: null },
+  // From here a failure (storage, the save) still carries the drawing's cost, so it is charged.
+  return afterPaid(usage, async () => {
+    const imageKeys: string[] = [];
+    for (const [i, img] of value.entries()) {
+      const key = keys.sheetImage(sheet.child.userId, sheet.childId, sheet.id, i, extFor(img.mimeType));
+      await getStorage().put(key, img.data, img.mimeType);
+      imageKeys.push(key);
+    }
+    const saved = await db.characterSheet.updateMany({
+      where: { id: sheet.id },
+      data: { imageKeys: imageKeys as unknown as Prisma.InputJsonValue, status: "draft", costUsd: usage.costUsd, error: null },
+    });
+    if (saved.count === 0) {
+      // The person (or the whole account) was deleted while this was drawn: remove what was just
+      // stored, and still report the cost so it's charged.
+      for (const key of imageKeys) await getStorage().delete(key).catch(() => undefined);
+      return { usage, result: { options: 0, gone: true } };
+    }
+    return { usage, result: { options: imageKeys.length } };
   });
-  return { usage, result: { options: imageKeys.length } };
 }
 
 /** Describes the approved character in a fixed format the parent can correct. */

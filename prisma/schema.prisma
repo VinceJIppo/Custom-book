@@ -15,12 +15,18 @@ datasource db {
 model User {
   id             String    @id @default(cuid())
   email          String    @unique
+  /// A short lease while this account's money checks and the work they allow are saved
+  /// together (lib/credits/lock.ts), so requests sent at the same moment can't all pass.
+  moneyLockUntil DateTime?
   name           String?
   ageConfirmedAt DateTime?
   /// Accounts can need an admin's approval before they can use anything that costs money:
   /// "approved" | "pending" | "rejected". Existing accounts default to approved.
   approval       String    @default("approved")
   approvalRequestedAt DateTime?
+  /// When this waiting account was first named in an admin "accounts are waiting" email that
+  /// was sent. Accounts not named yet go in the next one (lib/accounts/approval.ts).
+  approvalReportedAt  DateTime?
   /// Rewards: an admin can set a tier ("starter" | "member" | "star") regardless of orders.
   tierOverride   String?
   /// Rewards: extra allowance granted by an admin, on top of the tier.
@@ -99,13 +105,19 @@ model CreditPurchase {
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   amountUsd         Float
   priceCents        Int
-  /// awaiting_payment | paid | expired
+  /// awaiting_payment | paid | expired | refunded | disputed
   status            String    @default("awaiting_payment")
   paymentProvider   String
   checkoutSessionId String?   @unique
   paymentRef        String?
   createdAt         DateTime  @default(now())
   paidAt            DateTime?
+  /// True when the payment provider took real money (Stripe live mode). On the live site only
+  /// these make an account a paying customer.
+  live              Boolean   @default(false)
+
+  /// Refunds and chargebacks arrive with the payment reference.
+  @@index([paymentRef])
 }
 
 /// One-time sign-in links. Only a hash of the token is stored.
@@ -425,7 +437,7 @@ model Order {
   providerOrderId   String?
   productSku        String?
   pageCount         Int       @default(0)
-  /// awaiting_payment | payment_failed | expired | paid | created | in_production | shipped | delivered | rejected | cancelled | failed | refunded
+  /// awaiting_payment | payment_failed | expired | paid | created | in_production | shipped | delivered | rejected | cancelled | failed | refunded | disputed
   status            String    @default("awaiting_payment")
   /// Raw provider status, e.g. Lulu UNPAID or PRODUCTION_DELAYED
   providerStatus    String?
@@ -447,6 +459,10 @@ model Order {
   /// Payment intent (or mock payment) id, used for refunds
   paymentRef        String?
   paidAt            DateTime?
+  /// True when the payment provider took real money (Stripe live mode). For an order paid fully
+  /// with credits: true when the site was taking real payments and the account had already paid
+  /// real money. On the live site only these count as paid (paying customer, account level).
+  live              Boolean   @default(false)
   submittedAt       DateTime?
   lastCheckedAt     DateTime?
   estimatedArrival  String?
@@ -520,7 +536,7 @@ model SupportRequest {
 /// reset by deleting accounts. Holds one-way codes only, never the email or network address.
 model SignupEvent {
   id           String   @id @default(cuid())
-  userId       String
+  userId       String   @unique
   /// Hash of the email with Gmail dots and "+tags" removed (lib/accounts/emailKey.ts).
   emailKeyHash String
   /// Salted hash of the network address the account was created from (IPv6 per /64).
@@ -534,7 +550,6 @@ model SignupEvent {
   @@index([createdAt])
   @@index([emailKeyHash])
   @@index([ipHash, createdAt])
-  @@index([userId])
 }
 
 /// Short-lived counters for rate limits (sign-in links, photo checks, moderation). Written
@@ -557,6 +572,8 @@ model SpendLog {
   userId    String?
   /// The account had paid real money when the cost was charged.
   payer     Boolean  @default(false)
+  /// An admin's own use (testing): never counted against the free accounts' budget.
+  admin     Boolean  @default(false)
   costUsd   Float
   kind      String
   createdAt DateTime @default(now())

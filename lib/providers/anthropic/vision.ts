@@ -2,7 +2,14 @@ import { z } from "zod";
 import type { PageCheck, PageCheckInput, PhotoCheck, VisionProvider } from "../vision/types";
 import type { ImageData, WithUsage } from "../types";
 import { list, note } from "../../schemas/story";
-import { ClaudeJson, imageBlock, type ClaudeOptions } from "./client";
+import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
+import { MAX_TOKENS } from "./limits";
+
+/**
+ * Room for a check's answer and its thinking (MAX_TOKENS.check). Only what is used is billed. The
+ * checks keep their level of care on a retry (lowerEffortOnCutOff: false): the room is the fix.
+ */
+const CHECK_MAX_TOKENS = MAX_TOKENS.check;
 
 const VISION_SYSTEM = `You check images for a children's picture book app used by parents. Be accurate and concise. Report only what you can see. Never identify real people; describe visual traits only.`;
 
@@ -57,17 +64,18 @@ export class AnthropicVisionProvider implements VisionProvider {
     const res = await this.claude.generate({
       label: "checkPhoto",
       system: VISION_SYSTEM,
-      build: () => [
+      build: (p) => [
         imageBlock(photo),
         {
           type: "text",
           text: `${subject === "grownup" ? "A parent uploaded this photo of a grown-up (for example a parent or grandparent) so an illustrator can draw them as a cartoon character in a child's book." : "A parent uploaded this photo of their child so an illustrator can draw the child as a cartoon character."} Count the human faces. Say whether one face is clearly visible (not blurry, not tiny, not covered by hands, hats, sunglasses or heavy shadow). List up to 3 short, friendly problems a parent could fix by choosing a different photo; return an empty list if the photo is good.
-mainFace: the face of the main subject (the largest, sharpest, most central face; with several people, the one the photo is mostly about) as a box in fractions of the image: left and top of the box's top-left corner, then width and height, each from 0 to 1. Null if there is no face.`,
+mainFace: the face of the main subject (the largest, sharpest, most central face; with several people, the one the photo is mostly about) as a box in fractions of the image: left and top of the box's top-left corner, then width and height, each from 0 to 1. Null if there is no face.${retryNote(p)}`,
         },
       ],
       wire: WirePhoto,
       schema: PhotoSchema,
-      maxTokens: 4000,
+      maxTokens: CHECK_MAX_TOKENS,
+      lowerEffortOnCutOff: false,
     });
     const v = res.value;
     const problems = [...v.problems];
@@ -87,7 +95,7 @@ mainFace: the face of the main subject (the largest, sharpest, most central face
     const res = await this.claude.generate({
       label: "checkPage",
       system: VISION_SYSTEM,
-      build: () => [
+      build: (p) => [
         ...(input.sheet ? [imageBlock(input.sheet)] : []),
         imageBlock(input.page),
         {
@@ -99,13 +107,14 @@ The picture must show: ${input.mustShow.length ? input.mustShow.map((m) => `"${m
 It must also stay consistent with: ${input.continuity || "(nothing special)"}
 
 1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (different hair color or style, skin tone, glasses, face or age). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${bible} likenessIssues: the drifts, as short phrases.` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
-2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should). missing: each thing that is missing or contradicted, as a short phrase saying what the picture should show instead.
-Ignore art style and any blank space left for text.`,
+2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are). missing: each thing that is missing or contradicted, as a short phrase saying what the picture should show instead.
+Ignore art style and any blank space left for text.${retryNote(p)}`,
         },
       ],
       wire: WirePage,
       schema: PageSchema,
-      maxTokens: 4000,
+      maxTokens: CHECK_MAX_TOKENS,
+      lowerEffortOnCutOff: false,
     });
     const v = res.value;
     const likeness = withSheet ? { score: v.likenessScore, issues: v.likenessIssues } : null;

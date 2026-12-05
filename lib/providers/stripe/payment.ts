@@ -9,6 +9,7 @@
  */
 import Stripe from "stripe";
 import { WebhookSignatureError } from "../print/types";
+import { isLiveStripeKey } from "./keys";
 import type { CheckoutRequest, CheckoutSession, CheckoutState, PaymentEvent, PaymentProvider } from "../payment/types";
 
 export interface StripeOptions {
@@ -27,8 +28,8 @@ export class StripePaymentProvider implements PaymentProvider {
   private readonly stripe: Stripe;
 
   constructor(private readonly opts: StripeOptions) {
-    if (opts.secretKey.startsWith("sk_live_") && !opts.allowLive) {
-      throw new Error("STRIPE_SECRET_KEY is a live key, which charges real cards. Use a test key (sk_test_...), or set ALLOW_LIVE_ORDERS=true when you're ready.");
+    if (isLiveStripeKey(opts.secretKey) && !opts.allowLive) {
+      throw new Error("STRIPE_SECRET_KEY is a live key (sk_live_ or rk_live_), which charges real cards. Use a test key (sk_test_ or rk_test_), or set ALLOW_LIVE_ORDERS=true when you're ready.");
     }
     this.stripe = opts.client ?? new Stripe(opts.secretKey);
   }
@@ -79,6 +80,8 @@ export class StripePaymentProvider implements PaymentProvider {
       paymentRef: typeof pi === "string" ? pi : pi?.id,
       amountCents: s.amount_total ?? undefined,
       orderId: s.client_reference_id ?? s.metadata?.orderId ?? undefined,
+      // Stripe's own answer to "was this real money?" (live keys), never guessed from the id.
+      live: s.livemode === true,
     };
   }
 
@@ -90,7 +93,18 @@ export class StripePaymentProvider implements PaymentProvider {
     } catch {
       throw new WebhookSignatureError();
     }
-    const obj = event.data.object as { id?: string; object?: string };
+    const obj = event.data.object as { id?: string; object?: string; refunded?: boolean; status?: string; payment_intent?: string | { id?: string } | null };
+    // A full refund made in the Stripe dashboard, or a chargeback: the payment no longer counts.
+    // (A partial refund is a goodwill gesture: the order and its credits stand.)
+    const intent = typeof obj.payment_intent === "string" ? obj.payment_intent : obj.payment_intent?.id;
+    if (event.type === "charge.refunded") return intent && obj.refunded ? { type: "payment.reversed", paymentRef: intent, reason: "refunded" } : null;
+    if (event.type === "charge.dispute.created" && intent) return { type: "payment.reversed", paymentRef: intent, reason: "disputed" };
+    // A dispute closed. Won, an inquiry that never became a chargeback (warning_closed) and one
+    // the card network stopped (prevented) all leave the money with us; lost returns it to the card.
+    if (event.type === "charge.dispute.closed" && intent) {
+      if (obj.status === "lost") return { type: "payment.dispute_closed", paymentRef: intent, won: false };
+      return ["won", "warning_closed", "prevented"].includes(obj.status ?? "") ? { type: "payment.dispute_closed", paymentRef: intent, won: true } : null;
+    }
     if (obj.object !== "checkout.session" || !obj.id) return null;
     switch (event.type) {
       case "checkout.session.completed":

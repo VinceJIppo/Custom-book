@@ -32,6 +32,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       ? { interior: await storage.signedUrl(order.interiorPdfKey, 600, { downloadName: "order-interior.pdf" }), cover: await storage.signedUrl(order.coverPdfKey, 600, { downloadName: "order-cover.pdf" }) }
       : null;
   const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
+  const disputed = order.status === "disputed";
 
   return (
     <div className="space-y-6">
@@ -63,6 +64,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <OrderSteps status={order.status} />
         {order.status === "awaiting_payment" && <p className="animate-pulse text-delft">Waiting for the payment to be confirmed...</p>}
         {order.status === "paid" && <p className="animate-pulse text-delft">Payment received. Sending your book to the printer...</p>}
+        {disputed && (
+          <p className="ss-note ss-note--warn" data-testid="disputed-note">
+            Your bank has told us this payment is disputed. If that&apos;s a mistake, please use Report a problem below.
+          </p>
+        )}
         {order.statusReason && !fixable && (
           <p className="text-ink-muted" data-testid="status-reason">
             {order.statusReason}
@@ -103,7 +109,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {order.estimatedArrival && showsArrival(order.status) && (
           <p>Estimated arrival: {new Date(`${order.estimatedArrival}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
         )}
-        {order.providerOrderId && (
+        {/* A disputed order's own status isn't the printer's, so only admins see the printer job then. */}
+        {order.providerOrderId && (admin || !disputed) && (
           <form action={checkStatusAction} className="body-s flex flex-wrap items-center gap-3 text-ink-muted">
             <input type="hidden" name="orderId" value={order.id} />
             <span className="min-w-0 wrap-anywhere">
@@ -119,7 +126,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {order.paidAt && (
           <p className="body-s text-ink-muted">
             Something wrong with this order?{" "}
-            <Link href={`/contact?topic=${order.status === "shipped" || order.status === "delivered" ? "damaged" : "where"}&order=${order.id}#help`} className="ss-link" data-testid="report-order-problem">
+            <Link href={`/contact?topic=${disputed ? "billing" : order.status === "shipped" || order.status === "delivered" ? "damaged" : "where"}&order=${order.id}#help`} className="ss-link" data-testid="report-order-problem">
               Report a problem
             </Link>
           </p>
