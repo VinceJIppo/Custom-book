@@ -14,6 +14,7 @@ import { approveSheetAction, deletePhotoAction, setDeleteOriginalsAction } from 
 import { ApproveSheetButton, BibleForm, PhotoUpload, StartSheetForm } from "@/components/CharacterForms";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { DeleteCharacterButton } from "@/components/DeleteCharacterButton";
+import { DrawingStatus } from "@/components/DrawingStatus";
 
 export const dynamic = "force-dynamic";
 
@@ -166,7 +167,7 @@ export default async function CharacterPage({ params, searchParams }: { params: 
         </div>
       </section>
 
-      <section className="ss-card">
+      <section className="ss-card scroll-mt-4" id="draw">
         <h2 className="title">2. Draw the character</h2>
         <div className="mt-4">
           <StartSheetForm
@@ -197,11 +198,7 @@ export default async function CharacterPage({ params, searchParams }: { params: 
                   />
                 )}
               </div>
-              {s.status === "generating" && (
-                <p className="mt-2 animate-pulse text-ink-muted">
-                  {cfg.CHARACTER_SHEET_OPTIONS > 1 ? `Drawing ${cfg.CHARACTER_SHEET_OPTIONS} options.` : `Drawing ${name}.`} This takes about a minute...
-                </p>
-              )}
+              {s.status === "generating" && <DrawingStatus name={name} startedAt={s.createdAt.toISOString()} options={cfg.CHARACTER_SHEET_OPTIONS} />}
               {s.status === "failed" && <p className="ss-note ss-note--error mt-2">This try didn&apos;t work: {s.error ?? "unknown error"}. It doesn&apos;t count as one of your tries, so draw again.</p>}
               {s.status === "draft" && (
                 <div className={`mt-3 grid gap-4 ${s.urls.length > 1 ? "sm:grid-cols-3" : "max-w-xl"}`}>

@@ -28,22 +28,55 @@ function submitWith(action: (fd: FormData) => void) {
   };
 }
 
+/** A text box that grows with its text, so a whole page of the story is always in view. */
+function GrowingTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const fit = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  };
+  return <textarea {...props} ref={fit} onInput={(e) => fit(e.currentTarget)} rows={props.rows ?? 4} style={{ overflow: "hidden", resize: "none" }} />;
+}
+
 function PageCard({ bookId, page }: { bookId: string; page: ReviewPage }) {
-  const [saved, save, saving] = useActionState(reviewTextAction, null);
-  const [revised, revise, revising] = useActionState(reviewReviseAction, null);
   const [asking, setAsking] = useState(false);
   const [editing, setEditing] = useState(false);
+  // What the last save or rewrite said, shown under the page once the box closes.
+  const [note, setNote] = useState("");
+  const done = (r: EditState) => {
+    if (r.ok) {
+      setEditing(false);
+      setAsking(false);
+      setNote(r.message ?? "");
+    }
+    return r;
+  };
+  const [saved, save, saving] = useActionState(async (prev: EditState | null, fd: FormData) => done(await reviewTextAction(prev, fd)), null);
+  const [revised, revise, revising] = useActionState(async (prev: EditState | null, fd: FormData) => done(await reviewReviseAction(prev, fd)), null);
   return (
     <li className="ss-card" data-testid={`review-page-${page.storyNumber}`}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">Page {page.storyNumber}</p>
         {!editing && (
-          <button type="button" className="ss-link -my-2 min-h-11 px-1 text-sm" onClick={() => setEditing(true)} data-testid={`edit-page-${page.storyNumber}`}>
+          <button
+            type="button"
+            className="ss-link -my-2 min-h-11 px-1 text-sm"
+            onClick={() => {
+              setNote("");
+              setEditing(true);
+            }}
+            data-testid={`edit-page-${page.storyNumber}`}
+          >
             Edit
           </button>
         )}
       </div>
       {!editing && <p className="story mt-2 max-w-[60ch] whitespace-pre-line">{page.text}</p>}
+      {!editing && note && (
+        <p role="status" className="ss-note ss-note--success mt-2 inline-block px-3 py-1.5">
+          {note}
+        </p>
+      )}
       {editing && (
       <form onSubmit={submitWith(save)} className="mt-2 space-y-2" key={page.text}>
         <input type="hidden" name="bookId" value={bookId} />
@@ -51,15 +84,25 @@ function PageCard({ bookId, page }: { bookId: string; page: ReviewPage }) {
         <label className="sr-only" htmlFor={`text-${page.id}`}>
           Words on page {page.storyNumber}
         </label>
-        <textarea id={`text-${page.id}`} name="text" defaultValue={page.text} rows={3} maxLength={900} className={`${input} font-display text-lg`} />
+        <GrowingTextarea id={`text-${page.id}`} name="text" defaultValue={page.text} maxLength={900} className={`${input} story w-full`} />
         <div className="flex flex-wrap items-center gap-3">
           <button disabled={saving} className="ss-btn ss-btn--secondary ss-btn--sm">
             {saving ? "Saving..." : "Save"}
           </button>
+          <button
+            type="button"
+            className="ss-link min-h-11 px-1 text-sm"
+            onClick={() => {
+              setEditing(false);
+              setAsking(false);
+            }}
+          >
+            Cancel
+          </button>
           <button type="button" className="ss-link min-h-11 px-1 text-sm" onClick={() => setAsking((v) => !v)}>
             Ask for a rewrite
           </button>
-          <Status state={saved} />
+          {saved && !saved.ok && <Status state={saved} />}
         </div>
       </form>
       )}
@@ -71,7 +114,7 @@ function PageCard({ bookId, page }: { bookId: string; page: ReviewPage }) {
           <button disabled={revising} className="ss-btn ss-btn--secondary ss-btn--sm shrink-0">
             {revising ? "Rewriting..." : "Rewrite"}
           </button>
-          <Status state={revised} />
+          {revised && !revised.ok && <Status state={revised} />}
         </form>
       )}
     </li>

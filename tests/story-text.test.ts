@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanDashes, verseProblems, verseShape } from "@/lib/schemas/storyText";
+import { cleanDashes, cleanStoryText, quoteThoughts, verseProblems, verseShape } from "@/lib/schemas/storyText";
 
 describe("long dashes are removed from printed words", () => {
   it.each([
@@ -53,5 +53,21 @@ describe("book titles", () => {
     expect(cleanHeading("A -")).toBe("A");
     expect(cleanHeading("- Moon Garden")).toBe("Moon Garden");
     expect(cleanHeading("Moon-Glow Meadow")).toBe("Moon-Glow Meadow");
+  });
+});
+
+describe("a character's thoughts in their own words are quoted like speech", () => {
+  it("adds quotation marks to an unquoted thought", () => {
+    expect(quoteThoughts("Out one way, back the other, he thought.")).toBe('"Out one way, back the other," he thought.');
+    expect(quoteThoughts("Theo looked at the bend. Not yet, thought Theo. Then he smiled.")).toBe('Theo looked at the bend. "Not yet," thought Theo. Then he smiled.');
+    expect(quoteThoughts("He looked up.\nToo high, she thought!")).toBe('He looked up.\n"Too high," she thought!');
+  });
+  it("leaves told thoughts and quoted thoughts alone", () => {
+    for (const s of ["Back at the wall, Theo thought hard.", "Looking at the tree, Theo thought of the low wall at home.", "Theo thought about his sandcastles.", '"I can do it," Theo thought.', "Luma thought for a long time."]) {
+      expect(quoteThoughts(s)).toBe(s);
+    }
+  });
+  it("is part of the clean-up every page of story text gets", () => {
+    expect(cleanStoryText("Up we go — up, Theo thought.")).toBe('"Up we go, up," Theo thought.');
   });
 });

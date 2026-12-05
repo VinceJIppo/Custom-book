@@ -22,7 +22,7 @@ import {
   type StoryPagesResult,
 } from "../../schemas/story";
 import { note } from "../../schemas/story";
-import { cleanDashes, cleanTitle, verseProblems, verseShape } from "../../schemas/storyText";
+import { cleanDashes, cleanStoryText, cleanTitle, verseProblems, verseShape } from "../../schemas/storyText";
 import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, type ThemeConfig } from "../../schemas/theme";
 import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
@@ -221,7 +221,7 @@ function applyPatch(m: Manuscript, patch: Patch): Manuscript {
 }
 
 function cleanManuscript(m: Manuscript): Manuscript {
-  return { pages: m.pages.map((p) => ({ ...p, text: cleanDashes(p.text) })), dedication: cleanDashes(m.dedication), backCoverBlurb: cleanDashes(m.backCoverBlurb) };
+  return { pages: m.pages.map((p) => ({ ...p, text: cleanStoryText(p.text) })), dedication: cleanDashes(m.dedication), backCoverBlurb: cleanDashes(m.backCoverBlurb) };
 }
 
 const WireRevision = z.object({ text: z.string() });
@@ -654,7 +654,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       softCheck: (x) => verseProblems(x.pages.filter((pg) => wanted.has(pg.pageNumber)), ctx.options.voice, ctx.options.readingLevel),
       maxTokens: MAX_TOKENS.revisePages,
     });
-    const changed = res.value.pages.filter((pg) => wanted.has(pg.pageNumber)).map((pg) => ({ pageNumber: pg.pageNumber, text: cleanDashes(pg.text) }));
+    const changed = res.value.pages.filter((pg) => wanted.has(pg.pageNumber)).map((pg) => ({ pageNumber: pg.pageNumber, text: cleanStoryText(pg.text) }));
     return { usage: res.usage, value: { pages: changed } };
   }
 
@@ -668,7 +668,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       maxTokens: MAX_TOKENS.revise,
       effort: this.effortFor("reviseText"),
     });
-    return { ...res, value: { text: cleanDashes(res.value.text) } };
+    return { ...res, value: { text: cleanStoryText(res.value.text) } };
   }
 
   describeCharacter(sheet: ImageData): Promise<WithUsage<CharacterBible>> {

@@ -189,7 +189,11 @@ export function PhotoUpload({ childId, consentGiven, remaining, grownUp = false,
       )}
       {state?.drawing && (
         <p role="status" className="ss-note ss-note--success" data-testid="drawing-started">
-          Photos added. We&apos;re drawing the character now (about a minute). Use it below, or draw again.
+          Photos added. We&apos;re drawing the character now.{" "}
+          <a href="#draw" className="ss-link">
+            Watch it in step 2
+          </a>
+          .
         </p>
       )}
       {state?.drawNote && (

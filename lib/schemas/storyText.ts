@@ -61,6 +61,27 @@ export function cleanDashes(text: string): string {
     .replace(/[ \t]+$/gm, "");
 }
 
+// A character's own words, then who thought them: "Out one way, back the other, he thought."
+const THOUGHT_AFTER = /(?<=^|[.!?]["\u201d\u2019)]?\s+)([^"\u201c\u201d.!?\n]+?),\s+(he|she|they|[A-Z][\p{L}'\u2019-]*)\s+(thought|wondered)(?=[.!?])/gu;
+// The same with the order turned round: "Out one way, thought Theo."
+const THOUGHT_INVERTED = /(?<=^|[.!?]["\u201d\u2019)]?\s+)([^"\u201c\u201d.!?\n]+?),\s+(thought|wondered)\s+(he|she|they|[A-Z][\p{L}'\u2019-]*)(?=[.!?])/gu;
+
+/**
+ * Puts a character's thought in their own words in quotation marks, like speech:
+ *   Out one way, back the other, he thought.  ->  "Out one way, back the other," he thought.
+ *   Out one way, thought Theo.                ->  "Out one way," thought Theo.
+ * A thought told about ("Theo thought hard.", "Theo thought of the low wall.") is left alone, and
+ * so is a sentence that already has quotation marks.
+ */
+export function quoteThoughts(text: string): string {
+  return text.replace(THOUGHT_AFTER, '"$1," $2 $3').replace(THOUGHT_INVERTED, '"$1," $2 $3');
+}
+
+/** Story text as a reader sees it: no long dashes, and thoughts quoted like speech. */
+export function cleanStoryText(text: string): string {
+  return quoteThoughts(cleanDashes(text));
+}
+
 /** A book title: no dashes and no commas (the owner's rule for every title), single-spaced. */
 export function cleanTitle(title: string): string {
   return cleanDashes(title).replace(/\s*,\s*/g, " ").replace(/\s{2,}/g, " ").trim();

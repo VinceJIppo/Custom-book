@@ -66,6 +66,7 @@ Pictures follow the words
 
 Punctuation
 - Never use long dashes (em dashes or en dashes) in anything a reader will see. Use a comma, a full stop, an exclamation mark or "..." instead.
+- A character's thoughts in their own words go in quotation marks, just like speech: "Out one way, back the other," Theo thought. A thought told about needs none: Theo thought about the low wall at home.
 
 Safety and originality
 - Age-appropriate vocabulary for the reading level. Cartoon peril only. Nothing frightening, violent, romantic, or unsafe. No weapons. Everything stays G-rated.
