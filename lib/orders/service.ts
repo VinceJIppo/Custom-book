@@ -25,7 +25,7 @@ import type { PaymentEvent } from "../providers/payment/types";
 import { WebhookSignatureError, type PrintOrderState, type ShippingAddress, type ShippingLevel, SHIPPING_LEVELS } from "../providers/print/types";
 import { buildBookView } from "../books/view";
 import { isAdminEmail } from "../admin";
-import { emailAdminsOnce } from "../adminMail";
+import { alertSetupProblem } from "../adminMail";
 import { ProviderAuthError } from "../providers/types";
 import { notifyOrderStatus } from "./notify";
 import { GiftNoteSchema, parseAddress } from "./address";
@@ -81,10 +81,10 @@ export async function shippingQuotes(
   if (!parsed.ok) return { ok: false, message: "Please check the address.", errors: parsed.errors };
   const o = await loadOrderable(userId, input.bookId, input.exportId);
   if ("error" in o) return { ok: false, message: o.error! };
-  const { provider, product } = await getPrintRouter().choose(o.product.id, parsed.address);
   const buyer = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
   const pricing = pricingConfig(paymentsGiveCredits(buyer.email));
   try {
+    const { provider, product } = await getPrintRouter().choose(o.product.id, parsed.address);
     const options = await provider.shippingOptions(product, o.exp.pageCount!, parsed.address);
     if (!options.length) return { ok: false, message: "The printer doesn't ship to this address. Check the country and postcode." };
     const quotes = await Promise.all(
@@ -101,40 +101,24 @@ export async function shippingQuotes(
       suggestion: first?.suggestedAddress,
     };
   } catch (err) {
-    if (err instanceof ProviderAuthError) {
-      // The site's own printer keys were refused: the owner has to fix the settings, so the
-      // customer gets a plain message and the admins get the details (and one email a day).
-      log.error("Printer keys refused", { err: errorMessage(err) });
-      await alertPrinterKeys(errorMessage(err)).catch((e) => log.warn("Printer key alert not sent", { err: errorMessage(e) }));
-      return {
-        ok: false,
-        message: isAdminEmail(buyer.email)
-          ? `Admin only: ${friendly(err)}`
-          : "We can't reach the printer right now, so shipping prices aren't available. We've been told and are fixing it. Please try again later.",
-      };
-    }
+    if (err instanceof ProviderAuthError) return setupProblem(err, buyer.email, "We can't reach the printer right now, so shipping prices aren't available. We've been told and are fixing it. Please try again later.");
     log.warn("Shipping quote failed", { err: errorMessage(err) });
     return { ok: false, message: `The printer couldn't price this address: ${friendly(err)}` };
   }
 }
 
-/** Tells the admins (at most once a day) that the printer refused the site's keys. */
-async function alertPrinterKeys(detail: string) {
-  const day = new Date().toISOString().slice(0, 10);
-  await emailAdminsOnce({
-    kind: "admin.alert",
-    key: `${day}:printer-keys`,
-    windowMs: 24 * 3600_000,
-    what: "Admin alert",
-    summary: "The printer refused the site's keys",
-    meta: { detail },
-    build: (to) => ({
-      subject: "[StoryStar] Shipping prices are failing: the printer refused the site's keys",
-      text: `Customers can't see shipping prices or order books until this is fixed.\n\n${detail}\n\nFix the keys in your hosting settings (Render, Environment), then try "See shipping options" again.`,
-      html: `<p>Customers can't see shipping prices or order books until this is fixed.</p><p>${detail.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)}</p><p>Fix the keys in your hosting settings (Render, Environment), then try "See shipping options" again.</p>`,
-      idempotencyKey: `alert-${day}-printer-keys-${to}`,
-    }),
-  });
+
+const ORDERS_PAUSED = "We can't take orders right now. We've been told and are fixing it. Please try again later.";
+
+/**
+ * The site's own settings stopped the printer or the payment service (refused keys, or live keys
+ * while live orders are off): the owner has to fix them. The customer gets `customerMessage`, an
+ * admin sees the detail, and the admins get one email a day while it lasts.
+ */
+async function setupProblem(err: ProviderAuthError, email: string, customerMessage: string): Promise<{ ok: false; message: string }> {
+  log.error("Order settings problem", { err: errorMessage(err) });
+  await alertSetupProblem(errorMessage(err)).catch((e) => log.warn("Settings alert not sent", { err: errorMessage(e) }));
+  return { ok: false, message: isAdminEmail(email) ? `Admin only: ${friendly(err)}` : customerMessage };
 }
 
 function friendly(err: unknown) {
@@ -181,8 +165,8 @@ export async function startCheckout(
   if (!parsed.ok) return { ok: false, message: "Please check the address.", errors: parsed.errors };
   const o = await loadOrderable(userId, input.bookId, input.exportId);
   if ("error" in o) return { ok: false, message: o.error! };
-  const { provider, product } = await getPrintRouter().choose(o.product.id, parsed.address);
   const buyer = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+  const { provider, product } = await getPrintRouter().choose(o.product.id, parsed.address);
 
   let quote: CustomerQuote;
   try {
@@ -191,6 +175,7 @@ export async function startCheckout(
     if (!opt) return { ok: false, message: "That shipping option isn't available for this address any more. Get new prices and choose again." };
     quote = priceQuote(await provider.quote(product, o.exp.pageCount!, parsed.address, level), pricingConfig(paymentsGiveCredits(buyer.email)), { min: opt.arrivalMin, max: opt.arrivalMax });
   } catch (err) {
+    if (err instanceof ProviderAuthError) return setupProblem(err, buyer.email, ORDERS_PAUSED);
     return { ok: false, message: `The printer couldn't price this order: ${friendly(err)}` };
   }
 
@@ -258,6 +243,7 @@ export async function startCheckout(
     const fresh = await db.order.findUnique({ where: { id: order.id } });
     if (fresh) await deleteFrozen(fresh);
     await db.order.delete({ where: { id: order.id } }).catch(() => undefined);
+    if (err instanceof ProviderAuthError) return setupProblem(err, buyer.email, ORDERS_PAUSED);
     return { ok: false, message: `Checkout couldn't start: ${friendly(err)}` };
   }
 }

@@ -115,6 +115,10 @@ No tunnel is needed any more: Lulu downloads the PDFs straight from R2 with sign
 - **Lulu:** create a production developer account, add a card, set `LULU_API_BASE=https://api.lulu.com`
   and the production keys, and subscribe the webhook again.
 - Set `ALLOW_LIVE_ORDERS=true` (the app refuses live keys until you do), then order one real book for yourself.
+  Set `LULU_API_BASE` and `ALLOW_LIVE_ORDERS` in the Render dashboard (render.yaml leaves both to it),
+  and change them together: live keys with `ALLOW_LIVE_ORDERS` off (or sandbox keys against
+  production) stop shipping prices and checkout. Customers then see "We can't take orders right
+  now", admins see the exact setting to fix, and you get one email a day until it's fixed.
 - Before opening to people outside your family: privacy policy and terms (the app stores photos of
   children), the friendly-error work in `BACKLOG.md`, and error alerts (Sentry).
 - Check that your Render Postgres plan includes backups, and how to restore one.

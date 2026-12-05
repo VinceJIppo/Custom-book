@@ -86,3 +86,26 @@ export async function emailAdminsOnce(opts: {
   log.warn(`${what}: ${summary}`, meta);
   return true;
 }
+
+/**
+ * Tells the admins (at most once a day) that the site's own settings stop orders or payments:
+ * the printer or Stripe refused the keys, or live keys are set while ALLOW_LIVE_ORDERS is off.
+ */
+export async function alertSetupProblem(detail: string) {
+  const day = new Date().toISOString().slice(0, 10);
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  await emailAdminsOnce({
+    kind: "admin.alert",
+    key: `${day}:order-settings`,
+    windowMs: 24 * 3600_000,
+    what: "Admin alert",
+    summary: "Orders are stopped by the site's settings",
+    meta: { detail },
+    build: (to) => ({
+      subject: "[StoryStar] Orders are failing: check the printer and payment settings",
+      text: `Customers can't see shipping prices, order books or buy credits until this is fixed.\n\n${detail}\n\nFix it in your hosting settings (Render, Environment), then try again.`,
+      html: `<p>Customers can't see shipping prices, order books or buy credits until this is fixed.</p><p>${esc(detail)}</p><p>Fix it in your hosting settings (Render, Environment), then try again.</p>`,
+      idempotencyKey: `alert-${day}-order-settings-${to}`,
+    }),
+  });
+}

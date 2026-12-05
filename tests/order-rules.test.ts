@@ -6,6 +6,7 @@ import { printerStatus, printerStillWorking, shouldApply, statusBeforeDispute } 
 import { StripePaymentProvider } from "@/lib/providers/stripe/payment";
 import { isLiveStripeKey } from "@/lib/providers/stripe/keys";
 import { WebhookSignatureError, type PrintQuote } from "@/lib/providers/print/types";
+import { ProviderSetupError } from "@/lib/providers/types";
 
 const printer: PrintQuote = { currency: "USD", shippingLevel: "MAIL", printCost: 17.28, shippingCost: 5.39, fulfillmentCost: 0.81, fees: 0.5, tax: 1.78, total: 23.98 };
 
@@ -133,22 +134,32 @@ describe("Stripe adapter (no network)", () => {
     return { client, create, retrieve, refunds };
   }
 
-  it("refuses live keys unless live orders are allowed, restricted keys included", () => {
-    expect(() => new StripePaymentProvider({ secretKey: "sk_live_x", allowLive: false })).toThrow(/live key/);
-    expect(() => new StripePaymentProvider({ secretKey: "sk_live_x", allowLive: true, client: fakeClient().client })).not.toThrow();
-    expect(() => new StripePaymentProvider({ secretKey: "rk_live_x", allowLive: false })).toThrow(/live key \(sk_live_ or rk_live_\)/);
-    expect(() => new StripePaymentProvider({ secretKey: "rk_live_x", allowLive: true, client: fakeClient().client })).not.toThrow();
-    expect(() => new StripePaymentProvider({ secretKey: "rk_test_x", allowLive: false, client: fakeClient().client })).not.toThrow();
+  const req = { orderId: "order_1", amountCents: 2999, currency: "usd", productName: "Book", description: "32 pages", successUrl: "http://x/ok", cancelUrl: "http://x/no" };
+  const refusesCheckout = async (secretKey: string, allowLive: boolean) => {
+    const { client, create } = fakeClient();
+    const err = await new StripePaymentProvider({ secretKey, allowLive, client }).createCheckout(req).then(() => null, (e) => e);
+    return { err, called: create.mock.calls.length > 0 };
+  };
+
+  it("refuses to take money with live keys unless live orders are allowed, restricted keys included", async () => {
+    for (const key of ["sk_live_x", "rk_live_x"]) {
+      const off = await refusesCheckout(key, false);
+      expect(off.err, key).toBeInstanceOf(ProviderSetupError);
+      expect(off.err.message).toMatch(/live key \(sk_live_ or rk_live_\).*ALLOW_LIVE_ORDERS/);
+      expect(off.called, key).toBe(false);
+      expect((await refusesCheckout(key, true)).err, key).toBeNull();
+    }
+    expect((await refusesCheckout("rk_test_x", false)).err).toBeNull();
   });
 
-  it("the live-key guard and the real-money check agree on which keys are live", () => {
+  it("only refuses taking money: setting up payments with live keys never throws, so pages keep working", () => {
+    expect(() => new StripePaymentProvider({ secretKey: "sk_live_x", allowLive: false, client: fakeClient().client })).not.toThrow();
+    expect(() => new StripePaymentProvider({ secretKey: "rk_live_x", allowLive: false, client: fakeClient().client })).not.toThrow();
+  });
+
+  it("the live-key guard and the real-money check agree on which keys are live", async () => {
     for (const key of ["sk_live_x", "rk_live_x", "sk_test_x", "rk_test_x"]) {
-      let refused = false;
-      try {
-        new StripePaymentProvider({ secretKey: key, allowLive: false, client: fakeClient().client });
-      } catch {
-        refused = true;
-      }
+      const refused = (await refusesCheckout(key, false)).err !== null;
       expect(refused, key).toBe(isLiveStripeKey(key));
     }
     expect(isLiveStripeKey("sk_live_x") && isLiveStripeKey("rk_live_x")).toBe(true);

@@ -101,11 +101,13 @@ envVarGroups:
         value: s3
       - key: S3_REGION
         value: auto
-      # Start with the Lulu sandbox and Stripe test keys; switch when you're ready to sell.
+      # Set in the Render dashboard, never here, so redeploying this file can't undo a switch:
+      # LULU_API_BASE (https://api.sandbox.lulu.com to test, https://api.lulu.com to sell) and
+      # ALLOW_LIVE_ORDERS (false to test, true to sell; live keys only work with true).
       - key: LULU_API_BASE
-        value: https://api.sandbox.lulu.com
+        sync: false
       - key: ALLOW_LIVE_ORDERS
-        value: "false"
+        sync: false
       # Only used by local storage; set so nothing ever falls back to a development value.
       - key: STORAGE_SIGNING_SECRET
         generateValue: true

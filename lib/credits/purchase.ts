@@ -11,6 +11,9 @@ import type { PaymentEvent } from "../providers/payment/types";
 import { creditPacks, grantCredits } from "./index";
 import { paymentsGiveCredits } from "../payments/realMoney";
 import { forgetPayer } from "../payments/payer";
+import { ProviderAuthError } from "../providers/types";
+import { alertSetupProblem } from "../adminMail";
+import { isAdminEmail } from "../admin";
 
 /** Shown while checkout takes test payments only. */
 export const PACKS_NOT_OPEN = "Credit packs open when StoryStar starts taking real payments.";
@@ -46,6 +49,11 @@ export async function startCreditPurchase(userId: string, amountUsd: number): Pr
   } catch (err) {
     log.error("Could not start a credit purchase", { err: errorMessage(err) });
     await db.creditPurchase.updateMany({ where: { id: purchase.id }, data: { status: "expired" } });
+    if (err instanceof ProviderAuthError) {
+      // The site's own payment settings (see lib/adminMail.ts alertSetupProblem).
+      await alertSetupProblem(errorMessage(err)).catch(() => undefined);
+      return { ok: false, message: isAdminEmail(user.email) ? `Admin only: ${errorMessage(err)}` : "We can't take payments right now. We've been told and are fixing it. Please try again later." };
+    }
     return { ok: false, message: "The payment page couldn't open. Please try again in a moment." };
   }
 }

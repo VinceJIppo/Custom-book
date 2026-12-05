@@ -130,11 +130,11 @@ export function getPrintRouter(): PrintRouter {
           baseUrl: c.LULU_API_BASE,
           clientKey: requireKey("PRINT_PROVIDER", c.LULU_CLIENT_KEY, "lulu"),
           clientSecret: requireKey("PRINT_PROVIDER", c.LULU_CLIENT_SECRET, "lulu"),
+          // Lulu production prints and charges for real: only with live orders switched on. The
+          // refusal happens on each call to Lulu, so book pages (which only read the product list) keep working.
+          liveBlocked: !c.LULU_API_BASE.includes("sandbox") && !c.ALLOW_LIVE_ORDERS,
         })
       : new MockPrintProvider(c.MOCK_PRINT_STEP_SECONDS);
-  if (provider.name === "lulu" && !c.LULU_API_BASE.includes("sandbox") && !c.ALLOW_LIVE_ORDERS) {
-    throw new Error("LULU_API_BASE points at Lulu production, which prints and charges for real. Use https://api.sandbox.lulu.com, or set ALLOW_LIVE_ORDERS=true when you're ready.");
-  }
   return (cache.printRouter = new PrintRouter([provider]));
 }
 
