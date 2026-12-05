@@ -46,9 +46,9 @@ made earlier keep their theme and style.
    there are other people). Location data is stripped and each photo is checked for one clear
    face. **Drawing starts by itself** as soon as a photo is added; use the drawing or draw again (up to 3 tries). The
    character details can be fixed under "Fix a detail". Grown-ups work the same way.
-3. **New book, two questions:** pick one of **six ready-made stories** (each has its own voice),
+3. **New book, two questions:** pick one of the **ready-made stories** (each has its own voice),
    then who else is in it. An optional "personal touch" holds a dedication and anything to
-   include. Everything else is set: 16 pages, the reading level for the child's age, the pet and
+   include. Everything else is set: the story's own length (16 pages unless it sets one), the reading level for the child's age, the pet and
    best friend when the profile has them, pictures right away. Admins can open "All options".
 4. **Read the story** before any pictures: tap Edit on a page, or "Change something" for a
    rewrite. "Looks good, draw the pictures" (or tick "draw overnight" for about half the cost).

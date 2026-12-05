@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { ThemeConfigSchema, type ThemeConfig } from "./schemas/theme";
 import { BUILT_IN_THEME_FILES } from "../themes";
@@ -18,14 +18,28 @@ export function loadBuiltInThemeFiles(files: Record<string, unknown> = BUILT_IN_
 
 let synced = false;
 
-/** Upsert built-in themes into the DB so books can reference them. Cheap and idempotent. */
+/** The database id of a built-in theme created by syncBuiltInThemes (older rows keep their random ids). */
+export const builtInThemeId = (slug: string) => `builtin-${slug}`;
+
+/**
+ * Upsert built-in themes into the DB so books can reference them. Cheap and idempotent, and safe when
+ * two processes sync at once (the website and the worker both start together): a new built-in theme is
+ * created under a fixed id, so the second process's create fails on that id and it updates instead of
+ * adding a second copy. Every built-in row with the slug gets the current config.
+ */
 export async function syncBuiltInThemes(force = false) {
   if (synced && !force) return;
   for (const t of loadBuiltInThemeFiles()) {
-    const existing = await db.theme.findFirst({ where: { slug: t.id, isBuiltIn: true } });
     const data = { name: t.name, config: t as unknown as Prisma.InputJsonValue, licensed: false };
-    if (existing) await db.theme.update({ where: { id: existing.id }, data });
-    else await db.theme.create({ data: { ...data, slug: t.id, isBuiltIn: true } });
+    const updated = await db.theme.updateMany({ where: { slug: t.id, isBuiltIn: true }, data });
+    if (updated.count) continue;
+    try {
+      await db.theme.create({ data: { ...data, id: builtInThemeId(t.id), slug: t.id, isBuiltIn: true } });
+    } catch (err) {
+      // Another process created it a moment ago: keep its row, with this config.
+      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) throw err;
+      await db.theme.updateMany({ where: { slug: t.id, isBuiltIn: true }, data });
+    }
   }
   synced = true;
 }
@@ -41,7 +55,7 @@ export interface ThemeListing {
  * Themes a user may pick: built-ins, their own custom themes, and licensed
  * themes only when they have a current License record.
  */
-export async function listThemesForUser(userId: string): Promise<ThemeListing[]> {
+export async function listThemesForUser(userId: string, opts: { allCopies?: boolean } = {}): Promise<ThemeListing[]> {
   await syncBuiltInThemes();
   const now = new Date();
   const rows = await db.theme.findMany({
@@ -49,8 +63,12 @@ export async function listThemesForUser(userId: string): Promise<ThemeListing[]>
     include: { license: true },
     orderBy: [{ isBuiltIn: "desc" }, { createdAt: "asc" }],
   });
+  // A database that already holds two copies of a built-in theme (from before syncs were safe to run
+  // at once) lists it once: the oldest copy. getThemeForUser still finds a book's copy by its id.
+  const seen = new Set<string>();
   return rows
     .filter((r) => !r.licensed || (r.license && (!r.license.expiresAt || r.license.expiresAt > now)))
+    .filter((r) => opts.allCopies || !r.isBuiltIn || (!seen.has(r.slug) && !!seen.add(r.slug)))
     .flatMap((r) => {
       const parsed = ThemeConfigSchema.safeParse(r.config);
       return parsed.success ? [{ id: r.id, slug: r.slug, isBuiltIn: r.isBuiltIn, config: parsed.data }] : [];
@@ -58,6 +76,6 @@ export async function listThemesForUser(userId: string): Promise<ThemeListing[]>
 }
 
 export async function getThemeForUser(themeId: string, userId: string) {
-  const all = await listThemesForUser(userId);
+  const all = await listThemesForUser(userId, { allCopies: true });
   return all.find((t) => t.id === themeId) ?? null;
 }
