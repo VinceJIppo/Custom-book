@@ -185,4 +185,7 @@ may still need to ask about any of them; none of them gives credits, paying stat
 Edit `prisma/schema.prisma` as usual and run `npm run db:push` locally. For production, add a
 migration with `SHADOW_DATABASE_URL=<an empty Postgres> npm run db:migration -- <name>`, commit it,
 and deploy: Render applies it before the new version goes live. `npm run test:postgres` runs the
-tests against Postgres.
+tests against Postgres. It is a check before you deploy, not a step on the live site: run it
+anywhere that has an empty, throwaway Postgres database (your computer, or a Claude cloud session,
+which has Postgres installed), with `TEST_DATABASE_URL` pointing at that database. Never point it
+at the Render database: the tests delete the rows they use.
