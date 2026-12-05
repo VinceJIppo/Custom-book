@@ -289,10 +289,10 @@ day and the virtue is shown through a choice, never named. Pages stay short: a v
 `lib/schemas/storyText.ts`). A voice can also set an `editorNote`, which the editor sees, and the
 writer then gives a reason only where a child needs one.
 
-Three base stories use it: **The Giant Who Flipped the Board** (being a good sport), **Telling the
-Moon** (gratitude) and **Where Is Big Cup** (measuring cups and spoons). A fourth, **The Best Seat
-in the House** (a dog and a new baby), is in `themes/` but hidden until the app supports a baby
-hero and the family dog as a co-star (see `workshop/small-and-brave/to-build.md`). A base story's
+Four base stories use it: **The Giant Who Flipped the Board** (being a good sport), **Telling the
+Moon** (gratitude), **The Best Seat in the House** (a family dog and a baby in their first year,
+for a baby of 1 or older, not the newborn list) and **Where Is Big Cup** (measuring cups and
+spoons). A base story's
 starter can set its own `length` (these are 12 pages) and `openingPages` for a slow opening; with
 no lesson from the parent, the story builds the trait shown on its card.
 

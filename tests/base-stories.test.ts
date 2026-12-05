@@ -48,7 +48,7 @@ describe("base stories", () => {
   });
 
   it("are told in the quiet wisdom or big-hearted voice, with a summary and one main trait for the card", () => {
-    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "where-is-big-cup"];
+    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"];
     for (const { starter } of stories) {
       expect(starter.voice, starter.id).toBe(bigHearted.includes(starter.id) ? "big-hearted" : "quiet-wisdom");
       expect(starter.summary).toBeTruthy();
@@ -185,8 +185,8 @@ describe("big-hearted base stories", () => {
 
   it("are offered after the quiet wisdom stories, as 12-page books", () => {
     const ids = forChildren.map((s) => s.starter.id);
-    expect(ids.slice(-3)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "where-is-big-cup"]);
-    for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "where-is-big-cup"]) expect(starterOf(id).length, id).toBe(12);
+    expect(ids.slice(-4)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"]);
+    for (const id of ids.slice(-4)) expect(starterOf(id).length, id).toBe(12);
   });
 
   it("open slowly where the approved story does", () => {
@@ -195,11 +195,15 @@ describe("big-hearted base stories", () => {
     expect(starterOf("where-is-big-cup").openingPages).toBe(5);
   });
 
-  it("keep the dog and new baby story hidden until the app supports a baby hero and a dog co-star", () => {
+  it("offer the dog and new baby story to a baby's book (age 1 and up), not in the newborn list", () => {
     const seat = all.find((t) => t.id === "best-seat-in-the-house")!;
-    expect(seat.hidden).toBe(true);
+    expect(seat.hidden).toBeUndefined();
+    expect(seat.forNewborns).toBeUndefined();
     expect(seat.starters![0].voice).toBe("big-hearted");
-    expect(stories.some((s) => s.theme.id === "best-seat-in-the-house")).toBe(false);
+    expect(forChildren.some((s) => s.theme.id === "best-seat-in-the-house")).toBe(true);
+    expect(forNewborns.some((s) => s.theme.id === "best-seat-in-the-house")).toBe(false);
+    // The dog only ever eats food that is safe for dogs.
+    expect(seat.contentRules.join(" ")).toMatch(/never grapes, raisins, chocolate or onion/);
   });
 
   it("never print as \"A The ... story\" on the title page", () => {

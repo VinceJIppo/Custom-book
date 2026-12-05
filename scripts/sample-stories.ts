@@ -9,6 +9,10 @@
  *   npm run sample-stories -- --compare          also writes each as a brand-new story, for comparison
  *   npm run sample-stories -- --stories topsy-turvy-town:sideways-rain,wishing-garden:lumas-glow
  *   npm run sample-stories -- --hero Theo --age 5 --siblings "Oliver:3:he,Charlie:1:she" --grownup "Mom:Mama:she"
+ *   npm run sample-stories -- --stories best-seat-in-the-house:best-seat-in-the-house --hero Charlie --age 1 --pronouns she --siblings "Theo:5:he" --pet "Biscuit:dog:he"
+ *
+ * Family members get the story's own part for them (as when a parent leaves the part blank), and
+ * --pet adds the family pet as a member of the cast (name:kind:pronouns).
  *
  * Needs ANTHROPIC_API_KEY in .env.local (in a cloud session: STORYSTAR_ANTHROPIC_API_KEY in the environment) (about $0.30 to $0.60 per story).
  * Without it, the offline mock writer is used (free, formulaic: only for checking the script).
@@ -34,6 +38,7 @@ async function main() {
       pronouns: { type: "string", default: "he" },
       siblings: { type: "string", default: "Oliver:3:he,Charlie:1:she" },
       grownup: { type: "string", default: "" },
+      pet: { type: "string", default: "" },
       // Story pages; by default each ready-made story's own length (16 unless the story sets it), as in the app.
       length: { type: "string", default: "" },
       compare: { type: "boolean", default: false },
@@ -57,12 +62,19 @@ async function main() {
       .filter(Boolean)
       .map((s, i) => {
         const [name, a, pr] = s.split(":");
-        return { id: `sib-${i}`, kind: "child" as const, name, age: Number(a) || undefined, pronouns: (pr || "they") as "he" | "she" | "they", relationship: "sibling", part: `${values.hero}'s ${Number(a) < age ? "younger" : "older"} sibling, along for the whole adventure` };
+        // No typed part: the story's own part for a younger or older child is used, as in the app.
+        return { id: `sib-${i}`, kind: "child" as const, name, age: Number(a) || undefined, pronouns: (pr || "they") as "he" | "she" | "they", relationship: "sibling" };
       }),
     ...(values.grownup
       ? [(() => {
           const [name, nickname, pr] = values.grownup!.split(":");
           return { id: "grownup", kind: "grownup" as const, name, nickname: nickname || undefined, pronouns: (pr || "she") as "he" | "she" | "they", relationship: "parent" };
+        })()]
+      : []),
+    ...(values.pet
+      ? [(() => {
+          const [name, species, pr] = values.pet!.split(":");
+          return { id: "pet", kind: "pet" as const, name, species: species || "dog", pronouns: (pr || "they") as "he" | "she" | "they" };
         })()]
       : []),
   ];
