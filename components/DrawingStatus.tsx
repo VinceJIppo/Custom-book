@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Star } from "@/components/brand/Star";
 
 /**
- * Shown where a new character drawing will appear while it is being drawn: says what is
+ * Shown while a picture is being drawn (a character, or one page of a book): says what is
  * happening, that nothing needs clicking, and counts up so the wait visibly moves.
  */
-export function DrawingStatus({ name, startedAt, options }: { name: string; startedAt: string; options: number }) {
+export function DrawingStatus({ title, detail, startedAt }: { title: string; detail: string; startedAt: string }) {
   // The clock starts after the page loads, so the server and browser render the same first text.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -25,16 +25,15 @@ export function DrawingStatus({ name, startedAt, options }: { name: string; star
       <Star className="mt-1 size-8 shrink-0 animate-pulse text-persimmon" />
       <div className="min-w-0 space-y-1">
         <p role="status" className="font-semibold">
-          Drawing {name} now
+          {title}
         </p>
-        <p className="body-s">
-          {options > 1 ? `You’ll get ${options} versions to choose from. ` : ""}It usually takes about a minute and appears right here by
-          itself, so there&apos;s nothing to click while you wait.
-        </p>
+        <p className="body-s">{detail}</p>
         <p className="body-s text-ink-muted">
-          {long ? "Taking longer than usual, but still drawing." : "Still drawing."}{now !== null && <span aria-hidden="true"> Started {elapsed} ago.</span>} You can leave this page: the drawing keeps going and will be here when you come back.
+          {long ? "Taking longer than usual, but still drawing." : "Still drawing."}
+          {now !== null && <span aria-hidden="true"> Started {elapsed} ago.</span>} You can leave this page: the drawing keeps going and will be here when you come back.
         </p>
       </div>
     </div>
   );
 }
+

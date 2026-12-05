@@ -40,7 +40,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   const prev = story[pos - 1];
   const next = story[pos + 1];
   const pending = page.imageStatus === "pending";
-  const lastJob = await db.generationJob.findFirst({ where: { pageId: page.id }, orderBy: { createdAt: "desc" }, select: { status: true, error: true } });
+  const lastJob = await db.generationJob.findFirst({ where: { pageId: page.id }, orderBy: { createdAt: "desc" }, select: { status: true, error: true, createdAt: true } });
   const issues = (page.qaIssues as string[] | null) ?? [];
   const likenessIssues = issues.filter((i) => !i.startsWith("Story: ")).map((i) => i.replace(/^Likeness: /, ""));
   const storyIssues = issues.filter((i) => i.startsWith("Story: ")).map((i) => i.slice(7));
@@ -68,7 +68,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
       <h1 className="heading first-letter:uppercase">{page.kind === "story" ? `Page ${page.storyNumber}` : page.kind}</h1>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="space-y-3">
+        <div className="scroll-mt-4 space-y-3" id="picture">
           <div className={`grid gap-0 overflow-hidden rounded-[var(--radius-book)] shadow-lift ring-1 ring-line ${physical.length > 1 ? "grid-cols-2" : ""}`}>
             {physical.map((p) => (
               <BookPage key={p.number} page={p} book={view} mode="screen" />
@@ -107,7 +107,14 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
           {page.kind === "story" && (
             <>
               <section className="ss-card">
-                <ArtEditor bookId={book.id} pageId={page.id} busy={pending} hasImage={!!page.imageKey} />
+                <ArtEditor
+                  bookId={book.id}
+                  pageId={page.id}
+                  busy={pending}
+                  hasImage={!!page.imageKey}
+                  startedAt={(lastJob && (lastJob.status === "queued" || lastJob.status === "running") ? lastJob.createdAt : page.updatedAt).toISOString()}
+                  lastError={lastJob?.status === "failed" ? (lastJob.error ?? "unknown error") : null}
+                />
               </section>
               <section className="ss-card">
                 <LayoutEditor bookId={book.id} pageId={page.id} layout={page.layout} textZone={page.textZone} />

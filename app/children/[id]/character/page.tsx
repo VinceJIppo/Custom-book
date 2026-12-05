@@ -15,6 +15,7 @@ import { ApproveSheetButton, BibleForm, PhotoUpload, StartSheetForm } from "@/co
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { DeleteCharacterButton } from "@/components/DeleteCharacterButton";
 import { DrawingStatus } from "@/components/DrawingStatus";
+import { characterDrawing } from "@/lib/drawingCopy";
 
 export const dynamic = "force-dynamic";
 
@@ -198,7 +199,7 @@ export default async function CharacterPage({ params, searchParams }: { params: 
                   />
                 )}
               </div>
-              {s.status === "generating" && <DrawingStatus name={name} startedAt={s.createdAt.toISOString()} options={cfg.CHARACTER_SHEET_OPTIONS} />}
+              {s.status === "generating" && <DrawingStatus {...characterDrawing(name, cfg.CHARACTER_SHEET_OPTIONS)} startedAt={s.createdAt.toISOString()} />}
               {s.status === "failed" && <p className="ss-note ss-note--error mt-2">This try didn&apos;t work: {s.error ?? "unknown error"}. It doesn&apos;t count as one of your tries, so draw again.</p>}
               {s.status === "draft" && (
                 <div className={`mt-3 grid gap-4 ${s.urls.length > 1 ? "sm:grid-cols-3" : "max-w-xl"}`}>

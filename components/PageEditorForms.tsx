@@ -1,7 +1,9 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { artAction, layoutAction, reviseTextAction, updateTextAction, type EditState } from "@/app/actions";
+import { DrawingStatus } from "@/components/DrawingStatus";
+import { pageDrawing } from "@/lib/drawingCopy";
 
 const input = "ss-input mt-1";
 // "Save text" is the one primary action on the page editor; everything else is secondary.
@@ -71,25 +73,95 @@ export function TextEditor({ bookId, pageId, text }: { bookId: string; pageId: s
   );
 }
 
-export function ArtEditor({ bookId, pageId, busy, hasImage }: { bookId: string; pageId: string; busy: boolean; hasImage: boolean }) {
-  const [state, action, pending] = useActionState(artAction, null);
+/**
+ * Change or redraw one page's picture. Everything about the request shows inside this card:
+ * a missing note, the drawing in progress (with a running clock), and how it went.
+ */
+export function ArtEditor({ bookId, pageId, busy, hasImage, startedAt, lastError }: { bookId: string; pageId: string; busy: boolean; hasImage: boolean; startedAt: string; lastError: string | null }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const noteRef = useRef<HTMLInputElement>(null);
+  const [needNote, setNeedNote] = useState(false);
+  // Set once a change asked for here was accepted, so the card can say when it is done.
+  const [asked, setAsked] = useState(false);
+  const [state, action, pending] = useActionState(async (prev: EditState | null, fd: FormData) => {
+    const r = await artAction(prev, fd);
+    if (r.ok) {
+      formRef.current?.reset();
+      setAsked(true);
+    }
+    return r;
+  }, null);
+
+  if (busy) {
+    return (
+      <div data-testid="art-busy">
+        <p className="title">Change the picture</p>
+        <DrawingStatus {...pageDrawing} startedAt={startedAt} />
+      </div>
+    );
+  }
+
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    if (submitter?.name) fd.set(submitter.name, submitter.value);
+    if (fd.get("mode") === "edit" && !String(fd.get("note") ?? "").trim()) {
+      setNeedNote(true);
+      noteRef.current?.focus();
+      return;
+    }
+    setNeedNote(false);
+    startTransition(() => action(fd));
+  };
+
   return (
-    <form onSubmit={keep(action)} className="space-y-2">
+    <form ref={formRef} onSubmit={submit} className="space-y-2">
       <Hidden bookId={bookId} pageId={pageId} />
       <label className="title block" htmlFor="art-note">
         Change the picture
       </label>
-      <input id="art-note" name="note" maxLength={300} placeholder={'"make him smile", "add the dog", "nighttime"'} className={input} data-testid="art-note" />
+      <input
+        ref={noteRef}
+        id="art-note"
+        name="note"
+        maxLength={300}
+        placeholder={'"make him smile", "add the dog", "nighttime"'}
+        className={input}
+        aria-describedby={needNote ? "art-note-needed" : undefined}
+        onInput={() => setNeedNote(false)}
+        data-testid="art-note"
+      />
+      {needNote && (
+        <p id="art-note-needed" role="alert" className="body-s text-persimmon">
+          Type what to change first, for example: make him smile. Or use Redraw from scratch.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
-        <button name="mode" value="edit" disabled={pending || busy || !hasImage} className={btnAlt} data-testid="art-edit">
-          Change this picture
+        <button name="mode" value="edit" disabled={pending || !hasImage} className={btnAlt} data-testid="art-edit">
+          {pending ? "Sending..." : "Change this picture"}
         </button>
-        <button name="mode" value="redraw" disabled={pending || busy} className={btnAlt} data-testid="art-redraw">
+        <button name="mode" value="redraw" disabled={pending} className={btnAlt} data-testid="art-redraw">
           Redraw from scratch
         </button>
       </div>
+      {state && !state.ok && <Status state={state} />}
+      {asked && state?.ok && !pending && (
+        lastError ? (
+          <p role="status" className="ss-note ss-note--error py-2 break-words">
+            That change didn&apos;t work: {lastError}. Your previous picture is kept.
+          </p>
+        ) : (
+          <p role="status" className="ss-note ss-note--success py-2" data-testid="art-done">
+            The new picture is ready.{" "}
+            <a href="#picture" className="ss-link">
+              See it
+            </a>
+            . Not quite right? Change it again, or bring back an earlier one from the history.
+          </p>
+        )
+      )}
       <p className="text-xs text-ink-muted">Only this page is redrawn. Your current picture is kept in the history.</p>
-      <Status state={state} />
     </form>
   );
 }
