@@ -1,10 +1,15 @@
-# Telling the Moon: Hand-written Clarity Version (no model calls)
+# Example: Telling the Moon
 
-**The owner's feedback on round 5:** "this story is not making sense. it's not clear why Oliver says snack. also it's not clear that he draws pictures of the moon."
+**The owner's verdict:** approved and saved as a reference story for the Big-hearted adventures voice. Hand-written by Claude (history in git: workshop/small-and-brave/telling-the-moon-handwritten.md) after the round 5 sample (see `round-5.md`) didn't make sense to the owner. The owner chose the ending on page 12.
 
-**The cause:** the generated version crammed three new ideas onto page 1 (the ritual, everyone's favorites, Oliver's snack) and mentioned the drawings in passing. A listener hearing it once couldn't tell that "snack" was Oliver's favorite part of the day, or that drawing the moon was a nightly habit.
-
-**The fix:** in the opening pages, introduce one new thing per page, and give each habit its own page, said plainly.
+- **Virtue:** Gratitude
+- **Make-believe:** 1 (real world)
+- **Child:** Theo, 5, with Oliver, 3, and Mama (stand-ins for the family the parent adds)
+- **Why it works:**
+  - It opens slowly, one new thing per page: the ritual, the favorites, Oliver's "snack", then the nightly drawing habit.
+  - The search is funny.
+  - The child solves it with his own habit.
+  - The ending says the favorite part plainly and ends on "the moon".
 
 1. Every night, after pajamas and before stories, Theo and Mama sat at the window seat. They looked up at the moon and told it their favorite parts of the day.
 2. Theo's favorite parts were usually loud, like jumping in the biggest puddle. Mama's were usually small, like the first sip of warm tea. The moon listened to both.
@@ -18,7 +23,3 @@
 10. Theo looked at them for a long time. "The moon didn't go away," he said. "It got thinner every night. Tonight it's too thin to see."
 11. So Theo went back to the window seat and told the dark sky his favorite part anyway. Mama told hers. Oliver told his. Then Theo taped a dark blue page at the end of the row.
 12. The next evening, low over the rooftops, there was a thin silver smile. "There you are," said Theo. Tonight, his favorite part of the day was easy. It was the moon.
-
-## Owner's Note on the Ending
-
-The owner approved this version, except the old last sentence ("He had two days of favorite parts to tell it."). It was hard to follow, and the owner doesn't like ending on "it". The new ending says the favorite part plainly and ends on "the moon".
