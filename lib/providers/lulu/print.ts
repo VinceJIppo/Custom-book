@@ -41,7 +41,7 @@ import {
 } from "../print/types";
 import { catalogAsProducts } from "../print/mock";
 import { luluSpineWidthIn, spineTextAllowed } from "../../print/products";
-import { PermanentProviderError, ProviderAuthError } from "../types";
+import { PermanentProviderError, ProviderAuthError, ProviderSetupError } from "../types";
 
 export const LULU_SANDBOX = "https://api.sandbox.lulu.com";
 export const LULU_PRODUCTION = "https://api.lulu.com";
@@ -55,6 +55,8 @@ export interface LuluOptions {
   /** How long to wait for a validation result before giving up. */
   validationTimeoutMs?: number;
   pollIntervalMs?: number;
+  /** Lulu production while live orders are off: every call to Lulu is refused (the product list still works). */
+  liveBlocked?: boolean;
 }
 
 const FINAL_INTERIOR = new Set(["VALIDATED", "NORMALIZED", "ERROR"]);
@@ -76,6 +78,9 @@ export class LuluPrintProvider implements PrintProvider {
   }
 
   private async accessToken(): Promise<string> {
+    if (this.opts.liveBlocked) {
+      throw new ProviderSetupError(`LULU_API_BASE points at Lulu production (${this.base()}), which prints and charges for real, but ALLOW_LIVE_ORDERS is not true. Set ALLOW_LIVE_ORDERS=true when you're ready to sell, or use https://api.sandbox.lulu.com.`);
+    }
     if (this.token && this.token.expiresAt > Date.now()) return this.token.value;
     const basic = Buffer.from(`${this.opts.clientKey}:${this.opts.clientSecret}`).toString("base64");
     const res = await this.fetchImpl(`${this.base()}/auth/realms/glasstree/protocol/openid-connect/token`, {

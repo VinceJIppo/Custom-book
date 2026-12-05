@@ -42,6 +42,17 @@ export class ProviderAuthError extends PermanentProviderError {
 }
 
 /**
+ * The site's own settings stop this call (live keys while live orders are off). Also a setup
+ * problem for the owner, so it is handled like refused keys: customers get a plain message.
+ */
+export class ProviderSetupError extends ProviderAuthError {
+  constructor(message: string) {
+    super(message);
+    this.name = "ProviderSetupError";
+  }
+}
+
+/**
  * The AI service refused the request itself (its safety systems). Permanent, and its message is
  * written for parents, so the places a parent waits on may show it as it is.
  */

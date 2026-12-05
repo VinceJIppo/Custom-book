@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { LuluPrintProvider, LULU_SANDBOX, mapLuluJob, verifyLuluHmac } from "@/lib/providers/lulu/print";
 import { catalogAsProducts } from "@/lib/providers/print/mock";
 import { WebhookSignatureError, type ShippingAddress } from "@/lib/providers/print/types";
-import { ProviderAuthError } from "@/lib/providers/types";
+import { ProviderAuthError, ProviderSetupError } from "@/lib/providers/types";
+import { getPrintRouter, resetProviders } from "@/lib/providers/registry";
+import { resetConfigCache } from "@/lib/config";
 
 const product = catalogAsProducts("lulu").find((p) => p.id === "hardcover-square-8.5")!;
 const address: ShippingAddress = { name: "Grandma Rose", street1: "12 Elm Street", street2: "Apt 4", city: "Springfield", stateCode: "IL", postcode: "62704", countryCode: "US", phone: "+1 217 555 0100" };
@@ -183,5 +185,42 @@ describe("refused printer keys", () => {
     expect(err.message).toMatch(/HTTP 401/);
     expect(err.message).toMatch(/developers\.sandbox\.lulu\.com/);
     expect(err.message).toMatch(/LULU_API_BASE=https:\/\/api\.lulu\.com/);
+  });
+});
+
+describe("Lulu production while live orders are off", () => {
+  it("refuses every call to Lulu as a setup problem, but still lists the products", async () => {
+    let called = false;
+    const f: typeof fetch = async () => {
+      called = true;
+      return new Response("{}", { status: 200 });
+    };
+    const p = new LuluPrintProvider({ baseUrl: "https://api.lulu.com", clientKey: "key", clientSecret: "secret", fetchImpl: f, liveBlocked: true });
+    const err = await p.shippingOptions(product, 32, address).catch((e) => e);
+    expect(err).toBeInstanceOf(ProviderSetupError);
+    expect(err.message).toMatch(/ALLOW_LIVE_ORDERS/);
+    expect(called).toBe(false);
+    expect((await p.getProducts()).length).toBeGreaterThan(0);
+  });
+
+  it("never breaks setting up the printer, so book pages keep working", async () => {
+    const keys = ["PRINT_PROVIDER", "LULU_CLIENT_KEY", "LULU_CLIENT_SECRET", "LULU_API_BASE", "ALLOW_LIVE_ORDERS"] as const;
+    const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+    Object.assign(process.env, { PRINT_PROVIDER: "lulu", LULU_CLIENT_KEY: "key", LULU_CLIENT_SECRET: "secret", LULU_API_BASE: "https://api.lulu.com", ALLOW_LIVE_ORDERS: "false" });
+    resetConfigCache();
+    resetProviders();
+    try {
+      const router = getPrintRouter();
+      expect((await router.defaultProduct("square-8.5")).pageRules).toBeTruthy();
+      const err = await router.provider("lulu").shippingOptions(product, 32, address).catch((e) => e);
+      expect(err).toBeInstanceOf(ProviderSetupError);
+    } finally {
+      for (const k of keys) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+      resetConfigCache();
+      resetProviders();
+    }
   });
 });

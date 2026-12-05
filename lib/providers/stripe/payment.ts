@@ -11,6 +11,7 @@ import Stripe from "stripe";
 import { WebhookSignatureError } from "../print/types";
 import { isLiveStripeKey } from "./keys";
 import type { CheckoutRequest, CheckoutSession, CheckoutState, PaymentEvent, PaymentProvider } from "../payment/types";
+import { ProviderSetupError } from "../types";
 
 export interface StripeOptions {
   secretKey: string;
@@ -28,13 +29,15 @@ export class StripePaymentProvider implements PaymentProvider {
   private readonly stripe: Stripe;
 
   constructor(private readonly opts: StripeOptions) {
-    if (isLiveStripeKey(opts.secretKey) && !opts.allowLive) {
-      throw new Error("STRIPE_SECRET_KEY is a live key (sk_live_ or rk_live_), which charges real cards. Use a test key (sk_test_ or rk_test_), or set ALLOW_LIVE_ORDERS=true when you're ready.");
-    }
     this.stripe = opts.client ?? new Stripe(opts.secretKey);
   }
 
   async createCheckout(req: CheckoutRequest): Promise<CheckoutSession> {
+    // A live key charges real cards: only with live orders switched on. Only taking money is
+    // refused, so pages that merely set up payments (orders, credits, account) keep working.
+    if (isLiveStripeKey(this.opts.secretKey) && !this.opts.allowLive) {
+      throw new ProviderSetupError("STRIPE_SECRET_KEY is a live key (sk_live_ or rk_live_), which charges real cards, but ALLOW_LIVE_ORDERS is not true. Set ALLOW_LIVE_ORDERS=true when you're ready to sell, or use a test key (sk_test_ or rk_test_).");
+    }
     const session = await this.stripe.checkout.sessions.create({
       mode: "payment",
       line_items: [
