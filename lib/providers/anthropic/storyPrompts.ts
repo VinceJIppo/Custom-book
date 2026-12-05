@@ -362,7 +362,7 @@ export function blindReaderSystemPrompt(level: ReadingLevel): string {
  * comparison with a run scored by other wording says the ruler moved too. To compare stories
  * written before and after a change, score both with one checkout's judges (scripts/story-judge.ts).
  */
-export const STORY_JUDGE_VERSION = "2026-11-30: major only for plot gaps, the listener not pushed to find confusion";
+export const STORY_JUDGE_VERSION = "2026-12-05: major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules";
 
 /** The blind reader: hears only the words, never the plan, and retells the story. */
 export const BLIND_READER_SYSTEM_PROMPT = `You are a bright five-year-old's grown-up, listening to a picture book read aloud for the very first time. You have NOT seen any plan, pictures or notes: only the words below. Retell the story honestly, exactly as you understood it from the words, then list every moment where a child listening would be lost.

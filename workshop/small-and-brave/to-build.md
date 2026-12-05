@@ -1,8 +1,31 @@
 # To Build: Big-hearted Adventures and Its Base Stories
 
-**Status:** instructions only. The owner asked to add the Big-hearted adventures voice and its approved stories to the app as selectable base stories. This file lists exactly what to change and how to check it. The draft story files are ready in `to-build/themes/`. Nothing under `themes/`, `tests/` or `e2e/` has been changed yet.
+**Status (2026-12-05): built on `claude/voice-workshop`, not yet on the production branch.** The owner asked to merge the recommended changes into the production app. Here is what was done.
 
-How this was put together: four readers mapped the app's base-story format, user interface, story pipeline and pet support. One drafter per story wrote a theme file. Each draft was checked by two reviewers (true to the approved story, and works in the app) and then fixed. A final critic looked for gaps. After that, Claude applied the critic's last fixes and re-ran every base-story test rule against the drafts. Everything passes.
+**Merge.** Production's latest commits were merged into this branch first. Two conflicts were resolved, keeping production's wording for every voice and the Big-hearted voice's lighter wording.
+
+**Built:**
+- The four stories are in `themes/` and registered: three visible, and the dog and baby story hidden.
+- Each story can set its own length and a slow opening.
+- With no lesson from the parent, the card's trait becomes the lesson.
+- The editor sees the story's own rules.
+- Character names that share a word (Big Cup, Half Cup) are kept apart, and group names like "the Cup Family" still match.
+- The sample and scorecard scripts use each story's own length.
+- The judge version is bumped.
+- Tests, end-to-end checks and README were updated.
+
+**Review.** An independent review (4 reviewers, each finding checked by 2 skeptics) confirmed 6 findings, all fixed:
+- a duplicate-character regression in the name change
+- the "Cup Family" group name not matching any cup
+- the giant story's "one try" rule clashing with ages 6 to 8
+- the scripts' 16-page default (two findings)
+- the judge version
+
+**Tests:** the full unit suite passes (659 tests). Type check and lint are clean (two older warnings remain).
+
+**Not built (needs the owner):** section 6, the app support that would let the dog and baby story be shown. The two existing issues in section 8 are also not built.
+
+The sections below are the original plan, kept for reference.
 
 ---
 

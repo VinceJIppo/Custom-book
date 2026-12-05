@@ -77,7 +77,8 @@ async function main() {
   const themes = wanted.length ? wanted.map((id) => visible.find((t) => t.id === id) ?? (() => { throw new Error(`No visible theme ${id}`); })()) : visible;
   const ages = values.ages ? values.ages.split(",").map(Number) : [];
   const count = Math.max(1, Number(values.count) || (values.parent ? themes.length : 10));
-  const length = values.parent ? 16 : Number(values.length) || 12;
+  // Parent flow: each base story's own length, as the app makes it (16 unless the story sets one).
+  const lengthFor = (starter?: { length?: number }) => (values.parent ? (starter?.length ?? 16) : Number(values.length) || 12);
 
   // A family with enough people to test the story budget.
   const child = { id: "score-hero", firstName: "Theo", age: 5, pronouns: "he" as const, favorites: { colors: ["green"], animals: ["otters"], foods: ["pancakes"], activities: ["building forts"] }, friends: [] };
@@ -95,6 +96,7 @@ async function main() {
     const voice = values.parent ? (starter?.voice ?? "quiet-wisdom") : VOICES[i % VOICES.length];
     const age = ages.length ? ages[i % ages.length] : child.age;
     const readingLevel = values.parent ? readingLevelForAge(age) : "4-6";
+    const length = lengthFor(starter);
     const options = BookOptionsSchema.parse({ length, readingLevel, style: theme.artDirection.defaultStyle, trimSize: "square-8.5", includePet: false, includeFriend: false, voice, cast: cast.map((c) => ({ profileId: c.id, part: c.part })), starterId: starter?.id });
     const ctx = { child: { ...child, age }, theme, options, cast };
     const kind = starter ? `ready-made: ${starter.title}` : "brand-new";
@@ -181,7 +183,7 @@ async function main() {
   const md = [
     `# Story scorecard${values.label ? `: ${values.label}` : ""}`,
     "",
-    `${rows.length} stories of ${length} pages, written ${new Date().toLocaleString()} by ${story.name === "mock" ? "the offline mock writer (scores meaningless)" : "Claude"}. Each finished story was scored by a fresh reader who never saw the plan.`,
+    `${rows.length} stories${values.parent ? " (each at the length the app makes it)" : ` of ${lengthFor()} pages`}, written ${new Date().toLocaleString()} by ${story.name === "mock" ? "the offline mock writer (scores meaningless)" : "Claude"}. Each finished story was scored by a fresh reader who never saw the plan.`,
     "",
     `**Retelling match:** ${summary.avgRetellingMatch.toFixed(2)} (1.00 = a listener retold the whole planned story) · **Confusing moments:** ${summary.avgConfusing.toFixed(1)} per story · **Major issues:** ${summary.avgMajorIssues.toFixed(1)} per story · **Clean stories:** ${summary.cleanStories} of ${rows.length} · **Time:** ${summary.avgSeconds.toFixed(0)} s · **Cost:** $${summary.avgCostUsd.toFixed(2)} per story${summary.failed ? ` · **Failed:** ${summary.failed}` : ""}`,
     "",

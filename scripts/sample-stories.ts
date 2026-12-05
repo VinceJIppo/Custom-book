@@ -34,7 +34,8 @@ async function main() {
       pronouns: { type: "string", default: "he" },
       siblings: { type: "string", default: "Oliver:3:he,Charlie:1:she" },
       grownup: { type: "string", default: "" },
-      length: { type: "string", default: "16" },
+      // Story pages; by default each ready-made story's own length (16 unless the story sets it), as in the app.
+      length: { type: "string", default: "" },
       compare: { type: "boolean", default: false },
     },
   });
@@ -83,7 +84,7 @@ async function main() {
     const starter = r.starterId ? theme.starters?.find((s) => s.id === r.starterId) : undefined;
     if (r.starterId && !starter) throw new Error(`Theme ${theme.id} has no ready-made story ${r.starterId}. It has: ${(theme.starters ?? []).map((s) => s.id).join(", ")}`);
     const options = BookOptionsSchema.parse({
-      length: Number(values.length),
+      length: Number(values.length) || starter?.length || 16,
       readingLevel: readingLevelForAge(age),
       style: theme.artDirection.defaultStyle,
       trimSize: "square-8.5",

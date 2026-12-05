@@ -56,9 +56,12 @@ export function mentions(text: string, name: string, others: string[] = []) {
   const hay = text.toLowerCase();
   const full = name.toLowerCase().trim();
   const shared = new Set(others.filter((o) => o.toLowerCase().trim() !== full).flatMap((o) => nameKeys(o)));
-  return nameKeys(name)
-    .filter((k) => k === full || !shared.has(k))
-    .some((k) => new RegExp(`(^|[^\\p{L}])${escapeRe(k)}($|[^\\p{L}])`, "u").test(hay));
+  return nameKeys(name).some((k) =>
+    k === full || !shared.has(k)
+      ? new RegExp(`(^|[^\\p{L}])${escapeRe(k)}($|[^\\p{L}])`, "u").test(hay)
+      : // A shared word still names the whole group: "the Cup Family", "the cups".
+        new RegExp(`(^|[^\\p{L}])${escapeRe(k)}(s|\\s+family)($|[^\\p{L}])`, "u").test(hay),
+  );
 }
 
 /** The guide entries for characters named in a scene. */
@@ -77,7 +80,14 @@ export function guideFor(outline: Pick<Outline, "characters"> | null, names: str
 export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryContext, "theme" | "child" | "options">): CharacterGuide[] {
   const out = [...characters];
   const everyone = [...characters.map((c) => c.name), ...ctx.theme.supportingCast.map((c) => c.name)];
-  const has = (name: string) => out.some((c) => mentions(c.name, name, everyone) || mentions(name, c.name, everyone));
+  // Two entries are the same character when they share a word no third character has: the plan's
+  // "Mrs Okafor" is the theme's "Mrs. Okafor", but "Half Cup" is not "Big Cup" when "Third Cup" exists.
+  const same = (a: string, b: string) => a.toLowerCase().trim() === b.toLowerCase().trim();
+  const has = (name: string) =>
+    out.some((c) => {
+      const others = everyone.filter((o) => !same(o, c.name) && !same(o, name));
+      return mentions(c.name, name, others) || mentions(name, c.name, others);
+    });
   for (const c of ctx.theme.supportingCast) {
     if (has(c.name)) continue;
     // A theme description starts with what they are: "a tall grey goose with ..." -> "a tall grey goose".
