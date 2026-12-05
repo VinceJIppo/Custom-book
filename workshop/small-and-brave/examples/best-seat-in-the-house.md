@@ -1,6 +1,6 @@
 # Example: The Best Seat in the House
 
-**Status:** full text hand-written by Claude from the outline the owner loved (the outline is kept in `../outlines-round-2.md`). Waiting for the owner's approval.
+**Status:** approved by the owner. Full text hand-written by Claude from the outline the owner loved (the outline is kept in `../outlines-round-2.md`).
 
 - **Virtue:** Making room
 - **Make-believe:** 1 (real world; the narrator tells us what the dog is thinking)
