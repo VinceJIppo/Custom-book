@@ -1,0 +1,71 @@
+{
+  "id": "telling-the-moon",
+  "name": "Telling the Moon",
+  "genre": "everyday wonder",
+  "ageRange": [
+    4,
+    8
+  ],
+  "pitch": "Every night at the window seat the child tells the moon their favorite parts of the day, and a grown-up tells theirs. Then the child draws the moon. One clear night the moon is not there.",
+  "setting": "A cozy home at night: a window seat looking out over rooftops and a big open sky, the child's bedroom wall where each night's moon drawing is taped next to the last, a box of crayons, a flashlight on the shelf, the kitchen window looking out on the back fence, and a back step where the sky is biggest; on the night the moon is missing, the sky over the rooftops shows only stars",
+  "supportingCast": [],
+  "storyBeats": [
+    "telling the moon favorite parts of the day at the window seat",
+    "loud favorites and small favorites",
+    "a moon drawing taped up every night",
+    "one clear night the moon is not there",
+    "the kitchen window: a fence and a lot of dark",
+    "under the bed just in case",
+    "a flashlight on the back step",
+    "the flashlight lands on the row of drawings",
+    "telling the dark sky anyway",
+    "a dark blue page at the end of the row",
+    "a thin silver smile low over the rooftops"
+  ],
+  "powerIdeas": "The child's own nightly habit of drawing the moon solves the mystery. The heart is gratitude: the child still tells a favorite part of the day when the moon can't be seen. A favorite color can be the crayon, and a favorite thing to do can be a loud favorite part.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#2F3B5C",
+      "#E8E2C8",
+      "#C9A23A",
+      "#8C8478"
+    ],
+    "mood": "deep blue nights, warm lamplight on the window seat, cozy and quiet with gentle comedy in the search"
+  },
+  "contentRules": [
+    "real world only: the moon never talks, waves or moves on its own; the narrator may say it listened, nothing more",
+    "open slowly, one new thing per page: first the nightly telling at the window seat, then the child's loud favorites and a grown-up's small ones",
+    "only if a younger child in otherPeopleInTheStory has the \"Snack\" part: their page comes next and says plainly that every night their favorite part is \"Snack\"",
+    "then the drawing habit gets its own page, said plainly: every night the child draws the moon just as it looks and tapes it in a row; this is the reveal's setup",
+    "the moon is first missing on page 5 (page 4 with no \"Snack\" page); never say or hint it is thinning before the child sees the drawings",
+    "the search is funny, never scary, and the dark is cozy; the child never goes outside alone; a longer book adds no new place or character",
+    "calm, not worried: no exclamation mark when the moon is missing or worked out; nobody promises to find it, the child just starts looking",
+    "the child works it out alone from the drawings; in the plan the thinning is this discovery, never a worldRule or setup told earlier",
+    "keep the moon simple and true: thinner each night, too thin to see for a night, then back as a thin crescent low in the evening sky; no science lesson",
+    "after working it out, the child still tells the dark sky their favorite part, then tapes up tonight's drawing: a dark blue page at the end of the row",
+    "last page, the next evening: the child sees a thin silver moon and says \"There you are\"; their favorite part is the moon, and the last words are \"the moon\"",
+    "keep the fun details: the stars and rooftops are there but the moon is not; a sock and a toy truck under the bed; a flashlight finds socks, not the moon"
+  ],
+  "familyParts": {
+    "grownUp": "Sits at the window seat every night and tells a small favorite part, like the first sip of warm tea. Takes the flashlight out to the back step in the search, and leaves the answer to the child.",
+    "youngerChild": "Squeezes onto the window seat too. Every single night their favorite part of the day is the same: \"Snack.\" In the search they check the fridge and find a snack, not the moon.",
+    "olderChild": "Tells a favorite part each night too. In the search, checks the bathroom window and finds only the streetlight, which is not the moon. Leaves the answer to the child.",
+    "withoutGrownUp": "No grown-up sits at the window seat: a grown-up's voice from the doorway tells a small favorite part each night. On the back step only grown-up hands hold the flashlight."
+  },
+  "starters": [
+    {
+      "id": "telling-the-moon",
+      "title": "Telling the Moon",
+      "summary": "Every night your child and a grown-up tell the moon their favorite parts of the day. Then one clear night the moon is not there.",
+      "trait": "Gratitude",
+      "whimsy": 1,
+      "voice": "big-hearted",
+      "idea": "Every night the child and a grown-up tell the moon their favorite parts of the day, then the child draws it just as it looks and tapes it in a row. One clear night the moon is not there. The kitchen window: a fence and a lot of dark. Under the bed: a sock and a toy truck. A grown-up's flashlight on the back step finds socks, not moons. Back in the bedroom it lands on the drawings: round, thinner, a sliver. It never left; it got too thin to see. The child tells the dark sky anyway and tapes up a dark blue page. Next evening, a thin silver smile: \"There you are.\" The favorite part is the moon.",
+      "length": 12,
+      "openingPages": 6
+    }
+  ],
+  "houseOrder": 11,
+  "licensed": false
+}

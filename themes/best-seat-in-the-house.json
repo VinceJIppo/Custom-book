@@ -1,0 +1,75 @@
+{
+  "id": "best-seat-in-the-house",
+  "name": "First Year at Home",
+  "genre": "everyday life",
+  "ageRange": [
+    1,
+    4
+  ],
+  "pitch": "The pet dog has always been the baby of the family, with the best spot on the couch, all the belly rubs and a red ball all to itself. Then a grown-up brings the child home as a brand new baby, and the dog feels left out, until peas start falling from the high chair. Told from the dog's side, with the child as the baby who wins the dog over.",
+  "setting": "A cozy home over the child's first year: the dog's couch spot, a red ball by the front door, the dog's soft round bed, a new crib, a car seat, a kitchen high chair, a long hallway for crawling and a front window for the mail carrier. When the child and the dog play a grown-up's hands or legs are in view, the dog is never in the crib or high chair, and food is peas, soft carrot bits and plain O's.",
+  "supportingCast": [],
+  "storyBeats": [
+    "the dog is the baby of the family: couch spot, belly rubs and the red ball",
+    "a crib, a car seat and a tiny sock, each sniffed twice",
+    "the child comes home and everybody whispers Shh, more than ever before",
+    "laps for the baby, shorter walks, the ball by the door, a sigh nobody hears",
+    "one try to be noticed: the ball nobody throws, the blanket lifted off gently",
+    "lying under the high chair as close as a dog can get",
+    "a pea, a carrot, a handful of little O's and a laugh",
+    "the dog's bed dragged under the high chair: the best seat in the house",
+    "a crawling chase, the first in years",
+    "a wobbly throw that goes almost nowhere, fetched every single time",
+    "a thumping tail and barking at the mail carrier together",
+    "sleeping beside the crib, right next to the child"
+  ],
+  "powerIdeas": "The child wins the dog over just by being a baby: laughing, dropping food, crawling and throwing. A favorite color can be the child's blanket or bib. A favorite food appears only if it is safe for a baby, never whole grapes, nuts or popcorn. Only peas, carrots and plain O's fall to the dog.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#EFE3CF",
+      "#D9A55B",
+      "#C4553F",
+      "#8DA38A",
+      "#7F98B3",
+      "#6E5444"
+    ],
+    "mood": "warm cozy daylight at home, a sleepy hush when the baby arrives, then busy and funny; the dog's feelings show in ears, tail and eyes; the child grows from tiny baby to sitting, crawling, throwing"
+  },
+  "contentRules": [
+    "the dog is the child's pet if it is a dog (use its name); with no dog pet, call it only \"the dog\", one fixed look; never turn a cat or other pet into the dog",
+    "the dog leads the story craft (everyday world, want, the one try, the choice to drag its bed over); the child is the heart and wins it over by being a baby",
+    "the child, called by name, stays a baby who grows over the book (tiny, sitting, crawling, throwing), never talks, plans or chooses, and does only baby things",
+    "tell every story beat in order, one per page, one new thing at a time; with more pages than beats, let a beat run over two pages and never add a new event",
+    "real world, always at home, no big creature, nobody scary, a best friend at most a short visit; the dog never talks: the narrator tells what it thinks and feels",
+    "when the dog feels left out, say it with tenderness, never a joke or a sarcastic line about the dog's feelings; nobody is ever cross with the dog",
+    "one try to be noticed, on one page: the dog brings the red ball (nobody throws it) and curls up on the child's soft blanket (lifted off, very gently)",
+    "under the high chair the dog lies \"as close as a dog can get without being in the high chair himself\" (herself only for a known girl dog); keep that line",
+    "only dog-safe foods fall from the high chair: peas, carrots and plain O-shaped cereal; never grapes, raisins, chocolate or onion",
+    "a grown-up is always nearby when the child and the dog play, shown in the pictures; the dog is never in the crib or the high chair",
+    "keep the warm funny details: everything sniffed twice, shushed more than ever before, the dog's bed under the high chair, barking at the mail carrier",
+    "last page: at night the dog sleeps beside the crib, no longer the baby of the family, and the best seat in the house is right next to the child"
+  ],
+  "familyParts": {
+    "grownUp": "Brings the child home and whispers \"Shh\" a lot. Lifts the dog off the blanket very gently, is always close by when the dog and the child play, and says they have never heard such a racket, smiling.",
+    "youngerChild": "Any other child at home: notices the dog's big sigh and gives the dog a secret extra belly rub. On the last page the best seat in the house is right between this child and the baby, with a grown-up close by.",
+    "olderChild": "The only one who hears the dog's big sigh, and gives the dog a secret extra belly rub. On the last page the best seat in the house is right between this child and the baby.",
+    "withoutGrownUp": "A grown-up is never named and their face is never shown: grown-up hands carry in the car seat and set down the high chair, a voice whispers \"Shh\", and a grown-up stays close when the child and the dog play."
+  },
+  "starters": [
+    {
+      "id": "best-seat-in-the-house",
+      "title": "The Best Seat in the House",
+      "summary": "A book for your baby and your dog. Your dog has always been the baby of the family. Then your little one comes home, and nobody has time for the red ball anymore.",
+      "trait": "Making room",
+      "whimsy": 1,
+      "voice": "big-hearted",
+      "idea": "The dog is the baby of the family: couch spot, belly rubs, the red ball. Things arrive. The child comes home, a baby; all whisper \"Shh.\" Laps go to the baby; the dog sighs unheard. One try to be noticed: the dog brings the ball (nobody throws it), curls up on the baby's blanket (lifted off, gently). The baby drops peas, carrots and little O's from the high chair and laughs, so the dog drags its bed under it: the best seat in the house. Then crawling chase; a thrown ball, always fetched. At night the dog sleeps by the crib, no longer the baby of the family; the best seat is next to the child.",
+      "length": 12,
+      "openingPages": 4
+    }
+  ],
+  "houseOrder": 12,
+  "licensed": false,
+  "hidden": true
+}

@@ -1,0 +1,58 @@
+{
+  "id": "the-ugliest-banana",
+  "name": "The Ugliest Banana",
+  "genre": "everyday comedy",
+  "ageRange": [
+    3,
+    8
+  ],
+  "pitch": "The child loves the banana muffins baked at home and has watched every step. Today they bake them alone, but the recipe needs ugly bananas, and every banana in the house is perfect.",
+  "setting": "A family kitchen on a sunny morning: a fruit bowl of bright yellow bananas, a floury counter, a muffin tin, a step stool, a brown paper bag, a sunny windowsill, and a well-used recipe card with a floury thumbprint on it",
+  "supportingCast": [],
+  "storyBeats": [
+    "the best banana muffins in the world",
+    "every step watched and remembered",
+    "today I'll bake them myself",
+    "the uglier the banana the better the muffin",
+    "perfect yellow bananas",
+    "frowning at bananas",
+    "a sunny windowsill",
+    "the paper bag trick",
+    "wonderfully ugly bananas and golden muffins"
+  ],
+  "powerIdeas": "The child's sharp memory for what they have watched is what solves it. A favorite thing can be the shape of the paper muffin cups.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#F2D04B",
+      "#B98E6E",
+      "#E8C98E",
+      "#6E9A6A"
+    ],
+    "mood": "bright, sunny and funny: a busy kitchen, flour in the air and a row of very serious bananas"
+  },
+  "contentRules": [
+    "real world only: bananas never talk or move",
+    "the child does the baking; only a grown-up's hands open and close the oven",
+    "true to how bananas ripen: shut in a paper bag they go spotty faster",
+    "no burns, no mess that upsets anyone",
+    "only original characters"
+  ],
+  "familyParts": {
+    "grownUp": "The family baker whose muffins the child loves. Today only does the oven, and eats the first muffin very slowly.",
+    "youngerChild": "Mashes the bananas with a fork, which is the best job.",
+    "olderChild": "Reads the recipe card out loud and lets the child do everything else.",
+    "withoutGrownUp": "A grown-up is in the kitchen, seen only as hands and a voice, and does only the oven."
+  },
+  "starters": [
+    {
+      "id": "the-ugliest-banana",
+      "title": "The Ugliest Banana",
+      "trait": "Resourcefulness",
+      "whimsy": 1,
+      "summary": "Your child has watched every step of the family's famous banana muffins. Today they bake them alone. There is just one problem: the bananas are far too nice.",
+      "idea": "The child loves the banana muffins baked at home and has watched every step: level the flour, a pinch of salt, crack the egg into a cup first. Today they will bake them alone. The recipe card has one rule: the uglier the banana, the better the muffin. But every banana is perfect and yellow. The child frowns at them: still yellow. They set them in the sunny window: still yellow. Then they remember a trick they once watched: bananas shut in a paper bag go spotty overnight. Next morning the bananas are wonderfully ugly, and the muffins are the best yet."
+    }
+  ],
+  "licensed": false
+}

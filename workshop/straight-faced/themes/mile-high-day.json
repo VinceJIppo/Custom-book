@@ -1,0 +1,60 @@
+{
+  "id": "mile-high-day",
+  "name": "A Mile High Day",
+  "genre": "deadpan adventure",
+  "ageRange": [
+    3,
+    8
+  ],
+  "pitch": "The child and a younger companion spend a perfectly normal day in Denver, Colorado, riding around town in a car that drives itself, on a mission to stand exactly one mile high.",
+  "setting": "Denver, Colorado, on a bright day: a car with nobody in the driver's seat, wide streets with the Rocky Mountains on the horizon, Union Station with its big clock, a park with a fountain, and the State Capitol with its gold dome and long stone steps",
+  "supportingCast": [],
+  "storyBeats": [
+    "a perfectly normal morning",
+    "a car with nobody driving",
+    "Denver is a mile high",
+    "looking for exactly one mile",
+    "Union Station and its big clock",
+    "the top of a slide is not a mile",
+    "the long Capitol steps",
+    "racing ahead, then waiting",
+    "standing on the mile step together",
+    "home again, no big deal",
+    "a silly ending"
+  ],
+  "powerIdeas": "The child's choice to wait for the smaller one is what makes the day. A favorite color can be the companion's hat.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#4E7FB0",
+      "#C9A23A",
+      "#E8E2C8",
+      "#B98E6E"
+    ],
+    "mood": "bright, clear mountain-city light, wide blue sky and a gold dome, drawn completely straight while the jokes happen in the details"
+  },
+  "contentRules": [
+    "the narrator treats the whole trip as completely normal and no big deal",
+    "Denver facts are true: the city is a mile above sea level and a step on the State Capitol is marked One Mile Above Sea Level",
+    "the children are always with a grown-up or safe; nobody gets lost",
+    "no peril and no rushing in traffic",
+    "the step's marking is never explained before the children find it"
+  ],
+  "familyParts": {
+    "grownUp": "Comes along, sits in the back of the car with a book and a coffee, and treats the whole thing as a normal day.",
+    "youngerChild": "The companion with short legs who can't climb the steps as fast, and stands on the mile step beside the child.",
+    "olderChild": "Comes along, reads the signs out loud, and lets the child find the mile step.",
+    "withoutGrownUp": "A grown-up's hand waves from the doorway in the morning and a voice asks how the day was at the end; never named, face never shown."
+  },
+  "starters": [
+    {
+      "id": "mile-high-day",
+      "title": "A Mile High Day",
+      "trait": "Kindness",
+      "whimsy": 2,
+      "summary": "A perfectly normal day. Your child takes a car with nobody driving it around Denver to stand exactly one mile high. No big deal.",
+      "idea": "On a perfectly normal day, the child and a younger companion ride around Denver in a Waymo, a car with nobody driving. Denver is a mile high, and the child wants to stand exactly one mile high. The top of a slide: no. The big clock at Union Station: no. At the State Capitol the child races up the long steps, sees the little one far behind, and goes back to climb with them, one step at a time. Halfway up, a step says One Mile Above Sea Level. They stand on it together. Home again: no big deal. Silly ending: next morning the Waymo is waiting in the driveway."
+    }
+  ],
+  "licensed": false
+}

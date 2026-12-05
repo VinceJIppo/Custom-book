@@ -168,6 +168,7 @@ describe("the editor and the first-time listener", () => {
   it("names the judge wording, so a scorecard compared across this change says the ruler moved", () => {
     // scoreStory reuses these two prompts. Change STORY_JUDGE_VERSION whenever their wording changes.
     expect(STORY_JUDGE_VERSION).toMatch(/major only for plot gaps/);
+    expect(STORY_JUDGE_VERSION).toMatch(/the editor sees the story's own rules/);
   });
 
   it("lets a toddler book's join-in phrase come back on most pages", () => {

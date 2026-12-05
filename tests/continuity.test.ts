@@ -89,6 +89,14 @@ describe("every animal has one stated kind", () => {
     expect(mentions("Old Willa waddles over", "Old Willa")).toBe(true);
     expect(mentions("Willa smiles", "Old Willa")).toBe(true);
     expect(mentions("the old oak creaks", "Old Willa")).toBe(false);
+    // Names that share a word ("Big Cup" and "Half Cup") are told apart by their full names.
+    expect(mentions("Half Cup fills twice", "Big Cup")).toBe(true);
+    expect(mentions("Half Cup fills twice", "Big Cup", ["Big Cup", "Half Cup"])).toBe(false);
+    expect(mentions("Big Cup is in the bath", "Big Cup", ["Big Cup", "Half Cup"])).toBe(true);
+    expect(mentions("Willa smiles", "Old Willa", ["Old Willa", "Bramble"])).toBe(true);
+    // A shared word still names the whole group.
+    expect(mentions("the Cup Family is tucked in", "Big Cup", ["Big Cup", "Half Cup"])).toBe(true);
+    expect(mentions("all the cups in the drawer", "Half Cup", ["Big Cup", "Half Cup"])).toBe(true);
     expect(mentions("the sea is calm", "The Puffer Twins")).toBe(false);
     expect(mentions("the Puffer Twins puff up", "The Puffer Twins")).toBe(true);
   });
@@ -135,6 +143,26 @@ describe("every animal has one stated kind", () => {
     // A pet called a different animal in the words is still caught.
     const slips = continuityProblems(pages(["Biscuit the beagle wagged.", "Biscuit the kitten purred."]), { characters: [{ name: "Biscuit", species: "a dog (always this same kind of animal)", look: "" }], setups: [], continuity: [] }, "Rosie");
     expect(slips.some((i) => i.page === 2 && /kitten/.test(i.problem))).toBe(true);
+  });
+
+  it("knows a plan's spelling of a theme character is the same character, but keeps cups that share a word apart", () => {
+    const themes = loadBuiltInThemeFiles();
+    const street = themes.find((t) => t.id === "breezy-autumn-street")!;
+    const none = { child: {} as never, options: {} as never };
+    const okafor = completeGuide([{ name: "Mrs Okafor", species: "an older woman", look: "green coat" }], { theme: street, ...none });
+    expect(okafor.filter((c) => /okafor/i.test(c.name))).toHaveLength(1);
+    const meadow = themes.find((t) => t.id === "quiet-meadow")!;
+    const willa = completeGuide([{ name: "Willa the Goose", species: "a tall grey goose", look: "spectacles" }], { theme: meadow, ...none });
+    expect(willa.filter((c) => /willa/i.test(c.name))).toHaveLength(1);
+    const kitchen = themes.find((t) => t.id === "where-is-big-cup")!;
+    const cups = completeGuide(
+      [
+        { name: "Half Cup", species: "a red measuring cup", look: "holds half a cup" },
+        { name: "Third Cup", species: "a red measuring cup", look: "holds a third of a cup" },
+      ],
+      { theme: kitchen, ...none },
+    );
+    expect(cups.map((c) => c.name)).toEqual(expect.arrayContaining(["Half Cup", "Third Cup", "Big Cup", "Little Spoon"]));
   });
 
   it("writes each character's kind into the scene's character list", () => {

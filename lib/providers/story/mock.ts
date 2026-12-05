@@ -2,7 +2,7 @@ import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, P
 import type { ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
 import type { CharacterBible, Outline, Scene, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
-import { setupPageCount } from "../../books/setup";
+import { openingPageCount } from "../../books/setup";
 import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
 import type { ImageData, WithUsage } from "../types";
@@ -451,7 +451,7 @@ export class MockStoryProvider implements StoryProvider {
   /** Offline setup plan: the template's first pages, labelled as the opening. */
   async planSetup(outline: Outline, ctx: StoryContext): Promise<WithUsage<StorySetup>> {
     const v = buildVars(ctx);
-    const k = setupPageCount(ctx.options.length);
+    const k = openingPageCount(ctx.options.length, ctx.options.starterId ? ctx.theme.starters?.find((s) => s.id === ctx.options.starterId)?.openingPages : undefined);
     const openingPages = outline.pages.slice(0, k).map((p, i) => ({ ...p, causeFromPrevious: i === 0 ? "" : p.causeFromPrevious || "Follows from the page before (offline template)." }));
     return {
       value: {

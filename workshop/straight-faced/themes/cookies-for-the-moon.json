@@ -1,0 +1,50 @@
+{
+  "id": "cookies-for-the-moon",
+  "name": "Cookies for the Moon",
+  "genre": "everyday warmth",
+  "ageRange": [2, 8],
+  "pitch": "The child has learned the tricks of baking at home, and tonight wants to bake the bedtime cookies on their own, then share one at the window and tell the moon their favorite parts of the day.",
+  "setting": "A warm family kitchen in the evening: a floury wooden counter, measuring cups hanging on hooks, a big mixing bowl, cooling racks, a pie under a dish towel, banana muffins in a basket, and a bedroom window seat looking out at a big night sky and the moon",
+  "supportingCast": [],
+  "storyBeats": [
+    "the tricks of baking",
+    "tonight I'll bake them myself",
+    "butter hard from the fridge",
+    "mashing doesn't work",
+    "waiting is the hardest part",
+    "soft butter and golden cookies",
+    "a cookie at the window",
+    "clouds over the moon",
+    "favorite parts of the day, and goodnight"
+  ],
+  "powerIdeas": "The child's careful hands and the tricks they remember make it work. A favorite thing can be the shape the child presses into the top cookie.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": ["#E8C98E", "#B98E6E", "#2F3B5C", "#F2E6CF"],
+    "mood": "warm kitchen light giving way to a calm blue night, flour dust, golden cookies and a big quiet moon"
+  },
+  "contentRules": [
+    "real world only: the moon never talks or moves on its own",
+    "the child does the baking; the oven is always opened and closed by a grown-up's hands",
+    "no burns, no mess that upsets anyone",
+    "baking facts are true: level the flour, small spoon for salt, soft butter creams and hard butter doesn't",
+    "gentle and cozy, ending calmly at bedtime"
+  ],
+  "familyParts": {
+    "grownUp": "The baker who taught the child every trick. Tonight just watches, handles the oven, and shares the cookie at the window.",
+    "youngerChild": "Gets the job of pressing a fork into each cookie, and tells the moon their favorite part too.",
+    "olderChild": "Reads the recipe out loud and lets the child do all the measuring.",
+    "withoutGrownUp": "A grown-up is in the kitchen, seen only as floury hands and a voice, opens the oven, and rests a hand on the child's shoulder at the window."
+  },
+  "starters": [
+    {
+      "id": "cookies-for-the-moon",
+      "title": "Cookies for the Moon",
+      "summary": "Your child knows the tricks of baking. Tonight they want to bake the bedtime cookies on their own, with one to share at the window while they talk to the moon.",
+      "trait": "Gratitude",
+      "whimsy": 1,
+      "idea": "The child knows the baking tricks they've been taught: level the flour with a knife, the little spoon is for salt, crack the egg into a cup first, butter soft enough to press a thumb in. Tonight they bake the bedtime cookies on their own. But the butter is hard from the fridge and won't mix. Mashing it fails. Stirring harder fails. They set it by the warm stove and do the other steps while they wait. The cookies come out golden. At the window they share one to tell the moon their favorite parts of the day, but clouds hide it. They tell it anyway, and the clouds slide away."
+    }
+  ],
+  "licensed": false
+}
