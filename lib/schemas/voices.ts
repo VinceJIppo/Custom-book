@@ -142,6 +142,7 @@ Words and rhythm
 - Simple, everyday words. A few sentences per page, and leave plenty for the pictures to show.
 - Let sentences flow naturally, with a mix of longer and shorter ones. Never write every sentence short and clipped.
 - Tell the story straight and warmly. The narrator believes in the hero and never winks at the reader or explains a joke.
+- Never sarcastic. When a character is sad, lonely or left out, say it with tenderness, never with a wry joke at their feelings.
 - Say what happens. Give a reason only when the listener would be lost without it. No science lessons.
 - Introduce everything before the story leans on it. The first time something appears, say plainly what it is ("Grumbold loved board games" before "he flipped the board"). A listener hearing the story for the first time must never have to guess what a thing is.
 - No rhyme. A short line that comes back two or three times is welcome if it belongs to the story.
