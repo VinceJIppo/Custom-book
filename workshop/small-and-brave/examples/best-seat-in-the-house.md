@@ -12,7 +12,7 @@
 3. Then Mama came home with a baby. Her name was Charlie. Everybody whispered, "Shh." Biscuit had never been shushed so much in his whole life.
 4. Charlie got all the laps. The walks got shorter. The red ball sat by the door, waiting. Biscuit put his chin on his paws and sighed a big sigh. Nobody heard it.
 5. Biscuit tried to be noticed. He brought the red ball, but nobody threw it. He curled up on Charlie's soft blanket, but he was lifted off it, very gently.
-6. Charlie grew. Soon she sat in a high chair at dinner. Biscuit lay down underneath it, quietly, just to be close to everyone.
+6. Charlie grew. Soon she sat in a high chair at dinner. Biscuit lay down underneath it, as close as a dog can get without being in the high chair himself.
 7. A pea fell from the high chair. Then a carrot. Then a whole handful of little O's. Biscuit sat up. Charlie looked down at him and laughed, and dropped one more.
 8. Biscuit thought about this very carefully. Then he dragged his bed across the kitchen and put it right under the high chair. It was the best seat in the house.
 9. Charlie grew some more. One morning she started to crawl. Biscuit trotted off, and Charlie crawled after him as fast as she could. Chase! Nobody had chased Biscuit in years.
@@ -32,4 +32,4 @@
 
 ## Owner's Edits
 
-- Page 6: the old line ("but only because the floor happened to be there") sounded sarcastic. It now says Biscuit lay under the high chair "quietly, just to be close to everyone".
+- Page 6: the old line ("but only because the floor happened to be there") sounded sarcastic. The owner then asked for a more clever version and chose: "Biscuit lay down underneath it, as close as a dog can get without being in the high chair himself."
