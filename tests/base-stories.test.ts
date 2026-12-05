@@ -173,6 +173,9 @@ describe("the sample pictures and the story scripts", () => {
     // Every other story keeps its storybook child, with the helmet where the story needs one.
     expect(sampleHero(helmetStory)).toMatchObject({ name: "the child", newborn: false, who: "A cheerful young child (about five) wearing a buckled bike helmet" });
     expect(sampleHero(forChildren[0].theme).who).toBe("A cheerful young child (about five)");
+    // No sample picture shows a grown-up cut off at the neck or by the frame.
+    expect(sampleHero(forChildren[0].theme).framing).toMatch(/grown-up in the picture is drawn whole, with their head and face in view/);
+    expect(sampleHero(newbornStory).framing).toMatch(/grown-up in the picture is drawn whole/);
   });
 
   it("leave the newborn story out of the scripts written for an older child, and only that one", () => {

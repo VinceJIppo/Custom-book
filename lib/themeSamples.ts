@@ -57,16 +57,19 @@ export function storyPictures(slug: string, storyIds: string[], fallback: string
  * for a story made for newborns, a tiny baby held close or lying in a crib (a grown-up drawn whole,
  * head and face included), since that story's hero can never walk, talk or sit up.
  */
+/** Sample pictures never show a grown-up cut off at the neck or by the frame (a body with no head). */
+const WHOLE_GROWN_UPS = "any grown-up in the picture is drawn whole, with their head and face in view, never cut off at the neck or by the edge of the picture";
+
 export function sampleHero(t: Pick<ThemeConfig, "forNewborns" | "contentRules">) {
   if (t.forNewborns) {
     return {
       name: "the baby",
       who: "A tiny newborn baby a few weeks old in a soft sleepsuit, held in a grown-up's arms or lying in a crib. A grown-up in the picture is drawn whole, with their head and a kind face in view, never cut off at the neck or by the edge of the picture",
-      framing: "close, cozy storybook scene with the whole baby in view",
+      framing: `close, cozy storybook scene with the whole baby in view; ${WHOLE_GROWN_UPS}`,
       newborn: true,
     };
   }
   // The picture prompt doesn't see the story's rules, so carry the one safety detail that must show.
   const gear = t.contentRules.some((r) => /helmet/i.test(r)) ? " wearing a buckled bike helmet" : "";
-  return { name: "the child", who: `A cheerful young child (about five)${gear}`, framing: "medium-wide storybook scene, whole figures in view", newborn: false };
+  return { name: "the child", who: `A cheerful young child (about five)${gear}`, framing: `medium-wide storybook scene, whole figures in view; ${WHOLE_GROWN_UPS}`, newborn: false };
 }
