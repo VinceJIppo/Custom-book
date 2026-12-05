@@ -19,6 +19,8 @@ export function estimateBookCost(args: {
   imageProvider: string;
   upscaler: string;
   vision?: string;
+  /** One set picture drawn (and checked) before the pages (SET_PICTURE). */
+  setPicture?: boolean;
 }): CostEstimate {
   const { storyPages } = args;
   const illustrations = storyPages + 1; // + cover
@@ -51,9 +53,10 @@ export function estimateBookCost(args: {
     const checks = Math.ceil(illustrations * 1.25);
     lines.push({ label: `Picture checks (${checks}: likeness and words match) and occasional redraws`, usd: round(checks * (VISION_CHECK_USD[vision] ?? 0.02) + Math.ceil(illustrations / 4) * img.perIllustration) });
   }
+  if (args.setPicture) lines.push({ label: "1 set picture (drawn once and matched by every page)", usd: round(img.perIllustration + (VISION_CHECK_USD[vision] ?? 0.02)) });
 
   const totalUsd = round(lines.reduce((s, l) => s + l.usd, 0));
-  const withRealImagesUsd = round(storyUsd + illustrations * (PLANNING_IMAGE_PRICE.perIllustration + PLANNING_IMAGE_PRICE.perUpscale));
+  const withRealImagesUsd = round(storyUsd + illustrations * (PLANNING_IMAGE_PRICE.perIllustration + PLANNING_IMAGE_PRICE.perUpscale) + (args.setPicture ? PLANNING_IMAGE_PRICE.perIllustration : 0));
   return { lines, totalUsd, withRealImagesUsd };
 }
 

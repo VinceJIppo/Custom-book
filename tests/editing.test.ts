@@ -12,6 +12,10 @@ import { drainQueue } from "@/lib/jobs/runner";
 import { acceptFlagged, changeLayout, listVersions, movePage, requestNewArt, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { resetProviders } from "@/lib/providers/registry";
+import { MockImageProvider } from "@/lib/providers/image/mock";
+import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
+import type { EditRequest, IllustrationRequest } from "@/lib/providers/image/types";
+import { plateOf } from "@/lib/books/set";
 import { makeUser, resetDb } from "./helpers";
 
 const childInput = { firstName: "Ava", age: 6, pronouns: "she", favorites: { colors: [], animals: ["foxes"], foods: [], activities: ["painting"] }, friends: [] };
@@ -226,6 +230,52 @@ describe("single-page editing", () => {
       expect((await lifetimeUsage(userId)).rewrite).toBe(1);
       expect((await db.generationJob.findFirstOrThrow({ where: { userId, type: "page.revise" } })).costUsd).toBeCloseTo(0.082 + 0.007, 6);
     });
+  });
+
+  it("with a set picture: a redraw carries it and the parent's note wins; an edit keeps the place in words and sends no set picture", async () => {
+    process.env.SET_PICTURE = "true";
+    resetConfigCache();
+    const draw = MockImageProvider.prototype.generateIllustration;
+    const change = MockImageProvider.prototype.editIllustration;
+    const reqs: IllustrationRequest[] = [];
+    const edits: EditRequest[] = [];
+    vi.spyOn(MockImageProvider.prototype, "generateIllustration").mockImplementation(async function (this: MockImageProvider, req) {
+      reqs.push(req);
+      return draw.call(this, req);
+    });
+    vi.spyOn(MockImageProvider.prototype, "editIllustration").mockImplementation(async function (this: MockImageProvider, input) {
+      edits.push(input);
+      return change.call(this, input);
+    });
+    try {
+      const made = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+      const res = await createAndStartBook(userId, { childId: made.childId, themeId: made.themeId, options });
+      if (!res.ok) throw new Error(res.message);
+      await drainQueue();
+      const book = await db.book.findUniqueOrThrow({ where: { id: res.bookId } });
+      expect(book.status).toBe("ready");
+      expect(plateOf(book)).toMatchObject({ placeId: "main" });
+      const p = await db.page.findFirstOrThrow({ where: { bookId: res.bookId, kind: "story", storyNumber: 4 } });
+
+      expect(await requestNewArt(userId, p.id, "redraw", "at night")).toEqual({ ok: true });
+      await drainQueue();
+      const redraw = reqs.at(-1)!;
+      expect(redraw.label).toBe("Page 4");
+      expect(redraw.set?.plate?.same).toBe(true);
+      expect(buildIllustrationPrompt(redraw)).toContain("Parent's note for this picture (follow it where it differs from the set picture or the descriptions above): at night");
+
+      expect(await requestNewArt(userId, p.id, "edit", "make her smile")).toEqual({ ok: true });
+      await drainQueue();
+      expect(edits).toHaveLength(1);
+      const theme = book.themeSnapshot as { setting: string };
+      expect(edits[0].keep).toContain(theme.setting.slice(0, 60));
+      expect(Object.keys(edits[0])).not.toContain("set");
+      expect(edits[0].characterRef).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+      process.env.SET_PICTURE = "false";
+      resetConfigCache();
+    }
   });
 
   it("other parents can't edit", async () => {

@@ -117,7 +117,8 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
       if (value.coverScene) {
         // The illustrator reads the summary before every page.
         // artText: the words the picture plans were made for, so later edits know to refresh them.
-        Object.assign(next, { coverScene: value.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])) });
+        // set: the book's land, places and props; setPlate: its set picture, drawn before the pages (lib/books/set.ts).
+        Object.assign(next, { coverScene: value.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])), set: value.set, setPlate: null });
       }
       await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, outline: next as Prisma.InputJsonValue } });
       if (review) {

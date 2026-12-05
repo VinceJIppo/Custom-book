@@ -69,6 +69,7 @@ describe("changing the story during review", () => {
     vi.restoreAllMocks();
     process.env.STORY_REVIEW = "false";
     process.env.CREDITS_ENABLED = "false";
+    process.env.SET_PICTURE = "false";
     resetConfigCache();
     resetProviders();
   });
@@ -148,6 +149,24 @@ describe("changing the story during review", () => {
 
     const other = await makeUser("other@example.com");
     expect((await requestNewCover(other.id, bookId)).ok).toBe(false);
+  });
+
+  it("the cover, and a cover redraw, match the set picture's land only: no place and no props", async () => {
+    process.env.SET_PICTURE = "true";
+    resetConfigCache();
+    await approveStory(userId, bookId);
+    await drainQueue();
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    expect((await requestNewCover(userId, bookId, "show Charlie waving by the stream")).ok).toBe(true);
+    await drainQueue();
+    const covers = images.reqs.filter((r) => r.label === "Cover");
+    expect(covers).toHaveLength(2);
+    for (const cover of covers) {
+      expect(cover.set?.plate?.same).toBe(false);
+      expect(cover.set?.place).toBeUndefined();
+      expect(cover.set?.props).toEqual([]);
+      expect(buildIllustrationPrompt(cover)).toContain("This page happens somewhere else in the same land");
+    }
   });
 
   it("a cover redraw that would be refused never pays for a word check on its note", async () => {

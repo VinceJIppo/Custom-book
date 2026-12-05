@@ -44,8 +44,35 @@ export const SceneSchema = z.object({
   mustShow: list(note(200, 2), 6).default([]),
   /** World state that must be visible on this page (e.g. "the whole town is upside down"). */
   continuity: note(300).default(""),
+  /** The id of the book's set place this happens in (SetSheet.places), or "" for a spot seen once. Older scenes have none. */
+  place: z.string().max(40).default(""),
 });
-export type Scene = z.infer<typeof SceneSchema>;
+/** A scene. place is optional here so scenes written before places existed (and hand-made ones) still type-check; it reads as "". */
+export type Scene = Omit<z.infer<typeof SceneSchema>, "place"> & { place?: string };
+
+/** One place where two or more pages happen (or an indoor place), with its fixed look from one viewpoint. */
+export const SetPlaceSchema = z.object({ id: note(40, 1), name: note(60, 2), indoor: z.boolean().default(false), layout: note(500, 10) });
+/** An object the story's problem depends on: its fixed look, where it sits and the pages it is there. untilPage 0 = it stays. */
+export const SetPropSchema = z.object({
+  name: note(60, 2),
+  look: note(400, 5),
+  place: z.string().max(40).default(""),
+  fromPage: z.number().int().min(1).default(1),
+  untilPage: z.number().int().min(0).default(0),
+});
+/**
+ * The book's set, written by the art director: how the land looks on every page, the places pages
+ * share, the props the problem depends on, and the one place drawn once with nobody in it (platePlace).
+ */
+export const SetSheetSchema = z.object({
+  world: note(500, 10),
+  places: list(SetPlaceSchema, 4).default([]),
+  props: list(SetPropSchema, 4).default([]),
+  platePlace: z.string().max(40).default(""),
+});
+export type SetPlace = z.infer<typeof SetPlaceSchema>;
+export type SetProp = z.infer<typeof SetPropSchema>;
+export type SetSheet = z.infer<typeof SetSheetSchema>;
 
 export const OutlineBeatSchema = z.object({
   pageNumber: z.number().int().min(1),
@@ -162,7 +189,7 @@ export const StoryPageSchema = z.object({
   layout: StoryLayoutSchema,
   textZone: TextZoneSchema,
 });
-export type StoryPage = z.infer<typeof StoryPageSchema>;
+export type StoryPage = Omit<z.infer<typeof StoryPageSchema>, "scene"> & { scene: Scene };
 
 export const EditorIssueSchema = z.object({
   page: z.number().int().min(0),
@@ -217,8 +244,10 @@ export const StoryPagesResultSchema = z.object({
   storySummary: note(1200).default(""),
   /** What the editor pass found (kept for Story Lab and debugging). */
   editorNotes: list(EditorReportSchema, 3).default([]),
+  /** The book's set (world, places, props, set picture place), made with the picture plans. */
+  set: SetSheetSchema.optional(),
 });
-export type StoryPagesResult = z.infer<typeof StoryPagesResultSchema>;
+export type StoryPagesResult = Omit<z.infer<typeof StoryPagesResultSchema>, "pages" | "coverScene"> & { pages: StoryPage[]; coverScene: Scene };
 
 export const CharacterBibleSchema = z.object({
   hair: note(160, 2),

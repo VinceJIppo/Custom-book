@@ -39,7 +39,7 @@ export const STORY_TOKEN_BUDGET = {
   manuscript: { base: { input: 4_000, output: 6_000 }, perPage: { input: 300, output: 700 } },
   editor: { base: { input: 4_000, output: 6_000 }, perPage: { input: 150, output: 0 } },
   patch: { base: { input: 6_000, output: 5_000 }, perPage: { input: 350, output: 150 } },
-  artDirection: { base: { input: 5_000, output: 8_000 }, perPage: { input: 300, output: 600 } },
+  artDirection: { base: { input: 5_000, output: 9_000 }, perPage: { input: 300, output: 600 } },
   revise: { input: 1_000, output: 1_500 },
 };
 

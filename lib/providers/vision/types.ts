@@ -38,6 +38,10 @@ export interface PageCheckInput {
   continuity: string;
   /** The hero is a newborn baby: drawn older (a toddler, standing, walking...) counts as drift. */
   heroNewborn?: boolean;
+  /** "set": the book's set picture (one place drawn with nobody in it); otherwise a page or the cover. */
+  subject?: "page" | "set";
+  /** What the parent asked for on this picture: never counted as a mistake. */
+  parentNote?: string;
 }
 
 export interface PageCheck {

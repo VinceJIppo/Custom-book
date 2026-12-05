@@ -191,11 +191,12 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
   }
 
   generateIllustration(req: IllustrationRequest): Promise<WithUsage<ImageData>> {
-    return this.call(buildIllustrationPrompt(req), referenceImages(req), req.aspect, this.sizeFor(req.targetPx));
+    // The set picture is only ever a reference for the pages (never printed), so 1K is plenty.
+    return this.call(buildIllustrationPrompt(req), referenceImages(req), req.aspect, req.kind === "set" ? "1K" : this.sizeFor(req.targetPx));
   }
 
   editIllustration(input: EditRequest): Promise<WithUsage<ImageData>> {
-    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn });
+    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, keep: input.keep });
     const aspect = input.image.width && input.image.height ? input.image.width / input.image.height : 1;
     return this.call(prompt, input.characterRef ? [input.image, input.characterRef] : [input.image], aspect, this.sizeFor(input.targetPx));
   }

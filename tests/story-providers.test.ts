@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
-import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
+import { AnthropicStoryProvider, normalizeSet } from "@/lib/providers/anthropic/story";
 import { jsonFormat, type ModelCallResult, type ModelCaller } from "@/lib/providers/anthropic/client";
 import { parseStepEffort } from "@/lib/providers/anthropic/effort";
 import { revisePrompt, rewritePrompt } from "@/lib/providers/anthropic/storyPrompts";
@@ -426,6 +426,75 @@ describe("AnthropicStoryProvider (no network)", () => {
     const page = (n: number) => res.value.pages.find((p) => p.pageNumber === n)!;
     expect(page(3)).toMatchObject({ layout: "spread", textZone: "left" });
     expect(page(9)).toMatchObject({ layout: "fullBleed", textZone: "left" });
+  });
+
+  it("the set: an unknown place is pointed out once, then code tidies the places, the set picture's place and when each prop arrives", async () => {
+    const outline = await spineOutline(ctx);
+    const m = manuscript("Draft");
+    m.pages[2].text = "A round rock sat in the narrow bend.";
+    const a = await art();
+    const placeFor = (n: number) => (n <= 2 ? "home" : n === 9 ? "bend" : "Narrow Bend");
+    const planned = {
+      ...a,
+      props: [],
+      pages: a.pages.map((p) => ({ ...p, scene: { ...p.scene, place: placeFor(p.pageNumber), mustShow: p.pageNumber === 2 ? [...p.scene.mustShow, "the round rock by the trail"] : p.scene.mustShow } })),
+      set: {
+        world: "smooth rust-red dirt with little bumps; never green lawn",
+        places: [
+          { id: "Narrow Bend", name: "the narrow bend", indoor: false, layout: "seen from the trail looking into the bend, which curves to the right" },
+          { id: "home", name: "home", indoor: true, layout: "a small kitchen seen from the back door" },
+        ],
+        props: [{ name: "a round rock", look: "a smooth round rust-red boulder as tall as the handlebars", place: "narrow-bend", fromPage: 5, untilPage: 0 }],
+        platePlace: "home",
+      },
+    };
+    const { caller, prompts } = scripted([reply(m), blind(), pass(), reply(planned), reply(planned)]);
+    const res = await provider(caller).generatePages(outline, ctx);
+    expect(prompts).toHaveLength(5); // one more try, then accepted
+    expect(prompts[3]).toContain("Also write the set (world, places, props, platePlace)");
+    expect(prompts[3]).toContain("(action, characters, setting, mood, framing, mustShow, continuity, place)");
+    expect(prompts[4]).toContain('Page 9\'s place "bend" is not one of your places (Narrow Bend, home).');
+    expect(prompts[4].match(/is not one of your places/g)).toHaveLength(1);
+    // The set's props are held to the words too: the rock may not show before page 3.
+    expect(prompts[4]).toMatch(/Page 2's picture shows "round rock", but the words only bring it in on page 3/);
+    const set = res.value.set!;
+    expect(set.places.map((p) => p.id)).toEqual(["narrow-bend", "home"]);
+    expect(res.value.pages.find((p) => p.pageNumber === 9)!.scene.place).toBe("");
+    expect(res.value.pages.find((p) => p.pageNumber === 3)!.scene.place).toBe("narrow-bend");
+    expect(res.value.pages.find((p) => p.pageNumber === 1)!.scene.place).toBe("home");
+    // The set picture is never an indoor place: the outdoor place most pages use.
+    expect(set.platePlace).toBe("narrow-bend");
+    // The words bring the rock in on page 3, whatever the plan said.
+    expect(set.props[0]).toMatchObject({ fromPage: 3, place: "narrow-bend" });
+  });
+
+  it("the set's ids are made unique, and a set picture with no outdoor place in use is left empty", () => {
+    const scene = (place: string) => ({ action: "x", characters: [], setting: "y", mood: "z", framing: "w", mustShow: [], continuity: "", place });
+    const art = {
+      pages: [1, 2, 3].map((n) => ({ pageNumber: n, scene: scene(n === 3 ? "nowhere" : "kitchen") })),
+      coverScene: scene("kitchen"),
+      set: {
+        world: "a warm yellow house",
+        places: [{ id: "Kitchen", name: "the kitchen", indoor: true, layout: "a yellow kitchen seen from the door" }, { id: "kitchen", name: "the other kitchen", indoor: false, layout: "a garden kitchen seen from the gate" }],
+        props: [{ name: "the blue cup", look: "a small blue cup", place: "Kitchen", fromPage: 2, untilPage: 0 }],
+        platePlace: "",
+      },
+    };
+    const out = normalizeSet(art, [{ pageNumber: 1, text: "Teddy woke up." }]);
+    expect(out.set!.places.map((p) => p.id)).toEqual(["kitchen", "kitchen-2"]);
+    expect(out.pages.map((p) => p.scene.place)).toEqual(["kitchen", "kitchen", ""]);
+    // Only the indoor kitchen is used, so there is no set picture.
+    expect(out.set!.platePlace).toBe("");
+    // The words never name the cup: the art director's page is kept.
+    expect(out.set!.props[0]).toMatchObject({ place: "kitchen", fromPage: 2 });
+  });
+
+  it("art direction without a set still works (older answers)", async () => {
+    const outline = await spineOutline(ctx);
+    const { caller } = scripted([reply(await art())]);
+    const res = await provider(caller).directArt(outline, manuscript("Final").pages, ctx);
+    expect(res.value.set).toBeUndefined();
+    expect(res.value.pages.every((p) => p.scene.place === "")).toBe(true);
   });
 
   it("vignette books get the same layout on every page, whatever the plan picked", async () => {

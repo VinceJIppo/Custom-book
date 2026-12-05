@@ -6,6 +6,9 @@ import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { explainFailure } from "@/lib/books/progress";
 import { jobCeilingUsd } from "@/lib/credits/hold";
+import { AI_JOB_SET } from "@/lib/jobs/aiJobs";
+import { handlers } from "@/lib/jobs/handlers";
+import { setHandler } from "@/lib/jobs/handlers/illustrate";
 import { tokenCostUsd } from "@/lib/cost/prices";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
@@ -85,6 +88,11 @@ describe("job queue", () => {
     // Nothing is left to pick up a third time.
     expect((await claimNext("w2", 60))?.id).toBe(second.id);
     expect(await claimNext("w3", 60)).toBeNull();
+  });
+
+  it("the set picture is a registered job that spends money on AI, so every AI gate applies to it", () => {
+    expect(handlers["book.set"]).toBe(setHandler);
+    expect(AI_JOB_SET.has("book.set")).toBe(true);
   });
 
   it("backoff grows and is capped", () => {

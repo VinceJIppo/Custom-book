@@ -23,6 +23,8 @@ export default defineConfig({
       ALLOWANCES_ENABLED: "false",
       // Most tests make whole books in one go and check the automatic redraw; both have their own tests.
       STORY_REVIEW: "false",
+      // The set picture (drawn before the pages) has its own tests (tests/set-picture.test.ts).
+      SET_PICTURE: "false",
       CREDITS_ENABLED: "false",
       PICTURE_CHECK: "redraw",
       BATCH_POLL_SECONDS: "0",

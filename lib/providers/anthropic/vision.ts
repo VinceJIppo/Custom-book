@@ -129,7 +129,8 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
   }
 
   async checkPage(input: PageCheckInput): Promise<WithUsage<PageCheck>> {
-    const withSheet = !!input.sheet;
+    // A set picture has nobody in it, so likeness is never checked.
+    const withSheet = !!input.sheet && input.subject !== "set";
     const bible = input.bible
       ? `Expected traits: hair ${input.bible.hair}; eyes ${input.bible.eyes}; skin tone ${input.bible.skinTone}; face ${input.bible.faceShape}; glasses ${input.bible.glasses}; freckles ${input.bible.freckles}; outfit ${input.bible.signatureOutfit}.`
       : "";
@@ -137,18 +138,18 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
       label: "checkPage",
       system: VISION_SYSTEM,
       build: (p) => [
-        ...(input.sheet ? [imageBlock(input.sheet)] : []),
+        ...(withSheet && input.sheet ? [imageBlock(input.sheet)] : []),
         imageBlock(input.page),
         {
           type: "text" as const,
-          text: `${withSheet ? `Image 1 is the approved character sheet for the hero, ${input.childName}. Image 2 is a page illustration.` : `The image is a page illustration. The hero is ${input.childName}.`}
+          text: `${input.subject === "set" ? "The image is a set picture: one place from the story, drawn with nobody in it, that every page in that place will copy." : withSheet ? `Image 1 is the approved character sheet for the hero, ${input.childName}. Image 2 is a page illustration.` : `The image is a page illustration. The hero is ${input.childName}.`}
 
 The words printed on this page: ${JSON.stringify(input.pageText)}
 The picture must show: ${input.mustShow.length ? input.mustShow.map((m) => `"${m}"`).join("; ") : "(see the words)"}
-It must also stay consistent with: ${input.continuity || "(nothing special)"}
+It must also stay consistent with: ${input.continuity || "(nothing special)"}${input.parentNote ? `\nThe parent asked for this on this picture, so it is not a mistake: ${input.parentNote}` : ""}
 
 1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (different hair color or style, skin tone, glasses, face or age). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${input.heroNewborn ? `${input.childName} is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift. ` : ""}${bible} likenessIssues: the drifts, as short phrases.` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
-2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are). missing: each thing that is missing or contradicted, as a short phrase saying what the picture should show instead.
+2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are), or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path). missing: each thing that is missing or contradicted, as a short phrase saying what the picture should show instead.
 Ignore art style and any blank space left for text.${retryNote(p)}`,
         },
       ],

@@ -52,6 +52,24 @@ describe("Claude vision and moderation (no network)", () => {
     expect((seen[1].content as Array<{ type: string }>).filter((b) => b.type === "image")).toHaveLength(1);
   });
 
+  it("page check: a set picture is checked as a place with nobody in it, places and objects must match, and the parent's note is never a mistake", async () => {
+    const { caller, seen } = scripted([
+      { likenessScore: 1, likenessIssues: [], storyScore: 0.4, missing: ["the rock should fill the bend"] },
+      { likenessScore: 0.9, likenessIssues: [], storyScore: 0.9, missing: [] },
+    ]);
+    const v = new AnthropicVisionProvider({ ...opts, caller });
+    const set = await v.checkPage({ ...pageInput, subject: "set" });
+    expect(set.value.likeness).toBeNull();
+    const setText = (seen[0].content as Array<{ type: string; text?: string }>).find((b) => b.type === "text")!.text!;
+    expect(setText.startsWith("The image is a set picture: one place from the story, drawn with nobody in it, that every page in that place will copy.")).toBe(true);
+    expect((seen[0].content as Array<{ type: string }>).filter((b) => b.type === "image")).toHaveLength(1);
+    expect(setText).toContain("or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path)");
+    expect(setText).not.toContain("The parent asked for this");
+    await v.checkPage({ ...pageInput, parentNote: "make the rock smaller" });
+    expect(JSON.stringify(seen[1].content)).toContain("The parent asked for this on this picture, so it is not a mistake: make the rock smaller");
+    expect(JSON.stringify(seen[1].content)).toContain("Image 1 is the approved character sheet for the hero");
+  });
+
   it("photo check needs exactly one clear face and explains problems", async () => {
     const { caller } = scripted([{ faces: 2, faceClearlyVisible: true, problems: [] }, { faces: 1, faceClearlyVisible: true, problems: [] }]);
     const v = new AnthropicVisionProvider({ ...opts, caller });

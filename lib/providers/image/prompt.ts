@@ -4,7 +4,7 @@
  */
 import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
 import { petBibleText, type CharacterBible, type TextZone } from "../../schemas/story";
-import type { CharacterSheetRequest, IllustrationRequest } from "./types";
+import type { CharacterSheetRequest, IllustrationRequest, SceneSet } from "./types";
 import { HAIR_LENGTHS, type HairLength } from "../../schemas/child";
 
 export const STYLE_DESCRIPTIONS: Record<ArtStyle, string> = {
@@ -113,9 +113,39 @@ function castLines(req: IllustrationRequest): string[] {
   });
 }
 
+/** A name at the start of a sentence ("the narrow bend" reads "The narrow bend"). */
+const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const noEndDot = (s: string) => s.trim().replace(/\.+$/, "");
+
+/** The land line: every outdoor picture keeps the book's land, whatever the art style's palette says. */
+function worldLine(set: SceneSet | undefined): string {
+  return set && !set.indoor && set.world ? `The land in this book, the same on every page (keep these colors even where the art style's own palette would differ): ${set.world}` : "";
+}
+
+/** The set picture (attached last), this page's place and the props that belong here. */
+function setLines(set: SceneSet | undefined): string[] {
+  if (!set) return [];
+  const plate = set.plate
+    ? set.plate.same
+      ? `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. This page happens in exactly that place: copy its ground color and texture, its rocks, trees and plants and where each one stands, its light, and every object in it at the same size, shape and color. The camera may come closer, pull back or turn a little as this page's camera line asks, but nothing in the place moves, grows, shrinks or changes color. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. If this page's scene says something in the place has changed, show that change and keep everything else.`
+      : `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. This page happens somewhere else in the same land, so do not copy that place's layout or the objects in it; match only the land: the same ground color and texture, the same kinds and colors of rock and plants, the same sky and light.`
+    : "";
+  return [
+    plate,
+    set.place ? `${capFirst(set.place.name)} always looks like this, whatever the camera angle: ${set.place.layout}` : "",
+    ...set.props.map((p) =>
+      p.here
+        ? `${capFirst(p.name)} looks exactly like this wherever it appears: ${p.look}`
+        : `${capFirst(p.name)} is not here on this page: leave its spot clear. Everything else in the place stays as described.`,
+    ),
+  ];
+}
+
 export function buildIllustrationPrompt(req: IllustrationRequest): string {
+  if (req.kind === "set") return buildSetPicturePrompt(req);
   const lines = [
     `Illustration for one page of a children's picture book. Art style: ${STYLE_DESCRIPTIONS[req.style]}.`,
+    worldLine(req.set),
     req.characterRef
       ? `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's scene says otherwise (for example pajamas, a coat and mittens, or a helmet).`
       : "",
@@ -129,6 +159,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     req.story?.characters?.length
       ? `Recurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed): ${req.story.characters.join(" ")}`
       : "",
+    ...setLines(req.set),
     req.story?.summary ? `The whole story, for context (draw only this page's moment): ${req.story.summary}` : "",
     req.story?.previousMoment ? `The page before shows: ${req.story.previousMoment}.` : "",
     req.story?.nextMoment ? `The page after shows: ${req.story.nextMoment}.` : "",
@@ -141,12 +172,39 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Mood: ${req.scene.mood}. Camera: ${req.scene.framing}.`,
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",
     spaceLine(req),
-    req.note ? `Parent's note for this picture: ${req.note}` : "",
+    req.note
+      ? req.set
+        ? `Parent's note for this picture (follow it where it differs from the set picture or the descriptions above): ${req.note}`
+        : `Parent's note for this picture: ${req.note}`
+      : "",
     "Keep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.",
     NO_TEXT_RULE,
     SAFETY_RULE,
   ];
   return lines.filter(Boolean).join("\n");
+}
+
+/**
+ * The book's set picture: one place from the story drawn once with nobody in it, so every page set
+ * there can match it. No character sheet, no cast and no page words.
+ */
+export function buildSetPicturePrompt(req: IllustrationRequest): string {
+  const set = req.set;
+  const props = (set?.props ?? []).map((p) => `${p.name}: ${noEndDot(p.look)}`);
+  const edges = VIGNETTE_STYLES.has(req.style) ? "; let only the outer edges fade softly into the paper" : "";
+  return [
+    `A set picture for a children's picture book: one place from the story, drawn once with nobody in it, so every page set there can match it. Art style: ${STYLE_DESCRIPTIONS[req.style]}.`,
+    set?.world ? `The land in this book (keep these colors even where the art style's own palette would differ): ${set.world}` : "",
+    set?.place ? `The place: ${set.place.name}. ${set.place.layout}` : "",
+    props.length ? `Show these exactly as described, in their places: ${props.join("; ")}.` : "",
+    `Nobody is in the picture: no people, no animals, no bikes, toys or bags. Show the whole place large and clear from the viewpoint its description gives, filling most of the picture, in the story's usual light${edges}.`,
+    // The automatic redraw after a failed check ("Important corrections: ..."): without it the redraw is a blind re-roll.
+    req.note ?? "",
+    NO_TEXT_RULE,
+    SAFETY_RULE,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /** What a character sheet prompt is built from: the request (photos and count aside) plus this try's variant. */
@@ -223,11 +281,12 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; keep?: string }): string {
   return [
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
     opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",
     `Requested change: ${opts.instruction}`,
+    opts.keep ? `Keep the place and the land exactly as they are in the first image unless the requested change is about them: ${noEndDot(opts.keep)}.` : "",
     // Whatever the change asks for, a newborn hero stays a newborn.
     opts.heroNewborn ? newbornRule(opts.childName) : "",
     `Art style: ${techniqueOf(opts.style)}.`,

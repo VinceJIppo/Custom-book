@@ -28,6 +28,24 @@ export interface IllustrationRequest {
   cast?: CastRef[];
   /** The hero is a newborn baby: always held or lying down, never standing, walking or sitting up alone. */
   heroNewborn?: boolean;
+  /** "set": the book's set picture (one place drawn once with nobody in it); otherwise a page or the cover. */
+  kind?: "page" | "set";
+  /** The book's land, this page's place and props, and the set picture to match (lib/books/set.ts). Older requests have none. */
+  set?: SceneSet;
+}
+
+/** What one picture is told about the book's set (lib/books/set.ts sceneSet). */
+export interface SceneSet {
+  /** How the land looks on every page, in color words ("" indoors). */
+  world: string;
+  /** The page happens in an indoor place: no land line and no set picture. */
+  indoor: boolean;
+  /** The set place this page happens in, with its fixed look. */
+  place?: { name: string; layout: string };
+  /** Props the problem depends on that belong here; here is false when the words haven't brought it in yet (or it has gone). */
+  props: Array<{ name: string; look: string; here: boolean }>;
+  /** The set picture, attached after every other image. same: this page happens in that very place (never the cover). */
+  plate?: { image: ImageData; placeName: string; same: boolean };
 }
 
 export interface CastRef {
@@ -48,9 +66,9 @@ export interface CastRef {
   hairLength?: string;
 }
 
-/** Reference images in the order adapters attach them: the hero's sheet, then each cast member's. */
-export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "cast">): ImageData[] {
-  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image)].filter((x): x is ImageData => !!x);
+/** Reference images in the order adapters attach them: the hero's sheet, then each cast member's, then the set picture last. */
+export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "cast" | "set">): ImageData[] {
+  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.set?.plate?.image].filter((x): x is ImageData => !!x);
 }
 
 export interface StoryContextForArt {
@@ -93,6 +111,8 @@ export interface EditRequest {
   targetPx?: { widthPx: number; heightPx: number };
   /** The hero is a newborn baby: an edit keeps them held or lying down, never older. */
   heroNewborn?: boolean;
+  /** The land, the place and the props that must stay as they are (lib/books/set.ts keepText). */
+  keep?: string;
 }
 
 export interface ImageProvider {

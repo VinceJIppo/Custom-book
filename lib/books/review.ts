@@ -208,6 +208,9 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
           coverScene: res.value.coverScene,
           storySummary: res.value.storySummary,
           artText: Object.fromEntries(story.map((p) => [p.storyNumber, p.text])),
+          // The set goes with these plans; its set picture is drawn again for them (lib/books/set.ts).
+          set: res.value.set,
+          setPlate: null,
         } as unknown as Prisma.InputJsonValue,
       },
     });

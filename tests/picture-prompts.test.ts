@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "@prisma/client";
-import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, STYLE_DESCRIPTIONS, techniqueOf } from "@/lib/providers/image/prompt";
+import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, buildSetPicturePrompt, STYLE_DESCRIPTIONS, techniqueOf } from "@/lib/providers/image/prompt";
 import { ART_SYSTEM_PROMPT, artDirectionPrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { misplacedSpreads, paginate, settleLayouts, type LogicalPageRef } from "@/lib/books/paginate";
 import { artTargetPx, pictureTextZone } from "@/lib/jobs/handlers/illustrate";
 import { getTrim, illustrationTargetPx } from "@/lib/print/geometry";
-import type { IllustrationRequest } from "@/lib/providers/image/types";
+import { referenceImages, type IllustrationRequest, type SceneSet } from "@/lib/providers/image/types";
 import type { StoryContext } from "@/lib/providers/story/types";
 import { sampleChild, sampleOptions, superhero } from "./helpers";
 
@@ -79,6 +79,111 @@ describe("page picture prompt", () => {
     expect(page).not.toMatch(/fold/);
     expect(page).toMatch(/Put the main action in the right two thirds/);
     expect(buildIllustrationPrompt(request({ layout: "fullBleed" }))).toMatch(/vignette in the middle of a plain white page/);
+  });
+});
+
+/** Today's prompts, stored before the set lines were added: a request without a set must still give exactly these. */
+const BEFORE_SET = {
+  "rich": "Illustration for one page of a children's picture book. Art style: delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling of childlike wonder: a soft, dreamy pastel palette of blush pink, butter yellow, powder blue, mint and cream with small touches of rose red; soft rosy cheeks; dainty florals, ribbons, bows, gingham and polka dots; small, charming details to discover that belong in this story's world; gentle glowing light and visible brush and paper texture; sweet and tender; the scene floats on warm cream paper with soft painterly edges that fade into the paper, no border or frame.\nThe first attached image is the approved character sheet for Teddy. Draw Teddy with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. Teddy wears the sheet's outfit unless this page's scene says otherwise (for example pajamas, a coat and mittens, or a helmet).\nTeddy (the hero, a young child) must look exactly like the character in the reference image: hair: curly red hair; eyes: green; skin tone: fair; face: round; glasses: none; freckles: none; usual outfit: yellow t-shirt and blue shorts.\nThe second attached image is the approved character sheet for Mama, Teddy's mom. Draw Mama exactly like that sheet: curly black hair, in the same art style, changing clothes only when this page's scene says so.\nRex, Teddy's dog, looks like this: a friendly beagle. Keep them looking the same on every page. Rex is always a real beagle with natural animal anatomy, the same size next to Teddy, no clothes unless the scene says so.\nRecurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed): Teddy (a young boy): yellow t-shirt.\nThe whole story, for context (draw only this page's moment): Teddy learns to look where he wants to go.\nThe page before shows: Teddy rides past the twisty tree.\nThe page after shows: Teddy tries to bump over the rock.\nThe words on this page (for meaning only; never draw any words): \"The rock sat in the bend.\"\nScene: Teddy rolls up to the round rock in the narrow bend.\nThe picture MUST clearly show, exactly as described: the round rock filling the bend.\nKeep consistent with the rest of the book: Teddy wears his buckled helmet.\nCharacters present: Teddy, Mama.\nSetting: the narrow bend of a red desert trail.\nMood: puzzled. Camera: from behind Teddy.\nColor palette leaning on #C65A3A, #E6B98F.\nDraw the scene as a small, airy vignette in the middle of a plain white page: generous empty white space all around, edges fading softly into the white paper, no background color filling the frame.\nParent's note for this picture: make him smile\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+  "plain": "Illustration for one page of a children's picture book. Art style: hand-drawn crayon and colored pencil illustration as a talented child might draw: waxy strokes, textured fills, cheerful and loose.\nScene: Teddy waves.\nCharacters present: Teddy.\nSetting: a yard.\nMood: happy. Camera: wide.\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+  "edit": "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.\nThe second attached image is the character sheet for Teddy; keep Teddy looking exactly like it.\nRequested change: make him smile\nArt style: hand-drawn crayon and colored pencil illustration as a talented child might draw: waxy strokes, textured fills, cheerful and loose.\nKeep the top third of the image calm and uncluttered (open sky, a plain wall or soft background) with no faces or important details there, because text will be placed over it.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters."
+};
+
+describe("the book's set in the picture prompt", () => {
+  const world = "smooth rust-red dirt with little bumps; red sandstone towers far back under a clear blue sky; grey-green junipers and sage; never green lawn, meadow or pale sand";
+  const bend = { name: "the narrow bend", layout: "seen from the trail looking into the bend, which curves to the right: the trail narrows to one small bike wide; the twisty juniper stands on the right just past the bend" };
+  const rock = { name: "the round rock", look: "a smooth round rust-red boulder as tall as the hero's handlebars; it fills the narrowest point of the bend, leaving one wheel-wide strip of smooth dirt on the juniper side" };
+  const plateImg = img(1024, 683);
+  const plate = (same: boolean) => ({ image: plateImg, placeName: "the narrow bend", same });
+  const sameBend: SceneSet = { world, indoor: false, place: bend, props: [{ ...rock, here: true }], plate: plate(true) };
+  const cast = [{ name: "Mama", label: "Teddy's mom", kind: "grownup" as const, image: img(20), bible: null, look: "curly black hair" }];
+
+  it("a page in the set picture's place gets the land right after the art style, the set picture, the place and the prop", () => {
+    const lines = buildIllustrationPrompt(request({ set: sameBend })).split("\n");
+    expect(lines[0]).toMatch(/^Illustration for one page of a children's picture book\. Art style: /);
+    expect(lines[1]).toBe(`The land in this book, the same on every page (keep these colors even where the art style's own palette would differ): ${world}`);
+    const p = lines.join("\n");
+    expect(p).toContain("The last attached image is this book's set picture of the narrow bend, drawn with nobody in it. This page happens in exactly that place:");
+    expect(p).toContain(`The narrow bend always looks like this, whatever the camera angle: ${bend.layout}`);
+    expect(p).toContain(`The round rock looks exactly like this wherever it appears: ${rock.look}`);
+    // The set lines come after the people and before the story.
+    expect(p.indexOf("set picture of the narrow bend")).toBeGreaterThan(p.indexOf("character sheet for Teddy"));
+    expect(p.indexOf("set picture of the narrow bend")).toBeLessThan(p.indexOf("Scene:"));
+  });
+
+  it("a page somewhere else matches only the land, with none of the bend's props", () => {
+    const p = buildIllustrationPrompt(request({ set: { world, indoor: false, props: [], plate: plate(false) } }));
+    expect(p).toContain("This page happens somewhere else in the same land, so do not copy that place's layout or the objects in it");
+    expect(p).not.toMatch(/round rock|always looks like this|in exactly that place/);
+  });
+
+  it("a bend page before the words bring the rock in keeps its spot clear", () => {
+    const p = buildIllustrationPrompt(request({ set: { ...sameBend, props: [{ ...rock, here: false }] } }));
+    expect(p).toContain("The round rock is not here on this page: leave its spot clear. Everything else in the place stays as described.");
+    expect(p).not.toContain("looks exactly like this wherever it appears");
+  });
+
+  it("an indoor page has no land line and no set picture", () => {
+    const p = buildIllustrationPrompt(request({ set: { world: "", indoor: true, place: { name: "the kitchen", layout: "a small yellow kitchen seen from the door" }, props: [] } }));
+    expect(p).not.toMatch(/The land in this book|set picture/);
+    expect(p).toContain("The kitchen always looks like this, whatever the camera angle: a small yellow kitchen seen from the door");
+  });
+
+  it("the cover matches the land only: no place and no props", () => {
+    const p = buildIllustrationPrompt(request({ label: "Cover", set: { world, indoor: false, props: [], plate: plate(false) } }));
+    expect(p).toContain("The land in this book, the same on every page");
+    expect(p).toContain("This page happens somewhere else in the same land");
+    expect(p).not.toMatch(/always looks like this|round rock/);
+  });
+
+  it("a parent's note wins over the set picture", () => {
+    expect(buildIllustrationPrompt(request({ note: "make him smile", set: sameBend }))).toContain("Parent's note for this picture (follow it where it differs from the set picture or the descriptions above): make him smile");
+  });
+
+  it("without a set the prompt is exactly today's", () => {
+    const bibleRich = { hair: "curly red hair", eyes: "green", skinTone: "fair", faceShape: "round", glasses: "none", freckles: "none", signatureOutfit: "yellow t-shirt and blue shorts", otherDetails: "" };
+    const rich = buildIllustrationPrompt({
+      characterRef: img(10), bible: bibleRich, childName: "Teddy",
+      scene: { action: "Teddy rolls up to the round rock in the narrow bend", characters: ["Teddy", "Mama"], setting: "the narrow bend of a red desert trail", mood: "puzzled", framing: "from behind Teddy", mustShow: ["the round rock filling the bend"], continuity: "Teddy wears his buckled helmet" },
+      style: "painted-whimsy", aspect: 1.5, textZone: "top", layout: "fullBleed", palette: ["#C65A3A", "#E6B98F"], label: "Page 4", note: "make him smile",
+      story: { summary: "Teddy learns to look where he wants to go.", pageText: "The rock sat in the bend.", previousMoment: "Teddy rides past the twisty tree", nextMoment: "Teddy tries to bump over the rock", characters: ["Teddy (a young boy): yellow t-shirt."] },
+      cast: [{ name: "Mama", label: "Teddy's mom", kind: "grownup", image: img(20), bible: null, look: "curly black hair" }, { name: "Rex", label: "Teddy's dog", kind: "pet", species: "beagle", image: null, bible: null }],
+    });
+    expect(rich).toBe(BEFORE_SET.rich);
+    const plain = buildIllustrationPrompt({ characterRef: null, bible: null, childName: "Teddy", scene: { action: "Teddy waves", characters: [], setting: "a yard", mood: "happy", framing: "wide", mustShow: [], continuity: "" }, style: "crayon", aspect: 1, textZone: null, palette: [], label: "Cover" });
+    expect(plain).toBe(BEFORE_SET.plain);
+    expect(buildEditPrompt({ instruction: "make him smile", style: "crayon", childName: "Teddy", hasCharacterRef: true, textZone: "top" })).toBe(BEFORE_SET.edit);
+  });
+
+  it("attaches the set picture last, so the cast's ordinals don't move", () => {
+    const req = request({ cast, set: sameBend });
+    expect(referenceImages(req)).toEqual([req.characterRef, cast[0].image, plateImg]);
+    expect(buildIllustrationPrompt(req)).toContain("The second attached image is the approved character sheet for Mama");
+    expect(referenceImages(request({ cast }))).toEqual([req.characterRef, cast[0].image]);
+  });
+
+  it("the set picture is drawn with nobody in it, from the land, the place and its props only", () => {
+    const p = buildSetPicturePrompt(request({ kind: "set", characterRef: null, bible: null, set: { world, indoor: false, place: bend, props: [{ ...rock, here: true }] } }));
+    expect(buildIllustrationPrompt(request({ kind: "set", characterRef: null, bible: null, set: { world, indoor: false, place: bend, props: [{ ...rock, here: true }] } }))).toBe(p);
+    expect(p).toMatch(/^A set picture for a children's picture book: one place from the story, drawn once with nobody in it/);
+    expect(p).toContain("Nobody is in the picture: no people, no animals, no bikes, toys or bags.");
+    expect(p).toContain(`The land in this book (keep these colors even where the art style's own palette would differ): ${world}`);
+    expect(p).toContain(`The place: the narrow bend. ${bend.layout}`);
+    expect(p).toContain(`Show these exactly as described, in their places: the round rock: ${rock.look}.`);
+    expect(p).toContain("let only the outer edges fade softly into the paper");
+    expect(p).not.toMatch(/character sheet|Characters present|The words on this page|Scene:/);
+    expect(buildSetPicturePrompt(request({ kind: "set", style: "crayon", set: { world, indoor: false, place: bend, props: [] } }))).not.toMatch(/Show these exactly|fade softly/);
+    // The automatic redraw after a failed check tells the model what to fix.
+    expect(p).not.toContain("Important corrections");
+    const redraw = buildSetPicturePrompt(request({ kind: "set", note: "Important corrections: The picture must match the words on the page. Fix: the rock should fill the bend.", set: { world, indoor: false, place: bend, props: [] } }));
+    expect(redraw).toContain("Important corrections: The picture must match the words on the page. Fix: the rock should fill the bend.");
+    expect(redraw.indexOf("Important corrections")).toBeLessThan(redraw.indexOf("Absolutely no text"));
+  });
+
+  it("an edit keeps the place and the land", () => {
+    const p = buildEditPrompt({ instruction: "make him smile", style: "crayon", childName: "Teddy", hasCharacterRef: true, textZone: "top", keep: `${world}; the round rock: ${rock.look}` });
+    expect(p).toContain(`Keep the place and the land exactly as they are in the first image unless the requested change is about them: ${world}; the round rock:`);
+    expect(p.indexOf("Keep the place and the land")).toBeGreaterThan(p.indexOf("Requested change: make him smile"));
   });
 });
 

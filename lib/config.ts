@@ -107,6 +107,12 @@ const EnvSchema = z.object({
   PICTURE_CHECK: z.enum(["flag", "redraw"]).default("flag"),
   /** Parents read and approve the story before any pictures are drawn (and paid for). */
   STORY_REVIEW: bool.default(true),
+  /**
+   * Draw one set picture of the story's main place (nobody in it) before the pages, and attach it to
+   * every picture so the land, places and props match. Off: nothing is drawn or attached, but every
+   * picture still gets the set's land, place and prop lines.
+   */
+  SET_PICTURE: bool.default(true),
   /** Make the hardcover print files as soon as a book is finished, so parents can order straight away. */
   AUTO_PRINT_FILES: bool.default(true),
   /** How often to check on an overnight (batch) picture job, in seconds. */

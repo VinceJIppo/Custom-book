@@ -12,12 +12,14 @@ import {
   StorySetupSchema,
   type StorySetup,
   StoryLayoutSchema,
+  SetSheetSchema,
   TextZoneSchema,
   validateStoryPages,
   type CharacterBible,
   type EditorReport,
   type Outline,
   type Scene,
+  type SetSheet,
   type StoryPage,
   type StoryPagesResult,
 } from "../../schemas/story";
@@ -68,6 +70,14 @@ const WireScene = z.object({
   framing: z.string(),
   mustShow: z.array(z.string()),
   continuity: z.string(),
+  place: z.string(),
+});
+/** The book's set: the land, the places pages share, the props the problem depends on, and the set picture's place. */
+const WireSet = z.object({
+  world: z.string(),
+  places: z.array(z.object({ id: z.string(), name: z.string(), indoor: z.boolean(), layout: z.string() })),
+  props: z.array(z.object({ name: z.string(), look: z.string(), place: z.string(), fromPage: z.number().int(), untilPage: z.number().int() })),
+  platePlace: z.string(),
 });
 const WireOutline = z.object({
   title: z.string(),
@@ -168,12 +178,14 @@ const WireArt = z.object({
   storySummary: z.string(),
   coverScene: WireScene,
   props: z.array(z.object({ name: z.string() })),
+  set: WireSet,
 });
 const ArtSchema = z.object({
   pages: z.array(z.object({ pageNumber: z.number().int().min(1), scene: SceneSchema, layout: StoryLayoutSchema, textZone: TextZoneSchema })).min(4).max(30),
   storySummary: note(1200, 20),
   coverScene: SceneSchema,
   props: z.array(z.object({ name: z.string() })).default([]),
+  set: SetSheetSchema.optional(),
 });
 
 /** Page numbers must run 1..n exactly. */
@@ -210,6 +222,91 @@ export function earlyPropProblems(
     }
   }
   return problems.slice(0, 10);
+}
+
+/** A place id as the app keeps it: lowercase words joined by dashes. */
+export function placeId(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+}
+
+/** A prop's name as the words would use it, without a leading "a", "an" or "the". */
+function bareName(name: string): string {
+  return name.trim().replace(/^(a|an|the)\s+/i, "");
+}
+
+/** The first manuscript page whose words name the prop (matched like earlyPropProblems). */
+function firstPageNaming(name: string, manuscript: Array<{ pageNumber: number; text: string }>): number | undefined {
+  const clean = bareName(name);
+  if (clean.length < 3) return undefined;
+  const re = new RegExp(`\\b${escapeRegExp(clean)}\\b`, "i");
+  return manuscript.filter((p) => re.test(p.text)).map((p) => p.pageNumber).sort((a, b) => a - b)[0];
+}
+
+/**
+ * Set problems worth one more try: a scene or the set picture naming a place that isn't listed,
+ * and a set prop shown before the words bring it in. Whatever is left is cleaned up by normalizeSet.
+ */
+export function setProblems(
+  a: { pages: Array<{ pageNumber: number; scene: Scene }>; set?: SetSheet },
+  manuscript: Array<{ pageNumber: number; text: string }>,
+): string[] {
+  if (!a.set) return [];
+  const ids = new Set(a.set.places.map((p) => placeId(p.id)).filter(Boolean));
+  const listed = a.set.places.map((p) => p.id).join(", ") || "none";
+  const unknown = (raw: string) => !!raw.trim() && !ids.has(placeId(raw));
+  const problems = a.pages
+    .filter((pg) => unknown(pg.scene.place ?? ""))
+    .map((pg) => `Page ${pg.pageNumber}'s place "${pg.scene.place}" is not one of your places (${listed}).`)
+    .slice(0, 10);
+  if (unknown(a.set.platePlace)) problems.push(`The platePlace "${a.set.platePlace}" is not one of your places (${listed}).`);
+  return [...problems, ...earlyPropProblems(a.pages, manuscript, a.set.props.map((p) => ({ name: bareName(p.name) })))];
+}
+
+/**
+ * Cleans up the art director's set in plain code: place ids become lowercase-with-dashes and
+ * unique; a scene place that isn't listed becomes ""; a missing or indoor platePlace becomes the
+ * outdoor place most scenes use (or "" when there is none); each prop's fromPage becomes the first
+ * page whose words name it (the art director's number is kept only when the words never do).
+ */
+export function normalizeSet<A extends { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene; set?: SetSheet }>(
+  art: A,
+  manuscript: Array<{ pageNumber: number; text: string }>,
+): A {
+  const set = art.set;
+  const finalIds = new Set<string>();
+  const byRaw = new Map<string, string>();
+  const places = (set?.places ?? []).map((p) => {
+    const base = placeId(p.id) || placeId(p.name) || "place";
+    let id = base;
+    for (let i = 2; finalIds.has(id); i++) id = `${base.slice(0, 36)}-${i}`;
+    finalIds.add(id);
+    if (!byRaw.has(placeId(p.id))) byRaw.set(placeId(p.id), id);
+    return { ...p, id };
+  });
+  const known = (raw: string | undefined) => {
+    const slug = placeId(raw ?? "");
+    return slug ? (byRaw.get(slug) ?? (finalIds.has(slug) ? slug : "")) : "";
+  };
+  const pages = art.pages.map((p) => ({ ...p, scene: { ...p.scene, place: known(p.scene.place) } }));
+  const coverScene = { ...art.coverScene, place: known(art.coverScene.place) };
+  if (!set) return { ...art, pages, coverScene };
+  const indoor = new Set(places.filter((p) => p.indoor).map((p) => p.id));
+  let platePlace = known(set.platePlace);
+  if (!platePlace || indoor.has(platePlace)) {
+    const uses = new Map<string, number>();
+    for (const p of pages) if (p.scene.place) uses.set(p.scene.place, (uses.get(p.scene.place) ?? 0) + 1);
+    let most = 0;
+    platePlace = "";
+    for (const pl of places) {
+      const n = uses.get(pl.id) ?? 0;
+      if (!pl.indoor && n > most) {
+        platePlace = pl.id;
+        most = n;
+      }
+    }
+  }
+  const props = set.props.map((p) => ({ ...p, place: known(p.place), fromPage: firstPageNaming(p.name, manuscript) ?? p.fromPage }));
+  return { ...art, pages, coverScene, set: { ...set, places, props, platePlace } };
 }
 
 /** Applies a rewrite that returns only changed pages. */
@@ -590,7 +687,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const textByPage = new Map(written.value.pages.map((p) => [p.pageNumber, p.text]));
       const pages: StoryPage[] = art.value.pages
         .sort((a, b) => a.pageNumber - b.pageNumber)
-        .map((p) => ({ pageNumber: p.pageNumber, text: textByPage.get(p.pageNumber) ?? "", scene: p.scene, layout: p.layout, textZone: p.textZone }));
+        .map((p) => ({ pageNumber: p.pageNumber, text: textByPage.get(p.pageNumber) ?? "", scene: { ...p.scene, place: p.scene.place ?? "" }, layout: p.layout, textZone: p.textZone }));
       const problems = validateStoryPages(pages, n);
       if (problems.length) throw new Error(`The story pages didn't line up: ${problems.join(" ")}`);
       return {
@@ -598,9 +695,10 @@ export class AnthropicStoryProvider implements StoryProvider {
           pages,
           dedication: written.value.dedication,
           backCoverBlurb: written.value.backCoverBlurb,
-          coverScene: art.value.coverScene,
+          coverScene: { ...art.value.coverScene, place: art.value.coverScene.place ?? "" },
           storySummary: art.value.storySummary,
           editorNotes: written.value.editorNotes,
+          set: art.value.set,
         },
         usage: sumUsage(this.name, [written.usage, art.usage]),
       };
@@ -635,10 +733,12 @@ export class AnthropicStoryProvider implements StoryProvider {
         if (empty.length) problems.push(`List mustShow details for pages ${empty.join(", ")}.`);
         return problems;
       },
-      softCheck: (a) => [...earlyPropProblems(a.pages, manuscriptPages, a.props), ...spreadNotes(a.pages)],
+      softCheck: (a) => [...new Set([...earlyPropProblems(a.pages, manuscriptPages, a.props), ...setProblems(a, manuscriptPages)])].concat(spreadNotes(a.pages)),
       maxTokens: MAX_TOKENS.artDirection,
     });
-    return { usage: res.usage, value: { pages: settleLayouts(res.value.pages, ctx.options.style), coverScene: res.value.coverScene, storySummary: res.value.storySummary } };
+    // Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives).
+    const art = normalizeSet(res.value, manuscriptPages);
+    return { usage: res.usage, value: { pages: settleLayouts(art.pages, ctx.options.style), coverScene: art.coverScene, storySummary: art.storySummary, set: art.set } };
   }
 
   /** Rewrites the chosen pages from the parent's note; returns only pages that changed. */

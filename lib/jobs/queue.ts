@@ -19,6 +19,7 @@ export type JobType =
   | "book.cover"
   | "book.batch"
   | "book.artdirect"
+  | "book.set"
   | "book.batch.poll"
   | "book.finalize"
   | "character.sheet"

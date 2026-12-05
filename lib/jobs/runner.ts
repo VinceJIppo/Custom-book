@@ -180,6 +180,10 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
   } else if (job.type === "book.artdirect") {
     const { artDirectGaveUp } = await import("../books/review");
     await artDirectGaveUp(job);
+  } else if (job.type === "book.set") {
+    // No set picture: the pages are drawn with the set's words only.
+    const { setGaveUp } = await import("./handlers/illustrate");
+    await setGaveUp(job);
   } else if (job.type === "book.batch" || job.type === "book.batch.poll") {
     // The overnight batch couldn't be sent or checked: draw the pictures the normal way.
     const { batchGaveUp } = await import("./handlers/batch");

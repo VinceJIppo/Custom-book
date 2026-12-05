@@ -54,7 +54,7 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const cover = stateOf(latest("book.cover"));
   const draft = (book?.outline ?? null) as { premise?: string; drafting?: string } | null;
   const premise = draft?.premise || undefined;
-  const pictureJobs = jobs.some((j) => ["page.illustrate", "book.cover", "book.batch", "book.artdirect"].includes(j.type));
+  const pictureJobs = jobs.some((j) => ["page.illustrate", "book.cover", "book.batch", "book.artdirect", "book.set"].includes(j.type));
   if (!pictureJobs && book && (book.status === "generating" || book.status === "story_review" || book.status === "failed")) {
     // Writing the words: the parent reads them before any picture is drawn.
     const stage = draft?.drafting ?? (text === "done" ? "done" : outline === "done" ? "writing" : "planning");
@@ -92,6 +92,8 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   ];
   const planning = jobs.some((j) => j.type === "book.artdirect" && (j.status === "queued" || j.status === "running"));
   if (planning && art === "working") steps[2].detail = "Planning each picture from your story...";
+  const setting = jobs.some((j) => j.type === "book.set" && (j.status === "queued" || j.status === "running"));
+  if (setting) steps[2].detail = "Painting the story's main place first so every page matches it";
   const overnight = jobs.some((j) => (j.type === "book.batch" || j.type === "book.batch.poll") && (j.status === "queued" || j.status === "running"));
   if (overnight) steps[2].detail = "Overnight: usually a few hours, always within a day";
   if (retrying) steps[steps.findIndex((s) => s.state === "working") >= 0 ? steps.findIndex((s) => s.state === "working") : 0].detail = "Hit a snag, retrying automatically...";

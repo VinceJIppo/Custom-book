@@ -5,7 +5,7 @@ import { createChild, deleteChildEverything } from "@/lib/children/service";
 import { getStorage, keys } from "@/lib/storage";
 import { createAndStartBook } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
-import { updatePageText } from "@/lib/books/pages";
+import { requestNewArt, updatePageText } from "@/lib/books/pages";
 import { drainQueue } from "@/lib/jobs/runner";
 import { resetProviders } from "@/lib/providers/registry";
 import { resetConfigCache } from "@/lib/config";
@@ -15,10 +15,11 @@ import { MockUpscaler } from "@/lib/providers/upscale/mock";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import { GeminiImageProvider, GEMINI_BASE } from "@/lib/providers/gemini/image";
+import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { getTrim, illustrationTargetPx } from "@/lib/print/geometry";
 import { PermanentProviderError, type ImageData } from "@/lib/providers/types";
 import type { BatchItem, BatchResult, BatchState, IllustrationRequest } from "@/lib/providers/image/types";
-import type { VisionProvider } from "@/lib/providers/vision/types";
+import type { PageCheckInput, VisionProvider } from "@/lib/providers/vision/types";
 import { getBookProgress } from "@/lib/books/progress";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { makeUser, resetDb } from "./helpers";
@@ -70,6 +71,15 @@ class FakeBatchImages extends MockImageProvider {
   }
 }
 
+/** The offline writer, with a prop the story's problem depends on in its one place. */
+class PropStory extends MockStoryProvider {
+  override async generatePages(...args: Parameters<MockStoryProvider["generatePages"]>) {
+    const r = await super.generatePages(...args);
+    r.value.set = { ...r.value.set!, props: [{ name: "the round rock", look: "a smooth round rust-red boulder as tall as the handlebars", place: "main", fromPage: 1, untilPage: 0 }] };
+    return r;
+  }
+}
+
 function failingVision(): VisionProvider & { checks: number } {
   const v = {
     name: "fake",
@@ -104,7 +114,7 @@ describe("cost savers", () => {
     setEnv({ STORY_REVIEW: "true" });
   });
   afterEach(() => {
-    setEnv({ STORY_REVIEW: "false", PICTURE_CHECK: "redraw" });
+    setEnv({ STORY_REVIEW: "false", PICTURE_CHECK: "redraw", SET_PICTURE: "false" });
     resetProviders();
   });
 
@@ -291,6 +301,73 @@ describe("cost savers", () => {
     expect(pages[0].qaIssues).toEqual(["Story: the hat"]);
     expect(images.singles).toBe(13);
     expect(vision.checks).toBe(13);
+  });
+});
+
+describe("the set picture's check", () => {
+  let userId: string;
+  let childId: string;
+  let themeId: string;
+  beforeEach(async () => {
+    await resetDb();
+    await syncBuiltInThemes(true);
+    userId = (await makeUser()).id;
+    themeId = (await listThemesForUser(userId)).find((t) => t.slug === "superhero-squad")!.id;
+    const child = await createChild(userId, childInput);
+    if (!child.ok) throw new Error("child");
+    childId = child.id;
+    setEnv({ PICTURE_CHECK: "flag", STORY_REVIEW: "false", SET_PICTURE: "true" });
+  });
+  afterEach(() => {
+    setEnv({ STORY_REVIEW: "false", PICTURE_CHECK: "redraw", SET_PICTURE: "false" });
+    resetProviders();
+  });
+
+  it("in flag mode a failing set picture is redrawn exactly once and pages are not; every check holds the picture to the set and the parent's note", async () => {
+    const images = new FakeBatchImages();
+    const drawn: string[] = [];
+    const setDraws: IllustrationRequest[] = [];
+    // A raster mock so the checks run (SVG mock art is never checked).
+    images.generateIllustration = async (req) => {
+      drawn.push(req.kind ?? "page");
+      if (req.kind === "set") setDraws.push(req);
+      const w = 200;
+      const h = Math.round(200 / req.aspect);
+      return { value: { data: await sharp({ create: { width: w, height: h, channels: 3, background: "#c65a3a" } }).png().toBuffer(), mimeType: "image/png", width: w, height: h }, usage: { provider: "fake", costUsd: 0.05, imageCalls: 1 } };
+    };
+    const inputs: PageCheckInput[] = [];
+    const vision = failingVision();
+    vision.checkPage = async (input: PageCheckInput) => {
+      inputs.push(input);
+      vision.checks++;
+      return { value: { likeness: null, story: { score: 0.2, missing: ["the rock should fill the bend"] }, ok: false }, usage: { provider: "fake", costUsd: 0.01 } };
+    };
+    resetProviders({ image: images, vision, upscaler: new MockUpscaler(), story: new PropStory(), moderation: new MockModerationProvider() });
+    const res = await createAndStartBook(userId, { childId, themeId, options });
+    if (!res.ok) throw new Error(res.message);
+    await drainQueue();
+
+    // The set picture: drawn, checked, redrawn once with the fixes, checked again, and never a third time.
+    expect(drawn.filter((k) => k === "set")).toHaveLength(2);
+    expect(inputs.filter((i) => i.subject === "set")).toHaveLength(2);
+    expect(inputs.find((i) => i.subject === "set")!.sheet).toBeNull();
+    // The redraw is told what the check found, not drawn blind from the same words.
+    expect(buildIllustrationPrompt(setDraws[0])).not.toContain("Important corrections");
+    expect(buildIllustrationPrompt(setDraws[1])).toContain("Important corrections: The picture must match the words on the page. Fix: the rock should fill the bend.");
+    // The pages and the cover: one draw each in flag mode, flagged for the parent.
+    expect(drawn.filter((k) => k === "page")).toHaveLength(13);
+    const pages = await db.page.findMany({ where: { bookId: res.bookId, kind: "story" }, orderBy: { index: "asc" } });
+    expect(pages.every((p) => p.imageStatus === "flagged")).toBe(true);
+    const pageChecks = inputs.filter((i) => i.subject !== "set" && i.pageText);
+    expect(pageChecks).toHaveLength(12);
+    expect(pageChecks.every((i) => i.continuity.includes("The land: ") && i.continuity.includes("a smooth round rust-red boulder as tall as the handlebars"))).toBe(true);
+    expect(pageChecks.every((i) => i.parentNote === undefined)).toBe(true);
+
+    // A redraw's note reaches the check, so what the parent asked for is never counted as a mistake.
+    expect(await requestNewArt(userId, pages[2].id, "redraw", "make the rock a little smaller")).toEqual({ ok: true });
+    await drainQueue();
+    expect(inputs.at(-1)!.parentNote).toBe("make the rock a little smaller");
+    expect(drawn.filter((k) => k === "set")).toHaveLength(2);
   });
 });
 

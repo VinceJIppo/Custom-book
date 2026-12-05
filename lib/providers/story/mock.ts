@@ -1,7 +1,7 @@
 import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, ThemeDraftRequest } from "./types";
 import type { ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
-import type { CharacterBible, Outline, Scene, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
+import type { CharacterBible, Outline, Scene, SetSheet, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import { openingPageCount } from "../../books/setup";
 import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
@@ -445,6 +445,11 @@ function mockUsage(): WithUsage<never>["usage"] {
   return { provider: "mock", model: "mock-story", inputTokens: 0, outputTokens: 0, costUsd: 0 };
 }
 
+/** The offline set: the theme's setting as the land and as one outdoor place every scene happens in. */
+function mockSet(ctx: StoryContext): SetSheet {
+  return { world: ctx.theme.setting, places: [{ id: "main", name: "the main place", indoor: false, layout: ctx.theme.setting }], props: [], platePlace: "main" };
+}
+
 export class MockStoryProvider implements StoryProvider {
   readonly name = "mock";
 
@@ -548,6 +553,7 @@ export class MockStoryProvider implements StoryProvider {
         framing: fill(tpl.framing, v),
         mustShow: [cap(fill(tpl.action, v))],
         continuity: "",
+        place: "main",
       };
       return { pageNumber: op.pageNumber, text, scene, layout, textZone };
     });
@@ -564,9 +570,11 @@ export class MockStoryProvider implements StoryProvider {
           framing: "heroic full-body shot, whole figure in view",
           mustShow: [`${v.name} smiling in the center`],
           continuity: "",
+          place: "main",
         },
         storySummary: `${outline.premise} (Offline template story: add an Anthropic key for a real story with a planned arc.)`,
         editorNotes: [],
+        set: mockSet(ctx),
       },
       usage: mockUsage(),
     };
@@ -594,10 +602,11 @@ export class MockStoryProvider implements StoryProvider {
         pages: pages.map((p) => {
           const base = fresh.pages.find((f) => f.pageNumber === p.pageNumber) ?? fresh.pages[0];
           const scene = p.scene ?? base.scene;
-          return { pageNumber: p.pageNumber, scene: { ...scene, mustShow: [p.text.slice(0, 190)] }, layout: p.layout ?? base.layout, textZone: p.textZone ?? base.textZone };
+          return { pageNumber: p.pageNumber, scene: { ...scene, mustShow: [p.text.slice(0, 190)], place: "main" }, layout: p.layout ?? base.layout, textZone: p.textZone ?? base.textZone };
         }),
         coverScene: fresh.coverScene,
         storySummary: fresh.storySummary,
+        set: mockSet(ctx),
       },
       usage: mockUsage(),
     };

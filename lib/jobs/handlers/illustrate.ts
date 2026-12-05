@@ -1,4 +1,5 @@
 import type { Book, GenerationJob, Page, Prisma } from "@prisma/client";
+import sharp from "sharp";
 import { errorMessage, log } from "../../log";
 import { db } from "../../db";
 import { getConfig } from "../../config";
@@ -35,9 +36,11 @@ import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
-import type { CastRef, IllustrationRequest, StoryContextForArt } from "../../providers/image/types";
+import type { CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText } from "../../schemas/child";
+import { keepText, plateOf, sceneSet, setCheckText, setOf } from "../../books/set";
+import { queuePictures } from "../../books/pictures";
 
 function extFor(mime: string) {
   return mime === "image/svg+xml"
@@ -178,6 +181,12 @@ export interface ArtArgs {
   predrawn?: WithUsage<ImageData>;
   /** Exact print pixels for the picture (the cover's area under its title band). */
   targetOverride?: { widthPx: number; heightPx: number };
+  /** "set": the book's set picture (no character sheet or cast, always redrawn once if its check fails, never upscaled). */
+  kind?: "set";
+  /** The story page number (null for the cover): which props are here, and whether the page is in the set picture's place. */
+  pageNumber?: number | null;
+  /** The set facts to use instead of reading them from the book (the set picture brings its own). */
+  set?: SceneSet;
 }
 
 /**
@@ -208,9 +217,11 @@ export async function prepareIllustration(args: ArtArgs) {
   const ctx = storyContextFor(book);
   const target = artTargetPx(args);
   const aspect = args.aspectOverride ?? target.aspect;
-  const character = await characterFor(book);
+  // The set picture is drawn from words only: no character sheet and nobody from the cast.
+  const character = args.kind === "set" ? null : await characterFor(book);
   const childName = ctx.child.nickname || ctx.child.firstName;
-  const cast = await castRefsFor(ctx, args.scene, childName);
+  const cast = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName);
+  const set = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
   const request = (note?: string): IllustrationRequest => ({
     characterRef: character?.image ?? null,
     bible: character?.bible ?? null,
@@ -227,13 +238,15 @@ export async function prepareIllustration(args: ArtArgs) {
     story: args.story,
     cast,
     heroNewborn: ctx.child.newborn || undefined,
+    kind: args.kind,
+    set,
   });
-  return { ctx, target, character, childName, request };
+  return { ctx, target, character, childName, request, set };
 }
 
 export async function renderArt(args: ArtArgs): Promise<RenderResult> {
   const { book } = args;
-  const { ctx, target, character, childName, request } = await prepareIllustration(args);
+  const { ctx, target, character, childName, request, set } = await prepareIllustration(args);
   const image = getImageProvider();
   const usages: Usage[] = [];
   let draws = 0;
@@ -272,6 +285,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           textZone: args.textZone,
           targetPx: target,
           heroNewborn: ctx.child.newborn || undefined,
+          // Edits send no set picture: the picture being edited already shows the place.
+          keep: keepText(set) || undefined,
         })
       : await image.generateIllustration(request(note));
     usages.push(r.usage);
@@ -305,10 +320,14 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           childName,
           pageText: args.story?.pageText ?? "",
           mustShow: args.scene.mustShow ?? [],
-          // The picture check also holds every character to the book's guide (species, colors, glasses...).
-          continuity: [args.scene.continuity ?? "", ...(args.story?.characters ?? [])].filter(Boolean).join(" "),
+          // The picture check also holds every character to the book's guide (species, colors, glasses...),
+          // and the picture to the book's land, place and props.
+          continuity: [args.scene.continuity ?? "", ...(args.story?.characters ?? []), setCheckText(set)].filter(Boolean).join(" "),
           // A newborn hero drawn older (standing, walking, sitting up alone) is drift.
           heroNewborn: ctx.child.newborn || undefined,
+          // What the parent asked for on this picture is never counted as a mistake.
+          parentNote: args.note,
+          subject: args.kind,
         }));
         usages.push(r.usage);
         return r.value;
@@ -348,8 +367,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           fixes.push(
             `The picture must match the words on the page. Fix: ${result.story.missing.join("; ")}.`,
           );
-        // In "flag" mode (the default) the parent decides whether to redraw.
-        if (getConfig().PICTURE_CHECK === "redraw" && (args.priorDraws ?? 0) + draws < maxDraws) {
+        // In "flag" mode (the default) the parent decides whether to redraw. The set picture is always
+        // redrawn once: every page copies it, and the parent never sees it.
+        if ((getConfig().PICTURE_CHECK === "redraw" || args.kind === "set") && (args.priorDraws ?? 0) + draws < maxDraws) {
           const second = await draw(
             `Important corrections: ${fixes.join(" ")}`,
           );
@@ -370,14 +390,18 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       }
     }
 
-    const up = await getUpscaler().upscale(working, {
-      widthPx: target.widthPx,
-      heightPx: target.heightPx,
-    });
-    usages.push(up.usage);
+    // The set picture is never printed, so it isn't enlarged.
+    const up =
+      args.kind === "set"
+        ? null
+        : await getUpscaler().upscale(working, {
+            widthPx: target.widthPx,
+            heightPx: target.heightPx,
+          });
+    if (up) usages.push(up.usage);
     return {
       working,
-      print: up.value,
+      print: up?.value ?? working,
       qaScore,
       qaIssues,
       flagged,
@@ -523,6 +547,7 @@ export async function pageArtArgs(page: Page & { book: Book }, note?: string): P
     label: `Page ${page.storyNumber ?? page.index}`,
     note,
     story: await storyFor(page.book, page),
+    pageNumber: page.storyNumber,
   };
 }
 
@@ -549,6 +574,7 @@ export async function coverArtArgs(book: Book, note?: string): Promise<ArtArgs> 
     note,
     story: await storyFor(book, null),
     targetOverride: coverTargetPx(book),
+    pageNumber: null,
   };
 }
 
@@ -633,6 +659,7 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
     editFrom: source,
     story: await storyFor(page.book, page),
     priorDraws: priorDraws(job),
+    pageNumber: page.storyNumber,
   });
   // From here a failure still carries the picture's cost, so it is charged.
   return afterPaid(r.usage, async () => {
@@ -683,5 +710,88 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
     if (fresh.coverImageKey && fresh.coverImageKey !== key) await getStorage().delete(fresh.coverImageKey).catch(() => undefined);
     await maybeFinalizeBook(book.id);
     return { usage: r.usage, result: { key, qaScore: r.qaScore } };
+  });
+}
+
+/**
+ * The book's set picture: the place most pages happen in, drawn once with nobody in it before any
+ * page, so every page there copies it and every other page matches its land (lib/books/set.ts).
+ * Once it is saved the pages are queued. It is checked like a page and always redrawn once if the
+ * check fails, never enlarged, and stored small (it is only ever a reference).
+ */
+export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
+  const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId } }) : null;
+  if (!book) throw new PermanentProviderError("Book no longer exists");
+  const set = setOf(book);
+  // Nothing to draw, or already drawn: the pages were (or will be) queued by whoever saved it.
+  if (!set || plateOf(book)) return { result: { skipped: true } };
+  // Switched off since it was queued, or its place isn't listed: the pages go ahead with the set's words
+  // only. setGaveUp records that, so a second run of this job can't queue the pages and the cover again.
+  const place = set.places.find((p) => p.id === set.platePlace);
+  if (!getConfig().SET_PICTURE || !place) {
+    await setGaveUp(job);
+    return { result: { skipped: true } };
+  }
+  const ctx = storyContextFor(book);
+  const props = set.props.filter((p) => p.place === place.id);
+  const r = await renderArt({
+    book,
+    kind: "set",
+    scene: {
+      action: "the place with nobody in it",
+      characters: [],
+      setting: place.layout,
+      mood: ctx.theme.artDirection.mood,
+      framing: "the whole place from its viewpoint",
+      mustShow: [place.layout.slice(0, 200), ...props.map((p) => `${p.name}: ${p.look}`), "nobody in the picture"],
+      continuity: set.world,
+      place: place.id,
+    },
+    layout: "fullBleed",
+    textZone: null,
+    label: "Set picture",
+    pageNumber: null,
+    set: { world: set.world, indoor: false, place: { name: place.name, layout: place.layout }, props: props.map((p) => ({ name: p.name, look: p.look, here: true })) },
+    priorDraws: priorDraws(job),
+  });
+  // From here a failure still carries the picture's cost, so it is charged.
+  return afterPaid(r.usage, async () => {
+    // A reference only: 1024 pixels on the long edge is plenty (the mock's SVG is kept as it is).
+    const small =
+      r.working.mimeType === "image/svg+xml"
+        ? r.working
+        : { ...r.working, data: await sharp(r.working.data).resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer(), mimeType: "image/jpeg" };
+    const key = `${keys.bookPrefix(book.userId, book.childId, book.id)}set/plate-${job.id}.${extFor(small.mimeType)}`;
+    await getStorage().put(key, small.data, small.mimeType);
+    const outcome = await db.$transaction(async (tx) => {
+      const fresh = await tx.book.findUnique({ where: { id: book.id } });
+      if (!fresh) return "gone" as const;
+      if (plateOf(fresh)) return "taken" as const;
+      const saved = await tx.book.updateMany({
+        where: { id: book.id },
+        data: { outline: { ...((fresh.outline ?? {}) as object), setPlate: { key, placeId: place.id } } as unknown as Prisma.InputJsonValue },
+      });
+      if (saved.count === 0) return "gone" as const;
+      await queuePictures(fresh, tx);
+      return "saved" as const;
+    });
+    // The book was deleted meanwhile, or another try already saved one: remove this file, still charge it.
+    if (outcome !== "saved") {
+      await removeStored([key]);
+      return { usage: r.usage, result: { [outcome]: true } };
+    }
+    return { usage: r.usage, result: { key, qaScore: r.qaScore, flagged: r.flagged } };
+  });
+}
+
+/** No set picture after every try: the pages are drawn as before, with the set's words but nothing to copy. */
+export async function setGaveUp(job: GenerationJob) {
+  if (!job.bookId) return;
+  const bookId = job.bookId;
+  await db.$transaction(async (tx) => {
+    const book = await tx.book.findUnique({ where: { id: bookId } });
+    if (!book || plateOf(book)) return;
+    await tx.book.update({ where: { id: book.id }, data: { outline: { ...((book.outline ?? {}) as object), setPlate: { failed: true } } as unknown as Prisma.InputJsonValue } });
+    await queuePictures(book, tx);
   });
 }

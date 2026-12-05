@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
+import { approveStory } from "@/lib/books/pictures";
+import { bookSpentSoFar, jobEstimate } from "@/lib/credits/hold";
 import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getStorage } from "@/lib/storage";
@@ -82,6 +84,61 @@ describe("usage credits", () => {
     expect(await db.creditEntry.count({ where: { userId, kind: "expire" } })).toBe(1);
     await getCredits(userId);
     expect(await db.creditEntry.count({ where: { userId, kind: "expire" } })).toBe(1);
+  });
+
+  describe("the set picture's hold", () => {
+    let childId: string;
+    let themeId: string;
+    beforeEach(async () => {
+      setEnv({ STORY_REVIEW: "true", SET_PICTURE: "true" });
+      resetProviders({ image: new MockImageProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider(), email: new MockEmailProvider() });
+      await syncBuiltInThemes(true);
+      themeId = (await listThemesForUser(userId)).find((t) => t.slug === "red-rock-loop")!.id;
+      const child = await createChild(userId, { firstName: "Ava", age: 5, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] });
+      if (!child.ok) throw new Error("child");
+      childId = child.id;
+    });
+    afterEach(() => setEnv({ STORY_REVIEW: "false", SET_PICTURE: "false" }));
+    const storyForReview = async () => {
+      const res = await createAndStartBook(userId, { childId, themeId, options });
+      if (!res.ok) throw new Error(res.message);
+      await drainQueue();
+      return res.bookId;
+    };
+    /** Approval prices the pictures as for Gemini (the pictures themselves stay the free mock). */
+    const approveAtGeminiPrices = async (bookId: string, speed: string) => {
+      setEnv({ IMAGE_PROVIDER: "gemini" });
+      try {
+        return await approveStory(userId, bookId, speed);
+      } finally {
+        setEnv({ IMAGE_PROVIDER: undefined });
+      }
+    };
+
+    it("approval sets aside the set picture at the full price, whichever speed is picked", async () => {
+      setEnv({ IMAGE_PROVIDER: "gemini" });
+      const setFigure = jobEstimate("book.set");
+      setEnv({ IMAGE_PROVIDER: undefined });
+      expect(setFigure).toBeCloseTo(0.115 + 0.03, 9);
+      const now = await storyForReview();
+      const overnight = await storyForReview();
+      expect((await approveAtGeminiPrices(now, "now")).ok).toBe(true);
+      expect((await approveAtGeminiPrices(overnight, "overnight")).ok).toBe(true);
+      const held = async (bookId: string) => (await db.book.findUniqueOrThrow({ where: { id: bookId } })).estimatedCostUsd! - (await bookSpentSoFar(bookId)) - jobEstimate("book.artdirect");
+      // 12 pages and the cover, half price overnight; the set picture is never halved.
+      expect(await held(now)).toBeCloseTo(13 * 0.115 + setFigure, 9);
+      expect(await held(overnight)).toBeCloseTo(13 * 0.115 * 0.5 + setFigure, 9);
+    });
+
+    it("a balance that covers the pages but not the set picture is refused before anything is drawn", async () => {
+      const bookId = await storyForReview();
+      // $1.55 left: enough for 13 pictures ($1.495), not with the set picture ($1.64).
+      await chargeUsage(userId, (await balance(userId)) - 1.55, { note: "x" });
+      const res = await approveAtGeminiPrices(bookId, "now");
+      expect(res).toMatchObject({ ok: false, message: expect.stringMatching(/needs about \$1\.64 of credits and you have \$1\.55/) });
+      expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("story_review");
+      expect(await db.generationJob.count({ where: { bookId, type: { in: ["book.set", "book.artdirect", "page.illustrate", "book.cover"] } } })).toBe(0);
+    });
   });
 
   it("blocks new work the balance can't cover, but never blocks admins", async () => {

@@ -3,7 +3,7 @@ import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { ThemeConfigSchema } from "@/lib/schemas/theme";
 import { BabyLookSchema, CastMemberSnapshotSchema, ChildProfileInputSchema, ChildSnapshotSchema, PetInputSchema, babyLookFacts, babyLookText, profileSubject } from "@/lib/schemas/child";
 import { BookOptionsSchema, readingLevelForAge } from "@/lib/schemas/book";
-import { StoryPagesResultSchema, validateStoryPages, type StoryPage } from "@/lib/schemas/story";
+import { SceneSchema, SetSheetSchema, StoryPagesResultSchema, validateStoryPages, type StoryPage } from "@/lib/schemas/story";
 import { superhero } from "./helpers";
 
 describe("built-in themes", () => {
@@ -160,6 +160,25 @@ describe("story page validation", () => {
   it("result schema rejects an unknown layout", () => {
     const bad = { pages: [1, 2, 3, 4].map((n) => ({ ...page(n), layout: "collage" })), dedication: "For you", backCoverBlurb: "A fun adventure story.", coverScene: page(1).scene };
     expect(StoryPagesResultSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe("the book's set", () => {
+  it("scenes made before places parse with no place, and results without a set still parse", () => {
+    expect(SceneSchema.parse({ action: "waves", characters: ["Teddy"], setting: "park", mood: "happy", framing: "wide" }).place).toBe("");
+    const page = (n: number) => ({ pageNumber: n, text: "Hi.", scene: { action: "waves", characters: ["Teddy"], setting: "park", mood: "happy", framing: "wide" }, layout: "fullBleed", textZone: "bottom" });
+    const result = StoryPagesResultSchema.parse({ pages: [1, 2, 3, 4].map(page), dedication: "For you", backCoverBlurb: "A fun adventure story.", coverScene: page(1).scene });
+    expect(result.set).toBeUndefined();
+    expect(result.pages[0].scene.place).toBe("");
+  });
+
+  it("fills in what the art director left out and drops extra places and props", () => {
+    const place = (id: string) => ({ id, name: `the ${id}`, layout: "a red dirt trail seen from the bend" });
+    const set = SetSheetSchema.parse({ world: "smooth rust-red dirt with little bumps", places: ["a", "b", "c", "d", "e"].map(place), props: [{ name: "the round rock", look: "a rust-red boulder" }] });
+    expect(set.places).toHaveLength(4);
+    expect(set.places[0].indoor).toBe(false);
+    expect(set.props[0]).toMatchObject({ place: "", fromPage: 1, untilPage: 0 });
+    expect(set.platePlace).toBe("");
   });
 });
 
