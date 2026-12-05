@@ -102,11 +102,11 @@ export function Landing({
               </li>
               <li>
                 <Star />
-                From [YOUR PRICE]
+                From $35
               </li>
               <li>
                 <Star />
-                Ships in [X] days
+                Ships in 3-5 days
               </li>
             </ul>
           </div>
@@ -196,7 +196,6 @@ export function Landing({
                 />
                 <div className="ss-book__meta">
                   <h3 className="ss-book__title">{s.title}</h3>
-                  <span className="ss-book__price">[PRICE]</span>
                 </div>
                 {s.trait && (
                   <span className="ss-pill self-start" data-testid={`landing-trait-${s.id}`}>
@@ -205,7 +204,7 @@ export function Landing({
                   </span>
                 )}
                 <p className="ss-book__detail">
-                  Hardcover, {PAGE_RANGE}. {s.summary}
+                  {s.summary}
                 </p>
                 <Link
                   className="ss-btn ss-btn--secondary ss-btn--sm"
