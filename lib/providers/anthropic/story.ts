@@ -22,7 +22,7 @@ import {
   type StoryPagesResult,
 } from "../../schemas/story";
 import { note } from "../../schemas/story";
-import { cleanDashes, cleanStoryText, cleanTitle, verseProblems, verseShape } from "../../schemas/storyText";
+import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
 import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
@@ -48,9 +48,9 @@ import {
   outlinePrompt,
   revisePrompt,
   rewritePrompt,
-  themePrompt, chosenStarter } from "./storyPrompts";
+  themePrompt, chosenStarter, openingPagesFor } from "./storyPrompts";
 import { findProtectedNames } from "../../safety/protectedNames";
-import { setupPageCount, setupProblems } from "../../books/setup";
+import { setupProblems } from "../../books/setup";
 import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
@@ -339,13 +339,14 @@ export class AnthropicStoryProvider implements StoryProvider {
    */
   async planSetup(outline: Outline, ctx: StoryContext): Promise<WithUsage<StorySetup>> {
     const n = ctx.options.length;
+    const k = openingPagesFor(ctx);
     return this.claude.generate({
       label: "setup",
       system: SETUP_SYSTEM_PROMPT,
       build: (p) => setupPrompt(ctx, outline, p),
       wire: WireSetup,
-      schema: z.preprocess(trimOpeningPages(setupPageCount(n)), StorySetupSchema) as z.ZodType<StorySetup>,
-      extraCheck: (s) => setupProblems(s, n),
+      schema: z.preprocess(trimOpeningPages(k), StorySetupSchema) as z.ZodType<StorySetup>,
+      extraCheck: (s) => setupProblems(s, n, k),
       maxTokens: MAX_TOKENS.setup,
       effort: this.effortFor("setup"),
     });
@@ -389,7 +390,11 @@ export class AnthropicStoryProvider implements StoryProvider {
     // Rhyming books are written and checked as prose, then put into verse.
     const inVerse = !!verseShape(ctx.options.voice, ctx.options.readingLevel);
     const proseCtx: StoryContext = inVerse ? { ...ctx, options: { ...ctx.options, voice: "classic" } } : ctx;
-    const verse = (pages: Array<{ pageNumber: number; text: string }>, c: StoryContext) => verseProblems(pages, c.options.voice, c.options.readingLevel);
+    // Page-shape checks: verse line limits, and the page word cap for prose voices that set one.
+    const verse = (pages: Array<{ pageNumber: number; text: string }>, c: StoryContext) => [
+      ...verseProblems(pages, c.options.voice, c.options.readingLevel),
+      ...proseProblems(pages, c.options.voice, c.options.readingLevel),
+    ];
     const resume = opts.resume && opts.resume.pages.length === n ? opts.resume : null;
     let manuscript: Manuscript = resume ? { pages: resume.pages, dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : (null as unknown as Manuscript);
     const editorNotes: EditorReport[] = resume ? [...resume.editorNotes] : [];

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_VOICE, VOICES, VOICE_IDS, voiceFor } from "@/lib/schemas/voices";
 import { BookOptionsSchema } from "@/lib/schemas/book";
-import { artDirectionPrompt, editorPrompt, manuscriptPrompt, outlinePrompt, readingRule, rewritePrompt, revisePrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { artDirectionPrompt, editorPrompt, fullRewritePrompt, manuscriptPrompt, outlinePrompt, readingRule, rewritePrompt, revisePrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { proseProblems } from "@/lib/schemas/storyText";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
@@ -128,5 +129,45 @@ describe("offline writer grammar", () => {
     const c = ctx("rhyming-mischief", "2-4");
     const first = (await p.generatePages((await p.generateOutline(c)).value, c)).value.pages[0].text;
     expect(first.split("\n")[1]).toMatch(/^and /);
+  });
+});
+
+describe("big-hearted voice: page word cap and editor note", () => {
+  it("sets a word cap for every reading level and an editor note", () => {
+    const v = VOICES["big-hearted"];
+    expect(v.maxWordsPerPage).toEqual({ "2-4": 20, "4-6": 40, "6-8": 60 });
+    expect(v.editorNote).toMatch(/Flag a missing reason only if a child could not follow/);
+    for (const id of VOICE_IDS) if (VOICES[id].maxWordsPerPage) expect(Object.keys(VOICES[id].maxWordsPerPage!).sort()).toEqual(["2-4", "4-6", "6-8"]);
+  });
+
+  it("flags only prose pages over the cap, and only for voices that set one", () => {
+    const long = Array.from({ length: 45 }, () => "word").join(" ");
+    const pages = [
+      { pageNumber: 1, text: "A short page." },
+      { pageNumber: 2, text: long },
+    ];
+    const problems = proseProblems(pages, "big-hearted", "4-6");
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/Page 2 has 45 words; keep it to 40 words or fewer/);
+    expect(proseProblems(pages, "big-hearted", "6-8")).toEqual([]);
+    expect(proseProblems(pages, "classic", "4-6")).toEqual([]);
+    expect(proseProblems(pages, undefined, "4-6")).toEqual([]);
+  });
+
+  it("puts the cap in the reading rule and the note in the editor prompt, leaving other voices as they were", async () => {
+    const c = ctx("big-hearted");
+    const classic = ctx("classic");
+    expect(readingRule(c)).toMatch(/At most 40 words on any page\./);
+    expect(readingRule(classic)).not.toMatch(/words on any page/);
+    const outline = (await new MockStoryProvider().generateOutline(c)).value;
+    const draft = [{ pageNumber: 1, text: "A line." }];
+    expect(editorPrompt(c, outline, draft)).toContain(`About this voice: ${VOICES["big-hearted"].editorNote}`);
+    expect(editorPrompt(classic, outline, draft)).not.toContain("About this voice:");
+    const planned = { ...outline, kidSummary: ["Theo wants to play.", "So he climbs the hill."] };
+    expect(manuscriptPrompt(c, planned)).toMatch(/Say a reason only where a child needs it/);
+    expect(manuscriptPrompt(classic, planned)).toMatch(/Say the reasons out loud in the words/);
+    const issues = [{ page: 1, problem: "x", fix: "y" }];
+    expect(fullRewritePrompt(c, outline, draft, issues)).toMatch(/every reason a child needs to follow the plot is said once/);
+    expect(fullRewritePrompt(classic, outline, draft, issues)).toMatch(/every reason is said in the words/);
   });
 });

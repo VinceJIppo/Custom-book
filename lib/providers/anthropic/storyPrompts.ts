@@ -9,7 +9,7 @@ import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story
 import type { CastMemberSnapshot } from "../../schemas/child";
 import { ART_STYLES, VIGNETTE_STYLES, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
-import { setupPageCount } from "../../books/setup";
+import { openingPageCount } from "../../books/setup";
 
 /**
  * Prompt text for the Claude story adapter. Stories are made in steps, like a
@@ -131,7 +131,14 @@ export function readingRule(ctx: StoryContext): string {
   const voice = voiceFor(ctx.options);
   const shape = verseShape(ctx.options.voice, ctx.options.readingLevel);
   const limits = shape ? ` Every line has at most ${shape.maxWordsPerLine} words, with a steady beat; at most ${shape.maxLines} lines per page.` : "";
-  return `${level.label}: ${voice.readingLevels?.[ctx.options.readingLevel] ?? level.rule}${limits}`;
+  const cap = voice.maxWordsPerPage?.[ctx.options.readingLevel];
+  const words = cap ? ` At most ${cap} words on any page.` : "";
+  return `${level.label}: ${voice.readingLevels?.[ctx.options.readingLevel] ?? level.rule}${limits}${words}`;
+}
+
+/** Voices with an editor note want a reason said only where a child needs it, not every reason. */
+function lightReasons(ctx: StoryContext): boolean {
+  return !!voiceFor(ctx.options).editorNote;
 }
 
 /** The voice style guide, placed after the book details so it takes priority on tone. */
@@ -236,7 +243,8 @@ export function describeContext(ctx: StoryContext): string {
     options: {
       storyPages: options.length,
       readingLevel: readingRule(ctx),
-      lesson: options.lesson || child.lesson || null,
+      // With no lesson from the parent, a base story builds the trait shown on its card.
+      lesson: options.lesson || child.lesson || chosenStarter(ctx)?.trait || null,
       extraInstructionsFromParent: options.instructions || null,
     },
   };
@@ -246,6 +254,11 @@ export function describeContext(ctx: StoryContext): string {
 /** The theme's ready-made story idea the parent picked, if any. */
 export function chosenStarter(ctx: StoryContext) {
   return ctx.options.starterId ? ctx.theme.starters?.find((s) => s.id === ctx.options.starterId) : undefined;
+}
+
+/** Pages for this book's opening: the chosen story's slow opening if it sets one. */
+export function openingPagesFor(ctx: StoryContext): number {
+  return openingPageCount(ctx.options.length, chosenStarter(ctx)?.openingPages);
 }
 
 export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
@@ -300,7 +313,8 @@ How great picture books begin:
 
 export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: string[]): string {
   const n = ctx.options.length;
-  const k = setupPageCount(n);
+  const k = openingPagesFor(ctx);
+  const slow = !!chosenStarter(ctx)?.openingPages;
   const { setup: _old, ...spine } = outline;
   void _old;
   return [
@@ -315,6 +329,7 @@ export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: stri
     "",
     `The book has ${n} story pages. Plan the opening: pages 1 to ${k}. The adventure itself starts on page ${k + 1}, so your page ${k} must lead straight into the adventure's first beat.`,
     `If the spine's first pages already jump into the adventure, give the reader the setup first and move that action to page ${k + 1} or later. If those first pages hold an event the later pages rely on, keep it in your opening.`,
+    slow ? "This story opens slowly on purpose: bring in one new thing per opening page (a person, a habit, a place), in the order the story idea and this story's rules give, before anything goes wrong." : "",
     "- homeWorld: the hero's everyday world before anything goes wrong (place, routine, who is around).",
     "- heroWant: what the hero loves or wants, shown in the opening. innerNeed: what they grow in (tie it to the lesson if there is one; empty if none).",
     "- incitingIncident: the \"One day...\" event and its cause. whyItMatters: why it matters to this hero personally. whyTheHero: why the hero (not a grown-up) acts, and why the easy fix won't work.",
@@ -343,7 +358,10 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
     `Write the whole story now, as one continuous manuscript split into exactly ${n} pages. Write only the words a reader will read aloud; no picture instructions.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     outline.kidSummary.length
-      ? "- Every sentence of kidSummary must happen clearly in the words, on a page a listener can point to: a child who only hears the story (never sees the plan or the pictures) must be able to say it back. Say the reasons out loud in the words (\"because...\", \"so...\"); never leave them only in the plan."
+      ? "- Every sentence of kidSummary must happen clearly in the words, on a page a listener can point to: a child who only hears the story (never sees the plan or the pictures) must be able to say it back. " +
+        (lightReasons(ctx)
+          ? "Say a reason only where a child needs it to follow the plot, and say it once; don't explain jokes, small details or things the pictures show."
+          : "Say the reasons out loud in the words (\"because...\", \"so...\"); never leave them only in the plan.")
       : "",
     budgetText(n, ctx.options.readingLevel),
     audienceTextFor(ctx),
@@ -384,7 +402,7 @@ export function blindReaderSystemPrompt(level: ReadingLevel): string {
  * comparison with a run scored by other wording says the ruler moved too. To compare stories
  * written before and after a change, score both with one checkout's judges (scripts/story-judge.ts).
  */
-export const STORY_JUDGE_VERSION = "2026-11-30: major only for plot gaps, the listener not pushed to find confusion";
+export const STORY_JUDGE_VERSION = "2026-12-05: major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules";
 
 /** The blind reader: hears only the words, never the plan, and retells the story. */
 export const BLIND_READER_SYSTEM_PROMPT = `You are a bright five-year-old's grown-up, listening to a picture book read aloud for the very first time. You have NOT seen any plan, pictures or notes: only the words below. Retell the story honestly, exactly as you understood it from the words, then list every moment where a child listening would be lost.
@@ -447,7 +465,7 @@ export function fullRewritePrompt(
     "The editor and a first-time listener found these problems:",
     issues.map((i) => `- ${i.page ? `Page ${i.page}` : "Whole book"}: ${i.problem} Fix: ${i.fix}`).join("\n"),
     "",
-    `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, every reason is said in the words, and every sentence of kidSummary happens on a page.`,
+    `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, ${lightReasons(ctx) ? "every reason a child needs to follow the plot is said once in the words" : "every reason is said in the words"}, and every sentence of kidSummary happens on a page.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     budgetText(ctx.options.length, ctx.options.readingLevel),
     audienceTextFor(ctx),
@@ -492,6 +510,8 @@ function manuscriptText(pages: Array<{ pageNumber: number; text: string }>): str
 export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, blind?: BlindRead): string {
   return [
     `This is a draft picture book for ${heroAgeWords(ctx)} (${readingRule(ctx)}), in the "${voiceFor(ctx.options).label}" voice.`,
+    voiceFor(ctx.options).editorNote ? `About this voice: ${voiceFor(ctx.options).editorNote}` : "",
+    ctx.theme.contentRules.length ? `This story's own rules (the draft must keep them; never ask for a change that breaks one): ${ctx.theme.contentRules.join("; ")}` : "",
     audienceTextFor(ctx),
     // A newborn's book is meant to be babyish: it is judged by the NEWBORN HERO rules above instead.
     ctx.child.newborn
@@ -510,7 +530,9 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
           "A reader who has NEVER seen the plan heard the draft read aloud and retold it like this:",
           retellingText(blind),
           "",
-          "You know the plan, so you will fill gaps the listener can't: trust the listener. Compare their retelling with kidSummary and the plan. Any part of kidSummary they missed or got wrong is a \"major\" issue on the page where the words need to say more, and so is any reason they call \"not said\" or any confusing moment that touches the problem, the tries or the solution. A \"not said\" for a reason the plan doesn't have either (a toddler story's simple problem), or a question that doesn't change what happens, is \"minor\". Skip any question the words already answer plainly.",
+          lightReasons(ctx)
+            ? "You know the plan, so you will fill gaps the listener can't: trust the listener. Compare their retelling with kidSummary and the plan. Every part of kidSummary they missed or got wrong, and every moment where they could not follow what happens, is a \"major\" issue on the page where the words need to say more. A reason they call \"not said\" is major only if the plot can't be followed without it; leave jokes, small details and make-believe rules unexplained."
+            : "You know the plan, so you will fill gaps the listener can't: trust the listener. Compare their retelling with kidSummary and the plan. Any part of kidSummary they missed or got wrong is a \"major\" issue on the page where the words need to say more, and so is any reason they call \"not said\" or any confusing moment that touches the problem, the tries or the solution. A \"not said\" for a reason the plan doesn't have either (a toddler story's simple problem), or a question that doesn't change what happens, is \"minor\". Skip any question the words already answer plainly.",
           "retellingMatch: 0 to 1, how much of kidSummary came through in their retelling (1 = all of it, clearly).",
         ].join("\n")
       : "retellingMatch: 1 if a child would retell kidSummary from the words alone, lower if not.",

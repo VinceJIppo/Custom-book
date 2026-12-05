@@ -1,0 +1,65 @@
+{
+  "id": "kennebunkport-shore",
+  "name": "The Painted Buoys",
+  "genre": "everyday comedy",
+  "ageRange": [
+    3,
+    8
+  ],
+  "pitch": "On a summer day in Kennebunkport, Maine, the child sets out to find shells and one real live lobster, and finds a great deal of seaweed first. The day ends with ice cream.",
+  "setting": "Kennebunkport, Maine, in summer: a rocky shore with tide pools at low tide, a small sandy beach, gulls, red-and-white striped buoys bobbing in the cove, the harbor at Cape Porpoise with lobster boats and stacked traps on the dock, and an ice cream shop in Dock Square",
+  "supportingCast": [
+    {
+      "name": "Captain Ada",
+      "role": "a lobster boat captain of very few words",
+      "look": "an older woman with short gray hair, an orange waterproof bib, tall rubber boots, a knitted cap, and a red-and-white striped buoy hanging on her boat"
+    }
+  ],
+  "storyBeats": [
+    "here is something you should know about lobsters",
+    "a bucket for shells",
+    "a striped buoy in the cove",
+    "tide pools full of things that are not lobsters",
+    "a shell that walks away",
+    "seaweed, a great deal of it",
+    "the same stripes on a boat at the dock",
+    "a real lobster, dark as a rock",
+    "an ice cream cone in Dock Square"
+  ],
+  "powerIdeas": "The child's habit of noticing small details (the stripes on the buoy) is what finds the lobster. A favorite color can be the shell bucket.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#4E7FB0",
+      "#D9503F",
+      "#E8E2C8",
+      "#6E7D5A"
+    ],
+    "mood": "bright summer seaside light, gray rocks, green seaweed and red-and-white stripes, with comedy in the small details"
+  },
+  "contentRules": [
+    "real world only: no talking animals",
+    "facts are true: live lobsters are dark greenish brown, not red; each lobster boat paints its own buoy colors; hermit crabs live in borrowed shells",
+    "nobody cooks or eats lobster; the lobster goes back in the sea",
+    "the children never touch the lobster and stay on the shore and dock",
+    "the stripes on the buoy are never explained before the turning point",
+    "humor on every page: a funny detail, a dry line or a try that goes wrong"
+  ],
+  "familyParts": {
+    "grownUp": "Carries the beach bag, says 'dry rocks only', and orders the ice cream, but lets the children do the finding and the asking.",
+    "youngerChild": "Fills the shell bucket mostly with rocks and is very pleased about it.",
+    "olderChild": "Knows two lobster facts and tells them often.",
+    "withoutGrownUp": "A grown-up is on the beach nearby, never named and face never shown, and hands over the ice cream at the end."
+  },
+  "starters": [
+    {
+      "id": "painted-buoys",
+      "title": "The Painted Buoys",
+      "trait": "Curiosity",
+      "whimsy": 1,
+      "summary": "A summer day by the sea in Kennebunkport, Maine. Your child has a bucket for shells and one big plan: to see a real live lobster.",
+      "idea": "In Kennebunkport, Maine, the child fills a bucket with shells and wants to see one real live lobster. Fact: lobsters are not red in the sea. They are the color of rocks. A red-and-white striped buoy bobs in the cove. The tide pools hold a crab, periwinkles, a shell that walks off (a hermit crab) and a great deal of seaweed, but no lobster. At the dock the child spots the same red-and-white stripes hanging on a lobster boat. Captain Ada lifts a trap, and there it is: a real lobster, dark as a rock. It goes back in the sea. The day ends with ice cream cones in Dock Square."
+    }
+  ],
+  "licensed": false
+}

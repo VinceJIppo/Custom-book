@@ -1,0 +1,66 @@
+{
+  "id": "monster-truck-trails",
+  "name": "Monster Truck Morning",
+  "genre": "make-believe adventure",
+  "ageRange": [
+    3,
+    8
+  ],
+  "pitch": "One morning the child wakes up as a small monster truck and heads for the dirt trails in the red rock foothills outside Denver, Colorado, determined to do a flip in the air.",
+  "setting": "Dusty dirt trails in the red rock foothills west of Denver, Colorado: tall red sandstone rocks, bumpy hills, one big ramp of packed red dirt, mud puddles, pine trees, the city far off on the plain and snowy mountains behind",
+  "supportingCast": [
+    {
+      "name": "Grizzly",
+      "role": "a huge, old, gruff monster truck everyone keeps away from",
+      "look": "a giant rusty brown monster truck with enormous knobby tires, a dented grille like a frown, and a faded bear painted on each door"
+    }
+  ],
+  "storyBeats": [
+    "a boy wakes up a monster truck",
+    "the trails in the red rocks",
+    "the big red ramp",
+    "a dream of a flip",
+    "too slow: a bump",
+    "too fast: a splash in the mud",
+    "the old truck everyone avoids",
+    "asking for help",
+    "both love the air",
+    "the flip",
+    "home again with muddy sneakers"
+  ],
+  "powerIdeas": "The child's determination and courage to ask for help are what land the flip. A favorite color can be the child's truck paint.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#C2563A",
+      "#E8C98E",
+      "#4E7FB0",
+      "#3E5A3A"
+    ],
+    "mood": "sunny, dusty and full of motion: red rocks, flying dirt and a small bright truck high in the air"
+  },
+  "contentRules": [
+    "make-believe: the child simply is a monster truck for the day, never explained, and is a child again at the end",
+    "the trails are a special place for trucks only: no people or animals in the way",
+    "crashes are soft and funny (a bounce, a splash of mud); nobody is hurt",
+    "Grizzly is gruff but kind once the child asks",
+    "no racing on roads, no weapons, only original characters"
+  ],
+  "familyParts": {
+    "grownUp": "At breakfast, says 'Back by dinner' to a monster truck as if it were normal, and hoses off the mud at the end.",
+    "youngerChild": "Wakes up as a tiny monster truck too and cheers from the top of a rock.",
+    "olderChild": "Wakes up as a monster truck too and does a small jump, then lets the child try the big ramp.",
+    "withoutGrownUp": "A grown-up's voice says 'Back by dinner' from the kitchen at the start, and a hose sprays off the mud at the end; never named or shown."
+  },
+  "starters": [
+    {
+      "id": "monster-truck-morning",
+      "title": "Monster Truck Morning",
+      "trait": "Perseverance",
+      "whimsy": 5,
+      "summary": "One morning your child wakes up as a monster truck. On the red rock trails outside Denver there is a big ramp, and your child is determined to flip.",
+      "idea": "One morning the child wakes up as a small monster truck and rolls out to the dirt trails in the red rock foothills outside Denver. There is a big red ramp, and the child wants to do a flip in the air. Too slow: a bump and a bounce. Too fast: a splash in the mud. An old giant truck named Grizzly watches from the rocks, and everyone keeps away from him. The child bravely rolls over and asks for help. Grizzly used to flip, long ago, and loves the air too. \"Lean back, keep steady.\" The child flips and lands it. Grizzly does a small jump beside them. That night, the child's sneakers are muddy."
+    }
+  ],
+  "licensed": false
+}

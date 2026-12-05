@@ -47,17 +47,29 @@ export function nameKeys(name: string): string[] {
   return [...new Set([full, ...words])];
 }
 
-/** True when the text mentions this character by name. */
-export function mentions(text: string, name: string) {
+/**
+ * True when the text mentions this character by name. With others (the other characters' names),
+ * a word they share no longer counts: "Big Cup" and "Half Cup" share "cup", so only the full
+ * names tell them apart.
+ */
+export function mentions(text: string, name: string, others: string[] = []) {
   const hay = text.toLowerCase();
-  return nameKeys(name).some((k) => new RegExp(`(^|[^\\p{L}])${escapeRe(k)}($|[^\\p{L}])`, "u").test(hay));
+  const full = name.toLowerCase().trim();
+  const shared = new Set(others.filter((o) => o.toLowerCase().trim() !== full).flatMap((o) => nameKeys(o)));
+  return nameKeys(name).some((k) =>
+    k === full || !shared.has(k)
+      ? new RegExp(`(^|[^\\p{L}])${escapeRe(k)}($|[^\\p{L}])`, "u").test(hay)
+      : // A shared word still names the whole group: "the Cup Family", "the cups".
+        new RegExp(`(^|[^\\p{L}])${escapeRe(k)}(s|\\s+family)($|[^\\p{L}])`, "u").test(hay),
+  );
 }
 
 /** The guide entries for characters named in a scene. */
 export function guideFor(outline: Pick<Outline, "characters"> | null, names: string[], text = ""): CharacterGuide[] {
   const all = outline?.characters ?? [];
   const hay = `${names.join(" ")} ${text}`;
-  return all.filter((c) => mentions(hay, c.name));
+  const everyone = all.map((c) => c.name);
+  return all.filter((c) => mentions(hay, c.name, everyone));
 }
 
 /** A newborn's kind in the character guide, whatever the story plan wrote. */
@@ -72,7 +84,15 @@ export const NEWBORN_SPECIES = "a newborn baby (always held or lying down)";
  */
 export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryContext, "theme" | "child" | "options"> & Partial<Pick<StoryContext, "cast" | "appearance">>): CharacterGuide[] {
   const out = [...characters];
-  const find = (name: string) => out.findIndex((c) => mentions(c.name, name) || mentions(name, c.name));
+  const everyone = [...characters.map((c) => c.name), ...ctx.theme.supportingCast.map((c) => c.name)];
+  // Two entries are the same character when they share a word no third character has: the plan's
+  // "Mrs Okafor" is the theme's "Mrs. Okafor", but "Half Cup" is not "Big Cup" when "Third Cup" exists.
+  const same = (a: string, b: string) => a.toLowerCase().trim() === b.toLowerCase().trim();
+  const find = (name: string) =>
+    out.findIndex((c) => {
+      const others = everyone.filter((o) => !same(o, c.name) && !same(o, name));
+      return mentions(c.name, name, others) || mentions(name, c.name, others);
+    });
   const has = (name: string) => find(name) >= 0;
   /**
    * Sets the kind of the entry for this person (keeping the plan's look), or adds the entry. The plan
@@ -114,7 +134,7 @@ export function withSpecies<T extends { characters: string[] }>(scene: T, guide:
   return {
     ...scene,
     characters: scene.characters.map((entry) => {
-      const g = guide.find((c) => mentions(entry, c.name));
+      const g = guide.find((c) => mentions(entry, c.name, guide.map((x) => x.name)));
       if (!g) return entry;
       const kindWord = g.species.toLowerCase().split(/\s+/).filter((w) => w.length > 2).pop() ?? "";
       return kindWord && entry.toLowerCase().includes(kindWord) ? entry : `${entry} (${g.species})`;
