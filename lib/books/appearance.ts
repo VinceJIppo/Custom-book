@@ -60,14 +60,38 @@ export function guideFor(outline: Pick<Outline, "characters"> | null, names: str
   return all.filter((c) => mentions(hay, c.name));
 }
 
+/** A newborn's kind in the character guide, whatever the story plan wrote. */
+export const NEWBORN_SPECIES = "a newborn baby (always held or lying down)";
+
 /**
  * The full character guide: what the story plan listed, plus anyone it left out
- * who has a known kind: the theme's own characters (from their descriptions) and
- * the child's pet. So every animal in the book has a stated kind.
+ * who has a known kind: the family's pets in the cast, the theme's own characters
+ * (from their descriptions) and the child's pet. So every animal in the book has a
+ * stated kind. A cast pet's kind and a newborn's (the hero or a baby in the cast)
+ * are locked: they replace whatever kind the plan gave them.
  */
-export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryContext, "theme" | "child" | "options">): CharacterGuide[] {
+export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryContext, "theme" | "child" | "options"> & Partial<Pick<StoryContext, "cast" | "appearance">>): CharacterGuide[] {
   const out = [...characters];
-  const has = (name: string) => out.some((c) => mentions(c.name, name) || mentions(name, c.name));
+  const find = (name: string) => out.findIndex((c) => mentions(c.name, name) || mentions(name, c.name));
+  const has = (name: string) => find(name) >= 0;
+  /**
+   * Sets the kind of the entry for this person (keeping the plan's look), or adds the entry. The plan
+   * may list them by their nickname or by their first name ("Rosie" or "Rosalind"), so both are tried.
+   */
+  const lock = (names: Array<string | null | undefined>, species: string, look: string) => {
+    const known = names.filter((n): n is string => !!n?.trim());
+    if (!known.length) return;
+    const i = known.map(find).find((x) => x >= 0) ?? -1;
+    if (i >= 0) out[i] = { ...out[i], species };
+    else out.push({ name: known[0], species, look: look.slice(0, 300) });
+  };
+  if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
+  for (const m of ctx.cast ?? []) {
+    const look = ctx.appearance?.people?.[m.nickname || m.name] ?? m.look;
+    // A cast pet comes before the child's typed pet below, so the same animal is never listed twice.
+    if (m.kind === "pet") lock([m.nickname, m.name], `a ${m.species || "pet"} (always this same kind of animal)`.slice(0, 120), look ?? "the same colors, size and markings on every page");
+    else if (m.kind === "child" && m.newborn) lock([m.nickname, m.name], NEWBORN_SPECIES, look ?? "a tiny newborn baby in a soft sleepsuit");
+  }
   for (const c of ctx.theme.supportingCast) {
     if (has(c.name)) continue;
     // A theme description starts with what they are: "a tall grey goose with ..." -> "a tall grey goose".

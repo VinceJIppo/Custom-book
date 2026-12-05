@@ -15,7 +15,7 @@ import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { activeProviderNames, imageProviderChoice } from "../providers/registry";
 import { approvedSheetFor } from "../characters/service";
 import { ART_STYLE_LABELS } from "../schemas/theme";
-import { CastMemberSnapshotSchema, type CastMemberSnapshot } from "../schemas/child";
+import { CastMemberSnapshotSchema, parseBabyLook, type CastMemberSnapshot } from "../schemas/child";
 import { estimateBookCost } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
@@ -54,7 +54,11 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   const options = { ...parsed.data, voice: parsed.data.voice ?? DEFAULT_VOICE };
   const [child, theme] = await Promise.all([getChild(userId, input.childId), getThemeForUser(input.themeId, userId)]);
   if (!child) return { ok: false, message: "Child profile not found." };
-  if (child.kind !== "child") return { ok: false, message: "Books are made for a child. Add grown-ups to a child's book as co-stars." };
+  if (child.kind !== "child") return { ok: false, message: "Books are made for a child. Add grown-ups and pets to a child's book instead." };
+  // A newborn's book is written from how they look: a profile whose description can't be read is fixed first.
+  if (child.newborn && !parseBabyLook(child.babyLook)) {
+    return { ok: false, message: `Tell us how ${child.nickname || child.firstName} looks first: edit ${child.nickname || child.firstName}'s profile and pick their hair, eyes and skin tone.` };
+  }
   if (!theme) return { ok: false, message: "That theme is not available." };
 
   const character = await approvedSheetFor(child.id, options.style);
@@ -75,21 +79,28 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     const p = castProfiles.find((x) => x.id === c.profileId)!;
     const sheet = await approvedSheetFor(p.id, options.style);
     if (!sheet && !p.look && imageProviderChoice() !== "mock") {
+      const name = p.nickname || p.firstName;
       return {
         ok: false,
-        message: `To draw ${p.nickname || p.firstName} the same way on every page, create their character in the ${ART_STYLE_LABELS[options.style]} style, or add a short description of how they look on their profile.`,
+        message:
+          p.kind === "pet"
+            ? `To draw ${name} the same way on every page, add photos of ${name} and create their character in the ${ART_STYLE_LABELS[options.style]} style, or describe how ${name} looks on their page.`
+            : `To draw ${name} the same way on every page, create their character in the ${ART_STYLE_LABELS[options.style]} style, or add a short description of how they look on their profile.`,
         errors: { cast: "Needs a character or a description" },
       };
     }
+    const kind = p.kind === "grownup" || p.kind === "pet" ? p.kind : "child";
     cast.push(
       CastMemberSnapshotSchema.parse({
         id: p.id,
-        kind: p.kind === "grownup" ? "grownup" : "child",
+        kind,
         name: p.firstName,
         nickname: p.nickname ?? undefined,
         relationship: p.relationship ?? undefined,
         pronouns: p.pronouns,
-        age: p.kind === "child" ? p.age : undefined,
+        age: kind === "child" ? p.age : undefined,
+        newborn: kind === "child" && p.newborn ? true : undefined,
+        species: kind === "pet" ? (p.species ?? undefined) : undefined,
         about: p.about ?? undefined,
         look: p.look ?? undefined,
         hairLength: p.hairLength ?? undefined,
@@ -100,6 +111,13 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   }
   if (options.spotlightId && options.spotlightId !== child.id && !cast.some((c) => c.id === options.spotlightId)) {
     return { ok: false, message: "The person the story centers on must be in the story.", errors: { spotlightId: "Pick someone in the story" } };
+  }
+  // The child's typed pet ("Pet's name") is the same animal as a pet profile with that name in the
+  // cast: it comes in once, as the cast pet (drawn from its own character).
+  const sameName = (a: string | undefined, b: string) => !!a && a.trim().toLowerCase() === b.trim().toLowerCase();
+  const petName = child.petName;
+  if (options.includePet && petName && cast.some((c) => c.kind === "pet" && (sameName(c.name, petName) || sameName(c.nickname, petName)))) {
+    options.includePet = false;
   }
 
   const hit = checkFieldsForProtectedNames({

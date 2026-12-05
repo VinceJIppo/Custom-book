@@ -355,8 +355,12 @@ function buildVars(ctx: StoryContext): Vars {
   const { child, theme, options } = ctx;
   const name = child.nickname || child.firstName;
   const cast = theme.supportingCast;
-  const companionShort = options.includePet && child.petName ? child.petName : null;
-  const companion = companionShort ? `${child.petName}${child.petType ? ` the ${child.petType}` : ""}` : null;
+  // The child's typed pet, or else a pet the parent added to the story.
+  const castPet = (ctx.cast ?? []).find((m) => m.kind === "pet");
+  const typedPet = options.includePet && child.petName ? { name: child.petName, kind: child.petType } : null;
+  const pet = typedPet ?? (castPet ? { name: castPet.nickname || castPet.name, kind: castPet.species } : null);
+  const companionShort = pet ? pet.name : null;
+  const companion = pet ? `${pet.name}${pet.kind ? ` the ${pet.kind}` : ""}` : null;
   const pron = { he: ["him", "his"], she: ["her", "her"], they: ["them", "their"] }[child.pronouns];
   const lesson = options.lesson || child.lesson || null;
   const activity = child.favorites.activities[0] ?? "singing";
@@ -498,7 +502,7 @@ export class MockStoryProvider implements StoryProvider {
         setups: [],
         continuity: [],
         characters: [
-          { name: v.name, species: `a ${ctx.child.age}-year-old child`, look: ctx.appearance?.hero ?? "as on the character sheet" },
+          { name: v.name, species: ctx.child.newborn ? "a newborn baby" : `a ${ctx.child.age}-year-old child`, look: ctx.appearance?.hero ?? "as on the character sheet" },
           ...(ctx.options.includePet && ctx.child.petName ? [{ name: ctx.child.petName, species: `a ${ctx.child.petType ?? "pet"}`, look: "the same colors and size on every page" }] : []),
           ...ctx.theme.supportingCast.slice(0, 4).map((c) => ({ name: c.name, species: c.role, look: c.look })),
         ],

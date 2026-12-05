@@ -2,15 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { familyPartFor, familyPartLabels, type FamilyParts } from "@/lib/schemas/theme";
+import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 export interface CastOption {
   id: string;
   name: string;
-  /** "Mom", "Grandpa", or "child, 7" */
+  /** "Mom", "Grandpa", "child, 7", "newborn", or a pet's kind of animal ("dog") */
   label: string;
-  kind: "child" | "grownup";
-  /** A child's age (null for grown-ups), to know whether they are younger or older than the hero. */
+  kind: "child" | "grownup" | "pet";
+  /** A newborn baby (kind "child"). */
+  newborn?: boolean;
+  /** A child's age (null for grown-ups and pets), to know whether they are younger or older than the hero. */
   age?: number | null;
   approvedStyles: string[];
   hasLook: boolean;
@@ -38,8 +42,25 @@ const CHILD_PARTS = [
   "{A} is a little scared, and {H} shows {A} how to be brave.",
   "{A} finds the clue that saves the day.",
 ];
-function examplePart(p: CastOption, index: number, hero: string) {
-  const list = p.kind === "grownup" ? GROWNUP_PARTS : CHILD_PARTS;
+const PET_PARTS = [
+  "{A} comes along on every step of {H}'s adventure.",
+  "{A} notices something important before anyone else does.",
+  "{A} curls up next to {H} at bedtime after the big day.",
+  "{A} gets into a little mischief, and {H} has to help.",
+];
+const BABY_PARTS = [
+  "{A} is the new baby {H} sings to sleep.",
+  "{A} watches everything with big eyes while {H} shows them the world.",
+  "{A} gives {H} a tiny smile at just the right moment.",
+];
+/** When the book is for a newborn baby: {H} can't lead, help or show anyone anything, so others do. */
+const WITH_BABY_HERO_PARTS = [
+  "{A} is the first to notice what makes {H} smile.",
+  "{A} stays close by while everyone sings {H} to sleep.",
+  "{A} keeps a gentle watch beside {H}'s crib.",
+];
+export function examplePart(p: CastOption, index: number, hero: string, heroNewborn = false) {
+  const list = heroNewborn ? WITH_BABY_HERO_PARTS : p.kind === "grownup" ? GROWNUP_PARTS : p.kind === "pet" ? PET_PARTS : p.newborn ? BABY_PARTS : CHILD_PARTS;
   return list[index % list.length]
     .replaceAll("{A}", p.name)
     .replaceAll("{H}", hero);
@@ -57,6 +78,7 @@ export function CastPicker({
   heroId,
   heroName,
   heroAge,
+  heroNewborn = false,
   people,
   style,
   needsCharacter,
@@ -67,6 +89,8 @@ export function CastPicker({
   heroId: string;
   heroName: string;
   heroAge?: number;
+  /** The hero is a newborn baby (nobody can be younger). */
+  heroNewborn?: boolean;
   people: CastOption[];
   style: string | null;
   needsCharacter: boolean;
@@ -78,16 +102,20 @@ export function CastPicker({
   const [picked, setPicked] = useState<string[]>([]);
   const [about, setAbout] = useState("");
   const [showAll, setShowAll] = useState(false);
-  // Grown-ups first, then other children; long lists collapse.
-  const sorted = [...people].sort((a, b) =>
-    a.kind === b.kind ? 0 : a.kind === "grownup" ? -1 : 1,
-  );
+  // "Add family members" comes back to this book page afterwards. Until that page is live
+  // (lib/features.ts), the link stays "Add a grown-up" and the copy names no pets.
+  const path = usePathname();
+  const query = useSearchParams().toString();
+  const addPeople = FAMILY_EXTRAS_LIVE ? `/people/new?returnTo=${encodeURIComponent(query ? `${path}?${query}` : path)}` : "/people/new";
+  // Grown-ups first, then other children, then pets; long lists collapse.
+  const ORDER = { grownup: 0, child: 1, pet: 2 } as const;
+  const sorted = [...people].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
   const LIMIT = 6;
   const visible = showAll
     ? sorted
     : sorted.filter((p, i) => i < LIMIT || picked.includes(p.id));
   const chosen = people.filter((p) => picked.includes(p.id));
-  const partLabels = familyPartLabels(storyParts ?? undefined);
+  const partLabels = familyPartLabels(storyParts ?? undefined, { heroNewborn });
   const storyPartFor = (p: CastOption) => (storyParts && heroAge != null ? familyPartFor(storyParts, p, heroAge) : undefined);
   return (
     <section className="space-y-4">
@@ -97,16 +125,19 @@ export function CastPicker({
           {step ? `${heroName} is the star. ` : ""}
           {partLabels.length
             ? `Optional. This story has a part for ${listWords(partLabels)} if you add them. It works just as well without, and we never make up family members.`
-            : "Optional. Add a parent, grandparent or sibling."}{" "}
-          <Link href="/people/new" className="ss-link">
-            Add a grown-up
+            : FAMILY_EXTRAS_LIVE
+              ? "Optional. Add a parent, grandparent, sibling or pet."
+              : "Optional. Add a parent, grandparent or sibling."}{" "}
+          <Link href={addPeople} className="ss-link">
+            {FAMILY_EXTRAS_LIVE ? "Add family members" : "Add a grown-up"}
           </Link>
         </p>
       </div>
       {people.length === 0 ? (
         <p className="ss-card ss-card--sunk text-sm">
-          No one else yet. Add a grown-up (like Mom or Grandpa) to make a story
-          about them and {heroName} together.
+          {FAMILY_EXTRAS_LIVE
+            ? `No one else yet. Add a grown-up (like Mom or Grandpa) or your pet to make a story about them and ${heroName} together.`
+            : `No one else yet. Add a grown-up (like Mom or Grandpa) to make a story about them and ${heroName} together.`}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -157,7 +188,7 @@ export function CastPicker({
                       maxLength={300}
                       rows={storyPartFor(p) ? 4 : 2}
                       className={input}
-                      placeholder={storyPartFor(p) ? `Leave blank for the story's part: ${storyPartFor(p)}` : examplePart(p, sorted.indexOf(p), heroName)}
+                      placeholder={storyPartFor(p) ? `Leave blank for the story's part: ${storyPartFor(p)}` : examplePart(p, sorted.indexOf(p), heroName, heroNewborn)}
                     />
                   </label>
                 )}

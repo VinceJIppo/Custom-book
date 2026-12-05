@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { createChild, createGrownUp, listPeople } from "@/lib/children/service";
+import { createChild, createGrownUp, createPet, listPeople } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { storyContextFor } from "@/lib/books/context";
 import { buildBookView } from "@/lib/books/view";
@@ -42,6 +42,10 @@ describe("stories with more than one real person", () => {
     const protectedText = await createGrownUp(userId, { firstName: "Y", relationship: "Dad", pronouns: "he", about: "dresses up as Spider-Man" });
     expect(protectedText.ok).toBe(false);
     expect((await listPeople(userId)).map((x) => x.kind).sort()).toEqual(["child", "grownup"]);
+    // Pets are listed with everyone a book can include.
+    const pet = await createPet(userId, { firstName: "Biscuit", species: "beagle" });
+    expect(pet.ok).toBe(true);
+    expect((await listPeople(userId)).map((x) => x.kind).sort()).toEqual(["child", "grownup", "pet"]);
   });
 
   it("a book can star Mom, with her secret, and the whole pipeline carries the cast", async () => {
@@ -80,7 +84,7 @@ describe("stories with more than one real person", () => {
     const book = await db.book.findUniqueOrThrow({ where: { id: res.bookId } });
     const ctx = storyContextFor(book);
     const withMom = await castRefsFor(ctx, { action: "Mama hugs Oliver", characters: ["Oliver", "Mama"], setting: "", mood: "", framing: "", mustShow: [], continuity: "" }, "Oliver");
-    expect(withMom).toEqual([{ name: "Mama", label: "Oliver's mom", image: null, bible: null, look: "long curly black hair, round glasses" }]);
+    expect(withMom).toEqual([{ name: "Mama", label: "Oliver's mom", kind: "grownup", image: null, bible: null, look: "long curly black hair, round glasses" }]);
     // "Mom" must not match inside other words.
     const without = await castRefsFor(ctx, { action: "A moment of calm", characters: ["Oliver"], setting: "", mood: "", framing: "", mustShow: [], continuity: "" }, "Oliver");
     expect(without).toEqual([]);

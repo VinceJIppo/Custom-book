@@ -93,7 +93,8 @@ export async function castRefsFor(
     .toLowerCase();
   const refs: CastRef[] = [];
   for (const m of people) {
-    const names = [m.nickname, m.name, m.relationship].filter(
+    // A pet is found by its name only: "a dog" in a scene may be any dog, not the family's.
+    const names = (m.kind === "pet" ? [m.nickname, m.name] : [m.nickname, m.name, m.relationship]).filter(
       (x): x is string => !!x,
     );
     const mentioned = names.some((n) =>
@@ -119,12 +120,21 @@ export async function castRefsFor(
         : null;
       bible = parsed?.success ? parsed.data : null;
     }
+    // "Teddy's new baby" would read as Teddy's own child, so a baby with no he or she says whose family.
+    const baby = m.pronouns === "he" ? `${heroName}'s baby brother` : m.pronouns === "she" ? `${heroName}'s baby sister` : `the new baby in ${heroName}'s family`;
     refs.push({
       name: m.nickname || m.name,
       label:
         m.kind === "grownup"
           ? `${heroName}'s ${m.relationship?.toLowerCase() ?? "grown-up"}`
-          : `${heroName}'s friend`,
+          : m.kind === "pet"
+            ? `${heroName}'s ${m.species?.toLowerCase() || "pet"}`
+            : m.newborn
+              ? baby
+              : `${heroName}'s friend`,
+      kind: m.kind,
+      newborn: m.newborn || undefined,
+      species: m.kind === "pet" ? m.species : undefined,
       image,
       bible,
       look: m.look,
@@ -216,6 +226,7 @@ export async function prepareIllustration(args: ArtArgs) {
     note,
     story: args.story,
     cast,
+    heroNewborn: ctx.child.newborn || undefined,
   });
   return { ctx, target, character, childName, request };
 }
@@ -295,6 +306,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           mustShow: args.scene.mustShow ?? [],
           // The picture check also holds every character to the book's guide (species, colors, glasses...).
           continuity: [args.scene.continuity ?? "", ...(args.story?.characters ?? [])].filter(Boolean).join(" "),
+          // A newborn hero drawn older (standing, walking, sitting up alone) is drift.
+          heroNewborn: ctx.child.newborn || undefined,
         }));
         usages.push(r.usage);
         return r.value;

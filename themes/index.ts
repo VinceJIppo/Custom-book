@@ -19,6 +19,7 @@ import lowTideShore from "./low-tide-shore.json";
 import frostyWinterEvening from "./frosty-winter-evening.json";
 import redRockLoop from "./red-rock-loop.json";
 import breezyAutumnStreet from "./breezy-autumn-street.json";
+import welcomeLittleOne from "./welcome-little-one.json";
 
 export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "construction-crew.json": constructionCrew,
@@ -38,4 +39,5 @@ export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "frosty-winter-evening.json": frostyWinterEvening,
   "red-rock-loop.json": redRockLoop,
   "breezy-autumn-street.json": breezyAutumnStreet,
+  "welcome-little-one.json": welcomeLittleOne,
 };
