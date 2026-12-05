@@ -85,8 +85,17 @@ export async function createChild(userId: string, raw: unknown): Promise<SaveRes
 export async function updateChild(userId: string, childId: string, raw: unknown): Promise<SaveResult> {
   const v = await validateChildInput(raw, userId);
   if (!v.ok) return v;
-  const res = await db.childProfile.updateMany({ where: { id: childId, userId, kind: "child" }, data: toRow(v.data) });
+  const before = await db.childProfile.findFirst({ where: { id: childId, userId, kind: "child" }, select: { newborn: true } });
+  const row = toRow(v.data);
+  const res = await db.childProfile.updateMany({ where: { id: childId, userId, kind: "child" }, data: row });
   if (res.count !== 1) return { ok: false, errors: {}, message: "Child not found." };
+  if (before && before.newborn !== row.newborn) {
+    // Ticking or unticking newborn changes who is drawn (a baby from the description, or a child from
+    // photos). The other one's drawings stop being this child's character (books made earlier keep
+    // them), so the next photo starts a drawing and the character page asks for one.
+    const next = await db.characterSheet.findFirst({ where: { childId, status: "approved", newborn: row.newborn }, orderBy: { approvedAt: "desc" }, select: { id: true } });
+    await db.childProfile.update({ where: { id: childId }, data: { activeCharacterSheetId: next?.id ?? null } });
+  }
   return { ok: true, id: childId };
 }
 

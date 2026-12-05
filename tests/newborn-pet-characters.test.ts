@@ -1,8 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
+import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
+import { getConfig } from "@/lib/config";
 import { createChild, createPet, updateChild } from "@/lib/children/service";
-import { addPhoto, approveSheetOption, characterPagePrimary, NEWBORN_NO_PHOTO, photoTips, startCharacterSheet } from "@/lib/characters/service";
+import {
+  addPhoto,
+  approvedSheetFor,
+  approvedStyles,
+  approveSheetOption,
+  characterPagePrimary,
+  hasHouseCharacter,
+  NEWBORN_NO_PHOTO,
+  photoTips,
+  roundsUsed,
+  startCharacterSheet,
+} from "@/lib/characters/service";
 import { padBox } from "@/components/PhotoCropper";
 import { drainQueue } from "@/lib/jobs/runner";
 import { resetProviders } from "@/lib/providers/registry";
@@ -15,7 +29,18 @@ import { petBibleText } from "@/lib/schemas/story";
 import type { CharacterSheetRequest, ImageProvider } from "@/lib/providers/image/types";
 import type { PhotoSubject, VisionProvider } from "@/lib/providers/vision/types";
 import type { ImageData } from "@/lib/providers/types";
+import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import { makeUser, resetDb } from "./helpers";
+
+// The character page reads the signed-in parent, and refreshes itself through the app router.
+const session = vi.hoisted(() => ({ user: null as User | null }));
+vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ refresh: () => {} }),
+}));
+
+import CharacterPage from "@/app/children/[id]/character/page";
 
 const png = async (w = 300, h = 200): Promise<ImageData> => ({
   data: await sharp({ create: { width: w, height: h, channels: 3, background: "#d0b090" } }).png().toBuffer(),
@@ -83,7 +108,8 @@ let story: RecordingStory;
 
 beforeEach(async () => {
   await resetDb();
-  userId = (await makeUser()).id;
+  session.user = await makeUser();
+  userId = session.user.id;
   image = recordingImage();
   vision = recordingVision();
   story = new RecordingStory();
@@ -161,6 +187,93 @@ describe("a newborn is drawn from the parent's description", () => {
     expect(NEWBORN_NO_PHOTO).toBe("Newborns are drawn from your description, so no photo is needed.");
     expect(vision.subjects).toEqual([]);
     expect(await db.childPhoto.count()).toBe(0);
+  });
+});
+
+describe("unticking newborn starts the character afresh from photos", () => {
+  const grownUp = { ...childInput, firstName: "Juniper", nickname: "June", pronouns: "she", age: 1 };
+  const page = async (id: string) => renderToStaticMarkup(await CharacterPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
+
+  /** A newborn whose baby drawing was used: their character for every book. */
+  async function babyWithCharacter() {
+    const baby = await created(createChild(userId, newbornInput));
+    const start = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
+    if (!start.ok) throw new Error(start.message);
+    await drainQueue();
+    expect(await approveSheetOption(userId, start.sheetId, 0)).toMatchObject({ ok: true });
+    await drainQueue();
+    return { baby, babySheet: start.sheetId };
+  }
+
+  it("the baby drawing stops being the character: a photo starts a new drawing, and books wait for it", async () => {
+    const { baby, babySheet } = await babyWithCharacter();
+    expect((await approvedSheetFor(baby, HOUSE_STYLE))?.sheet.id).toBe(babySheet);
+    expect(await hasHouseCharacter(baby)).toBe(true);
+
+    await created(updateChild(userId, baby, grownUp));
+    // No character for new books, so the first photo upload starts a drawing (app/actions.ts) and the page asks for one.
+    expect(await approvedSheetFor(baby, HOUSE_STYLE)).toBeNull();
+    expect(await approvedStyles(baby)).toEqual([]);
+    expect(await hasHouseCharacter(baby)).toBe(false);
+    expect((await db.childProfile.findUniqueOrThrow({ where: { id: baby } })).activeCharacterSheetId).toBeNull();
+    const html = await page(baby);
+    expect(html).toContain("None yet. Draw one above and choose it.");
+    expect(html).not.toContain("Make a book with June");
+    expect(html).not.toContain('data-testid="approved-sheet"');
+    expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
+
+    // The new drawing is made from the photo, as try 1, and is the character once used.
+    expect((await addPhoto(userId, baby, await photo(), true)).ok).toBe(true);
+    const start = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
+    if (!start.ok) throw new Error(start.message);
+    await drainQueue();
+    expect(image.sheets.map((s) => [s.subject, s.photos.length])).toEqual([
+      ["newborn", 0],
+      ["child", 1],
+    ]);
+    expect(await db.characterSheet.findUniqueOrThrow({ where: { id: start.sheetId } })).toMatchObject({ newborn: false, round: 1, status: "draft" });
+    expect(await approveSheetOption(userId, start.sheetId, 0)).toMatchObject({ ok: true });
+    expect((await approvedSheetFor(baby, HOUSE_STYLE))?.sheet.id).toBe(start.sheetId);
+    // The baby drawing is kept for books made earlier (using the new one never retires it).
+    expect(await db.characterSheet.findUniqueOrThrow({ where: { id: babySheet } })).toMatchObject({ status: "approved", newborn: true });
+
+    // Ticking the box again brings the baby drawing back.
+    await created(updateChild(userId, baby, newbornInput));
+    expect((await approvedSheetFor(baby, HOUSE_STYLE))?.sheet.id).toBe(babySheet);
+    expect((await db.childProfile.findUniqueOrThrow({ where: { id: baby } })).activeCharacterSheetId).toBe(babySheet);
+  });
+
+  it("the tries used on the baby don't block the drawing from photos, and changing the box gives no extra tries", async () => {
+    const max = getConfig().CHARACTER_SHEET_MAX_ROUNDS;
+    const baby = await created(createChild(userId, newbornInput));
+    for (let i = 0; i < max; i++) {
+      expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
+      await drainQueue();
+    }
+    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: false, message: expect.stringMatching(/which is the limit/) });
+
+    await created(updateChild(userId, baby, grownUp));
+    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(0);
+    expect((await addPhoto(userId, baby, await photo(), true)).ok).toBe(true);
+    const html = await page(baby);
+    expect(html).toContain(`0 of ${max} tries used.`);
+    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
+    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(1);
+
+    await drainQueue();
+    await created(updateChild(userId, baby, newbornInput));
+    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(max);
+    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: false, message: expect.stringMatching(/which is the limit/) });
+  });
+
+  it("a baby drawing still waiting when the box is unticked is never drawn, and costs nothing", async () => {
+    const baby = await created(createChild(userId, newbornInput));
+    const start = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
+    if (!start.ok) throw new Error(start.message);
+    await created(updateChild(userId, baby, grownUp));
+    await drainQueue();
+    expect(image.sheets).toEqual([]);
+    expect(await db.characterSheet.findUniqueOrThrow({ where: { id: start.sheetId } })).toMatchObject({ status: "failed", costUsd: 0 });
   });
 });
 

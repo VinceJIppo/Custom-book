@@ -234,8 +234,17 @@ A pet is drawn from photos like a child. Its photo check looks for one animal an
 no permission box. In stories a pet behaves like a real animal (it never talks). A newborn baby is a
 child with the **This is a newborn baby** box ticked: no age and no photo, just a few choices about how
 they look, and the drawing starts as soon as the profile is saved. Books for a newborn use the newborn
-story (Welcome Little One), and only newborns can have it. The switch for all of this is
-`FAMILY_EXTRAS_LIVE` in `lib/features.ts`.
+story (Welcome Little One), and only newborns can have it. Unticking the box once the baby has grown
+starts the character afresh: add photos and the drawing starts, with its own 3 tries (the tries used on
+the baby don't count, and ticking the box again brings the baby drawing back rather than more tries).
+Books made earlier keep the baby drawing.
+
+The switch for all of this is `FAMILY_EXTRAS_LIVE` in `lib/features.ts`. While it is off, the home page
+offers only **Add a grown-up**, `/people/new` is titled **Add a grown-up** and adds grown-ups only (no
+Pet choice, `?add=pet` is ignored, and a pet sent anyway is refused, as is a new pet on the pet form),
+the newborn box shows only on a profile that is already a newborn, and the end-to-end tests for newborns
+and pets are skipped in favor of one that checks the grown-up-only screens. Profiles already made keep
+working.
 
 In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups, siblings or pets),
 each with a note about their part ("Mama is secretly a superhero, and Oliver doesn't know it").

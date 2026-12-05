@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
-import { familyPartFor, familyPartLabels, houseStories, HOUSE_STYLE, HOUSE_THEME_ID, type ThemeConfig } from "@/lib/schemas/theme";
+import { familyPartFor, familyPartLabels, houseStories, HOUSE_STYLE, HOUSE_THEME_ID, scriptHeroProblem, type ThemeConfig } from "@/lib/schemas/theme";
 import { describeContext, NO_GROWN_UP } from "@/lib/providers/anthropic/storyPrompts";
+import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
+import { sampleHero } from "@/lib/themeSamples";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { CastMemberSnapshot } from "@/lib/schemas/child";
 
@@ -36,6 +38,13 @@ describe("base stories", () => {
       expect(t.starters).toHaveLength(1);
       expect(t.artDirection.defaultStyle).toBe(HOUSE_STYLE);
     }
+  });
+
+  it("never call the child your little one on the story card (BRAND.md: your star or the child's name)", () => {
+    for (const { theme, starter } of stories) {
+      for (const line of [starter.title, starter.summary ?? "", theme.name]) expect(line, starter.id).not.toMatch(/your little one|kiddo|mini me/i);
+    }
+    expect(forNewborns[0].starter.summary).toBe("It is your baby's very first evening at home. Everything is new and cozy, but your baby is wide awake until someone notices the one soft sound they love.");
   });
 
   it("are all told in the quiet wisdom voice, with a summary and one main trait for the card", () => {
@@ -130,5 +139,41 @@ describe("family parts", () => {
     const b = JSON.parse(describeContext({ ...ctx([]), theme: { ...snow, familyParts: undefined } }));
     expect(b.family.ifNoGrownUp).toBe(NO_GROWN_UP);
     expect(NO_GROWN_UP).toMatch(/never Mom, Dad/);
+  });
+});
+
+describe("the sample pictures and the story scripts", () => {
+  const newbornStory = forNewborns[0].theme;
+  const helmetStory = forChildren.find((s) => s.theme.id === "red-rock-loop")!.theme;
+
+  it("paint a tiny baby held close or in a crib for the newborn story, never a five-year-old", () => {
+    const hero = sampleHero(newbornStory);
+    expect(hero.newborn).toBe(true);
+    expect(hero.who).toMatch(/^A tiny newborn baby a few weeks old/);
+    expect(hero.who).toMatch(/held in a grown-up's arms or lying in a crib \(the grown-up shown only as arms and hands/);
+    expect(hero.who).not.toMatch(/five/);
+    // The picture prompt also gets the newborn rule (never standing, walking or sitting up alone).
+    const prompt = buildIllustrationPrompt({
+      characterRef: null,
+      bible: null,
+      childName: hero.name,
+      scene: { action: `${hero.who} at the start of this story: ${forNewborns[0].starter.summary}`, characters: [hero.name], setting: newbornStory.setting, mood: newbornStory.artDirection.mood, framing: hero.framing, mustShow: [], continuity: "" },
+      style: newbornStory.artDirection.defaultStyle,
+      aspect: 1,
+      textZone: null,
+      palette: newbornStory.artDirection.palette,
+      label: "sample",
+      heroNewborn: hero.newborn,
+    });
+    expect(prompt).toContain("the baby is a tiny newborn baby on every page");
+    expect(prompt).not.toMatch(/about five/);
+    // Every other story keeps its storybook child, with the helmet where the story needs one.
+    expect(sampleHero(helmetStory)).toMatchObject({ name: "the child", newborn: false, who: "A cheerful young child (about five) wearing a buckled bike helmet" });
+    expect(sampleHero(forChildren[0].theme).who).toBe("A cheerful young child (about five)");
+  });
+
+  it("leave the newborn story out of the scripts written for an older child, and only that one", () => {
+    expect(scriptHeroProblem(newbornStory)).toBe("welcome-little-one is a story made for a newborn baby, and this script's hero is an older child, so it is left out.");
+    for (const t of loadBuiltInThemeFiles().filter((x) => !x.forNewborns)) expect(scriptHeroProblem(t), t.id).toBeNull();
   });
 });

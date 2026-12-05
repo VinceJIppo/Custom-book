@@ -8,7 +8,7 @@
  *   npm run theme-samples -- --all           every theme (replaces all samples)
  *
  * Pictures go to public/theme-samples/<theme>/ as JPEGs. No photos are used:
- * the child is a generic storybook child.
+ * the child is a generic storybook child (a tiny baby for a story made for newborns).
  */
 import nextEnv from "@next/env";
 nextEnv.loadEnvConfig(process.cwd());
@@ -22,6 +22,7 @@ async function main() {
   const { imageProviderChoice, getImageProvider } = await import("../lib/providers/registry");
   const { GeminiImageProvider } = await import("../lib/providers/gemini/image");
   const { loadBuiltInThemeFiles } = await import("../lib/themes");
+  const { sampleHero } = await import("../lib/themeSamples");
 
   const which = imageProviderChoice();
   if (which === "mock") throw new Error("Sample pages need a real image provider. Set GEMINI_API_KEY (and IMAGE_PROVIDER=gemini) in .env.local.");
@@ -39,8 +40,7 @@ async function main() {
     const dir = path.join(process.cwd(), "public", "theme-samples", t.id);
     fs.mkdirSync(dir, { recursive: true });
     const beats = [t.storyBeats[0], t.storyBeats[Math.floor(t.storyBeats.length / 2)]];
-    // The picture prompt doesn't see the story's rules, so carry the one safety detail that must show.
-    const gear = t.contentRules.some((r) => /helmet/i.test(r)) ? " wearing a buckled bike helmet" : "";
+    const hero = sampleHero(t);
     for (const [i, beat] of beats.entries()) {
       const file = path.join(dir, `${i + 1}.jpg`);
       // Without a theme name, only missing pictures are drawn (so a re-run finishes what's left).
@@ -53,13 +53,13 @@ async function main() {
       const req = {
         characterRef: null,
         bible: null,
-        childName: "the child",
+        childName: hero.name,
         scene: {
-          action: `A cheerful young child (about five)${gear}${friend ? ` and ${friend.name}` : ""} in a moment of "${beat}"`,
-          characters: ["the child", ...(friend ? [friend.name] : [])],
+          action: `${hero.who}${friend ? ` and ${friend.name}` : ""} in a moment of "${beat}"`,
+          characters: [hero.name, ...(friend ? [friend.name] : [])],
           setting: t.setting,
           mood: t.artDirection.mood,
-          framing: "medium-wide storybook scene, whole figures in view",
+          framing: hero.framing,
           mustShow: friend ? [`${friend.name}: ${friend.look}`] : [],
           continuity: "",
         },
@@ -68,6 +68,7 @@ async function main() {
         textZone: null,
         palette: t.artDirection.palette,
         label: `${t.name} sample ${i + 1}`,
+        heroNewborn: hero.newborn || undefined,
       };
       // Network drops ("terminated", "fetch failed") happen: try up to 3 times, then move on.
       let done = false;
@@ -99,13 +100,13 @@ async function main() {
       const req = {
         characterRef: null,
         bible: null,
-        childName: "the child",
+        childName: hero.name,
         scene: {
-          action: `A cheerful young child (about five)${gear}${who.length ? ` with ${who.map((c) => c.name).join(" and ")}` : ""} at the start of this story: ${st.summary ?? st.title}`,
-          characters: ["the child", ...who.map((c) => c.name)],
+          action: `${hero.who}${who.length ? ` with ${who.map((c) => c.name).join(" and ")}` : ""} at the start of this story: ${st.summary ?? st.title}`,
+          characters: [hero.name, ...who.map((c) => c.name)],
           setting: t.setting,
           mood: t.artDirection.mood,
-          framing: "medium-wide storybook scene, whole figures in view",
+          framing: hero.framing,
           mustShow: who.map((c) => `${c.name}: ${c.look}`),
           continuity: "",
         },
@@ -114,6 +115,7 @@ async function main() {
         textZone: null,
         palette: t.artDirection.palette,
         label: `${t.name}: ${st.title}`,
+        heroNewborn: hero.newborn || undefined,
       };
       let done = false;
       for (let attempt = 1; attempt <= 3 && !done; attempt++) {

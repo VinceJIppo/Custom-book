@@ -6,12 +6,20 @@ import { resetProviders } from "@/lib/providers/registry";
 import type { ModerationProvider } from "@/lib/providers/moderation/types";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import type { StartSheetResult } from "@/lib/characters/service";
+import { PETS_NOT_YET } from "@/lib/family";
 import { makeUser, resetDb } from "./helpers";
 
 // The server action reads the signed-in parent, revalidates and redirects; outside Next.js those are stand-ins.
 const session = vi.hoisted(() => ({ user: null as User | null }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+// The switch for newborns and pets (lib/features.ts), on unless a test turns it off.
+const features = vi.hoisted(() => ({ live: true }));
+vi.mock("@/lib/features", () => ({
+  get FAMILY_EXTRAS_LIVE() {
+    return features.live;
+  },
+}));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw Object.assign(new Error(`redirect ${url}`), { url });
@@ -75,6 +83,7 @@ beforeEach(async () => {
   userId = session.user.id;
   drawing.calls = [];
   drawing.result = null;
+  features.live = true;
 });
 afterEach(() => resetProviders());
 
@@ -233,5 +242,15 @@ describe("saving from the forms", () => {
     expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "cat", pronouns: "she" })))).toBe(`/children/${pet.id}`);
     expect(await db.childProfile.findUniqueOrThrow({ where: { id: pet.id } })).toMatchObject({ species: "cat", pronouns: "she" });
     expect(await savePetAction(null, form({ firstName: "Biscuit", species: "" }))).toMatchObject({ ok: false, errors: { species: expect.any(String) } });
+  });
+
+  it("while pets are switched off, a new pet is refused and a pet already added can still be edited", async () => {
+    const pet = await createPet(userId, { firstName: "Biscuit", species: "dog" });
+    if (!pet.ok) throw new Error("setup");
+    features.live = false;
+    expect(await savePetAction(null, form({ firstName: "Pepper", species: "cat" }))).toEqual({ ok: false, errors: {}, message: PETS_NOT_YET });
+    expect(await db.childProfile.count({ where: { userId, kind: "pet" } })).toBe(1);
+    expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "beagle" })))).toBe(`/children/${pet.id}`);
+    expect(await db.childProfile.findUniqueOrThrow({ where: { id: pet.id } })).toMatchObject({ species: "beagle" });
   });
 });

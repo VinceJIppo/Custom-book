@@ -1,6 +1,7 @@
 /**
  * Newborns, pets and the "Add family members" page are live: the newborn checkbox, "Add a pet"
- * on the home page, and the family wording on the book pages all show. Set this to false to hide
- * those entry points again (profiles already made keep working).
+ * on the home page, pets on the Add family members page, and the family wording on the book pages
+ * all show. Set this to false to hide those entry points again: /people/new then adds grown-ups
+ * only and new pets are refused (profiles already made keep working).
  */
-export const FAMILY_EXTRAS_LIVE = false;
+export const FAMILY_EXTRAS_LIVE = true;

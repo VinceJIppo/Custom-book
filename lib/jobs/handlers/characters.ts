@@ -37,6 +37,8 @@ async function loadSheet(job: GenerationJob) {
 export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
   const sheet = await loadSheet(job);
   const subject = profileSubject(sheet.child);
+  // Newborn was ticked or unticked while this waited: it would be drawn as the wrong one, so it stops before anything is paid.
+  if ((subject === "newborn") !== sheet.newborn) throw new PermanentProviderError("Newborn was changed while this waited to be drawn. Please draw again.");
   let photos: ImageData[] = [];
   let description: string | undefined;
   if (subject === "newborn") {

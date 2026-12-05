@@ -67,7 +67,7 @@ async function main() {
   ];
 
   const runs: Array<{ themeId: string; starterId?: string }> = [];
-  const { houseStories } = await import("../lib/schemas/theme");
+  const { houseStories, scriptHeroProblem } = await import("../lib/schemas/theme");
   const picked = values.stories || houseStories(themes).map((s) => `${s.theme.id}:${s.starter.id}`).join(",");
   for (const pair of picked.split(",")) {
     const [themeId, starterId] = pair.trim().split(":");
@@ -80,6 +80,8 @@ async function main() {
   for (const r of runs) {
     const theme = themes.find((t) => t.id === r.themeId);
     if (!theme) throw new Error(`Unknown theme ${r.themeId}`);
+    const problem = scriptHeroProblem(theme);
+    if (problem) throw new Error(problem);
     const starter = r.starterId ? theme.starters?.find((s) => s.id === r.starterId) : undefined;
     if (r.starterId && !starter) throw new Error(`Theme ${theme.id} has no ready-made story ${r.starterId}. It has: ${(theme.starters ?? []).map((s) => s.id).join(", ")}`);
     const options = BookOptionsSchema.parse({

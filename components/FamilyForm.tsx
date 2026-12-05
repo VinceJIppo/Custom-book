@@ -41,9 +41,10 @@ export function SavedLine({ s }: { s: FamilySaved }) {
 /**
  * Grown-ups and pets on one screen: a row each, with an optional photo per row. Photos are
  * shrunk in the browser (as the photo upload does). After saving, the same screen says what
- * happened to each person, and the main button becomes Continue.
+ * happened to each person, and the main button becomes Continue. Without `pets` (until pets
+ * are live, lib/features.ts) every row is a grown-up and there is no Pet choice.
  */
-export function FamilyForm({ firstKind, returnTo }: { firstKind: Kind; returnTo: string }) {
+export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; returnTo: string; pets: boolean }) {
   const [state, action, pending] = useActionState<FamilyState | null, FormData>(saveFamilyAction, null);
   const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, photo: null }]);
   const nextKey = useRef(2);
@@ -124,26 +125,31 @@ export function FamilyForm({ firstKind, returnTo }: { firstKind: Kind; returnTo:
           <fieldset key={r.key} className="ss-card min-w-0 space-y-4" data-testid="family-row">
             <legend className="sr-only">Family member {i + 1}</legend>
             <input type="hidden" name="row" value={r.key} />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Family member ${i + 1}: grown-up or pet`}>
-                {(
-                  [
-                    ["grownup", "Grown-up"],
-                    ["pet", "Pet"],
-                  ] as const
-                ).map(([v, l]) => (
-                  <label key={v} className="ss-option min-h-11 items-center">
-                    <input type="radio" name={`kind_${r.key}`} value={v} checked={r.kind === v} onChange={() => update(r.key, { kind: v })} className="ss-check" />
-                    {l}
-                  </label>
-                ))}
+            {!pets && <input type="hidden" name={`kind_${r.key}`} value="grownup" />}
+            {(pets || rows.length > 1) && (
+              <div className={`flex flex-wrap items-center gap-2 ${pets ? "justify-between" : "justify-end"}`}>
+                {pets && (
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Family member ${i + 1}: grown-up or pet`}>
+                    {(
+                      [
+                        ["grownup", "Grown-up"],
+                        ["pet", "Pet"],
+                      ] as const
+                    ).map(([v, l]) => (
+                      <label key={v} className="ss-option min-h-11 items-center">
+                        <input type="radio" name={`kind_${r.key}`} value={v} checked={r.kind === v} onChange={() => update(r.key, { kind: v })} className="ss-check" />
+                        {l}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {rows.length > 1 && (
+                  <button type="button" className={quiet} aria-label={`Remove family member ${i + 1}`} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>
+                    Remove
+                  </button>
+                )}
               </div>
-              {rows.length > 1 && (
-                <button type="button" className={quiet} aria-label={`Remove family member ${i + 1}`} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>
-                  Remove
-                </button>
-              )}
-            </div>
+            )}
             {p?.message && (
               <p className="ss-note ss-note--error" role="alert">
                 {p.message}
@@ -230,9 +236,11 @@ export function FamilyForm({ firstKind, returnTo }: { firstKind: Kind; returnTo:
           <button type="button" className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("grownup")}>
             {rows.some((r) => r.kind === "grownup") ? "+ Add another grown-up" : "+ Add a grown-up"}
           </button>
-          <button type="button" className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("pet")}>
-            {rows.some((r) => r.kind === "pet") ? "+ Add another pet" : "+ Add a pet"}
-          </button>
+          {pets && (
+            <button type="button" className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("pet")}>
+              {rows.some((r) => r.kind === "pet") ? "+ Add another pet" : "+ Add a pet"}
+            </button>
+          )}
         </div>
       ) : (
         <p className="body-s text-ink-muted">That&apos;s {FAMILY_MAX_ROWS}, the most at once. Save these, then add more.</p>

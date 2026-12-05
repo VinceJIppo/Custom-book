@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { FAMILY_EXTRAS_LIVE } from "../lib/features";
+
+/** Newborns and pets wait behind their switch: while it is off, only the grown-up page is on the site. */
+const SWITCHED_OFF = "newborns and pets are switched off in lib/features.ts";
 
 // A phone-sized window in both themes. The desktop project runs it once at 390 by 844.
 test.use({ viewport: { width: 390, height: 844 } });
@@ -37,6 +41,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     });
 
     test("a newborn is described instead of photographed, drawn and approved", async ({ page }) => {
+      test.skip(!FAMILY_EXTRAS_LIVE, SWITCHED_OFF);
       test.setTimeout(150_000);
       await onboard(page, theme);
       const name = unique("Rosie");
@@ -79,6 +84,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     });
 
     test("a grown-up and a pet with photos are added on one screen", async ({ page }) => {
+      test.skip(!FAMILY_EXTRAS_LIVE, SWITCHED_OFF);
       test.setTimeout(150_000);
       await onboard(page, theme);
       const gran = unique("Gran");
@@ -127,6 +133,27 @@ for (const theme of ["daytime", "bedtime"] as const) {
       const family = page.getByTestId("grownups");
       await expect(family.getByRole("link", { name: new RegExp(`${gran}\\s+Grandma`) })).toBeVisible();
       await expect(family.getByRole("link", { name: new RegExp(`${pet}\\s+beagle`) })).toBeVisible();
+      await expectNoSideScroll(page);
+    });
+
+    test("while switched off, Family & friends adds grown-ups only and a new child has no newborn box", async ({ page }) => {
+      test.skip(FAMILY_EXTRAS_LIVE, "switched on: the tests above cover newborns and pets");
+      await onboard(page, theme);
+      await expect(page.getByTestId("grownups").getByRole("link", { name: "Add a pet" })).toHaveCount(0);
+      await page.getByTestId("grownups").getByRole("link", { name: "Add a grown-up" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Add a grown-up" })).toBeVisible();
+      await expect(page.getByLabel("Pet", { exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "+ Add a pet" })).toHaveCount(0);
+      await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
+      await expectNoSideScroll(page);
+      // A link made for pets still opens the grown-up form.
+      await page.goto("/people/new?add=pet");
+      await expect(page.getByRole("heading", { level: 1, name: "Add a grown-up" })).toBeVisible();
+      await expect(page.locator("input[name^=relationship_]")).toHaveCount(1);
+      await expect(page.locator("input[name^=species_]")).toHaveCount(0);
+      await page.goto("/children/new");
+      await expect(page.locator("input[name=firstName]")).toBeVisible();
+      await expect(page.getByLabel(/This is a newborn baby/)).toHaveCount(0);
       await expectNoSideScroll(page);
     });
   });

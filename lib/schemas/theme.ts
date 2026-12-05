@@ -174,3 +174,12 @@ export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(th
     .sort((a, b) => (cfg(a).houseOrder ?? 0) - (cfg(b).houseOrder ?? 0))
     .flatMap((t) => (cfg(t).starters ?? []).map((starter) => ({ theme: t, starter })));
 }
+
+/**
+ * Why the story scripts (scorecard, judge, sample stories, Story Lab) can't write this story, or null
+ * when they can. Their hero is a walking, talking child, so a story made for newborns is left out: the
+ * app never pairs the two, and a newborn's book skips the opening planner those scripts always run.
+ */
+export function scriptHeroProblem(t: Pick<ThemeConfig, "id" | "forNewborns">): string | null {
+  return t.forNewborns ? `${t.id} is a story made for a newborn baby, and this script's hero is an older child, so it is left out.` : null;
+}

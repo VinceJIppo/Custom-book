@@ -45,6 +45,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 import NewBook from "@/app/books/new/page";
 import { SimpleBookForm } from "@/components/SimpleBookForm";
 import { CastPicker, examplePart, type CastOption } from "@/components/CastPicker";
+import { ChildForm, type ChildFormValues } from "@/components/ChildForm";
 
 const none = { colors: [], animals: [], foods: [], activities: [] };
 const baby = { hairAmount: "fuzz", hairColor: "light-brown", eyeColor: "dark-brown", skinTone: "light-olive" };
@@ -103,6 +104,19 @@ describe("pets and newborns in books", () => {
     const live = await page(oliverId);
     expect(live).toMatch(/<a [^>]*href="\/people\/new\?returnTo=%2Fbooks%2Fnew%3FchildId%3Dhero"[^>]*>Add family members<\/a>/);
     expect(live).toContain("No one else yet. Add a grown-up (like Mom or Grandpa) or your pet to make a story about them and Oliver together.");
+  });
+
+  it("until pets are live, the child form never sends parents to add their pet in Family & friends", () => {
+    const blank: ChildFormValues = { firstName: "", nickname: "", age: "", pronouns: "", colors: "", animals: "", foods: "", activities: "", petName: "", petType: "", friends: "", lesson: "", newborn: false, babyHair: "", babyHairColor: "", babyHairTexture: "", babyEyeColor: "", babySkinTone: "", babyDetails: "" };
+    features.live = false;
+    const off = renderToStaticMarkup(createElement(ChildForm, { initial: blank }));
+    expect(off).not.toContain("To draw your pet from photos");
+    expect(off).not.toContain("This is a newborn baby");
+    expect(off).toContain('name="petType"');
+    features.live = true;
+    const on = renderToStaticMarkup(createElement(ChildForm, { initial: blank }));
+    expect(on).toContain("To draw your pet from photos, add them in Family &amp; friends.");
+    expect(on).toContain("This is a newborn baby");
   });
 
   it("a pet and a newborn in the cast keep who they are in the book's snapshot", async () => {

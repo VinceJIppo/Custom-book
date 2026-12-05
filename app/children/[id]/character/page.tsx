@@ -58,8 +58,11 @@ export default async function CharacterPage({
   const providers = activeProviderNames();
 
   const photos = await Promise.all(child.photos.map(async (p) => ({ ...p, url: await storage.signedUrl(p.storageKey) })));
+  // Only drawings of who they are now: unticking newborn starts afresh from photos, with its own tries
+  // (the baby drawings stay with books made earlier and come back if the box is ticked again).
+  const ownSheets = child.characterSheets.filter((s) => s.newborn === newborn);
   const sheets = await Promise.all(
-    child.characterSheets
+    ownSheets
       .filter((s) => s.status !== "rejected" && s.status !== "deleted")
       .map(async (s) => {
         const keys = s.imageKeys as string[];
@@ -80,7 +83,7 @@ export default async function CharacterPage({
   const rounds: Record<string, number> = {};
   // Deleted characters still count (deleting isn't a way to get more tries).
   // (Sets made before an admin reset the account's character count don't count either.)
-  for (const s of child.characterSheets) if (s.status !== "failed" && (!user.characterResetAt || s.createdAt >= user.characterResetAt)) rounds[s.style] = (rounds[s.style] ?? 0) + 1;
+  for (const s of ownSheets) if (s.status !== "failed" && (!user.characterResetAt || s.createdAt >= user.characterResetAt)) rounds[s.style] = (rounds[s.style] ?? 0) + 1;
   const canStart = newborn ? !!baby : photos.length > 0;
   const canDrawAgain = canStart && (rounds[HOUSE_STYLE] ?? 0) < cfg.CHARACTER_SHEET_MAX_ROUNDS;
   const waiting = drafts.find((s) => s.status === "draft");

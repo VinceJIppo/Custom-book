@@ -6,6 +6,9 @@
 /** The most people the page adds at once. */
 export const FAMILY_MAX_ROWS = 6;
 
+/** Said when a new pet is sent while pets are switched off (lib/features.ts): the pages offer none then. */
+export const PETS_NOT_YET = "Pets can't be added just yet. Please add grown-ups only.";
+
 /** Suggestions for "Who are they to your children?" (anything else can be typed). */
 export const RELATIONSHIP_SUGGESTIONS = ["Mom", "Dad", "Grandma", "Grandpa", "Aunt", "Uncle"] as const;
 

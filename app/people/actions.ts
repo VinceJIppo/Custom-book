@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { createGrownUp, updateGrownUp, type SaveResult } from "@/lib/children/service";
 import { familyFromForm, saveFamily } from "@/lib/children/family";
-import type { FamilyState } from "@/lib/family";
+import { PETS_NOT_YET, type FamilyState } from "@/lib/family";
+import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 export async function saveGrownUpAction(_prev: SaveResult | null, fd: FormData): Promise<SaveResult> {
   const user = await getCurrentUser();
@@ -25,7 +26,10 @@ export async function saveGrownUpAction(_prev: SaveResult | null, fd: FormData):
 /** "Add family members": several grown-ups and pets at once, each with an optional photo. Stays on the page to show what happened. */
 export async function saveFamilyAction(_prev: FamilyState | null, fd: FormData): Promise<FamilyState> {
   const user = await getCurrentUser();
-  const res = await saveFamily(user.id, familyFromForm(fd));
+  const input = familyFromForm(fd);
+  // Until pets are live (lib/features.ts) the page offers grown-ups only, and a pet sent anyway is refused.
+  if (!FAMILY_EXTRAS_LIVE && input.rows.some((r) => r.kind === "pet")) return { ok: false, message: PETS_NOT_YET, rows: {} };
+  const res = await saveFamily(user.id, input);
   if (res.ok) revalidatePath("/");
   return res;
 }

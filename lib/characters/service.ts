@@ -196,18 +196,25 @@ export function sheetOptionCost(count = getConfig().CHARACTER_SHEET_OPTIONS) {
   return Math.round(count * p.perSheetOption * 100) / 100;
 }
 
-/** Sets of characters made for this person in this style (since an admin last reset the account's count). */
+/**
+ * Only the drawings of who the profile is now: a newborn's are drawn from the parent's description,
+ * everyone else's from photos. Ticking or unticking newborn starts the character afresh, with its own
+ * tries; the other drawings stay for books made earlier and come back if the box is changed back.
+ */
+export const SAME_SUBJECT = { OR: [{ newborn: true, child: { newborn: true } }, { newborn: false, child: { newborn: false } }] } satisfies Prisma.CharacterSheetWhereInput;
+
+/** Sets of characters made for this person in this style (since an admin last reset the account's count), counting only drawings of who they are now. */
 export async function roundsUsed(childId: string, style: ArtStyle) {
   const child = await db.childProfile.findUnique({ where: { id: childId }, select: { user: { select: { characterResetAt: true } } } });
   const since = child?.user.characterResetAt;
-  return db.characterSheet.count({ where: { childId, style, status: { not: "failed" }, ...(since ? { createdAt: { gte: since } } : {}) } });
+  return db.characterSheet.count({ where: { childId, style, status: { not: "failed" }, ...SAME_SUBJECT, ...(since ? { createdAt: { gte: since } } : {}) } });
 }
 
 export type StartSheetResult = { ok: true; sheetId: string } | { ok: false; message: string };
 
 /** True when this person has a character in the house style, or one is being drawn or waiting to be picked. */
 export async function hasHouseCharacter(childId: string) {
-  return (await db.characterSheet.count({ where: { childId, style: HOUSE_STYLE, status: { in: ["generating", "draft", "approved"] } } })) > 0;
+  return (await db.characterSheet.count({ where: { childId, style: HOUSE_STYLE, status: { in: ["generating", "draft", "approved"] }, ...SAME_SUBJECT } })) > 0;
 }
 
 export async function startCharacterSheet(userId: string, childId: string, input: { style: string; outfit?: string }): Promise<StartSheetResult> {
@@ -226,7 +233,8 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
     if (hit) return { ok: false, message: hit.match.message };
   }
   // A newborn is drawn from the parent's description (no photos); everyone else from their photos.
-  if (profileSubject(child) === "newborn") {
+  const newborn = profileSubject(child) === "newborn";
+  if (newborn) {
     if (!parseBabyLook(child.babyLook)) return { ok: false, message: `Describe how ${child.nickname || child.firstName} looks first.` };
   } else if ((await db.childPhoto.count({ where: { childId } })) === 0) {
     return { ok: false, message: "Add at least one photo first." };
@@ -256,11 +264,11 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
     if (!mod.ok) return { ok: false, message: mod.message ?? "Please describe the outfit differently." };
   }
 
-  // "Try N" on the page counts every try ever made, so numbers don't repeat after an admin reset.
-  const madeBefore = await db.characterSheet.count({ where: { childId, style: style.data, status: { not: "failed" } } });
+  // "Try N" on the page counts every try ever made (of the baby, or from photos), so numbers don't repeat after an admin reset.
+  const madeBefore = await db.characterSheet.count({ where: { childId, style: style.data, status: { not: "failed" }, newborn } });
   const sheet = await db.$transaction(async (tx) => {
     const s = await tx.characterSheet.create({
-      data: { childId, style: style.data, outfit: outfit ?? null, round: madeBefore + 1, status: "generating", imageKeys: [] as unknown as Prisma.InputJsonValue },
+      data: { childId, style: style.data, outfit: outfit ?? null, round: madeBefore + 1, newborn, status: "generating", imageKeys: [] as unknown as Prisma.InputJsonValue },
     });
     await enqueue("character.sheet", { sheetId: s.id }, { userId, childId, maxAttempts: 2 }, tx);
     return s;
@@ -312,13 +320,14 @@ async function claimSheetOption(userId: string, sheetId: string, index: number):
   const money = await underBudget(userId, jobEstimate("character.bible"));
   if (money) return { ok: false, message: money };
 
-  // Each try is its own sheet, so the drawings from earlier tries are retired along with any old character.
-  const passedOver = await db.characterSheet.findMany({ where: { childId: sheet.childId, style: sheet.style, status: "draft", id: { not: sheet.id } } });
+  // Each try is its own sheet, so the drawings from earlier tries are retired along with any old character
+  // (of the same kind: a newborn's drawings and the ones from photos never retire each other).
+  const passedOver = await db.characterSheet.findMany({ where: { childId: sheet.childId, style: sheet.style, newborn: sheet.newborn, status: "draft", id: { not: sheet.id } } });
   const claimed = await db.$transaction(async (tx) => {
     // Only a drawing still waiting can be approved, so each drawing queues at most one description.
     const won = await tx.characterSheet.updateMany({ where: { id: sheet.id, status: "draft" }, data: { status: "approved", selectedIndex: index, approvedAt: new Date(), bibleStatus: "pending" } });
     if (won.count !== 1) return false;
-    await tx.characterSheet.updateMany({ where: { childId: sheet.childId, style: sheet.style, status: "approved", id: { not: sheet.id } }, data: { status: "rejected" } });
+    await tx.characterSheet.updateMany({ where: { childId: sheet.childId, style: sheet.style, newborn: sheet.newborn, status: "approved", id: { not: sheet.id } }, data: { status: "rejected" } });
     await tx.characterSheet.updateMany({ where: { id: { in: passedOver.map((s) => s.id) }, status: "draft" }, data: { status: "rejected" } });
     await tx.childProfile.update({ where: { id: sheet.childId }, data: { activeCharacterSheetId: sheet.id } });
     await enqueue("character.bible", { sheetId: sheet.id }, { userId, childId: sheet.childId }, tx);
@@ -356,8 +365,8 @@ export async function deleteCharacterSheet(userId: string, sheetId: string): Pro
     });
     await tx.generationJob.updateMany({ where: { type: "character.bible", status: "queued", childId: sheet.childId }, data: { status: "cancelled" } });
     if (sheet.child.activeCharacterSheetId === sheet.id) {
-      // Fall back to the newest remaining approved character in another style, if any.
-      const next = await tx.characterSheet.findFirst({ where: { childId: sheet.childId, status: "approved", id: { not: sheet.id } }, orderBy: { approvedAt: "desc" } });
+      // Fall back to the newest remaining approved character in another style, if any (of who they are now).
+      const next = await tx.characterSheet.findFirst({ where: { childId: sheet.childId, status: "approved", newborn: sheet.child.newborn, id: { not: sheet.id } }, orderBy: { approvedAt: "desc" } });
       await tx.childProfile.update({ where: { id: sheet.childId }, data: { activeCharacterSheetId: next?.id ?? null } });
     }
   });
@@ -382,9 +391,9 @@ export async function setDeleteOriginals(userId: string, childId: string, value:
   await db.childProfile.updateMany({ where: { id: childId, userId }, data: { deleteOriginalsAfterApproval: value } });
 }
 
-/** The approved character for a child in a style, with its selected image key. */
+/** The approved character for a child in a style (of who they are now: a newborn, or drawn from photos), with its selected image key. */
 export async function approvedSheetFor(childId: string, style: string) {
-  const sheet = await db.characterSheet.findFirst({ where: { childId, style, status: "approved" }, orderBy: { approvedAt: "desc" } });
+  const sheet = await db.characterSheet.findFirst({ where: { childId, style, status: "approved", ...SAME_SUBJECT }, orderBy: { approvedAt: "desc" } });
   if (!sheet || sheet.selectedIndex == null) return null;
   const key = (sheet.imageKeys as string[])[sheet.selectedIndex];
   const bible = sheet.bible ? CharacterBibleSchema.safeParse(sheet.bible) : null;
@@ -392,6 +401,6 @@ export async function approvedSheetFor(childId: string, style: string) {
 }
 
 export async function approvedStyles(childId: string): Promise<string[]> {
-  const rows = await db.characterSheet.findMany({ where: { childId, status: "approved" }, select: { style: true } });
+  const rows = await db.characterSheet.findMany({ where: { childId, status: "approved", ...SAME_SUBJECT }, select: { style: true } });
   return [...new Set(rows.map((r) => r.style))];
 }

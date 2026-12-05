@@ -11,7 +11,7 @@ import { MockStoryProvider } from "@/lib/providers/story/mock";
 import type { ModerationProvider } from "@/lib/providers/moderation/types";
 import type { PhotoCheck, PhotoSubject, VisionProvider } from "@/lib/providers/vision/types";
 import { FAMILY_CONSENT, familyFromForm, saveFamily, type FamilyRow } from "@/lib/children/family";
-import { FAMILY_MAX_ROWS, safeReturnTo, type FamilyState } from "@/lib/family";
+import { FAMILY_MAX_ROWS, PETS_NOT_YET, safeReturnTo, type FamilyState } from "@/lib/family";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import { makeUser, resetDb } from "./helpers";
 
@@ -20,6 +20,13 @@ const session = vi.hoisted(() => ({ user: null as User | null }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => session.user }));
 vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+// The switch for pets on this page (lib/features.ts), on unless a test turns it off.
+const features = vi.hoisted(() => ({ live: true }));
+vi.mock("@/lib/features", () => ({
+  get FAMILY_EXTRAS_LIVE() {
+    return features.live;
+  },
+}));
 
 import { saveFamilyAction } from "@/app/people/actions";
 import AddFamilyMembers from "@/app/people/new/page";
@@ -64,6 +71,7 @@ let vision: ReturnType<typeof recordingVision>;
 let moderation: RecordingModeration;
 
 beforeEach(async () => {
+  features.live = true;
   await resetDb();
   session.user = await makeUser();
   userId = session.user.id;
@@ -233,5 +241,24 @@ describe("the Add family members page and its action", () => {
     expect(pets).not.toContain('name="relationship_1"');
     expect(pets).toContain("+ Add a grown-up");
     expect(pets).toContain("+ Add another pet");
+  });
+
+  it("while pets are switched off, adds grown-ups only: no Pet choice, no pet button, and a pet sent anyway is refused", async () => {
+    features.live = false;
+    const page = async (sp: Record<string, string>) => renderToStaticMarkup(await AddFamilyMembers({ searchParams: Promise.resolve(sp) }));
+    for (const html of [await page({}), await page({ add: "pet" })]) {
+      expect(html).toContain('<h1 class="heading">Add a grown-up</h1>');
+      expect(html).not.toMatch(/pet|dog/i);
+      expect(html).toContain("Grown-ups who can star in your children");
+      expect(html).toContain('type="hidden" name="kind_1" value="grownup"');
+      expect(html).toContain('name="relationship_1"');
+      expect(html).toContain("+ Add another grown-up");
+      expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
+    }
+    const sent = form({ kind_1: "grownup", firstName_1: "Bina", relationship_1: "Mom", pronouns_1: "she", kind_2: "pet", firstName_2: "Biscuit", species_2: "beagle" }, ["1", "2"]);
+    expect(await saveFamilyAction(null, sent)).toEqual({ ok: false, message: PETS_NOT_YET, rows: {} });
+    expect(await db.childProfile.count({ where: { userId } })).toBe(0);
+    const grownUps = await saveFamilyAction(null, form({ kind_1: "grownup", firstName_1: "Bina", relationship_1: "Mom", pronouns_1: "she" }, ["1"]));
+    expect(grownUps).toMatchObject({ ok: true, saved: [{ name: "Bina", kind: "grownup", photo: "none" }] });
   });
 });

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { db } from "./db";
 import { getStorage } from "./storage";
+import type { ThemeConfig } from "./schemas/theme";
 
 const SAMPLE_DIR = path.join(process.cwd(), "public", "theme-samples");
 
@@ -49,4 +50,23 @@ export function storyPictures(slug: string, storyIds: string[], fallback: string
       return [id, file && fs.existsSync(file) ? `/theme-samples/${slug}/stories/${id}.jpg` : (fallback[i % Math.max(1, fallback.length)] ?? null)];
     }),
   );
+}
+
+/**
+ * Who the sample pictures (`npm run theme-samples`) show: a generic storybook child of about five or,
+ * for a story made for newborns, a tiny baby held close or lying in a crib (a grown-up only as arms
+ * and hands), since that story's hero can never walk, talk or sit up.
+ */
+export function sampleHero(t: Pick<ThemeConfig, "forNewborns" | "contentRules">) {
+  if (t.forNewborns) {
+    return {
+      name: "the baby",
+      who: "A tiny newborn baby a few weeks old in a soft sleepsuit, held in a grown-up's arms or lying in a crib (the grown-up shown only as arms and hands, never a face)",
+      framing: "close, cozy storybook scene with the whole baby in view",
+      newborn: true,
+    };
+  }
+  // The picture prompt doesn't see the story's rules, so carry the one safety detail that must show.
+  const gear = t.contentRules.some((r) => /helmet/i.test(r)) ? " wearing a buckled bike helmet" : "";
+  return { name: "the child", who: `A cheerful young child (about five)${gear}`, framing: "medium-wide storybook scene, whole figures in view", newborn: false };
 }

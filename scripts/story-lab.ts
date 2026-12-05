@@ -49,6 +49,7 @@ async function main() {
   const { BookOptionsSchema, readingLevelForAge } = await import("../lib/schemas/book");
   const { VOICES } = await import("../lib/schemas/voices");
   const { verseProblems } = await import("../lib/schemas/storyText");
+  const { scriptHeroProblem } = await import("../lib/schemas/theme");
 
   const themes = loadBuiltInThemeFiles();
   if (values.list) {
@@ -57,6 +58,8 @@ async function main() {
   }
   const theme = themes.find((t) => t.id === values.theme);
   if (!theme) throw new Error(`Unknown theme "${values.theme}". Run with --list to see the themes.`);
+  const problem = scriptHeroProblem(theme);
+  if (problem) throw new Error(problem);
   const age = Number(values.age);
   const likes = values.likes!.split(",").map((s) => s.trim()).filter(Boolean);
   const options = BookOptionsSchema.parse({

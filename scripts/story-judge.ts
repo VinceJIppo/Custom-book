@@ -57,6 +57,7 @@ async function main() {
   const { ClaudeJson } = await import("../lib/providers/anthropic/client");
   const { loadBuiltInThemeFiles } = await import("../lib/themes");
   const { BookOptionsSchema } = await import("../lib/schemas/book");
+  const { scriptHeroProblem } = await import("../lib/schemas/theme");
   const { voiceFor } = await import("../lib/schemas/voices");
   const cfg = getConfig();
   if (!cfg.ANTHROPIC_API_KEY) throw new Error("No ANTHROPIC_API_KEY: the judge needs the real API.");
@@ -84,6 +85,13 @@ async function main() {
   for (const b of before) {
     const a = after.find((x) => x.themeId === b.themeId && x.age === b.age);
     if (!a) continue;
+    // The family below has an older child as the hero: a story made for newborns (in an older run) is skipped.
+    const theme = themes.find((t) => t.id === b.themeId);
+    const problem = theme && scriptHeroProblem(theme);
+    if (problem) {
+      console.log(`Skipped: ${problem}`);
+      continue;
+    }
     const { ctx, starter, voice } = ctxFor(b);
     process.stdout.write(`${b.theme} (age ${b.age}) ... `);
     const scores: Record<string, { retellingMatch: number; confusing: number; majorIssues: number; issues: string[] }> = {};

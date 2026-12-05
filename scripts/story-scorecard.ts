@@ -68,13 +68,22 @@ async function main() {
   const { applySetup } = await import("../lib/books/setup");
   const { completeGuide } = await import("../lib/books/appearance");
   const { BookOptionsSchema, readingLevelForAge } = await import("../lib/schemas/book");
+  const { scriptHeroProblem } = await import("../lib/schemas/theme");
   const { STORY_JUDGE_VERSION } = await import("../lib/providers/anthropic/storyPrompts");
 
   const story = getStoryProvider();
   if (story.name === "mock") console.log("No ANTHROPIC_API_KEY found: using the offline mock writer (scores are meaningless; this only checks the script).\n");
   const wanted = values.themes ? values.themes.split(",").map((s) => s.trim()) : [];
   const visible = loadBuiltInThemeFiles().filter((t) => !t.hidden);
-  const themes = wanted.length ? wanted.map((id) => visible.find((t) => t.id === id) ?? (() => { throw new Error(`No visible theme ${id}`); })()) : visible;
+  const pick = (id: string) => {
+    const t = visible.find((x) => x.id === id);
+    if (!t) throw new Error(`No visible theme ${id}`);
+    const problem = scriptHeroProblem(t);
+    if (problem) throw new Error(problem);
+    return t;
+  };
+  // The hero below is a walking, talking child: stories made for newborns are left out.
+  const themes = wanted.length ? wanted.map(pick) : visible.filter((t) => !scriptHeroProblem(t));
   const ages = values.ages ? values.ages.split(",").map(Number) : [];
   const count = Math.max(1, Number(values.count) || (values.parent ? themes.length : 10));
   const length = values.parent ? 16 : Number(values.length) || 12;
