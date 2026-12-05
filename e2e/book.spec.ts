@@ -23,9 +23,9 @@ test("create a profile, pick a theme, and read a 16-page book in the flipbook", 
 
   await page.getByRole("link", { name: "New book" }).click();
   // One house theme: pick one of the base stories (the first is chosen already).
-  // Nine quiet wisdom stories and three big-hearted ones (the dog and new baby story is hidden for now).
-  await expect(page.getByTestId("simple-book-form").locator('[data-testid^="story-"]')).toHaveCount(12);
-  for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "where-is-big-cup"]) await expect(page.getByTestId(`story-${id}`)).toBeVisible();
+  // Nine quiet wisdom stories and four big-hearted ones.
+  await expect(page.getByTestId("simple-book-form").locator('[data-testid^="story-"]')).toHaveCount(13);
+  for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"]) await expect(page.getByTestId(`story-${id}`)).toBeVisible();
   await page.getByTestId("story-before-the-tide").click();
   await page.getByTestId("create-book").click();
 

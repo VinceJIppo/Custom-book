@@ -25,6 +25,8 @@
 
 **Merged into production (claude/storystar-picture-books-9kaqq8) on 2026-12-05**, together with a fix for the duplicate built-in themes issue (section 8). That issue showed up in testing as 23 story cards instead of 12. Built-in themes now get a fixed id, so two processes syncing at once can't both add one, and a database that already holds duplicates lists each one once.
 
+**2026-12-05, later: the owner made the dog and baby story visible, unchanged.** It is offered with the stories for children (a baby of 1 or older), not in the newborn list, because the baby in it grows to sitting, crawling and throwing, which production's newborn rules forbid. The family dog comes from a pet added to the family; with no dog, the story's first rule has the writer call it only "the dog".
+
 **Since then, production added newborn babies and pets.** That covers part of section 6 (a newborn hero, pets as family members with a kind and photos). The dog and baby story is still hidden. Before showing it, check section 6 against production's newborn rules (production's newborn hero never acts, its newborn stories are a separate list, and the baby in this story grows to crawling), and decide whether it becomes a newborn story or a story for a baby's first year.
 
 **Not built:** the rest of section 6, and the "A The ... story" title page (section 8).
