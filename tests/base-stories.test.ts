@@ -151,7 +151,9 @@ describe("the sample pictures and the story scripts", () => {
     const hero = sampleHero(newbornStory);
     expect(hero.newborn).toBe(true);
     expect(hero.who).toMatch(/^A tiny newborn baby a few weeks old/);
-    expect(hero.who).toMatch(/held in a grown-up's arms or lying in a crib \(the grown-up shown only as arms and hands/);
+    expect(hero.who).toMatch(/held in a grown-up's arms or lying in a crib/);
+    // A grown-up in a sample picture keeps their head: never a body cut off at the neck.
+    expect(hero.who).toMatch(/drawn whole, with their head and a kind face in view, never cut off at the neck/);
     expect(hero.who).not.toMatch(/five/);
     // The picture prompt also gets the newborn rule (never standing, walking or sitting up alone).
     const prompt = buildIllustrationPrompt({

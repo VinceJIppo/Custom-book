@@ -54,14 +54,14 @@ export function storyPictures(slug: string, storyIds: string[], fallback: string
 
 /**
  * Who the sample pictures (`npm run theme-samples`) show: a generic storybook child of about five or,
- * for a story made for newborns, a tiny baby held close or lying in a crib (a grown-up only as arms
- * and hands), since that story's hero can never walk, talk or sit up.
+ * for a story made for newborns, a tiny baby held close or lying in a crib (a grown-up drawn whole,
+ * head and face included), since that story's hero can never walk, talk or sit up.
  */
 export function sampleHero(t: Pick<ThemeConfig, "forNewborns" | "contentRules">) {
   if (t.forNewborns) {
     return {
       name: "the baby",
-      who: "A tiny newborn baby a few weeks old in a soft sleepsuit, held in a grown-up's arms or lying in a crib (the grown-up shown only as arms and hands, never a face)",
+      who: "A tiny newborn baby a few weeks old in a soft sleepsuit, held in a grown-up's arms or lying in a crib. A grown-up in the picture is drawn whole, with their head and a kind face in view, never cut off at the neck or by the edge of the picture",
       framing: "close, cozy storybook scene with the whole baby in view",
       newborn: true,
     };
