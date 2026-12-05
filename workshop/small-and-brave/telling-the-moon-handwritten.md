@@ -17,4 +17,8 @@
 9. Back in his room, Theo sat on his bed. The flashlight landed on his row of moon pictures. Round. A little thinner. Thinner. Thinner still. A tiny sliver.
 10. Theo looked at them for a long time. "The moon didn't go away," he said. "It got thinner every night. Tonight it's too thin to see."
 11. So Theo went back to the window seat and told the dark sky his favorite part anyway. Mama told hers. Oliver told his. Then Theo taped a dark blue page at the end of the row.
-12. The next evening, low over the rooftops, there was a thin silver smile. "There you are," said Theo. He had two days of favorite parts to tell it.
+12. The next evening, low over the rooftops, there was a thin silver smile. "There you are," said Theo. Tonight, his favorite part of the day was easy. It was the moon.
+
+## Owner's Note on the Ending
+
+The owner approved this version, except the old last sentence ("He had two days of favorite parts to tell it."). It was hard to follow, and the owner doesn't like ending on "it". The new ending says the favorite part plainly and ends on "the moon".
