@@ -21,9 +21,10 @@ describe("base stories", () => {
     }
   });
 
-  it("are all told in the quiet wisdom voice, with a summary and one main trait for the card", () => {
+  it("are told in the quiet wisdom or big-hearted voice, with a summary and one main trait for the card", () => {
+    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "where-is-big-cup"];
     for (const { starter } of stories) {
-      expect(starter.voice).toBe("quiet-wisdom");
+      expect(starter.voice, starter.id).toBe(bigHearted.includes(starter.id) ? "big-hearted" : "quiet-wisdom");
       expect(starter.summary).toBeTruthy();
       expect(starter.trait).toBeTruthy();
       expect(starter.title).not.toMatch(/[,–—]/);
@@ -113,5 +114,33 @@ describe("family parts", () => {
     const b = JSON.parse(describeContext({ ...ctx([]), theme: { ...snow, familyParts: undefined } }));
     expect(b.family.ifNoGrownUp).toBe(NO_GROWN_UP);
     expect(NO_GROWN_UP).toMatch(/never Mom, Dad/);
+  });
+});
+
+describe("big-hearted base stories", () => {
+  const all = loadBuiltInThemeFiles();
+  const starterOf = (themeId: string) => all.find((t) => t.id === themeId)!.starters![0];
+
+  it("are offered after the quiet wisdom stories, as 12-page books", () => {
+    const ids = stories.map((s) => s.starter.id);
+    expect(ids.slice(-3)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "where-is-big-cup"]);
+    for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "where-is-big-cup"]) expect(starterOf(id).length, id).toBe(12);
+  });
+
+  it("open slowly where the approved story does", () => {
+    expect(starterOf("giant-who-flipped-the-board").openingPages).toBeUndefined();
+    expect(starterOf("telling-the-moon").openingPages).toBe(6);
+    expect(starterOf("where-is-big-cup").openingPages).toBe(5);
+  });
+
+  it("keep the dog and new baby story hidden until the app supports a baby hero and a dog co-star", () => {
+    const seat = all.find((t) => t.id === "best-seat-in-the-house")!;
+    expect(seat.hidden).toBe(true);
+    expect(seat.starters![0].voice).toBe("big-hearted");
+    expect(stories.some((s) => s.theme.id === "best-seat-in-the-house")).toBe(false);
+  });
+
+  it("never print as \"A The ... story\" on the title page", () => {
+    for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"]) expect(all.find((t) => t.id === id)!.name).not.toMatch(/^The /);
   });
 });

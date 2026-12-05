@@ -47,17 +47,26 @@ export function nameKeys(name: string): string[] {
   return [...new Set([full, ...words])];
 }
 
-/** True when the text mentions this character by name. */
-export function mentions(text: string, name: string) {
+/**
+ * True when the text mentions this character by name. With others (the other characters' names),
+ * a word they share no longer counts: "Big Cup" and "Half Cup" share "cup", so only the full
+ * names tell them apart.
+ */
+export function mentions(text: string, name: string, others: string[] = []) {
   const hay = text.toLowerCase();
-  return nameKeys(name).some((k) => new RegExp(`(^|[^\\p{L}])${escapeRe(k)}($|[^\\p{L}])`, "u").test(hay));
+  const full = name.toLowerCase().trim();
+  const shared = new Set(others.filter((o) => o.toLowerCase().trim() !== full).flatMap((o) => nameKeys(o)));
+  return nameKeys(name)
+    .filter((k) => k === full || !shared.has(k))
+    .some((k) => new RegExp(`(^|[^\\p{L}])${escapeRe(k)}($|[^\\p{L}])`, "u").test(hay));
 }
 
 /** The guide entries for characters named in a scene. */
 export function guideFor(outline: Pick<Outline, "characters"> | null, names: string[], text = ""): CharacterGuide[] {
   const all = outline?.characters ?? [];
   const hay = `${names.join(" ")} ${text}`;
-  return all.filter((c) => mentions(hay, c.name));
+  const everyone = all.map((c) => c.name);
+  return all.filter((c) => mentions(hay, c.name, everyone));
 }
 
 /**
@@ -67,7 +76,8 @@ export function guideFor(outline: Pick<Outline, "characters"> | null, names: str
  */
 export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryContext, "theme" | "child" | "options">): CharacterGuide[] {
   const out = [...characters];
-  const has = (name: string) => out.some((c) => mentions(c.name, name) || mentions(name, c.name));
+  const everyone = [...characters.map((c) => c.name), ...ctx.theme.supportingCast.map((c) => c.name)];
+  const has = (name: string) => out.some((c) => mentions(c.name, name, everyone) || mentions(name, c.name, everyone));
   for (const c of ctx.theme.supportingCast) {
     if (has(c.name)) continue;
     // A theme description starts with what they are: "a tall grey goose with ..." -> "a tall grey goose".
@@ -90,7 +100,7 @@ export function withSpecies<T extends { characters: string[] }>(scene: T, guide:
   return {
     ...scene,
     characters: scene.characters.map((entry) => {
-      const g = guide.find((c) => mentions(entry, c.name));
+      const g = guide.find((c) => mentions(entry, c.name, guide.map((x) => x.name)));
       if (!g) return entry;
       const kindWord = g.species.toLowerCase().split(/\s+/).filter((w) => w.length > 2).pop() ?? "";
       return kindWord && entry.toLowerCase().includes(kindWord) ? entry : `${entry} (${g.species})`;

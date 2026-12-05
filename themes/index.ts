@@ -19,6 +19,10 @@ import lowTideShore from "./low-tide-shore.json";
 import frostyWinterEvening from "./frosty-winter-evening.json";
 import redRockLoop from "./red-rock-loop.json";
 import breezyAutumnStreet from "./breezy-autumn-street.json";
+import giantWhoFlippedTheBoard from "./giant-who-flipped-the-board.json";
+import tellingTheMoon from "./telling-the-moon.json";
+import bestSeatInTheHouse from "./best-seat-in-the-house.json";
+import whereIsBigCup from "./where-is-big-cup.json";
 
 export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "construction-crew.json": constructionCrew,
@@ -38,4 +42,8 @@ export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "frosty-winter-evening.json": frostyWinterEvening,
   "red-rock-loop.json": redRockLoop,
   "breezy-autumn-street.json": breezyAutumnStreet,
+  "giant-who-flipped-the-board.json": giantWhoFlippedTheBoard,
+  "telling-the-moon.json": tellingTheMoon,
+  "best-seat-in-the-house.json": bestSeatInTheHouse,
+  "where-is-big-cup.json": whereIsBigCup,
 };

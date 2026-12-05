@@ -46,9 +46,9 @@ import {
   outlinePrompt,
   revisePrompt,
   rewritePrompt,
-  themePrompt, chosenStarter } from "./storyPrompts";
+  themePrompt, chosenStarter, openingPagesFor } from "./storyPrompts";
 import { findProtectedNames } from "../../safety/protectedNames";
-import { setupPageCount, setupProblems } from "../../books/setup";
+import { setupProblems } from "../../books/setup";
 import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
@@ -337,13 +337,14 @@ export class AnthropicStoryProvider implements StoryProvider {
    */
   async planSetup(outline: Outline, ctx: StoryContext): Promise<WithUsage<StorySetup>> {
     const n = ctx.options.length;
+    const k = openingPagesFor(ctx);
     return this.claude.generate({
       label: "setup",
       system: SETUP_SYSTEM_PROMPT,
       build: (p) => setupPrompt(ctx, outline, p),
       wire: WireSetup,
-      schema: z.preprocess(trimOpeningPages(setupPageCount(n)), StorySetupSchema) as z.ZodType<StorySetup>,
-      extraCheck: (s) => setupProblems(s, n),
+      schema: z.preprocess(trimOpeningPages(k), StorySetupSchema) as z.ZodType<StorySetup>,
+      extraCheck: (s) => setupProblems(s, n, k),
       maxTokens: MAX_TOKENS.setup,
       effort: this.effortFor("setup"),
     });

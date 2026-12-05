@@ -21,6 +21,8 @@ export interface StoryCard {
   trait: string | null;
   /** How much make-believe the story holds, 1 (real life) to 5, shown as a meter at the bottom of the card. */
   whimsy: number | null;
+  /** Story pages for this story (most base stories are 16). */
+  length: number;
   /** The parts family members play in this story, if the parent adds them. */
   familyParts: FamilyParts | null;
   picture: string | null;
@@ -39,8 +41,8 @@ function washOf(palette: string[]) {
 
 /**
  * Starting a book in two questions: which story, and who's in it. Everything
- * else is set for the parent: the story's own world, the house art style, 16 pages, the
- * reading level for the child's age, the story's own voice, the pet and best
+ * else is set for the parent: the story's own world, the house art style, the story's own
+ * length (16 pages unless the story sets it), the reading level for the child's age, the story's own voice, the pet and best
  * friend when the profile has them, and pictures drawn right away.
  */
 export function SimpleBookForm({
@@ -79,7 +81,7 @@ export function SimpleBookForm({
       <input type="hidden" name="childId" value={child.id} />
       <input type="hidden" name="themeId" value={story?.themeId ?? ""} />
       <input type="hidden" name="style" value={style} />
-      <input type="hidden" name="length" value="16" />
+      <input type="hidden" name="length" value={String(story?.length ?? 16)} />
       <input type="hidden" name="readingLevel" value={readingLevel} />
       <input type="hidden" name="trimSize" value="square-8.5" />
       <input type="hidden" name="pictureSpeed" value="now" />

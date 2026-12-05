@@ -22,9 +22,18 @@ export function setupPageCount(storyPages: number): number {
   return Math.min(6, Math.max(2, Math.round(storyPages / 4)));
 }
 
+/**
+ * Pages given to the opening of this book: the story's own slow opening when it asks for one
+ * (never more than half the book), otherwise setupPageCount.
+ */
+export function openingPageCount(storyPages: number, storyOpening?: number | null): number {
+  if (!storyOpening) return setupPageCount(storyPages);
+  return Math.min(Math.floor(storyPages / 2), Math.max(2, storyOpening));
+}
+
 /** Plain-English problems with a setup plan (empty when it fits the book). */
-export function setupProblems(setup: StorySetup, storyPages: number): string[] {
-  const k = setupPageCount(storyPages);
+export function setupProblems(setup: StorySetup, storyPages: number, openingPages = setupPageCount(storyPages)): string[] {
+  const k = openingPages;
   const problems: string[] = [];
   if (setup.journeyStartsOnPage !== k + 1) problems.push(`journeyStartsOnPage must be ${k + 1}: the opening is pages 1 to ${k}.`);
   const nums = setup.openingPages.map((p) => p.pageNumber);

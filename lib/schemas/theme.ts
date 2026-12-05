@@ -86,6 +86,17 @@ export const ThemeConfigSchema = z
           trait: z.string().min(2).max(24).optional(),
           /** How much make-believe the story holds, 1 (real life) to 5 (full make-believe), shown as a meter on the card. */
           whimsy: z.number().int().min(1).max(5).optional(),
+          /** Story pages for this base story (12, 16, 20 or 24); the parent's form uses it instead of 16. */
+          length: z
+            .number()
+            .int()
+            .refine((n) => [12, 16, 20, 24].includes(n), "Story length must be 12, 16, 20 or 24 pages")
+            .optional(),
+          /**
+           * Pages for a slow opening, before the adventure starts (the default is about a quarter of
+           * the book). For stories that bring in one new thing per page before anything goes wrong.
+           */
+          openingPages: z.number().int().min(2).max(8).optional(),
         }),
       )
       .max(8)

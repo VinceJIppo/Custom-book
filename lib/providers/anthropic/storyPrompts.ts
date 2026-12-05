@@ -8,7 +8,7 @@ import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
 import { ART_STYLES, VIGNETTE_STYLES, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
-import { setupPageCount } from "../../books/setup";
+import { openingPageCount } from "../../books/setup";
 
 /**
  * Prompt text for the Claude story adapter. Stories are made in steps, like a
@@ -205,7 +205,8 @@ export function describeContext(ctx: StoryContext): string {
     options: {
       storyPages: options.length,
       readingLevel: readingRule(ctx),
-      lesson: options.lesson || child.lesson || null,
+      // With no lesson from the parent, a base story builds the trait shown on its card.
+      lesson: options.lesson || child.lesson || chosenStarter(ctx)?.trait || null,
       extraInstructionsFromParent: options.instructions || null,
     },
   };
@@ -215,6 +216,11 @@ export function describeContext(ctx: StoryContext): string {
 /** The theme's ready-made story idea the parent picked, if any. */
 export function chosenStarter(ctx: StoryContext) {
   return ctx.options.starterId ? ctx.theme.starters?.find((s) => s.id === ctx.options.starterId) : undefined;
+}
+
+/** Pages for this book's opening: the chosen story's slow opening if it sets one. */
+export function openingPagesFor(ctx: StoryContext): number {
+  return openingPageCount(ctx.options.length, chosenStarter(ctx)?.openingPages);
 }
 
 export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
@@ -269,7 +275,8 @@ How great picture books begin:
 
 export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: string[]): string {
   const n = ctx.options.length;
-  const k = setupPageCount(n);
+  const k = openingPagesFor(ctx);
+  const slow = !!chosenStarter(ctx)?.openingPages;
   const { setup: _old, ...spine } = outline;
   void _old;
   return [
@@ -284,6 +291,7 @@ export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: stri
     "",
     `The book has ${n} story pages. Plan the opening: pages 1 to ${k}. The adventure itself starts on page ${k + 1}, so your page ${k} must lead straight into the adventure's first beat.`,
     `If the spine's first pages already jump into the adventure, give the reader the setup first and move that action to page ${k + 1} or later. If those first pages hold an event the later pages rely on, keep it in your opening.`,
+    slow ? "This story opens slowly on purpose: bring in one new thing per opening page (a person, a habit, a place), in the order the story idea and this story's rules give, before anything goes wrong." : "",
     "- homeWorld: the hero's everyday world before anything goes wrong (place, routine, who is around).",
     "- heroWant: what the hero loves or wants, shown in the opening. innerNeed: what they grow in (tie it to the lesson if there is one; empty if none).",
     "- incitingIncident: the \"One day...\" event and its cause. whyItMatters: why it matters to this hero personally. whyTheHero: why the hero (not a grown-up) acts, and why the easy fix won't work.",
@@ -458,6 +466,7 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
   return [
     `This is a draft picture book for a ${ctx.child.age}-year-old (${readingRule(ctx)}), in the "${voiceFor(ctx.options).label}" voice.`,
     voiceFor(ctx.options).editorNote ? `About this voice: ${voiceFor(ctx.options).editorNote}` : "",
+    ctx.theme.contentRules.length ? `This story's own rules (the draft must keep them; never ask for a change that breaks one): ${ctx.theme.contentRules.join("; ")}` : "",
     audienceText(ctx.options.readingLevel),
     "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
     "The author's plan:",

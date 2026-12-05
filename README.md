@@ -256,6 +256,21 @@ never name real authors, so the writer produces original verse rather than borro
 characters or coined words. Page rewrites keep the book's voice. Books made before voices existed
 stay "Classic storybook".
 
+## Big-hearted adventures
+
+A simple, warm and funny voice, make-believe or everyday, where the child's good heart wins the
+day and the virtue is shown through a choice, never named. Pages stay short: a voice can set
+`maxWordsPerPage`, and longer prose pages go back for a redraft (`proseProblems` in
+`lib/schemas/storyText.ts`). A voice can also set an `editorNote`, which the editor sees, and the
+writer then gives a reason only where a child needs one.
+
+Three base stories use it: **The Giant Who Flipped the Board** (being a good sport), **Telling the
+Moon** (gratitude) and **Where Is Big Cup** (measuring cups and spoons). A fourth, **The Best Seat
+in the House** (a dog and a new baby), is in `themes/` but hidden until the app supports a baby
+hero and the family dog as a co-star (see `workshop/small-and-brave/to-build.md`). A base story's
+starter can set its own `length` (these are 12 pages) and `openingPages` for a slow opening; with
+no lesson from the parent, the story builds the trait shown on its card.
+
 ## Scripts
 
 | Command | What it does |

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import type { ModelCallResult, ModelCaller } from "@/lib/providers/anthropic/client";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
-import { applySetup, setupPageCount, setupProblems } from "@/lib/books/setup";
+import { applySetup, openingPageCount, setupPageCount, setupProblems } from "@/lib/books/setup";
 import { EDITOR_SYSTEM_PROMPT, STORY_SYSTEM_PROMPT, manuscriptPrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { OutlineSchema, type StorySetup } from "@/lib/schemas/story";
 import { sampleChild, sampleOptions, superhero } from "./helpers";
@@ -40,6 +40,21 @@ const goodSetup: StorySetup = {
 describe("how many opening pages a book gets", () => {
   it("is about a quarter of the story", () => {
     expect([12, 16, 20, 24].map(setupPageCount)).toEqual([3, 4, 5, 6]);
+  });
+
+  it("can be longer for a story that opens slowly, but never more than half the book", () => {
+    expect(openingPageCount(12)).toBe(3);
+    expect(openingPageCount(16, null)).toBe(4);
+    expect(openingPageCount(12, 6)).toBe(6);
+    expect(openingPageCount(12, 8)).toBe(6);
+    expect(openingPageCount(16, 5)).toBe(5);
+    expect(openingPageCount(12, 1)).toBe(2);
+  });
+
+  it("checks a slow opening against its own page count", () => {
+    const five = { ...goodSetup, journeyStartsOnPage: 6, openingPages: [1, 2, 3, 4, 5].map((n) => beat(n, n === 1 ? "Teddy rings the bell." : "Teddy and the bell.")) };
+    expect(setupProblems(five, 12, 5)).toEqual([]);
+    expect(setupProblems(five, 12).join(" ")).toMatch(/journeyStartsOnPage must be 4/);
   });
 
   it("checks the plan fits the book", () => {

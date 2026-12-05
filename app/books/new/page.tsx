@@ -92,6 +92,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
             voiceLabel: VOICES[s.starter.voice ?? "classic"].label,
             trait: s.starter.trait ?? null,
             whimsy: s.starter.whimsy ?? null,
+            length: s.starter.length ?? 16,
             familyParts: s.theme.config.familyParts ?? null,
             picture: pictureOf(s),
             palette: s.theme.config.artDirection.palette,

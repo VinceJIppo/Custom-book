@@ -89,6 +89,11 @@ describe("every animal has one stated kind", () => {
     expect(mentions("Old Willa waddles over", "Old Willa")).toBe(true);
     expect(mentions("Willa smiles", "Old Willa")).toBe(true);
     expect(mentions("the old oak creaks", "Old Willa")).toBe(false);
+    // Names that share a word ("Big Cup" and "Half Cup") are told apart by their full names.
+    expect(mentions("Half Cup fills twice", "Big Cup")).toBe(true);
+    expect(mentions("Half Cup fills twice", "Big Cup", ["Big Cup", "Half Cup"])).toBe(false);
+    expect(mentions("Big Cup is in the bath", "Big Cup", ["Big Cup", "Half Cup"])).toBe(true);
+    expect(mentions("Willa smiles", "Old Willa", ["Old Willa", "Bramble"])).toBe(true);
     expect(mentions("the sea is calm", "The Puffer Twins")).toBe(false);
     expect(mentions("the Puffer Twins puff up", "The Puffer Twins")).toBe(true);
   });
