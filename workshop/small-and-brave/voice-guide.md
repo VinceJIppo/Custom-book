@@ -39,6 +39,8 @@ Words and rhythm
 - Say what happens. Give a reason only when the listener would be lost without it. No science lessons.
 - Introduce everything before the story leans on it. The first time something appears, say plainly what it is ("Grumbold loved board games" before "he flipped the board"). A listener hearing the story for the first time must never have to guess what a thing is.
 - No rhyme. A short line that comes back two or three times is welcome if it belongs to the story.
+- Open slowly. On the first pages, bring in one new thing per page (a person, a habit, a place), and give every habit the story depends on its own sentence, said plainly ("Every night, Theo drew the moon"). A running joke must be set up clearly the first time.
+- Use an exclamation mark rarely: at most one every few pages.
 
 The hero
 - The child is small (or the smallest), and the world is big. The child has one clear dream or job and wants it badly.

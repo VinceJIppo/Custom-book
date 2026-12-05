@@ -36,13 +36,15 @@
   "contentRules": [
     "real world only: the moon never talks or moves on its own",
     "moon facts are true: it gets thinner each night, is too thin to see for a night or so, and returns as a thin crescent low in the evening sky",
-    "the drawings are shown getting thinner but never explained until the child notices",
+    "open slowly, one new thing per page: page 1 the nightly ritual of telling the moon favorite parts; page 2 the child's and grown-up's favorites; then a younger child's favorite (if one is added); then the nightly drawing habit, said plainly",
+    "say plainly that every night after the telling the child draws the moon exactly as it looks and tapes the drawing on the wall in a row",
+    "never mention the moon getting thinner before the child notices the drawings",
     "the search is funny, never scary; the dark is cozy",
-    "the child and the grown-up both share a favorite part each night"
+    "the last page includes the child saying \"There you are\" to the thin new moon"
   ],
   "familyParts": {
     "grownUp": "Shares a favorite part every night (usually something small), holds the flashlight in the search, and lets the child work out the answer.",
-    "youngerChild": "Sits on the window seat too; their favorite part is always the same: snack.",
+    "youngerChild": "Sits on the window seat too. Every single night their favorite part of the day is the same: snack. Said plainly the first time, then a running joke.",
     "olderChild": "Says the moon can't just leave, then lets the child prove it.",
     "withoutGrownUp": "A grown-up's voice says goodnight from the doorway; the child tells the moon alone."
   },
