@@ -7,6 +7,7 @@ import { afterPaid, PermanentProviderError, type ImageData } from "../../provide
 import { toReference } from "../../images/process";
 import { getConfig } from "../../config";
 import type { ArtStyle } from "../../schemas/theme";
+import { babyLookText, parseBabyLook, profileSubject } from "../../schemas/child";
 import type { JobOutcome } from "../types";
 
 function extFor(mime: string) {
@@ -29,17 +30,31 @@ async function loadSheet(job: GenerationJob) {
   return sheet;
 }
 
-/** Draws N character options from the child's photos. Raw photos are used only here. */
+/**
+ * Draws N character options from the person's (or pet's) photos. Raw photos are used only here.
+ * A newborn has no photos: the baby is drawn from the parent's description alone.
+ */
 export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
   const sheet = await loadSheet(job);
-  const photos = await Promise.all(sheet.child.photos.map((p) => loadImage(p.storageKey).then(toReference)));
-  if (!photos.length) throw new PermanentProviderError("No photos to draw from. Add a photo and try again.");
+  const subject = profileSubject(sheet.child);
+  let photos: ImageData[] = [];
+  let description: string | undefined;
+  if (subject === "newborn") {
+    const look = parseBabyLook(sheet.child.babyLook);
+    if (!look) throw new PermanentProviderError(`Describe how ${sheet.child.nickname || sheet.child.firstName} looks first.`);
+    description = babyLookText(look);
+  } else {
+    photos = await Promise.all(sheet.child.photos.map((p) => loadImage(p.storageKey).then(toReference)));
+    if (!photos.length) throw new PermanentProviderError("No photos to draw from. Add a photo and try again.");
+  }
   const { value, usage } = await getImageProvider().generateCharacterSheet({
-    subject: sheet.child.kind === "grownup" ? "grownup" : "child",
+    subject,
     photos,
+    description,
+    species: subject === "pet" ? (sheet.child.species ?? undefined) : undefined,
     style: sheet.style as ArtStyle,
     outfit: sheet.outfit ?? undefined,
-    hairLength: sheet.child.kind === "grownup" ? (sheet.child.hairLength ?? undefined) : undefined,
+    hairLength: subject === "grownup" ? (sheet.child.hairLength ?? undefined) : undefined,
     count: getConfig().CHARACTER_SHEET_OPTIONS,
     // Each new try starts from the next prompt variant (a different expression, pose or outfit color).
     firstVariant: Math.max(0, sheet.round - 1),
@@ -73,7 +88,7 @@ export async function bibleHandler(job: GenerationJob): Promise<JobOutcome> {
   const image = await loadImage((sheet.imageKeys as string[])[sheet.selectedIndex]);
   // Placeholder (SVG) art can't be read by a vision model; describe it with the mock.
   const provider = image.mimeType === "image/svg+xml" ? new MockStoryProvider() : getStoryProvider();
-  const { value, usage } = await provider.describeCharacter(await toReference(image));
+  const { value, usage } = await provider.describeCharacter(await toReference(image), profileSubject(sheet.child));
   // Never overwrite corrections the parent already saved.
   await db.characterSheet.updateMany({
     where: { id: sheet.id, bibleStatus: { not: "ready" } },

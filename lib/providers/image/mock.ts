@@ -122,7 +122,7 @@ export class MockImageProvider implements ImageProvider, BatchImageProvider {
     const value = Array.from({ length: input.count }, (_, i) => {
       const { width, height } = dims(1.5);
       return toImage(
-        svg({ width, height, palette: palettes[i % 3], title: `Character option ${i + 1}`, lines: ["Front · three-quarter · portrait", `from ${input.photos.length} photo(s)`], style: input.style, zone: null, seed: hash(`sheet${i}${seed}`) }),
+        svg({ width, height, palette: palettes[i % 3], title: `Character option ${i + 1}`, lines: ["Front · three-quarter · portrait", input.photos.length ? `from ${input.photos.length} photo(s)` : "from a description"], style: input.style, zone: null, seed: hash(`sheet${i}${seed}`) }),
         width,
         height,
       );

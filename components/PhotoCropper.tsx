@@ -52,6 +52,15 @@ export function headAndShoulders(face: Box, aspect: number): Box {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
+/** A pet: the whole animal with a little room around it (about 1.15 times its box), kept inside the photo. */
+export function padBox(box: Box, factor = 1.15): Box {
+  const width = Math.min(1, box.width * factor);
+  const height = Math.min(1, box.height * factor);
+  const left = clamp(box.left + box.width / 2 - width / 2, 0, 1 - width);
+  const top = clamp(box.top + box.height / 2 - height / 2, 0, 1 - height);
+  return { left, top, width, height };
+}
+
 type Drag = { mode: "move" | "nw" | "ne" | "sw" | "se"; x: number; y: number; start: Box } | null;
 
 /**
@@ -65,6 +74,7 @@ export function PhotoCropper({
   hint,
   onDone,
   onCancel,
+  primary = true,
 }: {
   bitmap: ImageBitmap;
   initial: Box | null;
@@ -72,6 +82,8 @@ export function PhotoCropper({
   hint: string;
   onDone: (box: Box | null) => void;
   onCancel: () => void;
+  /** False when the page already shows its main (persimmon) action. */
+  primary?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -157,7 +169,7 @@ export function PhotoCropper({
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="ss-btn ss-btn--primary" onClick={() => onDone(box)} data-testid="use-crop">
+        <button type="button" className={primary ? "ss-btn ss-btn--primary" : "ss-btn ss-btn--secondary"} onClick={() => onDone(box)} data-testid="use-crop">
           Use this crop
         </button>
         <button type="button" className="ss-btn ss-btn--secondary" onClick={() => onDone(null)}>

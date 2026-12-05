@@ -20,16 +20,21 @@ import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "../cost/inlineGuard
 import { dailyUsage } from "../cost/usage";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
-import type { FaceBox } from "../providers/vision/types";
+import type { FaceBox, PhotoSubject } from "../providers/vision/types";
+import { parseBabyLook, profileSubject } from "../schemas/child";
 
 export const MAX_PHOTOS = 3;
 
 /** A photo check that stopped for good (refused by the AI service, or far past its cost ceiling). */
 export const PHOTO_REFUSED = "We can't use this photo. Please choose a different one.";
 
-/** Photo tips for a child, or for a grown-up (parent, grandparent...). */
-export function photoTips(grownUp = false) {
-  return [grownUp ? "Just this person in the photo, facing the camera." : "Just your child in the photo, facing the camera.", ...PHOTO_TIPS.slice(1)];
+/** Newborns have no photos: they are drawn from the parent's description. */
+export const NEWBORN_NO_PHOTO = "Newborns are drawn from your description, so no photo is needed.";
+
+/** Photo tips for a child, a grown-up (parent, grandparent...) or the family pet. */
+export function photoTips(subject: PhotoSubject = "child") {
+  if (subject === "pet") return PET_PHOTO_TIPS;
+  return [subject === "grownup" ? "Just this person in the photo, facing the camera." : "Just your child in the photo, facing the camera.", ...PHOTO_TIPS.slice(1)];
 }
 
 export const PHOTO_TIPS = [
@@ -38,6 +43,14 @@ export const PHOTO_TIPS = [
   "Face fully visible: no sunglasses, hats pulled low, or hands over the face.",
   "A recent photo, in focus, with the face filling a good part of the frame.",
   "One close-up and one full-body photo give the best likeness.",
+];
+
+const PET_PHOTO_TIPS = [
+  "Just your pet in the photo, with no people.",
+  "The whole animal in view, plus one close-up of the face.",
+  "Coat colors and markings clearly visible.",
+  PHOTO_TIPS[1],
+  "A recent photo, in focus.",
 ];
 
 async function ownedChild(userId: string, childId: string) {
@@ -51,15 +64,21 @@ export type PhotoResult =
   | { ok: false; message: string; problems: string[]; detail?: string; crop?: FaceBox };
 
 /**
- * Adds one photo: requires guardian consent, normalizes it (HEIC, rotation,
- * strips all metadata including GPS), checks for exactly one clear face, and
- * stores it encrypted. Photos that fail the check are never stored.
+ * Adds one photo: requires guardian consent (not for a pet), normalizes it (HEIC, rotation,
+ * strips all metadata including GPS), checks for exactly one clear face (for a pet: one
+ * animal and no people), and stores it encrypted. Photos that fail the check are never
+ * stored. A newborn takes no photos at all: they are drawn from the parent's description.
  */
 export async function addPhoto(userId: string, childId: string, file: Buffer, consent: boolean): Promise<PhotoResult> {
   const child = await ownedChild(userId, childId);
   if (!child) return { ok: false, message: "We couldn't find that profile.", problems: [] };
-  const grownUp = child.kind === "grownup";
-  if (!consent && !child.guardianConsentAt) {
+  const profile = profileSubject(child);
+  if (profile === "newborn") return { ok: false, message: NEWBORN_NO_PHOTO, problems: [] };
+  const subject: PhotoSubject = profile;
+  const grownUp = subject === "grownup";
+  const pet = subject === "pet";
+  // A pet's photo needs no permission box; its check refuses any photo with a person in it.
+  if (!pet && !consent && !child.guardianConsentAt) {
     return {
       ok: false,
       message: grownUp ? "Please confirm these are photos of you, or that this person has given you permission." : "Please confirm you are this child's parent or legal guardian, or have their permission.",
@@ -88,7 +107,7 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
   let check;
   try {
     // At most COST_CEILING_FACTOR times a check's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
-    check = await oneAtATime(userId, () => withCostCeiling("photo.check", checkCeilingUsd(vision.model, checkUsd), () => vision.checkPhoto(photo, grownUp ? "grownup" : "child")));
+    check = await oneAtATime(userId, () => withCostCeiling("photo.check", checkCeilingUsd(vision.model, checkUsd), () => vision.checkPhoto(photo, subject)));
     if (!check) return { ok: false, message: BUSY_MESSAGE, problems: [] };
   } catch (err) {
     // The failed check still cost money: charged like any other.
@@ -106,7 +125,13 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
   await recordInlineSpend(userId, "photo.check", check.usage, { payload: { childId } });
   if (!check.value.ok) {
     const crop = check.value.cropWouldHelp && check.value.mainFace ? check.value.mainFace : undefined;
-    return { ok: false, message: crop ? "Let's crop this photo to the main face." : "This photo won't give a good likeness.", crop, problems: check.value.problems.length ? check.value.problems : [grownUp ? "Please try a clearer photo of just this person." : "Please try a clearer photo of just your child."] };
+    const who = pet ? "your pet" : grownUp ? "this person" : "your child";
+    return {
+      ok: false,
+      message: crop ? (pet ? "Let's crop this photo to just your pet." : "Let's crop this photo to the main face.") : "This photo won't give a good likeness.",
+      crop,
+      problems: check.value.problems.length ? check.value.problems : [`Please try a clearer photo of just ${who}.`],
+    };
   }
 
   const row = await db.childPhoto.create({ data: { childId, storageKey: "pending", width: photo.width, height: photo.height, faces: check.value.faces } });
@@ -119,7 +144,7 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
     return { ok: false, message: "We couldn't save this photo just now. Please try again in a few minutes.", problems: [], detail: `Photo storage: ${String(err).slice(0, 300)}` };
   }
   await db.childPhoto.update({ where: { id: row.id }, data: { storageKey: key } });
-  if (!child.guardianConsentAt) await db.childProfile.update({ where: { id: childId }, data: { guardianConsentAt: new Date() } });
+  if (!pet && !child.guardianConsentAt) await db.childProfile.update({ where: { id: childId }, data: { guardianConsentAt: new Date() } });
   return { ok: true, photoId: row.id };
 }
 
@@ -172,8 +197,12 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
     const hit = checkFieldsForProtectedNames({ outfit });
     if (hit) return { ok: false, message: hit.match.message };
   }
-  const photos = await db.childPhoto.count({ where: { childId } });
-  if (photos === 0) return { ok: false, message: "Add at least one photo first." };
+  // A newborn is drawn from the parent's description (no photos); everyone else from their photos.
+  if (profileSubject(child) === "newborn") {
+    if (!parseBabyLook(child.babyLook)) return { ok: false, message: `Describe how ${child.nickname || child.firstName} looks first.` };
+  } else if ((await db.childPhoto.count({ where: { childId } })) === 0) {
+    return { ok: false, message: "Add at least one photo first." };
+  }
 
   const cfg = getConfig();
   const used = await roundsUsed(childId, style.data);

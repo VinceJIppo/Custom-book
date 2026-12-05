@@ -1,4 +1,4 @@
-import type { CastMemberSnapshot, ChildSnapshot } from "../../schemas/child";
+import type { CastMemberSnapshot, ChildSnapshot, ProfileSubject } from "../../schemas/child";
 import type { BookOptions } from "../../schemas/book";
 import type { ThemeConfig } from "../../schemas/theme";
 import type { CharacterBible, EditorReport, Outline, Scene, StoryLayout, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
@@ -99,7 +99,8 @@ export interface StoryProvider {
   directArt(outline: Outline, pages: ArtInputPage[], ctx: StoryContext): Promise<WithUsage<ArtDirection>>;
   /** Scorecard only: a fresh blind read and edit of finished words (the offline writer has none). */
   scoreStory?(outline: Outline, pages: Array<{ pageNumber: number; text: string }>, ctx: StoryContext): Promise<WithUsage<StoryScore>>;
-  describeCharacter(sheet: ImageData): Promise<WithUsage<CharacterBible>>;
+  /** subject: whose sheet it is; a pet's bible fields describe the animal (PET_BIBLE_LABELS). */
+  describeCharacter(sheet: ImageData, subject?: ProfileSubject): Promise<WithUsage<CharacterBible>>;
   /** Custom Theme Builder: draft a full original theme config from a description. */
   draftTheme(req: ThemeDraftRequest): Promise<WithUsage<ThemeConfig>>;
 }

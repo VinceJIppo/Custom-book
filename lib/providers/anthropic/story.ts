@@ -24,12 +24,14 @@ import {
 import { note } from "../../schemas/story";
 import { cleanDashes, cleanStoryText, cleanTitle, verseProblems, verseShape } from "../../schemas/storyText";
 import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, type ThemeConfig } from "../../schemas/theme";
+import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
 import { MAX_TOKENS } from "./limits";
 import {
   ART_SYSTEM_PROMPT,
   DESCRIBE_CHARACTER_PROMPT,
+  DESCRIBE_PET_PROMPT,
   editorSystemPrompt,
   STORY_SYSTEM_PROMPT,
   THEME_SYSTEM_PROMPT,
@@ -671,11 +673,12 @@ export class AnthropicStoryProvider implements StoryProvider {
     return { ...res, value: { text: cleanStoryText(res.value.text) } };
   }
 
-  describeCharacter(sheet: ImageData): Promise<WithUsage<CharacterBible>> {
+  describeCharacter(sheet: ImageData, subject?: ProfileSubject): Promise<WithUsage<CharacterBible>> {
+    const prompt = subject === "pet" ? DESCRIBE_PET_PROMPT : DESCRIBE_CHARACTER_PROMPT;
     return this.claude.generate({
       label: "describeCharacter",
       system: STORY_SYSTEM_PROMPT,
-      build: (p) => [imageBlock(sheet), { type: "text", text: DESCRIBE_CHARACTER_PROMPT + retryNote(p) }],
+      build: (p) => [imageBlock(sheet), { type: "text", text: prompt + retryNote(p) }],
       wire: WireBible,
       schema: CharacterBibleSchema,
       maxTokens: MAX_TOKENS.describeCharacter,
