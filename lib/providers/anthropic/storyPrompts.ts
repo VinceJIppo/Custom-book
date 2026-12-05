@@ -178,6 +178,14 @@ export function audienceTextFor(ctx: StoryContext): string {
   return [audienceText(ctx.options.readingLevel), newbornHeroBlock(ctx)].filter(Boolean).join("\n");
 }
 
+/** The picture-plan rule for every newborn baby in the book (the hero and any baby in the cast), or "". */
+function newbornSceneRule(ctx: StoryContext): string {
+  const names = [ctx.child.newborn ? ctx.child.nickname || ctx.child.firstName : "", ...(ctx.cast ?? []).filter((m) => m.kind === "child" && m.newborn).map((m) => m.nickname || m.name)].filter(Boolean);
+  if (!names.length) return "";
+  const who = names.length === 1 ? `${names[0]} is a newborn baby` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are newborn babies`;
+  return `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`;
+}
+
 export function describeContext(ctx: StoryContext): string {
   const { child, theme, options } = ctx;
   const cast = ctx.cast ?? [];
@@ -343,7 +351,9 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
     "- Make every page follow from the one before, state the world's rule before it matters, and set up everything before it is used, exactly as the spine plans.",
     outline.setup
       ? `- Pages 1 to ${outline.setup.journeyStartsOnPage - 1} are the opening, planned in setup: show the hero's everyday world and what they love, then the disruption, why it matters to them and their decision to go, before the adventure starts on page ${outline.setup.journeyStartsOnPage}. Plant setup.plants on those pages.`
-      : "- Open on the hero's everyday world and what they love before anything goes wrong; make clear why they set off before the adventure begins.",
+      : ctx.child.newborn
+        ? `- Open on ${ctx.child.nickname || ctx.child.firstName}'s cozy everyday world and what ${ctx.child.nickname || ctx.child.firstName} loves before anything goes wrong.`
+        : "- Open on the hero's everyday world and what they love before anything goes wrong; make clear why they set off before the adventure begins.",
     "- Keep lasting visual changes in the words on every page until they end, so the pictures can show them.",
     "- Keep every character exactly as the spine's characters list describes them: same kind of animal, same colors, same clothes and accessories on every page. Never mention a feature (like glasses or a hat) a character doesn't have.",
     ctx.options.dedication
@@ -483,8 +493,10 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
   return [
     `This is a draft picture book for ${heroAgeWords(ctx)} (${readingRule(ctx)}), in the "${voiceFor(ctx.options).label}" voice.`,
     audienceTextFor(ctx),
-    // A newborn's book is meant to be babyish: the NEWBORN HERO rules above say what fits instead.
-    ctx.child.newborn ? "" : "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
+    // A newborn's book is meant to be babyish: it is judged by the NEWBORN HERO rules above instead.
+    ctx.child.newborn
+      ? `Judge this book by the NEWBORN HERO rules above: ${ctx.child.nickname || ctx.child.firstName} never chooses, sets off, tries or solves anything, so never ask for that; the people around ${ctx.child.nickname || ctx.child.firstName} solve the problem. Flag as an issue any page where ${ctx.child.nickname || ctx.child.firstName} does something a newborn baby can't (walks, crawls, talks, sits up alone or holds something), and anything too complicated, too long or worrying.`
+      : "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
     "The author's plan:",
     JSON.stringify({ kidSummary: outline.kidSummary, setup: outline.setup ? { homeWorld: outline.setup.homeWorld, heroWant: outline.setup.heroWant, incitingIncident: outline.setup.incitingIncident, whyItMatters: outline.setup.whyItMatters, whyTheHero: outline.setup.whyTheHero, decision: outline.setup.decision } : undefined, worldRule: outline.worldRule, problem: outline.problem, goal: outline.goal, attempts: outline.attempts, turningPoint: outline.turningPoint, resolution: outline.resolution, lessonShown: outline.lessonShown, setups: outline.setups, continuity: outline.continuity, characters: outline.characters }, null, 2),
     ctx.appearance?.hero ? `How ${ctx.child.nickname || ctx.child.firstName} looks (from the character sheet; the words must never contradict it): ${ctx.appearance.hero}` : "",
@@ -605,6 +617,7 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
       ? 'This book uses the vignette look, so the page layout rules in your instructions do not apply: on every page the words sit above one small picture that floats on the page. Use layout "fullBleed" and textZone "top" for every page and no spreads. Frame each scene as a small, airy moment with space around it, and never plan open sky or empty ground for words.'
       : "",
     ctx.child.newborn ? `The hero: ${ctx.child.nickname || ctx.child.firstName}, a newborn baby.` : `The hero: ${ctx.child.nickname || ctx.child.firstName}, age ${ctx.child.age}.`,
+    newbornSceneRule(ctx),
     "Characters as they must look (name real people in each scene's characters exactly as written here, so the illustrator can match their reference sheets):",
     cast,
     "Only the people listed here are real family. Never add a parent, brother, sister or other relative to a scene. A grown-up who is not listed above (the words say only \"a grown-up\") is shown only partly: hands, back or from behind, never a clear face.",
@@ -622,7 +635,9 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     `For each of the ${ctx.options.length} pages, give the scene (action, characters, setting, mood, framing, mustShow, continuity), the layout and the textZone, following your rules.`,
     "Also list props: every recurring object and supporting character in the story, each by the shortest name the words use for it (for example \"Gizmo\", \"Boing-barrow\", \"Grumblesnoot\"). The app checks that none of them appears in a picture before the words introduce it.",
     "Also write storySummary: the whole story in four to six plain sentences (beginning, problem, attempts, solution, ending) for the illustrator to read before every page.",
-    "And a coverScene: the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.",
+    ctx.child.newborn
+      ? `And a coverScene: ${ctx.child.nickname || ctx.child.firstName} snug and content, held close or lying on a soft blanket, in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`
+      : "And a coverScene: the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.",
     retryNote(problems),
   ]
     .filter(Boolean)
@@ -641,6 +656,9 @@ export function revisePrompt(text: string, sceneAction: string | null, instructi
   ].filter(Boolean).join(" ");
   return [
     `Revise the text of one page in a picture book about ${ctx.child.nickname || ctx.child.firstName} (${ctx.child.pronouns}).`,
+    ctx.child.newborn
+      ? `${ctx.child.nickname || ctx.child.firstName} is a newborn baby: keep ${ctx.child.nickname || ctx.child.firstName} held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things.`
+      : "",
     `Reading level: ${readingRule(ctx)}`,
     voiceBlock(ctx),
     "Keep the page in this voice unless the parent's request asks for something different.",

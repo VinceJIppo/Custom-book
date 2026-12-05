@@ -120,7 +120,8 @@ export async function castRefsFor(
         : null;
       bible = parsed?.success ? parsed.data : null;
     }
-    const baby = m.pronouns === "he" ? "baby brother" : m.pronouns === "she" ? "baby sister" : "new baby";
+    // "Teddy's new baby" would read as Teddy's own child, so a baby with no he or she says whose family.
+    const baby = m.pronouns === "he" ? `${heroName}'s baby brother` : m.pronouns === "she" ? `${heroName}'s baby sister` : `the new baby in ${heroName}'s family`;
     refs.push({
       name: m.nickname || m.name,
       label:
@@ -129,7 +130,7 @@ export async function castRefsFor(
           : m.kind === "pet"
             ? `${heroName}'s ${m.species?.toLowerCase() || "pet"}`
             : m.newborn
-              ? `${heroName}'s ${baby}`
+              ? baby
               : `${heroName}'s friend`,
       kind: m.kind,
       newborn: m.newborn || undefined,

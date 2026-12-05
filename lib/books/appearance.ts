@@ -74,22 +74,23 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
   const out = [...characters];
   const find = (name: string) => out.findIndex((c) => mentions(c.name, name) || mentions(name, c.name));
   const has = (name: string) => find(name) >= 0;
-  /** Sets the kind of the entry for this name (keeping the plan's look), or adds the entry. */
-  const lock = (name: string, species: string, look: string) => {
-    const i = find(name);
+  /**
+   * Sets the kind of the entry for this person (keeping the plan's look), or adds the entry. The plan
+   * may list them by their nickname or by their first name ("Rosie" or "Rosalind"), so both are tried.
+   */
+  const lock = (names: Array<string | null | undefined>, species: string, look: string) => {
+    const known = names.filter((n): n is string => !!n?.trim());
+    if (!known.length) return;
+    const i = known.map(find).find((x) => x >= 0) ?? -1;
     if (i >= 0) out[i] = { ...out[i], species };
-    else out.push({ name, species, look: look.slice(0, 300) });
+    else out.push({ name: known[0], species, look: look.slice(0, 300) });
   };
-  if (ctx.child.newborn) {
-    const hero = ctx.child.nickname || ctx.child.firstName;
-    if (hero) lock(hero, NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
-  }
+  if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
   for (const m of ctx.cast ?? []) {
-    const name = m.nickname || m.name;
-    const look = ctx.appearance?.people?.[name] ?? m.look;
+    const look = ctx.appearance?.people?.[m.nickname || m.name] ?? m.look;
     // A cast pet comes before the child's typed pet below, so the same animal is never listed twice.
-    if (m.kind === "pet") lock(name, `a ${m.species || "pet"} (always this same kind of animal)`.slice(0, 120), look ?? "the same colors, size and markings on every page");
-    else if (m.kind === "child" && m.newborn) lock(name, NEWBORN_SPECIES, look ?? "a tiny newborn baby in a soft sleepsuit");
+    if (m.kind === "pet") lock([m.nickname, m.name], `a ${m.species || "pet"} (always this same kind of animal)`.slice(0, 120), look ?? "the same colors, size and markings on every page");
+    else if (m.kind === "child" && m.newborn) lock([m.nickname, m.name], NEWBORN_SPECIES, look ?? "a tiny newborn baby in a soft sleepsuit");
   }
   for (const c of ctx.theme.supportingCast) {
     if (has(c.name)) continue;

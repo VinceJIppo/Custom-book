@@ -15,6 +15,7 @@ import { approvedStyles } from "@/lib/characters/service";
 import { BookWizard } from "@/components/BookWizard";
 import type { CastOption } from "@/components/CastPicker";
 import { profileSubject } from "@/lib/schemas/child";
+import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,11 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
     return (
       <div className="space-y-4">
         <h1 className="heading">Whose book is it?</h1>
-        <p className="text-ink-muted">Every book stars a child. Pick one, then add family members and pets to the story in the next step.</p>
+        <p className="text-ink-muted">
+          {FAMILY_EXTRAS_LIVE
+            ? "Every book stars a child. Pick one, then add family members and pets to the story in the next step."
+            : "Every book stars a child. Pick one, then add grown-ups to the story in the next step."}
+        </p>
         {kids.length === 0 ? (
           <p>
             Add a child first: <Link href="/children/new" className="ss-link">tell us about your child</Link>.

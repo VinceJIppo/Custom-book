@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { familyPartFor, familyPartLabels, type FamilyParts } from "@/lib/schemas/theme";
+import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 export interface CastOption {
   id: string;
@@ -52,8 +53,14 @@ const BABY_PARTS = [
   "{A} watches everything with big eyes while {H} shows them the world.",
   "{A} gives {H} a tiny smile at just the right moment.",
 ];
-function examplePart(p: CastOption, index: number, hero: string) {
-  const list = p.kind === "grownup" ? GROWNUP_PARTS : p.kind === "pet" ? PET_PARTS : p.newborn ? BABY_PARTS : CHILD_PARTS;
+/** When the book is for a newborn baby: {H} can't lead, help or show anyone anything, so others do. */
+const WITH_BABY_HERO_PARTS = [
+  "{A} is the first to notice what makes {H} smile.",
+  "{A} stays close by while everyone sings {H} to sleep.",
+  "{A} keeps a gentle watch beside {H}'s crib.",
+];
+export function examplePart(p: CastOption, index: number, hero: string, heroNewborn = false) {
+  const list = heroNewborn ? WITH_BABY_HERO_PARTS : p.kind === "grownup" ? GROWNUP_PARTS : p.kind === "pet" ? PET_PARTS : p.newborn ? BABY_PARTS : CHILD_PARTS;
   return list[index % list.length]
     .replaceAll("{A}", p.name)
     .replaceAll("{H}", hero);
@@ -95,10 +102,11 @@ export function CastPicker({
   const [picked, setPicked] = useState<string[]>([]);
   const [about, setAbout] = useState("");
   const [showAll, setShowAll] = useState(false);
-  // "Add family members" comes back to this book page afterwards.
+  // "Add family members" comes back to this book page afterwards. Until that page is live
+  // (lib/features.ts), the link stays "Add a grown-up" and the copy names no pets.
   const path = usePathname();
   const query = useSearchParams().toString();
-  const addPeople = `/people/new?returnTo=${encodeURIComponent(query ? `${path}?${query}` : path)}`;
+  const addPeople = FAMILY_EXTRAS_LIVE ? `/people/new?returnTo=${encodeURIComponent(query ? `${path}?${query}` : path)}` : "/people/new";
   // Grown-ups first, then other children, then pets; long lists collapse.
   const ORDER = { grownup: 0, child: 1, pet: 2 } as const;
   const sorted = [...people].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
@@ -117,16 +125,19 @@ export function CastPicker({
           {step ? `${heroName} is the star. ` : ""}
           {partLabels.length
             ? `Optional. This story has a part for ${listWords(partLabels)} if you add them. It works just as well without, and we never make up family members.`
-            : "Optional. Add a parent, grandparent, sibling or pet."}{" "}
+            : FAMILY_EXTRAS_LIVE
+              ? "Optional. Add a parent, grandparent, sibling or pet."
+              : "Optional. Add a parent, grandparent or sibling."}{" "}
           <Link href={addPeople} className="ss-link">
-            Add family members
+            {FAMILY_EXTRAS_LIVE ? "Add family members" : "Add a grown-up"}
           </Link>
         </p>
       </div>
       {people.length === 0 ? (
         <p className="ss-card ss-card--sunk text-sm">
-          No one else yet. Add a grown-up (like Mom or Grandpa) or your pet to
-          make a story about them and {heroName} together.
+          {FAMILY_EXTRAS_LIVE
+            ? `No one else yet. Add a grown-up (like Mom or Grandpa) or your pet to make a story about them and ${heroName} together.`
+            : `No one else yet. Add a grown-up (like Mom or Grandpa) to make a story about them and ${heroName} together.`}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -177,7 +188,7 @@ export function CastPicker({
                       maxLength={300}
                       rows={storyPartFor(p) ? 4 : 2}
                       className={input}
-                      placeholder={storyPartFor(p) ? `Leave blank for the story's part: ${storyPartFor(p)}` : examplePart(p, sorted.indexOf(p), heroName)}
+                      placeholder={storyPartFor(p) ? `Leave blank for the story's part: ${storyPartFor(p)}` : examplePart(p, sorted.indexOf(p), heroName, heroNewborn)}
                     />
                   </label>
                 )}

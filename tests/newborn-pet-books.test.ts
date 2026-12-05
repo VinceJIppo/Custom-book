@@ -15,7 +15,7 @@ import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { MockImageProvider } from "@/lib/providers/image/mock";
 import { MockUpscaler } from "@/lib/providers/upscale/mock";
 import { MockModerationProvider } from "@/lib/providers/moderation/mock";
-import { artDirectionPrompt, blindReadPrompt, describeContext, editorPrompt, outlinePrompt, rewritePrompt, whoTheyAre } from "@/lib/providers/anthropic/storyPrompts";
+import { artDirectionPrompt, blindReadPrompt, describeContext, editorPrompt, manuscriptPrompt, outlinePrompt, revisePrompt, rewritePrompt, whoTheyAre } from "@/lib/providers/anthropic/storyPrompts";
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { castRefsFor } from "@/lib/jobs/handlers/illustrate";
 import { familyPartFor, familyPartLabels, HOUSE_STYLE, NEWBORN_PART } from "@/lib/schemas/theme";
@@ -29,6 +29,13 @@ import { makeUser, resetDb, sampleChild, sampleOptions, superhero } from "./help
 // The new book page reads the signed-in parent; the cast picker reads the page address from the app router.
 const session = vi.hoisted(() => ({ user: null as User | null }));
 vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
+// The switch that shows the pet and "Add family members" wording (off on the live site until slice 4).
+const features = vi.hoisted(() => ({ live: true }));
+vi.mock("@/lib/features", () => ({
+  get FAMILY_EXTRAS_LIVE() {
+    return features.live;
+  },
+}));
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   usePathname: () => "/books/new",
@@ -37,6 +44,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 import NewBook from "@/app/books/new/page";
 import { SimpleBookForm } from "@/components/SimpleBookForm";
+import { CastPicker, examplePart, type CastOption } from "@/components/CastPicker";
 
 const none = { colors: [], animals: [], foods: [], activities: [] };
 const baby = { hairAmount: "fuzz", hairColor: "light-brown", eyeColor: "dark-brown", skinTone: "light-olive" };
@@ -50,6 +58,7 @@ describe("pets and newborns in books", () => {
   let themeId: string;
   beforeEach(async () => {
     resetProviders();
+    features.live = true;
     await resetDb();
     await syncBuiltInThemes(true);
     const user = await makeUser();
@@ -79,6 +88,23 @@ describe("pets and newborns in books", () => {
     expect(await page(pet.id)).toMatch(/Books star a child, and pets join in\. Start a book from a child&#x27;s page and add Biscuit/);
   });
 
+  it("until the family page is live, the book pages keep the grown-up wording and the plain Add a grown-up link", async () => {
+    features.live = false;
+    const pick = await page();
+    expect(pick).toContain("Pick one, then add grown-ups to the story in the next step.");
+    expect(pick).not.toMatch(/pets/);
+    const book = await page(oliverId);
+    expect(book).toMatch(/<a [^>]*href="\/people\/new"[^>]*>Add a grown-up<\/a>/);
+    expect(book).not.toContain("returnTo");
+    expect(book).not.toContain("Add family members");
+    expect(book).toContain("No one else yet. Add a grown-up (like Mom or Grandpa) to make a story about them and Oliver together.");
+    // Switched on, the same page offers the family page and comes back here afterwards.
+    features.live = true;
+    const live = await page(oliverId);
+    expect(live).toMatch(/<a [^>]*href="\/people\/new\?returnTo=%2Fbooks%2Fnew%3FchildId%3Dhero"[^>]*>Add family members<\/a>/);
+    expect(live).toContain("No one else yet. Add a grown-up (like Mom or Grandpa) or your pet to make a story about them and Oliver together.");
+  });
+
   it("a pet and a newborn in the cast keep who they are in the book's snapshot", async () => {
     const pet = await createPet(userId, { firstName: "Pepper", species: "Tabby cat", pronouns: "she" });
     const max = await createChild(userId, { firstName: "Max", age: 0, newborn: true, babyLook: baby, pronouns: "he", favorites: none, friends: [] });
@@ -106,6 +132,8 @@ describe("pets and newborns in books", () => {
     expect(art).toContain("Pepper (the family Tabby cat, a real pet):");
     expect(art).toContain("Max (newborn baby, a real person):");
     expect(art).toContain("The hero: Oliver, age 5.");
+    expect(art).toContain("Max is a newborn baby: in every scene, and on the cover, Max is held in someone's arms");
+    expect(art).toContain("And a coverScene: the hero in a joyful pose");
   });
 
   it("the child's typed pet is left out when a pet with the same name or nickname is in the cast", async () => {
@@ -200,11 +228,27 @@ describe("pets and newborns in books", () => {
     expect(editorPrompt(ctx, outline, pages)).toMatch(/^This is a draft picture book for a newborn baby \(/);
     expect(editorPrompt(ctx, outline, pages)).not.toMatch(/0-year-old|too babyish/);
     expect(blindReadPrompt(ctx, pages)).toMatch(/^A picture book for a newborn baby, read aloud\./);
-    expect(artDirectionPrompt(ctx, outline, pages)).toContain("The hero: Rosie, a newborn baby.");
+    // The editor judges by the newborn rules: it never asks the baby to choose, set off or solve.
+    expect(editorPrompt(ctx, outline, pages)).toContain("Judge this book by the NEWBORN HERO rules above: Rosie never chooses, sets off, tries or solves anything");
+    // With no opening plan, the writer is never told the baby sets off.
+    expect(manuscriptPrompt(ctx, outline)).toContain("- Open on Rosie's cozy everyday world and what Rosie loves before anything goes wrong.");
+    expect(manuscriptPrompt(ctx, outline)).not.toMatch(/why they set off/);
+    const art = artDirectionPrompt(ctx, outline, pages);
+    expect(art).toContain("The hero: Rosie, a newborn baby.");
+    expect(art).toContain("Rosie is a newborn baby: in every scene, and on the cover, Rosie is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket. Never plan Rosie standing, walking, crawling, sitting up alone or holding things.");
+    expect(art).toContain("And a coverScene: Rosie snug and content, held close or lying on a soft blanket,");
+    expect(art).not.toContain("joyful pose");
+    // A parent's change to one page keeps the baby a baby.
+    expect(revisePrompt("Rosie yawned.", null, "Make Rosie wave", ctx)).toContain("Rosie is a newborn baby: keep Rosie held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things.");
     // Books for older children are told nothing about newborns.
-    const olderCtx = { ...ctx, child: sampleChild };
+    const olderCtx = { ...ctx, child: sampleChild, cast: [] };
     expect(outlinePrompt(olderCtx)).not.toContain("NEWBORN HERO");
     expect(editorPrompt(olderCtx, outline, pages)).toMatch(/for a 5-year-old .*too babyish/s);
+    expect(manuscriptPrompt(olderCtx, outline)).toContain("make clear why they set off before the adventure begins.");
+    expect(artDirectionPrompt(olderCtx, outline, pages)).toContain("And a coverScene: the hero in a joyful pose");
+    // (The outline here is still the newborn book's, so only the rules themselves are checked.)
+    expect(artDirectionPrompt(olderCtx, outline, pages)).not.toMatch(/is a newborn baby: in every scene|The hero: Teddy, a newborn/);
+    expect(revisePrompt("Teddy ran.", null, "Faster", olderCtx)).not.toMatch(/newborn/i);
 
     // Every picture and every picture check knows the hero is a newborn.
     expect(reqs.length).toBeGreaterThan(0);
@@ -282,6 +326,9 @@ describe("parts, labels and kinds for pets and newborns", () => {
       { name: "Max", label: "Teddy's baby brother", kind: "child", newborn: true, image: null, bible: null },
       { name: "Mila", label: "Teddy's baby sister", kind: "child", newborn: true, image: null, bible: null, look: "a newborn baby with no hair yet" },
     ]);
+    // With no he or she, the label says whose family the baby is in (never "Teddy's new baby").
+    const sibling = await castRefsFor({ ...ctx, cast: [{ ...max, name: "Sam", pronouns: "they" }] }, scene("Sam sleeps", ["Teddy", "Sam"]), "Teddy");
+    expect(sibling.map((r) => r.label)).toEqual(["the new baby in Teddy's family"]);
     const prompt = buildIllustrationPrompt({
       characterRef: null,
       bible: null,
@@ -299,6 +346,37 @@ describe("parts, labels and kinds for pets and newborns", () => {
     expect(prompt).toContain("Mila, Teddy's baby sister, looks like this: a newborn baby with no hair yet.");
     // A hero who is no baby gets no newborn rule.
     expect(prompt).not.toContain("Teddy is a tiny newborn baby");
+  });
+
+  it("example parts never ask a newborn hero to help, show or lead anyone", () => {
+    const biscuit: CastOption = { id: "p1", name: "Biscuit", label: "dog", kind: "pet", approvedStyles: [], hasLook: true };
+    const mom: CastOption = { id: "p2", name: "Bina", label: "Mom", kind: "grownup", approvedStyles: [], hasLook: true };
+    for (let i = 0; i < 6; i++) {
+      for (const p of [biscuit, mom]) {
+        const part = examplePart(p, i, "Rosie", true);
+        expect(part).toMatch(/^(Biscuit|Bina) /);
+        expect(part).not.toMatch(/adventure|has to help|shows|brave|clue/);
+      }
+    }
+    expect(examplePart(biscuit, 3, "Oliver")).toBe("Biscuit gets into a little mischief, and Oliver has to help.");
+    // The picker for a newborn hero renders with the baby's parts in the hint.
+    const html = renderToStaticMarkup(
+      createElement(CastPicker, { heroId: "h", heroName: "Rosie", heroAge: 0, heroNewborn: true, people: [biscuit, mom], style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, storyParts: { grownUp: "Holds the baby.", youngerChild: "Snuggles close.", olderChild: "Fetches the blanket." } }),
+    );
+    expect(html).toContain("This story has a part for a grown-up and an older child if you add them.");
+  });
+
+  it("the guide locks a newborn hero listed under their first name, not a second entry under the nickname", () => {
+    const guide = completeGuide([{ name: "Rosalind", species: "a little girl", look: "yellow sleepsuit" }], {
+      child: { ...sampleChild, firstName: "Rosalind", nickname: "Rosie", newborn: true, petName: undefined },
+      options: { ...sampleOptions, includePet: false },
+      theme: { ...superhero(), supportingCast: [] },
+      cast: [{ ...pet, name: "Biscuit", nickname: "Bis" }],
+    });
+    expect(guide).toEqual([
+      { name: "Rosalind", species: NEWBORN_SPECIES, look: "yellow sleepsuit" },
+      { name: "Bis", species: "a dog (always this same kind of animal)", look: "the same colors, size and markings on every page" },
+    ]);
   });
 
   it("the guide locks a cast pet's kind and drops the child's typed pet when it is the same animal", () => {
