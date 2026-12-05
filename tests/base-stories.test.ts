@@ -5,10 +5,27 @@ import { describeContext, NO_GROWN_UP } from "@/lib/providers/anthropic/storyPro
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { CastMemberSnapshot } from "@/lib/schemas/child";
 
-const stories = houseStories(loadBuiltInThemeFiles());
+const forChildren = houseStories(loadBuiltInThemeFiles());
+const forNewborns = houseStories(loadBuiltInThemeFiles(), { newborn: true });
+// Every rule below holds for both lists: the stories for children and the ones made for a newborn hero.
+const stories = [...forChildren, ...forNewborns];
 const themes = stories.map((s) => s.theme);
 
 describe("base stories", () => {
+  it("for a newborn hero are only the newborn stories, and nobody else ever sees them", () => {
+    expect(forNewborns.map((s) => s.starter.id)).toEqual(["welcome-little-one"]);
+    expect(forNewborns[0].theme.name).toBe("Welcome Little One");
+    expect(forNewborns[0].theme.contentRules.join(" ")).toMatch(/never walks, talks, crawls, sits up alone or holds things/);
+    expect(forNewborns[0].theme.contentRules.join(" ")).toMatch(/no bath, changing or undressing scenes/);
+    expect(forChildren.length).toBeGreaterThanOrEqual(9);
+    expect(forChildren.some((s) => s.theme.forNewborns)).toBe(false);
+    // The same filter works on DB listings (anything with a config), as the new book page uses it.
+    const listed = loadBuiltInThemeFiles().map((config) => ({ id: config.id, config }));
+    expect(houseStories(listed, { newborn: true }).map((s) => s.theme.id)).toEqual(["welcome-little-one"]);
+    expect(houseStories(listed).map((s) => s.theme.id)).not.toContain("welcome-little-one");
+  });
+
+
   it("each have their own world, starting with Luma's Lost Glow in the Wishing Garden", () => {
     expect(stories.length).toBeGreaterThanOrEqual(6);
     expect(stories[0].starter.id).toBe("lumas-glow");

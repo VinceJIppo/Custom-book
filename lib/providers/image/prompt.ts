@@ -83,7 +83,11 @@ export function describeBible(name: string, b: CharacterBible): string {
   return `${name} (the hero, a young child) must look exactly like the character in the reference image: ${parts.join("; ")}.`;
 }
 
-/** One line per other real person: which attached sheet is theirs, or how they look. */
+/** How a newborn baby (the hero or someone in the cast) is drawn on every page. */
+const newbornRule = (name: string) =>
+  `${name} is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.`;
+
+/** One line per other real person (or the family's pet): which attached sheet is theirs, or how they look. */
 function castLines(req: IllustrationRequest): string[] {
   let n = req.characterRef ? 1 : 0;
   const ordinal = (i: number) => ["first", "second", "third", "fourth", "fifth"][i] ?? `#${i + 1}`;
@@ -91,12 +95,20 @@ function castLines(req: IllustrationRequest): string[] {
     const base = c.bible ? describeBible(c.name, c.bible).replace(/^.*?: /, "").replace(/\.$/, "") : (c.look ?? "");
     const all = [base, c.hairLength].filter(Boolean).join("; ");
     const traits = all ? (c.bible ? ` (${all})` : `: ${all}`) : "";
+    const species = c.species || "pet";
+    // Babies stay babies and pets stay real animals, whatever the scene says they do.
+    const rule = c.newborn
+      ? ` ${newbornRule(c.name)}`
+      : c.kind === "pet"
+        ? ` ${c.name} is always a real ${species} with natural animal anatomy, the same size next to ${req.childName}, no clothes unless the scene says so.`
+        : "";
     if (c.image) {
-      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style, changing clothes only when this page's scene says so.`;
+      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style, changing clothes only when this page's scene says so.${rule}`;
       n++;
       return line;
     }
-    return `${c.name}, ${c.label}, looks like this${traits || ": a friendly grown-up"}. Keep them looking the same on every page.`;
+    const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : ": a friendly grown-up";
+    return `${c.name}, ${c.label}, looks like this${traits || fallback}. Keep them looking the same on every page.${rule}`;
   });
 }
 
@@ -106,7 +118,12 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     req.characterRef
       ? `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's scene says otherwise (for example pajamas, a coat and mittens, or a helmet).`
       : "",
-    req.bible ? describeBible(req.childName, req.bible) : "",
+    req.bible
+      ? req.heroNewborn
+        ? describeBible(req.childName, req.bible).replace("(the hero, a young child)", "(the hero, a newborn baby)")
+        : describeBible(req.childName, req.bible)
+      : "",
+    req.heroNewborn ? newbornRule(req.childName) : "",
     ...castLines(req),
     req.story?.characters?.length
       ? `Recurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed): ${req.story.characters.join(" ")}`

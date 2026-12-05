@@ -7,7 +7,7 @@ import { drainQueue } from "@/lib/jobs/runner";
 import { resetProviders } from "@/lib/providers/registry";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { continuityProblems } from "@/lib/books/continuity";
-import { appearanceText, completeGuide, guideFor, guideLines, mentions, withSpecies } from "@/lib/books/appearance";
+import { appearanceText, completeGuide, guideFor, guideLines, mentions, NEWBORN_SPECIES, withSpecies } from "@/lib/books/appearance";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { describeContext, EDITOR_SYSTEM_PROMPT, STORY_SYSTEM_PROMPT } from "@/lib/providers/anthropic/storyPrompts";
@@ -105,6 +105,36 @@ describe("every animal has one stated kind", () => {
     expect(guide.find((c) => c.name === "Biscuit")?.species).toMatch(/^a beagle puppy/);
     // Already listed characters aren't duplicated.
     expect(completeGuide(guide, { theme: meadow, child: {} as never, options: {} as never })).toHaveLength(guide.length);
+  });
+
+  it("locks a newborn's kind (the hero or a baby in the cast) and a cast pet's kind, whatever the plan wrote", () => {
+    const meadow = loadBuiltInThemeFiles().find((t) => t.id === "quiet-meadow")!;
+    const guide = completeGuide(
+      [
+        { name: "Rosie", species: "a little girl", look: "yellow sleepsuit" },
+        { name: "Biscuit", species: "a fluffy puppy", look: "brown ears, white paws" },
+      ],
+      {
+        theme: { ...meadow, supportingCast: [] },
+        child: { firstName: "Rosie", newborn: true } as never,
+        options: { includePet: false } as never,
+        cast: [
+          { id: "p1", kind: "pet", name: "Biscuit", species: "beagle", pronouns: "he" },
+          { id: "p2", kind: "child", name: "Max", age: 0, newborn: true, pronouns: "he" },
+        ],
+      },
+    );
+    // The plan's look stays; only the kind is locked.
+    expect(guide.find((c) => c.name === "Rosie")).toEqual({ name: "Rosie", species: NEWBORN_SPECIES, look: "yellow sleepsuit" });
+    expect(guide.find((c) => c.name === "Biscuit")).toEqual({ name: "Biscuit", species: "a beagle (always this same kind of animal)", look: "brown ears, white paws" });
+    // A baby the plan left out is added with the same lock.
+    expect(guide.find((c) => c.name === "Max")?.species).toBe(NEWBORN_SPECIES);
+    // The lock reaches the scenes, the picture prompts and the picture check.
+    expect(withSpecies({ characters: ["Max"] }, guide).characters).toEqual([`Max (${NEWBORN_SPECIES})`]);
+    expect(guideLines(guide).find((l) => l.startsWith("Max"))).toContain("Max is a newborn baby (always held or lying down) on every page");
+    // A pet called a different animal in the words is still caught.
+    const slips = continuityProblems(pages(["Biscuit the beagle wagged.", "Biscuit the kitten purred."]), { characters: [{ name: "Biscuit", species: "a dog (always this same kind of animal)", look: "" }], setups: [], continuity: [] }, "Rosie");
+    expect(slips.some((i) => i.page === 2 && /kitten/.test(i.problem))).toBe(true);
   });
 
   it("writes each character's kind into the scene's character list", () => {

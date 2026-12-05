@@ -37,7 +37,8 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
       // Saved before the setup step, so a retry doesn't plan the spine again.
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue, title: outline.title } });
     }
-    if (!outline.setup) {
+    // A newborn hero never sets off or decides anything, so their book skips the opening planner.
+    if (!outline.setup && !ctx.child.newborn) {
       // The setup agent plans the opening: the hero's world, what goes wrong, and why they set off.
       const res = await provider.planSetup(outline, ctx);
       usages.push(res.usage);

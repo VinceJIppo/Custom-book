@@ -6,6 +6,7 @@ import { budgetText, storyBudget } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
+import type { CastMemberSnapshot } from "../../schemas/child";
 import { ART_STYLES, VIGNETTE_STYLES, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { setupPageCount } from "../../books/setup";
@@ -149,6 +150,34 @@ export function spotlightName(ctx: StoryContext): string {
 export const NO_GROWN_UP =
   "No grown-up from the family is in this book. If the story needs one nearby, call them only 'a grown-up' (never Mom, Dad or a named relative) and keep their face out of the pictures: hands, back, or a voice from a doorway.";
 
+/** "Rosie's baby sister": a newborn in the cast, from their pronouns. */
+function babyOf(pronouns: string, hero: string) {
+  return pronouns === "he" ? `${hero}'s baby brother` : pronouns === "she" ? `${hero}'s baby sister` : `the new baby in ${hero}'s family`;
+}
+
+/** Who another person in the story is, for the writer: a grown-up, a child, a newborn baby or the family's pet. */
+export function whoTheyAre(m: CastMemberSnapshot, heroName: string): string {
+  if (m.kind === "grownup") return `${m.relationship ?? "a grown-up"} (a real grown-up in ${heroName}'s life)`;
+  if (m.kind === "pet") {
+    const species = m.species || "animal";
+    return `the family's real pet ${species} (an animal, not a person: it does only what a real ${species} can do and never talks in words)`;
+  }
+  if (m.newborn) return `a newborn baby, ${babyOf(m.pronouns, heroName)} (cannot walk, crawl, talk or hold things; always held, carried, in a pram or crib, or lying on a blanket)`;
+  return `a child${m.age ? ` aged ${m.age}` : ""}`;
+}
+
+/** The rules for a book made for a newborn baby, or "" for every other book. */
+export function newbornHeroBlock(ctx: StoryContext): string {
+  if (!ctx.child.newborn) return "";
+  const name = ctx.child.nickname || ctx.child.firstName;
+  return `NEWBORN HERO: ${name} is a newborn baby and this book is read aloud to ${name}. These rules replace the rules that the hero chooses, tries, fails and solves: ${name} never walks, crawls, talks, sits up alone, holds or fetches things, plans or decides; ${name} is always held, carried in a sling, in a pram, crib or on a blanket; ${name} can look, listen, yawn, wriggle, grip a finger, coo, smile and fall asleep. One tiny cozy problem is solved by the people in otherPeopleInTheStory (or a grown-up shown only by hands and arms); the turning point is something a baby can do or the family noticing what ${name} loves. Nothing worrying, no illness or hospital, ${name} is never left alone, no bath scenes. It ends with ${name} asleep and loved. List ${name} in characters with species "a newborn baby". Babyish words and sounds are welcome.`;
+}
+
+/** Who the book is for, plus the newborn rules when the hero is a newborn baby. */
+export function audienceTextFor(ctx: StoryContext): string {
+  return [audienceText(ctx.options.readingLevel), newbornHeroBlock(ctx)].filter(Boolean).join("\n");
+}
+
 export function describeContext(ctx: StoryContext): string {
   const { child, theme, options } = ctx;
   const cast = ctx.cast ?? [];
@@ -156,7 +185,7 @@ export function describeContext(ctx: StoryContext): string {
     child: {
       name: child.firstName,
       nickname: child.nickname ?? null,
-      age: child.age,
+      age: child.newborn ? "a newborn baby, a few weeks old" : child.age,
       pronouns: child.pronouns,
       favorites: child.favorites,
       appearance: ctx.appearance?.hero ?? null,
@@ -177,11 +206,12 @@ export function describeContext(ctx: StoryContext): string {
       ? cast.map((m) => ({
           name: m.name,
           whatTheChildCallsThem: m.nickname ?? null,
-          whoTheyAre: m.kind === "grownup" ? `${m.relationship ?? "a grown-up"} (a real grown-up in ${child.nickname || child.firstName}'s life)` : `a child${m.age ? ` aged ${m.age}` : ""}`,
+          whoTheyAre: whoTheyAre(m, child.nickname || child.firstName),
           pronouns: m.pronouns,
           about: m.about ?? null,
           appearance: ctx.appearance?.people?.[m.nickname || m.name] ?? m.look ?? null,
-          // The parent's own words win; otherwise the base story's part for a grown-up, a younger or an older child.
+          // The parent's own words win; otherwise the base story's part for a grown-up, a younger or an older child,
+          // a newborn's part, and none for a pet (it is simply a real animal).
           theirPartInThisStory: m.part || familyPartFor(theme.familyParts, m, child.age) || null,
         }))
       : null,
@@ -227,7 +257,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
       ? `The parent chose this story idea. Build the spine on it: keep its problem, the detail it plants at the start, its failed tries (as many as the story budget allows) and the clever idea that solves it, but tell it with this child as the hero and give the people in otherPeopleInTheStory parts within the story budget. The STORY BUDGET and WHO IT'S FOR below come first: if the idea has more failed tries or more named characters than they allow, keep the ones the solution needs and drop or merge the rest (for a three-year-old, keep one failed try). Adapt names, details and the number of pages to this book.\nStory idea "${starter.title}": ${starter.idea}\n`
       : "",
     budgetText(n, ctx.options.readingLevel),
-    audienceText(ctx.options.readingLevel),
+    audienceTextFor(ctx),
     "",
     `Plan the story spine before any words are written. The book has exactly ${n} story pages.`,
     `- kidSummary: first, the whole story in ${aud.summary} ${aud.listener} could say back,` +
@@ -273,7 +303,7 @@ export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: stri
     JSON.stringify(spine, null, 2),
     "",
     budgetText(n, ctx.options.readingLevel),
-    audienceText(ctx.options.readingLevel),
+    audienceTextFor(ctx),
     "",
     `The book has ${n} story pages. Plan the opening: pages 1 to ${k}. The adventure itself starts on page ${k + 1}, so your page ${k} must lead straight into the adventure's first beat.`,
     `If the spine's first pages already jump into the adventure, give the reader the setup first and move that action to page ${k + 1} or later. If those first pages hold an event the later pages rely on, keep it in your opening.`,
@@ -308,7 +338,7 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
       ? "- Every sentence of kidSummary must happen clearly in the words, on a page a listener can point to: a child who only hears the story (never sees the plan or the pictures) must be able to say it back. Say the reasons out loud in the words (\"because...\", \"so...\"); never leave them only in the plan."
       : "",
     budgetText(n, ctx.options.readingLevel),
-    audienceText(ctx.options.readingLevel),
+    audienceTextFor(ctx),
     "- The story comes first and the voice second: if a rhyme would force nonsense or a filler word, choose a near-rhyme or a plain line instead.",
     "- Make every page follow from the one before, state the world's rule before it matters, and set up everything before it is used, exactly as the spine plans.",
     outline.setup
@@ -356,9 +386,14 @@ Be strict and literal:
 - If a page doesn't follow from the one before, ask what you'd ask out loud ("Wait, where did the boat come from?").
 Keep each answer short and plain.`;
 
+/** "a 5-year-old", or "a newborn baby" (never "a 0-year-old"). */
+function heroAgeWords(ctx: StoryContext) {
+  return ctx.child.newborn ? "a newborn baby" : `a ${ctx.child.age}-year-old`;
+}
+
 export function blindReadPrompt(ctx: StoryContext, pages: Array<{ pageNumber: number; text: string }>): string {
   return [
-    `A picture book for a ${ctx.child.age}-year-old, read aloud. The words, page by page:`,
+    `A picture book for ${heroAgeWords(ctx)}, read aloud. The words, page by page:`,
     "",
     manuscriptText(pages),
     "",
@@ -405,7 +440,7 @@ export function fullRewritePrompt(
     `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, every reason is said in the words, and every sentence of kidSummary happens on a page.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     budgetText(ctx.options.length, ctx.options.readingLevel),
-    audienceText(ctx.options.readingLevel),
+    audienceTextFor(ctx),
     ctx.options.dedication ? `- dedication: use exactly ${JSON.stringify(ctx.options.dedication)}` : "- dedication: keep the current one unless it no longer fits.",
     "- backCoverBlurb: keep the current one unless the story changed.",
     "Before answering, read it aloud in your head as if you had never seen the plan, and fix anything a child would not follow.",
@@ -446,9 +481,10 @@ function manuscriptText(pages: Array<{ pageNumber: number; text: string }>): str
 
 export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, blind?: BlindRead): string {
   return [
-    `This is a draft picture book for a ${ctx.child.age}-year-old (${readingRule(ctx)}), in the "${voiceFor(ctx.options).label}" voice.`,
-    audienceText(ctx.options.readingLevel),
-    "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
+    `This is a draft picture book for ${heroAgeWords(ctx)} (${readingRule(ctx)}), in the "${voiceFor(ctx.options).label}" voice.`,
+    audienceTextFor(ctx),
+    // A newborn's book is meant to be babyish: the NEWBORN HERO rules above say what fits instead.
+    ctx.child.newborn ? "" : "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
     "The author's plan:",
     JSON.stringify({ kidSummary: outline.kidSummary, setup: outline.setup ? { homeWorld: outline.setup.homeWorld, heroWant: outline.setup.heroWant, incitingIncident: outline.setup.incitingIncident, whyItMatters: outline.setup.whyItMatters, whyTheHero: outline.setup.whyTheHero, decision: outline.setup.decision } : undefined, worldRule: outline.worldRule, problem: outline.problem, goal: outline.goal, attempts: outline.attempts, turningPoint: outline.turningPoint, resolution: outline.resolution, lessonShown: outline.lessonShown, setups: outline.setups, continuity: outline.continuity, characters: outline.characters }, null, 2),
     ctx.appearance?.hero ? `How ${ctx.child.nickname || ctx.child.firstName} looks (from the character sheet; the words must never contradict it): ${ctx.appearance.hero}` : "",
@@ -518,6 +554,8 @@ export function rewritePrompt(
     JSON.stringify(outline, null, 2),
     "",
     voiceBlock(ctx),
+    // A rewrite keeps a newborn hero a newborn, whatever the notes ask for.
+    newbornHeroBlock(ctx),
     "",
     "Your current manuscript:",
     manuscriptText(pages),
@@ -552,6 +590,8 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     ...(ctx.cast ?? []).map((m) => {
       const name = m.nickname || m.name;
       const look = ctx.appearance?.people?.[name] ?? m.look ?? "drawn from their character reference sheet";
+      if (m.kind === "pet") return `${name} (the family ${m.species || "pet"}, a real pet): ${look}`;
+      if (m.newborn) return `${name} (newborn baby, a real person): ${look}`;
       return `${name} (${m.kind === "grownup" ? (m.relationship ?? "grown-up") : "child"}, a real person): ${look}`;
     }),
     ...ctx.theme.supportingCast.map((c) => `${c.name} (${c.role}): ${c.look}`),
@@ -564,7 +604,7 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     VIGNETTE_STYLES.has(ctx.options.style)
       ? 'This book uses the vignette look, so the page layout rules in your instructions do not apply: on every page the words sit above one small picture that floats on the page. Use layout "fullBleed" and textZone "top" for every page and no spreads. Frame each scene as a small, airy moment with space around it, and never plan open sky or empty ground for words.'
       : "",
-    `The hero: ${ctx.child.nickname || ctx.child.firstName}, age ${ctx.child.age}.`,
+    ctx.child.newborn ? `The hero: ${ctx.child.nickname || ctx.child.firstName}, a newborn baby.` : `The hero: ${ctx.child.nickname || ctx.child.firstName}, age ${ctx.child.age}.`,
     "Characters as they must look (name real people in each scene's characters exactly as written here, so the illustrator can match their reference sheets):",
     cast,
     "Only the people listed here are real family. Never add a parent, brother, sister or other relative to a scene. A grown-up who is not listed above (the words say only \"a grown-up\") is shown only partly: hands, back or from behind, never a clear face.",

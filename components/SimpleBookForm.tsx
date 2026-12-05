@@ -52,7 +52,8 @@ export function SimpleBookForm({
   needsCharacter,
   heroReady,
 }: {
-  child: { id: string; name: string; age: number; petName: string | null; friend: string | null };
+  /** newborn: a newborn baby, drawn from the parent's description (the page offers only the newborn stories). */
+  child: { id: string; name: string; age: number; newborn?: boolean; petName: string | null; friend: string | null };
   style: string;
   readingLevel: string;
   stories: StoryCard[];
@@ -89,10 +90,22 @@ export function SimpleBookForm({
 
       {blocked && (
         <div className="ss-note ss-note--warn" role="alert">
-          First, let&apos;s draw {child.name}: it takes a couple of photos and about a minute, and you only do it once.{" "}
-          <Link href={`/children/${child.id}/character`} className="ss-link">
-            Add photos of {child.name}
-          </Link>
+          {child.newborn ? (
+            // A newborn is drawn from the parent's description, never from photos.
+            <>
+              First let&apos;s draw {child.name} from your description. It takes about a minute, and you only do it once.{" "}
+              <Link href={`/children/${child.id}/character`} className="ss-link">
+                Draw {child.name}
+              </Link>
+            </>
+          ) : (
+            <>
+              First, let&apos;s draw {child.name}: it takes a couple of photos and about a minute, and you only do it once.{" "}
+              <Link href={`/children/${child.id}/character`} className="ss-link">
+                Add photos of {child.name}
+              </Link>
+            </>
+          )}
         </div>
       )}
 
@@ -147,6 +160,7 @@ export function SimpleBookForm({
         heroId={child.id}
         heroName={child.name}
         heroAge={child.age}
+        heroNewborn={child.newborn}
         people={people}
         style={style}
         needsCharacter={needsCharacter}

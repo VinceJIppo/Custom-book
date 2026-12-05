@@ -1,0 +1,64 @@
+{
+  "id": "welcome-little-one",
+  "name": "Welcome Little One",
+  "genre": "love and belonging",
+  "ageRange": [
+    1,
+    2
+  ],
+  "pitch": "It is the baby's very first evening at home. Everything is new and soft and warm, but the little one is wide awake and wriggly. The people who love the baby try one gentle thing, then notice the one small sound that makes the baby go still, and the whole house hums the little one to sleep.",
+  "setting": "A cozy home on the baby's first evening there: warm lamplight, a rocking chair with a soft knitted blanket, a little wooden crib under a mobile of felt stars, a window where gentle rain taps and a streetlamp glows, and a kettle that hums softly on the kitchen stove.",
+  "supportingCast": [],
+  "storyBeats": [
+    "the baby's very first evening at home",
+    "everything is new: lamplight, a knitted blanket, rain at the window",
+    "the kettle hums while everyone settles in",
+    "a sleepy baby who is wide awake and wriggly",
+    "a rock in the creaky rocking chair, and more wriggles",
+    "the kettle hums again and the baby goes still",
+    "a soft hum, just like the kettle",
+    "a tiny hand curls around a finger",
+    "a yawn, a smile and sleep under the felt stars"
+  ],
+  "powerIdeas": "The baby shows what they love in the only ways a baby can: going still, looking, listening, gripping a finger, cooing and smiling. A favorite color can be the knitted blanket, and a favorite animal can be a soft toy on the shelf.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#F3E3D3",
+      "#C9D8E8",
+      "#E8B4B8",
+      "#A7B99E"
+    ],
+    "mood": "hushed and tender: warm lamplight and soft blankets, gentle rain at the window, a tiny baby held close, cozy and safe"
+  },
+  "contentRules": [
+    "the baby never walks, talks, crawls, sits up alone or holds things; the baby only looks, listens, yawns, wriggles, coos, smiles and grips a finger",
+    "the baby is always held in someone's arms, carried in a sling, or lying in a crib, a pram or on a soft blanket",
+    "nothing worrying: the baby is healthy, warm and safe, never sick or hurt, never left alone, and there is no hospital",
+    "no bath, changing or undressing scenes: the baby is always dressed in a soft sleepsuit",
+    "real world only: no magic and no talking animals",
+    "any grown-up the family has not added is simply 'a grown-up', unnamed, shown only by arms and hands",
+    "if the family's own pet is in the book, it is calm and gentle, stays on the floor and never climbs into the crib",
+    "no brand names and no readable words on signs, books or labels in the pictures"
+  ],
+  "familyParts": {
+    "grownUp": "Holds the baby close all evening, rocks the creaky chair, and is the first to hum along with the kettle. They never need to fix anything big: they simply notice what the baby loves.",
+    "youngerChild": "Another tiny one snuggles close by on the soft blanket, watching the felt stars turn, and drifts off to sleep at the very same moment.",
+    "olderChild": "The big helper: fetches the knitted blanket, sings a quiet song, and is the one who notices that the baby goes still whenever the kettle hums.",
+    "withoutGrownUp": "A grown-up's arms hold the baby the whole time: show only arms, hands and a soft sleeve, never a face, and call them only 'a grown-up'."
+  },
+  "starters": [
+    {
+      "id": "welcome-little-one",
+      "title": "Welcome Little One",
+      "summary": "It is your baby's very first evening at home. Everything is new and cozy, but your little one is wide awake, until someone notices the one soft sound they love.",
+      "trait": "Belonging",
+      "whimsy": 1,
+      "voice": "quiet-wisdom",
+      "idea": "On the baby's very first evening at home, everything is new: the lamplight, the knitted blanket, the rain at the window, and the kettle humming on the stove while everyone settles in (shown at the start). The baby is sleepy but wide awake and wriggly in the crib. A rock in the rocking chair fails: the chair creaks and the baby squirms. Then the kettle hums again and the baby goes still, eyes wide. So the people who love the baby hum the same soft hum. A tiny hand curls around a finger, there is a yawn and a smile, and the baby falls asleep under the felt stars."
+    }
+  ],
+  "houseOrder": 10,
+  "forNewborns": true,
+  "licensed": false
+}

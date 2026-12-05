@@ -33,6 +33,8 @@ export interface PageCheckInput {
   mustShow: string[];
   /** World state that must be visible (e.g. "the whole town is upside down"). */
   continuity: string;
+  /** The hero is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift. */
+  heroNewborn?: boolean;
 }
 
 export interface PageCheck {

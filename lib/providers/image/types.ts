@@ -26,13 +26,21 @@ export interface IllustrationRequest {
   story?: StoryContextForArt;
   /** Other real people in this picture, each drawn from their own character sheet (sent after the hero's) or description. */
   cast?: CastRef[];
+  /** The hero is a newborn baby: always held or lying down, never standing, walking or sitting up alone. */
+  heroNewborn?: boolean;
 }
 
 export interface CastRef {
   /** The name used in the story, e.g. "Mama". */
   name: string;
-  /** Who they are, e.g. "Oliver's mom". */
+  /** Who they are, e.g. "Oliver's mom" or "Oliver's dog". */
   label: string;
+  /** A grown-up, a child or the family's pet (older requests have none). */
+  kind?: "child" | "grownup" | "pet";
+  /** A newborn baby (kind "child"). */
+  newborn?: boolean;
+  /** Pets: what kind of animal, e.g. "golden retriever". */
+  species?: string;
   image: ImageData | null;
   bible: CharacterBible | null;
   look?: string;

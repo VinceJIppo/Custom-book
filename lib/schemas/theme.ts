@@ -110,6 +110,8 @@ export const ThemeConfigSchema = z
     hidden: z.boolean().optional(),
     /** Set on the base stories parents pick from: their position in the list (1 first). */
     houseOrder: z.number().int().min(1).max(20).optional(),
+    /** A base story made for a newborn hero: offered only for a newborn, and never for anyone else. */
+    forNewborns: z.boolean().optional(),
     licensed: z.boolean().default(false),
   })
   .refine((t) => t.ageRange[0] <= t.ageRange[1], { message: "ageRange must be [min, max]", path: ["ageRange"] });
@@ -127,21 +129,31 @@ export const WHIMSY_LABELS: Record<number, string> = {
   5: "Full make-believe",
 };
 
+/** The part a newborn baby plays in any story: carried along, never doing anything a baby can't. */
+export const NEWBORN_PART =
+  "Comes along snuggled in a sling or a pram. Watches with big eyes, coos and smiles, and is the one everyone whispers goodnight to.";
+
 /**
  * The part a family member plays in this base story, from who they are: a grown-up, or a child
- * younger or older than the hero. A part the parent typed for them always wins (the caller checks).
+ * younger or older than the hero. A newborn baby always gets NEWBORN_PART, and a pet gets none
+ * (it joins in as a real animal). A part the parent typed for them always wins (the caller checks).
  */
-export function familyPartFor(parts: FamilyParts | undefined, person: { kind: string; age?: number | null }, heroAge: number): string | undefined {
+export function familyPartFor(parts: FamilyParts | undefined, person: { kind: string; age?: number | null; newborn?: boolean | null }, heroAge: number): string | undefined {
+  if (person.kind === "pet") return undefined;
+  if (person.kind === "child" && person.newborn) return NEWBORN_PART;
   if (!parts) return undefined;
   if (person.kind === "grownup") return parts.grownUp;
   if (person.age == null) return parts.youngerChild ?? parts.olderChild;
   return person.age < heroAge ? (parts.youngerChild ?? parts.olderChild) : (parts.olderChild ?? parts.youngerChild);
 }
 
-/** What the family parts ask for, for the parent's cast step ("a grown-up" and "a younger child"). */
-export function familyPartLabels(parts: FamilyParts | undefined): string[] {
+/**
+ * What the family parts ask for, for the parent's cast step ("a grown-up" and "a younger child").
+ * Nobody is younger than a newborn hero, so their book never asks for a younger child.
+ */
+export function familyPartLabels(parts: FamilyParts | undefined, { heroNewborn = false }: { heroNewborn?: boolean } = {}): string[] {
   if (!parts) return [];
-  return [parts.grownUp && "a grown-up", parts.youngerChild && "a younger child", parts.olderChild && "an older child"].filter((x): x is string => !!x);
+  return [parts.grownUp && "a grown-up", !heroNewborn && parts.youngerChild && "a younger child", parts.olderChild && "an older child"].filter((x): x is string => !!x);
 }
 
 /** A base story: one ready-made story and the world (theme) it belongs to. */
@@ -152,12 +164,13 @@ export interface HouseStory<T = ThemeConfig> {
 
 /**
  * The base stories parents pick from, in order: every starter of every visible theme with a
- * houseOrder. Works on theme configs or on DB listings (anything with a `config`).
+ * houseOrder. Works on theme configs or on DB listings (anything with a `config`). A newborn
+ * hero gets only the stories made for newborns; everyone else never sees those.
  */
-export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(themes: T[]): Array<HouseStory<T>> {
+export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(themes: T[], { newborn = false }: { newborn?: boolean } = {}): Array<HouseStory<T>> {
   const cfg = (t: T): ThemeConfig => ("config" in t ? t.config : t) as ThemeConfig;
   return themes
-    .filter((t) => cfg(t).houseOrder !== undefined && !cfg(t).hidden)
+    .filter((t) => cfg(t).houseOrder !== undefined && !cfg(t).hidden && !!cfg(t).forNewborns === newborn)
     .sort((a, b) => (cfg(a).houseOrder ?? 0) - (cfg(b).houseOrder ?? 0))
     .flatMap((t) => (cfg(t).starters ?? []).map((starter) => ({ theme: t, starter })));
 }

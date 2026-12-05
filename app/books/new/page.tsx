@@ -13,6 +13,8 @@ import { readingLevelForAge, STORY_LENGTHS } from "@/lib/schemas/book";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { approvedStyles } from "@/lib/characters/service";
 import { BookWizard } from "@/components/BookWizard";
+import type { CastOption } from "@/components/CastPicker";
+import { profileSubject } from "@/lib/schemas/child";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +22,12 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
   const user = await requireOnboardedUser();
   const { childId, advanced } = await searchParams;
   if (!childId) {
-    const kids = (await listPeople(user.id)).filter((p) => p.kind !== "grownup");
+    // Only children star in a book; grown-ups and pets join a child's story.
+    const kids = (await listPeople(user.id)).filter((p) => p.kind === "child");
     return (
       <div className="space-y-4">
         <h1 className="heading">Whose book is it?</h1>
-        <p className="text-ink-muted">Every book stars a child. Pick one, then add grown-ups to the story in the next step.</p>
+        <p className="text-ink-muted">Every book stars a child. Pick one, then add family members and pets to the story in the next step.</p>
         {kids.length === 0 ? (
           <p>
             Add a child first: <Link href="/children/new" className="ss-link">tell us about your child</Link>.
@@ -45,27 +48,38 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
   }
   const child = await getChild(user.id, childId);
   if (!child) notFound();
-  if (child.kind === "grownup") {
-    return <p className="ss-note">Books are made for a child. Start a book from a child&apos;s page and add {child.nickname || child.firstName} to the story there.</p>;
+  if (child.kind !== "child") {
+    return (
+      <p className="ss-note">
+        {child.kind === "pet"
+          ? <>Books star a child, and pets join in. Start a book from a child&apos;s page and add {child.nickname || child.firstName} to the story there.</>
+          : <>Books are made for a child. Start a book from a child&apos;s page and add {child.nickname || child.firstName} to the story there.</>}
+      </p>
+    );
   }
-  const people = await Promise.all(
+  const people: CastOption[] = await Promise.all(
     (await listPeople(user.id))
       .filter((p) => p.id !== child.id)
-      .map(async (p) => ({
-        id: p.id,
-        name: p.nickname || p.firstName,
-        label: p.kind === "grownup" ? (p.relationship ?? "grown-up") : `child, ${p.age}`,
-        kind: p.kind === "grownup" ? ("grownup" as const) : ("child" as const),
-        age: p.kind === "grownup" ? null : p.age,
-        approvedStyles: await approvedStyles(p.id),
-        hasLook: !!p.look,
-      })),
+      .map(async (p) => {
+        const subject = profileSubject(p);
+        return {
+          id: p.id,
+          name: p.nickname || p.firstName,
+          label: subject === "grownup" ? (p.relationship ?? "grown-up") : subject === "pet" ? (p.species ?? "pet") : subject === "newborn" ? "newborn" : `child, ${p.age}`,
+          kind: subject === "grownup" || subject === "pet" ? subject : "child",
+          newborn: subject === "newborn" || undefined,
+          age: subject === "child" || subject === "newborn" ? p.age : null,
+          approvedStyles: await approvedStyles(p.id),
+          hasLook: !!p.look,
+        };
+      }),
   );
   const friendList = child.friends as string[];
 
   // Parents pick one of the base stories (each brings its own world); admins can open the full options.
   if (!(advanced && isAdminEmail(user.email))) {
-    const stories = houseStories(await listThemesForUser(user.id));
+    // A newborn gets only the stories made for a newborn; older children never see those.
+    const stories = houseStories(await listThemesForUser(user.id), { newborn: child.newborn });
     if (!stories.length) notFound();
     const samples = await themeSamples(user.id, stories.map((s) => ({ id: s.theme.id, slug: s.theme.slug })));
     const pictureOf = (s: (typeof stories)[number]) => storyPictures(s.theme.slug, [s.starter.id], samples[s.theme.id] ?? [])[s.starter.id];
@@ -80,7 +94,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           )}
         </div>
         <SimpleBookForm
-          child={{ id: child.id, name: child.nickname || child.firstName, age: child.age, petName: child.petName, friend: friendList[0] ?? null }}
+          child={{ id: child.id, name: child.nickname || child.firstName, age: child.age, newborn: child.newborn, petName: child.petName, friend: friendList[0] ?? null }}
           style={HOUSE_STYLE}
           readingLevel={readingLevelForAge(child.age)}
           stories={stories.map((s) => ({
