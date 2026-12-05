@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import { saveChildAction } from "@/app/actions";
 import { BABY_EYE_COLORS, BABY_HAIR, BABY_HAIR_COLORS, BABY_HAIR_TEXTURES, BABY_SKIN_TONES, LESSONS } from "@/lib/schemas/child";
+import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 export interface ChildFormValues {
   id?: string;
@@ -75,12 +76,14 @@ export function ChildForm({ initial }: { initial: ChildFormValues }) {
       <div className="ss-card ss-card--piped">
         <fieldset className="grid gap-4 sm:grid-cols-2">
           <legend className="title mb-4">About your child</legend>
-          <label className="ss-option min-h-11 items-center justify-self-start sm:col-span-2">
-            <input type="checkbox" name="newborn" checked={newborn} onChange={(e) => setNewborn(e.target.checked)} className="ss-check" />
-            <span>
-              This is a newborn baby <span className="body-s text-ink-muted">no photo needed</span>
-            </span>
-          </label>
+          {(FAMILY_EXTRAS_LIVE || initial.newborn) && (
+            <label className="ss-option min-h-11 items-center justify-self-start sm:col-span-2">
+              <input type="checkbox" name="newborn" checked={newborn} onChange={(e) => setNewborn(e.target.checked)} className="ss-check" />
+              <span>
+                This is a newborn baby <span className="body-s text-ink-muted">no photo needed</span>
+              </span>
+            </label>
+          )}
           <Field label="First name" error={errors.firstName}>
             <input name="firstName" required defaultValue={initial.firstName} className={input} autoComplete="off" />
           </Field>

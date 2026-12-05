@@ -13,6 +13,7 @@ import { PlanCard } from "@/components/PlanCard";
 import { CreditsCard } from "@/components/CreditsCard";
 import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getCredits } from "@/lib/credits";
+import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 export const dynamic = "force-dynamic";
 
@@ -155,15 +156,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 className="title">Family &amp; friends</h2>
-            <p className="body-s mt-1 text-ink-muted">Grown-ups and pets who can star in your children&apos;s books: a secret-superhero mom, what Grandpa does at work, the dog who steals socks...</p>
+            <p className="body-s mt-1 text-ink-muted">
+              {FAMILY_EXTRAS_LIVE
+                ? "Grown-ups and pets who can star in your children\u2019s books: a secret-superhero mom, what Grandpa does at work, the dog who steals socks..."
+                : "Grown-ups who can star in your children\u2019s books: a secret-superhero mom, what Grandpa does at work..."}
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/people/new" className="ss-btn ss-btn--secondary ss-btn--sm">
               Add a grown-up
             </Link>
-            <Link href="/people/new?add=pet" className="ss-btn ss-btn--secondary ss-btn--sm">
-              Add a pet
-            </Link>
+            {FAMILY_EXTRAS_LIVE && (
+              <Link href="/people/new?add=pet" className="ss-btn ss-btn--secondary ss-btn--sm">
+                Add a pet
+              </Link>
+            )}
           </div>
         </div>
         {grownUps.length + pets.length > 0 && (
