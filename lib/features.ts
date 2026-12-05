@@ -3,4 +3,4 @@
  * on the home page, and the family wording on the book pages all show. Set this to false to hide
  * those entry points again (profiles already made keep working).
  */
-export const FAMILY_EXTRAS_LIVE = true;
+export const FAMILY_EXTRAS_LIVE = false;
