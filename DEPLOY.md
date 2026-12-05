@@ -83,13 +83,17 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
 
 ## 5. Webhooks
 
-- **Stripe** (test mode): Developers > Webhooks > Add endpoint `https://yourdomain.com/api/webhooks/payment`,
+- **Stripe** (test mode): in the Dashboard open Workbench, then the Webhooks tab, and create an event
+  destination for your account with the **Snapshot** payload format (the app reads the full event, so
+  Thin events won't work), destination type Webhook endpoint, URL `https://yourdomain.com/api/webhooks/payment`,
   events `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
   `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`,
   `charge.dispute.created` and `charge.dispute.closed` (a fully refunded or charged-back credit
   pack loses its credits, an order refunded in the Stripe dashboard is marked refunded here too,
   and a chargeback marks the order disputed until Stripe closes it). Copy the signing secret
   (`whsec_...`) into `STRIPE_WEBHOOK_SECRET` on **storystar-web** and save (it redeploys).
+  To add events to an endpoint you already have, open it in the same Webhooks tab, edit it, select the
+  extra events and save. The signing secret doesn't change, so Render needs no update.
 - **Lulu**: on your laptop, with the same sandbox keys in `.env.local`, run
   `npm run lulu:check -- --webhook https://yourdomain.com`.
 
