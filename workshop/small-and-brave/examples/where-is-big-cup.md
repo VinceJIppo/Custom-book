@@ -1,6 +1,6 @@
 # Example: Where Is Big Cup
 
-**Status:** hand-written by Claude from the owner's baking idea (a parent and child who love to bake together, with a fun way to introduce measuring cups and spoons) and the outline the owner liked (in `../outlines-round-2.md`). Waiting for the owner's approval.
+**Status:** approved by the owner. Hand-written by Claude from the owner's baking idea (a parent and child who love to bake together, with a fun way to introduce measuring cups and spoons) and the outline the owner liked (in `../outlines-round-2.md`).
 
 - **Virtue:** Problem solving
 - **Make-believe:** 1 (real world)

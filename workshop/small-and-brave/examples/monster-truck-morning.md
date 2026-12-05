@@ -1,6 +1,6 @@
 # Example: Monster Truck Morning
 
-**Status:** hand-written by Claude, rewriting the round 1 sample ("Theo and the Big Red Ramp", in `../round-1-raw.md`) with the newer rules. Waiting for the owner's approval.
+**Status:** set aside by the owner for now ("let's not pursue monster truck"). Hand-written by Claude, rewriting the round 1 sample in `../round-1-raw.md`. Not approved.
 
 - **Virtue:** Perseverance, and asking for help
 - **Make-believe:** 5
