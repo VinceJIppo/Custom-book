@@ -60,6 +60,15 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     return { ok: false, message: `Tell us how ${child.nickname || child.firstName} looks first: edit ${child.nickname || child.firstName}'s profile and pick their hair, eyes and skin tone.` };
   }
   if (!theme) return { ok: false, message: "That theme is not available." };
+  // Stories for newborns are written for a baby who is held, and every other story needs a child who
+  // can walk and talk: each goes only with its own kind of hero (for admins too).
+  const heroName = child.nickname || child.firstName;
+  if (theme.config.forNewborns && !child.newborn) {
+    return { ok: false, message: `That story is made for a newborn baby. Please pick another story for ${heroName}.` };
+  }
+  if (child.newborn && !theme.config.forNewborns) {
+    return { ok: false, message: `${heroName} is a newborn, so ${heroName}'s book needs a story made for newborns. Please pick one of those.` };
+  }
 
   const character = await approvedSheetFor(child.id, options.style);
   if (!character && imageProviderChoice() !== "mock") {

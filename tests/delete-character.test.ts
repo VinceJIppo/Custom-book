@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { db } from "@/lib/db";
-import { createChild, deleteChildEverything } from "@/lib/children/service";
+import { createChild, createPet, deleteChildEverything } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { requestNewCover } from "@/lib/books/pages";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
@@ -75,6 +75,61 @@ describe("deleting characters", () => {
     const other = await makeUser("other@example.com");
     expect((await deleteCharacterSheet(other.id, sheet.id)).ok).toBe(false);
     expect((await db.characterSheet.findUniqueOrThrow({ where: { id: sheet.id } })).status).toBe("approved");
+  });
+});
+
+describe("deleting a pet", () => {
+  let userId: string;
+  let petId: string;
+  beforeEach(async () => {
+    resetProviders();
+    await resetDb();
+    userId = (await makeUser()).id;
+    const pet = await createPet(userId, { firstName: "Biscuit", species: "beagle" });
+    if (!pet.ok) throw new Error("pet");
+    petId = pet.id;
+    await db.childProfile.update({ where: { id: petId }, data: { deleteOriginalsAfterApproval: false } });
+    const photo = await sharp({ create: { width: 800, height: 1000, channels: 3, background: "#c8a070" } }).jpeg().toBuffer();
+    // A pet's photo needs no permission box.
+    expect(await addPhoto(userId, petId, photo, false)).toMatchObject({ ok: true });
+  });
+
+  /** Every stored file of the pet: its photos and every drawing of every character. */
+  async function files() {
+    const photos = (await db.childPhoto.findMany({ where: { childId: petId } })).map((p) => p.storageKey);
+    const drawings = (await db.characterSheet.findMany({ where: { childId: petId } })).flatMap((s) => s.imageKeys as string[]);
+    return [...photos, ...drawings];
+  }
+
+  async function approvedPetSheet() {
+    const r = await startCharacterSheet(userId, petId, { style: "crayon" });
+    if (!r.ok) throw new Error(r.message);
+    await drainQueue();
+    await approveSheetOption(userId, r.sheetId, 0);
+    await drainQueue();
+    return db.characterSheet.findUniqueOrThrow({ where: { id: r.sheetId } });
+  }
+
+  it("deleting the pet's character erases its pictures", async () => {
+    const sheet = await approvedPetSheet();
+    const kept = (sheet.imageKeys as string[])[sheet.selectedIndex!];
+    expect(await getStorage().exists(kept)).toBe(true);
+    expect((await deleteCharacterSheet(userId, sheet.id)).ok).toBe(true);
+    expect(await getStorage().exists(kept)).toBe(false);
+  });
+
+  it("deleting the pet erases its photos, its characters and the profile", async () => {
+    await approvedPetSheet();
+    const stored = await files();
+    expect(stored.length).toBeGreaterThanOrEqual(2);
+    for (const k of stored) expect(await getStorage().exists(k), k).toBe(true);
+
+    expect(await deleteChildEverything(userId, petId)).toMatchObject({ ok: true });
+    for (const k of stored) expect(await getStorage().exists(k), k).toBe(false);
+    expect(await getStorage().deletePrefix(keys.childPrefix(userId, petId))).toBe(0);
+    expect(await db.childProfile.count({ where: { id: petId } })).toBe(0);
+    expect(await db.childPhoto.count({ where: { childId: petId } })).toBe(0);
+    expect(await db.characterSheet.count({ where: { childId: petId } })).toBe(0);
   });
 });
 

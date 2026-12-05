@@ -315,7 +315,7 @@ export default async function CharacterPage({
                       {pet ? "Fix a detail (coat, markings, collar...)" : newborn ? "Fix a detail (hair, eyes, sleepsuit...)" : "Fix a detail (hair, glasses, outfit...)"}
                     </summary>
                     <p className="body-s my-2 text-ink-muted">Every page is drawn with these. Change anything that&apos;s not quite right.</p>
-                    <BibleForm childId={child.id} sheetId={s.id} bible={s.bible ?? emptyBible} pet={pet} />
+                    <BibleForm childId={child.id} sheetId={s.id} bible={s.bible ?? emptyBible} pet={pet} newborn={newborn} />
                   </details>
                 )}
               </div>

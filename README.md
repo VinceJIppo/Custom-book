@@ -217,11 +217,27 @@ uses the offline writer (free, formulaic).
 
 ## Family stories (more than one real person)
 
-Add grown-ups (Mom, Dad, Grandpa...) under **Family & friends** on the home page: a name, what the
-children call them, who they are, a few words about them (job, hobbies, personality) and,
-optionally, how they look. They can have a photo character like a child, or just the description.
+Add grown-ups (Mom, Dad, Grandpa...) and pets under **Family & friends** on the home page. **Add a
+grown-up** and **Add a pet** both open one screen, **Add family members** (`/people/new`), where you
+add up to 6 people and pets at once: for each a name, then who they are to the children and male or
+female (grown-ups) or what kind of animal (pets), plus one optional photo. Photos are shrunk in the
+browser and the whole save stays under the 25 MB request limit. Every row is checked before anything
+is saved (a wrong row saves nothing and shows its errors); then each profile is created and each photo
+goes through the usual photo check (one at a time, with the usual limits). A photo that passes starts
+that person's drawing straight away; one that fails keeps the profile and says what to fix. The screen
+then lists what happened to each person, with links, and **Continue** goes back where you came from
+(`?returnTo=`, same-site paths only; the new-book page links here with its own address). Edit one
+person at a time afterwards: `/people/{id}/edit` for a grown-up (what the children call them, a few
+words about them, how they look) and `/pets/{id}/edit` for a pet.
 
-In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups or siblings),
+A pet is drawn from photos like a child. Its photo check looks for one animal and no people, so it needs
+no permission box. In stories a pet behaves like a real animal (it never talks). A newborn baby is a
+child with the **This is a newborn baby** box ticked: no age and no photo, just a few choices about how
+they look, and the drawing starts as soon as the profile is saved. Books for a newborn use the newborn
+story (Welcome Little One), and only newborns can have it. The switch for all of this is
+`FAMILY_EXTRAS_LIVE` in `lib/features.ts`.
+
+In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups, siblings or pets),
 each with a note about their part ("Mama is secretly a superhero, and Oliver doesn't know it").
 Choose who the story is mostly about, and what it's about (a parent's job, a family secret, a big
 change coming up). The story writer plans around that; every picture gets each person's character

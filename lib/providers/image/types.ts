@@ -91,6 +91,8 @@ export interface EditRequest {
   childName: string;
   textZone: TextZone | null;
   targetPx?: { widthPx: number; heightPx: number };
+  /** The hero is a newborn baby: an edit keeps them held or lying down, never older. */
+  heroNewborn?: boolean;
 }
 
 export interface ImageProvider {

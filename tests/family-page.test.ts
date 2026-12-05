@@ -1,0 +1,237 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import sharp from "sharp";
+import type { User } from "@prisma/client";
+import { db } from "@/lib/db";
+import { resetConfigCache } from "@/lib/config";
+import { resetProviders } from "@/lib/providers/registry";
+import { MockImageProvider } from "@/lib/providers/image/mock";
+import { MockUpscaler } from "@/lib/providers/upscale/mock";
+import { MockStoryProvider } from "@/lib/providers/story/mock";
+import type { ModerationProvider } from "@/lib/providers/moderation/types";
+import type { PhotoCheck, PhotoSubject, VisionProvider } from "@/lib/providers/vision/types";
+import { FAMILY_CONSENT, familyFromForm, saveFamily, type FamilyRow } from "@/lib/children/family";
+import { FAMILY_MAX_ROWS, safeReturnTo, type FamilyState } from "@/lib/family";
+import { HOUSE_STYLE } from "@/lib/schemas/theme";
+import { makeUser, resetDb } from "./helpers";
+
+// The server action reads the signed-in parent and revalidates; outside Next.js those are stand-ins.
+const session = vi.hoisted(() => ({ user: null as User | null }));
+vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => session.user }));
+vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+
+import { saveFamilyAction } from "@/app/people/actions";
+import AddFamilyMembers from "@/app/people/new/page";
+
+const jpeg = (color = "#a08060") => sharp({ create: { width: 800, height: 1000, channels: 3, background: color } }).jpeg().toBuffer();
+const file = async (name: string, color?: string) => new File([new Uint8Array(await jpeg(color))], name, { type: "image/jpeg" });
+
+/** A photo check that records whose photo it was told it is; a photo file named "blurry..." fails. */
+function recordingVision() {
+  const subjects: Array<PhotoSubject | undefined> = [];
+  const fail = { value: false };
+  const v: VisionProvider = {
+    name: "fake",
+    model: "fake-vision",
+    async checkPhoto(_photo, subject) {
+      subjects.push(subject);
+      const value: PhotoCheck = fail.value ? { faces: 2, ok: false, problems: ["We found 2 people in this photo. Crop to just one."] } : { faces: 1, ok: true, problems: [] };
+      return { value, usage: { provider: "fake", costUsd: 0.01 } };
+    },
+    async checkPage() {
+      throw new Error("not used");
+    },
+  };
+  return { v, subjects, fail };
+}
+
+/** A word check that records what it is asked about and refuses "zombie". */
+class RecordingModeration implements ModerationProvider {
+  readonly name = "mock";
+  readonly texts: string[] = [];
+  async check(text: string) {
+    this.texts.push(text);
+    return /zombie/i.test(text) ? { ok: false, categories: ["scary"], message: "Let's keep it gentle." } : { ok: true, categories: [] };
+  }
+}
+
+const grownUp = (key: string, over: Partial<FamilyRow> = {}): FamilyRow => ({ key, kind: "grownup", firstName: "Bina", relationship: "Mom", pronouns: "she", ...over });
+const pet = (key: string, over: Partial<FamilyRow> = {}): FamilyRow => ({ key, kind: "pet", firstName: "Biscuit", species: "beagle", ...over });
+
+let userId: string;
+let vision: ReturnType<typeof recordingVision>;
+let moderation: RecordingModeration;
+
+beforeEach(async () => {
+  await resetDb();
+  session.user = await makeUser();
+  userId = session.user.id;
+  vision = recordingVision();
+  moderation = new RecordingModeration();
+  resetProviders({ vision: vision.v, moderation, image: new MockImageProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider() });
+});
+afterEach(() => resetProviders());
+
+describe("where Continue goes", () => {
+  it("keeps a path on this site and sends anything else home", () => {
+    for (const ok of ["/", "/books/new?childId=abc123", "/books/new?childId=abc&advanced=1#cast", "/children/x1/character"]) expect(safeReturnTo(ok), ok).toBe(ok);
+    // Dot segments that resolve to "//host" are refused too.
+    for (const bad of ["//evil.example", "/\\evil.example", "https://evil.example/", "javascript:alert(1)", "books/new", "", " /books", "/books new", "/a\nb", "/a\\b", "/..//evil.example", "/.//evil.example", "/%2e%2e//evil.example", "/books/..//evil.example", undefined, null, ["/books"], `/${"a".repeat(600)}`]) {
+      expect(safeReturnTo(bad), String(bad)).toBe("/");
+    }
+  });
+});
+
+describe("saving several family members at once", () => {
+  it("checks every row first: one wrong row saves nothing, and each row gets its own errors", async () => {
+    const res = await saveFamily(userId, {
+      consent: false,
+      rows: [grownUp("1"), pet("2", { species: undefined }), grownUp("3", { firstName: "Grandpa", relationship: undefined, pronouns: undefined }), pet("4", { firstName: "R2D2" })],
+    });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.message).toMatch(/^Nothing was saved yet/);
+    expect(Object.keys(res.rows).sort()).toEqual(["2", "3", "4"]);
+    expect(res.rows["2"].errors).toEqual({ species: "What kind of animal? For example dog or cat." });
+    expect(res.rows["3"].errors).toEqual({ relationship: "Who are they to your children? For example Mom, Dad or Grandma.", pronouns: "Choose male or female." });
+    expect(res.rows["4"].errors.firstName).toMatch(/Letters/);
+    expect(await db.childProfile.count({ where: { userId } })).toBe(0);
+  });
+
+  it("a row the word check refuses saves nothing, and the message sits under that row", async () => {
+    const res = await saveFamily(userId, { consent: false, rows: [grownUp("1"), pet("7", { species: "zombie dog" })] });
+    expect(res).toEqual({ ok: false, message: expect.stringMatching(/^Nothing was saved yet/), rows: { "7": { errors: {}, message: "Let's keep it gentle." } }, consent: undefined });
+    expect(await db.childProfile.count({ where: { userId } })).toBe(0);
+  });
+
+  it("a grown-up's photo needs the permission box (a pet's doesn't), or nothing is saved", async () => {
+    const photo = await file("mom.jpg");
+    const res = await saveFamily(userId, { consent: false, rows: [grownUp("1", { photo }), pet("2")] });
+    expect(res).toMatchObject({ ok: false, consent: FAMILY_CONSENT, rows: {} });
+    expect(await db.childProfile.count({ where: { userId } })).toBe(0);
+    expect(vision.subjects).toEqual([]);
+    // A pet's photo alone needs no permission box.
+    const petOnly = await saveFamily(userId, { consent: false, rows: [pet("2", { photo: await file("biscuit.jpg") })] });
+    expect(petOnly.ok).toBe(true);
+  });
+
+  it("refuses more than six at once", async () => {
+    const rows = Array.from({ length: FAMILY_MAX_ROWS + 1 }, (_, i) => pet(String(i + 1)));
+    expect(await saveFamily(userId, { consent: false, rows })).toMatchObject({ ok: false, message: "Add up to 6 family members at a time." });
+    expect(await saveFamily(userId, { consent: false, rows: [] })).toMatchObject({ ok: false });
+    expect(await db.childProfile.count({ where: { userId } })).toBe(0);
+  });
+
+  it("creates grown-ups and pets, checks each photo for the right subject, and starts the drawing when it passes", async () => {
+    const res = await saveFamily(userId, {
+      consent: true,
+      rows: [grownUp("1", { photo: await file("mom.jpg") }), pet("2", { photo: await file("biscuit.jpg") }), grownUp("3", { firstName: "Grandpa", relationship: "Grandpa", pronouns: "he" })],
+    });
+    if (!res.ok) throw new Error(JSON.stringify(res));
+    const [mom, biscuit, grandpa] = res.saved;
+    expect(res.saved.map((s) => [s.key, s.name, s.kind, s.photo])).toEqual([
+      ["1", "Bina", "grownup", "drawing"],
+      ["2", "Biscuit", "pet", "drawing"],
+      ["3", "Grandpa", "grownup", "none"],
+    ]);
+    // The pet's photo is checked as a pet's (one animal, no people); the grown-up's as a person's.
+    expect(vision.subjects).toEqual(["grownup", "pet"]);
+    expect(await db.childProfile.findUniqueOrThrow({ where: { id: biscuit.id } })).toMatchObject({ kind: "pet", species: "beagle", firstName: "Biscuit", pronouns: "they", age: 0 });
+    expect(await db.childProfile.findUniqueOrThrow({ where: { id: mom.id } })).toMatchObject({ kind: "grownup", relationship: "Mom", pronouns: "she", guardianConsentAt: expect.any(Date) });
+    expect(await db.childProfile.findUniqueOrThrow({ where: { id: grandpa.id } })).toMatchObject({ kind: "grownup", relationship: "Grandpa", pronouns: "he" });
+    // A pet's photo never records the permission box.
+    expect((await db.childProfile.findUniqueOrThrow({ where: { id: biscuit.id } })).guardianConsentAt).toBeNull();
+    // Each photo is stored, and each drawing has started in the house style.
+    for (const s of [mom, biscuit]) {
+      expect(await db.childPhoto.count({ where: { childId: s.id } })).toBe(1);
+      expect(await db.characterSheet.findFirst({ where: { childId: s.id } })).toMatchObject({ style: HOUSE_STYLE, status: "generating" });
+    }
+    expect(await db.characterSheet.count({ where: { childId: grandpa.id } })).toBe(0);
+    // Each row's words are checked once.
+    expect(moderation.texts).toEqual(["Mom", "beagle", "Grandpa"]);
+  });
+
+  it("keeps every profile when a photo fails its check, and says what to fix", async () => {
+    vision.fail.value = true;
+    const res = await saveFamily(userId, { consent: true, rows: [grownUp("1", { photo: await file("mom-and-me.jpg") }), pet("2")] });
+    if (!res.ok) throw new Error(JSON.stringify(res));
+    expect(res.saved[0]).toMatchObject({ name: "Bina", photo: "fix", note: "We found 2 people in this photo. Crop to just one." });
+    expect(res.saved[1]).toMatchObject({ name: "Biscuit", photo: "none" });
+    expect(await db.childProfile.count({ where: { userId } })).toBe(2);
+    // The photo that failed is not stored, and nothing is drawn.
+    expect(await db.childPhoto.count()).toBe(0);
+    expect(await db.characterSheet.count()).toBe(0);
+  });
+
+  it("a photo that passes still keeps its profile when the drawing can't start (the usual allowance)", async () => {
+    process.env.ALLOWANCES_ENABLED = "true";
+    resetConfigCache();
+    try {
+      // One character drawing left this month.
+      await db.user.update({ where: { id: userId }, data: { bonusCharacters: -3 } });
+      const res = await saveFamily(userId, { consent: false, rows: [pet("1", { photo: await file("a.jpg") }), pet("2", { firstName: "Pepper", species: "cat", photo: await file("b.jpg") })] });
+      if (!res.ok) throw new Error(JSON.stringify(res));
+      expect(res.saved[0].photo).toBe("drawing");
+      expect(res.saved[1]).toMatchObject({ name: "Pepper", photo: "added", note: expect.stringMatching(/character tries/) });
+      expect(await db.childPhoto.count({ where: { childId: res.saved[1].id } })).toBe(1);
+      expect(await db.characterSheet.count({ where: { childId: res.saved[1].id } })).toBe(0);
+    } finally {
+      delete process.env.ALLOWANCES_ENABLED;
+      resetConfigCache();
+    }
+  });
+});
+
+describe("the Add family members page and its action", () => {
+  function form(fields: Record<string, string | File>, rows: string[]) {
+    const fd = new FormData();
+    for (const r of rows) fd.append("row", r);
+    for (const [k, v] of Object.entries(fields)) fd.set(k, v);
+    return fd;
+  }
+
+  it("reads each row from the form, including its photo", async () => {
+    const photo = await file("biscuit.jpg");
+    const fd = form({ kind_1: "grownup", firstName_1: " Bina ", relationship_1: "Mom", pronouns_1: "she", kind_9: "pet", firstName_9: "Biscuit", species_9: "beagle", photo_9: photo, consent: "on" }, ["1", "9", "bad key!"]);
+    const input = familyFromForm(fd);
+    expect(input.consent).toBe(true);
+    expect(input.rows).toHaveLength(2);
+    expect(input.rows[0]).toMatchObject({ key: "1", kind: "grownup", firstName: "Bina", relationship: "Mom", pronouns: "she", photo: null });
+    expect(input.rows[1]).toMatchObject({ key: "9", kind: "pet", firstName: "Biscuit", species: "beagle" });
+    expect(input.rows[1].photo).toBeInstanceOf(File);
+  });
+
+  it("the action saves the rows for the signed-in parent and reports each one", async () => {
+    const fd = form({ kind_1: "pet", firstName_1: "Biscuit", species_1: "beagle", photo_1: await file("biscuit.jpg"), kind_2: "grownup", firstName_2: "Bina", relationship_2: "Mom", pronouns_2: "she" }, ["1", "2"]);
+    const res: FamilyState = await saveFamilyAction(null, fd);
+    if (!res.ok) throw new Error(JSON.stringify(res));
+    expect(res.saved.map((s) => [s.name, s.kind, s.photo])).toEqual([
+      ["Biscuit", "pet", "drawing"],
+      ["Bina", "grownup", "none"],
+    ]);
+    expect(vision.subjects).toEqual(["pet"]);
+    expect(await db.childProfile.count({ where: { userId, kind: "pet", species: "beagle" } })).toBe(1);
+  });
+
+  it("starts with a grown-up row, or a pet row with ?add=pet, and has one persimmon button", async () => {
+    const page = async (sp: Record<string, string>) => renderToStaticMarkup(await AddFamilyMembers({ searchParams: Promise.resolve(sp) }));
+    const html = await page({});
+    expect(html).toContain('<h1 class="heading">Add family members</h1>');
+    expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
+    expect(html).toContain("Save family members");
+    expect(html).toContain('name="kind_1" checked="" value="grownup"');
+    expect(html).toContain('name="relationship_1"');
+    expect(html).toContain('list="family-relationships"');
+    expect(html).toContain("+ Add another grown-up");
+    expect(html).toContain("+ Add a pet");
+    // No permission box until a grown-up has a photo.
+    expect(html).not.toContain('name="consent"');
+    const pets = await page({ add: "pet", returnTo: "//evil.example" });
+    expect(pets).toContain('name="kind_1" checked="" value="pet"');
+    expect(pets).toContain('name="species_1"');
+    expect(pets).not.toContain('name="relationship_1"');
+    expect(pets).toContain("+ Add a grown-up");
+    expect(pets).toContain("+ Add another pet");
+  });
+});

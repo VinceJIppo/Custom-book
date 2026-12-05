@@ -17,9 +17,10 @@ function submitKeeping(action: (fd: FormData) => void) {
 }
 
 /** A chosen photo, waiting to upload. box: the crop applied (null = whole photo). */
-type Picked = { id: number; file: File; bitmap: ImageBitmap | null; box: Box | null; thumb: string | null };
+type Picked = ChosenPhoto & { id: number; box: Box | null };
 
-function thumbOf(bitmap: ImageBitmap, box: Box | null) {
+/** A small JPEG preview of a photo (or of the part of it a crop keeps). */
+export function thumbOf(bitmap: ImageBitmap, box: Box | null) {
   const b = box ?? { left: 0, top: 0, width: 1, height: 1 };
   const sw = b.width * bitmap.width;
   const sh = b.height * bitmap.height;
@@ -30,6 +31,32 @@ function thumbOf(bitmap: ImageBitmap, box: Box | null) {
   c.getContext("2d")!.drawImage(bitmap, b.left * bitmap.width, b.top * bitmap.height, sw, sh, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.8);
 }
+
+/** A chosen photo: opened upright for a preview (bitmap is null when this browser can't read it, often HEIC). */
+export interface ChosenPhoto {
+  file: File;
+  bitmap: ImageBitmap | null;
+  thumb: string | null;
+}
+
+/** Opens a chosen photo and makes its preview. */
+export async function choosePhoto(file: File): Promise<ChosenPhoto> {
+  const bitmap = await openPhoto(file);
+  return { file, bitmap, thumb: bitmap ? thumbOf(bitmap, null) : null };
+}
+
+const WHOLE: Box = { left: 0, top: 0, width: 1, height: 1 };
+
+/** The file to upload: cropped and shrunk to a JPEG in the browser when it can read the photo; otherwise (often HEIC) the original. */
+export async function photoToSend(p: Pick<ChosenPhoto, "file" | "bitmap"> & { box?: Box | null }, name: string): Promise<File> {
+  return p.bitmap ? cropToJpeg(p.bitmap, p.box ?? WHOLE, name) : p.file;
+}
+
+/** The most one upload may carry. The server takes up to 25 MB per request, and a bigger one fails before it can explain why. */
+export const MAX_UPLOAD_BYTES = 24 * 1024 * 1024;
+
+/** "12 MB" for the too-big notes. */
+export const megabytes = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 
 /** A face box found in a cropped upload, moved back into the original photo's coordinates. */
 function toOriginal(face: Box, applied: Box | null): Box {
@@ -77,10 +104,7 @@ export function PhotoUpload({
     setNote(null);
     const list = Array.from(files ?? []).slice(0, Math.max(0, remaining - picked.length));
     const out: Picked[] = [];
-    for (const file of list) {
-      const bitmap = await openPhoto(file);
-      out.push({ id: nextId.current++, file, bitmap, box: null, thumb: bitmap ? thumbOf(bitmap, null) : null });
-    }
+    for (const file of list) out.push({ id: nextId.current++, ...(await choosePhoto(file)), box: null });
     setPicked((p) => [...p, ...out]);
   };
 
@@ -97,14 +121,13 @@ export function PhotoUpload({
     const added: Record<string, Picked> = {};
     for (const it of items) {
       // Shrink (and crop) in the browser when we can; HEIC on some browsers goes as is.
-      const f = it.bitmap ? await cropToJpeg(it.bitmap, it.box ?? { left: 0, top: 0, width: 1, height: 1 }, `${it.id}-${it.file.name}`) : it.file;
+      const f = await photoToSend(it, `${it.id}-${it.file.name}`);
       bytes += f.size;
       added[f.name] = it;
       fd.append("photos", f, f.name);
     }
-    // The server takes up to 25 MB per upload; bigger uploads fail before we can explain why.
-    if (bytes > 24 * 1024 * 1024) {
-      setNote(`These photos add up to ${Math.round(bytes / 1024 / 1024)} MB, more than we can take at once (24 MB). Upload them one at a time.`);
+    if (bytes > MAX_UPLOAD_BYTES) {
+      setNote(`These photos add up to ${megabytes(bytes)}, more than we can take at once (${megabytes(MAX_UPLOAD_BYTES)}). Upload them one at a time.`);
       return;
     }
     setNote(null);
@@ -350,14 +373,17 @@ const PET_BIBLE_FIELDS: Array<[keyof CharacterBible, string, string]> = (Object.
   k === "otherDetails" ? `optional: ${v.hint}` : v.hint,
 ]);
 
-export function BibleForm({ childId, sheetId, bible, pet = false }: { childId: string; sheetId: string; bible: CharacterBible; pet?: boolean }) {
+/** A newborn's details: the child's fields without glasses (always "none", sent hidden). */
+const NEWBORN_BIBLE_FIELDS = BIBLE_FIELDS.filter(([k]) => k !== "glasses");
+
+export function BibleForm({ childId, sheetId, bible, pet = false, newborn = false }: { childId: string; sheetId: string; bible: CharacterBible; pet?: boolean; newborn?: boolean }) {
   const [state, action, pending] = useActionState(saveBibleAction, null);
   return (
     <form onSubmit={submitKeeping(action)} className="grid gap-3 sm:grid-cols-2" data-testid="bible-form">
       <input type="hidden" name="childId" value={childId} />
       <input type="hidden" name="sheetId" value={sheetId} />
-      {pet && <input type="hidden" name="glasses" value="none" />}
-      {(pet ? PET_BIBLE_FIELDS : BIBLE_FIELDS).map(([k, label, hint]) => (
+      {(pet || newborn) && <input type="hidden" name="glasses" value="none" />}
+      {(pet ? PET_BIBLE_FIELDS : newborn ? NEWBORN_BIBLE_FIELDS : BIBLE_FIELDS).map(([k, label, hint]) => (
         <label key={k} className="block min-w-0">
           <span className="label">{label}</span> {hint && <span className="body-s text-ink-muted">{hint}</span>}
           <input name={k} defaultValue={bible[k]} required={k !== "otherDetails"} maxLength={240} className={input} />

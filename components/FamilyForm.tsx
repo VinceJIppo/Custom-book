@@ -1,0 +1,278 @@
+"use client";
+
+import { startTransition, useActionState, useRef, useState } from "react";
+import Link from "next/link";
+import { saveFamilyAction } from "@/app/people/actions";
+import { FAMILY_MAX_ROWS, RELATIONSHIP_SUGGESTIONS, type FamilySaved, type FamilyState } from "@/lib/family";
+import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, type ChosenPhoto } from "./CharacterForms";
+
+type Kind = "grownup" | "pet";
+type Row = { key: string; kind: Kind; photo: ChosenPhoto | null };
+
+const input = "ss-input mt-1";
+const TICK_FIRST = "Please tick the permission box first.";
+const quiet = "min-h-11 px-1 font-semibold text-ink-muted underline underline-offset-4";
+
+function FieldError({ text }: { text?: string }) {
+  return text ? <span className="body-s mt-1 block text-persimmon">{text}</span> : null;
+}
+
+/** One line of the summary: what happened to this person, and where to go next. */
+export function SavedLine({ s }: { s: FamilySaved }) {
+  const page = `/children/${s.id}/character`;
+  const [text, link] =
+    s.photo === "drawing"
+      ? [`Drawing ${s.name} now.`, `See ${s.name}’s page`]
+      : s.photo === "fix"
+        ? [`${s.name}: this photo needs a fix: ${s.note ?? "please try another photo."}`, `Fix it on ${s.name}’s page`]
+        : s.photo === "added"
+          ? [`${s.name}: photo added. ${s.note ?? ""}`, `Go to ${s.name}’s page`]
+          : [`${s.name}: no photo yet.`, "Add photos"];
+  return (
+    <li className="break-words" data-testid={`saved-${s.photo}`}>
+      {text}{" "}
+      <Link href={page} className="ss-link">
+        {link}
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * Grown-ups and pets on one screen: a row each, with an optional photo per row. Photos are
+ * shrunk in the browser (as the photo upload does). After saving, the same screen says what
+ * happened to each person, and the main button becomes Continue.
+ */
+export function FamilyForm({ firstKind, returnTo }: { firstKind: Kind; returnTo: string }) {
+  const [state, action, pending] = useActionState<FamilyState | null, FormData>(saveFamilyAction, null);
+  const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, photo: null }]);
+  const nextKey = useRef(2);
+  const [consent, setConsent] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const busy = pending || preparing;
+
+  if (state?.ok) {
+    return (
+      <div className="space-y-6">
+        <section className="ss-card ss-card--piped space-y-3" role="status" data-testid="family-summary">
+          <h2 className="title">Family members saved</h2>
+          <ul className="list-disc space-y-2 pl-5">
+            {state.saved.map((s) => (
+              <SavedLine key={s.id} s={s} />
+            ))}
+          </ul>
+        </section>
+        <Link href={returnTo} className="ss-btn ss-btn--primary">
+          Continue
+        </Link>
+      </div>
+    );
+  }
+
+  const problems = state && !state.ok ? state.rows : {};
+  const update = (key: string, change: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
+  const add = (kind: Kind) => {
+    setRows((rs) => (rs.length >= FAMILY_MAX_ROWS ? rs : [...rs, { key: String(nextKey.current++), kind, photo: null }]));
+  };
+  const grownUpPhoto = rows.some((r) => r.kind === "grownup" && r.photo);
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    if (grownUpPhoto && !consent) {
+      setNote(TICK_FIRST);
+      return;
+    }
+    setNote(null);
+    setPreparing(true);
+    try {
+      let bytes = 0;
+      for (const r of rows) {
+        if (!r.photo) continue;
+        // Shrunk to a JPEG in the browser when it can read the photo; HEIC on some browsers goes as is.
+        const f = await photoToSend(r.photo, `${r.key}-${r.photo.file.name}`);
+        bytes += f.size;
+        fd.set(`photo_${r.key}`, f, f.name);
+      }
+      if (bytes > MAX_UPLOAD_BYTES) {
+        setNote(`These photos add up to ${megabytes(bytes)}, more than we can take at once (${megabytes(MAX_UPLOAD_BYTES)}). Remove a photo here, then add it on that person’s page once you’ve saved.`);
+        return;
+      }
+    } catch {
+      setNote("We couldn't read one of these photos. Remove it, or choose another photo.");
+      return;
+    } finally {
+      setPreparing(false);
+    }
+    startTransition(() => action(fd));
+  };
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="space-y-5">
+      <datalist id="family-relationships">
+        {RELATIONSHIP_SUGGESTIONS.map((v) => (
+          <option key={v} value={v} />
+        ))}
+      </datalist>
+
+      {rows.map((r, i) => {
+        const pet = r.kind === "pet";
+        const p = problems[r.key];
+        const errors = p?.errors ?? {};
+        return (
+          <fieldset key={r.key} className="ss-card min-w-0 space-y-4" data-testid="family-row">
+            <legend className="sr-only">Family member {i + 1}</legend>
+            <input type="hidden" name="row" value={r.key} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`Family member ${i + 1}: grown-up or pet`}>
+                {(
+                  [
+                    ["grownup", "Grown-up"],
+                    ["pet", "Pet"],
+                  ] as const
+                ).map(([v, l]) => (
+                  <label key={v} className="ss-option min-h-11 items-center">
+                    <input type="radio" name={`kind_${r.key}`} value={v} checked={r.kind === v} onChange={() => update(r.key, { kind: v })} className="ss-check" />
+                    {l}
+                  </label>
+                ))}
+              </div>
+              {rows.length > 1 && (
+                <button type="button" className={quiet} aria-label={`Remove family member ${i + 1}`} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>
+                  Remove
+                </button>
+              )}
+            </div>
+            {p?.message && (
+              <p className="ss-note ss-note--error" role="alert">
+                {p.message}
+              </p>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block min-w-0">
+                <span className="label">Name</span>
+                <input name={`firstName_${r.key}`} required maxLength={40} autoComplete="off" className={input} />
+                <FieldError text={errors.firstName} />
+              </label>
+              {pet ? (
+                <label className="block min-w-0">
+                  <span className="label">What kind of animal?</span>
+                  <input name={`species_${r.key}`} required minLength={2} maxLength={40} placeholder="Dog, cat, bunny..." autoComplete="off" className={input} />
+                  <FieldError text={errors.species} />
+                </label>
+              ) : (
+                <>
+                  <label className="block min-w-0">
+                    <span className="label">Who are they to your children?</span>
+                    <input name={`relationship_${r.key}`} list="family-relationships" required minLength={2} maxLength={40} placeholder="Mom, Dad, Grandma..." autoComplete="off" className={input} />
+                    <FieldError text={errors.relationship} />
+                  </label>
+                  <div className="min-w-0 sm:col-span-2">
+                    <span className="label">Male or female</span>
+                    <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={`Family member ${i + 1}: male or female`}>
+                      {[
+                        ["he", "Male"],
+                        ["she", "Female"],
+                      ].map(([v, l]) => (
+                        <label key={v} className="ss-option min-h-11 items-center">
+                          <input type="radio" name={`pronouns_${r.key}`} value={v} required className="ss-check" />
+                          {l}
+                        </label>
+                      ))}
+                    </div>
+                    <FieldError text={errors.pronouns} />
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {r.photo ? (
+                <>
+                  {r.photo.thumb ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={r.photo.thumb} alt={`Photo for family member ${i + 1}`} className="h-20 w-20 rounded-[var(--radius-sm)] object-cover ring-1 ring-line" />
+                  ) : (
+                    <span className="flex h-20 w-20 items-center justify-center break-all rounded-[var(--radius-sm)] bg-paper-sunk p-2 text-xs ring-1 ring-line">{r.photo.file.name}</span>
+                  )}
+                  <button type="button" className={quiet} onClick={() => update(r.key, { photo: null })}>
+                    Remove photo
+                  </button>
+                </>
+              ) : (
+                <>
+                  {/* The real file input is hidden; the label is the button that opens it. */}
+                  <label className="ss-btn ss-btn--secondary ss-btn--sm cursor-pointer focus-within:shadow-[0_0_0_3px_var(--paper),0_0_0_5px_var(--focus-ring)]">
+                    Add a photo
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
+                      className="sr-only"
+                      aria-label={`Add a photo of family member ${i + 1}`}
+                      data-testid={`photo-${i}`}
+                      onChange={(e) => {
+                        const file = e.currentTarget.files?.[0];
+                        e.currentTarget.value = "";
+                        if (file) void choosePhoto(file).then((photo) => update(r.key, { photo }));
+                      }}
+                    />
+                  </label>
+                  <span className="body-s min-w-0 text-ink-muted">{pet ? "Optional. Just your pet, with no people. JPG, PNG or HEIC" : "Optional. Just this person, facing the camera. JPG, PNG or HEIC"}</span>
+                </>
+              )}
+            </div>
+          </fieldset>
+        );
+      })}
+
+      {rows.length < FAMILY_MAX_ROWS ? (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("grownup")}>
+            {rows.some((r) => r.kind === "grownup") ? "+ Add another grown-up" : "+ Add a grown-up"}
+          </button>
+          <button type="button" className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("pet")}>
+            {rows.some((r) => r.kind === "pet") ? "+ Add another pet" : "+ Add a pet"}
+          </button>
+        </div>
+      ) : (
+        <p className="body-s text-ink-muted">That&apos;s {FAMILY_MAX_ROWS}, the most at once. Save these, then add more.</p>
+      )}
+
+      {grownUpPhoto && (
+        <div>
+          <label className="ss-option body-s">
+            <input
+              type="checkbox"
+              name="consent"
+              checked={consent}
+              onChange={(e) => {
+                setConsent(e.currentTarget.checked);
+                // The "tick the box first" note is done with once the box is ticked.
+                if (e.currentTarget.checked) setNote((n) => (n === TICK_FIRST ? null : n));
+              }}
+              className="ss-check mt-0.5 shrink-0"
+            />
+            <span>These are photos of me, or this person has given me permission to upload them.</span>
+          </label>
+          {state && !state.ok && <FieldError text={state.consent} />}
+        </div>
+      )}
+
+      {/* Next to the button, so a phone shows what went wrong without scrolling back up. */}
+      {state && !state.ok && (
+        <p className="ss-note ss-note--error" role="alert">
+          {state.message}
+        </p>
+      )}
+      {note && (
+        <p className="ss-note ss-note--warn" role="alert">
+          {note}
+        </p>
+      )}
+
+      <button disabled={busy} className="ss-btn ss-btn--primary" data-testid="save-family">
+        {busy ? "Saving and checking photos..." : "Save family members"}
+      </button>
+    </form>
+  );
+}

@@ -1,7 +1,7 @@
 /**
  * "Delete my account", done by the parent themselves.
  *
- * What goes: every child and grown-up with all their photos, characters, books,
+ * What goes: every child, grown-up and pet with all their photos, characters, books,
  * pages and print files (in storage and in the database), overnight picture
  * batches still waiting at the image provider, custom themes, credits,
  * unfinished checkouts, sessions and sign-in links, and the email address.
@@ -132,7 +132,7 @@ async function sendGoodbye(email: string, userId: string): Promise<boolean> {
   if (email.endsWith(".local")) return false;
   const lines = [
     "Your StoryStar account has been deleted, as you asked.",
-    "We've erased your children's and grown-ups' photos, characters, books and pages, your credits and your sign-in details. If you paid for printed books or credits, we keep a record of those payments (for an order: the book title, shipping address and amount) for our accounts, with no email or phone attached.",
+    "We've erased the photos, characters, books and pages of your children, grown-ups and pets, your credits and your sign-in details. If you paid for printed books or credits, we keep a record of those payments (for an order: the book title, shipping address and amount) for our accounts, with no email or phone attached.",
     "If you didn't delete your account, reply to this email and tell us straight away.",
   ];
   try {
@@ -199,7 +199,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         for (const o of await tx.order.findMany({ where: { userId }, select: { id: true, address: true } })) {
           await tx.order.update({ where: { id: o.id }, data: { giftNote: null, interiorPdfKey: null, coverPdfKey: null, address: withoutContact(o.address) } });
         }
-        // Children and grown-ups: photos, characters, books, pages, versions and print files cascade.
+        // Children, grown-ups and pets: photos, characters, books, pages, versions and print files cascade.
         await tx.childProfile.deleteMany({ where: { userId } });
         await tx.book.deleteMany({ where: { userId } });
         // Custom themes. One still used by a book elsewhere (shouldn't happen) is kept but no longer linked to the account.

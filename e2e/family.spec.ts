@@ -12,17 +12,23 @@ test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-paint
   const childName = `Oli${suffix}`;
   const momName = `Mama${suffix}`;
 
-  // A grown-up with a description instead of a photo character.
+  // A grown-up added on the family screen, with no photo...
   await page.goto("/people/new");
-  await page.locator("input[name=firstName]").fill("Bina");
+  await expect(page.getByRole("heading", { level: 1, name: "Add family members" })).toBeVisible();
+  const row = page.getByTestId("family-row").first();
+  await row.locator("input[name^=firstName_]").fill("Bina");
+  await row.locator("input[name^=relationship_]").fill("Mom");
+  await row.locator("input[value=she]").check();
+  await page.getByTestId("save-family").click();
+  await expect(page.getByTestId("family-summary").getByText("Bina: no photo yet.")).toBeVisible({ timeout: 30_000 });
+  const momId = (await page.getByTestId("family-summary").getByRole("link", { name: "Add photos" }).getAttribute("href"))!.split("/")[2];
+  // ...then a description instead of a photo character, and what the children call her, on her own page.
+  await page.goto(`/people/${momId}/edit`);
   await page.locator("input[name=nickname]").fill(momName);
-  await page.locator("input[name=relationship]").fill("Mom");
-  await page.locator("input[value=she]").check();
   await page.locator("textarea[name=about]").fill("A nurse who loves gardening");
   await page.locator("input[name=look]").fill("long curly black hair and round glasses");
   await page.getByTestId("save-grownup").click();
-  // A new grown-up goes straight on to their photos.
-  await expect(page.getByRole("heading", { level: 1, name: `Photos of ${momName}` })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: momName })).toBeVisible();
 
   await page.goto("/children/new");
   await page.locator("input[name=firstName]").fill(childName);

@@ -98,7 +98,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <p className="label">What we delete</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">
               <li>
-                Every child and grown-up you added ({people}), with all their photos and characters
+                Every child, grown-up and pet you added ({people}), with all their photos and characters
               </li>
               <li>Every book ({books}), with its pages, pictures and print files</li>
               <li>Your custom themes, your sign-in details and your email address</li>

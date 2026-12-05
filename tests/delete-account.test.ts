@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { createChild } from "@/lib/children/service";
+import { createChild, createPet } from "@/lib/children/service";
+import sharp from "sharp";
+import { addPhoto, approveSheetOption, startCharacterSheet } from "@/lib/characters/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
@@ -200,6 +202,32 @@ describe("deleting an account", () => {
     expect([a.ok, b.ok].sort()).toEqual([false, true]);
     const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
     expect((user.deletedUsage as { book: number }).book).toBe(1);
+  });
+
+  it("erases a pet's photos and characters with everything else", async () => {
+    const pet = await createPet(userId, { firstName: "Biscuit", species: "beagle" });
+    if (!pet.ok) throw new Error(pet.message);
+    await db.childProfile.update({ where: { id: pet.id }, data: { deleteOriginalsAfterApproval: false } });
+    const photo = await sharp({ create: { width: 800, height: 1000, channels: 3, background: "#c8a070" } }).jpeg().toBuffer();
+    expect(await addPhoto(userId, pet.id, photo, false)).toMatchObject({ ok: true });
+    const sheet = await startCharacterSheet(userId, pet.id, { style: "crayon" });
+    if (!sheet.ok) throw new Error(sheet.message);
+    await drainQueue();
+    await approveSheetOption(userId, sheet.sheetId, 0);
+    await drainQueue();
+    const photos = await db.childPhoto.findMany({ where: { childId: pet.id } });
+    const drawings = (await db.characterSheet.findUniqueOrThrow({ where: { id: sheet.sheetId } })).imageKeys as string[];
+    const stored = [...photos.map((p) => p.storageKey), ...drawings];
+    expect(stored.length).toBeGreaterThanOrEqual(2);
+    for (const k of stored) expect(await getStorage().exists(k), k).toBe(true);
+
+    expect((await deleteAccount(userId)).ok).toBe(true);
+    for (const k of stored) expect(await getStorage().exists(k), k).toBe(false);
+    expect(await db.childProfile.count({ where: { id: pet.id } })).toBe(0);
+    expect(await db.childPhoto.count({ where: { childId: pet.id } })).toBe(0);
+    expect(await db.characterSheet.count({ where: { childId: pet.id } })).toBe(0);
+    // The goodbye note names pets too.
+    expect(email.lastTo(EMAIL)?.text).toMatch(/your children, grown-ups and pets/);
   });
 
   it("stops overnight batches waiting at the image provider", async () => {

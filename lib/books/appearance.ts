@@ -1,6 +1,6 @@
 import type { Book } from "@prisma/client";
 import { db } from "../db";
-import { CharacterBibleSchema, type CharacterBible, type CharacterGuide, type Outline } from "../schemas/story";
+import { CharacterBibleSchema, petBibleText, type CharacterBible, type CharacterGuide, type Outline } from "../schemas/story";
 import type { StoryContext } from "../providers/story/types";
 import { hairLengthText } from "../schemas/child";
 
@@ -23,8 +23,8 @@ export async function loadAppearance(book: Pick<Book, "characterSheetId">, ctx: 
   const people: Record<string, string> = {};
   for (const m of ctx.cast ?? []) {
     const b = await bibleOf(m.characterSheetId);
-    // A chosen hair length always wins over what a photo or description suggests.
-    const text = [b ? appearanceText(b) : m.look, hairLengthText(m.hairLength)].filter(Boolean).join("; ");
+    // A pet's sheet notes are its coat, nose and markings. A chosen hair length always wins over what a photo or description suggests.
+    const text = [b ? (m.kind === "pet" ? petBibleText(b) : appearanceText(b)) : m.look, hairLengthText(m.hairLength)].filter(Boolean).join("; ");
     if (text) people[m.nickname || m.name] = text;
   }
   return { hero: hero ? appearanceText(hero) : undefined, people };

@@ -1,0 +1,133 @@
+import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
+
+// A phone-sized window in both themes. The desktop project runs it once at 390 by 844.
+test.use({ viewport: { width: 390, height: 844 } });
+
+async function onboard(page: Page, theme: "daytime" | "bedtime") {
+  // The reader's saved theme choice (BRAND.md section 5), set before any page loads.
+  await page.addInitScript((t) => {
+    try {
+      localStorage.setItem("ss-theme", t);
+    } catch {}
+  }, theme);
+  await page.goto("/");
+  if (page.url().includes("/welcome")) {
+    await page.getByLabel("I am 18 or older.").check();
+    await page.getByRole("button", { name: "Continue" }).click();
+  }
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+}
+
+/** Nothing on the page is wider than the phone (no sideways scroll). */
+async function expectNoSideScroll(page: Page) {
+  const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+  expect(scroll, "page is wider than the window").toBeLessThanOrEqual(width);
+}
+
+/** A unique, letters-only name for this run. */
+const unique = (prefix: string) => `${prefix}${`${Date.now() % 100000}`.replace(/\d/g, (d) => "abcdefghij"[Number(d)])}`;
+
+const photo = (color: string) => sharp({ create: { width: 800, height: 1000, channels: 3, background: color } }).jpeg().toBuffer();
+
+for (const theme of ["daytime", "bedtime"] as const) {
+  test.describe(`${theme} at phone width`, () => {
+    test.beforeEach(({}, info) => {
+      test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
+    });
+
+    test("a newborn is described instead of photographed, drawn and approved", async ({ page }) => {
+      test.setTimeout(150_000);
+      await onboard(page, theme);
+      const name = unique("Rosie");
+      await page.goto("/children/new");
+      await page.locator("input[name=firstName]").fill(name);
+      await expect(page.locator("input[name=age]")).toBeVisible();
+
+      // Ticking the box takes the age away and asks how the baby looks instead.
+      await page.getByLabel(/This is a newborn baby/).check();
+      await expect(page.locator("input[name=age]")).toHaveCount(0);
+      await expect(page.getByText("How your baby looks")).toBeVisible();
+      await page.getByLabel("A little fuzz").check();
+      await page.getByLabel("Hair color").selectOption("light-brown");
+      await page.getByLabel("Eye color").selectOption("blue-gray");
+      await page.getByLabel("Skin tone").selectOption("light-olive");
+      await page.locator("input[name=babyDetails]").fill("Chubby cheeks and a dimple");
+      await page.locator("input[value=she]").check();
+      await expectNoSideScroll(page);
+      await page.getByRole("button", { name: "Next: draw your baby" }).click();
+
+      // The drawing starts straight away: no photos to add.
+      await expect(page.getByRole("heading", { level: 1, name: `Drawing ${name}` })).toBeVisible();
+      await expect(page.getByTestId("photo-upload")).toHaveCount(0);
+      await expect(page.getByText("A little fuzz, light brown")).toBeVisible();
+      await expectNoSideScroll(page);
+
+      // The placeholder drawing appears (the page refreshes itself while it is drawn), then is used.
+      await expect(page.getByTestId("approve-0")).toBeVisible({ timeout: 60_000 });
+      await expect(page.locator(`img[alt="${name}'s new character"]`)).toBeVisible();
+      await expectNoSideScroll(page);
+      await page.getByTestId("approve-0").click();
+      await expect(page.getByText("Character approved!")).toBeVisible();
+      await expect(page.getByTestId("approved-sheet")).toBeVisible();
+
+      // A baby's details have no glasses to fix.
+      await page.getByText("Fix a detail (hair, eyes, sleepsuit...)").click({ timeout: 30_000 });
+      await expect(page.getByTestId("bible-form")).toBeVisible();
+      await expect(page.getByTestId("bible-form").getByText("Glasses", { exact: true })).toHaveCount(0);
+      await expectNoSideScroll(page);
+    });
+
+    test("a grown-up and a pet with photos are added on one screen", async ({ page }) => {
+      test.setTimeout(150_000);
+      await onboard(page, theme);
+      const gran = unique("Gran");
+      const pet = unique("Biscuit");
+
+      // Both buttons in Family & friends open the same screen.
+      await expect(page.getByTestId("grownups").getByRole("link", { name: "Add a pet" })).toHaveAttribute("href", "/people/new?add=pet");
+      await page.getByTestId("grownups").getByRole("link", { name: "Add a grown-up" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Add family members" })).toBeVisible();
+      await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
+
+      const rows = page.getByTestId("family-row");
+      const first = rows.nth(0);
+      await first.locator("input[name^=firstName_]").fill(gran);
+      await first.locator("input[name^=relationship_]").fill("Grandma");
+      await first.getByLabel("Female", { exact: true }).check();
+      await first.locator("input[type=file]").setInputFiles({ name: "gran.jpg", mimeType: "image/jpeg", buffer: await photo("#c9a27e") });
+      await expect(first.getByRole("button", { name: "Remove photo" })).toBeVisible();
+
+      await page.getByRole("button", { name: "+ Add a pet" }).click();
+      await expect(rows).toHaveCount(2);
+      const second = rows.nth(1);
+      await expect(second.getByLabel("Pet", { exact: true })).toBeChecked();
+      await second.locator("input[name^=firstName_]").fill(pet);
+      await second.locator("input[name^=species_]").fill("beagle");
+      await second.locator("input[type=file]").setInputFiles({ name: "biscuit.jpg", mimeType: "image/jpeg", buffer: await photo("#b08850") });
+      await expect(second.getByRole("button", { name: "Remove photo" })).toBeVisible();
+
+      // A grown-up's photo needs the permission box; it shows only now.
+      await page.getByLabel("These are photos of me, or this person has given me permission to upload them.").check();
+      await expectNoSideScroll(page);
+      await page.getByRole("button", { name: "Save family members" }).click();
+
+      // The same screen now says what happened to each one, and Continue is the main button.
+      const summary = page.getByTestId("family-summary");
+      await expect(summary).toBeVisible({ timeout: 60_000 });
+      await expect(summary.getByText(`Drawing ${gran} now.`)).toBeVisible();
+      await expect(summary.getByText(`Drawing ${pet} now.`)).toBeVisible();
+      await expect(summary.getByRole("link", { name: `See ${gran}’s page` })).toHaveAttribute("href", /^\/children\/\w+\/character$/);
+      await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
+      await expectNoSideScroll(page);
+      await page.getByRole("link", { name: "Continue" }).click();
+
+      // Home again, with both of them in Family & friends.
+      await expect(page).toHaveURL(/\/$/);
+      const family = page.getByTestId("grownups");
+      await expect(family.getByRole("link", { name: new RegExp(`${gran}\\s+Grandma`) })).toBeVisible();
+      await expect(family.getByRole("link", { name: new RegExp(`${pet}\\s+beagle`) })).toBeVisible();
+      await expectNoSideScroll(page);
+    });
+  });
+}

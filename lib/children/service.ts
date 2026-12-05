@@ -123,10 +123,15 @@ function grownUpRow(d: GrownUpInput) {
   };
 }
 
+/** Saves a grown-up that validateGrownUpInput has already passed (so their words are checked once). */
+export function insertGrownUp(userId: string, d: GrownUpInput) {
+  return db.childProfile.create({ data: { userId, ...grownUpRow(d) } });
+}
+
 export async function createGrownUp(userId: string, raw: unknown): Promise<SaveResult> {
   const v = await validateGrownUpInput(raw, userId);
   if (!v.ok) return v;
-  const p = await db.childProfile.create({ data: { userId, ...grownUpRow(v.data) } });
+  const p = await insertGrownUp(userId, v.data);
   return { ok: true, id: p.id };
 }
 
@@ -171,10 +176,15 @@ function petRow(d: PetInput) {
   };
 }
 
+/** Saves a pet that validatePetInput has already passed (so its words are checked once). */
+export function insertPet(userId: string, d: PetInput) {
+  return db.childProfile.create({ data: { userId, ...petRow(d) } });
+}
+
 export async function createPet(userId: string, raw: unknown): Promise<SaveResult> {
   const v = await validatePetInput(raw, userId);
   if (!v.ok) return v;
-  const p = await db.childProfile.create({ data: { userId, ...petRow(v.data) } });
+  const p = await insertPet(userId, v.data);
   return { ok: true, id: p.id };
 }
 

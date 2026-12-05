@@ -83,11 +83,11 @@ export const TERMS: LegalPage = {
       "id": "stories-and-pictures-made-with-ai",
       "heading": "6. Stories and pictures made with AI",
       "paragraphs": [
-        "StoryStar uses AI to write your story and draw the pictures. Claude, from Anthropic, writes and checks the words. Google's Gemini draws your child's character from your photos, then draws every page and the cover from that character.",
+        "StoryStar uses AI to write your story and draw the pictures. Claude, from Anthropic, writes and checks the words, and checks each photo you upload: for a person, that one face is clear, and for a family pet, that one animal is clear and no person is in it. Google's Gemini draws your child's character from your photos, then draws every page and the cover from that character. A newborn baby is drawn from the description you choose instead of a photo, and grown-ups and pets you add are drawn the same way as a child, from their photos or your description.",
         "Because you see every page before you order, you decide what gets printed. If a page isn't right, change it before you order. AI can surprise you. Please know that:"
       ],
       "bullets": [
-        "The character is an illustration based on your photos, not a photo. We can't promise it will look exactly like your child, or exactly the same on every page.",
+        "The character is an illustration based on your photos (or, for a newborn, on your description), not a photo. We can't promise it will look exactly like your child, your family or your pet, or exactly the same on every page.",
         "Pictures can have odd details, such as an extra finger, a muddled background or a scene that doesn't quite match the words. The app checks pictures for some of these problems, but it can't catch them all.",
         "Stories can contain mistakes or lines you don't like. You can change the story before any pictures are drawn, and change words and redraw pictures afterwards.",
         "Each change uses credits, and some things also count toward limits shown in the app.",
@@ -242,7 +242,7 @@ export const TERMS: LegalPage = {
       "heading": "14. Deleting or closing your account",
       "paragraphs": [
         "You can delete your account at any time from your [Account page](/account), by typing your email address to confirm. You can't delete it while a print order is unfinished or a payment is still clearing, so that we can finish and deliver your order.",
-        "Deleting your account straight away erases every child's and grown-up's profile and photos, characters, books, pages, print files, custom themes, credits (any balance is lost), sign-in details and your email address. We keep records of paid orders (book title, recipient's name, shipping address and amount, without email or phone) and of credits you bought, for our accounts, plus a scrambled one-way copy of your email address so the welcome offer isn't given twice. Stripe and Lulu keep their own records of payments and orders. Our [Photo privacy page](/photo-privacy) has the details.",
+        "Deleting your account straight away erases the profile and photos of every child, grown-up and pet, characters, books, pages, print files, custom themes, credits (any balance is lost), sign-in details and your email address. We keep records of paid orders (book title, recipient's name, shipping address and amount, without email or phone) and of credits you bought, for our accounts, plus a scrambled one-way copy of your email address so the welcome offer isn't given twice. Stripe and Lulu keep their own records of payments and orders. Our [Photo privacy page](/photo-privacy) has the details.",
         "We may suspend or close your account, or refuse an order, if you break these terms, if the law requires it, or to protect children, other people or StoryStar. Where it is reasonable, we will tell you why first. If we stop offering StoryStar, or close your account when you haven't broken these terms, we will finish or refund any paid order and refund unused credits you bought."
       ],
       "bullets": []
@@ -285,13 +285,13 @@ export const TERMS: LegalPage = {
           ],
           [
             "Anthropic (Claude)",
-            "Writes the story, checks each photo for a clear face, checks the words you type and checks pictures against the character",
-            "Your photos for the face check, the story details you give us, your approved character and the drawn pages"
+            "Writes the story, checks each photo (one clear face, or for a pet one animal and no people), checks the words you type and checks pictures against the character",
+            "Your photos for the photo check, the story details you give us, your approved character and the drawn pages"
           ],
           [
             "Google (Gemini API)",
-            "Draws your child's character, every page and the cover",
-            "Your photos, to draw the character (and again each time you ask for a new drawing), then the approved character and the story text"
+            "Draws the characters of your child, grown-ups and pets, every page and the cover",
+            "Your photos, to draw the character (and again each time you ask for a new drawing), or for a newborn only your description, then the approved character and the story text"
           ],
           [
             "Cloudflare (R2 storage)",

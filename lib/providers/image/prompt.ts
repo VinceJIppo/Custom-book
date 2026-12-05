@@ -3,7 +3,7 @@
  * its request from these strings so behavior stays consistent across providers.
  */
 import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
-import type { CharacterBible, TextZone } from "../../schemas/story";
+import { petBibleText, type CharacterBible, type TextZone } from "../../schemas/story";
 import type { CharacterSheetRequest, IllustrationRequest } from "./types";
 import { HAIR_LENGTHS, type HairLength } from "../../schemas/child";
 
@@ -92,7 +92,8 @@ function castLines(req: IllustrationRequest): string[] {
   let n = req.characterRef ? 1 : 0;
   const ordinal = (i: number) => ["first", "second", "third", "fourth", "fifth"][i] ?? `#${i + 1}`;
   return (req.cast ?? []).map((c) => {
-    const base = c.bible ? describeBible(c.name, c.bible).replace(/^.*?: /, "").replace(/\.$/, "") : (c.look ?? "");
+    // A pet's sheet notes are read as an animal's (coat, nose, markings, collar), never as hair, glasses or freckles.
+    const base = c.bible ? (c.kind === "pet" ? petBibleText(c.bible) : describeBible(c.name, c.bible).replace(/^.*?: /, "").replace(/\.$/, "")) : (c.look ?? "");
     const all = [base, c.hairLength].filter(Boolean).join("; ");
     const traits = all ? (c.bible ? ` (${all})` : `: ${all}`) : "";
     const species = c.species || "pet";
@@ -222,11 +223,13 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean }): string {
   return [
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
     opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",
     `Requested change: ${opts.instruction}`,
+    // Whatever the change asks for, a newborn hero stays a newborn.
+    opts.heroNewborn ? newbornRule(opts.childName) : "",
     `Art style: ${techniqueOf(opts.style)}.`,
     // Same choice as the first drawing: vignette pages print the words above the picture, never on it.
     VIGNETTE_STYLES.has(opts.style)

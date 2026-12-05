@@ -271,6 +271,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           childName,
           textZone: args.textZone,
           targetPx: target,
+          heroNewborn: ctx.child.newborn || undefined,
         })
       : await image.generateIllustration(request(note));
     usages.push(r.usage);

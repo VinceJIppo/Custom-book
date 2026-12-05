@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { createGrownUp, updateGrownUp, type SaveResult } from "@/lib/children/service";
+import { familyFromForm, saveFamily } from "@/lib/children/family";
+import type { FamilyState } from "@/lib/family";
 
 export async function saveGrownUpAction(_prev: SaveResult | null, fd: FormData): Promise<SaveResult> {
   const user = await getCurrentUser();
@@ -18,4 +20,12 @@ export async function saveGrownUpAction(_prev: SaveResult | null, fd: FormData):
   revalidatePath("/");
   // A new person goes straight on to their photos and character.
   redirect(fd.get("id") ? `/children/${res.id}` : `/children/${res.id}/character?new=1`);
+}
+
+/** "Add family members": several grown-ups and pets at once, each with an optional photo. Stays on the page to show what happened. */
+export async function saveFamilyAction(_prev: FamilyState | null, fd: FormData): Promise<FamilyState> {
+  const user = await getCurrentUser();
+  const res = await saveFamily(user.id, familyFromForm(fd));
+  if (res.ok) revalidatePath("/");
+  return res;
 }

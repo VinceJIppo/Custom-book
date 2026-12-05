@@ -1,0 +1,51 @@
+/**
+ * The "Add family members" page: grown-ups and pets added on one screen. Plain values and
+ * types only, so the page's form (a client component) can share them with the server.
+ */
+
+/** The most people the page adds at once. */
+export const FAMILY_MAX_ROWS = 6;
+
+/** Suggestions for "Who are they to your children?" (anything else can be typed). */
+export const RELATIONSHIP_SUGGESTIONS = ["Mom", "Dad", "Grandma", "Grandpa", "Aunt", "Uncle"] as const;
+
+/**
+ * Where "Continue" goes afterwards: a path on this site, or "/" for anything else. It must start
+ * with exactly one "/" ("//host" and "/\host" lead to another site) and hold only the characters
+ * of an ordinary path and query, so it can never point somewhere else. Dot segments are resolved
+ * first: "/..//host" would otherwise become "//host".
+ */
+export function safeReturnTo(v: unknown): string {
+  if (typeof v !== "string" || v.length > 500) return "/";
+  if (!/^\/(?![/\\])[A-Za-z0-9\-._~/?#&=%+:@!$'()*,;]*$/.test(v)) return "/";
+  const base = "http://storystar.invalid";
+  const u = new URL(v, base);
+  return u.origin === base && !u.pathname.startsWith("//") ? v : "/";
+}
+
+/** One person saved by the page, and what happened to their photo. */
+export interface FamilySaved {
+  /** The row on the form this person came from. */
+  key: string;
+  id: string;
+  name: string;
+  kind: "grownup" | "pet";
+  /**
+   * none: no photo was added. drawing: the photo passed its check and the drawing started.
+   * added: the photo passed but the drawing didn't start (note says why). fix: the photo
+   * wasn't kept (note says what to fix).
+   */
+  photo: "none" | "drawing" | "added" | "fix";
+  note?: string;
+}
+
+/** What went wrong in one row: errors by field name, and a message that belongs to no one field. */
+export interface FamilyRowProblem {
+  errors: Record<string, string>;
+  message?: string;
+}
+
+export type FamilyState =
+  | { ok: true; saved: FamilySaved[] }
+  /** Nothing was saved. rows: problems by row key; consent: the permission box wasn't ticked. */
+  | { ok: false; message: string; rows: Record<string, FamilyRowProblem>; consent?: string };
