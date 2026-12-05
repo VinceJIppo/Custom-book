@@ -33,6 +33,14 @@ export class PermanentProviderError extends Error {
   }
 }
 
+/** A provider refused the site's own keys: a setup problem for the owner, never the customer's fault. */
+export class ProviderAuthError extends PermanentProviderError {
+  constructor(message: string) {
+    super(message);
+    this.name = "ProviderAuthError";
+  }
+}
+
 /**
  * The AI service refused the request itself (its safety systems). Permanent, and its message is
  * written for parents, so the places a parent waits on may show it as it is.

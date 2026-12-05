@@ -41,7 +41,7 @@ import {
 } from "../print/types";
 import { catalogAsProducts } from "../print/mock";
 import { luluSpineWidthIn, spineTextAllowed } from "../../print/products";
-import { PermanentProviderError } from "../types";
+import { PermanentProviderError, ProviderAuthError } from "../types";
 
 export const LULU_SANDBOX = "https://api.sandbox.lulu.com";
 export const LULU_PRODUCTION = "https://api.lulu.com";
@@ -84,8 +84,9 @@ export class LuluPrintProvider implements PrintProvider {
       body: "grant_type=client_credentials",
     });
     if (!res.ok) {
-      const msg = `Lulu sign-in failed (HTTP ${res.status}). Check LULU_CLIENT_KEY, LULU_CLIENT_SECRET and that they belong to ${this.base().includes("sandbox") ? "the sandbox" : "production"}.`;
-      if (res.status === 400 || res.status === 401 || res.status === 403) throw new PermanentProviderError(msg);
+      const sandbox = this.base().includes("sandbox");
+      const msg = `Lulu sign-in failed (HTTP ${res.status}) at ${this.base()}. Check LULU_CLIENT_KEY and LULU_CLIENT_SECRET: ${sandbox ? "this is the sandbox, so they must be the keys from developers.sandbox.lulu.com (keys from your production Lulu account only work with LULU_API_BASE=https://api.lulu.com)" : "this is production, so they must be the keys from developers.lulu.com (sandbox keys only work with the sandbox)"}.`;
+      if (res.status === 400 || res.status === 401 || res.status === 403) throw new ProviderAuthError(msg);
       throw new Error(msg);
     }
     const json = (await res.json()) as { access_token: string; expires_in?: number };

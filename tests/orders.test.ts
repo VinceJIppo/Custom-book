@@ -12,6 +12,7 @@ import { PrintRouter } from "@/lib/providers/print/router";
 import { MockPrintProvider, MOCK_WEBHOOK_SECRET } from "@/lib/providers/print/mock";
 import { MockPaymentProvider, MOCK_PAYMENT_WEBHOOK_SECRET } from "@/lib/providers/payment/mock";
 import { WebhookSignatureError } from "@/lib/providers/print/types";
+import { ProviderAuthError } from "@/lib/providers/types";
 import {
   applyPrintState,
   closeDispute,
@@ -93,6 +94,17 @@ describe("print orders (mock printer and mock checkout)", () => {
     const bad = await shippingQuotes(userId, { bookId, exportId, address: { ...address, postcode: "" } });
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(bad.errors?.postcode).toMatch(/ZIP/);
+  });
+
+  it("shows customers a plain message, not setup details, when the printer refuses the site's keys", async () => {
+    const printer = getPrintRouter().provider("mock");
+    vi.spyOn(printer, "shippingOptions").mockRejectedValue(new ProviderAuthError("Lulu sign-in failed (HTTP 401) at https://api.sandbox.lulu.com. Check LULU_CLIENT_KEY and LULU_CLIENT_SECRET."));
+    const r = await shippingQuotes(userId, { bookId, exportId, address });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.message).toMatch(/can't reach the printer right now/);
+      expect(r.message).not.toMatch(/LULU|HTTP|sandbox/);
+    }
   });
 
   it("only orders files that passed preflight and match the book as it is now", async () => {

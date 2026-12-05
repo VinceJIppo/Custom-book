@@ -25,6 +25,8 @@ import type { PaymentEvent } from "../providers/payment/types";
 import { WebhookSignatureError, type PrintOrderState, type ShippingAddress, type ShippingLevel, SHIPPING_LEVELS } from "../providers/print/types";
 import { buildBookView } from "../books/view";
 import { isAdminEmail } from "../admin";
+import { emailAdminsOnce } from "../adminMail";
+import { ProviderAuthError } from "../providers/types";
 import { notifyOrderStatus } from "./notify";
 import { GiftNoteSchema, parseAddress } from "./address";
 import { formatMoney, priceQuote, type CustomerQuote } from "./pricing";
@@ -99,9 +101,40 @@ export async function shippingQuotes(
       suggestion: first?.suggestedAddress,
     };
   } catch (err) {
+    if (err instanceof ProviderAuthError) {
+      // The site's own printer keys were refused: the owner has to fix the settings, so the
+      // customer gets a plain message and the admins get the details (and one email a day).
+      log.error("Printer keys refused", { err: errorMessage(err) });
+      await alertPrinterKeys(errorMessage(err)).catch((e) => log.warn("Printer key alert not sent", { err: errorMessage(e) }));
+      return {
+        ok: false,
+        message: isAdminEmail(buyer.email)
+          ? `Admin only: ${friendly(err)}`
+          : "We can't reach the printer right now, so shipping prices aren't available. We've been told and are fixing it. Please try again later.",
+      };
+    }
     log.warn("Shipping quote failed", { err: errorMessage(err) });
     return { ok: false, message: `The printer couldn't price this address: ${friendly(err)}` };
   }
+}
+
+/** Tells the admins (at most once a day) that the printer refused the site's keys. */
+async function alertPrinterKeys(detail: string) {
+  const day = new Date().toISOString().slice(0, 10);
+  await emailAdminsOnce({
+    kind: "admin.alert",
+    key: `${day}:printer-keys`,
+    windowMs: 24 * 3600_000,
+    what: "Admin alert",
+    summary: "The printer refused the site's keys",
+    meta: { detail },
+    build: (to) => ({
+      subject: "[StoryStar] Shipping prices are failing: the printer refused the site's keys",
+      text: `Customers can't see shipping prices or order books until this is fixed.\n\n${detail}\n\nFix the keys in your hosting settings (Render, Environment), then try "See shipping options" again.`,
+      html: `<p>Customers can't see shipping prices or order books until this is fixed.</p><p>${detail.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)}</p><p>Fix the keys in your hosting settings (Render, Environment), then try "See shipping options" again.</p>`,
+      idempotencyKey: `alert-${day}-printer-keys-${to}`,
+    }),
+  });
 }
 
 function friendly(err: unknown) {

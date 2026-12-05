@@ -114,8 +114,9 @@ const EnvSchema = z.object({
   MODERATION_PROVIDER: z.enum(["auto", "mock", "anthropic"]).default("auto"),
   PRINT_PROVIDER: z.enum(["auto", "mock", "lulu"]).default("auto"),
   LULU_API_BASE: z.string().url().default("https://api.sandbox.lulu.com"),
-  LULU_CLIENT_KEY: z.string().optional(),
-  LULU_CLIENT_SECRET: z.string().optional(),
+  // Trimmed: a space or line break pasted along with a key makes Lulu refuse it.
+  LULU_CLIENT_KEY: z.string().trim().optional().transform((v) => v || undefined),
+  LULU_CLIENT_SECRET: z.string().trim().optional().transform((v) => v || undefined),
   /**
    * Public base URL a print provider can download PDFs from (Lulu fetches files
    * itself). Defaults to APP_URL; on a laptop use a tunnel URL.

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LuluPrintProvider, LULU_SANDBOX, mapLuluJob, verifyLuluHmac } from "@/lib/providers/lulu/print";
 import { catalogAsProducts } from "@/lib/providers/print/mock";
 import { WebhookSignatureError, type ShippingAddress } from "@/lib/providers/print/types";
+import { ProviderAuthError } from "@/lib/providers/types";
 
 const product = catalogAsProducts("lulu").find((p) => p.id === "hardcover-square-8.5")!;
 const address: ShippingAddress = { name: "Grandma Rose", street1: "12 Elm Street", street2: "Apt 4", city: "Springfield", stateCode: "IL", postcode: "62704", countryCode: "US", phone: "+1 217 555 0100" };
@@ -171,5 +172,16 @@ describe("Lulu ordering adapter (no network)", () => {
     const w = await lulu(f).subscribeWebhook("https://pub.example/api/webhooks/print/lulu");
     expect(w.created).toBe(true);
     expect(api(calls)[1].body).toEqual({ topics: ["PRINT_JOB_STATUS_CHANGED"], url: "https://pub.example/api/webhooks/print/lulu" });
+  });
+});
+
+describe("refused printer keys", () => {
+  it("say which Lulu account the keys must come from, as a setup error", async () => {
+    const refused: typeof fetch = async () => new Response("{}", { status: 401 });
+    const err = await lulu(refused).shippingOptions(product, 32, address).catch((e) => e);
+    expect(err).toBeInstanceOf(ProviderAuthError);
+    expect(err.message).toMatch(/HTTP 401/);
+    expect(err.message).toMatch(/developers\.sandbox\.lulu\.com/);
+    expect(err.message).toMatch(/LULU_API_BASE=https:\/\/api\.lulu\.com/);
   });
 });
