@@ -13,7 +13,7 @@ export function CreditsCard({ c, a, canBuy = true }: { c: CreditSummary; a: Allo
           Credits: <span className={c.balanceUsd < 1 ? "text-persimmon" : "text-delft"}>${c.balanceUsd.toFixed(2)}</span>
         </h2>
         <p className="body-s mt-1 text-ink-muted">
-          Making a book uses credits for the writing and pictures (usually $1 to $3 a book).
+          Credits pay only for the digital work of making a book: writing the story and drawing the pictures, usually $1 to $3 of credits a book. Printing and shipping a printed copy are priced separately when you order it.
           {c.expiringSoonUsd > 0 && c.nextExpiry && ` $${c.expiringSoonUsd.toFixed(2)} expires on ${date(c.nextExpiry)}.`}
           {!a.unlimited && ` Your level: ${a.tier.label}.`}
           {a.next && (a.ordersCount ? ` Order ${a.next.ordersNeeded} more printed book${a.next.ordersNeeded === 1 ? "" : "s"} to reach ${a.next.tier.label}.` : ` ${LEVELS_NOT_OPEN}`)}

@@ -61,7 +61,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           {money(c.balanceUsd)}
         </h1>
         <p className="mt-3 max-w-2xl text-ink-muted">
-          Credits pay for the AI that writes your stories and paints the pictures, at what it actually costs us. A book usually uses $1 to $3.
+          Credits pay only for the digital work behind your books: the AI that writes your stories and paints the pictures, at what it actually costs us. A book usually uses $1 to $3 of credits. Printing and shipping are not part of that: they are priced separately when you order a printed book.
           {packsOpen ? ` Every printed book you buy adds $${cfg.CREDIT_PER_BOOK_USD.toFixed(0)}.` : ""} Credits last {cfg.CREDIT_EXPIRY_MONTHS} months.
         </p>
         {bought != null && (

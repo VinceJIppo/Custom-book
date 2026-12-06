@@ -83,6 +83,13 @@ describe("pages for disputed payments and levels", () => {
     expect(page).toContain("Dispute lost");
   });
 
+  it("the Credits page says credits pay for the digital work only, not printing or shipping", async () => {
+    session.user = await makeUser("parent@example.com");
+    const page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
+    expect(page).toContain("Credits pay only for the digital work behind your books");
+    expect(page).toContain("Printing and shipping are not part of that: they are priced separately when you order a printed book.");
+  });
+
   it("the Credits page promises a level for printed books only once those orders count", async () => {
     const parent = await makeUser("parent@example.com");
     session.user = parent;

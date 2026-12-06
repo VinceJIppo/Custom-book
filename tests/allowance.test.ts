@@ -76,6 +76,10 @@ describe("level wording", () => {
     expect(unlockMessage(live, "character")).toMatch(/to become a Member/);
     expect(renderToStaticMarkup(createElement(PlanCard, { a: live }))).toMatch(/to become a <strong>Member<\/strong>/);
     expect(renderToStaticMarkup(createElement(CreditsCard, { c: credits, a: live }))).toContain("Order 1 more printed book to reach Member.");
+    // Credits are for the digital work only: never read as the price of a printed book.
+    const card = renderToStaticMarkup(createElement(CreditsCard, { c: credits, a: live }));
+    expect(card).toContain("Credits pay only for the digital work of making a book: writing the story and drawing the pictures, usually $1 to $3 of credits a book.");
+    expect(card).toContain("Printing and shipping a printed copy are priced separately when you order it.");
   });
 });
 

@@ -11,7 +11,7 @@ export const TERMS: LegalPage = {
     "Stories and pictures are made with AI. Your child's character is drawn from your photos, but we can't promise a perfect likeness.",
     "Lulu, our print partner, prints and ships every book and is responsible for print quality. If a book arrives damaged or misprinted, tell us within [REPORT WINDOW DAYS] days of the date it shipped. If it never arrives, tell us within [LOST BOOK WINDOW DAYS] days of that date. We take it up with Lulu for you.",
     "Every book is made for one child, so we can't take returns or give refunds if you change your mind. Your rights under the law still apply.",
-    "Credits pay for the AI work behind your books. They have no cash value and they expire.",
+    "Credits pay for the digital work behind your books (the AI that writes the stories and draws the pictures), not for printing or shipping, which are priced separately when you order a printed book. They have no cash value and they expire.",
     "We never use your photos or your books for marketing, examples or training."
   ],
   "sections": [
@@ -226,7 +226,7 @@ export const TERMS: LegalPage = {
       "id": "credits",
       "heading": "13. Credits",
       "paragraphs": [
-        "Credits pay for the AI work behind your books: planning and writing stories, drawing characters, pages and covers, the changes you ask for, and the automatic checks on photos and words. Each step is charged at what it costs us, and your [Credits page](/credits) shows every charge."
+        "Credits pay for the AI work behind your books: planning and writing stories, drawing characters, pages and covers, the changes you ask for, and the automatic checks on photos and words. Each step is charged at what it costs us, and your [Credits page](/credits) shows every charge. Credits are used up only by this digital work: printing and shipping are priced separately when you order a printed book."
       ],
       "bullets": [
         "Getting credits. You get welcome credits when you join, or when your account is approved if we review new accounts. Welcome credits come once per email address, even if you delete your account and join again. Once StoryStar starts taking real payments, you also get credits with every printed book you buy, and you can buy credit packs on the Credits page. When credits come with a book, your order includes an Account credit line that pays for them. The Credits page and checkout show whether a purchase adds credits and how much.",
