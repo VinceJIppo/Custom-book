@@ -4,12 +4,14 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import { saveFamilyAction } from "@/app/people/actions";
 import { FAMILY_MAX_ROWS, photoPermissionText, RELATIONSHIP_SUGGESTIONS, type FamilyKind, type FamilySaved, type FamilyState } from "@/lib/family";
-import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, type ChosenPhoto } from "./CharacterForms";
+import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type ChosenPhoto } from "./CharacterForms";
+import { PhotoCropper, type Box } from "./PhotoCropper";
 import { BabyLookFields } from "./BabyLookFields";
 
 type Kind = FamilyKind;
 /** newborn: a child row ticked as a newborn baby (described, never photographed). */
-type Row = { key: string; kind: Kind; photo: ChosenPhoto | null; newborn: boolean };
+/** box: the part of the photo to keep (null for the whole photo), as on the photo upload. */
+type Row = { key: string; kind: Kind; photo: ChosenPhoto | null; box: Box | null; newborn: boolean };
 
 const input = "ss-input mt-1";
 const TICK_FIRST = "Please tick the permission box first.";
@@ -58,7 +60,9 @@ const KINDS: Array<[Kind, string]> = [
  */
 export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; returnTo: string; pets: boolean }) {
   const [state, action, pending] = useActionState<FamilyState | null, FormData>(saveFamilyAction, null);
-  const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, photo: null, newborn: false }]);
+  const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, photo: null, box: null, newborn: false }]);
+  // The row whose photo is being cropped (the cropper shows in that row, so nothing typed is lost).
+  const [cropping, setCropping] = useState<string | null>(null);
   const nextKey = useRef(2);
   // The permission box's words change with the photos on the page (lib/family.ts photoPermissionText):
   // a tick counts only for the words that were on screen when it was given.
@@ -88,7 +92,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   const problems = state && !state.ok ? state.rows : {};
   const update = (key: string, change: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
   const add = (kind: Kind) => {
-    setRows((rs) => (rs.length >= FAMILY_MAX_ROWS ? rs : [...rs, { key: String(nextKey.current++), kind, photo: null, newborn: false }]));
+    setRows((rs) => (rs.length >= FAMILY_MAX_ROWS ? rs : [...rs, { key: String(nextKey.current++), kind, photo: null, box: null, newborn: false }]));
   };
   // Photos of children (not newborns, who have none) and grown-ups need the permission box.
   const isNewborn = (r: Row) => r.kind === "child" && r.newborn;
@@ -113,7 +117,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
       for (const r of rows) {
         if (!r.photo || isNewborn(r)) continue;
         // Shrunk to a JPEG in the browser when it can read the photo; HEIC on some browsers goes as is.
-        const f = await photoToSend(r.photo, `${r.key}-${r.photo.file.name}`);
+        const f = await photoToSend({ ...r.photo, box: r.box }, `${r.key}-${r.photo.file.name}`);
         bytes += f.size;
         fd.set(`photo_${r.key}`, f, f.name);
       }
@@ -247,7 +251,22 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                 </>
               )}
             </div>
-            {!newborn && (
+            {!newborn && r.photo?.bitmap && cropping === r.key ? (
+              <PhotoCropper
+                bitmap={r.photo.bitmap}
+                initial={r.box}
+                title={`Crop to just this ${pet ? "pet" : child ? "child" : "person"}`}
+                hint={pet ? "Drag the box over your pet, or drag a corner to resize it. Leave people out." : `Drag the box over ${child ? "the child" : "this person"}\u2019s face and shoulders, or drag a corner to resize it. Leave other people out.`}
+                // The page's one persimmon button stays "Save family members".
+                primary={false}
+                onCancel={() => setCropping(null)}
+                onDone={(box) => {
+                  const photo = r.photo!;
+                  update(r.key, { box, photo: { ...photo, thumb: thumbOf(photo.bitmap!, box) } });
+                  setCropping(null);
+                }}
+              />
+            ) : !newborn && (
               <div className="flex flex-wrap items-center gap-3">
                 {r.photo ? (
                   <>
@@ -257,7 +276,16 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                     ) : (
                       <span className="flex h-20 w-20 items-center justify-center break-all rounded-[var(--radius-sm)] bg-paper-sunk p-2 text-xs ring-1 ring-line">{r.photo.file.name}</span>
                     )}
-                    <button type="button" className={quiet} onClick={() => update(r.key, { photo: null })}>
+                    {r.photo.bitmap ? (
+                      <button type="button" className={quiet} onClick={() => setCropping(r.key)} aria-label={`${r.box ? "Re-crop" : "Crop"} the photo of family member ${i + 1}`} data-testid={`crop-${i}`}>
+                        {r.box ? "Re-crop" : "Crop"}
+                      </button>
+                    ) : (
+                      <span className="body-s text-ink-muted" title="This browser can't show this photo type, so it can't be cropped here.">
+                        No preview
+                      </span>
+                    )}
+                    <button type="button" className={quiet} onClick={() => update(r.key, { photo: null, box: null })}>
                       Remove photo
                     </button>
                   </>
@@ -275,7 +303,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                         onChange={(e) => {
                           const file = e.currentTarget.files?.[0];
                           e.currentTarget.value = "";
-                          if (file) void choosePhoto(file).then((photo) => update(r.key, { photo }));
+                          if (file) void choosePhoto(file).then((photo) => update(r.key, { photo, box: null }));
                         }}
                       />
                     </label>

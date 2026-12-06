@@ -105,6 +105,14 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await first.getByLabel("Female", { exact: true }).check();
       await first.locator("input[type=file]").setInputFiles({ name: "gran.jpg", mimeType: "image/jpeg", buffer: await photo("#c9a27e") });
       await expect(first.getByRole("button", { name: "Remove photo" })).toBeVisible();
+      // Each row's photo can be cropped right here, as on the photo upload, without losing what was typed.
+      await first.getByTestId("crop-0").click();
+      await expect(first.getByTestId("photo-cropper")).toBeVisible();
+      await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
+      await first.getByTestId("use-crop").click();
+      await expect(first.getByTestId("photo-cropper")).toHaveCount(0);
+      await expect(first.getByTestId("crop-0")).toHaveText("Re-crop");
+      await expect(first.locator("input[name^=firstName_]")).toHaveValue(gran);
       // A grown-up's photo needs the permission box; it shows only now.
       await page.getByLabel("These are photos of me, or this person has given me permission to upload them.").check();
 
