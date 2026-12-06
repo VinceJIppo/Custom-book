@@ -10,6 +10,7 @@ import type { CastMemberSnapshot } from "../../schemas/child";
 import { ART_STYLES, VIGNETTE_STYLES, babyGrows, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
+import { callThemFor, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide } from "../../books/familyNames";
 
 /**
  * Prompt text for the Claude story adapter. Stories are made in steps, like a
@@ -35,17 +36,18 @@ Cause and effect
 - The ending resolves the problem and echoes the opening.
 
 Setups and sensible actions
-- Every object, character and ability used later must appear earlier. Introduce supporting characters by name the first time they appear, and give each one something to do that matters.
+- Every object, character and ability used later must appear earlier. Introduce supporting characters by name the first time they appear, and give each one something to do that matters. A real person from otherPeopleInTheStory is introduced by their callThem: "Mom" or "Grandma Rose" is introduction enough, so never add a first name to it.
 - Actions must make everyday sense to a child: the right object for the moment (a tissue for a drippy nose, food for a rumbling tummy, a ladder to reach something high) and a reason a child can see for why each character does what they do.
 
 Personal details
-- Use the child's name naturally, not in every line, and their pronouns correctly.
+- Use the child's name (child.callThem) naturally, not in every line, and their pronouns correctly. It is always just that name, never with a word in front of it such as "Baby Nell" or "Little Nell" unless callThem has that word.
 - Pick the ONE or TWO favorite things that can matter to the plot and use them meaningfully. Do not list every favorite. Include the pet and best friend only when the options say to, and then give them a real part.
 - If a lesson is given, show it through a choice the hero makes that changes what happens. Never state it as a slogan or moral.
 - The theme's story beats are inspiration, not a checklist: use the ones that serve this story's chain of cause and effect.
 
 Real family and friends in the story
-- When otherPeopleInTheStory is given, these are real people the child loves. Portray them warmly and respectfully and use the name the child calls them. Within the story budget, give them a real part that matters to the plot; anyone beyond the budget appears warmly in a cameo.
+- When otherPeopleInTheStory is given, these are real people the child loves. Portray them warmly and respectfully. Within the story budget, give them a real part that matters to the plot; anyone beyond the budget appears warmly in a cameo.
+- What to call them: in every word a reader sees (every page, the title, the dedication and the back cover) and in your plan's characters list, call each real person exactly by their callThem, the same way on every page, and follow family.namesInTheWords. callThem is what the child calls them. When it is a parent word (Mom, Mommy, Mama, Mum, Dad, Daddy, Papa), that word is their whole name in this book: never put a first name after it (never "Mom Jess" or "Dad (Sam)") and never call that parent by first name alone. The narrator may also say "Nell's mom" or "her dad". A family word with a first name ("Grandma Rose", "Aunt Lily") is right only when callThem is written that way. When callThem is null, choose one fitting way to call them from whoTheyAre and use it on every page, never a parent word joined to a first name. firstName is only there so you know who the parent's notes mean. Use other words for someone only when the parent's notes ask for them.
 - Follow each person's theirPartInThisStory closely: it is the parent's wish for the book. A secret (for example "Mom is secretly a superhero and the child doesn't know") is a gift to the reader: keep it hidden from the child character until the moment the parent planned (or keep it a fun secret the reader shares), and plant small clues along the way.
 - storyCentersOn says whose story it is. If it is a grown-up, the child still has an important, active part, and the story should help the child see that grown-up in a new, admiring light.
 - whatThisStoryIsAbout comes first: build the plot around it and use the theme for the setting, supporting cast and mood. If it describes a real job or a real life situation (a hospital stay, a move, a new sibling), keep the facts true, simple and reassuring for the child's age.
@@ -92,7 +94,7 @@ Check, in order of importance:
 1. Can a five-year-old retell it: what went wrong, why, what the hero did about it, and how it ended?
 2. Does every page follow from the one before? Flag any page that could be cut or moved without anyone noticing, and any jump the reader can't follow.
 3. Are the world's rules stated before they matter, and never broken? If an obvious action (pulling a rope, asking for help) would solve the problem, does the story explain why it doesn't?
-4. Is every object, character and ability set up before it is used, and named when first seen?
+4. Is every object, character and ability set up before it is used, and named when first seen? A real family member called what the child calls them ("Mom", "Grandma Rose") is named well: never ask for a first name to be added.
 5. Does every action make everyday sense (the right object for the moment, a visible reason for what each character does)?
 6. Does the hero cause the solution, and do earlier attempts fail for clear reasons?
 7. Is any lesson shown through a choice rather than preached? Is any refrain kept free of the lesson, and does it come back only as often as WHO IT'S FOR allows (a join-in phrase on most pages for toddlers; otherwise at most three times)?
@@ -176,7 +178,7 @@ export function voiceBlock(ctx: StoryContext): string {
 /** Who the story centers on: the child, or one of the cast. */
 export function spotlightName(ctx: StoryContext): string {
   const c = ctx.cast?.find((m) => m.id === ctx.options.spotlightId);
-  return c ? c.nickname || c.name : ctx.child.nickname || ctx.child.firstName;
+  return c ? (callThemFor(c, ctx.cast ?? []) ?? c.name) : ctx.child.nickname || ctx.child.firstName;
 }
 
 /** When the parent adds no grown-up: the story may still need one nearby, but never an invented parent. */
@@ -203,10 +205,21 @@ export function whoTheyAre(m: CastMemberSnapshot, heroName: string): string {
 export function newbornHeroBlock(ctx: StoryContext): string {
   if (!ctx.child.newborn) return "";
   const name = ctx.child.nickname || ctx.child.firstName;
+  const babyish = `Babyish words and sounds are welcome, but ${name} is always just "${name}" or "the baby"${titledBaby(name) ? "" : `, never "Baby ${name}" or "Little ${name}"`}.`;
   // A story that follows the first year: the baby grows over the book, and the story's own rules lead it.
   if (babyGrows(ctx))
-    return `GROWING BABY: ${name} is a newborn baby and this book, read aloud to ${name}, follows ${name}'s first year at home. These rules replace the rules that the hero chooses, tries, fails and solves, and this story's own rules say who leads it: ${name} starts as a tiny newborn who is held, carried in a sling or lying in a crib, pram or on a blanket, and grows a little as the pages go on, only as the words say: later ${name} may sit up (propped or in a high chair), crawl, babble, drop and throw things and laugh, as babies do in their first year. ${name} never walks, talks in words, plans or decides, and is never left alone. Nothing worrying, no illness or hospital, no bath scenes. It ends with ${name} loved. List ${name} in characters with species "a baby in the first year". Babyish words and sounds are welcome.`;
-  return `NEWBORN HERO: ${name} is a newborn baby and this book is read aloud to ${name}. These rules replace the rules that the hero chooses, tries, fails and solves: ${name} never walks, crawls, talks, sits up alone, holds or fetches things, plans or decides; ${name} is always held, carried in a sling, in a pram, crib or on a blanket; ${name} can look, listen, yawn, wriggle, grip a finger, coo, smile and fall asleep. One tiny cozy problem is solved by the people in otherPeopleInTheStory (or a grown-up shown only by hands and arms); the turning point is something a baby can do or the family noticing what ${name} loves. Nothing worrying, no illness or hospital, ${name} is never left alone, no bath scenes. It ends with ${name} asleep and loved. List ${name} in characters with species "a newborn baby". Babyish words and sounds are welcome.`;
+    return `GROWING BABY: ${name} is a newborn baby and this book, read aloud to ${name}, follows ${name}'s first year at home. These rules replace the rules that the hero chooses, tries, fails and solves, and this story's own rules say who leads it: ${name} starts as a tiny newborn who is held, carried in a sling or lying in a crib, pram or on a blanket, and grows a little as the pages go on, only as the words say: later ${name} may sit up (propped or in a high chair), crawl, babble, drop and throw things and laugh, as babies do in their first year. ${name} never walks, talks in words, plans or decides, and is never left alone. Nothing worrying, no illness or hospital, no bath scenes. It ends with ${name} loved. List ${name} in characters with species "a baby in the first year". ${babyish}`;
+  return `NEWBORN HERO: ${name} is a newborn baby and this book is read aloud to ${name}. These rules replace the rules that the hero chooses, tries, fails and solves: ${name} never walks, crawls, talks, sits up alone, holds or fetches things, plans or decides; ${name} is always held, carried in a sling, in a pram, crib or on a blanket; ${name} can look, listen, yawn, wriggle, grip a finger, coo, smile and fall asleep. One tiny cozy problem is solved by the people in otherPeopleInTheStory (or a grown-up shown only by hands and arms); the turning point is something a baby can do or the family noticing what ${name} loves. Nothing worrying, no illness or hospital, ${name} is never left alone, no bath scenes. It ends with ${name} asleep and loved. List ${name} in characters with species "a newborn baby". ${babyish}`;
+}
+
+/** True when a baby's name already starts with Baby or Little ("Baby Bea"), so it is never warned against. */
+function titledBaby(name: string): boolean {
+  return /^(baby|little)\s/i.test(name.trim());
+}
+
+/** ", and always just "Nell", never "Baby Nell"" for the one-page rewrite's baby line, or "". */
+function justTheName(name: string): string {
+  return titledBaby(name) ? "" : `, and always just "${name}", never "Baby ${name}"`;
 }
 
 /** Who the book is for, plus the newborn rules when the hero is a newborn baby. */
@@ -233,6 +246,7 @@ export function describeContext(ctx: StoryContext): string {
     child: {
       name: child.firstName,
       nickname: child.nickname ?? null,
+      callThem: heroCallName(child),
       age: child.newborn ? "a newborn baby, a few weeks old" : child.age,
       pronouns: child.pronouns,
       favorites: child.favorites,
@@ -252,8 +266,9 @@ export function describeContext(ctx: StoryContext): string {
     },
     otherPeopleInTheStory: cast.length
       ? cast.map((m) => ({
-          name: m.name,
-          whatTheChildCallsThem: m.nickname ?? null,
+          // What every printed word calls them; firstName only says who the parent's notes mean.
+          callThem: callThemFor(m, cast),
+          firstName: m.name,
           whoTheyAre: whoTheyAre(m, child.nickname || child.firstName),
           pronouns: m.pronouns,
           about: m.about ?? null,
@@ -266,6 +281,7 @@ export function describeContext(ctx: StoryContext): string {
     family: {
       onlyThesePeople: "The child and otherPeopleInTheStory are the whole family in this book. Never invent a parent, sibling or other relative.",
       ifNoGrownUp: cast.some((m) => m.kind === "grownup") ? null : (theme.familyParts?.withoutGrownUp ?? NO_GROWN_UP),
+      namesInTheWords: namingRule(ctx),
     },
     storyCentersOn: spotlightName(ctx),
     whatThisStoryIsAbout: options.storyAbout || null,
@@ -316,14 +332,14 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     `Plan the story spine before any words are written. The book has exactly ${n} story pages.`,
     `- kidSummary: first, the whole story in ${aud.summary} ${aud.listener} could say back,` +
       " in order, using \"wants\", \"but\", \"because\" and \"so\". The shape, not the words: \"[Hero] loves [something]. But one day [problem], because [reason], so [hero] wants [goal]. [Hero] tries [a try], but [why it fails]. So [hero] [uses the thing set up earlier], and [ending].\" Write one \"tries ..., but ...\" sentence for each failed try in attempts. If you can't say it this simply, the story is too complicated: simplify it before planning the pages.",
-    "- title: short, includes the child's name or nickname, suits the voice, and has no commas or dashes. premise: one line.",
+    "- title: short, includes the child's name or nickname, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line.",
     "- worldRule: how the magic or situation in this world works, in one or two plain sentences, including why the obvious quick fix will not work.",
     "- problem: what goes wrong and WHY, in kid logic. goal: what the hero wants because of it.",
     `- attempts: ${fails} ${b.attempts[1] === 1 ? "try that fails" : "tries that fail"} (the story budget's number), each with the clear reason it fails. Do not list the try that works. turningPoint: the idea or choice that changes things (it must use something set up earlier). resolution: how the problem is solved by the hero.`,
     "- lessonShown: the choice that shows the lesson (empty if there is no lesson). endingEcho: how the last page echoes the first.",
     "- setups: every object, character or ability the plot relies on, with the page where it is set up and the page where it pays off (set up first).",
     "- continuity: lasting visual facts the illustrator must keep (world changes, recurring props, who travels with the hero) with the page range they apply to. One short sentence per fact.",
-    "- characters: EVERY character who appears on more than one page, including the hero, the pet, friends, the real people and the theme's characters. For each: name; species (exactly what kind of being, with color and size for animals, for example \"a small red fox\" or \"a fluffy white rabbit\", never just \"an animal\"); look (the colors, clothes and accessories they keep for the whole book, and what they do NOT wear, for example \"blue scarf, no glasses, no hat\"; for any person or person-like being, also their hair color and style or \"bald\", beard or none, skin and eye color, and their size next to the hero, so no page has to guess). Use the real people's appearance exactly as given. These never change during the story.",
+    "- characters: EVERY character who appears on more than one page, including the hero, the pet, friends, the real people and the theme's characters. For each: name (for a real person, exactly their callThem, for example \"Mom\" or \"Aunt Lily\", never \"Mom Jess\" or \"Mom (Jess)\"; when callThem is null, the one name the words will use); species (exactly what kind of being, with color and size for animals, for example \"a small red fox\" or \"a fluffy white rabbit\", never just \"an animal\"); look (the colors, clothes and accessories they keep for the whole book, and what they do NOT wear, for example \"blue scarf, no glasses, no hat\"; for any person or person-like being, also their hair color and style or \"bald\", beard or none, skin and eye color, and their size next to the hero, so no page has to guess). Use the real people's appearance exactly as given. These never change during the story.",
     `- pages: exactly ${n} pages numbered 1 to ${n}. For each: the beat (a short label), a one or two sentence summary, causeFromPrevious (how it follows from the page before; empty only for page 1), the characters present, and visualState (what the world looks like on that page).`,
     retryNote(problems),
   ]
@@ -342,7 +358,7 @@ How great picture books begin:
 - The hero decides to go. A short line of dialogue or a brave choice is better than being swept along.
 - Plant one or two small details in the opening (a skill, an object, a promise) that pay off later.
 - Keep it brisk: each opening page is one clear moment an illustrator can draw. The opening sets up the story; it never stalls it.
-- Keep the real people warm and true to what the parent wrote, the theme's world and characters, and the reading level. Characters keep the species and looks in the spine's character list.`;
+- Keep the real people warm and true to what the parent wrote, the theme's world and characters, and the reading level. Call each real person only by their callThem, never a family word joined to a first name. Characters keep the species and looks in the spine's character list.`;
 
 export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: string[]): string {
   const n = ctx.options.length;
@@ -407,6 +423,7 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
         : "- Open on the hero's everyday world and what they love before anything goes wrong; make clear why they set off before the adventure begins.",
     "- Keep lasting visual changes in the words on every page until they end, so the pictures can show them.",
     "- Keep every character exactly as the spine's characters list describes them: same kind of animal, same colors, same clothes and accessories on every page. Never mention a feature (like glasses or a hat) a character doesn't have.",
+    namesReminder(ctx),
     ctx.options.dedication
       ? `- dedication: use exactly ${JSON.stringify(ctx.options.dedication)}`
       : "- dedication: a short, warm dedication to the child from the grown-up who made the book (one or two lines, in the voice). Never sign it as Mom, Dad or another relative, and never call the child \"my\" or \"our\" child.",
@@ -435,14 +452,14 @@ export function blindReaderSystemPrompt(level: ReadingLevel): string {
  * comparison with a run scored by other wording says the ruler moved too. To compare stories
  * written before and after a change, score both with one checkout's judges (scripts/story-judge.ts).
  */
-export const STORY_JUDGE_VERSION = "2026-12-05: major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules";
+export const STORY_JUDGE_VERSION = "2026-12-06: major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules; family go by what the child calls them";
 
 /** The blind reader: hears only the words, never the plan, and retells the story. */
 export const BLIND_READER_SYSTEM_PROMPT = `You are a bright five-year-old's grown-up, listening to a picture book read aloud for the very first time. You have NOT seen any plan, pictures or notes: only the words below. Retell the story honestly, exactly as you understood it from the words, then list every moment where a child listening would be lost.
 
 Be strict and literal:
 - If a reason is never said in the words, you don't know it. Write "not said" rather than guessing.
-- If a character appears without being introduced, or does something for no reason you can see, that is confusing.
+- If a character appears without being introduced, or does something for no reason you can see, that is confusing. Mom, Dad, Grandma and other family words need no introduction.
 - If something is used (an object, an ability, a rule) that was never mentioned before, that is confusing.
 - If a page doesn't follow from the one before, ask what you'd ask out loud ("Wait, where did the boat come from?").
 Keep each answer short and plain.`;
@@ -502,6 +519,7 @@ export function fullRewritePrompt(
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     budgetText(ctx.options.length, ctx.options.readingLevel),
     audienceTextFor(ctx),
+    namesReminder(ctx),
     ctx.options.dedication ? `- dedication: use exactly ${JSON.stringify(ctx.options.dedication)}` : "- dedication: keep the current one unless it no longer fits.",
     "- backCoverBlurb: keep the current one unless the story changed.",
     "Before answering, read it aloud in your head as if you had never seen the plan, and fix anything a child would not follow.",
@@ -528,6 +546,7 @@ export function versifyPrompt(ctx: StoryContext, outline: Outline, pages: Array<
     `Now turn it into verse in the voice above, page for page (exactly ${ctx.options.length} pages, same page breaks).`,
     "- Keep every event, every reason (\"because\", \"so\", \"but\") and every character introduction. The rhyme serves the story: if a rhyme would change what happens, drop a fact or add a reason that isn't there, use a near-rhyme or a plain line instead.",
     "- No filler words picked for the sound, no twisted word order, no new characters, objects or events.",
+    namesReminder(ctx),
     `- Respect the reading level: ${readingRule(ctx)}`,
     "- Return an empty dedication and backCoverBlurb to keep the current ones, or a short verse version of the blurb.",
     retryNote(problems),
@@ -555,6 +574,7 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
     "The author's plan:",
     JSON.stringify({ kidSummary: outline.kidSummary, setup: outline.setup ? { homeWorld: outline.setup.homeWorld, heroWant: outline.setup.heroWant, incitingIncident: outline.setup.incitingIncident, whyItMatters: outline.setup.whyItMatters, whyTheHero: outline.setup.whyTheHero, decision: outline.setup.decision } : undefined, worldRule: outline.worldRule, problem: outline.problem, goal: outline.goal, attempts: outline.attempts, turningPoint: outline.turningPoint, resolution: outline.resolution, lessonShown: outline.lessonShown, setups: outline.setups, continuity: outline.continuity, characters: outline.characters }, null, 2),
     ctx.appearance?.hero ? `How ${ctx.child.nickname || ctx.child.firstName} looks (from the character sheet; the words must never contradict it): ${ctx.appearance.hero}` : "",
+    realPeopleLine(ctx),
     "",
     "The draft:",
     manuscriptText(pages),
@@ -573,6 +593,14 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
       : "retellingMatch: 1 if a child would retell kidSummary from the words alone, lower if not.",
     "Review the draft against your checklist and return your verdict, a one or two sentence overall read, retellingMatch, and the issues.",
   ].filter(Boolean).join("\n");
+}
+
+/** The real grown-ups by the only names the words may use, for the editor ("" with no grown-up). */
+function realPeopleLine(ctx: StoryContext): string {
+  const people = realPeopleForEditor(ctx);
+  return people.length
+    ? `The real people and the only names the words may use for them: ${people.join(", ")}. A family word like Mom, Dad or Grandma already introduces them: never ask for a first name to be added, and flag as minor any page that puts a first name right after a family word.`
+    : "";
 }
 
 /** A parent's change to a range of pages while they review the story. */
@@ -620,7 +648,8 @@ export function rewritePrompt(
     describeContext(ctx),
     "",
     "The story spine:",
-    JSON.stringify(outline, null, 2),
+    // An older plan may list a real person as "Mom Jess": the spine shows them by what they are called.
+    JSON.stringify({ ...outline, characters: realPeopleInGuide(outline.characters, ctx) }, null, 2),
     "",
     voiceBlock(ctx),
     // A rewrite keeps a newborn hero a newborn, whatever the notes ask for.
@@ -632,7 +661,7 @@ export function rewritePrompt(
   ];
   if (mode === "parent") {
     if (!edit) throw new Error("rewritePrompt: parent mode needs the parent's edit.");
-    return [...head, ...parentEditLines(edit, n), `Reading level: ${readingRule(ctx)}`, retryNote(problems)].filter(Boolean).join("\n");
+    return [...head, ...parentEditLines(edit, n), namesReminder(ctx), `Reading level: ${readingRule(ctx)}`, retryNote(problems)].filter(Boolean).join("\n");
   }
   return [
     ...head,
@@ -642,6 +671,7 @@ export function rewritePrompt(
     mode === "polish"
       ? "This is the final polish. Fix every note while changing as little as possible: keep every page that works exactly as it is."
       : "Fix every problem while keeping what already works. Change the plan where the editor's fixes need it, but keep the story's cause and effect intact from start to finish.",
+    namesReminder(ctx),
     `Return ONLY the pages you change, each with its complete new text (pages you leave out stay as they are). The book keeps exactly ${n} pages and the reading level (${readingRule(ctx)}).`,
     "Make sure the pages you change still fit the pages around them.",
     ctx.options.dedication
@@ -706,7 +736,9 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
 }
 
 export function revisePrompt(text: string, sceneAction: string | null, instruction: string, ctx: StoryContext, around: PageSurroundings = {}): string {
-  const characters = around.characters ?? [];
+  // An older guide may list a real person as "Mom Jess": they are shown by what the words call them.
+  const characters = realPeopleInGuide(around.characters ?? [], ctx);
+  const hero = ctx.child.nickname || ctx.child.firstName;
   const neighbours = !!(around.before || around.after);
   const musts = [around.before ? "follow from the page before" : "", around.after ? "lead into the page after" : "", sceneAction ? "match the picture" : ""].filter(Boolean);
   const mustText = musts.length > 1 ? `${musts.slice(0, -1).join(", ")} and ${musts.at(-1)}` : (musts[0] ?? "");
@@ -718,14 +750,15 @@ export function revisePrompt(text: string, sceneAction: string | null, instructi
   return [
     `Revise the text of one page in a picture book about ${ctx.child.nickname || ctx.child.firstName} (${ctx.child.pronouns}).`,
     babyGrows(ctx)
-      ? `${ctx.child.nickname || ctx.child.firstName} is a baby in the first year who grows over this book: keep ${ctx.child.nickname || ctx.child.firstName} at the age this page's words and the pages around it give (held or lying down early on; sitting up or crawling only once the story has ${ctx.child.nickname || ctx.child.firstName} grow), never walking or talking in words.`
+      ? `${hero} is a baby in the first year who grows over this book: keep ${hero} at the age this page's words and the pages around it give (held or lying down early on; sitting up or crawling only once the story has ${hero} grow), never walking or talking in words${justTheName(hero)}.`
       : ctx.child.newborn
-      ? `${ctx.child.nickname || ctx.child.firstName} is a newborn baby: keep ${ctx.child.nickname || ctx.child.firstName} held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things.`
+      ? `${hero} is a newborn baby: keep ${hero} held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things${justTheName(hero)}.`
       : "",
     `Reading level: ${readingRule(ctx)}`,
     voiceBlock(ctx),
     "Keep the page in this voice unless the parent's request asks for something different.",
     characters.length ? `Characters (keep each one's kind and the same names): ${characters.map((c) => `${c.name}: ${c.species}`).join("; ")}` : "",
+    namingRule(ctx) ?? "",
     sceneAction ? `The picture on this page shows: ${sceneAction}` : "",
     around.before ? `The page before: ${JSON.stringify(around.before)}` : "",
     `Current text: ${JSON.stringify(text)}`,

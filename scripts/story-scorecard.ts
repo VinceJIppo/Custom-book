@@ -67,6 +67,7 @@ async function main() {
   const { getStoryProvider } = await import("../lib/providers/registry");
   const { applySetup } = await import("../lib/books/setup");
   const { completeGuide } = await import("../lib/books/appearance");
+  const { realPeopleInGuide } = await import("../lib/books/familyNames");
   const { BookOptionsSchema, readingLevelForAge } = await import("../lib/schemas/book");
   const { scriptHeroProblem } = await import("../lib/schemas/theme");
   const { STORY_JUDGE_VERSION } = await import("../lib/providers/anthropic/storyPrompts");
@@ -113,7 +114,7 @@ async function main() {
     const t0 = Date.now();
     try {
       const spine = await story.generateOutline(ctx);
-      const planned = { ...spine.value, characters: completeGuide(spine.value.characters, ctx) };
+      const planned = { ...spine.value, characters: realPeopleInGuide(completeGuide(spine.value.characters, ctx), ctx) };
       const setup = await story.planSetup(planned, ctx);
       const outline = applySetup(planned, setup.value);
       const written = await story.writeManuscript(outline, ctx);

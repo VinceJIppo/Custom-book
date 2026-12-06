@@ -28,6 +28,14 @@ describe("named made-up characters", () => {
     const older = { ...ctx, cast, options: { ...ctx.options, length: 16 as const, readingLevel: "4-6" as const } };
     expect(helperProblems(guide("Teddy", "Oliver", "Luma", "Pipkin"), older)).toEqual([]);
   });
+
+  it("a real parent listed by what the words call them is not a made-up character", () => {
+    const family = [
+      { id: "mom", kind: "grownup" as const, name: "Rita", pronouns: "she" as const, relationship: "Mom" },
+      { id: "dad", kind: "grownup" as const, name: "Sam", pronouns: "he" as const, relationship: "Dad" },
+    ];
+    expect(madeUpCharacters(guide("Teddy", "Mom", "Dad", "Luma"), { ...ctx, cast: family })).toEqual(["Luma"]);
+  });
 });
 
 describe("story budget", () => {
@@ -174,6 +182,12 @@ describe("the editor and the first-time listener", () => {
     // scoreStory reuses these two prompts. Change STORY_JUDGE_VERSION whenever their wording changes.
     expect(STORY_JUDGE_VERSION).toMatch(/major only for plot gaps/);
     expect(STORY_JUDGE_VERSION).toMatch(/the editor sees the story's own rules/);
+    expect(STORY_JUDGE_VERSION).toMatch(/what the child calls them/);
+  });
+
+  it("a family word is introduction enough for both judges", () => {
+    expect(EDITOR_SYSTEM_PROMPT).toMatch(/named when first seen\? A real family member called what the child calls them \("Mom", "Grandma Rose"\) is named well: never ask for a first name to be added\./);
+    expect(blindReaderSystemPrompt("4-6")).toMatch(/Mom, Dad, Grandma and other family words need no introduction\./);
   });
 
   it("lets a toddler book's join-in phrase come back on most pages", () => {

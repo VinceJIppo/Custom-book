@@ -5,7 +5,7 @@ import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import type { ModelCaller, ModelCallResult } from "@/lib/providers/anthropic/client";
 import { getCredits } from "@/lib/credits";
 import { resetConfigCache } from "@/lib/config";
-import { createChild } from "@/lib/children/service";
+import { createChild, createGrownUp } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { drainQueue } from "@/lib/jobs/runner";
 import { acceptFlagged, changeLayout, listVersions, movePage, requestNewArt, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
@@ -50,6 +50,20 @@ describe("single-page editing", () => {
     expect((await storyPage(3)).text).toBe(before);
     expect(await updatePageText(userId, p.id, "   ")).toMatchObject({ ok: false });
     expect(await updatePageText(userId, p.id, "Spider-Man swings by")).toMatchObject({ ok: false });
+  });
+
+  it("saves the parent's own words exactly as typed, even a family word glued to a first name", async () => {
+    // A book with Mom in it, so nothing on the typing path could have cleaned the name away.
+    const mom = await createGrownUp(userId, { firstName: "Rita", relationship: "Mom", pronouns: "she" });
+    if (!mom.ok) throw new Error("mom");
+    const themeId = (await listThemesForUser(userId)).find((t) => t.slug === "dragon-knight")!.id;
+    const childId = (await db.book.findUniqueOrThrow({ where: { id: bookId } })).childId;
+    const res = await createAndStartBook(userId, { childId, themeId, options: { ...options, cast: [{ profileId: mom.id }] } });
+    if (!res.ok) throw new Error(res.message);
+    await drainQueue();
+    const p = await db.page.findFirstOrThrow({ where: { bookId: res.bookId, kind: "story", storyNumber: 2 } });
+    expect(await updatePageText(userId, p.id, "Mom Rita waved.")).toEqual({ ok: true });
+    expect((await db.page.findUniqueOrThrow({ where: { id: p.id } })).text).toBe("Mom Rita waved.");
   });
 
   it("rewrites text with the story provider and records the cost", async () => {

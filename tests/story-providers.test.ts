@@ -344,6 +344,106 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(JSON.stringify(res.value)).not.toMatch(/[—–]/);
   });
 
+  describe("the real family goes by what the child calls them", () => {
+    // Invented family: Rita is Mom and Sam is Dad, with no nicknames (the family screen asks for none).
+    const family = [
+      { id: "mom", kind: "grownup" as const, name: "Rita", relationship: "Mom", pronouns: "she" as const },
+      { id: "dad", kind: "grownup" as const, name: "Sam", relationship: "Dad", pronouns: "he" as const },
+    ];
+    const withFamily = (options: Partial<typeof ctx.options> = {}) => ({ ...ctx, cast: family, options: { ...ctx.options, ...options } });
+
+    it("in every printed word: the pages, the blurb and the model's dedication", async () => {
+      const c = withFamily();
+      const outline = await spineOutline(c);
+      const m = manuscript("Draft");
+      m.pages[2].text = "Mom Rita and Dad Sam brought home tiny Teddy.";
+      const { caller, prompts } = scripted([reply({ ...m, dedication: "From Mom Rita, with love.", backCoverBlurb: "Dad Sam's hat and a giggly bell." }), blind(), pass(), reply(await art())]);
+      const res = await provider(caller).generatePages(outline, c);
+      expect(res.value.pages[2].text).toBe("Mom and Dad brought home tiny Teddy.");
+      expect(res.value.dedication).toBe("From Mom, with love.");
+      expect(res.value.backCoverBlurb).toBe("Dad's hat and a giggly bell.");
+      expect(JSON.stringify(res.value)).not.toMatch(/Mom Rita|Dad Sam/);
+      expect(prompts[0]).toContain('"callThem": "Mom"');
+      expect(prompts[1]).toContain("Mom and Dad brought home tiny Teddy."); // the blind reader hears the clean words
+    });
+
+    it("keeps the parent's own words: their dedication and a name their note asks for", async () => {
+      const typed = withFamily({ dedication: "For Teddy, love Mom Rita" });
+      const outline = await spineOutline(typed);
+      const { caller } = scripted([reply(manuscript("Draft")), blind(), pass()]);
+      expect((await provider(caller).writeManuscript(outline, typed)).value.dedication).toBe("For Teddy, love Mom Rita");
+
+      const asked = withFamily({ instructions: "We call her Mom Rita." });
+      const m = manuscript("Draft");
+      m.pages[2].text = "Mom Rita waved.";
+      const again = scripted([reply(m), blind(), pass()]);
+      const res = await provider(again.caller).writeManuscript(outline, asked);
+      expect(res.value.pages[2].text).toBe("Mom Rita waved.");
+      expect(again.prompts).toHaveLength(3); // no naming note, so no polish
+    });
+
+    it("a page that calls Mom by her first name goes to the polish", async () => {
+      const c = withFamily();
+      const outline = await spineOutline(c);
+      const m = manuscript("Draft");
+      m.pages[1].text = "Rita set up the crib.";
+      const { caller, prompts } = scripted([reply(m), blind(), pass(), reply({ pages: [{ pageNumber: 2, text: "Mom set up the crib." }], dedication: "", backCoverBlurb: "" })]);
+      const res = await provider(caller).writeManuscript(outline, c);
+      expect(prompts).toHaveLength(4);
+      expect(prompts[3]).toMatch(/final polish/);
+      expect(prompts[3]).toContain('Page 2 calls Mom "Rita" in the telling. Fix: Call her only "Mom" there, never "Rita" or "Mom Rita".');
+      expect(res.value.pages[1].text).toBe("Mom set up the crib.");
+      expect(res.value.editorNotes[0].issues[0]).toMatchObject({ page: 2, severity: "minor" });
+    });
+
+    it("a parent's change to a range of pages: the net, a note that asks for the name, and one more try for a bare first name", async () => {
+      const c = withFamily();
+      const outline = await spineOutline(c);
+      const draft = manuscript("Draft").pages;
+      const glued = scripted([reply({ pages: [{ pageNumber: 3, text: "Mom Rita laughed." }], dedication: "", backCoverBlurb: "" })]);
+      expect((await provider(glued.caller).revisePages(outline, draft, [3], "make it sunnier", c)).value.pages).toEqual([{ pageNumber: 3, text: "Mom laughed." }]);
+      expect(glued.prompts).toHaveLength(1); // a name the net removes costs no retry
+
+      const asked = scripted([reply({ pages: [{ pageNumber: 3, text: "Mom Rita laughed." }], dedication: "", backCoverBlurb: "" })]);
+      expect((await provider(asked.caller).revisePages(outline, draft, [3], "We call her Mom Rita, so have her laugh", c)).value.pages).toEqual([{ pageNumber: 3, text: "Mom Rita laughed." }]);
+
+      const bare = scripted([
+        reply({ pages: [{ pageNumber: 3, text: "Rita laughed." }], dedication: "", backCoverBlurb: "" }),
+        reply({ pages: [{ pageNumber: 3, text: "Mom laughed." }], dedication: "", backCoverBlurb: "" }),
+      ]);
+      expect((await provider(bare.caller).revisePages(outline, draft, [3], "make it sunnier", c)).value.pages).toEqual([{ pageNumber: 3, text: "Mom laughed." }]);
+      expect(bare.prompts).toHaveLength(2);
+      expect(bare.prompts[1]).toContain('Page 3 calls Mom "Rita" in the telling.');
+    });
+
+    it("a one-page edit: the net on the new text", async () => {
+      const { caller, prompts } = scripted([reply({ text: "Dad Sam's hat flew off." })]);
+      const res = await provider(caller).reviseText({ text: "Old line.", scene: null }, "make it windy", withFamily());
+      expect(res.value.text).toBe("Dad's hat flew off.");
+      expect(prompts[0]).toContain('Sam is only "Dad"');
+    });
+
+    it("a draft resumed after its last stage still comes back clean", async () => {
+      const c = withFamily();
+      const outline = await spineOutline(c);
+      const m = manuscript("Saved");
+      m.pages[0].text = "Mom Rita waved.";
+      const { caller, prompts } = scripted([]);
+      const res = await provider(caller).writeManuscript(outline, c, { resume: { stage: "done", ...m, editorNotes: [] } });
+      expect(prompts).toHaveLength(0);
+      expect(res.value.pages[0].text).toBe("Mom waved.");
+    });
+
+    it("the title and premise", async () => {
+      const c = withFamily();
+      const good = await spineOutline(c);
+      const { caller } = scripted([reply({ ...good, title: "Mom Rita and Teddy", premise: "Dad Sam and Teddy fix the bell." })]);
+      const res = await provider(caller).generateOutline(c);
+      expect(res.value.title).toBe("Mom and Teddy");
+      expect(res.value.premise).toBe("Dad and Teddy fix the bell.");
+    });
+  });
+
   it("rhyming books: written and checked in prose, then put into verse, which is read blind again", async () => {
     const rhymeCtx = { ...ctx, options: { ...ctx.options, voice: "rhyming-mischief" as const, readingLevel: "4-6" as const } };
     const outline = await spineOutline(rhymeCtx);

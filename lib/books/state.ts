@@ -9,6 +9,7 @@
 import crypto from "node:crypto";
 import type { Book } from "@prisma/client";
 import { completeGuide, mentions } from "./appearance";
+import { callThemFor, hasName } from "./familyNames";
 import { log } from "../log";
 import {
   MAX_STATE_STEPS,
@@ -56,8 +57,15 @@ export function planNames(
   } catch {
     guide = characters.map((c) => c.name);
   }
-  const cast = (ctx.cast ?? []).flatMap((m) => [m.nickname, m.name]).filter(filled);
-  return { hero, people: [...new Set([...hero, ...guide, ...cast])], things: (set?.props ?? []).map((p) => p.name).filter(filled) };
+  // A parent the words call "Mom" is one person with their first name: "Jess (Mom)" names both, so a
+  // guide entry "Mom" and a cast name "Jess" are never two people. The cast comes before the guide for that.
+  const cast = (ctx.cast ?? [])
+    .flatMap((m) => {
+      const c = callThemFor(m, ctx.cast ?? []);
+      return [c && !hasName(c, m.name) ? `${m.name} (${c})` : m.name, m.nickname];
+    })
+    .filter(filled);
+  return { hero, people: [...new Set([...hero, ...cast, ...guide])], things: (set?.props ?? []).map((p) => p.name).filter(filled) };
 }
 
 const everyName = (names: PlanNames) => [...new Set([...names.hero, ...names.people, ...names.things])];

@@ -59,6 +59,7 @@ import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { placeId, planNames, stateProblems } from "../../books/state";
+import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, parentNotes } from "../../books/familyNames";
 
 /*
  * Wire schemas sent to the API as structured-output formats. They carry the
@@ -358,8 +359,9 @@ function applyPatch(m: Manuscript, patch: Patch): Manuscript {
   };
 }
 
-function cleanManuscript(m: Manuscript): Manuscript {
-  return { pages: m.pages.map((p) => ({ ...p, text: cleanStoryText(p.text) })), dedication: cleanDashes(m.dedication), backCoverBlurb: cleanDashes(m.backCoverBlurb) };
+/** The printed words tidied: no long dashes, and `fix` (the family-name net, lib/books/familyNames.ts) on every part. */
+function cleanManuscript(m: Manuscript, fix: (text: string) => string): Manuscript {
+  return { pages: m.pages.map((p) => ({ ...p, text: fix(cleanStoryText(p.text)) })), dedication: fix(cleanDashes(m.dedication)), backCoverBlurb: fix(cleanDashes(m.backCoverBlurb)) };
 }
 
 const WireRevision = z.object({ text: z.string() });
@@ -389,7 +391,7 @@ const WireTheme = z.object({
 
 /** Named made-up characters in a plan: everyone in the character guide who isn't the hero or one of the real people. */
 export function madeUpCharacters(o: Pick<Outline, "characters">, ctx: StoryContext): string[] {
-  const real = [ctx.child.firstName, ctx.child.nickname, ...(ctx.cast ?? []).flatMap((c) => [c.name, c.nickname])]
+  const real = [ctx.child.firstName, ctx.child.nickname, ...(ctx.cast ?? []).flatMap((c) => [c.name, c.nickname, callThemFor(c, ctx.cast ?? [])])]
     .filter((x): x is string => !!x && !!x.trim())
     .map((x) => new RegExp(`\\b${escapeRegExp(x.trim())}\\b`, "i"));
   return o.characters.map((c) => c.name).filter((name) => !real.some((re) => re.test(name)));
@@ -465,7 +467,9 @@ export class AnthropicStoryProvider implements StoryProvider {
       softCheck: (o) => (ctx.options.readingLevel === "2-4" ? helperProblems(o, ctx) : []),
       maxTokens: MAX_TOKENS.outline,
     });
-    return { ...res, value: { ...res.value, title: cleanTitle(res.value.title) } };
+    // The title and premise are shown and printed, so the family-name net runs on them too (never trimming a common-word name from a title: "Dad Will Fix It").
+    const notes = parentNotes(ctx);
+    return { ...res, value: { ...res.value, title: cleanTitle(fixFamilyNames(res.value.title, ctx, notes, { title: true })), premise: fixFamilyNames(res.value.premise, ctx, notes) } };
   }
 
   /**
@@ -518,6 +522,9 @@ export class AnthropicStoryProvider implements StoryProvider {
   /** The stages of writeManuscript. `usages` collects only the calls that returned. */
   private async writeManuscriptSteps(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions, usages: Usage[]): Promise<WithUsage<ManuscriptResult>> {
     const n = ctx.options.length;
+    // "Mom Jess" becomes "Mom" in every printed word, unless the parent's own notes use it.
+    const notes = parentNotes(ctx);
+    const fix = (t: string) => fixFamilyNames(t, ctx, notes);
     const run = async <T>(r: Promise<WithUsage<T>>) => {
       const out = await r;
       usages.push(out.usage);
@@ -553,15 +560,19 @@ export class AnthropicStoryProvider implements StoryProvider {
             effort: this.effortFor("manuscript"),
           }),
         ),
+        fix,
       );
       await save("written");
     }
 
     const heroName = ctx.child.nickname || ctx.child.firstName;
     // Plain-code continuity slips (new glasses mid-adventure, a fox called a puppy) always count as major.
+    // A parent called by first name in the telling is a minor issue: it only ever costs a polish.
     const withSlips = (r: EditorReport): EditorReport => {
       const slips = continuityProblems(manuscript.pages, outline, heroName, ctx.appearance?.hero).map((x) => ({ ...x, severity: "major" as const }));
-      return slips.length ? { ...r, verdict: "revise", issues: [...slips, ...r.issues].slice(0, 12) } : r;
+      const names = familyNameIssues(manuscript.pages, ctx, notes);
+      const all = [...slips, ...names];
+      return all.length ? { ...r, verdict: "revise", issues: [...all, ...r.issues].slice(0, 12) } : r;
     };
     /** A first-time listener retells it, then the editor compares that with the plan. */
     const check = async (c: StoryContext, round: string): Promise<EditorReport> => {
@@ -603,12 +614,16 @@ export class AnthropicStoryProvider implements StoryProvider {
             const bad = x.pages.filter((pg) => pg.pageNumber < 1 || pg.pageNumber > n).map((pg) => pg.pageNumber);
             return bad.length ? [`Only pages 1 to ${n} exist (you returned ${bad.join(", ")}).`] : [];
           },
-          softCheck: (x) => verse(applyPatch(manuscript, x).pages, c),
+          // A name the net will remove anyway costs no retry: only what is left after it counts.
+          softCheck: (x) => {
+            const pages = applyPatch(manuscript, x).pages;
+            return [...verse(pages, c), ...familyNameNotes(pages.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes)];
+          },
           maxTokens: MAX_TOKENS.patch,
           effort: this.effortFor(mode, mode === "polish" ? this.lightEffort : undefined),
         }),
       );
-      manuscript = cleanManuscript(applyPatch(manuscript, p));
+      manuscript = cleanManuscript(applyPatch(manuscript, p), fix);
     };
     /** After serious problems the whole story is written again, so fixes flow from page to page. */
     const rewriteAll = async (report: EditorReport, c: StoryContext) => {
@@ -625,7 +640,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           effort: this.effortFor("fullRewrite"),
         }),
       );
-      manuscript = cleanManuscript({ pages: m.pages, dedication: m.dedication || manuscript.dedication, backCoverBlurb: m.backCoverBlurb || manuscript.backCoverBlurb });
+      manuscript = cleanManuscript({ pages: m.pages, dedication: m.dedication || manuscript.dedication, backCoverBlurb: m.backCoverBlurb || manuscript.backCoverBlurb }, fix);
     };
     const needsWork = (r: EditorReport) => r.verdict === "revise" && r.issues.length > 0;
     const hasMajor = (r: EditorReport) => r.issues.some((i) => i.severity !== "minor");
@@ -655,7 +670,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     if (stage === "polished") {
       if (!inVerse) {
         await save("done");
-        return this.finishManuscript(ctx, manuscript, editorNotes, usages);
+        return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
       }
       await opts.onStage?.("polishing");
       const v = await run(
@@ -671,7 +686,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           effort: this.effortFor("verse"),
         }),
       );
-      manuscript = cleanManuscript({ pages: v.pages, dedication: manuscript.dedication, backCoverBlurb: v.backCoverBlurb || manuscript.backCoverBlurb });
+      manuscript = cleanManuscript({ pages: v.pages, dedication: manuscript.dedication, backCoverBlurb: v.backCoverBlurb || manuscript.backCoverBlurb }, fix);
       stage = "versified";
       await save(stage);
     }
@@ -681,7 +696,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       if (needsWork(third)) await patch(third, hasMajor(third) ? "rewrite" : "polish", ctx);
       await save("done");
     }
-    return this.finishManuscript(ctx, manuscript, editorNotes, usages);
+    return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
   }
 
   /**
@@ -706,9 +721,13 @@ export class AnthropicStoryProvider implements StoryProvider {
     };
   }
 
-  private finishManuscript(ctx: StoryContext, m: Manuscript, editorNotes: EditorReport[], usages: Usage[]): WithUsage<ManuscriptResult> {
+  /**
+   * The finished words. `fix` (the family-name net) runs once more here because a draft resumed at
+   * stage "done" skips every stage above; it is idempotent. The parent's own dedication is never touched.
+   */
+  private finishManuscript(ctx: StoryContext, m: Manuscript, editorNotes: EditorReport[], usages: Usage[], fix: (text: string) => string): WithUsage<ManuscriptResult> {
     return {
-      value: { pages: m.pages, dedication: ctx.options.dedication || m.dedication, backCoverBlurb: m.backCoverBlurb, editorNotes },
+      value: { pages: m.pages.map((p) => ({ ...p, text: fix(p.text) })), dedication: ctx.options.dedication || fix(m.dedication), backCoverBlurb: fix(m.backCoverBlurb), editorNotes },
       usage: sumUsage(this.name, usages),
     };
   }
@@ -789,6 +808,9 @@ export class AnthropicStoryProvider implements StoryProvider {
     const wanted = new Set(target);
     // The parent's note once, for the range as a whole (never copied onto every page as an editor's problem).
     const edit = { from: Math.min(...target), to: Math.max(...target), note: instruction };
+    // The parent's note counts as their own words: "We call her Mom Jess" keeps that name. The current page text never does.
+    const notes = parentNotes(ctx, instruction);
+    const fix = (t: string) => fixFamilyNames(t, ctx, notes);
     const res = await this.claude.generate({
       label: "rewrite pages",
       system: STORY_SYSTEM_PROMPT,
@@ -800,24 +822,30 @@ export class AnthropicStoryProvider implements StoryProvider {
         const bad = x.pages.filter((pg) => pg.pageNumber < 1 || pg.pageNumber > n).map((pg) => pg.pageNumber);
         return bad.length ? [`Only pages 1 to ${n} exist (you returned ${bad.join(", ")}).`] : [];
       },
-      softCheck: (x) => verseProblems(x.pages.filter((pg) => wanted.has(pg.pageNumber)), ctx.options.voice, ctx.options.readingLevel),
+      softCheck: (x) => {
+        const mine = x.pages.filter((pg) => wanted.has(pg.pageNumber));
+        return [...verseProblems(mine, ctx.options.voice, ctx.options.readingLevel), ...familyNameNotes(mine.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes)];
+      },
       maxTokens: MAX_TOKENS.revisePages,
     });
-    const changed = res.value.pages.filter((pg) => wanted.has(pg.pageNumber)).map((pg) => ({ pageNumber: pg.pageNumber, text: cleanStoryText(pg.text) }));
+    const changed = res.value.pages.filter((pg) => wanted.has(pg.pageNumber)).map((pg) => ({ pageNumber: pg.pageNumber, text: fix(cleanStoryText(pg.text)) }));
     return { usage: res.usage, value: { pages: changed } };
   }
 
   async reviseText(page: { text: string; scene: Scene | null }, instruction: string, ctx: StoryContext, around: PageSurroundings = {}): Promise<WithUsage<{ text: string }>> {
+    const notes = parentNotes(ctx, instruction);
+    const fix = (t: string) => fixFamilyNames(t, ctx, notes);
     const res = await this.claude.generate({
       label: "revise",
       system: STORY_SYSTEM_PROMPT,
       build: (p) => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around) + retryNote(p),
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
+      softCheck: (r) => familyNameNotes([{ pageNumber: 0, text: fix(r.text) }], ctx, notes),
       maxTokens: MAX_TOKENS.revise,
       effort: this.effortFor("reviseText"),
     });
-    return { ...res, value: { text: cleanStoryText(res.value.text) } };
+    return { ...res, value: { text: fix(cleanStoryText(res.value.text)) } };
   }
 
   describeCharacter(sheet: ImageData, subject?: ProfileSubject): Promise<WithUsage<CharacterBible>> {

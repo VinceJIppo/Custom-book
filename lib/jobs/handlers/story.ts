@@ -6,6 +6,7 @@ import { queuePictures } from "../../books/pictures";
 import { getStoryProvider } from "../../providers/registry";
 import { outlineFor, storyContextFor } from "../../books/context";
 import { completeGuide, storyContextWithLooks } from "../../books/appearance";
+import { realPeopleInGuide } from "../../books/familyNames";
 import type { JobOutcome } from "../types";
 import { afterPaid, PermanentProviderError, sumUsage, type Usage, type WithUsage } from "../../providers/types";
 import { applySetup } from "../../books/setup";
@@ -33,8 +34,9 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
     if (!outline) {
       const res = await provider.generateOutline(ctx);
       usages.push(res.usage);
-      // Every theme character and the pet get a stated kind of animal, even if the plan left them out.
-      outline = { ...res.value, characters: completeGuide(res.value.characters, ctx) };
+      // Every theme character and the pet get a stated kind of animal, even if the plan left them out,
+      // and a real grown-up's entry is named by what the words call them ("Mom", never "Mom Jess").
+      outline = { ...res.value, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx) };
       // Saved before the setup step, so a retry doesn't plan the spine again.
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue, title: outline.title } });
     }

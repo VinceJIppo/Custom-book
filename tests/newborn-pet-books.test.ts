@@ -255,7 +255,7 @@ describe("pets and newborns in books", () => {
     expect(art).toContain("And a coverScene: Rosie snug and content, held close or lying on a soft blanket,");
     expect(art).not.toContain("joyful pose");
     // A parent's change to one page keeps the baby a baby.
-    expect(revisePrompt("Rosie yawned.", null, "Make Rosie wave", ctx)).toContain("Rosie is a newborn baby: keep Rosie held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things.");
+    expect(revisePrompt("Rosie yawned.", null, "Make Rosie wave", ctx)).toContain('Rosie is a newborn baby: keep Rosie held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things, and always just "Rosie", never "Baby Rosie".');
     // Books for older children are told nothing about newborns.
     const olderCtx = { ...ctx, child: sampleChild, cast: [] };
     expect(outlinePrompt(olderCtx)).not.toContain("NEWBORN HERO");
