@@ -1,16 +1,28 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { saveFamilyAction } from "@/app/people/actions";
 import { FAMILY_MAX_ROWS, photoPermissionText, RELATIONSHIP_SUGGESTIONS, type FamilyKind, type FamilySaved, type FamilyState } from "@/lib/family";
 import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type ChosenPhoto } from "./CharacterForms";
 import { PhotoCropper, type Box } from "./PhotoCropper";
 import { PhotoDropZone } from "./PhotoDrop";
 
+import { BabyLookFields } from "./BabyLookFields";
+
 /** How long opening a photo may take before the row uses the file as it is (no preview), so it never sticks on "Reading photo...". */
 const READ_LIMIT_MS = 15_000;
-import { BabyLookFields } from "./BabyLookFields";
+
+const noSubscribe = () => () => {};
+/**
+ * False in the page as first sent and until this screen's code is running in the browser. On a slow
+ * phone network (and after every update, when the code downloads again) the screen shows a second
+ * or two before it works: buttons that need the code wait for it instead of ignoring taps.
+ */
+function useReady() {
+  return useSyncExternalStore(noSubscribe, () => true, () => false);
+}
 
 type Kind = FamilyKind;
 /** newborn: a child row ticked as a newborn baby (described, never photographed). */
@@ -24,11 +36,16 @@ type Row = { key: string; kind: Kind; photo: ChosenPhoto | null; box: Box | null
 export const SAVE_UNSURE =
   "We couldn\u2019t hear back from StoryStar, so we can\u2019t tell whether this saved. Everything you entered is still here. Check the home page before you save again, so no one is added twice.";
 
-/** The save, with a failed request kept on this screen (the rows stay) instead of the error page. */
+/**
+ * The save, with a failed request kept on this screen (the rows stay) instead of the error page.
+ * A page opened before StoryStar was updated can never save; it goes to the error page, which says
+ * so and offers to reload.
+ */
 async function save(prev: FamilyState | null, fd: FormData): Promise<FamilyState | null> {
   try {
     return await saveFamilyAction(prev, fd);
-  } catch {
+  } catch (e) {
+    if (unstable_isUnrecognizedActionError(e)) throw e;
     return { ok: false, message: SAVE_UNSURE, rows: {} };
   }
 }
@@ -105,6 +122,33 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   const [preparing, setPreparing] = useState(false);
   const reading = rows.some((r) => r.reading);
   const busy = pending || preparing;
+  const ready = useReady();
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const update = (key: string, change: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
+  // A chosen or dropped photo: opened for its preview and crop. If this browser can't open it, or
+  // takes too long, the file goes as it is (as a HEIC photo does where the browser can't read it).
+  const pickPhoto = (key: string, file: File) => {
+    update(key, { reading: true });
+    const asIs: ChosenPhoto = { file, bitmap: null, thumb: null };
+    const late = new Promise<ChosenPhoto>((done) => setTimeout(() => done(asIs), READ_LIMIT_MS));
+    Promise.race([choosePhoto(file), late])
+      .then((photo) => update(key, { photo, box: null, reading: false }))
+      .catch(() => update(key, { photo: asIs, box: null, reading: false }));
+  };
+
+  // "Add a photo" opens the photo picker even before this screen's code runs. A photo chosen in
+  // that moment waits in its file box: pick it up now instead of losing it.
+  useEffect(() => {
+    formRef.current?.querySelectorAll<HTMLInputElement>("input[type=file][data-row]").forEach((el) => {
+      const file = el.files?.[0];
+      if (!file) return;
+      el.value = "";
+      pickPhoto(el.dataset.row!, file);
+    });
+    // Once, when the code starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (state?.ok) {
     return (
@@ -125,17 +169,6 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   }
 
   const problems = state && !state.ok ? state.rows : {};
-  const update = (key: string, change: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
-  // A chosen or dropped photo: opened for its preview and crop. If this browser can't open it, or
-  // takes too long, the file goes as it is (as a HEIC photo does where the browser can't read it).
-  const pickPhoto = (key: string, file: File) => {
-    update(key, { reading: true });
-    const asIs: ChosenPhoto = { file, bitmap: null, thumb: null };
-    const late = new Promise<ChosenPhoto>((done) => setTimeout(() => done(asIs), READ_LIMIT_MS));
-    Promise.race([choosePhoto(file), late])
-      .then((photo) => update(key, { photo, box: null, reading: false }))
-      .catch(() => update(key, { photo: asIs, box: null, reading: false }));
-  };
   const add = (kind: Kind) => {
     setRows((rs) => (rs.length >= FAMILY_MAX_ROWS ? rs : [...rs, { key: String(nextKey.current++), kind, photo: null, box: null, newborn: false }]));
   };
@@ -181,7 +214,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} onKeyDown={nextFieldOnEnter} className="space-y-5">
+    <form ref={formRef} onSubmit={(e) => void submit(e)} onKeyDown={nextFieldOnEnter} className="space-y-5">
       <datalist id="family-relationships">
         {RELATIONSHIP_SUGGESTIONS.map((v) => (
           <option key={v} value={v} />
@@ -354,6 +387,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                         className="sr-only"
                         aria-label={`Add a photo of family member ${i + 1}`}
                         data-testid={`photo-${i}`}
+                        data-row={r.key}
                         onChange={(e) => {
                           const file = e.currentTarget.files?.[0];
                           e.currentTarget.value = "";
@@ -381,14 +415,14 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
 
       {rows.length < FAMILY_MAX_ROWS ? (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("grownup")}>
+          <button type="button" disabled={!ready} className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("grownup")}>
             {rows.some((r) => r.kind === "grownup") ? "+ Add another grown-up" : "+ Add a grown-up"}
           </button>
-          <button type="button" className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("child")}>
+          <button type="button" disabled={!ready} className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("child")}>
             {rows.some((r) => r.kind === "child") ? "+ Add another child" : "+ Add a child"}
           </button>
           {pets && (
-            <button type="button" className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("pet")}>
+            <button type="button" disabled={!ready} className="ss-btn ss-btn--secondary ss-btn--sm" onClick={() => add("pet")}>
               {rows.some((r) => r.kind === "pet") ? "+ Add another pet" : "+ Add a pet"}
             </button>
           )}
@@ -429,7 +463,8 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
         </p>
       )}
 
-      <button disabled={busy || reading} className="ss-btn ss-btn--primary" data-testid="save-family">
+      {/* Until the code runs, Save waits: sent without it, the names would go into the web address. */}
+      <button disabled={!ready || busy || reading} className="ss-btn ss-btn--primary" data-testid="save-family">
         {busy ? "Saving and checking photos..." : reading ? "Reading photos..." : "Save family members"}
       </button>
     </form>

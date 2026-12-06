@@ -138,3 +138,7 @@ envVarGroups:
         generateValue: true
       - key: STORAGE_ENCRYPTION_KEY
         generateValue: true
+      # Keeps a page that was open during a deploy working: without a fixed key, every build gives
+      # the page's buttons new ids, and the old page's Save stops reaching the server.
+      - key: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
+        generateValue: true

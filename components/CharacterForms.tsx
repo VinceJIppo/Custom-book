@@ -111,6 +111,20 @@ export function PhotoUpload({
     setPicked((p) => [...p, ...out]);
   };
 
+  // "Choose photos" opens the photo picker even before this page's code runs (a slow phone
+  // connection, or the first visit after an update). Photos chosen in that moment wait in the
+  // file box: pick them up now instead of losing them.
+  const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = fileRef.current;
+    if (!el?.files?.length) return;
+    const files = Array.from(el.files);
+    el.value = "";
+    void choose(files);
+    // Once, when the code starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const upload = async (items: Picked[]) => {
     if (!items.length) return;
     if (needsConsent && !consent) {
@@ -170,6 +184,7 @@ export function PhotoUpload({
           <label className={`ss-btn ${picked.length === 0 && primary ? "ss-btn--primary" : "ss-btn--secondary"} cursor-pointer focus-within:shadow-[0_0_0_3px_var(--paper),0_0_0_5px_var(--focus-ring)]`}>
             {picked.length ? "Add another photo" : "Choose photos"}
             <input
+              ref={fileRef}
               type="file"
               name="photos"
               multiple

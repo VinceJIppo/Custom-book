@@ -12,6 +12,8 @@ export interface Box {
 
 /** Longest side of the photo we send. Plenty for drawing a character, and keeps uploads small. */
 export const MAX_SIDE = 2400;
+/** How long making the JPEG to send may take before the photo counts as unreadable. */
+const CROP_LIMIT_MS = 20_000;
 const MIN = 0.08;
 
 /**
@@ -53,7 +55,19 @@ export async function cropToJpeg(bitmap: ImageBitmap, box: Box, name: string): P
   canvas.width = Math.round(sw * scale);
   canvas.height = Math.round(sh * scale);
   canvas.getContext("2d")!.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Could not make the photo"))), "image/jpeg", 0.92));
+  // Some phones never answer when short of memory: give up after a while so Save doesn't stay on "Saving...".
+  const blob = await new Promise<Blob>((res, rej) => {
+    const late = setTimeout(() => rej(new Error("Making the photo took too long")), CROP_LIMIT_MS);
+    canvas.toBlob(
+      (b) => {
+        clearTimeout(late);
+        if (b) res(b);
+        else rej(new Error("Could not make the photo"));
+      },
+      "image/jpeg",
+      0.92,
+    );
+  });
   return new File([blob], name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
 }
 
