@@ -60,7 +60,9 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   const [state, action, pending] = useActionState<FamilyState | null, FormData>(saveFamilyAction, null);
   const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, photo: null, newborn: false }]);
   const nextKey = useRef(2);
-  const [consent, setConsent] = useState(false);
+  // The permission box's words change with the photos on the page (lib/family.ts photoPermissionText):
+  // a tick counts only for the words that were on screen when it was given.
+  const [consentFor, setConsentFor] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   const busy = pending || preparing;
@@ -93,6 +95,8 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   const childPhotos = rows.filter((r) => r.kind === "child" && !r.newborn && r.photo).length;
   const grownUpPhotos = rows.filter((r) => r.kind === "grownup" && r.photo).length;
   const grownUpPhoto = childPhotos + grownUpPhotos > 0;
+  const permissionText = photoPermissionText(childPhotos, grownUpPhotos);
+  const consent = grownUpPhoto && consentFor === permissionText;
   const kinds = KINDS.filter(([k]) => pets || k !== "pet");
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -181,7 +185,8 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                 <>
                   {/* A newborn has no age to give (the field is left out, so its rules can't block the save). */}
                   {!newborn && (
-                    <label className="block min-w-0">
+                    // Keyed, like the relationship field, so switching a row's kind never carries a typed value across.
+                    <label key="age" className="block min-w-0">
                       <span className="label">Age</span>
                       <input name={`age_${r.key}`} type="number" inputMode="numeric" min={1} max={12} required className={input} />
                       <FieldError text={errors.age} />
@@ -219,7 +224,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                 </>
               ) : (
                 <>
-                  <label className="block min-w-0">
+                  <label key="relationship" className="block min-w-0">
                     <span className="label">Who are they to your children?</span>
                     <input name={`relationship_${r.key}`} list="family-relationships" required minLength={2} maxLength={40} placeholder="Mom, Dad, Grandma..." autoComplete="off" className={input} />
                     <FieldError text={errors.relationship} />
@@ -311,13 +316,13 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
               name="consent"
               checked={consent}
               onChange={(e) => {
-                setConsent(e.currentTarget.checked);
+                setConsentFor(e.currentTarget.checked ? permissionText : null);
                 // The "tick the box first" note is done with once the box is ticked.
                 if (e.currentTarget.checked) setNote((n) => (n === TICK_FIRST ? null : n));
               }}
               className="ss-check mt-0.5 shrink-0"
             />
-            <span>{photoPermissionText(childPhotos, grownUpPhotos)}</span>
+            <span>{permissionText}</span>
           </label>
           {state && !state.ok && <FieldError text={state.consent} />}
         </div>

@@ -219,8 +219,11 @@ uses the offline writer (free, formulaic).
 
 Add grown-ups (Mom, Dad, Grandpa...) and pets under **Family & friends** on the home page. **Add a
 grown-up** and **Add a pet** both open one screen, **Add family members** (`/people/new`), where you
-add up to 6 people and pets at once: for each a name, then who they are to the children and male or
-female (grown-ups) or what kind of animal (pets), plus one optional photo. Photos are shrunk in the
+add up to 6 children, grown-ups and pets at once (each row chooses Grown-up, Child or Pet; `?add=child`
+or `?add=pet` starts with that row): for each a name, then who they are to the children and male or
+female (grown-ups), age and male or female (children) or what kind of animal (pets), plus one optional
+photo. A child row can be ticked as a newborn baby: the age and photo give way to the baby's look, and
+the baby's drawing starts on save. Photos are shrunk in the
 browser and the whole save stays under the 25 MB request limit. Every row is checked before anything
 is saved (a wrong row saves nothing and shows its errors); then each profile is created and each photo
 goes through the usual photo check (one at a time, with the usual limits). A photo that passes starts
@@ -240,10 +243,11 @@ the baby don't count, and ticking the box again brings the baby drawing back rat
 Books made earlier keep the baby drawing.
 
 The switch for all of this is `FAMILY_EXTRAS_LIVE` in `lib/features.ts`. While it is off, the home page
-offers only **Add a grown-up**, `/people/new` is titled **Add a grown-up** and adds grown-ups only (no
-Pet choice, `?add=pet` is ignored, and a pet sent anyway is refused, as is a new pet on the pet form),
+offers only **Add a grown-up**, `/people/new` (still **Add family members**) adds children and grown-ups
+only (no Pet choice and no newborn box, `?add=pet` is ignored, and a pet sent anyway is refused, as is a
+new pet on the pet form),
 the newborn box shows only on a profile that is already a newborn, and the end-to-end tests for newborns
-and pets are skipped in favor of one that checks the grown-up-only screens. Profiles already made keep
+and pets are skipped in favor of one that checks the children-and-grown-ups screens. Profiles already made keep
 working.
 
 In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups, siblings or pets),

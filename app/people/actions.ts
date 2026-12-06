@@ -23,11 +23,11 @@ export async function saveGrownUpAction(_prev: SaveResult | null, fd: FormData):
   redirect(fd.get("id") ? `/children/${res.id}` : `/children/${res.id}/character?new=1`);
 }
 
-/** "Add family members": several grown-ups and pets at once, each with an optional photo. Stays on the page to show what happened. */
+/** "Add family members": several children, grown-ups and pets at once, each with an optional photo. Stays on the page to show what happened. */
 export async function saveFamilyAction(_prev: FamilyState | null, fd: FormData): Promise<FamilyState> {
   const user = await getCurrentUser();
   const input = familyFromForm(fd);
-  // Until pets are live (lib/features.ts) the page offers grown-ups only, and a pet sent anyway is refused.
+  // Until pets are live (lib/features.ts) the page offers children and grown-ups only, and a pet sent anyway is refused.
   if (!FAMILY_EXTRAS_LIVE && input.rows.some((r) => r.kind === "pet")) return { ok: false, message: PETS_NOT_YET, rows: {} };
   const res = await saveFamily(user.id, input);
   if (res.ok) revalidatePath("/");

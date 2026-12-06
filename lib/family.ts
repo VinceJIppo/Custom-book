@@ -17,7 +17,8 @@ export const PETS_NOT_YET = "Pets can't be added just yet. Please add children a
  * permission for grown-ups, or both. Pets and newborns need none.
  */
 export function photoPermissionText(children: number, grownUps: number): string {
-  if (children && grownUps) return "I am the parent or legal guardian of these children, and the grown-ups in these photos are me or have given me permission to upload them.";
+  if (children && grownUps)
+    return `I am ${children > 1 ? "these children\u2019s" : "this child\u2019s"} parent or legal guardian, or I have their permission, and the grown-ups in these photos are me or have given me permission to upload them.`;
   if (children) return children > 1 ? "I am these children\u2019s parent or legal guardian, or I have their permission to upload these photos." : "I am this child\u2019s parent or legal guardian, or I have their permission to upload these photos.";
   return "These are photos of me, or this person has given me permission to upload them.";
 }

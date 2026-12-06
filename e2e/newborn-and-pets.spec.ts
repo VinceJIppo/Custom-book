@@ -105,6 +105,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await first.getByLabel("Female", { exact: true }).check();
       await first.locator("input[type=file]").setInputFiles({ name: "gran.jpg", mimeType: "image/jpeg", buffer: await photo("#c9a27e") });
       await expect(first.getByRole("button", { name: "Remove photo" })).toBeVisible();
+      // A grown-up's photo needs the permission box; it shows only now.
+      await page.getByLabel("These are photos of me, or this person has given me permission to upload them.").check();
 
       await page.getByRole("button", { name: "+ Add a pet" }).click();
       await expect(rows).toHaveCount(2);
@@ -120,6 +122,12 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expect(rows).toHaveCount(3);
       const third = rows.nth(2);
       await expect(third.getByLabel("Child", { exact: true })).toBeChecked();
+      // Switching a row to Grown-up and back never carries a typed age into another field.
+      await third.locator("input[name^=age_]").fill("7");
+      await third.getByLabel("Grown-up", { exact: true }).check();
+      await expect(third.locator("input[name^=relationship_]")).toHaveValue("");
+      await third.getByLabel("Child", { exact: true }).check();
+      await expect(third.locator("input[name^=age_]")).toHaveValue("");
       await third.locator("input[name^=firstName_]").fill(brother);
       await third.locator("input[name^=age_]").fill("3");
       await third.getByLabel("Male", { exact: true }).check();
@@ -138,8 +146,10 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await fourth.getByLabel("Family member 4: eye color").selectOption("brown");
       await fourth.getByLabel("Family member 4: skin tone").selectOption("light-olive");
 
-      // A child's and a grown-up's photos need the permission box; it shows only now, in words for both.
-      await page.getByLabel("I am the parent or legal guardian of these children, and the grown-ups in these photos are me or have given me permission to upload them.").check();
+      // With a child's photo too, the box asks again in words for both: the earlier tick doesn't count for them.
+      const both = page.getByLabel("I am this child\u2019s parent or legal guardian, or I have their permission, and the grown-ups in these photos are me or have given me permission to upload them.");
+      await expect(both).not.toBeChecked();
+      await both.check();
       await expectNoSideScroll(page);
       await page.getByRole("button", { name: "Save family members" }).click();
 

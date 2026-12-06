@@ -11,7 +11,8 @@ import { MockStoryProvider } from "@/lib/providers/story/mock";
 import type { ModerationProvider } from "@/lib/providers/moderation/types";
 import type { PhotoCheck, PhotoSubject, VisionProvider } from "@/lib/providers/vision/types";
 import { FAMILY_CONSENT, familyFromForm, saveFamily, type FamilyRow } from "@/lib/children/family";
-import { FAMILY_MAX_ROWS, PETS_NOT_YET, safeReturnTo, type FamilyState } from "@/lib/family";
+import { FAMILY_MAX_ROWS, PETS_NOT_YET, photoPermissionText, safeReturnTo, type FamilyState } from "@/lib/family";
+import { SavedLine } from "@/components/FamilyForm";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import { makeUser, resetDb } from "./helpers";
 
@@ -232,6 +233,22 @@ describe("children on the family screen", () => {
       delete process.env.ALLOWANCES_ENABLED;
       resetConfigCache();
     }
+  });
+});
+
+describe("the permission box's words and the summary", () => {
+  it("words the permission box for the photos on the page", () => {
+    expect(photoPermissionText(0, 1)).toBe("These are photos of me, or this person has given me permission to upload them.");
+    expect(photoPermissionText(1, 0)).toBe("I am this child\u2019s parent or legal guardian, or I have their permission to upload these photos.");
+    expect(photoPermissionText(2, 0)).toBe("I am these children\u2019s parent or legal guardian, or I have their permission to upload these photos.");
+    expect(photoPermissionText(1, 1)).toBe("I am this child\u2019s parent or legal guardian, or I have their permission, and the grown-ups in these photos are me or have given me permission to upload them.");
+    expect(photoPermissionText(2, 3)).toBe("I am these children\u2019s parent or legal guardian, or I have their permission, and the grown-ups in these photos are me or have given me permission to upload them.");
+  });
+
+  it("says when a newborn was saved but the drawing didn't start, with a link to their page", () => {
+    const html = renderToStaticMarkup(SavedLine({ s: { key: "1", id: "abc", name: "Mila", kind: "child", newborn: true, photo: "notStarted", note: "You have used this month's character tries." } }));
+    expect(html).toContain("Mila: saved, but the drawing didn\u2019t start. You have used this month&#x27;s character tries.");
+    expect(html).toContain('href="/children/abc/character"');
   });
 });
 
