@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           links={
             user
               ? [
-                  { href: "/", label: "My books" },
+                  { href: "/", label: "My books and characters" },
                   { href: "/children/new", label: "Add a child" },
                   { href: "/orders", label: "Orders" },
                   ...(admin ? [{ href: "/themes", label: "Themes" }, { href: "/admin/support", label: "Support" }] : []),
@@ -66,6 +66,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           signInHref={!user && signIn ? "/signin" : undefined}
           email={user?.email}
           showCta={!user}
+          longNav={admin}
         />
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-10 sm:py-12">{children}</main>
         <SiteFooter signedIn={!!user} />

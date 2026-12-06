@@ -272,6 +272,14 @@
     .ss-header__logo img { height: 34px; }
     .ss-nav { gap: 12px; font-size: 13px; }
   }
+  /* The admin's longer nav doesn't fit beside the wordmark until desktop width: it opens from the menu button, as on phones. */
+  @media (min-width: 761px) and (max-width: 1140px) {
+    .ss-header--long-nav .ss-header__logo { margin-right: auto; }
+    .ss-header--long-nav .ss-nav { display: none; }
+    .ss-header--long-nav .ss-menu-btn { display: inline-flex; }
+    .ss-header--long-nav.is-open .ss-nav { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 0; right: 0; top: 80px; z-index: 5; margin: 0; padding: 12px 40px 20px; background: var(--ceiling); font-size: 16px; }
+    .ss-header--long-nav.is-open .ss-nav a { padding: 10px 0; }
+  }
 
   /* Phones ------------------------------------------------------------------------------------------ */
   @media (max-width: 760px) {
