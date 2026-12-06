@@ -216,6 +216,16 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
 }
 
 /**
+ * The set picture's layout sketch (lib/books/sketch.ts), when a prop blocks the way: what each flat grey
+ * shape is, so the picture copies where things are and how big, and nothing else.
+ */
+function sketchLine(set: SceneSet | undefined): string {
+  const k = set?.sketch;
+  if (!k) return "";
+  return `The attached image is a rough layout sketch made of flat grey shapes, not a picture and not a style. Copy only where things are and how big they are, and paint everything in the art style, land and colors described above, never the sketch's greys, outlines or bumps. The white band with dark edges is the way, a clear path in a lighter shade of this place's own ground, running from the left edge of the picture to the right edge. The dark shape on it is ${k.prop}: it sits on the way itself, as big as the sketch shows, covering the way from its back edge ${k.gap ? "down to the thin strip of way left in front of it, which stays plainly narrow" : "right over its front edge, with no gap"}. The mid-grey area behind the way is what lines its back edge in the description, and the row of grey bumps along its front edge is what lines its front edge (plants, a hedge, a wall), growing right up to the way, so nobody could go round ${k.prop}. The pale area at the top is the land and sky far back.`;
+}
+
+/**
  * The book's set picture: one place from the story drawn once with nobody in it, so every page set
  * there can match it. No character sheet, no cast and no page words.
  */
@@ -232,6 +242,7 @@ export function buildSetPicturePrompt(req: IllustrationRequest): string {
       ? `Draw it from the side, or at a slant from a little above, so the way runs from left to right across the picture. From left to right, these spots must be open and easy to see: ${set.place.spots.map(noEndDot).join("; ")}.`
       : "",
     props.length ? `Show these exactly as described, in their places: ${props.join("; ")}.` : "",
+    sketchLine(set),
     `Nobody is in the picture: no people, no animals, no bikes, toys or bags. Show the whole place large and clear from the viewpoint its description gives, filling most of the picture, ${set?.sky ? `in this light: ${noEndDot(set.sky)}` : "in the story's usual light"}${edges}.`,
     // The automatic redraw after a failed check ("Important corrections: ..."): without it the redraw is a blind re-roll.
     req.note ?? "",

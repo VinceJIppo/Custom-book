@@ -53,6 +53,11 @@ export interface SceneSet {
   plate?: { image: ImageData; placeName: string; same: boolean };
   /** The set picture only: the light of the first page in its place, from the continuity plan's sky. */
   sky?: string;
+  /**
+   * The set picture only, when a prop blocks the way through a side-on place: a flat grey layout sketch of
+   * where the way, the prop and its gap go (lib/books/sketch.ts), attached after every other image.
+   */
+  sketch?: { image: ImageData; prop: string; gap: boolean };
 }
 
 export interface CastRef {
@@ -75,7 +80,7 @@ export interface CastRef {
 
 /** Reference images in the order adapters attach them: the hero's sheet, then each cast member's, then the set picture last. */
 export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "cast" | "set">): ImageData[] {
-  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.set?.plate?.image].filter((x): x is ImageData => !!x);
+  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.set?.plate?.image, req.set?.sketch?.image].filter((x): x is ImageData => !!x);
 }
 
 export interface StoryContextForArt {

@@ -40,6 +40,7 @@ import type { CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from 
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText } from "../../schemas/child";
 import { keepText, plateOf, sceneSet, setCheckText, setOf } from "../../books/set";
+import { blockedWaySketch } from "../../books/sketch";
 import { queuePictures } from "../../books/pictures";
 import { freshScene, skyOn, spotOrderText } from "../../books/state";
 import { CONSISTENCY_THRESHOLD } from "../../providers/anthropic/vision";
@@ -227,7 +228,10 @@ export async function prepareIllustration(args: ArtArgs) {
   const character = args.kind === "set" ? null : await characterFor(book);
   const childName = ctx.child.nickname || ctx.child.firstName;
   const cast = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName);
-  const set = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
+  const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
+  // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go.
+  const sketch = args.kind === "set" && !found.sketch ? await blockedWaySketch(found, aspect) : null;
+  const set = sketch ? { ...found, sketch: { image: sketch.image, ...sketch.info } } : found;
   const request = (note?: string): IllustrationRequest => ({
     characterRef: character?.image ?? null,
     bible: character?.bible ?? null,
