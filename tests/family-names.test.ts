@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { callThemFor, familyNameIssues, familyNameNotes, familyWord, fixFamilyNames, namesReminder, namingRule, parentNotes, realPeopleInGuide } from "@/lib/books/familyNames";
 import { planNames, stateProblems } from "@/lib/books/state";
-import { describeContext, editorPrompt, manuscriptPrompt, newbornHeroBlock, revisePrompt, spotlightName } from "@/lib/providers/anthropic/storyPrompts";
+import { STORY_SYSTEM_PROMPT, describeContext, editorPrompt, manuscriptPrompt, newbornHeroBlock, revisePrompt, spotlightName } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import type { CastMemberSnapshot } from "@/lib/schemas/child";
 import type { Scene, SetSheet, StateStep } from "@/lib/schemas/story";
@@ -33,6 +33,13 @@ describe("what the words call each real person", () => {
     [grownUp("Ann", "Great grandma"), "Great-Grandma Ann"],
     [grownUp("Grandpa", "Grandpa"), "Grandpa"],
     [grownUp("Nana", "Mom"), "Mom"],
+    [grownUp("Nana", "Grandma"), "Nana"],
+    [grownUp("Papa", "Grandpa"), "Papa"],
+    [grownUp("Granny", "Grandma (Dad's mom)"), "Granny"],
+    [grownUp("Pop", "Grandpa"), "Pop"],
+    [grownUp("Mama", "Mom"), "Mama"],
+    [grownUp("Auntie", "Aunt"), "Auntie"],
+    [grownUp("Nan", "Aunt"), "Aunt Nan"],
     [grownUp("Jules", "Step-dad"), null],
     [grownUp("Lily", "Godmother"), null],
     [grownUp("Jim", "Pop"), null],
@@ -46,6 +53,14 @@ describe("what the words call each real person", () => {
     expect(calls(grownUp("Jess", "Mom"), grownUp("Kim", "Mom"))).toEqual(["Jess", "Kim"]);
     expect(calls(grownUp("Jo", "Grandma", { nickname: "Nana" }), grownUp("Rose", "Grandma", { nickname: "Nana" }))).toEqual(["Nana Jo", "Nana Rose"]);
     expect(calls(grownUp("Rita", "Mom", { nickname: "Mommy" }), grownUp("Sarah", "Mom", { nickname: "Mama" }))).toEqual(["Mommy", "Mama"]);
+  });
+
+  it("a Name that is itself what the child calls them is the whole name, with nothing to forbid", () => {
+    const family = who(grownUp("Jess", "Mom"), grownUp("Nana", "Grandma"), grownUp("Papa", "Grandpa"));
+    expect(namesReminder(family)).toBe('- Call everyone by these names only: Nell, Mom, Nana, Papa (never "Mom Jess"), unless the parent\'s notes ask for other words for someone.');
+    const mama = { ...who(grownUp("Mama", "Mom")), options: sampleOptions };
+    expect(namingRule(mama)).toBeNull();
+    expect(familyNameIssues([{ pageNumber: 2, text: "Mama tucked Nell in." }], mama)).toEqual([]);
   });
 
   it("pets and children go by their own name", () => {
@@ -101,13 +116,50 @@ describe("the net: a parent word glued to that parent's own first name", () => {
     expect(fixFamilyNames("Dad Sam Fixes It", family, [], { title: true })).toBe("Dad Fixes It");
   });
 
+  it("never trims a name that reads as a verb in a title", () => {
+    const chase = who(grownUp("Jess", "Mom"), grownUp("Chase", "Dad"));
+    expect(fixFamilyNames("Nell and Dad Chase the Moon", chase, [], { title: true })).toBe("Nell and Dad Chase the Moon");
+    expect(fixFamilyNames("Mom Grant a Wish", who(grownUp("Grant", "Mom")), [], { title: true })).toBe("Mom Grant a Wish");
+    expect(fixFamilyNames("Nell and Dad Chase Save the Day", chase, [], { title: true })).toBe("Nell and Dad Save the Day");
+    expect(fixFamilyNames("Nell and Mom Jess Save the Day", family, [], { title: true })).toBe("Nell and Mom Save the Day");
+    expect(fixFamilyNames("Dad Sam and the Moon", family, [], { title: true })).toBe("Dad and the Moon");
+  });
+
+  it("takes a first name from a full name", () => {
+    const smith = who(grownUp("Jess Smith", "Mom"), sam);
+    expect(fixFamilyNames("Mom Jess and Dad Sam smiled. Mom Jess Smith waved.", smith)).toBe("Mom and Dad smiled. Mom waved.");
+    expect(namingRule(smith)).toContain('never "Mom Jess", "Jess", "Dad Sam" or "Sam"');
+  });
+
+  it("leaves a name the hero or a pet goes by too", () => {
+    const junior = { child: { ...nell, firstName: "Sam" }, cast: [jess, sam] };
+    expect(fixFamilyNames("Mom told Dad Sam was asleep.", junior)).toBe("Mom told Dad Sam was asleep.");
+    const dog: CastMemberSnapshot = { id: "p9", kind: "pet", name: "Max", species: "beagle", pronouns: "he" };
+    expect(fixFamilyNames("Mom gave Dad Max's bowl.", who(jess, grownUp("Max", "Dad"), dog))).toBe("Mom gave Dad Max's bowl.");
+  });
+
   it.each([
     ["We call her Mom Jess, not Mommy.", "Mom Jess smiled.", "Mom Jess smiled."],
     ["Don't call him Dad, call him Dad Sam.", "Dad Sam smiled.", "Dad Sam smiled."],
+    ["Nell never calls her anything but Mom Jess.", "Mom Jess smiled.", "Mom Jess smiled."],
+    ["Nell says Mom Jess at home.", "Mom Jess smiled.", "Mom Jess smiled."],
     ["Please don't say Mom Jess", "Mom Jess smiled.", "Mom smiled."],
     ["Stop calling them Mom Jess and Dad Sam.", "Mom Jess and Dad Sam smiled.", "Mom and Dad smiled."],
   ])("a parent's note %j", (note, text, expected) => {
     expect(fixFamilyNames(text, family, [note])).toBe(expected);
+  });
+
+  // The change panel and the whole-story notes quote the bad text to ask for it to go.
+  it.each([
+    'Change "Mom Jess" to just "Mom"',
+    "Page 3 says Mom Jess and Dad Sam, it should just be Mom and Dad",
+    "Mom Jess sounds wrong. Use Mom.",
+    "Replace Dad Sam with Dad. Replace Mom Jess with Mom.",
+    "Why does it say Mom Jess and Dad Sam?",
+  ])("a note asking for the glued name to go: %j", (note) => {
+    const ctx = { ...family, options: sampleOptions };
+    expect(fixFamilyNames("Mom Jess and Dad Sam hugged Nell.", ctx, parentNotes(ctx, note))).toBe("Mom and Dad hugged Nell.");
+    expect(familyNameIssues([{ pageNumber: 1, text: "Jess hugged Nell." }], ctx, parentNotes(ctx, note))).toHaveLength(1);
   });
 
   it("collects every note the parent wrote, and leaves out blanks", () => {
@@ -135,6 +187,11 @@ describe("a parent called by first name in the telling", () => {
     ["speech in curly quotes", ctx, "“Rita, look!” said Dad."],
     ["speech in single quotes", ctx, "'Rita, look!' said Dad."],
     ["speech in curly single quotes", ctx, "‘Rita, look!’ said Dad."],
+    ["an apostrophe inside curly single quotes", ctx, "‘Look, it’s Rita!’ said Dad."],
+    ["speech over a verse line break", ctx, '"Rita,\nlook!" said Dad.'],
+    ["a hero named after Dad", { ...ctx, child: { ...nell, firstName: "Sam" } }, "Sam woke up early. Mom made Sam pancakes."],
+    ["a pet with Mom's name", { ...who(grownUp("Ginger", "Mom"), { id: "p7", kind: "pet", name: "Ginger", species: "cat", pronouns: "she" }), options: sampleOptions }, "Ginger purred."],
+    ["a theme character with Dad's name", { ...who(grownUp("Pip", "Dad")), theme: { ...superhero(), supportingCast: [{ name: "Pip", role: "a friend", look: "a small red fox" }] }, options: sampleOptions }, "Pip the fox ran."],
     ["a grandma who keeps her name", { ...who(grownUp("Rose", "Grandma"), grownUp("Ada", "Grandma")), options: sampleOptions }, "Rose baked bread and Ada sang."],
     ["a step-dad", { ...who(grownUp("Jules", "Step-dad")), options: sampleOptions }, "Jules waved."],
     ["two moms", { ...who(grownUp("Jess", "Mom"), grownUp("Kim", "Mom")), options: sampleOptions }, "Jess waved at Kim."],
@@ -142,6 +199,19 @@ describe("a parent called by first name in the telling", () => {
     ["a name that is also a word", { ...who(grownUp("Rose", "Mom")), options: sampleOptions }, "Rose petals fell."],
   ])("not for %s", (_label, c, text) => {
     expect(familyNameIssues([page(3, text)], c, parentNotes(c))).toEqual([]);
+  });
+
+  it("a steering note names the parent only with the whole word", () => {
+    const note = (instructions: string) => ({ ...ctx, options: { ...sampleOptions, instructions } });
+    for (const [dad, words] of [["Sam", "Keep the same gentle bedtime feel."], ["Ed", "Show that Nell giggled a lot."], ["Dan", "End with a little dance."]]) {
+      const c = { ...note(words), cast: [rita, grownUp(dad, "Dad")] };
+      expect(familyNameIssues([page(1, `${dad} fixed the crib.`)], c, parentNotes(c))).toHaveLength(1);
+    }
+  });
+
+  it("a full name is checked by its first word", () => {
+    const smith = { ...who(grownUp("Jess Smith", "Mom")), options: sampleOptions };
+    expect(familyNameNotes([page(1, "Jess smiled.")], smith)).toEqual(['Page 1 calls Mom "Jess" in the telling. Call her only "Mom" there, never "Jess" or "Mom Jess".']);
   });
 
   it("counts a glued name the net had to leave", () => {
@@ -162,6 +232,15 @@ describe("the plan's character guide", () => {
     expect(realPeopleInGuide([{ name: "Jess", ...look }], { cast: [jess, sam] })).toEqual([{ name: "Mom", ...look }]);
   });
 
+  it("never takes the entry of a hero, pet or child who shares a grown-up's first name", () => {
+    const junior = realPeopleInGuide([{ name: "Sam", species: "a boy" }, { name: "Mom", ...look }, { name: "Dad Sam", species: "a man" }], { child: { ...nell, firstName: "Sam" }, cast: [jess, sam] });
+    expect(junior).toEqual([{ name: "Sam", species: "a boy" }, { name: "Mom", ...look }, { name: "Dad", species: "a man" }]);
+    const ava = realPeopleInGuide([{ name: "Ava", species: "a girl" }, { name: "Mom", ...look }], { child: { ...nell, firstName: "Ava" }, cast: [grownUp("Ava", "Mom")] });
+    expect(ava).toEqual([{ name: "Ava", species: "a girl" }, { name: "Mom", ...look }]);
+    const cat: CastMemberSnapshot = { id: "p8", kind: "pet", name: "Ginger", species: "cat", pronouns: "she" };
+    expect(realPeopleInGuide([{ name: "Ginger", species: "an orange cat" }, { name: "Mom", ...look }], { child: nell, cast: [grownUp("Ginger", "Mom"), cat] })).toEqual([{ name: "Ginger", species: "an orange cat" }, { name: "Mom", ...look }]);
+  });
+
   it("leaves theme characters and an entry that could be either of two moms", () => {
     const theme = { ...superhero(), supportingCast: [{ name: "Mama Goose", role: "a friend", look: "a white goose" }] };
     expect(realPeopleInGuide([{ name: "Mama Goose", ...look }], { cast: [jess, sam], theme })).toEqual([{ name: "Mama Goose", ...look }]);
@@ -177,6 +256,23 @@ describe("the naming rule and reminder for the writer", () => {
     expect(namesReminder(who(grownUp("Jess", "Mom"), grownUp("Sam", "Dad")))).toBe(
       '- Call everyone by these names only: Nell, Mom, Dad (never "Mom Jess" or "Dad Sam"), unless the parent\'s notes ask for other words for someone.',
     );
+  });
+
+  it("never forbids a first name the hero goes by too", () => {
+    const junior = who(grownUp("Jess", "Mom"), grownUp("Sam", "Dad"));
+    expect(namingRule({ ...junior, child: { ...nell, firstName: "Sam" } })).toBe(
+      'In every word a reader sees, Jess is only "Mom" and the grown-up Sam is only "Dad" (the narrator may also say "Sam\'s mom" or "Sam\'s dad"): never "Mom Jess", "Jess" or "Dad Sam". "Sam" on its own is always the other Sam in this book, never Dad. Follow the parent\'s notes if they ask for other words for someone.',
+    );
+  });
+
+  it("says Nell's mom or dad only for a real parent, never for a grandparent called Papa or Mama", () => {
+    expect(namingRule(who(grownUp("Jess", "Mom"), grownUp("Joe", "Grandpa", { nickname: "Papa" })))).toBe(
+      'In every word a reader sees, Jess is only "Mom" and Joe is only "Papa" (the narrator may also say "Nell\'s mom"): never "Mom Jess", "Jess", "Papa Joe" or "Joe". Follow the parent\'s notes if they ask for other words for someone.',
+    );
+    expect(namingRule(who(grownUp("Joe", "Papa (Mom's dad)")))).not.toContain("narrator");
+    expect(namingRule(who(grownUp("Ann", "Grandma", { nickname: "Mama" })))).not.toContain("narrator");
+    expect(namingRule(who(grownUp("Bina", "Mom", { nickname: "Mama" })))).toContain('(the narrator may also say "Nell\'s mom")');
+    expect(STORY_SYSTEM_PROMPT).toContain('what they are to the child as whoTheyAre gives it ("Nell\'s mom", "her grandpa")');
   });
 
   it("two moms go by their first names", () => {
@@ -256,5 +352,13 @@ describe("the prompts", () => {
     expect(editor).toContain("Mom (Teddy's mom), Dad (Teddy's dad)");
     expect(editor).toContain("never ask for a first name to be added");
     expect(editor).not.toContain("Rita");
+  });
+
+  it("the editor is never told to flag a titled name the list allows", async () => {
+    const titled: StoryContext = { ...ctx, options: sampleOptions, cast: [grownUp("Lily", "Aunt"), grownUp("Rose", "Grandma")] };
+    const outline = (await new MockStoryProvider().generateOutline(titled)).value;
+    const editor = editorPrompt(titled, { ...outline, characters: [] }, [{ pageNumber: 1, text: "Aunt Lily waved at Teddy." }]);
+    expect(editor).toContain("Aunt Lily (Teddy's aunt), Grandma Rose (Teddy's grandma)");
+    expect(editor).toContain("flag as minor any page that puts a first name right after a family word, unless this list names them that way");
   });
 });

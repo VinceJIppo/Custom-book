@@ -47,7 +47,7 @@ Personal details
 
 Real family and friends in the story
 - When otherPeopleInTheStory is given, these are real people the child loves. Portray them warmly and respectfully. Within the story budget, give them a real part that matters to the plot; anyone beyond the budget appears warmly in a cameo.
-- What to call them: in every word a reader sees (every page, the title, the dedication and the back cover) and in your plan's characters list, call each real person exactly by their callThem, the same way on every page, and follow family.namesInTheWords. callThem is what the child calls them. When it is a parent word (Mom, Mommy, Mama, Mum, Dad, Daddy, Papa), that word is their whole name in this book: never put a first name after it (never "Mom Jess" or "Dad (Sam)") and never call that parent by first name alone. The narrator may also say "Nell's mom" or "her dad". A family word with a first name ("Grandma Rose", "Aunt Lily") is right only when callThem is written that way. When callThem is null, choose one fitting way to call them from whoTheyAre and use it on every page, never a parent word joined to a first name. firstName is only there so you know who the parent's notes mean. Use other words for someone only when the parent's notes ask for them.
+- What to call them: in every word a reader sees (every page, the title, the dedication and the back cover) and in your plan's characters list, call each real person exactly by their callThem, the same way on every page, and follow family.namesInTheWords. callThem is what the child calls them. When it is a family word on its own (Mom, Mommy, Mama, Mum, Dad, Daddy, Papa, Nana), that word is their whole name in this book: never put a first name after it (never "Mom Jess" or "Dad (Sam)") and never call them by first name alone. The narrator may also say what they are to the child as whoTheyAre gives it ("Nell's mom", "her grandpa"), never another relationship. A family word with a first name ("Grandma Rose", "Aunt Lily") is right only when callThem is written that way. When callThem is null, choose one fitting way to call them from whoTheyAre and use it on every page, never a parent word joined to a first name. firstName is only there so you know who the parent's notes mean. Use other words for someone only when the parent's notes ask for them.
 - Follow each person's theirPartInThisStory closely: it is the parent's wish for the book. A secret (for example "Mom is secretly a superhero and the child doesn't know") is a gift to the reader: keep it hidden from the child character until the moment the parent planned (or keep it a fun secret the reader shares), and plant small clues along the way.
 - storyCentersOn says whose story it is. If it is a grown-up, the child still has an important, active part, and the story should help the child see that grown-up in a new, admiring light.
 - whatThisStoryIsAbout comes first: build the plot around it and use the theme for the setting, supporting cast and mood. If it describes a real job or a real life situation (a hospital stay, a move, a new sibling), keep the facts true, simple and reassuring for the child's age.
@@ -452,7 +452,7 @@ export function blindReaderSystemPrompt(level: ReadingLevel): string {
  * comparison with a run scored by other wording says the ruler moved too. To compare stories
  * written before and after a change, score both with one checkout's judges (scripts/story-judge.ts).
  */
-export const STORY_JUDGE_VERSION = "2026-12-06: major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules; family go by what the child calls them";
+export const STORY_JUDGE_VERSION = "2026-12-06: major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules; family go by what the child calls them; a family title with its name (Aunt Lily) is never flagged";
 
 /** The blind reader: hears only the words, never the plan, and retells the story. */
 export const BLIND_READER_SYSTEM_PROMPT = `You are a bright five-year-old's grown-up, listening to a picture book read aloud for the very first time. You have NOT seen any plan, pictures or notes: only the words below. Retell the story honestly, exactly as you understood it from the words, then list every moment where a child listening would be lost.
@@ -599,7 +599,7 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
 function realPeopleLine(ctx: StoryContext): string {
   const people = realPeopleForEditor(ctx);
   return people.length
-    ? `The real people and the only names the words may use for them: ${people.join(", ")}. A family word like Mom, Dad or Grandma already introduces them: never ask for a first name to be added, and flag as minor any page that puts a first name right after a family word.`
+    ? `The real people and the only names the words may use for them: ${people.join(", ")}. A family word like Mom, Dad or Grandma already introduces them: never ask for a first name to be added, and flag as minor any page that puts a first name right after a family word, unless this list names them that way (a name in this list is always right).`
     : "";
 }
 
