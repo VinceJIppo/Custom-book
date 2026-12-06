@@ -34,6 +34,11 @@ describe("story budget", () => {
   it("fits fewer characters and tries into shorter books", () => {
     expect(storyBudget(12)).toEqual({ helpers: 2, realParts: 2, attempts: [1, 1] });
     expect(storyBudget(24).attempts).toEqual([2, 3]);
+    // Every new book is 20 pages: one or two tries, so a base story built on one try never needs a made-up second.
+    expect(storyBudget(20)).toEqual({ helpers: 3, realParts: 3, attempts: [1, 2] });
+    expect(budgetProblems(1, 20)).toEqual([]);
+    expect(storyBudget(20, "6-8").attempts).toEqual([2, 2]);
+    expect(storyBudget(20, "2-4").attempts).toEqual([1, 1]);
     expect(budgetProblems(1, 12)).toEqual([]);
     expect(budgetProblems(3, 12)[0]).toMatch(/Plan 1 failed try for a 12-page book \(you planned 3\)/);
     expect(budgetText(16)).toMatch(/Theme characters are optional/);

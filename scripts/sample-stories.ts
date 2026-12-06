@@ -10,6 +10,10 @@
  *   npm run sample-stories -- --stories topsy-turvy-town:sideways-rain,wishing-garden:lumas-glow
  *   npm run sample-stories -- --hero Theo --age 5 --siblings "Oliver:3:he,Charlie:1:she" --grownup "Mom:Mama:she"
  *   npm run sample-stories -- --stories best-seat-in-the-house:best-seat-in-the-house --hero Charlie --age 1 --pronouns she --siblings "Theo:5:he" --pet "Biscuit:dog:he"
+ *   npm run sample-stories -- --stories where-is-big-cup:where-is-big-cup --hero Nora --age 3 --siblings "" --grownups "Rose:Grandma:she" --json story-lab/cup.json
+ *
+ * --grownups adds grown-ups the way the family screen saves them (name:relationship:pronouns, no nickname),
+ * so the words have to call them what the child does ("Mom", "Grandma Rose"). --json also saves the result as data.
  *
  * Family members get the story's own part for them (as when a parent leaves the part blank), and
  * --pet adds the family pet as a member of the cast (name:kind:pronouns).
@@ -38,8 +42,10 @@ async function main() {
       pronouns: { type: "string", default: "he" },
       siblings: { type: "string", default: "Oliver:3:he,Charlie:1:she" },
       grownup: { type: "string", default: "" },
+      grownups: { type: "string", default: "" },
+      json: { type: "string", default: "" },
       pet: { type: "string", default: "" },
-      // Story pages; by default each ready-made story's own length (16 unless the story sets it), as in the app.
+      // Story pages; by default each ready-made story's own length (DEFAULT_STORY_LENGTH unless the story sets it), as in the app.
       length: { type: "string", default: "" },
       compare: { type: "boolean", default: false },
     },
@@ -47,7 +53,7 @@ async function main() {
   const { loadBuiltInThemeFiles } = await import("../lib/themes");
   const { getStoryProvider } = await import("../lib/providers/registry");
   const { applySetup } = await import("../lib/books/setup");
-  const { BookOptionsSchema, readingLevelForAge } = await import("../lib/schemas/book");
+  const { BookOptionsSchema, readingLevelForAge, DEFAULT_STORY_LENGTH } = await import("../lib/schemas/book");
   const { VOICES } = await import("../lib/schemas/voices");
 
   const themes = loadBuiltInThemeFiles();
@@ -71,6 +77,14 @@ async function main() {
           return { id: "grownup", kind: "grownup" as const, name, nickname: nickname || undefined, pronouns: (pr || "she") as "he" | "she" | "they", relationship: "parent" };
         })()]
       : []),
+    ...values.grownups!
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s, i) => {
+        const [name, relationship, pr] = s.split(":");
+        return { id: `grownup-${i}`, kind: "grownup" as const, name, pronouns: (pr || "she") as "he" | "she" | "they", relationship: relationship || "grown-up" };
+      }),
     ...(values.pet
       ? [(() => {
           const [name, species, pr] = values.pet!.split(":");
@@ -89,6 +103,7 @@ async function main() {
   }
 
   const sections: string[] = [];
+  const records: unknown[] = [];
   let total = 0;
   for (const r of runs) {
     const theme = themes.find((t) => t.id === r.themeId);
@@ -98,7 +113,7 @@ async function main() {
     const starter = r.starterId ? theme.starters?.find((s) => s.id === r.starterId) : undefined;
     if (r.starterId && !starter) throw new Error(`Theme ${theme.id} has no ready-made story ${r.starterId}. It has: ${(theme.starters ?? []).map((s) => s.id).join(", ")}`);
     const options = BookOptionsSchema.parse({
-      length: Number(values.length) || starter?.length || 16,
+      length: Number(values.length) || starter?.length || DEFAULT_STORY_LENGTH,
       readingLevel: readingLevelForAge(age),
       style: theme.artDirection.defaultStyle,
       trimSize: "square-8.5",
@@ -133,6 +148,27 @@ async function main() {
     const o = outline.value;
     const w = written.value;
     const majors = w.editorNotes.flatMap((n) => n.issues).filter((i) => i.severity !== "minor").length;
+    const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+    records.push({
+      theme: theme.name,
+      starter: starter?.title ?? null,
+      title: o.title,
+      voice: VOICES[options.voice ?? "classic"].label,
+      readingLevel: options.readingLevel,
+      length: options.length,
+      hero: { name: child.firstName, age, pronouns: child.pronouns },
+      cast: cast.map((c) => ({ name: c.name, kind: c.kind, relationship: c.relationship ?? null, age: c.age ?? null, species: (c as { species?: string }).species ?? null })),
+      seconds: { plan: Math.round(tPlan), write: Math.round(tWrite) },
+      costUsd: Number(cost.toFixed(4)),
+      stages,
+      editor: { reviews: w.editorNotes.length, major: majors, minor: w.editorNotes.flatMap((n) => n.issues).filter((i) => i.severity === "minor").length },
+      opening: o.setup ? o.setup.journeyStartsOnPage - 1 : null,
+      pages: w.pages.map((p) => ({ n: p.pageNumber, text: p.text, words: words(p.text) })),
+      totalWords: w.pages.reduce((n, p) => n + words(p.text), 0),
+      dedication: w.dedication,
+      blurb: w.backCoverBlurb,
+      writer: story.name,
+    });
     sections.push(
       [
         `## ${theme.name}: ${o.title}`,
@@ -192,6 +228,11 @@ async function main() {
   const file = path.join(outDir, `sample-stories-${new Date().toISOString().replace(/[:.]/g, "-")}.md`);
   fs.writeFileSync(file, (header.join("\n") + sections.join("\n")).replace(/\n{3,}/g, "\n\n"));
   console.log(`\nSaved ${path.relative(process.cwd(), file)}`);
+  if (values.json) {
+    fs.mkdirSync(path.dirname(path.resolve(values.json)), { recursive: true });
+    fs.writeFileSync(values.json, JSON.stringify(records, null, 2));
+    console.log(`Saved ${values.json}`);
+  }
 }
 
 main().catch((err) => {
