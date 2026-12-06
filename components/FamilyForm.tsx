@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { saveFamilyAction } from "@/app/people/actions";
@@ -8,21 +8,11 @@ import { FAMILY_MAX_ROWS, photoPermissionText, RELATIONSHIP_SUGGESTIONS, type Fa
 import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type ChosenPhoto } from "./CharacterForms";
 import { PhotoCropper, type Box } from "./PhotoCropper";
 import { PhotoDropZone } from "./PhotoDrop";
-
 import { BabyLookFields } from "./BabyLookFields";
+import { useReady } from "./useReady";
 
 /** How long opening a photo may take before the row uses the file as it is (no preview), so it never sticks on "Reading photo...". */
 const READ_LIMIT_MS = 15_000;
-
-const noSubscribe = () => () => {};
-/**
- * False in the page as first sent and until this screen's code is running in the browser. On a slow
- * phone network (and after every update, when the code downloads again) the screen shows a second
- * or two before it works: buttons that need the code wait for it instead of ignoring taps.
- */
-function useReady() {
-  return useSyncExternalStore(noSubscribe, () => true, () => false);
-}
 
 type Kind = FamilyKind;
 /** newborn: a child row ticked as a newborn baby (described, never photographed). */

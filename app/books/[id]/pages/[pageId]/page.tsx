@@ -10,6 +10,8 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { acceptFlaggedAction, restoreVersionAction } from "@/app/actions";
 import { db } from "@/lib/db";
 import { flaggedNote } from "@/lib/books/flagged";
+import { plainPictureError } from "@/lib/books/pictureErrors";
+import { isAdminEmail } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,9 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   const prev = story[pos - 1];
   const next = story[pos + 1];
   const pending = page.imageStatus === "pending";
-  const lastJob = await db.generationJob.findFirst({ where: { pageId: page.id }, orderBy: { createdAt: "desc" }, select: { status: true, error: true, createdAt: true } });
+  // The page's last picture job (word rewrites and checks write jobs too; they aren't picture changes).
+  const lastJob = await db.generationJob.findFirst({ where: { pageId: page.id, type: { in: ["page.edit", "page.illustrate"] } }, orderBy: { createdAt: "desc" }, select: { status: true, error: true, createdAt: true } });
+  const failed = !pending && lastJob?.status === "failed";
   // The words, the pages around it, and the hero's likeness each get their own words (lib/books/flagged.ts).
   const flag = flaggedNote((page.qaIssues as string[] | null) ?? []);
 
@@ -75,7 +79,12 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
             ))}
           </div>
           {pending && <p className="animate-pulse text-sm font-semibold text-delft">Drawing a new picture for this page...</p>}
-          {!pending && lastJob?.status === "failed" && <p className="ss-note ss-note--error break-words">The last picture change didn&apos;t work: {lastJob.error}. Your previous picture is kept.</p>}
+          {failed && (
+            <div className="ss-note ss-note--error break-words" data-testid="art-failed">
+              <p>The last picture change didn&apos;t work: {plainPictureError(lastJob?.error)}. Your previous picture is kept.</p>
+              {isAdminEmail(user.email) && lastJob?.error && <p className="mt-1 font-mono text-xs">Only admins see this: {lastJob.error}</p>}
+            </div>
+          )}
           {page.imageStatus === "flagged" && (
             <div className="ss-note ss-note--warn" data-testid="flagged">
               <p className="font-semibold">{flag.headline}</p>
@@ -108,7 +117,8 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
                   busy={pending}
                   hasImage={!!page.imageKey}
                   startedAt={(lastJob && (lastJob.status === "queued" || lastJob.status === "running") ? lastJob.createdAt : page.updatedAt).toISOString()}
-                  lastError={lastJob?.status === "failed" ? (lastJob.error ?? "unknown error") : null}
+                  failed={failed}
+                  bookBusy={book.status === "generating"}
                 />
               </section>
               <section className="ss-card">
