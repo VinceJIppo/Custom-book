@@ -1,10 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { saveBibleAction, startSheetAction, uploadPhotosAction } from "@/app/actions";
 import { PET_BIBLE_LABELS, type CharacterBible } from "@/lib/schemas/story";
 import { photoPermissionText } from "@/lib/family";
+import { SHEET_NOTE_MAX } from "@/lib/characters/limits";
 import { PhotoDropZone } from "./PhotoDrop";
 import { cropToJpeg, headAndShoulders, openPhoto, padBox, PhotoCropper, type Box } from "./PhotoCropper";
 
@@ -289,52 +290,76 @@ export function PhotoUpload({
 export function StartSheetForm({
   childId,
   style,
-  used,
-  maxRounds,
   options = 1,
   disabled,
   again,
+  drawing = false,
   primary = !again && !disabled,
   outfitLabel = "Choose an outfit (optional)",
   outfitExample = "e.g. yellow raincoat and red boots",
+  noteExample = "e.g. curlier hair, a rounder face, add freckles",
   blocked = "Add a photo first",
 }: {
   childId: string;
   style: string;
-  used: number;
-  maxRounds: number;
   /** Drawings per try (CHARACTER_SHEET_OPTIONS). */
   options?: number;
   disabled: boolean;
   again: boolean;
+  /** A try is being drawn right now: the next one waits for it (the change box stays, to type ahead). */
+  drawing?: boolean;
   /** The page's one persimmon button (by default only for a first drawing that can start). */
   primary?: boolean;
   /** The outfit box's title and example (a newborn's sleepsuit, a pet's collar). */
   outfitLabel?: string;
   outfitExample?: string;
+  /** An example for the "What should change?" box. */
+  noteExample?: string;
   /** What to do first while drawing can't start (no photo yet, or no description). */
   blocked?: string;
 }) {
   const each = options > 1 ? `we draw ${options} options to choose from` : "we draw one character";
   const [state, action, pending] = useActionState(startSheetAction, null);
+  // Once a try starts, its changes are done: the box empties so the next try doesn't repeat them.
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (state && !state.message && noteRef.current) noteRef.current.value = "";
+  }, [state]);
   return (
     <form onSubmit={submitKeeping(action)} className="space-y-3">
       <input type="hidden" name="childId" value={childId} />
       <input type="hidden" name="style" value={style} />
+      {/* Drawing again: what should change. The latest drawing goes along, so only that changes. */}
+      {again && !disabled && (
+        <label className="block">
+          <span className="label">What should change?</span>
+          <span className="body-s ml-2 text-ink-muted">optional</span>
+          <textarea
+            ref={noteRef}
+            name="note"
+            maxLength={SHEET_NOTE_MAX}
+            rows={2}
+            placeholder={noteExample}
+            className={input}
+            data-testid="sheet-note"
+          />
+          <span className="body-s mt-1 block text-ink-muted">We keep what&apos;s right in the latest drawing and change only this. Leave it empty for a fresh new try.</span>
+        </label>
+      )}
       <details>
         <summary className="ss-summary font-semibold">{outfitLabel}</summary>
         <input name="outfit" maxLength={160} placeholder={outfitExample} aria-label="Outfit" className={input} />
       </details>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="body-s text-ink-muted">
-          {disabled ? `${blocked}, then ${each}.` : `Each try, ${each}. ${used} of ${maxRounds} tries used.`}
+          {disabled ? `${blocked}, then ${each}.` : `Each try, ${each}, paid for with credits.`}
         </p>
         <button
-          disabled={pending || disabled || used >= maxRounds}
+          disabled={pending || disabled || drawing}
           data-testid="start-sheet"
           className={primary && !disabled ? "ss-btn ss-btn--primary shrink-0" : "ss-btn ss-btn--secondary shrink-0"}
         >
-          {pending ? "Starting..." : again ? "Draw again" : "Draw the character"}
+          {pending ? "Starting..." : drawing ? "Drawing now..." : again ? "Draw again" : "Draw the character"}
         </button>
       </div>
       {state?.message && (

@@ -49,7 +49,12 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     photos = await Promise.all(sheet.child.photos.map((p) => loadImage(p.storageKey).then(toReference)));
     if (!photos.length) throw new PermanentProviderError("No photos to draw from. Add a photo and try again.");
   }
+  // Drawing again with the parent's changes: the latest drawing of this character goes along, so the
+  // new try keeps what was right in it and changes only what was asked.
+  const previous = sheet.note ? await latestDrawing(sheet) : null;
   const { value, usage } = await getImageProvider().generateCharacterSheet({
+    note: sheet.note ?? undefined,
+    previous,
     subject,
     photos,
     description,
@@ -81,6 +86,28 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     }
     return { usage, result: { options: imageKeys.length } };
   });
+}
+
+/**
+ * The latest earlier drawing of the same character (same style, and drawn the same way: from photos or
+ * as a newborn): the chosen one of an approved try, else the first of a try waiting to be picked. Null
+ * when there is none or it can't be read.
+ */
+async function latestDrawing(sheet: { id: string; childId: string; style: string; newborn: boolean; createdAt: Date }): Promise<ImageData | null> {
+  const earlier = await db.characterSheet.findFirst({
+    where: { childId: sheet.childId, style: sheet.style, newborn: sheet.newborn, status: { in: ["approved", "draft"] }, id: { not: sheet.id }, createdAt: { lte: sheet.createdAt } },
+    orderBy: { createdAt: "desc" },
+  });
+  const keys = (earlier?.imageKeys as string[] | null) ?? [];
+  const key = keys[earlier?.status === "approved" ? (earlier.selectedIndex ?? 0) : 0];
+  if (!key) return null;
+  try {
+    const img = await loadImage(key);
+    // Placeholder (SVG) art from the offline mode can't be sent to an image service.
+    return img.mimeType === "image/svg+xml" ? null : await toReference(img);
+  } catch {
+    return null;
+  }
 }
 
 /** Describes the approved character in a fixed format the parent can correct. */

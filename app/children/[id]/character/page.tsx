@@ -80,12 +80,9 @@ export default async function CharacterPage({
   const drafts = lastFailed && (!live[0] || lastFailed.createdAt > live[0].createdAt) ? [lastFailed, ...live] : live;
   const generating = sheets.some((s) => s.status === "generating");
   const busy = generating || sheets.some((s) => s.status === "approved" && s.bibleStatus === "pending");
-  const rounds: Record<string, number> = {};
-  // Deleted characters still count (deleting isn't a way to get more tries).
-  // (Sets made before an admin reset the account's character count don't count either.)
-  for (const s of ownSheets) if (s.status !== "failed" && (!user.characterResetAt || s.createdAt >= user.characterResetAt)) rounds[s.style] = (rounds[s.style] ?? 0) + 1;
   const canStart = newborn ? !!baby : photos.length > 0;
-  const canDrawAgain = canStart && (rounds[HOUSE_STYLE] ?? 0) < cfg.CHARACTER_SHEET_MAX_ROUNDS;
+  // As many tries as the parent likes: each is paid for with credits.
+  const canDrawAgain = canStart;
   const waiting = drafts.find((s) => s.status === "draft");
   // The page's one persimmon button (or none while a drawing is on its way).
   const primary = characterPagePrimary({
@@ -237,16 +234,15 @@ export default async function CharacterPage({
           <StartSheetForm
             childId={child.id}
             style={HOUSE_STYLE}
-            used={rounds[HOUSE_STYLE] ?? 0}
-            maxRounds={cfg.CHARACTER_SHEET_MAX_ROUNDS}
             options={cfg.CHARACTER_SHEET_OPTIONS}
             disabled={!canStart}
             again={drafts.length > 0 || approved.length > 0}
+            drawing={generating}
             primary={primary === "draw"}
             {...(newborn
-              ? { outfitLabel: "A sleepsuit or swaddle (optional)", outfitExample: "e.g. a pale yellow sleepsuit with little stars", blocked: `Describe how ${name} looks first` }
+              ? { outfitLabel: "A sleepsuit or swaddle (optional)", outfitExample: "e.g. a pale yellow sleepsuit with little stars", noteExample: "e.g. less hair, chubbier cheeks", blocked: `Describe how ${name} looks first` }
               : pet
-                ? { outfitLabel: "A collar or bandana (optional)", outfitExample: "e.g. a red collar with a little bell" }
+                ? { outfitLabel: "A collar or bandana (optional)", outfitExample: "e.g. a red collar with a little bell", noteExample: "e.g. fluffier fur, floppier ears, a darker nose" }
                 : {})}
           />
         </div>
@@ -264,12 +260,13 @@ export default async function CharacterPage({
                     childId={child.id}
                     sheetId={s.id}
                     label={s.urls.length > 1 ? "Discard these options" : "Discard this drawing"}
-                    confirmText={`Discard ${s.urls.length > 1 ? "these options? Their pictures" : "this drawing? Its picture"} will be erased. This still counts as one of your tries.`}
+                    confirmText={`Discard ${s.urls.length > 1 ? "these options? Their pictures" : "this drawing? Its picture"} will be erased.`}
                   />
                 )}
               </div>
+              {s.note && <p className="body-s mt-1 break-words text-ink-muted">Drawn again with your changes: {s.note}</p>}
               {s.status === "generating" && <DrawingStatus {...characterDrawing(name, cfg.CHARACTER_SHEET_OPTIONS)} startedAt={s.createdAt.toISOString()} />}
-              {s.status === "failed" && <p className="ss-note ss-note--error mt-2">This try didn&apos;t work: {(s.error ?? "unknown error").replace(/\.$/, "")}. It doesn&apos;t count as one of your tries, so draw again.</p>}
+              {s.status === "failed" && <p className="ss-note ss-note--error mt-2">This try didn&apos;t work: {(s.error ?? "unknown error").replace(/\.$/, "")}. Please draw again.</p>}
               {s.status === "draft" && (
                 <div className={`mt-3 grid gap-4 ${s.urls.length > 1 ? "sm:grid-cols-3" : "max-w-xl"}`}>
                   {s.urls.map((u, i) => (

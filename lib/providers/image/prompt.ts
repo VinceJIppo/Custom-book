@@ -262,7 +262,22 @@ export function buildSetPicturePrompt(req: IllustrationRequest): string {
 }
 
 /** What a character sheet prompt is built from: the request (photos and count aside) plus this try's variant. */
-export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "description" | "species"> & { variant: number };
+export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "description" | "species" | "note"> & { variant: number; hasPrevious?: boolean };
+
+/**
+ * Drawing again with the parent's changes: the last attached image is the earlier drawing, and only
+ * what the parent asked for changes. Placed after the rules above, so the photos still set the likeness.
+ */
+function sheetChanges(opts: CharacterSheetPromptOptions): string {
+  const note = opts.note?.trim();
+  if (!note && !opts.hasPrevious) return "";
+  return [
+    opts.hasPrevious ? "The last attached image is an earlier drawing of this same character: keep what is right in it (the same character, likeness and art style)." : "",
+    note ? `The person making the book asked for these changes on this try, so make them clearly while keeping everything else as described above: ${note.replace(/\.+$/, "")}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
 
@@ -282,6 +297,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
       "Keep them a tiny newborn in every view: a big round head for the small body, soft round cheeks, short arms and legs curled in, tiny hands. Never a toddler: never standing, sitting up alone, crawling or holding anything.",
       "Show the same baby three times side by side on a plain light background: on the left a front view of the whole baby lying on their back, seen from above with the head at the top and the face toward us; in the middle a three-quarter view lying on a soft plain blanket; on the right a close-up portrait of the face with the eyes open so their color shows. Peaceful, content expression.",
       `Outfit: ${opts.outfit || `a soft plain long-sleeved sleepsuit${color}`}. Always fully dressed. No grown-ups, hands, toys or bottles in the picture.`,
+      sheetChanges(opts),
       pose,
       NO_TEXT_RULE,
       SAFETY_RULE,
@@ -297,6 +313,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
       `The attached photos show a real family pet, ${article(kind)} ${kind}. Turn it into a friendly illustrated animal character that is clearly recognizable as this exact pet: same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet: leave out every person, other animal and the photo's background.`,
       "Show the same pet three times side by side on a plain light background: on the left a front view of the whole animal with the face toward us and the head at the top, in the middle a side view nose to tail, on the right a close-up of the face. Happy, gentle expression.",
       opts.outfit ? `It wears: ${opts.outfit}.` : "No clothes. Keep a collar only if the photos show one.",
+      sheetChanges(opts),
       pose,
       NO_TEXT_RULE,
       SAFETY_RULE,
@@ -314,6 +331,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
         : "",
       "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Kind, happy expression.",
       `Outfit: ${opts.outfit || `a simple, neutral everyday outfit${color}`}.`,
+      sheetChanges(opts),
       pose,
       NO_TEXT_RULE,
       SAFETY_RULE,
@@ -327,6 +345,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     "The attached photos show the real child. Turn them into an illustrated character who is clearly recognizable as this child: same hair color and style, eye color, skin tone, face shape, glasses or freckles if present. Keep the child's age; do not make them look older.",
     "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Friendly, happy expression.",
     `Outfit: ${opts.outfit || `a simple, neutral everyday outfit${color} (plain t-shirt, comfortable pants or shorts, sneakers)`}.`,
+    sheetChanges(opts),
     pose,
     NO_TEXT_RULE,
     SAFETY_RULE,

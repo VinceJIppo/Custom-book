@@ -22,6 +22,7 @@ import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
 import type { FaceBox, PhotoSubject } from "../providers/vision/types";
 import { parseBabyLook, profileSubject } from "../schemas/child";
+import { SHEET_NOTE_MAX } from "./limits";
 
 export const MAX_PHOTOS = 3;
 
@@ -217,19 +218,30 @@ export async function hasHouseCharacter(childId: string) {
   return (await db.characterSheet.count({ where: { childId, style: HOUSE_STYLE, status: { in: ["generating", "draft", "approved"] }, ...SAME_SUBJECT } })) > 0;
 }
 
-export async function startCharacterSheet(userId: string, childId: string, input: { style: string; outfit?: string }): Promise<StartSheetResult> {
+/** What a drawing starts from: the style, an optional outfit and, when drawing again, what should change. */
+export interface StartSheetInput {
+  style: string;
+  outfit?: string;
+  /** Drawing again: what should change ("curlier hair, add freckles"). The latest drawing is sent along. */
+  note?: string;
+}
+
+export { SHEET_NOTE_MAX };
+
+export async function startCharacterSheet(userId: string, childId: string, input: StartSheetInput): Promise<StartSheetResult> {
   // One money decision at a time for this account (lib/credits/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as StartSheetResult, () => startCharacterSheetLocked(userId, childId, input));
 }
 
-async function startCharacterSheetLocked(userId: string, childId: string, input: { style: string; outfit?: string }): Promise<StartSheetResult> {
+async function startCharacterSheetLocked(userId: string, childId: string, input: StartSheetInput): Promise<StartSheetResult> {
   const child = await ownedChild(userId, childId);
   if (!child) return { ok: false, message: "Child not found." };
   const style = ArtStyleSchema.safeParse(input.style);
   if (!style.success) return { ok: false, message: "Please pick an art style." };
   const outfit = input.outfit?.trim().slice(0, 160) || undefined;
-  if (outfit) {
-    const hit = checkFieldsForProtectedNames({ outfit });
+  const note = input.note?.trim().slice(0, SHEET_NOTE_MAX) || undefined;
+  if (outfit || note) {
+    const hit = checkFieldsForProtectedNames({ outfit, note });
     if (hit) return { ok: false, message: hit.match.message };
   }
   // A newborn is drawn from the parent's description (no photos); everyone else from their photos.
@@ -240,11 +252,8 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
     return { ok: false, message: "Add at least one photo first." };
   }
 
+  // As many tries as the parent likes: each one is paid for with credits.
   const cfg = getConfig();
-  const used = await roundsUsed(childId, style.data);
-  if (used >= cfg.CHARACTER_SHEET_MAX_ROUNDS) {
-    return { ok: false, message: `You've drawn ${used} characters in this style, which is the limit. Use one of the drawings you have.` };
-  }
   const overLimit = await checkAllowance(userId, "character");
   if (!overLimit) {
     const credit = await creditProblem(userId, (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * cfg.CHARACTER_SHEET_OPTIONS);
@@ -258,17 +267,17 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
   if (today.costUsd + sheetOptionCost() > cfg.DAILY_COST_CAP_USD) {
     return { ok: false, message: `This would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}.` };
   }
-  // The (paid) word check only after the free checks above.
-  if (outfit) {
-    const mod = await moderate(outfit, { userId });
-    if (!mod.ok) return { ok: false, message: mod.message ?? "Please describe the outfit differently." };
+  // The (paid) word check only after the free checks above: one check for the outfit and the note together.
+  if (outfit || note) {
+    const mod = await moderate([outfit, note].filter(Boolean).join(". "), { userId });
+    if (!mod.ok) return { ok: false, message: mod.message ?? (note ? "Please describe the changes differently." : "Please describe the outfit differently.") };
   }
 
   // "Try N" on the page counts every try ever made (of the baby, or from photos), so numbers don't repeat after an admin reset.
   const madeBefore = await db.characterSheet.count({ where: { childId, style: style.data, status: { not: "failed" }, newborn } });
   const sheet = await db.$transaction(async (tx) => {
     const s = await tx.characterSheet.create({
-      data: { childId, style: style.data, outfit: outfit ?? null, round: madeBefore + 1, newborn, status: "generating", imageKeys: [] as unknown as Prisma.InputJsonValue },
+      data: { childId, style: style.data, outfit: outfit ?? null, note: note ?? null, round: madeBefore + 1, newborn, status: "generating", imageKeys: [] as unknown as Prisma.InputJsonValue },
     });
     await enqueue("character.sheet", { sheetId: s.id }, { userId, childId, maxAttempts: 2 }, tx);
     return s;

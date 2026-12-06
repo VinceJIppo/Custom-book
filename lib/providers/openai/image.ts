@@ -11,7 +11,7 @@
  * API data is not used for training by default; abuse logs kept up to 30 days.
  */
 import sharp from "sharp";
-import { referenceImages, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
+import { referenceImages, sheetImages, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
 import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt } from "../image/prompt";
 import { afterPaid, PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
 
@@ -137,7 +137,7 @@ export class OpenAIImageProvider implements ImageProvider {
     for (let i = 0; i < input.count; i++) {
       // A later option that fails still owes the options already drawn.
       const r = await afterPaid(i ? { provider: this.name, model: this.model, imageCalls: i, costUsd: Math.round(cost * 1e6) / 1e6 } : undefined, () =>
-        this.call(buildCharacterSheetPrompt({ ...input, variant: (input.firstVariant ?? 0) + i }), input.photos.slice(0, 4), 3 / 2, { widthPx: 2048, heightPx: 1365 }),
+        this.call(buildCharacterSheetPrompt({ ...input, variant: (input.firstVariant ?? 0) + i, hasPrevious: !!input.previous }), sheetImages(input), 3 / 2, { widthPx: 2048, heightPx: 1365 }),
       );
       out.push(r.value);
       cost += r.usage.costUsd;

@@ -206,8 +206,6 @@ const EnvSchema = z.object({
    * several CPUs and memory to spare.
    */
   PRINT_IMAGE_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(1),
-  /** How many tries (drawings, or sets when options are raised) a parent gets per art style. */
-  CHARACTER_SHEET_MAX_ROUNDS: z.coerce.number().int().min(1).max(10).default(3),
 
   /** Rewards: limit books, characters and edits by tier (first-time vs repeat customers). Admins are unlimited. */
   ALLOWANCES_ENABLED: bool.default(true),

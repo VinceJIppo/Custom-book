@@ -278,22 +278,51 @@ describe("character likeness pipeline", () => {
     ).toBe(sheetId);
   });
 
-  it("caps character rounds per style", async () => {
-    process.env.CHARACTER_SHEET_MAX_ROUNDS = "1";
-    resetConfigCache();
-    try {
-      const { childId } = await approvedCharacter(
-        fakeImage().p,
-        fakeVision(() => 1).v,
-      );
-      const again = await startCharacterSheet(userId, childId, {
-        style: "crayon",
-      });
-      expect(again.ok).toBe(false);
-    } finally {
-      delete process.env.CHARACTER_SHEET_MAX_ROUNDS;
-      resetConfigCache();
+  it("has no limit on tries: a character can be drawn again as often as the parent likes", async () => {
+    const { childId } = await approvedCharacter(fakeImage().p, fakeVision(() => 1).v);
+    // Approving removes the photos (the default), so a new photo comes first.
+    expect((await addPhoto(userId, childId, await photo(), true)).ok).toBe(true);
+    for (let i = 0; i < 4; i++) {
+      expect(await startCharacterSheet(userId, childId, { style: "crayon" })).toMatchObject({ ok: true });
+      await drainQueue();
     }
+    expect(await db.characterSheet.count({ where: { childId, status: { not: "failed" } } })).toBe(5);
+  });
+
+  it("draws again with the parent's changes: the note and the latest drawing go to the image service", async () => {
+    const image = fakeImage();
+    const seen: Array<{ note?: string; previous?: ImageData | null; photos: number }> = [];
+    const draw = image.p.generateCharacterSheet.bind(image.p);
+    image.p.generateCharacterSheet = async (input) => {
+      seen.push({ note: input.note, previous: input.previous, photos: input.photos.length });
+      return draw(input);
+    };
+    const moderation = new MockModerationProvider();
+    const { childId } = await approvedCharacter(image.p, fakeVision(() => 1).v);
+    expect((await addPhoto(userId, childId, await photo(), true)).ok).toBe(true);
+    resetProviders({ image: image.p, vision: fakeVision(() => 1).v, upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation });
+    const checked: string[] = [];
+    const check = moderation.check.bind(moderation);
+    moderation.check = async (text: string) => {
+      checked.push(text);
+      return check(text);
+    };
+    // A plain "draw again" is a fresh try: no note, and no earlier drawing sent.
+    expect(await startCharacterSheet(userId, childId, { style: "crayon" })).toMatchObject({ ok: true });
+    await drainQueue();
+    expect(seen.at(-1)).toMatchObject({ note: undefined, previous: null, photos: 1 });
+    // With changes: the note is saved on the try, word-checked with the outfit, and sent with the latest drawing.
+    const res = await startCharacterSheet(userId, childId, { style: "crayon", outfit: "a red raincoat", note: "  curlier hair and add freckles  " });
+    if (!res.ok) throw new Error(res.message);
+    expect(await db.characterSheet.findUniqueOrThrow({ where: { id: res.sheetId } })).toMatchObject({ note: "curlier hair and add freckles", outfit: "a red raincoat" });
+    expect(checked.at(-1)).toBe("a red raincoat. curlier hair and add freckles");
+    await drainQueue();
+    const last = seen.at(-1)!;
+    expect(last.note).toBe("curlier hair and add freckles");
+    expect(last.previous?.mimeType).toMatch(/^image\//);
+    expect(last.photos).toBe(1);
+    // A note naming a protected character is refused before anything is paid.
+    expect(await startCharacterSheet(userId, childId, { style: "crayon", note: "make him look like Spider-Man" })).toMatchObject({ ok: false });
   });
 
   it("every page is drawn from the approved sheet, never the photos, and checked", async () => {

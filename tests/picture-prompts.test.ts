@@ -7,7 +7,7 @@ import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { misplacedSpreads, paginate, settleLayouts, type LogicalPageRef } from "@/lib/books/paginate";
 import { artTargetPx, pictureTextZone } from "@/lib/jobs/handlers/illustrate";
 import { getTrim, illustrationTargetPx } from "@/lib/print/geometry";
-import { referenceImages, type IllustrationRequest, type SceneSet } from "@/lib/providers/image/types";
+import { referenceImages, sheetImages, type IllustrationRequest, type SceneSet } from "@/lib/providers/image/types";
 import type { StoryContext } from "@/lib/providers/story/types";
 import { sampleChild, sampleOptions, superhero } from "./helpers";
 
@@ -547,5 +547,23 @@ describe("picture shape and text room", () => {
     expect(edited.aspect).toBe(1);
     expect(edited.widthPx).toBe(edited.heightPx);
     expect(artTargetPx({ book: bookOf("painted-whimsy"), layout: "fullBleed", targetOverride: { widthPx: 2000, heightPx: 1000 } })).toEqual({ widthPx: 2000, heightPx: 1000, aspect: 2 });
+  });
+});
+
+describe("drawing a character again with changes", () => {
+  it("tells the image service what to change and that the last image is the earlier drawing", () => {
+    for (const subject of ["child", "grownup", "pet", "newborn"] as const) {
+      const p = buildCharacterSheetPrompt({ style: "painted-whimsy", subject, species: "dog", variant: 1, note: "curlier hair, add freckles.", hasPrevious: true });
+      expect(p, subject).toContain("The last attached image is an earlier drawing of this same character: keep what is right in it (the same character, likeness and art style).");
+      expect(p, subject).toContain("The person making the book asked for these changes on this try, so make them clearly while keeping everything else as described above: curlier hair, add freckles.");
+    }
+    // A fresh try says nothing of the kind.
+    expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 1 })).not.toMatch(/earlier drawing|asked for these changes/);
+  });
+
+  it("sends the photos first and the earlier drawing last", () => {
+    const img = (n: number) => ({ data: Buffer.from([n]), mimeType: "image/png", width: 1, height: 1 });
+    expect(sheetImages({ photos: [img(1), img(2)], previous: img(9) }).map((i) => i.data[0])).toEqual([1, 2, 9]);
+    expect(sheetImages({ photos: [img(1), img(2), img(3), img(4), img(5)], previous: null }).map((i) => i.data[0])).toEqual([1, 2, 3, 4]);
   });
 });

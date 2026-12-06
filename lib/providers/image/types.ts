@@ -113,6 +113,15 @@ export interface CharacterSheetRequest {
   count: number;
   /** Which prompt variant the first drawing uses, so each new try is a different take (default 0). */
   firstVariant?: number;
+  /** Drawing again: what the parent asked to change ("curlier hair, add freckles"). */
+  note?: string;
+  /** Drawing again: the latest drawing of this character, attached after the photos, to keep what is right in it. */
+  previous?: ImageData | null;
+}
+
+/** The images a character drawing sends: up to 4 photos, then the earlier drawing when drawing again. */
+export function sheetImages(req: Pick<CharacterSheetRequest, "photos" | "previous">): ImageData[] {
+  return [...req.photos.slice(0, 4), ...(req.previous ? [req.previous] : [])];
 }
 
 export interface EditRequest {

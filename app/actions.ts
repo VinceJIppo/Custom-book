@@ -278,7 +278,7 @@ export async function setDeleteOriginalsAction(fd: FormData) {
 export async function startSheetAction(_prev: { message?: string } | null, fd: FormData): Promise<{ message?: string }> {
   const user = await getCurrentUser();
   const childId = String(fd.get("childId") ?? "");
-  const res = await startCharacterSheet(user.id, childId, { style: String(fd.get("style") ?? ""), outfit: opt(fd.get("outfit")) });
+  const res = await startCharacterSheet(user.id, childId, { style: String(fd.get("style") ?? ""), outfit: opt(fd.get("outfit")), note: opt(fd.get("note")) });
   if (!res.ok) return { message: res.message };
   revalidatePath(`/children/${childId}/character`);
   return {};

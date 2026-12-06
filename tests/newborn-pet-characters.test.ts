@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getConfig } from "@/lib/config";
 import { createChild, createPet, updateChild } from "@/lib/children/service";
 import {
   addPhoto,
@@ -243,27 +242,27 @@ describe("unticking newborn starts the character afresh from photos", () => {
     expect((await db.childProfile.findUniqueOrThrow({ where: { id: baby } })).activeCharacterSheetId).toBe(babySheet);
   });
 
-  it("the tries used on the baby don't block the drawing from photos, and changing the box gives no extra tries", async () => {
-    const max = getConfig().CHARACTER_SHEET_MAX_ROUNDS;
+  it("there is no limit on tries, and the drawings from photos count their own tries apart from the baby's", async () => {
     const baby = await created(createChild(userId, newbornInput));
-    for (let i = 0; i < max; i++) {
+    for (let i = 0; i < 4; i++) {
       expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
       await drainQueue();
     }
-    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: false, message: expect.stringMatching(/which is the limit/) });
+    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(4);
 
     await created(updateChild(userId, baby, grownUp));
     expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(0);
     expect((await addPhoto(userId, baby, await photo(), true)).ok).toBe(true);
     const html = await page(baby);
-    expect(html).toContain(`0 of ${max} tries used.`);
+    expect(html).not.toMatch(/tries used/);
+    expect(html).toContain("paid for with credits");
     expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
     expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(1);
 
     await drainQueue();
     await created(updateChild(userId, baby, newbornInput));
-    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(max);
-    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: false, message: expect.stringMatching(/which is the limit/) });
+    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(4);
+    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
   });
 
   it("a baby drawing still waiting when the box is unticked is never drawn, and costs nothing", async () => {

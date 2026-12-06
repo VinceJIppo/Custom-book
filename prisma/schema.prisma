@@ -214,7 +214,9 @@ model CharacterSheet {
   child         ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
   style         String
   outfit        String?
-  /// Which generation round this is for the child and style (capped by CHARACTER_SHEET_MAX_ROUNDS)
+  /// What the parent asked to change when drawing again ("curlier hair"), with the earlier drawing sent along.
+  note          String?
+  /// Which try this is for the child and style ("Try 2" on the page; each try starts from the next prompt variant)
   round         Int          @default(1)
   /// Drawn while the profile was a newborn (from the description) instead of from photos. Only drawings
   /// that match the profile's newborn box are its character, and each kind has its own tries.

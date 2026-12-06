@@ -172,17 +172,14 @@ describe("allowances in the app", () => {
     if (!over.ok) expect(over.message).toMatch(/character tries/);
   });
 
-  it("an admin reset starts the character count again, for the account and for each person", async () => {
+  it("an admin reset starts the account's character count again", async () => {
     const photo = await sharp({ create: { width: 800, height: 1000, channels: 3, background: "#d0b090" } }).jpeg().toBuffer();
     await addPhoto(userId, childId, photo, true);
-    // Use up the per-person limit in one style (3 sets by default)...
+    // A person has no limit on tries (each is paid for with credits); the account still counts them.
     for (let i = 0; i < 3; i++) {
       expect((await startCharacterSheet(userId, childId, { style: "crayon" })).ok).toBe(true);
       await drainQueue();
     }
-    const blocked = await startCharacterSheet(userId, childId, { style: "crayon" });
-    expect(blocked.ok).toBe(false);
-    if (!blocked.ok) expect(blocked.message).toMatch(/limit/);
     expect((await getAllowance(userId)).used.character).toBe(3);
     // ...then an admin resets the account's character count.
     await new Promise((r) => setTimeout(r, 5));
