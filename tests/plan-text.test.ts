@@ -35,6 +35,19 @@ describe("when a prop arrives, held to the words", () => {
   });
 });
 
+describe("a picture that says something is not there", () => {
+  it("never counts as showing it", () => {
+    const words = [
+      { pageNumber: 1, text: "Theo walked the low wall." },
+      { pageNumber: 2, text: "Mama buckled Theo's green helmet." },
+    ];
+    const ok = [{ pageNumber: 1, scene: scene("Theo walks the wall, no helmet, without his helmet") }];
+    expect(earlyPropProblems(ok, words, [{ name: "helmet" }])).toEqual([]);
+    const shown = [{ pageNumber: 1, scene: scene("Theo walks the wall in his green helmet") }];
+    expect(earlyPropProblems(shown, words, [{ name: "helmet" }])).toHaveLength(1);
+  });
+});
+
 describe("plan phrases cut to a whole phrase", () => {
   it("cuts at the last comma when a phrase is too long", () => {
     const value = "in the middle of the narrowest bend, filling nearly all of it, leaving one wheel-wide strip of smooth dirt on the near side";

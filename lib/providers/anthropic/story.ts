@@ -235,7 +235,10 @@ export function earlyPropProblems(
     if (!first) continue;
     for (const p of pages) {
       if (p.pageNumber >= first) continue;
-      const pictured = [p.scene.action, p.scene.continuity, ...p.scene.mustShow, ...p.scene.characters].join(" ");
+      // "no helmet" or "without the bike" says it is not there.
+      const pictured = [p.scene.action, p.scene.continuity, ...p.scene.mustShow, ...p.scene.characters]
+        .join(" ")
+        .replace(new RegExp(`\\b(no|without|not|never)\\s+((a|an|the|his|her|their|its|any)\\s+)?${escapeRegExp(clean)}\\b`, "gi"), "");
       if (re.test(pictured)) problems.push(`Page ${p.pageNumber}'s picture shows "${clean}", but the words only bring it in on page ${first}. Remove it from page ${p.pageNumber}'s action, mustShow, continuity and characters.`);
     }
   }
