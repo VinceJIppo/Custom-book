@@ -16,6 +16,7 @@ import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, 
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme } from "@/lib/customThemes";
 import { startExport, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
+import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet } from "@/lib/characters/service";
 
 export async function confirmAdultAction(formData: FormData) {
@@ -291,22 +292,22 @@ export async function approveSheetAction(fd: FormData) {
   redirect(`/children/${childId}/character?${res.ok ? `approved=1&deleted=${res.deletedPhotos}` : `approveError=${encodeURIComponent(res.message)}`}`);
 }
 
-export async function saveBibleAction(_prev: { ok?: boolean; message?: string } | null, fd: FormData): Promise<{ ok?: boolean; message?: string }> {
+export interface SaveBibleState {
+  ok?: boolean;
+  message?: string;
+  /** The detail the message is about, shown under that box. */
+  field?: BibleKey;
+  /** What was kept, so the boxes show exactly what's saved. */
+  bible?: CharacterBible;
+}
+
+export async function saveBibleAction(_prev: SaveBibleState | null, fd: FormData): Promise<SaveBibleState> {
   const user = await getCurrentUser();
-  const field = (k: string) => String(fd.get(k) ?? "").trim();
-  const res = await saveBible(user.id, String(fd.get("sheetId") ?? ""), {
-    hair: field("hair"),
-    eyes: field("eyes"),
-    skinTone: field("skinTone"),
-    faceShape: field("faceShape"),
-    glasses: field("glasses"),
-    freckles: field("freckles"),
-    signatureOutfit: field("signatureOutfit"),
-    otherDetails: field("otherDetails"),
-  });
-  if (!res.ok) return { message: res.message };
+  const keys: BibleKey[] = ["hair", "eyes", "skinTone", "faceShape", "glasses", "freckles", "signatureOutfit", "otherDetails"];
+  const res = await saveBible(user.id, String(fd.get("sheetId") ?? ""), Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")])));
+  if (!res.ok) return { message: res.message, field: res.field };
   revalidatePath(`/children/${String(fd.get("childId") ?? "")}/character`);
-  return { ok: true, message: "Saved. New pages will use these details." };
+  return { ok: true, bible: res.bible, message: "Saved. Pictures drawn from now on use these details." };
 }
 
 // ---------------------------------------------------------------- Page editing

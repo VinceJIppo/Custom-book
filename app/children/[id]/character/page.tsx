@@ -13,6 +13,8 @@ import { activeProviderNames } from "@/lib/providers/registry";
 import { isAdminEmail } from "@/lib/admin";
 import { approveSheetAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
 import { ApproveSheetButton, BibleForm, PhotoUpload, StartSheetForm } from "@/components/CharacterForms";
+import { Disclosure } from "@/components/Disclosure";
+import { bibleFieldsFor } from "@/lib/characters/bibleFields";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { DeleteCharacterButton } from "@/components/DeleteCharacterButton";
 import { DrawingStatus } from "@/components/DrawingStatus";
@@ -96,6 +98,7 @@ export default async function CharacterPage({
   });
   // A refused automatic start (a new newborn), shown until something is drawn.
   const drawNote = sp.drawNote && !sheets.some((s) => s.status === "generating" || s.status === "draft" || s.status === "approved") ? sp.drawNote.slice(0, 300) : null;
+  const bibleFields = bibleFieldsFor({ pet, newborn });
   const emptyBible = { hair: "", eyes: "", skinTone: "", faceShape: "", glasses: "none", freckles: "none", signatureOutfit: pet ? "none" : "", otherDetails: "" };
 
   const photoList = photos.length > 0 && (
@@ -291,35 +294,65 @@ export default async function CharacterPage({
         {approved.length === 0 && <p className="mt-2 text-ink-muted">None yet. Draw one above and choose it.</p>}
         <div className="mt-4 space-y-8">
           {approved.map((s) => (
-            <div key={s.id} className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" data-testid="approved-sheet">
-              <div className="min-w-0">
-                {s.selectedIndex != null && s.urls[s.selectedIndex] && (
-                  <Img src={s.urls[s.selectedIndex]} alt="Approved character" className="w-full rounded-[var(--radius-sm)] bg-paper-sunk ring-1 ring-line" />
-                )}
-                <p className="mt-2 font-semibold">{ART_STYLE_LABELS[s.style as ArtStyle]}</p>
-                <div className="mt-2">
-                  <DeleteCharacterButton
-                    childId={child.id}
-                    sheetId={s.id}
-                    label="Delete character"
-                    confirmText={`Delete ${name}'s ${ART_STYLE_LABELS[s.style as ArtStyle]} character? Its pictures will be erased. Books already made keep their pictures, but new pictures in those books won't match it. This can't be undone.`}
-                  />
+            <div key={s.id} className="space-y-5" data-testid="approved-sheet">
+              <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <div className="min-w-0">
+                  {s.selectedIndex != null && s.urls[s.selectedIndex] && (
+                    <Img src={s.urls[s.selectedIndex]} alt="Approved character" className="w-full rounded-[var(--radius-sm)] bg-paper-sunk ring-1 ring-line" />
+                  )}
+                  <p className="mt-2 font-semibold">{ART_STYLE_LABELS[s.style as ArtStyle]}</p>
+                  <div className="mt-2">
+                    <DeleteCharacterButton
+                      childId={child.id}
+                      sheetId={s.id}
+                      label="Delete character"
+                      confirmText={`Delete ${name}'s ${ART_STYLE_LABELS[s.style as ArtStyle]} character? Its pictures will be erased. Books already made keep their pictures, but new pictures in those books won't match it. This can't be undone.`}
+                    />
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <p className="ss-pill ss-pill--ready">Ready for every book ✓</p>
+                  {s.bibleStatus === "pending" && <p className="body-s mt-2 animate-pulse text-ink-muted">Noting the details we keep the same on every page...</p>}
+                  {s.bibleStatus === "failed" && <p className="ss-note ss-note--warn mt-2">We couldn&apos;t note the details automatically. Please fill them in below.</p>}
+                  {s.bible && (
+                    <div className="mt-4" data-testid="bible-summary">
+                      <p className="label">How we describe {name} to the artist</p>
+                      <dl className="body-s mt-2 space-y-1.5">
+                        {bibleFields
+                          .filter((f) => s.bible?.[f.key])
+                          .map((f) => (
+                            <div key={f.key}>
+                              <dt className="inline font-semibold">{f.label}:</dt> <dd className="inline break-words">{s.bible?.[f.key]}</dd>
+                            </div>
+                          ))}
+                      </dl>
+                    </div>
+                  )}
                 </div>
               </div>
-              <div className="min-w-0">
-                <p className="ss-pill ss-pill--ready">Ready for every book ✓</p>
-                {s.bibleStatus === "pending" && <p className="body-s mt-2 animate-pulse text-ink-muted">Noting the details we keep the same on every page...</p>}
-                {s.bibleStatus === "failed" && <p className="ss-note ss-note--warn mt-2">We couldn&apos;t note the details automatically. Please fill them in below.</p>}
-                {(s.bible || s.bibleStatus === "failed") && (
-                  <details open={s.bibleStatus === "failed"} className="mt-2">
-                    <summary className="ss-summary body-s font-semibold text-delft">
-                      {pet ? "Fix a detail (coat, markings, collar...)" : newborn ? "Fix a detail (hair, eyes, sleepsuit...)" : "Fix a detail (hair, glasses, outfit...)"}
-                    </summary>
-                    <p className="body-s my-2 text-ink-muted">Every page is drawn with these. Change anything that&apos;s not quite right.</p>
-                    <BibleForm childId={child.id} sheetId={s.id} bible={s.bible ?? emptyBible} pet={pet} newborn={newborn} />
-                  </details>
-                )}
-              </div>
+              {(s.bible || s.bibleStatus === "failed") && (
+                <Disclosure
+                  defaultOpen={s.bibleStatus === "failed"}
+                  className="border-t border-line pt-4"
+                  summaryClassName="ss-summary body-s font-semibold text-delft"
+                  summary={pet ? "Fix a detail: coat, markings, collar and more" : newborn ? "Fix a detail: hair, eyes, sleepsuit and more" : "Fix a detail: hair, glasses, outfit and more"}
+                >
+                  <div className="body-s my-3 max-w-3xl space-y-2 text-ink-muted" data-testid="bible-explainer">
+                    <p>
+                      These words go to the artist with {name}&apos;s drawing for every picture, so {name} looks the same on every page.
+                    </p>
+                    <ul className="list-disc space-y-1 pl-5">
+                      <li>Fix any word that doesn&apos;t match the drawing, {pet ? "like the wrong coat color or a collar that isn't there" : newborn ? "like the wrong hair or eye color" : "like the wrong eye color or glasses that aren't there"}.</li>
+                      <li>
+                        Saving changes every picture drawn from now on, in every book with {name}: new books, pages still to be drawn, and any page or cover you redraw. Pictures already drawn stay as they are until you redraw them.
+                      </li>
+                      <li>The drawing itself doesn&apos;t change. To change how {name} looks, use Draw again in step 2 and say what should change.</li>
+                      <li>Keep the words true to the drawing. If they disagree (red hair here but brown hair in the drawing), pictures can come out mixed.</li>
+                    </ul>
+                  </div>
+                  <BibleForm childId={child.id} sheetId={s.id} bible={s.bible ?? emptyBible} pet={pet} newborn={newborn} />
+                </Disclosure>
+              )}
             </div>
           ))}
         </div>

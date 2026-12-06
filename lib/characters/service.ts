@@ -13,7 +13,8 @@ import { enqueue } from "../jobs/queue";
 import { normalizePhoto, PhotoProblem } from "../images/process";
 import { getVisionProvider, imageProviderChoice } from "../providers/registry";
 import { ArtStyleSchema, HOUSE_STYLE } from "../schemas/theme";
-import { CharacterBibleSchema, type CharacterBible } from "../schemas/story";
+import { CharacterBibleSchema, type BibleKey, type CharacterBible } from "../schemas/story";
+import { checkBibleInput } from "./bibleFields";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, VISION_CHECK_USD } from "../cost/prices";
 import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "../cost/inlineGuard";
 import { dailyUsage } from "../cost/usage";
@@ -360,7 +361,10 @@ export async function deleteCharacterSheet(userId: string, sheetId: string): Pro
       where: { id: sheet.id },
       data: { status: "deleted", imageKeys: [] as unknown as Prisma.InputJsonValue, selectedIndex: null, bible: Prisma.DbNull, bibleStatus: "none" },
     });
-    await tx.generationJob.updateMany({ where: { type: "character.bible", status: "queued", childId: sheet.childId }, data: { status: "cancelled" } });
+    // Only this character's description: another drawing of the same person may be waiting for its own.
+    const queued = await tx.generationJob.findMany({ where: { type: "character.bible", status: "queued", childId: sheet.childId }, select: { id: true, payload: true } });
+    const mine = queued.filter((j) => (j.payload as { sheetId?: string } | null)?.sheetId === sheet.id).map((j) => j.id);
+    if (mine.length) await tx.generationJob.updateMany({ where: { id: { in: mine }, status: "queued" }, data: { status: "cancelled" } });
     if (sheet.child.activeCharacterSheetId === sheet.id) {
       // Fall back to the newest remaining approved character in another style, if any (of who they are now).
       const next = await tx.characterSheet.findFirst({ where: { childId: sheet.childId, status: "approved", newborn: sheet.child.newborn, id: { not: sheet.id } }, orderBy: { approvedAt: "desc" } });
@@ -370,18 +374,26 @@ export async function deleteCharacterSheet(userId: string, sheetId: string): Pro
   return { ok: true };
 }
 
-export async function saveBible(userId: string, sheetId: string, raw: unknown) {
-  const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId }, status: "approved" } });
-  if (!sheet) return { ok: false as const, message: "Character not found." };
-  const parsed = CharacterBibleSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false as const, message: "Please fill in every field (use \"none\" when a trait is absent)." };
-  const text = Object.values(parsed.data).join(". ");
+export type SaveBibleResult = { ok: true; bible: CharacterBible } | { ok: false; message: string; field?: BibleKey };
+
+/**
+ * A parent's fixes to a character's details (the words sent with the drawing for every picture).
+ * Checked field by field and kept exactly as typed (trimmed): a field that's too long is refused by
+ * name, never cut. Pictures drawn from now on use them; the drawing itself never changes.
+ */
+export async function saveBible(userId: string, sheetId: string, raw: Partial<Record<BibleKey, string>>): Promise<SaveBibleResult> {
+  const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId }, status: "approved" }, include: { child: true } });
+  if (!sheet) return { ok: false, message: "Character not found." };
+  const subject = profileSubject(sheet.child);
+  const checked = checkBibleInput(raw, { pet: subject === "pet", newborn: subject === "newborn" });
+  if (!checked.ok) return { ok: false, message: checked.message, field: checked.field };
+  const text = Object.values(checked.bible).join(". ");
   const hit = checkFieldsForProtectedNames({ bible: text });
-  if (hit) return { ok: false as const, message: hit.match.message };
+  if (hit) return { ok: false, message: hit.match.message };
   const mod = await moderate(text, { userId });
-  if (!mod.ok) return { ok: false as const, message: mod.message ?? "Please rephrase." };
-  await db.characterSheet.update({ where: { id: sheet.id }, data: { bible: parsed.data as unknown as Prisma.InputJsonValue, bibleStatus: "ready" } });
-  return { ok: true as const };
+  if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
+  await db.characterSheet.update({ where: { id: sheet.id }, data: { bible: checked.bible as unknown as Prisma.InputJsonValue, bibleStatus: "ready" } });
+  return { ok: true, bible: checked.bible };
 }
 
 export async function setDeleteOriginals(userId: string, childId: string, value: boolean) {

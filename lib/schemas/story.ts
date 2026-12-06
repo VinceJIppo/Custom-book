@@ -334,15 +334,33 @@ export const StoryPagesResultSchema = z.object({
 });
 export type StoryPagesResult = Omit<z.infer<typeof StoryPagesResultSchema>, "pages" | "coverScene"> & { pages: StoryPage[]; coverScene: Scene };
 
+export type BibleKey = "hair" | "eyes" | "skinTone" | "faceShape" | "glasses" | "freckles" | "signatureOutfit" | "otherDetails";
+
+/**
+ * How long each character detail may be: the cut point for what the AI writes, and the limit on what
+ * a parent types on the character page (lib/characters/bibleFields.ts), so the form never takes more
+ * than is kept.
+ */
+export const BIBLE_LIMITS: Record<BibleKey, number> = {
+  hair: 200,
+  eyes: 100,
+  skinTone: 100,
+  faceShape: 120,
+  glasses: 100,
+  freckles: 120,
+  signatureOutfit: 240,
+  otherDetails: 300,
+};
+
 export const CharacterBibleSchema = z.object({
-  hair: note(160, 2),
-  eyes: note(80, 2),
-  skinTone: note(80, 2),
-  faceShape: note(80, 2),
-  glasses: note(80),
-  freckles: note(80),
-  signatureOutfit: note(200, 2),
-  otherDetails: note(240).default(""),
+  hair: note(BIBLE_LIMITS.hair, 2),
+  eyes: note(BIBLE_LIMITS.eyes, 2),
+  skinTone: note(BIBLE_LIMITS.skinTone, 2),
+  faceShape: note(BIBLE_LIMITS.faceShape, 2),
+  glasses: note(BIBLE_LIMITS.glasses),
+  freckles: note(BIBLE_LIMITS.freckles),
+  signatureOutfit: note(BIBLE_LIMITS.signatureOutfit, 2),
+  otherDetails: note(BIBLE_LIMITS.otherDetails).default(""),
 });
 export type CharacterBible = z.infer<typeof CharacterBibleSchema>;
 

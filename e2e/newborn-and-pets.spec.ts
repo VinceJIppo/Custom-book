@@ -77,7 +77,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expect(page.getByTestId("approved-sheet")).toBeVisible();
 
       // A baby's details have no glasses to fix.
-      await page.getByText("Fix a detail (hair, eyes, sleepsuit...)").click({ timeout: 30_000 });
+      await page.getByText("Fix a detail: hair, eyes, sleepsuit and more").click({ timeout: 30_000 });
       await expect(page.getByTestId("bible-form")).toBeVisible();
       await expect(page.getByTestId("bible-form").getByText("Glasses", { exact: true })).toHaveCount(0);
       await expectNoSideScroll(page);

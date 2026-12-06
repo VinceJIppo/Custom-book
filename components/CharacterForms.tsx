@@ -3,7 +3,8 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { saveBibleAction, startSheetAction, uploadPhotosAction } from "@/app/actions";
-import { PET_BIBLE_LABELS, type CharacterBible } from "@/lib/schemas/story";
+import type { CharacterBible } from "@/lib/schemas/story";
+import { bibleFieldsFor } from "@/lib/characters/bibleFields";
 import { photoPermissionText } from "@/lib/family";
 import { SHEET_NOTE_MAX } from "@/lib/characters/limits";
 import { PhotoDropZone } from "./PhotoDrop";
@@ -396,47 +397,77 @@ export function ApproveSheetButton({ label, testId, primary = false }: { label: 
   );
 }
 
-const BIBLE_FIELDS: Array<[keyof CharacterBible, string, string]> = [
-  ["hair", "Hair", "color, length and style"],
-  ["eyes", "Eyes", "color"],
-  ["skinTone", "Skin tone", ""],
-  ["faceShape", "Face shape", ""],
-  ["glasses", "Glasses", "or \"none\""],
-  ["freckles", "Freckles", "or \"none\""],
-  ["signatureOutfit", "Signature outfit", ""],
-  ["otherDetails", "Other details", "optional"],
-];
+/** Rows a detail box opens with, so its whole text shows (browsers that size boxes to fit do it themselves). */
+const rowsFor = (text: string) => Math.min(8, Math.max(2, Math.ceil(text.length / 42)));
 
-/** A pet's details: the same fields, each meaning the animal's trait. Glasses is always "none" (sent hidden). */
-const PET_BIBLE_FIELDS: Array<[keyof CharacterBible, string, string]> = (Object.entries(PET_BIBLE_LABELS) as Array<[keyof typeof PET_BIBLE_LABELS, { label: string; hint: string }]>).map(([k, v]) => [
-  k,
-  v.label,
-  k === "otherDetails" ? `optional: ${v.hint}` : v.hint,
-]);
-
-/** A newborn's details: the child's fields without glasses (always "none", sent hidden). */
-const NEWBORN_BIBLE_FIELDS = BIBLE_FIELDS.filter(([k]) => k !== "glasses");
-
+/**
+ * The character's details, each in a box that shows its whole text. Every box takes only as much as
+ * is kept (lib/characters/bibleFields.ts), a counter shows near the limit, and a problem is named
+ * under its box. After saving, the boxes show exactly what was saved.
+ */
 export function BibleForm({ childId, sheetId, bible, pet = false, newborn = false }: { childId: string; sheetId: string; bible: CharacterBible; pet?: boolean; newborn?: boolean }) {
   const [state, action, pending] = useActionState(saveBibleAction, null);
+  const fields = bibleFieldsFor({ pet, newborn });
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, bible[f.key] ?? ""])));
+  // A new answer from the server: show it (until the next change), and after a save show exactly what was kept.
+  const [seen, setSeen] = useState(state);
+  const [edited, setEdited] = useState(false);
+  if (state !== seen) {
+    setSeen(state);
+    setEdited(false);
+    const saved = state?.ok ? state.bible : undefined;
+    if (saved) setValues((v) => Object.fromEntries(Object.keys(v).map((k) => [k, saved[k as keyof CharacterBible] ?? v[k]])));
+  }
+  const shown = edited ? null : state;
   return (
-    <form onSubmit={submitKeeping(action)} className="grid gap-3 sm:grid-cols-2" data-testid="bible-form">
+    <form onSubmit={submitKeeping(action)} className="grid gap-4 md:grid-cols-2" data-testid="bible-form">
       <input type="hidden" name="childId" value={childId} />
       <input type="hidden" name="sheetId" value={sheetId} />
       {(pet || newborn) && <input type="hidden" name="glasses" value="none" />}
-      {(pet ? PET_BIBLE_FIELDS : newborn ? NEWBORN_BIBLE_FIELDS : BIBLE_FIELDS).map(([k, label, hint]) => (
-        <label key={k} className="block min-w-0">
-          <span className="label">{label}</span> {hint && <span className="body-s text-ink-muted">{hint}</span>}
-          <input name={k} defaultValue={bible[k]} required={k !== "otherDetails"} maxLength={240} className={input} />
-        </label>
-      ))}
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      {fields.map((f) => {
+        const value = values[f.key] ?? "";
+        const problem = shown && !shown.ok && shown.field === f.key ? shown.message : null;
+        const near = value.length >= f.max * 0.8;
+        return (
+          <label key={f.key} className={`block min-w-0 ${f.key === "otherDetails" ? "md:col-span-2" : ""}`}>
+            <span className="label">{f.label}</span> {f.hint && <span className="body-s text-ink-muted">{f.hint}</span>}
+            <textarea
+              name={f.key}
+              value={value}
+              onChange={(e) => {
+                const next = e.currentTarget.value;
+                setValues((v) => ({ ...v, [f.key]: next }));
+                setEdited(true);
+              }}
+              required={f.min > 0}
+              minLength={f.min || undefined}
+              maxLength={f.max}
+              rows={rowsFor(value)}
+              aria-invalid={problem ? true : undefined}
+              aria-describedby={problem ? `bible-${f.key}-problem` : undefined}
+              className={`${input} block w-full resize-y [field-sizing:content] min-h-[3.25rem]`}
+              data-testid={`bible-${f.key}`}
+            />
+            {near && (
+              <span className="body-s mt-1 block text-ink-muted" aria-live="polite">
+                {value.length} of {f.max} characters
+              </span>
+            )}
+            {problem && (
+              <span id={`bible-${f.key}-problem`} role="alert" className="body-s mt-1 block text-persimmon">
+                {problem}
+              </span>
+            )}
+          </label>
+        );
+      })}
+      <div className="flex flex-wrap items-center gap-3 md:col-span-2">
         <button disabled={pending} className="ss-btn ss-btn--secondary">
           {pending ? "Saving..." : "Save details"}
         </button>
-        {state?.message && (
-          <span role={state.ok ? "status" : "alert"} className={`body-s ${state.ok ? "text-ink" : "text-persimmon"}`}>
-            {state.message}
+        {shown?.message && !(shown.field && !shown.ok) && (
+          <span role={shown.ok ? "status" : "alert"} className={`body-s ${shown.ok ? "text-ink" : "text-persimmon"}`}>
+            {shown.message}
           </span>
         )}
       </div>
