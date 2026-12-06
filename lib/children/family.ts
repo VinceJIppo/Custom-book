@@ -79,7 +79,7 @@ type Checked = { row: FamilyRow; grownUp?: GrownUpInput; pet?: PetInput; child?:
 /** Plain words for a field left empty (the shared checks word these for forms that never send them empty). */
 const EMPTY: Record<string, string> = {
   firstName: "Add their name.",
-  relationship: "Who are they to your children? For example Mom, Dad or Grandma.",
+  relationship: "Who are they to the children? For example Mom, Dad or Grandma.",
   pronouns: "Choose male or female.",
   species: "What kind of animal? For example dog or cat.",
   age: "Add their age, 1 to 12.",

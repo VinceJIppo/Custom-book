@@ -26,7 +26,7 @@ export function DraftThemeForm() {
   return (
     <form onSubmit={keep(action)} className="ss-card ss-card--piped space-y-4">
       <label className="block">
-        <span className="font-semibold">What does your child love?</span>
+        <span className="font-semibold">What does the child love?</span>
         <textarea
           name="description"
           rows={4}
@@ -72,7 +72,7 @@ export function ThemeEditor({ themeId, config }: { themeId: string; config: Them
           <input name="genre" defaultValue={config.genre ?? ""} maxLength={40} className={input} />
         </label>
         <label className="block sm:col-span-2">
-          <span className="font-semibold">Pitch</span> <span className="text-sm text-ink-muted">one or two sentences; &quot;The child&quot; becomes your child&apos;s name</span>
+          <span className="font-semibold">Pitch</span> <span className="text-sm text-ink-muted">one or two sentences; &quot;The child&quot; becomes the child&apos;s name</span>
           <textarea name="pitch" defaultValue={config.pitch} rows={2} maxLength={400} className={input} />
           <FieldError errors={err} k="pitch" />
         </label>

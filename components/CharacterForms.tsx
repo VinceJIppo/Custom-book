@@ -96,7 +96,7 @@ export function PhotoUpload({
   const [sent, setSent] = useState<Record<string, Picked>>({});
   const nextId = useRef(1);
   const pet = subject === "pet";
-  const who = pet ? (name ?? "your pet") : subject === "grownup" ? "this person" : "your child";
+  const who = pet ? (name ?? "your pet") : subject === "grownup" ? "this person" : "the child";
   // Pets need no permission box (their check refuses any photo with a person in it).
   const needsConsent = !pet && !consentGiven;
 
@@ -217,7 +217,7 @@ export function PhotoUpload({
           <span>
             {subject === "grownup"
               ? "These are photos of me, or this person has given me permission to upload them."
-              : "I am this child\u2019s parent or legal guardian, or I have their permission to upload these photos."}
+              : "I am this child\u2019s parent or legal guardian, or I have permission from their parent or guardian to upload these photos."}
           </span>
         </label>
       )}

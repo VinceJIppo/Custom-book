@@ -16,6 +16,7 @@ import { BookWizard } from "@/components/BookWizard";
 import type { CastOption } from "@/components/CastPicker";
 import { profileSubject } from "@/lib/schemas/child";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
+import { summaryFor } from "@/lib/books/summary";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
         </p>
         {kids.length === 0 ? (
           <p>
-            Add a child first: <Link href="/children/new" className="ss-link">tell us about your child</Link>.
+            Add a child first: <Link href="/children/new" className="ss-link">tell us about the child</Link>.
           </p>
         ) : (
           <ul className="flex flex-wrap gap-3">
@@ -106,7 +107,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
             id: s.starter.id,
             themeId: s.theme.id,
             title: s.starter.title,
-            summary: s.starter.summary ?? s.starter.idea.slice(0, 140),
+            summary: summaryFor(s.starter.summary ?? s.starter.idea.slice(0, 140), child.nickname || child.firstName),
             voice: s.starter.voice ?? "classic",
             voiceLabel: VOICES[s.starter.voice ?? "classic"].label,
             trait: s.starter.trait ?? null,

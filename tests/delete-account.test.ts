@@ -227,7 +227,7 @@ describe("deleting an account", () => {
     expect(await db.childPhoto.count({ where: { childId: pet.id } })).toBe(0);
     expect(await db.characterSheet.count({ where: { childId: pet.id } })).toBe(0);
     // The goodbye note names pets too.
-    expect(email.lastTo(EMAIL)?.text).toMatch(/your children, grown-ups and pets/);
+    expect(email.lastTo(EMAIL)?.text).toMatch(/the children, grown-ups and pets you added/);
   });
 
   it("stops overnight batches waiting at the image provider", async () => {

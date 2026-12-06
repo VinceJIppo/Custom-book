@@ -64,7 +64,7 @@ describe("ChildProfileInputSchema", () => {
   it("allows age 0 only for a newborn, who needs a baby look instead", () => {
     expect(issues(ChildProfileInputSchema.safeParse({ ...base, age: 0 }))).toEqual({ age: "Age must be 1 to 12" });
     expect(issues(ChildProfileInputSchema.safeParse({ ...base, age: "" }))).toEqual({ age: "Age must be 1 to 12" });
-    expect(issues(ChildProfileInputSchema.safeParse({ ...base, age: 0, newborn: true }))).toEqual({ babyLook: "Tell us how your baby looks." });
+    expect(issues(ChildProfileInputSchema.safeParse({ ...base, age: 0, newborn: true }))).toEqual({ babyLook: "Tell us how the baby looks." });
     const r = ChildProfileInputSchema.parse({ ...base, age: 0, newborn: true, babyLook: baby });
     expect(r).toMatchObject({ age: 0, newborn: true, babyLook: { hairAmount: "fuzz", hairColor: "light-brown" } });
     // Older children are unchanged, newborn or not.
@@ -76,7 +76,7 @@ describe("ChildProfileInputSchema", () => {
     expect(issues(BabyLookSchema.safeParse({ ...baby, hairColor: "" }))).toEqual({ hairColor: "Pick a hair color, or choose No hair yet." });
     // Every problem at once, so the parent fixes the form in one go.
     expect(issues(BabyLookSchema.safeParse({ hairAmount: "", hairColor: "", eyeColor: "", skinTone: "" }))).toEqual({
-      hairAmount: "Pick how much hair your baby has.",
+      hairAmount: "Pick how much hair the baby has.",
       hairColor: "Pick a hair color, or choose No hair yet.",
       eyeColor: "Pick an eye color.",
       skinTone: "Pick a skin tone.",

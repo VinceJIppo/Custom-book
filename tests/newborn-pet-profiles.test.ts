@@ -100,7 +100,7 @@ describe("newborn profiles", () => {
 
   it("refuses a newborn without a look, and an ordinary child aged 0", async () => {
     const noLook = await createChild(userId, { firstName: "June", age: 0, newborn: true, pronouns: "she", favorites: none, friends: [] });
-    expect(noLook).toMatchObject({ ok: false, errors: { babyLook: "Tell us how your baby looks." } });
+    expect(noLook).toMatchObject({ ok: false, errors: { babyLook: "Tell us how the baby looks." } });
     const blank = await createChild(userId, { firstName: "June", age: 0, newborn: true, pronouns: "she", favorites: none, friends: [], babyLook: { ...baby, hairColor: "", eyeColor: "" } });
     expect(blank).toMatchObject({ ok: false, errors: { "babyLook.hairColor": expect.any(String), "babyLook.eyeColor": "Pick an eye color." } });
     expect(await createChild(userId, { firstName: "Mia", age: 0, pronouns: "she", favorites: none, friends: [] })).toMatchObject({ ok: false, errors: { age: "Age must be 1 to 12" } });

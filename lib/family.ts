@@ -18,12 +18,13 @@ export const PETS_NOT_YET = "Pets can't be added just yet. Please add children a
  */
 export function photoPermissionText(children: number, grownUps: number): string {
   if (children && grownUps)
-    return `I am ${children > 1 ? "these children\u2019s" : "this child\u2019s"} parent or legal guardian, or I have their permission, and the grown-ups in these photos are me or have given me permission to upload them.`;
-  if (children) return children > 1 ? "I am these children\u2019s parent or legal guardian, or I have their permission to upload these photos." : "I am this child\u2019s parent or legal guardian, or I have their permission to upload these photos.";
+    return `I am ${children > 1 ? "these children\u2019s" : "this child\u2019s"} parent or legal guardian or have permission from their parent or guardian, and the grown-ups in these photos are me or have given me permission to upload them.`;
+  if (children)
+    return `I am ${children > 1 ? "these children\u2019s" : "this child\u2019s"} parent or legal guardian, or I have permission from their parent or guardian to upload these photos.`;
   return "These are photos of me, or this person has given me permission to upload them.";
 }
 
-/** Suggestions for "Who are they to your children?" (anything else can be typed). */
+/** Suggestions for "Who are they to the children?" (anything else can be typed). */
 export const RELATIONSHIP_SUGGESTIONS = ["Mom", "Dad", "Grandma", "Grandpa", "Aunt", "Uncle"] as const;
 
 /**

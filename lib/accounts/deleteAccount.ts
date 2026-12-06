@@ -132,7 +132,7 @@ async function sendGoodbye(email: string, userId: string): Promise<boolean> {
   if (email.endsWith(".local")) return false;
   const lines = [
     "Your StoryStar account has been deleted, as you asked.",
-    "We've erased the photos, characters, books and pages of your children, grown-ups and pets, your credits and your sign-in details. If you paid for printed books or credits, we keep a record of those payments (for an order: the book title, shipping address and amount) for our accounts, with no email or phone attached.",
+    "We've erased the photos, characters, books and pages of the children, grown-ups and pets you added, your credits and your sign-in details. If you paid for printed books or credits, we keep a record of those payments (for an order: the book title, shipping address and amount) for our accounts, with no email or phone attached.",
     "If you didn't delete your account, reply to this email and tell us straight away.",
   ];
   try {

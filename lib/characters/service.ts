@@ -34,11 +34,11 @@ export const NEWBORN_NO_PHOTO = "Newborns are drawn from your description, so no
 /** Photo tips for a child, a grown-up (parent, grandparent...) or the family pet. */
 export function photoTips(subject: PhotoSubject = "child") {
   if (subject === "pet") return PET_PHOTO_TIPS;
-  return [subject === "grownup" ? "Just this person in the photo, facing the camera." : "Just your child in the photo, facing the camera.", ...PHOTO_TIPS.slice(1)];
+  return [subject === "grownup" ? "Just this person in the photo, facing the camera." : "Just the child in the photo, facing the camera.", ...PHOTO_TIPS.slice(1)];
 }
 
 export const PHOTO_TIPS = [
-  "Just your child in the photo, facing the camera.",
+  "Just the child in the photo, facing the camera.",
   "Bright, even light (near a window works well). No strong shadows.",
   "Face fully visible: no sunglasses, hats pulled low, or hands over the face.",
   "A recent photo, in focus, with the face filling a good part of the frame.",
@@ -109,7 +109,7 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
   if (!pet && !consent && !child.guardianConsentAt) {
     return {
       ok: false,
-      message: grownUp ? "Please confirm these are photos of you, or that this person has given you permission." : "Please confirm you are this child's parent or legal guardian, or have their permission.",
+      message: grownUp ? "Please confirm these are photos of you, or that this person has given you permission." : "Please confirm you are this child's parent or legal guardian, or have permission from their parent or guardian.",
       problems: [],
     };
   }
@@ -153,7 +153,7 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
   await recordInlineSpend(userId, "photo.check", check.usage, { payload: { childId } });
   if (!check.value.ok) {
     const crop = check.value.cropWouldHelp && check.value.mainFace ? check.value.mainFace : undefined;
-    const who = pet ? "your pet" : grownUp ? "this person" : "your child";
+    const who = pet ? "your pet" : grownUp ? "this person" : "the child";
     return {
       ok: false,
       message: crop ? (pet ? "Let's crop this photo to just your pet." : "Let's crop this photo to the main face.") : "This photo won't give a good likeness.",

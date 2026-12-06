@@ -334,7 +334,7 @@ describe("a pet is drawn from its photos", () => {
   it("pet photo tips ask for just the pet with no people", () => {
     expect(photoTips("pet")[0]).toBe("Just your pet in the photo, with no people.");
     expect(photoTips("grownup")[0]).toBe("Just this person in the photo, facing the camera.");
-    expect(photoTips()[0]).toBe("Just your child in the photo, facing the camera.");
+    expect(photoTips()[0]).toBe("Just the child in the photo, facing the camera.");
   });
 });
 

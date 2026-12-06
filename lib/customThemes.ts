@@ -86,7 +86,7 @@ export async function draftCustomTheme(userId: string, input: { description: str
 
 async function draftCustomThemeLocked(userId: string, input: { description: string; childAge?: number }): Promise<ThemeResult> {
   const description = input.description.trim();
-  if (description.length < 10) return { ok: false, message: "Tell us a little more: a sentence or two about what your child loves." };
+  if (description.length < 10) return { ok: false, message: "Tell us a little more: a sentence or two about what the child loves." };
   if (description.length > 1000) return { ok: false, message: "Please keep it under 1,000 characters." };
   const hits = findProtectedNames(description);
   if (hits.length) return { ok: false, message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };

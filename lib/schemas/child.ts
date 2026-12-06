@@ -125,7 +125,7 @@ const alwaysCheck = { when: (p: { value: unknown }) => typeof p.value === "objec
 
 export const BabyLookSchema = z
   .object({
-    hairAmount: z.preprocess(blankToUndefined, presetOf(BABY_HAIR, "Pick how much hair your baby has.")),
+    hairAmount: z.preprocess(blankToUndefined, presetOf(BABY_HAIR, "Pick how much hair the baby has.")),
     hairColor: z.preprocess(blankToUndefined, presetOf(BABY_HAIR_COLORS, "Pick a hair color.").optional()),
     hairTexture: z.preprocess(blankToUndefined, presetOf(BABY_HAIR_TEXTURES, "Pick straight, wavy or curly, or leave it blank.").optional()),
     eyeColor: z.preprocess(blankToUndefined, presetOf(BABY_EYE_COLORS, "Pick an eye color.")),
@@ -223,7 +223,7 @@ export const ChildProfileInputSchema = z
   })
   .superRefine((c, ctx) => {
     if (c.newborn) {
-      if (!c.babyLook) ctx.addIssue({ code: "custom", path: ["babyLook"], message: "Tell us how your baby looks." });
+      if (!c.babyLook) ctx.addIssue({ code: "custom", path: ["babyLook"], message: "Tell us how the baby looks." });
     } else if (c.age < 1) {
       ctx.addIssue({ code: "custom", path: ["age"], message: "Age must be 1 to 12" });
     }

@@ -52,7 +52,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
       // Ticking the box takes the age away and asks how the baby looks instead.
       await page.getByLabel(/This is a newborn baby/).check();
       await expect(page.locator("input[name=age]")).toHaveCount(0);
-      await expect(page.getByText("How your baby looks")).toBeVisible();
+      await expect(page.getByText("How the baby looks")).toBeVisible();
       await page.getByLabel("A little fuzz").check();
       await page.getByLabel("Hair color").selectOption("light-brown");
       await page.getByLabel("Eye color").selectOption("blue-gray");
@@ -60,7 +60,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await page.locator("input[name=babyDetails]").fill("Chubby cheeks and a dimple");
       await page.locator("input[value=she]").check();
       await expectNoSideScroll(page);
-      await page.getByRole("button", { name: "Next: draw your baby" }).click();
+      await page.getByRole("button", { name: "Next: draw the baby" }).click();
 
       // The drawing starts straight away: no photos to add.
       await expect(page.getByRole("heading", { level: 1, name: `Drawing ${name}` })).toBeVisible();
@@ -147,7 +147,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await fourth.getByLabel("Family member 4: skin tone").selectOption("light-olive");
 
       // With a child's photo too, the box asks again in words for both: the earlier tick doesn't count for them.
-      const both = page.getByLabel("I am this child\u2019s parent or legal guardian, or I have their permission, and the grown-ups in these photos are me or have given me permission to upload them.");
+      const both = page.getByLabel("I am this child\u2019s parent or legal guardian or have permission from their parent or guardian, and the grown-ups in these photos are me or have given me permission to upload them.");
       await expect(both).not.toBeChecked();
       await both.check();
       await expectNoSideScroll(page);

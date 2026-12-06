@@ -203,7 +203,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
             <span className="mt-1 block text-xs text-ink-muted">The style is locked for the whole book.</span>
             {style && !approvedStyles.includes(style) && (
               <span className={needsCharacter ? "ss-note ss-note--warn mt-2" : "mt-1 block text-xs text-ink-muted"}>
-                {needsCharacter ? "No approved character in this style yet. " : "Tip: create a character in this style so the hero looks like your child. "}
+                {needsCharacter ? "No approved character in this style yet. " : "Tip: create a character in this style so the hero looks like the child. "}
                 <Link href={`/children/${child.id}/character`} className="ss-link">
                   Create one
                 </Link>

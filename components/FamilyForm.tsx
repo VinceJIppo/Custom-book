@@ -217,7 +217,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                   )}
                   {newborn && (
                     <>
-                      <p className="body-s text-ink-muted sm:col-span-2">We draw your baby from these, so there&apos;s no photo to add.</p>
+                      <p className="body-s text-ink-muted sm:col-span-2">We draw the baby from these, so there&apos;s no photo to add.</p>
                       <BabyLookFields name={(f) => `${f}_${r.key}`} label={who} errors={errors} />
                     </>
                   )}
@@ -225,7 +225,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
               ) : (
                 <>
                   <label key="relationship" className="block min-w-0">
-                    <span className="label">Who are they to your children?</span>
+                    <span className="label">Who are they to the children?</span>
                     <input name={`relationship_${r.key}`} list="family-relationships" required minLength={2} maxLength={40} placeholder="Mom, Dad, Grandma..." autoComplete="off" className={input} />
                     <FieldError text={errors.relationship} />
                   </label>

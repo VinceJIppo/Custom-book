@@ -134,7 +134,7 @@ ${NEVER_COPY}`,
   "big-hearted": {
     id: "big-hearted",
     label: "Big-hearted adventures",
-    description: "A simple, warm and funny story, make-believe or everyday, where your child's good heart wins the day.",
+    description: "A simple, warm and funny story, make-believe or everyday, where the child's good heart wins the day.",
     sample: "On the big hill lived Grumbold the giant, who loved board games more than anybody.\n\nBut when Grumbold lost, he flipped the board. One piece landed in the duck pond. One has never been found.",
     guide: `Write a simple, warm, fun story, set in a make-believe world or in everyday life, told in plain words with a big heart.
 

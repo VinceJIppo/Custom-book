@@ -69,7 +69,7 @@ export function ChildForm({ initial }: { initial: ChildFormValues }) {
 
       <div className="ss-card ss-card--piped">
         <fieldset className="grid gap-4 sm:grid-cols-2">
-          <legend className="title mb-4">About your child</legend>
+          <legend className="title mb-4">About the child</legend>
           {(FAMILY_EXTRAS_LIVE || initial.newborn) && (
             <label className="ss-option min-h-11 items-center justify-self-start sm:col-span-2">
               <input type="checkbox" name="newborn" checked={newborn} onChange={(e) => setNewborn(e.target.checked)} className="ss-check" />
@@ -111,8 +111,8 @@ export function ChildForm({ initial }: { initial: ChildFormValues }) {
       {newborn && (
         <div className="ss-card ss-card--piped">
           <fieldset className="grid gap-4 sm:grid-cols-2">
-            <legend className="title mb-2">How your baby looks</legend>
-            <p className="body-s text-ink-muted sm:col-span-2">We draw your baby from these, so there&apos;s no photo to add.</p>
+            <legend className="title mb-2">How the baby looks</legend>
+            <p className="body-s text-ink-muted sm:col-span-2">We draw the baby from these, so there&apos;s no photo to add.</p>
             <BabyLookFields defaults={initial} errors={errors} />
           </fieldset>
         </div>
@@ -170,7 +170,7 @@ export function ChildForm({ initial }: { initial: ChildFormValues }) {
       </details>
 
       <button disabled={pending} className="ss-btn ss-btn--primary">
-        {pending ? "Saving..." : initial.id ? "Save changes" : newborn ? "Next: draw your baby" : "Next: add photos"}
+        {pending ? "Saving..." : initial.id ? "Save changes" : newborn ? "Next: draw the baby" : "Next: add photos"}
       </button>
     </form>
   );

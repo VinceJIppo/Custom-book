@@ -53,7 +53,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               <Star className="h-3 w-3 rotate-[18deg] text-persimmon" />
             </span>
           </h1>
-          <p className="mt-2 max-w-md text-ink-muted">Make a picture book where your child is the star, then order a keepsake copy to hold.</p>
+          <p className="mt-2 max-w-md text-ink-muted">Make a picture book where a child you love is the star, then order a keepsake copy to hold.</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {/* The one primary action here; on an empty shelf it moves to "Add your first child". */}
@@ -76,7 +76,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <Star className="h-5 w-5 rotate-[24deg] text-delft" />
           </div>
           <h2 className="title mt-4">No children yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-ink-muted">Start by telling us about your child: their name, age and favorite things.</p>
+          <p className="mx-auto mt-2 max-w-md text-ink-muted">Start by telling us about the child: their name, age and favorite things.</p>
           <Link href="/children/new" className="ss-btn ss-btn--primary mt-6">
             Add your first child
           </Link>
@@ -158,8 +158,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <h2 className="title">Family &amp; friends</h2>
             <p className="body-s mt-1 text-ink-muted">
               {FAMILY_EXTRAS_LIVE
-                ? "Grown-ups and pets who can star in your children\u2019s books: a secret-superhero mom, what Grandpa does at work, the dog who steals socks..."
-                : "Grown-ups who can star in your children\u2019s books: a secret-superhero mom, what Grandpa does at work..."}
+                ? "Grown-ups and pets who can star in the books with the children: a secret-superhero mom, what Grandpa does at work, the dog who steals socks..."
+                : "Grown-ups who can star in the books with the children: a secret-superhero mom, what Grandpa does at work..."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

@@ -168,7 +168,7 @@ mainFace: the face of the main subject (the largest, sharpest, most central face
     const v = res.value;
     const problems = [...v.problems];
     if (v.faces === 0) problems.unshift("We couldn't find a face in this photo.");
-    if (v.faces > 1) problems.unshift(`We found ${v.faces} faces. Crop the photo to just ${subject === "grownup" ? "this person" : "your child"}, or use a photo with only them in it.`);
+    if (v.faces > 1) problems.unshift(`We found ${v.faces} faces. Crop the photo to just ${subject === "grownup" ? "this person" : "the child"}, or use a photo with only them in it.`);
     const box = v.mainFace ? clampBox(v.mainFace) : null;
     // Cropping helps when there are other faces, or when the main face is small in a big scene.
     const cropWouldHelp = !!box && (v.faces > 1 || box.width * box.height < 0.02);

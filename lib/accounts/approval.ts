@@ -95,7 +95,7 @@ export async function approveAccount(admin: Pick<User, "email">, userId: string)
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
   await ensureSignupCredits(user.id);
   try {
-    const line = "Good news: your StoryStar account is ready. Sign in to make your first picture book, starring your child.";
+    const line = "Good news: your StoryStar account is ready. Sign in to make your first picture book, starring a child you love.";
     await getEmailProvider().send({
       to: user.email,
       subject: "Your StoryStar account is ready",
