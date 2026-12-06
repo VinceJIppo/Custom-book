@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { S3Storage, MAX_PRESIGN_SECONDS } from "@/lib/storage/s3";
 
@@ -79,15 +79,34 @@ describe("S3 / R2 storage driver", () => {
     // Bucket-in-hostname form, as in R2's own presigned URL example.
     expect(url.host).toBe("storystar.0123456789abcdef.r2.cloudflarestorage.com");
     expect(url.pathname).toBe("/users/u1/books/b/exports/e-interior.pdf");
-    // At least the 10 minutes asked for, rounded to a 5-minute step so repeat requests reuse the link.
-    const expires = Number(url.searchParams.get("X-Amz-Expires"));
-    expect(expires).toBeGreaterThanOrEqual(600);
-    expect(expires).toBeLessThan(900);
+    // The 10 minutes asked for plus one 5-minute step, signed from the step's start, so repeat requests reuse the link.
+    expect(url.searchParams.get("X-Amz-Expires")).toBe("900");
     expect(await s.signedUrl("users/u1/books/b/exports/e-interior.pdf", 600, { downloadName: "Oliver's book.pdf" })).toBe(url.toString());
     expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/);
     expect(url.searchParams.get("response-content-disposition")).toBe('attachment; filename="Olivers book.pdf"');
     // Longer requests are capped at the 7-day maximum.
     const long = new URL(await s.signedUrl("users/u1/x.pdf", 30 * 86400));
     expect(long.searchParams.get("X-Amz-Expires")).toBe(String(MAX_PRESIGN_SECONDS));
+  });
+
+  it("gives the same link all through a 5-minute step, so a page that refreshes every few seconds doesn't reload its pictures", async () => {
+    const s = new S3Storage({ ...opts, endpoint: "https://0123456789abcdef.r2.cloudflarestorage.com", region: "auto" });
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-06T10:00:01Z"));
+      const first = await s.signedUrl("users/u1/children/c1/photos/p.jpg");
+      vi.setSystemTime(new Date("2026-12-06T10:02:37Z"));
+      expect(await s.signedUrl("users/u1/children/c1/photos/p.jpg")).toBe(first);
+      vi.setSystemTime(new Date("2026-12-06T10:04:59Z"));
+      const last = new URL(await s.signedUrl("users/u1/children/c1/photos/p.jpg"));
+      expect(last.toString()).toBe(first);
+      // Even at the end of the step, the link still has its full lifetime left.
+      const start = Date.parse("2026-12-06T10:00:00Z") / 1000;
+      expect(start + Number(last.searchParams.get("X-Amz-Expires")) - Date.parse("2026-12-06T10:04:59Z") / 1000).toBeGreaterThanOrEqual(opts.defaultTtlSeconds);
+      vi.setSystemTime(new Date("2026-12-06T10:05:00Z"));
+      expect(await s.signedUrl("users/u1/children/c1/photos/p.jpg")).not.toBe(first);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

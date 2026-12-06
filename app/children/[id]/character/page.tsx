@@ -273,7 +273,8 @@ export default async function CharacterPage({
               {s.status === "draft" && (
                 <div className={`mt-3 grid gap-4 ${s.urls.length > 1 ? "sm:grid-cols-3" : "max-w-xl"}`}>
                   {s.urls.map((u, i) => (
-                    <form key={u} action={approveSheetAction} className="ss-card ss-card--sunk flex flex-col gap-3 p-3">
+                    // Keyed by position, not by the picture's link: a new link only swaps the picture in place.
+                    <form key={i} action={approveSheetAction} className="ss-card ss-card--sunk flex flex-col gap-3 p-3">
                       <input type="hidden" name="sheetId" value={s.id} />
                       <input type="hidden" name="childId" value={child.id} />
                       <input type="hidden" name="index" value={i} />
