@@ -66,7 +66,10 @@ describe("the page check holds a picture to its plan", () => {
         "In the narrow bend, from left to right: on the trail left of the round rock; on the strip.",
       ].join("\n"),
     );
-    expect(text).toContain(", or anything differs from this page's plan above.");
+    // The plan is answered line by line in 3; the story score is about what a parent would notice.
+    expect(text).toContain("The plan lines are answered in 3, not here.");
+    expect(text).toContain("Judge as a parent turning the pages would");
+    expect(text).toContain('Someone a little off their exact spot, but on the right side of every landmark and facing the right way, is "yes".');
     expect(text).toContain('3. plan: one answer for each numbered plan line (none here: return an empty list). holds: "yes" when the picture shows it; "no" only when the picture clearly shows something different');
     expect(text).toContain('"hidden" when the framing leaves it out or you can\'t tell from what you have');
     expect(text).not.toMatch(/past means/i);

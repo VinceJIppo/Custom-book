@@ -96,7 +96,7 @@ function planBlock(input: Pick<PageCheckInput, "plan" | "changed" | "spotOrder">
 }
 
 /** The page check's plan question, asked only when the page has plan lines. */
-const PLAN_ITEM = `3. plan: one answer for each numbered plan line (none here: return an empty list). holds: "yes" when the picture shows it; "no" only when the picture clearly shows something different, for example a person on the other side of a landmark from the plan, facing or heading the other way while travelling, travelling, carried or held differently (on a bike instead of walking, a child on the ground instead of in a carrier), holding, wearing or counting different things, someone there who should not be, or different light or weather; "hidden" when the framing leaves it out or you can't tell from what you have (for example an outfit on a character sheet you were not shown). A line the parent's request changes counts as "yes". seen: what the picture shows for that line, in a few words.`;
+const PLAN_ITEM = `3. plan: one answer for each numbered plan line (none here: return an empty list). holds: "yes" when the picture shows it; "no" only when the picture clearly shows something different, for example a person on the other side of a landmark from the plan, facing or heading the other way while travelling, travelling, carried or held differently (on a bike instead of walking, a child on the ground instead of in a carrier), holding, wearing or counting different things, someone there who should not be, or different light or weather; "hidden" when the framing leaves it out or you can't tell from what you have (for example an outfit on a character sheet you were not shown). Someone a little off their exact spot, but on the right side of every landmark and facing the right way, is "yes". A line the parent's request changes counts as "yes". seen: what the picture shows for that line, in a few words.`;
 
 /** What the whole-book check looks for, after every page. */
 const BOOK_INSTRUCTIONS = `Look at every page in order. Then go through every person, animal and thing in the plans, and anything else that shows up on more than one page, one at a time across all the pages, and find where the book breaks:
@@ -107,6 +107,21 @@ const BOOK_INSTRUCTIONS = `Look at every page in order. Then go through every pe
 - a fixed thing that changes size next to the people (a rock that shrinks, a wall that grows).
 Do not report art style, how close the camera is, something the framing leaves out when that page's words don't need it, a head turned to look back, or a change the plan puts on that page.
 For each break give: page, the page that is wrong (when the plan says what is right, the page that differs from it; when the plan says nothing, the page that differs from most pages); subject; kind; seen, what that page shows; expected, what it should show; basis, "plan" or "drift" (the plan says nothing and the page differs from most pages); fix, one or two sentences an illustrator can follow to redraw that page so it fits, saying where each person goes (left or right of what), which way they face, and what to add or remove; sure, from 0 to 1. At most 12 breaks, the ones a reader would notice first. planGaps: things that differ between pages that the plans don't cover, a few words each (at most 5).`;
+
+/**
+ * A checker sometimes lists things that are fine ("green helmet, as the scene calls for, so no drift",
+ * "Mama is touching the bike? no, she is not"). Those are dropped so a parent only sees real problems.
+ */
+const NOT_A_PROBLEM = [
+  /\bno (other )?drift\b/i,
+  /\b(so|is|are|looks|which is|that is|this is)\s+(fine|acceptable|correct|ok|okay)\b/i,
+  /[(,;]\s*(fine|acceptable|ok|okay)\s*\)?\.?\s*$/i,
+  /\((matches|matching) (the )?sheet[^)]*\)/i,
+  /\?\s*no\b/i,
+];
+export function realProblems(items: string[]): string[] {
+  return items.filter((i) => i.trim() && !NOT_A_PROBLEM.some((re) => re.test(i)));
+}
 
 /** Pages scoring below this (on either check) are redrawn once, then flagged for the parent. */
 export const CONSISTENCY_THRESHOLD = 0.7;
@@ -206,14 +221,14 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
         imageBlock(input.page),
         {
           type: "text" as const,
-          text: `${input.subject === "set" ? "The image is a set picture: one place from the story, drawn with nobody in it, that every page in that place will copy." : withSheet ? `Image 1 is the approved character sheet for the hero, ${input.childName}. Image 2 is a page illustration.` : `The image is a page illustration. The hero is ${input.childName}.`}
+          text: `${input.subject === "set" ? "The image is a set picture: one place from the story, drawn with nobody in it, that every page in that place will copy. Judge the place strictly against its layout and props below: where a prop blocks or fills a way, the way must read as a clear path and the prop must fill it, leaving only the space described, so open ground all round it is a contradiction." : withSheet ? `Image 1 is the approved character sheet for the hero, ${input.childName}. Image 2 is a page illustration.` : `The image is a page illustration. The hero is ${input.childName}.`}
 
 The words printed on this page: ${JSON.stringify(input.pageText)}
 The picture must show: ${input.mustShow.length ? input.mustShow.map((m) => `"${m}"`).join("; ") : "(see the words)"}
 It must also stay consistent with: ${input.continuity || "(nothing special)"}${planBlock(input)}${input.parentNote ? `\nThe parent asked for this on this picture, so it is not a mistake: ${input.parentNote}` : ""}
 
-1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (different hair color or style, skin tone, glasses, face or age). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${input.heroNewborn ? `${input.childName} is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift. ` : ""}${bible} likenessIssues: the drifts, as short phrases.` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
-2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are), or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path)${hasPlan ? ", or anything differs from this page's plan above" : ""}. missing: each thing that is missing or contradicted, as a short phrase saying what the picture should show instead.
+1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (different hair color or style, skin tone, glasses, face or age). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${input.heroNewborn ? `${input.childName} is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift. ` : ""}${bible} likenessIssues: only real drifts, as short phrases (never something that matches or that the scene calls for).` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
+2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are), or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path). Judge as a parent turning the pages would: small differences nobody would notice from the words (exact heights and distances, a pose, which way a face turns, the order of people standing together, a detail the words don't mention) are not mistakes and don't lower the score.${hasPlan ? " The plan lines are answered in 3, not here." : ""} missing: each real mistake, as a short phrase saying what the picture should show instead. Never list something that is right, fine or called for by the scene, and never ask a question; an empty list when nothing is wrong.
 ${hasPlan ? PLAN_ITEM : "3. plan: this page has no plan, so return an empty list."}
 Ignore art style and any blank space left for text.${retryNote(p)}`,
         },
@@ -224,7 +239,7 @@ Ignore art style and any blank space left for text.${retryNote(p)}`,
       lowerEffortOnCutOff: false,
     });
     const v = res.value;
-    const likeness = withSheet ? { score: v.likenessScore, issues: v.likenessIssues } : null;
+    const likeness = withSheet ? { score: v.likenessScore, issues: realProblems(v.likenessIssues) } : null;
     // A plan line counts as broken only on a clear "no"; a missing answer counts as yes.
     const broken = plan.flatMap((line, i) => {
       const a = v.plan.find((x) => x.line === i + 1);
@@ -232,7 +247,7 @@ Ignore art style and any blank space left for text.${retryNote(p)}`,
     });
     const ok = (!likeness || likeness.score >= CONSISTENCY_THRESHOLD) && v.storyScore >= STORY_MATCH_THRESHOLD && broken.length === 0;
     // A page with no plan answers exactly as before.
-    return { value: { likeness, story: { score: v.storyScore, missing: v.missing }, ...(hasPlan ? { plan: broken } : {}), ok }, usage: res.usage };
+    return { value: { likeness, story: { score: v.storyScore, missing: realProblems(v.missing) }, ...(hasPlan ? { plan: broken } : {}), ok }, usage: res.usage };
   }
 
   /**

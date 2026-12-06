@@ -16,6 +16,28 @@ export function note(max: number, min = 0) {
   });
 }
 
+/**
+ * A short phrase that reads after a name (a spot, a state's value): an over-long one is cut at its
+ * last comma or semicolon, so it stays a whole phrase ("in the middle of the bend, filling nearly all
+ * of it"), or else at a word with any dangling little word dropped, never "a strip of dirt on the".
+ */
+export function phrase(max: number, min = 0) {
+  const base = min > 0 ? z.string().min(min) : z.string();
+  return base.transform((s) => {
+    if (s.length <= max) return s;
+    const cut = s.slice(0, max);
+    const clause = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf("; "));
+    if (clause >= max * 0.4) return cut.slice(0, clause).trimEnd();
+    let words = cut.slice(0, Math.max(cut.lastIndexOf(" "), 1)).trimEnd();
+    for (let guard = 0; guard < 4; guard++) {
+      const shorter = words.replace(/[\s,;:]+(a|an|the|of|on|in|at|to|by|with|and|or|but|from|for|into|onto|beside|near|its|their|his|her)$/i, "");
+      if (shorter === words) break;
+      words = shorter;
+    }
+    return words.replace(/[\s,;:-]+$/, "");
+  });
+}
+
 /** A list where extra items beyond `max` are dropped instead of failing. */
 export function list<T extends z.ZodType>(item: T, max: number) {
   return z.array(item).transform((a) => a.slice(0, max));
@@ -67,7 +89,7 @@ export const SceneSchema = z.object({
 export type Scene = Omit<z.infer<typeof SceneSchema>, "place" | "plan"> & { place?: string; plan?: PagePlan };
 
 /** A spot in a place where the words put someone, in picture words from the place's viewpoint (left or right of what). */
-export const SetSpotSchema = z.object({ id: note(40, 1), at: note(100, 3) });
+export const SetSpotSchema = z.object({ id: note(40, 1), at: phrase(100, 3) });
 
 /** One place where two or more pages happen (or an indoor place), with its fixed look from one viewpoint. */
 export const SetPlaceSchema = z.object({
@@ -94,7 +116,7 @@ export const StateStepSchema = z.object({
   /** where only: the way they face and head; "" when it does not matter. */
   facing: z.enum(FACINGS).default(""),
   /** A short phrase that reads after the subject's name. For where: only extra position or lasting company, or "". */
-  value: note(120),
+  value: phrase(120),
   /** A few words copied from this page's words that cause it (a thinking aid; never used to drop a step). */
   because: note(120).default(""),
 });

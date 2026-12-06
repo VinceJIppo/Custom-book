@@ -215,8 +215,10 @@ function escapeRegExp(s: string) {
 }
 
 /**
- * Pictures that show a prop or character before the words introduce it. The
- * first mention is taken from the manuscript itself, not from the plan.
+ * Pictures that show a prop or character before the words could be speaking of it. The first
+ * mention is taken from the manuscript itself, not from the plan, and from its loosest form (see
+ * propNamings), so a story that says "a rock" on page 3 and "the round rock" on page 14 may show
+ * the rock from page 3.
  */
 export function earlyPropProblems(
   pages: Array<{ pageNumber: number; scene: Scene }>,
@@ -225,10 +227,11 @@ export function earlyPropProblems(
 ): string[] {
   const problems: string[] = [];
   for (const { name } of props) {
-    const clean = name.trim();
+    const clean = bareName(name);
     if (clean.length < 3) continue;
     const re = new RegExp(`\\b${escapeRegExp(clean)}\\b`, "i");
-    const first = manuscript.filter((p) => re.test(p.text)).map((p) => p.pageNumber).sort((a, b) => a - b)[0];
+    const { loose, full } = propNamings(clean, manuscript);
+    const first = loose ?? full;
     if (!first) continue;
     for (const p of pages) {
       if (p.pageNumber >= first) continue;
@@ -247,12 +250,32 @@ function bareName(name: string): string {
   return name.trim().replace(/^(a|an|the)\s+/i, "");
 }
 
-/** The first manuscript page whose words name the prop (matched like earlyPropProblems). */
-function firstPageNaming(name: string, manuscript: Array<{ pageNumber: number; text: string }>): number | undefined {
+/**
+ * Where the words first speak of a prop: `full` is the first page naming it in full ("round
+ * rock"), `loose` the first page naming its last word ("rock", or "rocks"), which is where the
+ * words could first be speaking of it. loose is never after full.
+ */
+function propNamings(name: string, manuscript: Array<{ pageNumber: number; text: string }>): { loose?: number; full?: number } {
   const clean = bareName(name);
-  if (clean.length < 3) return undefined;
-  const re = new RegExp(`\\b${escapeRegExp(clean)}\\b`, "i");
-  return manuscript.filter((p) => re.test(p.text)).map((p) => p.pageNumber).sort((a, b) => a - b)[0];
+  if (clean.length < 3) return {};
+  const firstMatching = (re: RegExp) => manuscript.filter((p) => re.test(p.text)).map((p) => p.pageNumber).sort((a, b) => a - b)[0];
+  const full = firstMatching(new RegExp(`\\b${escapeRegExp(clean)}\\b`, "i"));
+  const head = clean.split(/\s+/).pop()!.replace(/[^\p{L}\p{N}'-]/gu, "");
+  const loose = head.length >= 3 && head !== clean ? firstMatching(new RegExp(`\\b${escapeRegExp(head)}(s|es)?\\b`, "i")) : full;
+  return { loose: loose ?? full, full };
+}
+
+/**
+ * When a prop arrives: the art director's page, held between the first page whose words could be
+ * speaking of it (its last word) and the first page naming it in full. Kept as planned when the
+ * words never name it.
+ */
+export function propArrival(name: string, planned: number, manuscript: Array<{ pageNumber: number; text: string }>): number {
+  const { loose, full } = propNamings(name, manuscript);
+  let page = planned;
+  if (full !== undefined && page > full) page = full;
+  if (loose !== undefined && page < loose) page = loose;
+  return page;
 }
 
 /**
@@ -278,8 +301,8 @@ export function setProblems(
 /**
  * Cleans up the art director's set in plain code: place ids become lowercase-with-dashes and
  * unique; a scene place that isn't listed becomes ""; a missing or indoor platePlace becomes the
- * outdoor place most scenes use (or "" when there is none); each prop's fromPage becomes the first
- * page whose words name it (the art director's number is kept only when the words never do).
+ * outdoor place most scenes use (or "" when there is none); each prop's fromPage is held to the
+ * words (propArrival).
  */
 export function normalizeSet<A extends { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene; set?: SetSheet }>(
   art: A,
@@ -318,7 +341,7 @@ export function normalizeSet<A extends { pages: Array<{ pageNumber: number; scen
       }
     }
   }
-  const props = set.props.map((p) => ({ ...p, place: known(p.place), fromPage: firstPageNaming(p.name, manuscript) ?? p.fromPage }));
+  const props = set.props.map((p) => ({ ...p, place: known(p.place), fromPage: propArrival(p.name, p.fromPage, manuscript) }));
   return { ...art, pages, coverScene, set: { ...set, places, props, platePlace } };
 }
 
