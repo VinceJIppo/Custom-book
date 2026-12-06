@@ -155,7 +155,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await fourth.getByLabel("Family member 4: skin tone").selectOption("light-olive");
 
       // With a child's photo too, the box asks again in words for both: the earlier tick doesn't count for them.
-      const both = page.getByLabel("I am this child\u2019s parent or legal guardian or have permission from their parent or guardian, and the grown-ups in these photos are me or have given me permission to upload them.");
+      const both = page.getByLabel("I am this child\u2019s parent or legal guardian, or I have permission from their parent or legal guardian to upload their photos. The grown-ups in these photos are me or have given me permission to upload them.");
       await expect(both).not.toBeChecked();
       await both.check();
       await expectNoSideScroll(page);

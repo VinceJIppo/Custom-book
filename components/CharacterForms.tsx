@@ -4,6 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { saveBibleAction, startSheetAction, uploadPhotosAction } from "@/app/actions";
 import { PET_BIBLE_LABELS, type CharacterBible } from "@/lib/schemas/story";
+import { photoPermissionText } from "@/lib/family";
 import { cropToJpeg, headAndShoulders, openPhoto, padBox, PhotoCropper, type Box } from "./PhotoCropper";
 
 const input = "ss-input mt-1";
@@ -96,7 +97,7 @@ export function PhotoUpload({
   const [sent, setSent] = useState<Record<string, Picked>>({});
   const nextId = useRef(1);
   const pet = subject === "pet";
-  const who = pet ? (name ?? "your pet") : subject === "grownup" ? "this person" : "the child";
+  const who = pet ? (name ?? "your pet") : subject === "grownup" ? "this person" : (name ?? "the child");
   // Pets need no permission box (their check refuses any photo with a person in it).
   const needsConsent = !pet && !consentGiven;
 
@@ -215,9 +216,8 @@ export function PhotoUpload({
         <label className="ss-option body-s">
           <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} className="ss-check mt-0.5 shrink-0" />
           <span>
-            {subject === "grownup"
-              ? "These are photos of me, or this person has given me permission to upload them."
-              : "I am this child\u2019s parent or legal guardian, or I have permission from their parent or guardian to upload these photos."}
+            {/* The same words as the family screen's box for one person (lib/family.ts). */}
+            {subject === "grownup" ? photoPermissionText(0, 1) : photoPermissionText(1, 0)}
           </span>
         </label>
       )}

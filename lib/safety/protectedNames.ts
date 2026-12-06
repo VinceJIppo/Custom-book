@@ -93,7 +93,7 @@ function buildMatch(entry: Entry, matched: string): ProtectedMatch {
     matched,
     genre: entry.genre,
     suggestedThemeIds: g.themes,
-    message: `We can't use ${entry.name} in a StoryStar book because it's a trademarked character or franchise, and printers can't print it without a license. Our original ${g.label} themes are a great fit instead, and your child is the star!`,
+    message: `We can't use ${entry.name} in a StoryStar book because it's a trademarked character or franchise, and printers can't print it without a license. Our original ${g.label} themes are a great fit instead, and the child is still the star!`,
   };
 }
 

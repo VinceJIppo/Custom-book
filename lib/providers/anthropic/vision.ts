@@ -156,7 +156,7 @@ export class AnthropicVisionProvider implements VisionProvider {
         imageBlock(photo),
         {
           type: "text",
-          text: `${subject === "grownup" ? "A parent uploaded this photo of a grown-up (for example a parent or grandparent) so an illustrator can draw them as a cartoon character in a child's book." : "A parent uploaded this photo of their child so an illustrator can draw the child as a cartoon character."} Count the human faces. Say whether one face is clearly visible (not blurry, not tiny, not covered by hands, hats, sunglasses or heavy shadow). List up to 3 short, friendly problems a parent could fix by choosing a different photo; return an empty list if the photo is good.
+          text: `${subject === "grownup" ? "Someone making a picture book uploaded this photo of a grown-up (for example a parent or grandparent) so an illustrator can draw them as a cartoon character in a child's book." : "Someone making a picture book uploaded this photo of a child so an illustrator can draw the child as a cartoon character."} Count the human faces. Say whether one face is clearly visible (not blurry, not tiny, not covered by hands, hats, sunglasses or heavy shadow). List up to 3 short, friendly problems the uploader could fix by choosing a different photo (call whoever is in the photo \"the child\", \"this person\" or \"the pet\", never \"your child\"); return an empty list if the photo is good.
 mainFace: the face of the main subject (the largest, sharpest, most central face; with several people, the one the photo is mostly about) as a box in fractions of the image: left and top of the box's top-left corner, then width and height, each from 0 to 1. Null if there is no face.${retryNote(p)}`,
         },
       ],
@@ -184,7 +184,7 @@ mainFace: the face of the main subject (the largest, sharpest, most central face
         imageBlock(photo),
         {
           type: "text",
-          text: `A parent uploaded this photo of their family pet so an illustrator can draw it as a cartoon character in a child's book. Count the animals. Count the people (any human face or body, even partly in view, such as a hand or an arm). Say whether one animal is clearly visible (not blurry, not tiny, not mostly hidden, its face and coat markings visible). List up to 3 short, friendly problems a parent could fix by choosing a different photo; return an empty list if the photo is good.
+          text: `Someone making a picture book uploaded this photo of a family pet so an illustrator can draw it as a cartoon character in a child's book. Count the animals. Count the people (any human face or body, even partly in view, such as a hand or an arm). Say whether one animal is clearly visible (not blurry, not tiny, not mostly hidden, its face and coat markings visible). List up to 3 short, friendly problems the uploader could fix by choosing a different photo (call whoever is in the photo \"the child\", \"this person\" or \"the pet\", never \"your child\"); return an empty list if the photo is good.
 mainAnimal: the whole main animal (the largest, sharpest, most central one; with several animals, the one the photo is mostly about) as a box in fractions of the image: left and top of the box's top-left corner, then width and height, each from 0 to 1. Null if there is no animal.${retryNote(p)}`,
         },
       ],

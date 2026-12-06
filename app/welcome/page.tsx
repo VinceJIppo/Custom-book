@@ -19,7 +19,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           <img src="/brand/logos/storystar-wordmark-cream.svg" alt="storystar" width={150} height={40} className="mx-auto hidden h-10 w-auto [[data-theme=bedtime]_&]:block" />
           <h1 className="heading mt-6">Welcome to StoryStar</h1>
           <p className="mt-3 text-ink-muted">
-            StoryStar is for grown-ups who love a child: parents, family and friends. You create the books, and the child enjoys reading them with you.
+            StoryStar is for grown-ups who love a child: parents, family and friends. You create the books, and the child gets to be the star.
           </p>
         </div>
         <form action={confirmAdultAction} className="mt-6 space-y-4">

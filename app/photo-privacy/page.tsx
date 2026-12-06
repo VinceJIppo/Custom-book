@@ -29,7 +29,7 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
 }
 
 const SHORT = [
-  "We ask for 1 to 3 photos only to draw your child's illustrated character. The book's pages are drawn from that character, never from the photos.",
+  "We ask for 1 to 3 photos only to draw the child's illustrated character. The book's pages are drawn from that character, never from the photos.",
   "Location and other hidden data are removed from every photo before it is checked or stored.",
   "Two services see the photos: Anthropic's Claude checks each one (for a clear face, or for a pet, one animal and no people), and Google's Gemini API draws the character. Under the business terms we use, neither may use them to train its models or improve its products.",
   "A newborn baby needs no photo at all. We draw them from the words you choose to describe them, and no photo of the baby is sent anywhere.",
@@ -44,7 +44,7 @@ export default function PhotoPrivacyPage() {
     <article className="mx-auto max-w-3xl space-y-10 text-[17px] leading-[26px]">
       <header className="space-y-3">
         <p className="eyebrow">Photo privacy</p>
-        <h1 className="display-l">What happens to your child&apos;s photos</h1>
+        <h1 className="display-l">What happens to the photos you upload</h1>
         <p className="text-ink-muted">Last updated December 5, 2026. This page explains, step by step, where the photos you upload go, who can see them and how to delete them.</p>
       </header>
 
@@ -64,8 +64,8 @@ export default function PhotoPrivacyPage() {
 
       <Section id="why" title="What we ask for and why">
         <p>
-          To make your child the star of their book, we draw an illustrated character that looks like them. For that we ask for 1 to 3 photos of your child (or of a grown-up or pet you add to the story). You confirm that you are the
-          child&apos;s parent or legal guardian, or that you have permission to upload the photos, and every account holder confirms they are 18 or older.
+          To make the child the star of their book, we draw an illustrated character that looks like them. For that we ask for 1 to 3 photos of the child (or of a grown-up or pet you add to the story). You confirm that you are the
+          child&apos;s parent or legal guardian, or that you have permission from the child&apos;s parent or legal guardian to upload the photos, and every account holder confirms they are 18 or older.
         </p>
       </Section>
 

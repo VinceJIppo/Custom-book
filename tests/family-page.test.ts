@@ -239,10 +239,10 @@ describe("children on the family screen", () => {
 describe("the permission box's words and the summary", () => {
   it("words the permission box for the photos on the page", () => {
     expect(photoPermissionText(0, 1)).toBe("These are photos of me, or this person has given me permission to upload them.");
-    expect(photoPermissionText(1, 0)).toBe("I am this child\u2019s parent or legal guardian, or I have permission from their parent or guardian to upload these photos.");
-    expect(photoPermissionText(2, 0)).toBe("I am these children\u2019s parent or legal guardian, or I have permission from their parent or guardian to upload these photos.");
-    expect(photoPermissionText(1, 1)).toBe("I am this child\u2019s parent or legal guardian or have permission from their parent or guardian, and the grown-ups in these photos are me or have given me permission to upload them.");
-    expect(photoPermissionText(2, 3)).toBe("I am these children\u2019s parent or legal guardian or have permission from their parent or guardian, and the grown-ups in these photos are me or have given me permission to upload them.");
+    expect(photoPermissionText(1, 0)).toBe("I am this child\u2019s parent or legal guardian, or I have permission from their parent or legal guardian to upload their photos.");
+    expect(photoPermissionText(2, 0)).toBe("I am these children\u2019s parent or legal guardian, or I have permission from their parents or legal guardians to upload their photos.");
+    expect(photoPermissionText(1, 1)).toBe("I am this child\u2019s parent or legal guardian, or I have permission from their parent or legal guardian to upload their photos. The grown-ups in these photos are me or have given me permission to upload them.");
+    expect(photoPermissionText(2, 3)).toBe("I am these children\u2019s parent or legal guardian, or I have permission from their parents or legal guardians to upload their photos. The grown-ups in these photos are me or have given me permission to upload them.");
   });
 
   it("says when a newborn was saved but the drawing didn't start, with a link to their page", () => {
@@ -334,7 +334,7 @@ describe("the Add family members page and its action", () => {
     for (const html of [await page({}), await page({ add: "pet" })]) {
       expect(html).toContain('<h1 class="heading">Add family members</h1>');
       expect(html).not.toMatch(/pet|dog/i);
-      expect(html).toContain("Brothers and sisters and grown-ups who can star in the books with the children");
+      expect(html).toContain("Brothers and sisters and grown-ups who can join the children in their stories");
       expect(html).toContain('name="kind_1" checked="" value="grownup"');
       expect(html).toContain('aria-label="Family member 1: grown-up or child"');
       expect(html).toContain("+ Add a child");

@@ -150,7 +150,7 @@ export function ChildForm({ initial }: { initial: ChildFormValues }) {
         <Field label="Pet type" hint="dog, cat, bunny..." error={errors.petType}>
           <input name="petType" defaultValue={initial.petType} className={input} />
         </Field>
-        {FAMILY_EXTRAS_LIVE && <p className="body-s text-ink-muted sm:col-span-2">To draw your pet from photos, add them in Family &amp; friends.</p>}
+        {FAMILY_EXTRAS_LIVE && <p className="body-s text-ink-muted sm:col-span-2">To draw the pet from photos, add them in Family &amp; friends.</p>}
         <Field label="Best friends" hint="first names, commas" error={errors.friends}>
           <input name="friends" defaultValue={initial.friends} className={input} />
         </Field>

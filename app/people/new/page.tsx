@@ -20,8 +20,8 @@ export default async function AddFamilyMembers({ searchParams }: { searchParams:
         <h1 className="heading">Add family members</h1>
         <p className="mt-2 text-ink-muted">
           {FAMILY_EXTRAS_LIVE
-            ? "Brothers and sisters, grown-ups and pets who can star in the books with the children, like Mom being secretly a superhero or the dog who steals socks."
-            : "Brothers and sisters and grown-ups who can star in the books with the children, like Mom being secretly a superhero or what Grandpa does at work."}{" "}
+            ? "Brothers and sisters, grown-ups and pets who can join the children in their stories, like Mom being secretly a superhero or the dog who steals socks."
+            : "Brothers and sisters and grown-ups who can join the children in their stories, like Mom being secretly a superhero or what Grandpa does at work."}{" "}
           Add a photo of each and we start drawing them straight away, or add photos later.
         </p>
       </div>

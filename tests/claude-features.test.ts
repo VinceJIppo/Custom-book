@@ -107,7 +107,7 @@ describe("Claude vision and moderation (no network)", () => {
     const good = (await v.checkPhoto(img, "pet")).value;
     expect(good).toEqual({ faces: 1, ok: true, problems: [], mainFace: box, cropWouldHelp: false });
     const prompt = JSON.stringify(seen[0].content);
-    expect(prompt).toContain("photo of their family pet");
+    expect(prompt).toContain("photo of a family pet");
     expect(prompt).toContain("Count the people");
     expect(prompt).not.toContain("Count the human faces");
 

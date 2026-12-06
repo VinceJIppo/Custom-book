@@ -13,15 +13,18 @@ export const FAMILY_MAX_ROWS = 6;
 export const PETS_NOT_YET = "Pets can't be added just yet. Please add children and grown-ups only.";
 
 /**
- * The permission box's words for the photos on the page: a parent's own word for children,
- * permission for grown-ups, or both. Pets and newborns need none.
+ * The permission box's words for the photos on the page: for children, the parent's or legal
+ * guardian's own word or their permission (several children may have different parents); for
+ * grown-ups, their own photo or their permission; both when both are there. Pets and newborns need none.
  */
 export function photoPermissionText(children: number, grownUps: number): string {
-  if (children && grownUps)
-    return `I am ${children > 1 ? "these children\u2019s" : "this child\u2019s"} parent or legal guardian or have permission from their parent or guardian, and the grown-ups in these photos are me or have given me permission to upload them.`;
-  if (children)
-    return `I am ${children > 1 ? "these children\u2019s" : "this child\u2019s"} parent or legal guardian, or I have permission from their parent or guardian to upload these photos.`;
-  return "These are photos of me, or this person has given me permission to upload them.";
+  const kids =
+    children > 1
+      ? "I am these children\u2019s parent or legal guardian, or I have permission from their parents or legal guardians to upload their photos."
+      : "I am this child\u2019s parent or legal guardian, or I have permission from their parent or legal guardian to upload their photos.";
+  const adults = "These are photos of me, or this person has given me permission to upload them.";
+  if (children && grownUps) return `${kids} The grown-ups in these photos are me or have given me permission to upload them.`;
+  return children ? kids : adults;
 }
 
 /** Suggestions for "Who are they to the children?" (anything else can be typed). */

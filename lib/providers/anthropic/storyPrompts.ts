@@ -17,7 +17,7 @@ import { openingPageCount } from "../../books/setup";
  * review -> revision -> art direction. The system prompts are stable across
  * calls so they can be prompt-cached.
  */
-export const STORY_SYSTEM_PROMPT = `You write personalized picture books for young children. A parent gives you their child's details and a theme; you write a story where the child is the hero.
+export const STORY_SYSTEM_PROMPT = `You write personalized picture books for young children. A grown-up who loves the child (a parent, relative or friend) gives you the child's details and a theme; you write a story where the child is the hero.
 
 A picture book is a STORY, not a list of fun moments. Every book you write must pass these craft rules:
 
@@ -401,7 +401,7 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
     "- Keep every character exactly as the spine's characters list describes them: same kind of animal, same colors, same clothes and accessories on every page. Never mention a feature (like glasses or a hat) a character doesn't have.",
     ctx.options.dedication
       ? `- dedication: use exactly ${JSON.stringify(ctx.options.dedication)}`
-      : "- dedication: a short, warm dedication from the parent to the child (one or two lines, in the voice).",
+      : "- dedication: a short, warm dedication to the child from the grown-up who made the book (one or two lines, in the voice). Never sign it as Mom, Dad or another relative, and never call the child \"my\" or \"our\" child.",
     "- backCoverBlurb: two or three sentences or a short verse, in the voice, no spoilers.",
     "Before answering, read the whole story aloud in your head from page 1 to the end and fix anything a child would not follow.",
     retryNote(problems),
@@ -730,10 +730,10 @@ export const DESCRIBE_CHARACTER_PROMPT = `This image is a character sheet for th
 /** A family pet's sheet: the same fields as a person's bible, each meaning the animal's trait (PET_BIBLE_LABELS). */
 export const DESCRIBE_PET_PROMPT = `This image is a character sheet for a real family pet in a children's picture book. Describe the animal's fixed visual traits so an illustrator can draw it identically on every page. Be specific and concrete (exact colors, lengths, shapes). Fill the fields like this: hair = the coat's colors, length and texture; eyes = eye color; skinTone = nose color; faceShape = head shape, ears and muzzle; glasses = "none"; freckles = markings and where they are, or "none"; signatureOutfit = the collar or anything it wears, or "none"; otherDetails = what kind of animal it is, its breed look, size and tail.`;
 
-export const THEME_SYSTEM_PROMPT = `You design themes for a personalized picture book app for children aged 2 to 8. A parent describes what their child loves; you design an original world for a story where the child is the hero.
+export const THEME_SYSTEM_PROMPT = `You design themes for a personalized picture book app for children aged 2 to 8. A grown-up describes what the child loves; you design an original world for a story where the child is the hero.
 
 Rules:
-- Everything must be original: invent the setting, characters and names. Never use or imitate trademarked or copyrighted characters, franchises, brands, or real celebrities, and never describe a lookalike of one. If the parent mentions one, capture the genre (for example "superheroes" or "space adventure") with your own original world.
+- Everything must be original: invent the setting, characters and names. Never use or imitate trademarked or copyrighted characters, franchises, brands, or real celebrities, and never describe a lookalike of one. If the grown-up mentions one, capture the genre (for example "superheroes" or "space adventure") with your own original world.
 - Gentle, warm and G-rated: cartoon peril only, no weapons, nothing frightening.
 - A supporting cast of 2 to 4 friendly characters, each with a short name, a role, and a vivid one-line visual description an illustrator can follow.
 - 6 to 10 story beats that form a clear arc with a cozy ending.
@@ -744,7 +744,7 @@ Rules:
 
 export function themePrompt(req: ThemeDraftRequest, problems?: string[]): string {
   return [
-    "The parent's description of what their child loves:",
+    "The grown-up's description of what the child loves:",
     JSON.stringify(req.description),
     req.childAge ? `The child is ${req.childAge} years old; set ageRange around that age.` : "Set a sensible ageRange between 2 and 8.",
     "Design the theme.",

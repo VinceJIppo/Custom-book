@@ -136,7 +136,7 @@ export function CastPicker({
       {people.length === 0 ? (
         <p className="ss-card ss-card--sunk text-sm">
           {FAMILY_EXTRAS_LIVE
-            ? `No one else yet. Add a grown-up (like Mom or Grandpa) or your pet to make a story about them and ${heroName} together.`
+            ? `No one else yet. Add a grown-up (like Mom or Grandpa) or a pet to make a story about them and ${heroName} together.`
             : `No one else yet. Add a grown-up (like Mom or Grandpa) to make a story about them and ${heroName} together.`}
         </p>
       ) : (

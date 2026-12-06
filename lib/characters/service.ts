@@ -109,7 +109,7 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
   if (!pet && !consent && !child.guardianConsentAt) {
     return {
       ok: false,
-      message: grownUp ? "Please confirm these are photos of you, or that this person has given you permission." : "Please confirm you are this child's parent or legal guardian, or have permission from their parent or guardian.",
+      message: grownUp ? "Please confirm these are photos of you, or that this person has given you permission." : "Please confirm you are this child's parent or legal guardian, or have permission from their parent or legal guardian.",
       problems: [],
     };
   }
