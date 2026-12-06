@@ -35,7 +35,7 @@ import { maybeFinalizeBook } from "./finalize";
 import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
-import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
+import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
 import type { CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText } from "../../schemas/child";
@@ -248,6 +248,7 @@ export async function prepareIllustration(args: ArtArgs) {
     story: args.story,
     cast,
     heroNewborn: ctx.child.newborn || undefined,
+    heroGrows: babyGrows(ctx) || undefined,
     kind: args.kind,
     set,
     fix: args.fix,
@@ -296,6 +297,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           textZone: args.textZone,
           targetPx: target,
           heroNewborn: ctx.child.newborn || undefined,
+          heroGrows: babyGrows(ctx) || undefined,
           // Edits send no set picture: the picture being edited already shows the place.
           keep: keepText(set) || undefined,
         })
@@ -339,6 +341,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           continuity: [args.scene.continuity ?? "", ...(args.story?.characters ?? []), setCheckText(set)].filter(Boolean).join(" "),
           // A newborn hero drawn older (standing, walking, sitting up alone) is drift.
           heroNewborn: ctx.child.newborn || undefined,
+          heroGrows: babyGrows(ctx) || undefined,
           // What the parent asked for on this picture is never counted as a mistake.
           parentNote: args.note,
           subject: args.kind,

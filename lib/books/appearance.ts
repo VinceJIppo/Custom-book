@@ -3,6 +3,7 @@ import { db } from "../db";
 import { CharacterBibleSchema, petBibleText, type CharacterBible, type CharacterGuide, type Outline } from "../schemas/story";
 import type { StoryContext } from "../providers/story/types";
 import { hairLengthText } from "../schemas/child";
+import { babyGrows } from "../schemas/theme";
 
 /** A character sheet's fixed traits in one plain line, saying "no glasses" when there are none. */
 export function appearanceText(b: CharacterBible): string {
@@ -74,6 +75,8 @@ export function guideFor(outline: Pick<Outline, "characters"> | null, names: str
 
 /** A newborn's kind in the character guide, whatever the story plan wrote. */
 export const NEWBORN_SPECIES = "a newborn baby (always held or lying down)";
+/** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows). */
+export const GROWING_BABY_SPECIES = "a baby in the first year (held while tiny; sits up or crawls only as the story says; never walks)";
 
 /**
  * The full character guide: what the story plan listed, plus anyone it left out
@@ -105,7 +108,7 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
     if (i >= 0) out[i] = { ...out[i], species };
     else out.push({ name: known[0], species, look: look.slice(0, 300) });
   };
-  if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
+  if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], babyGrows(ctx) ? GROWING_BABY_SPECIES : NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
   for (const m of ctx.cast ?? []) {
     const look = ctx.appearance?.people?.[m.nickname || m.name] ?? m.look;
     // A cast pet comes before the child's typed pet below, so the same animal is never listed twice.

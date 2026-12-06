@@ -9,13 +9,18 @@ import type { CastMemberSnapshot } from "@/lib/schemas/child";
 
 const forChildren = houseStories(loadBuiltInThemeFiles());
 const forNewborns = houseStories(loadBuiltInThemeFiles(), { newborn: true });
-// Every rule below holds for both lists: the stories for children and the ones made for a newborn hero.
-const stories = [...forChildren, ...forNewborns];
+// Every rule below holds for both lists: the stories for children and the ones made for a newborn hero
+// (First Year at Home is in both, so it is counted once).
+const stories = [...forChildren, ...forNewborns.filter((s) => !s.theme.newbornGrows)];
 const themes = stories.map((s) => s.theme);
 
 describe("base stories", () => {
-  it("for a newborn hero are only the newborn stories, and nobody else ever sees them", () => {
-    expect(forNewborns.map((s) => s.starter.id)).toEqual(["welcome-little-one"]);
+  it("for a newborn hero are the newborn stories and First Year at Home; nobody else sees the newborn ones", () => {
+    expect(forNewborns.map((s) => s.starter.id)).toEqual(["welcome-little-one", "best-seat-in-the-house"]);
+    // First Year at Home follows the first year, so it is offered to newborns and to older children alike.
+    expect(forNewborns[1].theme.name).toBe("First Year at Home");
+    expect(forNewborns[1].theme.newbornGrows).toBe(true);
+    expect(forChildren.map((s) => s.starter.id)).toContain("best-seat-in-the-house");
     expect(forNewborns[0].theme.name).toBe("Welcome Little One");
     expect(forNewborns[0].theme.contentRules.join(" ")).toMatch(/never walks, talks, crawls, sits up alone or holds things/);
     expect(forNewborns[0].theme.contentRules.join(" ")).toMatch(/no bath, changing or undressing scenes/);
@@ -23,7 +28,7 @@ describe("base stories", () => {
     expect(forChildren.some((s) => s.theme.forNewborns)).toBe(false);
     // The same filter works on DB listings (anything with a config), as the new book page uses it.
     const listed = loadBuiltInThemeFiles().map((config) => ({ id: config.id, config }));
-    expect(houseStories(listed, { newborn: true }).map((s) => s.theme.id)).toEqual(["welcome-little-one"]);
+    expect(houseStories(listed, { newborn: true }).map((s) => s.theme.id)).toEqual(["welcome-little-one", "best-seat-in-the-house"]);
     expect(houseStories(listed).map((s) => s.theme.id)).not.toContain("welcome-little-one");
   });
 
@@ -200,13 +205,14 @@ describe("big-hearted base stories", () => {
     expect(starterOf("where-is-big-cup").openingPages).toBe(5);
   });
 
-  it("offer the dog and new baby story to a baby's book (age 1 and up), not in the newborn list", () => {
+  it("offer the dog and new baby story to a baby's book (age 1 and up) and to a newborn, whose baby grows over the book", () => {
     const seat = all.find((t) => t.id === "best-seat-in-the-house")!;
     expect(seat.hidden).toBeUndefined();
     expect(seat.forNewborns).toBeUndefined();
     expect(seat.starters![0].voice).toBe("big-hearted");
     expect(forChildren.some((s) => s.theme.id === "best-seat-in-the-house")).toBe(true);
-    expect(forNewborns.some((s) => s.theme.id === "best-seat-in-the-house")).toBe(false);
+    expect(forNewborns.some((s) => s.theme.id === "best-seat-in-the-house")).toBe(true);
+    expect(seat.newbornGrows).toBe(true);
     // The dog only ever eats food that is safe for dogs.
     expect(seat.contentRules.join(" ")).toMatch(/never grapes, raisins, chocolate or onion/);
   });

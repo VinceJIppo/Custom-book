@@ -7,7 +7,7 @@ import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
 import type { CastMemberSnapshot } from "../../schemas/child";
-import { ART_STYLES, VIGNETTE_STYLES, familyPartFor } from "../../schemas/theme";
+import { ART_STYLES, VIGNETTE_STYLES, babyGrows, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
 
@@ -202,6 +202,9 @@ export function whoTheyAre(m: CastMemberSnapshot, heroName: string): string {
 export function newbornHeroBlock(ctx: StoryContext): string {
   if (!ctx.child.newborn) return "";
   const name = ctx.child.nickname || ctx.child.firstName;
+  // A story that follows the first year: the baby grows over the book, and the story's own rules lead it.
+  if (babyGrows(ctx))
+    return `GROWING BABY: ${name} is a newborn baby and this book, read aloud to ${name}, follows ${name}'s first year at home. These rules replace the rules that the hero chooses, tries, fails and solves, and this story's own rules say who leads it: ${name} starts as a tiny newborn who is held, carried in a sling or lying in a crib, pram or on a blanket, and grows a little as the pages go on, only as the words say: later ${name} may sit up (propped or in a high chair), crawl, babble, drop and throw things and laugh, as babies do in their first year. ${name} never walks, talks in words, plans or decides, and is never left alone. Nothing worrying, no illness or hospital, no bath scenes. It ends with ${name} loved. List ${name} in characters with species "a baby in the first year". Babyish words and sounds are welcome.`;
   return `NEWBORN HERO: ${name} is a newborn baby and this book is read aloud to ${name}. These rules replace the rules that the hero chooses, tries, fails and solves: ${name} never walks, crawls, talks, sits up alone, holds or fetches things, plans or decides; ${name} is always held, carried in a sling, in a pram, crib or on a blanket; ${name} can look, listen, yawn, wriggle, grip a finger, coo, smile and fall asleep. One tiny cozy problem is solved by the people in otherPeopleInTheStory (or a grown-up shown only by hands and arms); the turning point is something a baby can do or the family noticing what ${name} loves. Nothing worrying, no illness or hospital, ${name} is never left alone, no bath scenes. It ends with ${name} asleep and loved. List ${name} in characters with species "a newborn baby". Babyish words and sounds are welcome.`;
 }
 
@@ -212,10 +215,14 @@ export function audienceTextFor(ctx: StoryContext): string {
 
 /** The picture-plan rule for every newborn baby in the book (the hero and any baby in the cast), or "". */
 function newbornSceneRule(ctx: StoryContext): string {
-  const names = [ctx.child.newborn ? ctx.child.nickname || ctx.child.firstName : "", ...(ctx.cast ?? []).filter((m) => m.kind === "child" && m.newborn).map((m) => m.nickname || m.name)].filter(Boolean);
-  if (!names.length) return "";
+  const hero = ctx.child.nickname || ctx.child.firstName;
+  const growing = babyGrows(ctx)
+    ? `${hero} is a baby who grows over this book: plan ${hero} at the age each page's words give, a tiny newborn held close or lying down at first, and sitting up (propped or in a high chair) or crawling only once the words have ${hero} do so; on the cover ${hero} is held close or lying on a soft blanket. Never plan ${hero} standing or walking.`
+    : "";
+  const names = [ctx.child.newborn && !growing ? hero : "", ...(ctx.cast ?? []).filter((m) => m.kind === "child" && m.newborn).map((m) => m.nickname || m.name)].filter(Boolean);
+  if (!names.length) return growing;
   const who = names.length === 1 ? `${names[0]} is a newborn baby` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are newborn babies`;
-  return `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`;
+  return [growing, `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`].filter(Boolean).join(" ");
 }
 
 export function describeContext(ctx: StoryContext): string {
@@ -539,7 +546,9 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
     ctx.theme.contentRules.length ? `This story's own rules (the draft must keep them; never ask for a change that breaks one): ${ctx.theme.contentRules.join("; ")}` : "",
     audienceTextFor(ctx),
     // A newborn's book is meant to be babyish: it is judged by the NEWBORN HERO rules above instead.
-    ctx.child.newborn
+    babyGrows(ctx)
+      ? `Judge this book by the GROWING BABY rules above and this story's own rules: ${ctx.child.nickname || ctx.child.firstName} never chooses, sets off, tries or solves anything, so never ask for that. Flag as an issue any page where ${ctx.child.nickname || ctx.child.firstName} walks, talks in words or does something a baby in the first year can't, or sits up or crawls before the words have ${ctx.child.nickname || ctx.child.firstName} grow, and anything too complicated, too long or worrying.`
+      : ctx.child.newborn
       ? `Judge this book by the NEWBORN HERO rules above: ${ctx.child.nickname || ctx.child.firstName} never chooses, sets off, tries or solves anything, so never ask for that; the people around ${ctx.child.nickname || ctx.child.firstName} solve the problem. Flag as an issue any page where ${ctx.child.nickname || ctx.child.firstName} does something a newborn baby can't (walks, crawls, talks, sits up alone or holds something), and anything too complicated, too long or worrying.`
       : "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
     "The author's plan:",
@@ -707,7 +716,9 @@ export function revisePrompt(text: string, sceneAction: string | null, instructi
   ].filter(Boolean).join(" ");
   return [
     `Revise the text of one page in a picture book about ${ctx.child.nickname || ctx.child.firstName} (${ctx.child.pronouns}).`,
-    ctx.child.newborn
+    babyGrows(ctx)
+      ? `${ctx.child.nickname || ctx.child.firstName} is a baby in the first year who grows over this book: keep ${ctx.child.nickname || ctx.child.firstName} at the age this page's words and the pages around it give (held or lying down early on; sitting up or crawling only once the story has ${ctx.child.nickname || ctx.child.firstName} grow), never walking or talking in words.`
+      : ctx.child.newborn
       ? `${ctx.child.nickname || ctx.child.firstName} is a newborn baby: keep ${ctx.child.nickname || ctx.child.firstName} held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things.`
       : "",
     `Reading level: ${readingRule(ctx)}`,

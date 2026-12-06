@@ -167,6 +167,10 @@ describe("newborn stories go only with newborn heroes", () => {
     // Each with its own kind of story is fine.
     expect((await createAndStartBook(userId, { childId: rosie.id, themeId: welcome, options })).ok).toBe(true);
     expect((await createAndStartBook(userId, { childId: oliver.id, themeId: hero, options })).ok).toBe(true);
+    // First Year at Home follows the first year, so it takes a newborn and an older child alike.
+    const firstYear = themes.find((t) => t.slug === "best-seat-in-the-house")!.id;
+    expect((await createAndStartBook(userId, { childId: rosie.id, themeId: firstYear, options })).ok).toBe(true);
+    expect((await createAndStartBook(userId, { childId: oliver.id, themeId: firstYear, options })).ok).toBe(true);
   });
 });
 

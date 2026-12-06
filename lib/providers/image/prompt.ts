@@ -87,6 +87,14 @@ export function describeBible(name: string, b: CharacterBible): string {
 const newbornRule = (name: string) =>
   `${name} is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.`;
 
+/** A newborn hero in a story that follows the first year: the same baby, growing only as this page's scene says. */
+const growingBabyRule = (name: string) =>
+  `${name} is a baby in the first year, drawn from the character sheet as a newborn and growing as this page's scene says: a tiny baby held close or lying down unless the scene has ${name} sitting up (propped or in a high chair) or crawling; never standing or walking; always dressed; the same face, hair, eye and skin color as on the sheet.`;
+
+/** The hero's baby rule, or "". */
+const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean }) =>
+  req.heroNewborn ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName)) : "";
+
 /** True when this page has plan lines (lib/books/state.ts). Pages without them keep today's prompt word for word. */
 const hasPlan = (req: IllustrationRequest) => !!req.scene.plan?.lines.length;
 
@@ -186,7 +194,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
         ? describeBible(req.childName, req.bible).replace("(the hero, a young child)", "(the hero, a newborn baby)")
         : describeBible(req.childName, req.bible)
       : "",
-    req.heroNewborn ? newbornRule(req.childName) : "",
+    heroBabyRule(req),
     ...castLines(req),
     req.story?.characters?.length
       ? `Recurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed): ${req.story.characters.join(" ")}`
@@ -327,14 +335,14 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; keep?: string }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; keep?: string }): string {
   return [
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
     opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",
     `Requested change: ${opts.instruction}`,
     opts.keep ? `Keep the place and the land exactly as they are in the first image unless the requested change is about them: ${noEndDot(opts.keep)}.` : "",
     // Whatever the change asks for, a newborn hero stays a newborn.
-    opts.heroNewborn ? newbornRule(opts.childName) : "",
+    heroBabyRule(opts),
     `Art style: ${techniqueOf(opts.style)}.`,
     // Same choice as the first drawing: vignette pages print the words above the picture, never on it.
     VIGNETTE_STYLES.has(opts.style)

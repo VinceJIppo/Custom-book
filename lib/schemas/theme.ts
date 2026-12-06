@@ -123,6 +123,12 @@ export const ThemeConfigSchema = z
     houseOrder: z.number().int().min(1).max(20).optional(),
     /** A base story made for a newborn hero: offered only for a newborn, and never for anyone else. */
     forNewborns: z.boolean().optional(),
+    /**
+     * A story that follows a baby through the first year (First Year at Home): offered to newborns as
+     * well as older children, and a newborn hero grows over the book, from held close to sitting up and
+     * crawling, never walking or talking (babyGrows).
+     */
+    newbornGrows: z.boolean().optional(),
     licensed: z.boolean().default(false),
   })
   .refine((t) => t.ageRange[0] <= t.ageRange[1], { message: "ageRange must be [min, max]", path: ["ageRange"] });
@@ -181,7 +187,7 @@ export interface HouseStory<T = ThemeConfig> {
 export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(themes: T[], { newborn = false }: { newborn?: boolean } = {}): Array<HouseStory<T>> {
   const cfg = (t: T): ThemeConfig => ("config" in t ? t.config : t) as ThemeConfig;
   return themes
-    .filter((t) => cfg(t).houseOrder !== undefined && !cfg(t).hidden && !!cfg(t).forNewborns === newborn)
+    .filter((t) => cfg(t).houseOrder !== undefined && !cfg(t).hidden && (newborn ? !!cfg(t).forNewborns || !!cfg(t).newbornGrows : !cfg(t).forNewborns))
     .sort((a, b) => (cfg(a).houseOrder ?? 0) - (cfg(b).houseOrder ?? 0))
     .flatMap((t) => (cfg(t).starters ?? []).map((starter) => ({ theme: t, starter })));
 }
@@ -191,6 +197,11 @@ export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(th
  * when they can. Their hero is a walking, talking child, so a story made for newborns is left out: the
  * app never pairs the two, and a newborn's book skips the opening planner those scripts always run.
  */
+/** A newborn hero in a story that follows the first year: they grow over the book instead of staying a newborn. */
+export function babyGrows(ctx: { child: { newborn?: boolean | null }; theme: Pick<ThemeConfig, "newbornGrows"> }): boolean {
+  return !!ctx.child.newborn && !!ctx.theme.newbornGrows;
+}
+
 export function scriptHeroProblem(t: Pick<ThemeConfig, "id" | "forNewborns">): string | null {
   return t.forNewborns ? `${t.id} is a story made for a newborn baby, and this script's hero is an older child, so it is left out.` : null;
 }

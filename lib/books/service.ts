@@ -61,12 +61,13 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   }
   if (!theme) return { ok: false, message: "That theme is not available." };
   // Stories for newborns are written for a baby who is held, and every other story needs a child who
-  // can walk and talk: each goes only with its own kind of hero (for admins too).
+  // can walk and talk: each goes only with its own kind of hero (for admins too). A story that follows
+  // the first year (newbornGrows) also takes a newborn, who grows over the book.
   const heroName = child.nickname || child.firstName;
   if (theme.config.forNewborns && !child.newborn) {
     return { ok: false, message: `That story is made for a newborn baby. Please pick another story for ${heroName}.` };
   }
-  if (child.newborn && !theme.config.forNewborns) {
+  if (child.newborn && !theme.config.forNewborns && !theme.config.newbornGrows) {
     return { ok: false, message: `${heroName} is a newborn, so ${heroName}'s book needs a story made for newborns. Please pick one of those.` };
   }
 

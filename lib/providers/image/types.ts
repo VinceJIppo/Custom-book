@@ -28,6 +28,8 @@ export interface IllustrationRequest {
   cast?: CastRef[];
   /** The hero is a newborn baby: always held or lying down, never standing, walking or sitting up alone. */
   heroNewborn?: boolean;
+  /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
+  heroGrows?: boolean;
   /** "set": the book's set picture (one place drawn once with nobody in it); otherwise a page or the cover. */
   kind?: "page" | "set";
   /** The book's land, this page's place and props, and the set picture to match (lib/books/set.ts). Older requests have none. */
@@ -123,6 +125,8 @@ export interface EditRequest {
   targetPx?: { widthPx: number; heightPx: number };
   /** The hero is a newborn baby: an edit keeps them held or lying down, never older. */
   heroNewborn?: boolean;
+  /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
+  heroGrows?: boolean;
   /** The land, the place and the props that must stay as they are (lib/books/set.ts keepText). */
   keep?: string;
 }

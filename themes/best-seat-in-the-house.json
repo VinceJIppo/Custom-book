@@ -70,5 +70,6 @@
     }
   ],
   "houseOrder": 12,
+  "newbornGrows": true,
   "licensed": false
 }
