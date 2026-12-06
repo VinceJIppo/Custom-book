@@ -9,6 +9,7 @@ import { BookLive } from "@/components/BookLive";
 import { isAdminEmail } from "@/lib/admin";
 import { StoryReview } from "@/components/StoryReview";
 import { pictureSpeedOf } from "@/lib/books/pictures";
+import { canEmail, emailsWhenPicturesDone } from "@/lib/books/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         <Link href={`/children/${book.childId}`} className="ss-link body-s inline-flex min-h-11 items-center">
           ← {book.child.nickname || book.child.firstName}
         </Link>
-        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={pages} speed={pictureSpeedOf(book)} error={(await searchParams).error} />
+        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={pages} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={(await searchParams).error} />
       </div>
     );
   }
@@ -40,7 +41,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
           {error.slice(0, 300)}
         </p>
       )}
-      <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} />
+      <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} />
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}
         <Link href={`/contact?topic=changes&book=${book.id}#help`} className="ss-link" data-testid="report-book-problem">

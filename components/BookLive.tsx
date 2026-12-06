@@ -22,7 +22,7 @@ const COLOR: Record<StepState, string> = { waiting: "text-ink-muted", working: "
 const STATE_LABEL: Record<StepState, string> = { waiting: "Waiting", working: "Working", done: "Done", failed: "Didn't finish" };
 
 /** Polls the book's status while it is being generated, then shows the flipbook. */
-export function BookLive({ bookId, initial, admin = false }: { bookId: string; initial: LiveState; admin?: boolean }) {
+export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean }) {
   const [state, setState] = useState(initial);
   const generating = state.status === "generating";
   const router = useRouter();
@@ -138,8 +138,10 @@ export function BookLive({ bookId, initial, admin = false }: { bookId: string; i
             {p.phase === "story"
               ? "Writing a story usually takes about 2 minutes. You can leave this page; we'll email you when it's ready to read."
               : p.overnight
-                ? "Overnight pictures are drawn in Google's slower, cheaper queue. You can close this page; we'll email you when the book is ready."
-                : "You can leave this page; the book keeps going in the background."}{" "}
+                ? `Overnight pictures are drawn in Google's slower, cheaper queue. You can close this page${emailsWhenDone ? "; we'll email you when the book is ready." : ": the book keeps going in the background."}`
+                : emailsWhenDone
+                  ? "Pictures take about 10 to 20 minutes. You can close this page; we'll email you when the book is ready."
+                  : "You can leave this page; the book keeps going in the background."}{" "}
             Spent so far: ${p.costUsd.toFixed(4)}
           </p>
         </div>

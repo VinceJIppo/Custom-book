@@ -248,7 +248,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
         <div className="mt-3 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Picture speed">
           {(
             [
-              { id: "now", title: "Right away", text: "Pictures are ready in about 10 to 20 minutes." },
+              { id: "now", title: "Right away", text: "Pictures are ready in about 10 to 20 minutes. We'll email you when your book is ready, so there's no need to wait on the page." },
               { id: "overnight", title: "Overnight, about half the cost", text: "Pictures are drawn in Google's slower queue, usually within a few hours and always within a day. We'll email you when your book is ready." },
             ] as const
           ).map((o) => (

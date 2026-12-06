@@ -22,6 +22,7 @@ import type { BatchItem, BatchResult, BatchState, IllustrationRequest } from "@/
 import type { PageCheckInput, VisionProvider } from "@/lib/providers/vision/types";
 import { getBookProgress } from "@/lib/books/progress";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
+import { emailsWhenPicturesDone } from "@/lib/books/notify";
 import { makeUser, resetDb } from "./helpers";
 
 const childInput = {
@@ -150,13 +151,29 @@ describe("cost savers", () => {
 
     const other = await makeUser("other@example.com");
     expect((await approveStory(other.id, bookId)).ok).toBe(false);
+    const readyEmails = () => new MockEmailProvider().sent.filter((m) => m.to === "test@example.com" && /^Ready to read/.test(m.subject)).length;
+    const before = readyEmails();
     expect(await approveStory(userId, bookId, "now")).toEqual({ ok: true, mode: "now" });
     expect((await approveStory(userId, bookId)).ok).toBe(false); // only once
     await drainQueue();
     const done = await db.book.findUniqueOrThrow({ where: { id: bookId }, include: { pages: true } });
     expect(done.status).toBe("ready");
+    // Right-away pictures send the "Ready to read" email too, so nobody has to wait on the page.
+    expect(readyEmails()).toBe(before + 1);
     expect(done.pages.find((p) => p.id === first.id)?.text).toBe("Teddy found a tiny red hat.");
     expect(images.singles).toBe(13); // 12 pages + cover, once each
+    // Redrawing one page afterwards sends nothing more.
+    expect((await requestNewArt(userId, first.id, "redraw")).ok).toBe(true);
+    await drainQueue();
+    expect(images.singles).toBe(14);
+    expect(readyEmails()).toBe(before + 1);
+  });
+
+  it("emails when the pictures are done for every book a parent starts, but not an admin's whole-book redraw or the local account", () => {
+    expect(emailsWhenPicturesDone({ outline: null }, "parent@example.com")).toBe(true);
+    expect(emailsWhenPicturesDone({ outline: { spine: {} } }, "parent@example.com")).toBe(true);
+    expect(emailsWhenPicturesDone({ outline: { wholeRedraw: { n: 1, at: "2026-12-01T00:00:00Z", pending: false } } }, "parent@example.com")).toBe(false);
+    expect(emailsWhenPicturesDone({ outline: null }, "you@storystar.local")).toBe(false);
   });
 
   it("overnight: one batch for every picture, finished by the normal picture step without redrawing", async () => {
