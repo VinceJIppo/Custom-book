@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { saveBibleAction, startSheetAction, uploadPhotosAction } from "@/app/actions";
 import { PET_BIBLE_LABELS, type CharacterBible } from "@/lib/schemas/story";
 import { photoPermissionText } from "@/lib/family";
+import { PhotoDropZone } from "./PhotoDrop";
 import { cropToJpeg, headAndShoulders, openPhoto, padBox, PhotoCropper, type Box } from "./PhotoCropper";
 
 const input = "ss-input mt-1";
@@ -101,7 +102,7 @@ export function PhotoUpload({
   // Pets need no permission box (their check refuses any photo with a person in it).
   const needsConsent = !pet && !consentGiven;
 
-  const choose = async (files: FileList | null) => {
+  const choose = async (files: FileList | File[] | null) => {
     setNote(null);
     const list = Array.from(files ?? []).slice(0, Math.max(0, remaining - picked.length));
     const out: Picked[] = [];
@@ -163,7 +164,7 @@ export function PhotoUpload({
   return (
     <div className="space-y-3" data-testid="photo-upload">
       {picked.length < remaining && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <PhotoDropZone onPhotos={(files) => void choose(files)} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3" testId="photo-drop">
           {/* The real file input is hidden; the label is the brand button that opens it. */}
           <label className={`ss-btn ${picked.length === 0 && primary ? "ss-btn--primary" : "ss-btn--secondary"} cursor-pointer focus-within:shadow-[0_0_0_3px_var(--paper),0_0_0_5px_var(--focus-ring)]`}>
             {picked.length ? "Add another photo" : "Choose photos"}
@@ -180,9 +181,9 @@ export function PhotoUpload({
             />
           </label>
           <span className="body-s text-ink-muted">
-            Up to {remaining} photo{remaining > 1 ? "s" : ""}, JPG, PNG or HEIC
+            Up to {remaining} photo{remaining > 1 ? "s" : ""}, JPG, PNG or HEIC<span className="hidden pointer-fine:inline">. Or drag them here.</span>
           </span>
-        </div>
+        </PhotoDropZone>
       )}
       {picked.length > 0 && (
         <ul className="flex flex-wrap gap-3">

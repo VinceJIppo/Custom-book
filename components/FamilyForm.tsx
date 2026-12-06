@@ -6,6 +6,10 @@ import { saveFamilyAction } from "@/app/people/actions";
 import { FAMILY_MAX_ROWS, photoPermissionText, RELATIONSHIP_SUGGESTIONS, type FamilyKind, type FamilySaved, type FamilyState } from "@/lib/family";
 import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type ChosenPhoto } from "./CharacterForms";
 import { PhotoCropper, type Box } from "./PhotoCropper";
+import { PhotoDropZone } from "./PhotoDrop";
+
+/** How long opening a photo may take before the row uses the file as it is (no preview), so it never sticks on "Reading photo...". */
+const READ_LIMIT_MS = 15_000;
 import { BabyLookFields } from "./BabyLookFields";
 
 type Kind = FamilyKind;
@@ -122,6 +126,16 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
 
   const problems = state && !state.ok ? state.rows : {};
   const update = (key: string, change: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
+  // A chosen or dropped photo: opened for its preview and crop. If this browser can't open it, or
+  // takes too long, the file goes as it is (as a HEIC photo does where the browser can't read it).
+  const pickPhoto = (key: string, file: File) => {
+    update(key, { reading: true });
+    const asIs: ChosenPhoto = { file, bitmap: null, thumb: null };
+    const late = new Promise<ChosenPhoto>((done) => setTimeout(() => done(asIs), READ_LIMIT_MS));
+    Promise.race([choosePhoto(file), late])
+      .then((photo) => update(key, { photo, box: null, reading: false }))
+      .catch(() => update(key, { photo: asIs, box: null, reading: false }));
+  };
   const add = (kind: Kind) => {
     setRows((rs) => (rs.length >= FAMILY_MAX_ROWS ? rs : [...rs, { key: String(nextKey.current++), kind, photo: null, box: null, newborn: false }]));
   };
@@ -299,7 +313,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                 }}
               />
             ) : !newborn && (
-              <div className="flex flex-wrap items-center gap-3">
+              <PhotoDropZone onPhotos={(files) => pickPhoto(r.key, files[0])} enabled={!r.photo && !r.reading} className="flex flex-wrap items-center gap-3 p-2" testId={`photo-drop-${i}`}>
                 {r.photo ? (
                   <>
                     {r.photo.thumb ? (
@@ -343,14 +357,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                         onChange={(e) => {
                           const file = e.currentTarget.files?.[0];
                           e.currentTarget.value = "";
-                          if (!file) return;
-                          update(r.key, { reading: true });
-                          choosePhoto(file)
-                            .then((photo) => update(r.key, { photo, box: null, reading: false }))
-                            .catch(() => {
-                              update(r.key, { reading: false });
-                              setNote("We couldn\u2019t open that photo. Please choose another one.");
-                            });
+                          if (file) pickPhoto(r.key, file);
                         }}
                       />
                     </label>
@@ -362,10 +369,11 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                           : child
                             ? "Optional. Just this child, facing the camera. JPG, PNG or HEIC"
                             : "Optional. Just this person, facing the camera. JPG, PNG or HEIC"}
+                      {!r.reading && <span className="hidden pointer-fine:inline">. Or drag it here.</span>}
                     </span>
                   </>
                 )}
-              </div>
+              </PhotoDropZone>
             )}
           </fieldset>
         );
