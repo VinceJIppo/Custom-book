@@ -100,7 +100,9 @@ const needsPermission = (r: FamilyRow) => !!r.photo && (r.kind === "grownup" || 
  * saved and each row gets its own errors. Then every profile is created. Last, each photo goes
  * through the same photo check as a photo upload, one at a time, and a photo that passes starts
  * that person's drawing (with every limit the character page has: allowance, credits, daily cap,
- * one money decision at a time). A photo that fails never undoes its profile.
+ * one money decision at a time). Every photo is checked before any drawing starts, so one
+ * person's drawing never uses up what the next photo check needs. A photo that fails never undoes
+ * its profile.
  */
 export async function saveFamily(userId: string, input: FamilyInput): Promise<FamilyState> {
   const { rows, consent } = input;
@@ -141,20 +143,21 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
   // Every profile, together: either all of them are saved or none.
   const created = await db.$transaction(checked.map((c) => (c.child ? insertChild(userId, c.child) : c.pet ? insertPet(userId, c.pet) : insertGrownUp(userId, c.grownUp!))));
 
+  // Every photo is checked and kept first, then the drawings start: a drawing sets credits aside as
+  // soon as it starts, and that must never leave too little for the next person's photo check.
+  const people = checked.map((c, i) => ({ c, id: created[i].id, name: created[i].firstName }));
+  const photos = new Map<string, Pick<FamilySaved, "photo" | "note">>();
+  for (const { c, id } of people) if (c.row.photo && !c.child?.newborn) photos.set(id, await keepPhoto(userId, id, c.row.photo, consent));
   const saved: FamilySaved[] = [];
-  for (const [i, c] of checked.entries()) {
-    const id = created[i].id;
-    const base = { key: c.row.key, id, name: created[i].firstName, kind: c.row.kind, ...(c.child?.newborn ? { newborn: true } : {}) };
-    if (c.child?.newborn) {
-      // A newborn needs no photo, so their drawing starts straight away (as on the child form).
-      saved.push({ ...base, ...(await newbornDrawing(userId, id)) });
-      continue;
+  for (const { c, id, name } of people) {
+    const base = { key: c.row.key, id, name, kind: c.row.kind, ...(c.child?.newborn ? { newborn: true } : {}) };
+    // A newborn needs no photo, so their drawing starts straight away (as on the child form).
+    if (c.child?.newborn) saved.push({ ...base, ...(await newbornDrawing(userId, id)) });
+    else if (!c.row.photo) saved.push({ ...base, photo: "none" });
+    else {
+      const kept = photos.get(id)!;
+      saved.push({ ...base, ...(kept.photo === "added" ? await drawing(userId, id) : kept) });
     }
-    if (!c.row.photo) {
-      saved.push({ ...base, photo: "none" });
-      continue;
-    }
-    saved.push({ ...base, ...(await photoAndDrawing(userId, id, c.row.photo, consent)) });
   }
   return { ok: true, saved };
 }
@@ -170,15 +173,19 @@ async function newbornDrawing(userId: string, id: string): Promise<Pick<FamilySa
   }
 }
 
-/** One person's photo: the photo upload's check, then the drawing. Never throws. */
-async function photoAndDrawing(userId: string, id: string, photo: File, consent: boolean): Promise<Pick<FamilySaved, "photo" | "note">> {
+/** One person's photo through the photo upload's check: "added" when it was kept, else "fix" with why. Never throws. */
+async function keepPhoto(userId: string, id: string, photo: File, consent: boolean): Promise<Pick<FamilySaved, "photo" | "note">> {
   try {
     const r = await addPhoto(userId, id, Buffer.from(await photo.arrayBuffer()), consent);
-    if (!r.ok) return { photo: "fix", note: r.problems[0] ?? r.message };
+    return r.ok ? { photo: "added" } : { photo: "fix", note: r.problems[0] ?? r.message };
   } catch (err) {
     log.error("Family photo upload failed", { childId: id, err: String(err) });
     return { photo: "fix", note: "We couldn't save this photo just now. Please try again in a few minutes." };
   }
+}
+
+/** One person's drawing, from a photo already kept. Never throws: the photo stays for drawing later. */
+async function drawing(userId: string, id: string): Promise<Pick<FamilySaved, "photo" | "note">> {
   try {
     const started = await startCharacterSheet(userId, id, { style: HOUSE_STYLE });
     return started.ok ? { photo: "drawing" } : { photo: "added", note: started.message };

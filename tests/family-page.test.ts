@@ -220,6 +220,40 @@ describe("children on the family screen", () => {
     for (const s of [oliver, mila]) expect(await db.characterSheet.findFirst({ where: { childId: s.id } })).toMatchObject({ style: HOUSE_STYLE, status: "generating" });
   });
 
+  it("checks and keeps every photo before any drawing starts", async () => {
+    const res = await saveFamily(userId, { consent: true, rows: [pet("1", { photo: await file("a.jpg") }), grownUp("2", { photo: await file("b.jpg") }), kid("3", { photo: await file("c.jpg") })] });
+    if (!res.ok) throw new Error(JSON.stringify(res));
+    expect(res.saved.map((s) => s.photo)).toEqual(["drawing", "drawing", "drawing"]);
+    const photos = await db.childPhoto.findMany({ where: { child: { userId } }, select: { createdAt: true } });
+    const sheets = await db.characterSheet.findMany({ where: { child: { userId } }, select: { createdAt: true } });
+    expect(photos).toHaveLength(3);
+    expect(sheets).toHaveLength(3);
+    // A drawing sets credits aside as it starts, so it must never come before a later person's photo check.
+    expect(Math.max(...photos.map((p) => +p.createdAt))).toBeLessThanOrEqual(Math.min(...sheets.map((s) => +s.createdAt)));
+  });
+
+  it("when the free drawings run out partway, everyone is saved with their photo, and the rest say why", async () => {
+    process.env.ALLOWANCES_ENABLED = "true";
+    resetConfigCache();
+    try {
+      // One character drawing left.
+      await db.user.update({ where: { id: userId }, data: { bonusCharacters: -3 } });
+      const res = await saveFamily(userId, { consent: true, rows: [pet("1", { photo: await file("a.jpg") }), grownUp("2", { photo: await file("b.jpg") }), kid("3", { photo: await file("c.jpg") })] });
+      if (!res.ok) throw new Error(JSON.stringify(res));
+      expect(res.saved.map((s) => [s.name, s.photo])).toEqual([
+        ["Biscuit", "drawing"],
+        ["Bina", "added"],
+        ["Oliver", "added"],
+      ]);
+      expect(res.saved[1].note).toMatch(/character tries/);
+      // Each later person keeps their photo, ready to draw from their page.
+      for (const s of res.saved) expect(await db.childPhoto.count({ where: { childId: s.id } })).toBe(1);
+    } finally {
+      delete process.env.ALLOWANCES_ENABLED;
+      resetConfigCache();
+    }
+  });
+
   it("a newborn whose drawing can't start is still saved, and says why", async () => {
     process.env.ALLOWANCES_ENABLED = "true";
     resetConfigCache();

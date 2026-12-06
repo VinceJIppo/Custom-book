@@ -14,12 +14,31 @@ export interface Box {
 export const MAX_SIDE = 2400;
 const MIN = 0.08;
 
-/** Opens a photo the browser can decode, upright (phone rotation applied). Null for formats it can't read (often HEIC). */
+/**
+ * Opens a photo the browser can decode, upright (phone rotation applied), no bigger than MAX_SIDE:
+ * a 12-megapixel phone photo held at full size takes about 47 MB, and a few of them can make a
+ * phone reload the page. Null for formats it can't read (often HEIC). A browser that rejects the
+ * rotation option gets a second try without it.
+ */
 export async function openPhoto(file: File): Promise<ImageBitmap | null> {
+  let full: ImageBitmap;
   try {
-    return await createImageBitmap(file, { imageOrientation: "from-image" });
+    full = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
-    return null;
+    try {
+      full = await createImageBitmap(file);
+    } catch {
+      return null;
+    }
+  }
+  const scale = MAX_SIDE / Math.max(full.width, full.height);
+  if (scale >= 1) return full;
+  try {
+    const small = await createImageBitmap(full, { resizeWidth: Math.round(full.width * scale), resizeHeight: Math.round(full.height * scale), resizeQuality: "high" });
+    full.close();
+    return small;
+  } catch {
+    return full;
   }
 }
 

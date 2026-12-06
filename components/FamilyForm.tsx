@@ -10,8 +10,38 @@ import { BabyLookFields } from "./BabyLookFields";
 
 type Kind = FamilyKind;
 /** newborn: a child row ticked as a newborn baby (described, never photographed). */
-/** box: the part of the photo to keep (null for the whole photo), as on the photo upload. */
-type Row = { key: string; kind: Kind; photo: ChosenPhoto | null; box: Box | null; newborn: boolean };
+/**
+ * box: the part of the photo to keep (null for the whole photo), as on the photo upload.
+ * reading: a chosen photo is still being opened (Save waits for it, so the photo is never left out).
+ */
+type Row = { key: string; kind: Kind; photo: ChosenPhoto | null; box: Box | null; newborn: boolean; reading?: boolean };
+
+/** Said when the save got no answer: it may or may not have gone through, and the entries are still here. */
+export const SAVE_UNSURE =
+  "We couldn\u2019t hear back from StoryStar, so we can\u2019t tell whether this saved. Everything you entered is still here. Check the home page before you save again, so no one is added twice.";
+
+/** The save, with a failed request kept on this screen (the rows stay) instead of the error page. */
+async function save(prev: FamilyState | null, fd: FormData): Promise<FamilyState | null> {
+  try {
+    return await saveFamilyAction(prev, fd);
+  } catch {
+    return { ok: false, message: SAVE_UNSURE, rows: {} };
+  }
+}
+
+/**
+ * Return (or a phone's Go key) in a text box moves on to the next field instead of saving: on a
+ * phone it would otherwise save the first person before the others were added. Only Save saves.
+ */
+function nextFieldOnEnter(e: React.KeyboardEvent<HTMLFormElement>) {
+  const t = e.target as HTMLElement;
+  if (e.key !== "Enter" || !(t instanceof HTMLInputElement) || ["button", "submit", "checkbox", "radio", "file"].includes(t.type)) return;
+  e.preventDefault();
+  const fields = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("input:not([type=hidden]):not([type=file]):not([disabled]), select, textarea"));
+  const next = fields[fields.indexOf(t) + 1];
+  if (next) next.focus();
+  else t.blur();
+}
 
 const input = "ss-input mt-1";
 const TICK_FIRST = "Please tick the permission box first.";
@@ -59,7 +89,7 @@ const KINDS: Array<[Kind, string]> = [
  * choice and no newborn box.
  */
 export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; returnTo: string; pets: boolean }) {
-  const [state, action, pending] = useActionState<FamilyState | null, FormData>(saveFamilyAction, null);
+  const [state, action, pending] = useActionState<FamilyState | null, FormData>(save, null);
   const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, photo: null, box: null, newborn: false }]);
   // The row whose photo is being cropped (the cropper shows in that row, so nothing typed is lost).
   const [cropping, setCropping] = useState<string | null>(null);
@@ -69,6 +99,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   const [consentFor, setConsentFor] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
+  const reading = rows.some((r) => r.reading);
   const busy = pending || preparing;
 
   if (state?.ok) {
@@ -105,6 +136,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (reading) return;
     const fd = new FormData(e.currentTarget);
     if (grownUpPhoto && !consent) {
       setNote(TICK_FIRST);
@@ -135,7 +167,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="space-y-5">
+    <form onSubmit={(e) => void submit(e)} onKeyDown={nextFieldOnEnter} className="space-y-5">
       <datalist id="family-relationships">
         {RELATIONSHIP_SUGGESTIONS.map((v) => (
           <option key={v} value={v} />
@@ -285,7 +317,15 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                         No preview
                       </span>
                     )}
-                    <button type="button" className={quiet} onClick={() => update(r.key, { photo: null, box: null })}>
+                    <button
+                      type="button"
+                      className={quiet}
+                      onClick={() => {
+                        // A full-size photo holds a lot of a phone's memory: let it go at once.
+                        r.photo?.bitmap?.close();
+                        update(r.key, { photo: null, box: null });
+                      }}
+                    >
                       Remove photo
                     </button>
                   </>
@@ -303,12 +343,25 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                         onChange={(e) => {
                           const file = e.currentTarget.files?.[0];
                           e.currentTarget.value = "";
-                          if (file) void choosePhoto(file).then((photo) => update(r.key, { photo, box: null }));
+                          if (!file) return;
+                          update(r.key, { reading: true });
+                          choosePhoto(file)
+                            .then((photo) => update(r.key, { photo, box: null, reading: false }))
+                            .catch(() => {
+                              update(r.key, { reading: false });
+                              setNote("We couldn\u2019t open that photo. Please choose another one.");
+                            });
                         }}
                       />
                     </label>
-                    <span className="body-s min-w-0 text-ink-muted">
-                      {pet ? "Optional. Just your pet, with no people. JPG, PNG or HEIC" : child ? "Optional. Just this child, facing the camera. JPG, PNG or HEIC" : "Optional. Just this person, facing the camera. JPG, PNG or HEIC"}
+                    <span className="body-s min-w-0 text-ink-muted" role={r.reading ? "status" : undefined}>
+                      {r.reading
+                        ? "Reading photo..."
+                        : pet
+                          ? "Optional. Just your pet, with no people. JPG, PNG or HEIC"
+                          : child
+                            ? "Optional. Just this child, facing the camera. JPG, PNG or HEIC"
+                            : "Optional. Just this person, facing the camera. JPG, PNG or HEIC"}
                     </span>
                   </>
                 )}
@@ -368,8 +421,8 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
         </p>
       )}
 
-      <button disabled={busy} className="ss-btn ss-btn--primary" data-testid="save-family">
-        {busy ? "Saving and checking photos..." : "Save family members"}
+      <button disabled={busy || reading} className="ss-btn ss-btn--primary" data-testid="save-family">
+        {busy ? "Saving and checking photos..." : reading ? "Reading photos..." : "Save family members"}
       </button>
     </form>
   );
