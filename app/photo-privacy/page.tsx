@@ -165,7 +165,7 @@ export default function PhotoPrivacyPage() {
             </Link>
             , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, credits, sign-in details and email address, straight away. What we keep: records of
             paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) and of credits you bought, for our accounts; and a scrambled one-way copy of your email
-            address with a count of how many books and characters you made, so a new account with the same address doesn&apos;t get the welcome offer again; a sign-up record linked to the closed account, holding a scrambled one-way code made from
+            address, so a new account with the same address doesn&apos;t get the welcome offer again; a sign-up record linked to the closed account, holding a scrambled one-way code made from
             your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
             limits; and a log of what the AI work cost (amounts, dates and the kind of work, never what was made), no longer linked to you. An account can&apos;t be deleted while a print order
             is unfinished or a payment is still clearing. We email you to confirm when we can.

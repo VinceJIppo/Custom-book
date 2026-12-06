@@ -333,7 +333,7 @@ export async function handlePaymentEvent(event: PaymentEvent) {
  * A refund made in the payment dashboard, or a chargeback. A credit pack loses what's left of
  * its credits (and the account its paying status); an order refunded outside the app is marked
  * refunded with its book credits taken back. A chargeback marks the order disputed, so it no
- * longer counts as paid (paying status, account level), and is logged loudly for an admin.
+ * longer counts as paid (paying status), and is logged loudly for an admin.
  */
 async function handlePaymentReversed(paymentRef: string, reason: "refunded" | "disputed") {
   // A refund or chargeback message can only reverse a payment that this provider took. An order

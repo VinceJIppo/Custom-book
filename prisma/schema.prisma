@@ -27,14 +27,13 @@ model User {
   /// When this waiting account was first named in an admin "accounts are waiting" email that
   /// was sent. Accounts not named yet go in the next one (lib/accounts/approval.ts).
   approvalReportedAt  DateTime?
-  /// Rewards: an admin can set a tier ("starter" | "member" | "star") regardless of orders.
+  /// Unused since the tiers were removed (credits decide what an account can make). Kept until a
+  /// later migration drops them, so the version still running during a deploy can read the row.
   tierOverride   String?
-  /// Rewards: extra allowance granted by an admin, on top of the tier.
   bonusBooks      Int      @default(0)
   bonusCharacters Int      @default(0)
   bonusRedraws    Int      @default(0)
-  /// When an admin last reset this account's character count: character sets made before
-  /// it no longer count toward the account's allowance or each person's "sets used" limit.
+  /// Unused since character tries stopped being counted. Dropped in a later migration.
   characterResetAt DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
@@ -42,9 +41,9 @@ model User {
   /// credit purchase records: the email is replaced and every other detail is erased.
   deletedAt        DateTime?
   /// One-way hash of the deleted account's email, so a new account with the same address
-  /// doesn't get the welcome credits or the free trial again.
+  /// doesn't get the welcome credits again.
   deletedEmailHash String?
-  /// Lifetime use at deletion ({ book, character, ... } counts), carried to a new account with the same email.
+  /// Unused: lifetime use counts once saved at deletion for the removed tiers. Dropped in a later migration.
   deletedUsage     Json?
 
   children ChildProfile[]

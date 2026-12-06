@@ -13,7 +13,6 @@ import {
   hasHouseCharacter,
   NEWBORN_NO_PHOTO,
   photoTips,
-  roundsUsed,
   startCharacterSheet,
 } from "@/lib/characters/service";
 import { padBox } from "@/components/PhotoCropper";
@@ -244,25 +243,29 @@ describe("unticking newborn starts the character afresh from photos", () => {
 
   it("there is no limit on tries, and the drawings from photos count their own tries apart from the baby's", async () => {
     const baby = await created(createChild(userId, newbornInput));
-    for (let i = 0; i < 4; i++) {
-      expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
+    const round = async (r: { ok: boolean; sheetId?: string }) => (await db.characterSheet.findUniqueOrThrow({ where: { id: r.sheetId! } })).round;
+    for (let i = 1; i <= 4; i++) {
+      const r = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
+      expect(r).toMatchObject({ ok: true });
+      expect(await round(r)).toBe(i);
       await drainQueue();
     }
-    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(4);
 
+    // Drawn from photos now: their tries are numbered on their own.
     await created(updateChild(userId, baby, grownUp));
-    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(0);
     expect((await addPhoto(userId, baby, await photo(), true)).ok).toBe(true);
     const html = await page(baby);
     expect(html).not.toMatch(/tries used/);
     expect(html).toContain("paid for with credits");
-    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
-    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(1);
+    const fromPhoto = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
+    expect(fromPhoto).toMatchObject({ ok: true });
+    expect(await round(fromPhoto)).toBe(1);
 
     await drainQueue();
     await created(updateChild(userId, baby, newbornInput));
-    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(4);
-    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
+    const fifth = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
+    expect(fifth).toMatchObject({ ok: true });
+    expect(await round(fifth)).toBe(5);
   });
 
   it("a baby drawing still waiting when the box is unticked is never drawn, and costs nothing", async () => {

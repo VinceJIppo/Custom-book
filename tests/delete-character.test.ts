@@ -8,7 +8,7 @@ import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { MockImageProvider } from "@/lib/providers/image/mock";
 import { MockUpscaler } from "@/lib/providers/upscale/mock";
-import { addPhoto, approveSheetOption, approvedSheetFor, deleteCharacterSheet, roundsUsed, startCharacterSheet } from "@/lib/characters/service";
+import { addPhoto, approveSheetOption, approvedSheetFor, deleteCharacterSheet, startCharacterSheet } from "@/lib/characters/service";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getStorage, keys } from "@/lib/storage";
 import { resetProviders } from "@/lib/providers/registry";
@@ -38,7 +38,15 @@ describe("deleting characters", () => {
     return db.characterSheet.findUniqueOrThrow({ where: { id: r.sheetId } });
   }
 
-  it("erases the pictures, keeps the try counted, and moves the active character to another style", async () => {
+  it("draws a person as many times as the parent likes: only credits limit tries", async () => {
+    for (let i = 0; i < 5; i++) {
+      expect((await startCharacterSheet(userId, childId, { style: "crayon" })).ok).toBe(true);
+      await drainQueue();
+    }
+    expect(await db.characterSheet.findMany({ where: { childId }, select: { round: true }, orderBy: { createdAt: "asc" } })).toEqual([1, 2, 3, 4, 5].map((round) => ({ round })));
+  });
+
+  it("erases the pictures and moves the active character to another style", async () => {
     const crayon = await approved("crayon");
     const comic = await approved("bold-comic");
     expect((await db.childProfile.findUniqueOrThrow({ where: { id: childId } })).activeCharacterSheetId).toBe(comic.id);
@@ -52,8 +60,6 @@ describe("deleting characters", () => {
     expect(await getStorage().exists(kept)).toBe(false);
     expect(await approvedSheetFor(childId, "bold-comic")).toBeNull();
     expect((await db.childProfile.findUniqueOrThrow({ where: { id: childId } })).activeCharacterSheetId).toBe(crayon.id);
-    // Deleting doesn't give the try back.
-    expect(await roundsUsed(childId, "bold-comic")).toBe(1);
     expect((await deleteCharacterSheet(userId, comic.id)).ok).toBe(false);
   });
 

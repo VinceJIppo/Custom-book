@@ -18,7 +18,6 @@ import { enqueue } from "@/lib/jobs/queue";
 import { startCheckout } from "@/lib/orders/service";
 import { getCredits, grantCredits } from "@/lib/credits";
 import { startCreditPurchase } from "@/lib/credits/purchase";
-import { getAllowance } from "@/lib/allowance";
 import { hashToken, normalizeEmail, redeemSignInLink, userForSession } from "@/lib/auth/magicLink";
 import { deleteAccount, deletionBlockers, sweepDeletedAccount, userPrefix } from "@/lib/accounts/deleteAccount";
 import { deletedEmailFor, deletedEmailHash, isDeletedEmail } from "@/lib/accounts/deleted";
@@ -44,7 +43,7 @@ describe("deleting an account", () => {
   let email: MockEmailProvider;
 
   beforeEach(async () => {
-    setEnv({ CREDITS_ENABLED: "true", ALLOWANCES_ENABLED: "true" });
+    setEnv({ CREDITS_ENABLED: "true" });
     email = new MockEmailProvider();
     resetProviders({ printRouter: new PrintRouter([new MockPrintProvider(60)]), payment: new MockPaymentProvider(), email });
     await resetDb();
@@ -74,7 +73,7 @@ describe("deleting an account", () => {
     exportId = exp.id;
   });
   afterEach(() => {
-    setEnv({ CREDITS_ENABLED: "false", ALLOWANCES_ENABLED: "false" });
+    setEnv({ CREDITS_ENABLED: "false" });
     resetProviders();
   });
 
@@ -139,7 +138,8 @@ describe("deleting an account", () => {
     expect(user).toMatchObject({ name: null, ageConfirmedAt: null, approvalRequestedAt: null, approvalReportedAt: null, deletedEmailHash: deletedEmailHash(EMAIL) });
     expect(user.deletedAt).toBeInstanceOf(Date);
     expect(JSON.stringify(user)).not.toContain(EMAIL);
-    expect((user.deletedUsage as { book: number }).book).toBe(1);
+    // No counts of what was made are kept any more.
+    expect(user.deletedUsage).toBeNull();
     // A goodbye note to the old address, and two later sweeps queued.
     expect(email.lastTo(EMAIL)?.subject).toMatch(/deleted/);
     expect(await db.generationJob.count({ where: { userId, type: "account.sweep", status: "queued" } })).toBe(2);
@@ -201,7 +201,7 @@ describe("deleting an account", () => {
     const [a, b] = await Promise.all([deleteAccount(userId), deleteAccount(userId)]);
     expect([a.ok, b.ok].sort()).toEqual([false, true]);
     const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-    expect((user.deletedUsage as { book: number }).book).toBe(1);
+    expect(user.deletedAt).toBeInstanceOf(Date);
   });
 
   it("erases a pet's photos and characters with everything else", async () => {
@@ -263,17 +263,13 @@ describe("deleting an account", () => {
     }
   });
 
-  it("a new account with the same email starts without the welcome credits or a fresh trial", async () => {
-    const before = await getAllowance(userId);
-    expect(before.used.book).toBe(1);
+  it("a new account with the same email starts without the welcome credits", async () => {
     expect((await deleteAccount(userId)).ok).toBe(true);
     const again = await makeUser(EMAIL);
     expect((await getCredits(again.id)).balanceUsd).toBe(0);
-    expect((await getAllowance(again.id)).used.book).toBe(1);
     // Someone else still gets theirs.
     const other = await makeUser("someone@example.com");
     expect((await getCredits(other.id)).balanceUsd).toBe(5);
-    expect((await getAllowance(other.id)).used.book).toBe(0);
   });
 
   it("a deleted account can't sign in, even with an old session", async () => {

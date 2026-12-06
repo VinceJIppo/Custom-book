@@ -6,14 +6,13 @@ import { moderate } from "../safety/moderate";
 import { recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
 import { checkCeilingUsd, withCostCeiling } from "../cost/ceiling";
 import { Prisma } from "@prisma/client";
-import { checkAllowance } from "../allowance";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { getStorage, keys } from "../storage";
 import { enqueue } from "../jobs/queue";
 import { normalizePhoto, PhotoProblem } from "../images/process";
 import { getVisionProvider, imageProviderChoice } from "../providers/registry";
-import { ArtStyleSchema, HOUSE_STYLE, type ArtStyle } from "../schemas/theme";
+import { ArtStyleSchema, HOUSE_STYLE } from "../schemas/theme";
 import { CharacterBibleSchema, type CharacterBible } from "../schemas/story";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, VISION_CHECK_USD } from "../cost/prices";
 import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "../cost/inlineGuard";
@@ -204,13 +203,6 @@ export function sheetOptionCost(count = getConfig().CHARACTER_SHEET_OPTIONS) {
  */
 export const SAME_SUBJECT = { OR: [{ newborn: true, child: { newborn: true } }, { newborn: false, child: { newborn: false } }] } satisfies Prisma.CharacterSheetWhereInput;
 
-/** Sets of characters made for this person in this style (since an admin last reset the account's count), counting only drawings of who they are now. */
-export async function roundsUsed(childId: string, style: ArtStyle) {
-  const child = await db.childProfile.findUnique({ where: { id: childId }, select: { user: { select: { characterResetAt: true } } } });
-  const since = child?.user.characterResetAt;
-  return db.characterSheet.count({ where: { childId, style, status: { not: "failed" }, ...SAME_SUBJECT, ...(since ? { createdAt: { gte: since } } : {}) } });
-}
-
 export type StartSheetResult = { ok: true; sheetId: string } | { ok: false; message: string };
 
 /** True when this person has a character in the house style, or one is being drawn or waiting to be picked. */
@@ -254,12 +246,8 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
 
   // As many tries as the parent likes: each one is paid for with credits.
   const cfg = getConfig();
-  const overLimit = await checkAllowance(userId, "character");
-  if (!overLimit) {
-    const credit = await creditProblem(userId, (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * cfg.CHARACTER_SHEET_OPTIONS);
-    if (credit) return { ok: false, message: credit };
-  }
-  if (overLimit) return { ok: false, message: overLimit };
+  const credit = await creditProblem(userId, (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * cfg.CHARACTER_SHEET_OPTIONS);
+  if (credit) return { ok: false, message: credit };
   if (await db.characterSheet.count({ where: { childId, status: "generating" } })) {
     return { ok: false, message: "This character is already being drawn. Give it a minute." };
   }
@@ -273,7 +261,7 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
     if (!mod.ok) return { ok: false, message: mod.message ?? (note ? "Please describe the changes differently." : "Please describe the outfit differently.") };
   }
 
-  // "Try N" on the page counts every try ever made (of the baby, or from photos), so numbers don't repeat after an admin reset.
+  // "Try N" on the page counts every try ever made (of the baby, or from photos).
   const madeBefore = await db.characterSheet.count({ where: { childId, style: style.data, status: { not: "failed" }, newborn } });
   const sheet = await db.$transaction(async (tx) => {
     const s = await tx.characterSheet.create({

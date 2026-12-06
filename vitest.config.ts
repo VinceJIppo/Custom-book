@@ -19,8 +19,6 @@ export default defineConfig({
       STORYSTAR_ANTHROPIC_API_KEY: "",
       GEMINI_API_KEY: "",
       OPENAI_API_KEY: "",
-      // Allowances are tested on their own (tests/allowance.test.ts); other tests make many books.
-      ALLOWANCES_ENABLED: "false",
       // Most tests make whole books in one go and check the automatic redraw; both have their own tests.
       STORY_REVIEW: "false",
       // The set picture (drawn before the pages) has its own tests (tests/set-picture.test.ts).

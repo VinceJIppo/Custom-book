@@ -24,7 +24,6 @@ import { db } from "../db";
 import { getStorage } from "../storage";
 import { getPaymentProvider, getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
-import { lifetimeUsage } from "../allowance";
 import { enqueue } from "../jobs/queue";
 import { STATUS_LABELS, type OrderStatus } from "../orders/status";
 import { deletedEmailFor, deletedEmailHash } from "./deleted";
@@ -174,7 +173,6 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
       await release();
       return fail(late);
     }
-    const usage = await lifetimeUsage(userId);
     // Stop work in progress: overnight batches at the image provider, then queued and running jobs.
     const { cancelProviderBatches } = await import("../jobs/handlers/batch");
     await cancelProviderBatches({ userId });
@@ -225,13 +223,8 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
             ageConfirmedAt: null,
             approvalRequestedAt: null,
             approvalReportedAt: null,
-            tierOverride: null,
-            bonusBooks: 0,
-            bonusCharacters: 0,
-            bonusRedraws: 0,
             deletedAt: claimedAt,
             deletedEmailHash: deletedEmailHash(user.email),
-            deletedUsage: usage as unknown as Prisma.InputJsonValue,
           },
         });
       },

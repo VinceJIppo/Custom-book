@@ -207,8 +207,6 @@ const EnvSchema = z.object({
    */
   PRINT_IMAGE_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(1),
 
-  /** Rewards: limit books, characters and edits by tier (first-time vs repeat customers). Admins are unlimited. */
-  ALLOWANCES_ENABLED: bool.default(true),
   /**
    * Who reviews new accounts (lib/accounts/approval.ts):
    * - "all" (or "true"): every new account waits for an admin (ADMIN_EMAILS) to approve it.

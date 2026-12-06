@@ -77,7 +77,7 @@ export async function saveChildAction(_prev: SaveResult | null, fd: FormData): P
   revalidatePath("/");
   if (id) redirect(`/children/${res.id}`);
   // A new newborn needs no photo, so their drawing starts straight away (as a photo upload does).
-  // The profile is kept whatever happens; a refusal (allowance, credits, daily cap) is shown on the next page.
+  // The profile is kept whatever happens; a refusal (credits, daily cap) is shown on the next page.
   let drawNote: string | undefined;
   if (raw.newborn) {
     try {

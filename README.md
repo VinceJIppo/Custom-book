@@ -75,17 +75,13 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
   cookies (30 days). On your own computer the default is `single` (no sign-in). To try sign-in
   locally, set `AUTH_MODE=email`; without `RESEND_API_KEY` the link appears on the page.
 - **Email:** Resend (`RESEND_API_KEY`, `EMAIL_FROM` on a domain you verified in Resend).
-- **Rewards:** making books costs real money, so allowances grow with printed orders:
-
-  | Tier | How | New books | Character tries | Picture redraws | AI rewrites | Custom themes |
-  |---|---|---|---|---|---|---|
-  | Starter | first visit | 1 | 4 | 8 | 15 | 1 (to try, for life) |
-  | Member | 1+ printed orders | 3 | 8 | 40 | 60 | 5 (every 30 days) |
-  | Star | 3+ printed orders | 8 | 20 | 120 | 200 | 15 (every 30 days) |
-
-  Failed generations and refunded orders don't count. Admins (`ADMIN_EMAILS`) are unlimited, and
-  **/admin/users** sets a tier for family and friends or grants bonus books, characters and redraws.
-  Blocked actions explain how to unlock more. The daily cost cap still applies as a safety net.
+- **Credits:** making books costs real money, so every Claude and Gemini call is charged to the
+  parent's credit balance at its actual cost (`CREDITS_ENABLED`, see `.env.example`). There is no
+  count limit on books, characters, redraws, rewrites or custom themes: the balance decides. The
+  safety caps stay: `DAILY_COST_CAP_USD` and `DAILY_BOOK_CAP` per account per day,
+  `FREE_DAILY_BUDGET_USD` across accounts that have never paid, and the hourly photo and word check
+  limits. Admins (`ADMIN_EMAILS`) are charged but never blocked by credits, and **/admin/users**
+  adds credits (gifts, apologies).
 
 ## Ordering (Phase 4)
 

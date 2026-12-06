@@ -10,7 +10,6 @@ import { Prisma, type Book, type GenerationJob } from "@prisma/client";
 import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
-import { checkAllowance } from "../allowance";
 import { getStoryProvider } from "../providers/registry";
 import { addCost, afterPaid, PermanentProviderError } from "../providers/types";
 import { SceneSchema, StoryLayoutSchema, TextZoneSchema } from "../schemas/story";
@@ -42,7 +41,7 @@ async function reviewingBook(userId: string, bookId: string) {
 }
 
 async function recordSpend(tx: Prisma.TransactionClient, book: Book, note: string, usage: { provider: string; costUsd: number }) {
-  // Counts as one AI rewrite against the parent's allowance, and its cost against the book and their credits.
+  // Its cost counts against the book and the parent's credits.
   await recordInlineSpend(book.userId, "page.revise", usage, { bookId: book.id, payload: { note, scope: "story" } }, tx);
 }
 
@@ -50,8 +49,6 @@ async function vetNote(userId: string, raw: string, usd: number): Promise<string
   const note = raw.trim().replace(/\s+/g, " ").slice(0, 600);
   if (!note) return { error: "Tell us what you'd like to change." };
   // The free checks first, then the (paid) word check.
-  const overLimit = await checkAllowance(userId, "rewrite");
-  if (overLimit) return { error: overLimit };
   const budget = await underBudget(userId, usd);
   if (budget) return { error: budget };
   const problem = await checkNote(note, userId);

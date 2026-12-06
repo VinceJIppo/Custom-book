@@ -117,8 +117,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               {paidPacks > 0 && <li>A record of the credits you bought (amount and date) for our accounts</li>}
               {paidOrders === 0 && paidPacks === 0 && <li>Records of any payments you make, for our accounts, with no email attached</li>}
               <li>
-                A scrambled, one-way copy of your email address and a count of how many books and characters you made, so a new account with the same address doesn&apos;t get the welcome credits or free
-                trial again
+                A scrambled, one-way copy of your email address, so a new account with the same address doesn&apos;t get the welcome credits again
               </li>
             </ul>
           </div>

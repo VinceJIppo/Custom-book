@@ -3,7 +3,6 @@ import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { moderate } from "../safety/moderate";
 import type { Prisma } from "@prisma/client";
-import { checkAllowance } from "../allowance";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { enqueue, retryJob } from "../jobs/queue";
@@ -140,8 +139,6 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   if (hit) {
     return { ok: false, message: hit.match.message, errors: { [hit.field]: hit.match.message }, suggestedThemeIds: hit.match.suggestedThemeIds };
   }
-  const overLimit = await checkAllowance(userId, "book");
-  if (overLimit) return { ok: false, message: overLimit };
   const cfg = getConfig();
   const owner0 = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
   const estimate = estimateFor(options);

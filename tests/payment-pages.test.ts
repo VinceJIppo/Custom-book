@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { ReactElement } from "react";
+import { createElement, type ReactElement } from "react";
+import type { CreditSummary } from "@/lib/credits";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
@@ -17,6 +18,8 @@ vi.mock("@/components/AutoRefresh", () => ({ AutoRefresh: () => null }));
 import OrderPage from "@/app/orders/[id]/page";
 import AdminOrders from "@/app/admin/orders/page";
 import CreditsPage from "@/app/credits/page";
+import AdminUsers from "@/app/admin/users/page";
+import { CreditsCard } from "@/components/CreditsCard";
 
 const ADMIN = "owner@storystar.test";
 const PROD = { NODE_ENV: "production", APP_URL: "https://storystar.test", STORAGE_SIGNING_SECRET: "s".repeat(32), STORAGE_ENCRYPTION_KEY: "k".repeat(32) };
@@ -52,7 +55,7 @@ afterEach(() => {
   resetProviders();
 });
 
-describe("pages for disputed payments and levels", () => {
+describe("pages for disputed payments and credits", () => {
   it("a parent's disputed order says so, points to billing help and hides the printer status", async () => {
     const parent = await makeUser("parent@example.com");
     const order = await db.order.create({
@@ -90,19 +93,32 @@ describe("pages for disputed payments and levels", () => {
     expect(page).toContain("Printing and shipping are not part of that: they are priced separately when you order a printed book.");
   });
 
-  it("the Credits page promises a level for printed books only once those orders count", async () => {
+  it("the admin customer list shows paying status, with no tiers, rewards or character resets", async () => {
     const parent = await makeUser("parent@example.com");
-    session.user = parent;
-    const note = async () => testId(await html(CreditsPage({ searchParams: Promise.resolve({}) })), "levels-note");
-    // Locally every payment counts.
-    expect(await note()).toMatch(/^Ordering printed books moves you up a level/);
-    // The live site in test mode: no promise yet.
-    await withEnv(PROD, async () => {
-      expect(await note()).toMatch(/^Levels start once StoryStar takes real payments\. Then ordering printed books moves you up a level/);
-    });
-    // The live site taking real payments.
-    await withEnv({ ...PROD, STRIPE_SECRET_KEY: "sk_live_x", ALLOW_LIVE_ORDERS: "true" }, async () => {
-      expect(await note()).toMatch(/^Ordering printed books moves you up a level/);
-    });
+    await db.order.create({ data: { userId: parent.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), totalCents: 3000, paymentProvider: "mock", paymentRef: "pi_paid" } });
+    await makeUser("new@example.com");
+    session.user = await makeUser(ADMIN);
+    const page = await html(AdminUsers({ searchParams: Promise.resolve({}) }));
+    expect(page).toContain("Paying customer");
+    expect(page).toContain("Not yet");
+    expect(page).toContain("1 printed order(s)");
+    expect(page).not.toMatch(/Tier|Rewards|\+ books|\+ characters|\+ redraws|unlimited|Reset character/);
+  });
+
+  it("the Credits page and the home page card show no levels or tiers", async () => {
+    session.user = await makeUser("parent@example.com");
+    for (const env of [{}, PROD, { ...PROD, STRIPE_SECRET_KEY: "sk_live_x", ALLOW_LIVE_ORDERS: "true" }]) {
+      await withEnv(env, async () => {
+        const page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
+        expect(page).not.toContain('data-testid="levels-note"');
+        expect(page).not.toMatch(/\blevels?\b|Starter|character tries/i);
+      });
+    }
+    const c: CreditSummary = { enabled: true, balanceUsd: 5, lots: [], expiringSoonUsd: 0, nextExpiry: null, redeemableUsd: 0 };
+    const card = renderToStaticMarkup(createElement(CreditsCard, { c, canBuy: false }));
+    expect(card).not.toMatch(/level|Member|Starter/i);
+    // Credits are for the digital work only: never read as the price of a printed book.
+    expect(card).toContain("Credits pay only for the digital work of making a book: writing the story and drawing the pictures, usually $1 to $3 of credits a book.");
+    expect(card).toContain("Printing and shipping a printed copy are priced separately when you order it.");
   });
 });

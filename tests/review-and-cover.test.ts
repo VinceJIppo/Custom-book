@@ -10,7 +10,6 @@ import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getModeration, resetProviders } from "@/lib/providers/registry";
 import { getCredits } from "@/lib/credits";
-import { lifetimeUsage } from "@/lib/allowance";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getStorage } from "@/lib/storage";
@@ -196,7 +195,7 @@ describe("changing the story during review", () => {
     expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: "queued" } })).toBe(1);
   });
 
-  it("charges a page-range rewrite that fails after the AI answered, changes nothing and keeps the rewrite allowance", async () => {
+  it("charges a page-range rewrite that fails after the AI answered and changes nothing", async () => {
     const before = await storyPages();
     vi.spyOn(story, "revisePages").mockRejectedValue(Object.assign(new Error("rewrite pages failed after 3 attempts: (root): bad"), { usage: { provider: "anthropic", costUsd: 0.3, attempts: 3 } }));
     const res = await rewritePageRange(userId, bookId, 3, 5, "make Charlie braver");
@@ -207,7 +206,6 @@ describe("changing the story during review", () => {
     expect(row.costUsd).toBe(0.3);
     expect((row.payload as { failed?: string; scope?: string })).toMatchObject({ scope: "pages", failed: expect.stringMatching(/failed after 3 attempts/) });
     expect((await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd).toBeCloseTo(0.3, 6);
-    expect((await lifetimeUsage(userId)).rewrite).toBe(0);
   });
 
   /** A real story provider whose every answer runs out of room (`output` tokens), with `input` tokens in. */
@@ -232,7 +230,6 @@ describe("changing the story during review", () => {
     expect((await storyPages()).map((p) => p.text)).toEqual(before.map((p) => p.text));
     const row = await db.generationJob.findFirstOrThrow({ where: { bookId, type: "page.revise" } });
     expect(row.costUsd).toBeCloseTo(2 * 0.336, 6);
-    expect((await lifetimeUsage(userId)).rewrite).toBe(0);
   });
 
   it("the picture plans, cut off at their full room, still get their one retry before the job's cost ceiling", async () => {

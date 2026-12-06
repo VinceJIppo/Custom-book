@@ -99,7 +99,7 @@ const needsPermission = (r: FamilyRow) => !!r.photo && (r.kind === "grownup" || 
  * one person's form (names, the protected-name and word checks): if any row is wrong, nothing is
  * saved and each row gets its own errors. Then every profile is created. Last, each photo goes
  * through the same photo check as a photo upload, one at a time, and a photo that passes starts
- * that person's drawing (with every limit the character page has: allowance, credits, daily cap,
+ * that person's drawing (with every limit the character page has: credits, daily cap,
  * one money decision at a time). Every photo is checked before any drawing starts, so one
  * person's drawing never uses up what the next photo check needs. A photo that fails never undoes
  * its profile.

@@ -33,7 +33,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
       <div>
         <h1 className="heading">All orders</h1>
         <Link href="/admin/users" className="ss-link body-s inline-flex min-h-11 items-center">
-          Customers and rewards
+          Customers
         </Link>
         <p className="mt-2 text-ink-muted">
           {orders.length} shown · {formatMoney(paidCents)} paid · {formatMoney(marginCents)} margin · {attention.length} need attention

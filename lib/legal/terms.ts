@@ -90,7 +90,7 @@ export const TERMS: LegalPage = {
         "The character is an illustration based on your photos (or, for a newborn, on your description), not a photo. We can't promise it will look exactly like your child, your family or your pet, or exactly the same on every page.",
         "Pictures can have odd details, such as an extra finger, a muddled background or a scene that doesn't quite match the words. The app checks pictures for some of these problems, but it can't catch them all.",
         "Stories can contain mistakes or lines you don't like. You can change the story before any pictures are drawn, and change words and redraw pictures afterwards.",
-        "Each change uses credits, and some things also count toward limits shown in the app.",
+        "Each change uses credits.",
         "Pictures drawn by Google's Gemini carry an invisible SynthID watermark that marks them as made with AI."
       ]
     },

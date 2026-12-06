@@ -20,7 +20,9 @@ import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import { fulfillCheckout, handlePaymentEvent, refundOrder, startCheckout } from "@/lib/orders/service";
 import { chargeUsage, creditProblem, ensureSignupCredits, getCredits, grantCredits } from "@/lib/credits";
 import { fulfillCreditPurchase, startCreditPurchase } from "@/lib/credits/purchase";
-import { checkAllowance } from "@/lib/allowance";
+import { addPhoto, startCharacterSheet } from "@/lib/characters/service";
+import { requestNewArt } from "@/lib/books/pages";
+import sharp from "sharp";
 import { moderate } from "@/lib/safety/moderate";
 import { resetConfigCache } from "@/lib/config";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
@@ -42,13 +44,13 @@ const balance = async (userId: string) => (await getCredits(userId)).balanceUsd;
 describe("usage credits", () => {
   let userId: string;
   beforeEach(async () => {
-    setEnv({ CREDITS_ENABLED: "true", ADMIN_EMAILS: "boss@example.com", ALLOWANCES_ENABLED: "true" });
+    setEnv({ CREDITS_ENABLED: "true", ADMIN_EMAILS: "boss@example.com" });
     resetProviders({ printRouter: new PrintRouter([new MockPrintProvider(60)]), payment: new MockPaymentProvider(), email: new MockEmailProvider() });
     await resetDb();
     userId = (await makeUser("parent@example.com")).id;
   });
   afterEach(() => {
-    setEnv({ CREDITS_ENABLED: "false", ADMIN_EMAILS: undefined, ALLOWANCES_ENABLED: "false" });
+    setEnv({ CREDITS_ENABLED: "false", ADMIN_EMAILS: undefined });
     resetProviders();
   });
 
@@ -149,10 +151,32 @@ describe("usage credits", () => {
     expect(await creditProblem(admin, 10)).toBeNull();
   });
 
-  it("with credits on, books, redraws and rewrites aren't counted against the tier; characters still are", async () => {
-    expect(await checkAllowance(userId, "book", 5)).toBeNull();
-    expect(await checkAllowance(userId, "redraw", 100)).toBeNull();
-    expect(await checkAllowance(userId, "character", 100)).not.toBeNull();
+  it("only credits limit a new account: no count of books, characters or redraws", async () => {
+    await syncBuiltInThemes(true);
+    const themeId = (await listThemesForUser(userId)).find((t) => t.slug === "space-explorer")!.id;
+    const photo = await sharp({ create: { width: 800, height: 1000, channels: 3, background: "#d0b090" } }).jpeg().toBuffer();
+    const kids: string[] = [];
+    for (const firstName of ["Mia", "Theo"]) {
+      const c = await createChild(userId, { firstName, age: 5, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] });
+      if (!c.ok) throw new Error("child");
+      kids.push(c.id);
+      expect((await addPhoto(userId, c.id, photo, true)).ok).toBe(true);
+    }
+    // More characters than the old first-try 4 (each person's own tries per style still apply).
+    for (const childId of [...kids, ...kids, kids[0]]) {
+      expect(await startCharacterSheet(userId, childId, { style: "crayon" })).toMatchObject({ ok: true });
+      await drainQueue();
+    }
+    // More than the old 1 book, and more than its 8 redraws.
+    let bookId = "";
+    for (let i = 0; i < 2; i++) {
+      const r = await createAndStartBook(userId, { childId: kids[0], themeId, options });
+      if (!r.ok) throw new Error(r.message);
+      bookId = r.bookId;
+    }
+    await drainQueue();
+    const pages = await db.page.findMany({ where: { bookId, kind: "story" }, orderBy: { index: "asc" } });
+    for (const p of pages.slice(0, 9)) expect(await requestNewArt(userId, p.id, "redraw")).toEqual({ ok: true });
   });
 
   it("making a book charges every API call, including failed tries and moderation", async () => {

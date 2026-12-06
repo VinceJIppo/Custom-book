@@ -8,8 +8,6 @@ import { Landing } from "@/components/Landing";
 import { Star } from "@/components/brand/Star";
 import { bookThumbs, portraits } from "@/lib/books/thumbs";
 import { activeProviderNames } from "@/lib/providers/registry";
-import { getAllowance } from "@/lib/allowance";
-import { PlanCard } from "@/components/PlanCard";
 import { CreditsCard } from "@/components/CreditsCard";
 import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getCredits } from "@/lib/credits";
@@ -33,7 +31,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
   });
   const providers = activeProviderNames();
-  const [allowance, credits, thumbs, faces] = await Promise.all([getAllowance(user.id), getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children)]);
+  const [credits, thumbs, faces] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children)]);
 
   return (
     <div className="space-y-10">
@@ -66,7 +64,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </div>
       </div>
 
-      {credits.enabled ? <CreditsCard c={credits} a={allowance} canBuy={paymentsGiveCredits(user.email)} /> : <PlanCard a={allowance} />}
+      {credits.enabled && <CreditsCard c={credits} canBuy={paymentsGiveCredits(user.email)} />}
 
       {children.length === 0 ? (
         <div className="ss-card ss-card--piped px-6 py-10 text-center sm:py-12">

@@ -175,20 +175,20 @@ describe("saving several family members at once", () => {
     expect(await db.characterSheet.count()).toBe(0);
   });
 
-  it("a photo that passes still keeps its profile when the drawing can't start (the usual allowance)", async () => {
-    process.env.ALLOWANCES_ENABLED = "true";
+  it("a photo that passes still keeps its profile when the drawing can't start (today's free budget)", async () => {
+    // Drawings priced as Gemini (nothing is drawn here), with room for one in today's free budget.
+    Object.assign(process.env, { IMAGE_PROVIDER: "gemini", FREE_DAILY_BUDGET_USD: "0.2" });
     resetConfigCache();
     try {
-      // One character drawing left this month.
-      await db.user.update({ where: { id: userId }, data: { bonusCharacters: -3 } });
       const res = await saveFamily(userId, { consent: false, rows: [pet("1", { photo: await file("a.jpg") }), pet("2", { firstName: "Pepper", species: "cat", photo: await file("b.jpg") })] });
       if (!res.ok) throw new Error(JSON.stringify(res));
       expect(res.saved[0].photo).toBe("drawing");
-      expect(res.saved[1]).toMatchObject({ name: "Pepper", photo: "added", note: expect.stringMatching(/character tries/) });
+      expect(res.saved[1]).toMatchObject({ name: "Pepper", photo: "added", note: expect.stringMatching(/busy today/) });
       expect(await db.childPhoto.count({ where: { childId: res.saved[1].id } })).toBe(1);
       expect(await db.characterSheet.count({ where: { childId: res.saved[1].id } })).toBe(0);
     } finally {
-      delete process.env.ALLOWANCES_ENABLED;
+      delete process.env.IMAGE_PROVIDER;
+      delete process.env.FREE_DAILY_BUDGET_USD;
       resetConfigCache();
     }
   });
@@ -232,12 +232,11 @@ describe("children on the family screen", () => {
     expect(Math.max(...photos.map((p) => +p.createdAt))).toBeLessThanOrEqual(Math.min(...sheets.map((s) => +s.createdAt)));
   });
 
-  it("when the free drawings run out partway, everyone is saved with their photo, and the rest say why", async () => {
-    process.env.ALLOWANCES_ENABLED = "true";
+  it("when today's free budget runs out partway, everyone is saved with their photo, and the rest say why", async () => {
+    // Room for one drawing (priced as Gemini) after the photo checks.
+    Object.assign(process.env, { IMAGE_PROVIDER: "gemini", FREE_DAILY_BUDGET_USD: "0.2" });
     resetConfigCache();
     try {
-      // One character drawing left.
-      await db.user.update({ where: { id: userId }, data: { bonusCharacters: -3 } });
       const res = await saveFamily(userId, { consent: true, rows: [pet("1", { photo: await file("a.jpg") }), grownUp("2", { photo: await file("b.jpg") }), kid("3", { photo: await file("c.jpg") })] });
       if (!res.ok) throw new Error(JSON.stringify(res));
       expect(res.saved.map((s) => [s.name, s.photo])).toEqual([
@@ -245,26 +244,28 @@ describe("children on the family screen", () => {
         ["Bina", "added"],
         ["Oliver", "added"],
       ]);
-      expect(res.saved[1].note).toMatch(/character tries/);
+      expect(res.saved[1].note).toMatch(/busy today/);
       // Each later person keeps their photo, ready to draw from their page.
       for (const s of res.saved) expect(await db.childPhoto.count({ where: { childId: s.id } })).toBe(1);
     } finally {
-      delete process.env.ALLOWANCES_ENABLED;
+      delete process.env.IMAGE_PROVIDER;
+      delete process.env.FREE_DAILY_BUDGET_USD;
       resetConfigCache();
     }
   });
 
   it("a newborn whose drawing can't start is still saved, and says why", async () => {
-    process.env.ALLOWANCES_ENABLED = "true";
+    // Today's free budget has no room for one drawing priced as Gemini.
+    Object.assign(process.env, { IMAGE_PROVIDER: "gemini", FREE_DAILY_BUDGET_USD: "0.1" });
     resetConfigCache();
     try {
-      await db.user.update({ where: { id: userId }, data: { bonusCharacters: -4 } });
       const res = await saveFamily(userId, { consent: false, rows: [baby("1")] });
       if (!res.ok) throw new Error(JSON.stringify(res));
-      expect(res.saved[0]).toMatchObject({ name: "Mila", photo: "notStarted", newborn: true, note: expect.stringMatching(/character tries/) });
+      expect(res.saved[0]).toMatchObject({ name: "Mila", photo: "notStarted", newborn: true, note: expect.stringMatching(/busy today/) });
       expect(await db.childProfile.count({ where: { userId, newborn: true } })).toBe(1);
     } finally {
-      delete process.env.ALLOWANCES_ENABLED;
+      delete process.env.IMAGE_PROVIDER;
+      delete process.env.FREE_DAILY_BUDGET_USD;
       resetConfigCache();
     }
   });

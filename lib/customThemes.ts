@@ -6,7 +6,6 @@ import { addCost, afterPaid, type Usage } from "./providers/types";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "./cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "./providers/anthropic/limits";
 import type { Prisma } from "@prisma/client";
-import { checkAllowance } from "./allowance";
 import { db } from "./db";
 import { ThemeConfigSchema, type ThemeConfig } from "./schemas/theme";
 import { cleanHeading } from "./schemas/storyText";
@@ -91,7 +90,7 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   const hits = findProtectedNames(description);
   if (hits.length) return { ok: false, message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };
   // The free checks first, then the (paid) word check and the draft.
-  const overLimit = (await checkAllowance(userId, "theme")) ?? (await creditProblem(userId, 0.05));
+  const overLimit = await creditProblem(userId, 0.05);
   if (overLimit) return { ok: false, message: overLimit };
   const cap = getConfig().DAILY_COST_CAP_USD;
   if ((await dailyUsage(userId)).costUsd + THEME_DRAFT_USD > cap) return { ok: false, message: `That would go over today's generation budget of $${cap.toFixed(2)}.` };

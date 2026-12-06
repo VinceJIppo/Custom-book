@@ -35,7 +35,7 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
 
 /**
  * Paid orders whose money was taken back: refunded, or charged back through the bank (disputed).
- * They never count as paid: not for paying status, account levels or the admin totals.
+ * They never count as paid: not for paying status or the admin totals.
  */
 export const REVERSED_STATUSES: OrderStatus[] = ["refunded", "disputed"];
 export const isReversed = (status: string) => (REVERSED_STATUSES as string[]).includes(status);

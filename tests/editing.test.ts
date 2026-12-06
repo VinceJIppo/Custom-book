@@ -4,7 +4,6 @@ import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import type { ModelCaller, ModelCallResult } from "@/lib/providers/anthropic/client";
 import { getCredits } from "@/lib/credits";
-import { lifetimeUsage } from "@/lib/allowance";
 import { resetConfigCache } from "@/lib/config";
 import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
@@ -148,7 +147,7 @@ describe("single-page editing", () => {
       resetProviders();
     });
 
-    it("charges a rewrite the AI service refuses, leaves the page as it was and keeps the rewrite allowance", async () => {
+    it("charges a rewrite the AI service refuses and leaves the page as it was", async () => {
       const p = await storyPage(2);
       const before = (await getCredits(userId)).balanceUsd;
       claudeAnswering({ text: "", stopReason: "refusal" }); // 1,000 in and 2,000 out: $0.022
@@ -163,8 +162,6 @@ describe("single-page editing", () => {
       expect((rows[0].payload as { failed?: string }).failed).toMatch(/declined/);
       expect(await spentByUser()).toBeCloseTo(0.022, 6);
       expect((await getCredits(userId)).balanceUsd).toBeCloseTo(before - 0.022, 6);
-      // A failed rewrite doesn't use up one of the parent's rewrites.
-      expect((await lifetimeUsage(userId)).rewrite).toBe(0);
     });
 
     it("charges a rewrite that gives up after its tries, with every try's cost", async () => {
@@ -226,8 +223,8 @@ describe("single-page editing", () => {
       const r = await reviseTextWithAI(userId, p.id, "make it shorter");
       expect(r).toEqual({ ok: true, text: "Ava painted the fox." });
       expect(efforts).toEqual([undefined, "medium"]);
-      // One rewrite used, charged for both tries.
-      expect((await lifetimeUsage(userId)).rewrite).toBe(1);
+      // One rewrite, charged for both tries.
+      expect(await db.generationJob.count({ where: { userId, type: "page.revise" } })).toBe(1);
       expect((await db.generationJob.findFirstOrThrow({ where: { userId, type: "page.revise" } })).costUsd).toBeCloseTo(0.082 + 0.007, 6);
     });
   });

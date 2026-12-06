@@ -6,7 +6,6 @@ import { addCost } from "../providers/types";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
 import type { Book, Prisma } from "@prisma/client";
-import { checkAllowance } from "../allowance";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
 import { getStoryProvider } from "../providers/registry";
@@ -113,8 +112,6 @@ async function reviseTextWithAILocked(userId: string, pageId: string, instructio
   const note = instruction.trim().slice(0, 300);
   if (!note) return { ok: false, message: "Tell us what to change." };
   // The free checks first, then the (paid) word check.
-  const overLimit = await checkAllowance(userId, "rewrite");
-  if (overLimit) return { ok: false, message: overLimit };
   const budget = await underBudget(userId, REWRITE_USD);
   if (budget) return { ok: false, message: budget };
   const problem = await checkNote(note, userId);
@@ -167,8 +164,6 @@ async function requestNewArtLocked(userId: string, pageId: string, mode: "redraw
   if (mode === "edit" && !page.imageKey) return { ok: false, message: "This page has no picture yet. Use Redraw instead." };
   const active = await db.generationJob.count({ where: { pageId, status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "This page is already being redrawn." };
-  const overLimit = await checkAllowance(userId, "redraw");
-  if (overLimit) return { ok: false, message: overLimit };
   const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * 2;
   const budget = await underBudget(userId, price);
   if (budget) return { ok: false, message: budget };
@@ -199,8 +194,6 @@ async function requestNewCoverLocked(userId: string, bookId: string, note?: stri
   const clean = note?.trim().slice(0, 300) || undefined;
   const active = await db.generationJob.count({ where: { bookId, type: "book.cover", status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "The cover is already being redrawn." };
-  const overLimit = await checkAllowance(userId, "redraw");
-  if (overLimit) return { ok: false, message: overLimit };
   const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
   const budget = await underBudget(userId, price);
   if (budget) return { ok: false, message: budget };

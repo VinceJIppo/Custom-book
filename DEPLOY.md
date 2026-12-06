@@ -101,12 +101,12 @@ No tunnel is needed any more: Lulu downloads the PDFs straight from R2 with sign
 
 ## 6. Test it end to end
 
-1. Make a book (as admin you have no limits), make print files, order it.
+1. Make a book (as admin you are never blocked by credits), make print files, order it.
 2. Pay with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC.
 3. The order page shows "With the printer". In the Lulu sandbox the job stays UNPAID unless a card
    is on file in your Lulu developer account (it's never charged in the sandbox).
 4. Sign in from another browser with a different email: that account sees only its own data and
-   the Starter allowance.
+   its welcome credits.
 
 ## Going live (later)
 
@@ -161,12 +161,10 @@ many accounts could spend your money. Before you stop approving every account by
 Credit packs and the credits that come with a printed book are only given for real payments:
 until `ALLOW_LIVE_ORDERS=true` with a live Stripe key, only admins get credits from test payments.
 On the live site only payments Stripe marks as live count as paid: test-card orders made before
-the switch never make an account a paying customer and never raise its level, and neither does an
-order that is refunded or charged back. Until the switch, the Credits page and the home page say
-that levels start once StoryStar takes real payments instead of promising one for a printed book.
-A book paid fully with credits counts only while the account also has a card payment that still
-stands (a book or a credit pack), so charging back the pack whose credits paid for it ends the
-paying status and the level it gave.
+the switch never make an account a paying customer, and neither does an order that is refunded or
+charged back. A book paid fully with credits counts only while the account also has a card payment
+that still stands (a book or a credit pack), so charging back the pack whose credits paid for it
+ends the paying status.
 
 Chargebacks: when a bank opens one on a printed book, the order shows "Payment disputed" and the
 error log says so. It stops counting as paid, the unspent part of its book credits is taken back,
@@ -182,7 +180,7 @@ but the credits removed when it was opened aren't added back by themselves: add 
 Still counted as plain "paid" on purpose: the order and pack counts on the account page, the
 paid-order list on the contact page, and the check that asks a parent with paid orders which
 order a message is about. These include test-card, refunded and disputed payments, since a parent
-may still need to ask about any of them; none of them gives credits, paying status or a level.
+may still need to ask about any of them; none of them gives credits or paying status.
 
 ## Updating the database later
 

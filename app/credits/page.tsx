@@ -4,7 +4,6 @@ import { requireOnboardedUser } from "@/lib/session";
 import { creditHistory, creditPacks, getCredits } from "@/lib/credits";
 import { fulfillCreditPurchase, PACKS_NOT_OPEN } from "@/lib/credits/purchase";
 import { paymentsGiveCredits } from "@/lib/payments/realMoney";
-import { getAllowance, TIERS, TIER_IDS } from "@/lib/allowance";
 import { getConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { buyCreditsAction } from "@/app/actions";
@@ -41,7 +40,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   }
   const bought = sp.bought && Number.isFinite(Number(sp.bought)) ? Number(sp.bought) : null;
   const cfg = getConfig();
-  const [c, a, history] = await Promise.all([getCredits(user.id), getAllowance(user.id), creditHistory(user.id)]);
+  const [c, history] = await Promise.all([getCredits(user.id), creditHistory(user.id)]);
   const bookIds = [...new Set(history.map((h) => h.bookId).filter((x): x is string => !!x))];
   const titles = new Map((await db.book.findMany({ where: { id: { in: bookIds }, userId: user.id }, select: { id: true, title: true } })).map((b) => [b.id, b.title ?? "Untitled book"]));
 
@@ -124,32 +123,6 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           </ul>
         </section>
       )}
-
-      <section>
-        <h2 className="title">Levels</h2>
-        <p className="body-s mt-1 text-ink-muted" data-testid="levels-note">
-          {/* Test-card orders never count toward a level, so promise one only once real payments do. */}
-          {a.ordersCount ? "Ordering printed books moves you up a level" : "Levels start once StoryStar takes real payments. Then ordering printed books moves you up a level"}, with room for more characters and custom themes. You&apos;re at{" "}
-          {a.unlimited ? "an admin level (no limits)" : a.tier.label}.
-        </p>
-        <ul className="mt-4 grid gap-4 sm:grid-cols-3">
-          {TIER_IDS.map((id) => {
-            const t = TIERS[id];
-            const here = !a.unlimited && a.tier.id === id;
-            return (
-              <li key={id} className={`ss-card min-w-0 p-4 sm:p-5 ${here ? "border-2 border-delft" : ""}`}>
-                <h3 className="title">
-                  {t.label} {here && <span className="body-s font-sans font-semibold text-delft">(you)</span>}
-                </h3>
-                <p className="body-s text-ink-muted">{t.minPaidOrders === 0 ? "Everyone starts here" : `After ${t.minPaidOrders} printed book${t.minPaidOrders === 1 ? "" : "s"}`}</p>
-                <p className="body-s mt-1">
-                  {t.limits.character} character tries and {t.limits.theme} custom theme{t.limits.theme === 1 ? "" : "s"} {t.window === "30d" ? "a month" : "to start"}.
-                </p>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
 
       <section>
         <h2 className="title">History</h2>

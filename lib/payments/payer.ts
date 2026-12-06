@@ -24,14 +24,14 @@ export async function isPayer(userId: string | null | undefined, client: Prisma.
 }
 
 /**
- * The payments that count as real money, for paying status (isPayer) and account levels
- * (getAllowance). On the live site only payments the provider marked live count (never an old
+ * The payments that count as real money, for paying status (isPayer) and the admin customer
+ * list. On the live site only payments the provider marked live count (never an old
  * test-card order), and never an order or pack that was refunded or charged back.
  *
  * An order paid fully with credits counts only while the account also has a card payment (a book
  * or a pack) that still stands. Otherwise a pack or card book later charged back would leave
  * behind the books its credits paid for, still counting: the bank returns the money, and the
- * account would keep its paying status and level for free. Packs never raise a level.
+ * account would keep its paying status for free. `orders` counts printed books only.
  */
 export async function paidCounts(userId: string, client: Prisma.TransactionClient = db) {
   const paidOrder = { userId, paidAt: { not: null }, status: { notIn: REVERSED_STATUSES }, ...countedPayments() };
