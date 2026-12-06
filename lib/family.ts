@@ -1,13 +1,26 @@
 /**
- * The "Add family members" page: grown-ups and pets added on one screen. Plain values and
+ * The "Add family members" page: children, grown-ups and pets added on one screen. Plain values and
  * types only, so the page's form (a client component) can share them with the server.
  */
+
+/** Who a row on the page is. */
+export type FamilyKind = "child" | "grownup" | "pet";
 
 /** The most people the page adds at once. */
 export const FAMILY_MAX_ROWS = 6;
 
 /** Said when a new pet is sent while pets are switched off (lib/features.ts): the pages offer none then. */
-export const PETS_NOT_YET = "Pets can't be added just yet. Please add grown-ups only.";
+export const PETS_NOT_YET = "Pets can't be added just yet. Please add children and grown-ups only.";
+
+/**
+ * The permission box's words for the photos on the page: a parent's own word for children,
+ * permission for grown-ups, or both. Pets and newborns need none.
+ */
+export function photoPermissionText(children: number, grownUps: number): string {
+  if (children && grownUps) return "I am the parent or legal guardian of these children, and the grown-ups in these photos are me or have given me permission to upload them.";
+  if (children) return children > 1 ? "I am these children\u2019s parent or legal guardian, or I have their permission to upload these photos." : "I am this child\u2019s parent or legal guardian, or I have their permission to upload these photos.";
+  return "These are photos of me, or this person has given me permission to upload them.";
+}
 
 /** Suggestions for "Who are they to your children?" (anything else can be typed). */
 export const RELATIONSHIP_SUGGESTIONS = ["Mom", "Dad", "Grandma", "Grandpa", "Aunt", "Uncle"] as const;
@@ -32,13 +45,16 @@ export interface FamilySaved {
   key: string;
   id: string;
   name: string;
-  kind: "grownup" | "pet";
+  kind: FamilyKind;
+  /** A newborn baby: drawn from how they look, with no photo. */
+  newborn?: boolean;
   /**
-   * none: no photo was added. drawing: the photo passed its check and the drawing started.
-   * added: the photo passed but the drawing didn't start (note says why). fix: the photo
-   * wasn't kept (note says what to fix).
+   * none: no photo was added. drawing: the photo passed its check (or, for a newborn, the
+   * description was enough) and the drawing started. added: the photo passed but the drawing
+   * didn't start (note says why). notStarted: a newborn whose drawing didn't start (note says
+   * why). fix: the photo wasn't kept (note says what to fix).
    */
-  photo: "none" | "drawing" | "added" | "fix";
+  photo: "none" | "drawing" | "added" | "notStarted" | "fix";
   note?: string;
 }
 

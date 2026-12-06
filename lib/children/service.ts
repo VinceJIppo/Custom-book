@@ -75,10 +75,15 @@ function toRow(d: ChildProfileInput) {
   };
 }
 
+/** The write for a checked child, so several people can be saved together (lib/children/family.ts). */
+export function insertChild(userId: string, d: ChildProfileInput) {
+  return db.childProfile.create({ data: { userId, ...toRow(d) } });
+}
+
 export async function createChild(userId: string, raw: unknown): Promise<SaveResult> {
   const v = await validateChildInput(raw, userId);
   if (!v.ok) return v;
-  const child = await db.childProfile.create({ data: { userId, ...toRow(v.data) } });
+  const child = await insertChild(userId, v.data);
   return { ok: true, id: child.id };
 }
 

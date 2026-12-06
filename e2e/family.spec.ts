@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { FAMILY_EXTRAS_LIVE } from "../lib/features";
 
 test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-painted look", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "one run is enough for this flow");
@@ -15,8 +14,7 @@ test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-paint
 
   // A grown-up added on the family screen, with no photo...
   await page.goto("/people/new");
-  // Until pets are live (lib/features.ts) the same screen adds grown-ups only.
-  await expect(page.getByRole("heading", { level: 1, name: FAMILY_EXTRAS_LIVE ? "Add family members" : "Add a grown-up" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Add family members" })).toBeVisible();
   const row = page.getByTestId("family-row").first();
   await row.locator("input[name^=firstName_]").fill("Bina");
   await row.locator("input[name^=relationship_]").fill("Mom");

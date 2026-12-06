@@ -83,12 +83,14 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expectNoSideScroll(page);
     });
 
-    test("a grown-up and a pet with photos are added on one screen", async ({ page }) => {
+    test("a grown-up, a pet, a brother and a newborn sister are added on one screen", async ({ page }) => {
       test.skip(!FAMILY_EXTRAS_LIVE, SWITCHED_OFF);
       test.setTimeout(150_000);
       await onboard(page, theme);
       const gran = unique("Gran");
       const pet = unique("Biscuit");
+      const brother = unique("Oli");
+      const sister = unique("Mila");
 
       // Both buttons in Family & friends open the same screen.
       await expect(page.getByTestId("grownups").getByRole("link", { name: "Add a pet" })).toHaveAttribute("href", "/people/new?add=pet");
@@ -113,8 +115,31 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await second.locator("input[type=file]").setInputFiles({ name: "biscuit.jpg", mimeType: "image/jpeg", buffer: await photo("#b08850") });
       await expect(second.getByRole("button", { name: "Remove photo" })).toBeVisible();
 
-      // A grown-up's photo needs the permission box; it shows only now.
-      await page.getByLabel("These are photos of me, or this person has given me permission to upload them.").check();
+      // A brother with a photo, and a newborn sister described instead of photographed.
+      await page.getByRole("button", { name: "+ Add a child" }).click();
+      await expect(rows).toHaveCount(3);
+      const third = rows.nth(2);
+      await expect(third.getByLabel("Child", { exact: true })).toBeChecked();
+      await third.locator("input[name^=firstName_]").fill(brother);
+      await third.locator("input[name^=age_]").fill("3");
+      await third.getByLabel("Male", { exact: true }).check();
+      await third.locator("input[type=file]").setInputFiles({ name: "oli.jpg", mimeType: "image/jpeg", buffer: await photo("#a07050") });
+      await expect(third.getByRole("button", { name: "Remove photo" })).toBeVisible();
+      await page.getByRole("button", { name: "+ Add another child" }).click();
+      const fourth = rows.nth(3);
+      await fourth.locator("input[name^=firstName_]").fill(sister);
+      await fourth.getByLabel("Female", { exact: true }).check();
+      await fourth.getByLabel(/This is a newborn baby/).check();
+      // A newborn has no age and no photo: she is drawn from how she looks.
+      await expect(fourth.locator("input[name^=age_]")).toHaveCount(0);
+      await expect(fourth.locator("input[type=file]")).toHaveCount(0);
+      await fourth.getByLabel("A little fuzz", { exact: true }).check();
+      await fourth.getByLabel("Family member 4: hair color").selectOption("dark-brown");
+      await fourth.getByLabel("Family member 4: eye color").selectOption("brown");
+      await fourth.getByLabel("Family member 4: skin tone").selectOption("light-olive");
+
+      // A child's and a grown-up's photos need the permission box; it shows only now, in words for both.
+      await page.getByLabel("I am the parent or legal guardian of these children, and the grown-ups in these photos are me or have given me permission to upload them.").check();
       await expectNoSideScroll(page);
       await page.getByRole("button", { name: "Save family members" }).click();
 
@@ -123,6 +148,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expect(summary).toBeVisible({ timeout: 60_000 });
       await expect(summary.getByText(`Drawing ${gran} now.`)).toBeVisible();
       await expect(summary.getByText(`Drawing ${pet} now.`)).toBeVisible();
+      await expect(summary.getByText(`Drawing ${brother} now.`)).toBeVisible();
+      await expect(summary.getByText(`Drawing ${sister} now.`)).toBeVisible();
       await expect(summary.getByRole("link", { name: `See ${gran}’s page` })).toHaveAttribute("href", /^\/children\/\w+\/character$/);
       await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
       await expectNoSideScroll(page);
@@ -133,22 +160,26 @@ for (const theme of ["daytime", "bedtime"] as const) {
       const family = page.getByTestId("grownups");
       await expect(family.getByRole("link", { name: new RegExp(`${gran}\\s+Grandma`) })).toBeVisible();
       await expect(family.getByRole("link", { name: new RegExp(`${pet}\\s+beagle`) })).toBeVisible();
+      // The brother and the baby are with the children.
+      for (const name of [brother, sister]) await expect(page.getByTestId("child-shelf").filter({ hasText: name })).toHaveCount(1);
       await expectNoSideScroll(page);
     });
 
-    test("while switched off, Family & friends adds grown-ups only and a new child has no newborn box", async ({ page }) => {
+    test("while switched off, Family & friends adds children and grown-ups only, with no newborn box", async ({ page }) => {
       test.skip(FAMILY_EXTRAS_LIVE, "switched on: the tests above cover newborns and pets");
       await onboard(page, theme);
       await expect(page.getByTestId("grownups").getByRole("link", { name: "Add a pet" })).toHaveCount(0);
       await page.getByTestId("grownups").getByRole("link", { name: "Add a grown-up" }).click();
-      await expect(page.getByRole("heading", { level: 1, name: "Add a grown-up" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Add family members" })).toBeVisible();
       await expect(page.getByLabel("Pet", { exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "+ Add a pet" })).toHaveCount(0);
+      await page.getByRole("button", { name: "+ Add a child" }).click();
+      await expect(page.getByLabel(/This is a newborn baby/)).toHaveCount(0);
       await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
       await expectNoSideScroll(page);
       // A link made for pets still opens the grown-up form.
       await page.goto("/people/new?add=pet");
-      await expect(page.getByRole("heading", { level: 1, name: "Add a grown-up" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Add family members" })).toBeVisible();
       await expect(page.locator("input[name^=relationship_]")).toHaveCount(1);
       await expect(page.locator("input[name^=species_]")).toHaveCount(0);
       await page.goto("/children/new");

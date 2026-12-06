@@ -2,31 +2,37 @@ import { db } from "../db";
 import { log } from "../log";
 import { HOUSE_STYLE } from "../schemas/theme";
 import { addPhoto, startCharacterSheet } from "../characters/service";
-import { FAMILY_MAX_ROWS, type FamilyRowProblem, type FamilySaved, type FamilyState } from "../family";
-import { insertGrownUp, insertPet, validateGrownUpInput, validatePetInput } from "./service";
-import type { GrownUpInput, PetInput } from "../schemas/child";
+import { FAMILY_MAX_ROWS, type FamilyKind, type FamilyRowProblem, type FamilySaved, type FamilyState } from "../family";
+import { insertChild, insertGrownUp, insertPet, validateChildInput, validateGrownUpInput, validatePetInput } from "./service";
+import type { ChildProfileInput, GrownUpInput, PetInput } from "../schemas/child";
 
 /** One row of the "Add family members" form. */
 export interface FamilyRow {
   /** The form's own id for the row, so errors come back under the right row. */
   key: string;
-  kind: "grownup" | "pet";
+  kind: FamilyKind;
   firstName?: string;
   relationship?: string;
   pronouns?: string;
   species?: string;
+  /** A child's age, as typed (1 to 12). */
+  age?: string;
+  /** A child who is a newborn baby: no age and no photo, drawn from babyLook. */
+  newborn?: boolean;
+  /** A newborn's look, as the form's preset keys (lib/schemas/child.ts BabyLookSchema). */
+  babyLook?: { hairAmount?: string; hairColor?: string; hairTexture?: string; eyeColor?: string; skinTone?: string; details?: string };
   /** The row's one optional photo (shrunk in the browser). */
   photo?: File | null;
 }
 
 export interface FamilyInput {
   rows: FamilyRow[];
-  /** The permission box for grown-ups' photos (pets need none). */
+  /** The permission box for children's and grown-ups' photos (pets and newborns need none). */
   consent: boolean;
 }
 
-/** Asked for when a grown-up's photo comes without the permission box ticked (the photo upload's own wording). */
-export const FAMILY_CONSENT = "Please confirm these are photos of you, or that this person has given you permission.";
+/** Asked for when a child's or grown-up's photo comes without the permission box ticked. */
+export const FAMILY_CONSENT = "Please tick the box to confirm you may upload these photos.";
 
 const text = (fd: FormData, k: string) => {
   const s = String(fd.get(k) ?? "").trim();
@@ -38,20 +44,37 @@ export function familyFromForm(fd: FormData): FamilyInput {
   const keys = [...new Set(fd.getAll("row").map(String))].filter((k) => /^[A-Za-z0-9]{1,12}$/.test(k));
   const rows = keys.map((key): FamilyRow => {
     const photo = fd.get(`photo_${key}`);
+    const sent = fd.get(`kind_${key}`);
+    const kind: FamilyKind = sent === "pet" ? "pet" : sent === "child" ? "child" : "grownup";
+    const newborn = kind === "child" && fd.get(`newborn_${key}`) === "on";
     return {
       key,
-      kind: fd.get(`kind_${key}`) === "pet" ? "pet" : "grownup",
+      kind,
       firstName: text(fd, `firstName_${key}`),
       relationship: text(fd, `relationship_${key}`),
       pronouns: text(fd, `pronouns_${key}`),
       species: text(fd, `species_${key}`),
-      photo: photo instanceof File && photo.size > 0 ? photo : null,
+      ...(kind === "child" ? { age: text(fd, `age_${key}`), newborn } : {}),
+      ...(newborn
+        ? {
+            babyLook: {
+              hairAmount: text(fd, `babyHair_${key}`),
+              hairColor: text(fd, `babyHairColor_${key}`),
+              hairTexture: text(fd, `babyHairTexture_${key}`),
+              eyeColor: text(fd, `babyEyeColor_${key}`),
+              skinTone: text(fd, `babySkinTone_${key}`),
+              details: text(fd, `babyDetails_${key}`),
+            },
+          }
+        : {}),
+      // A newborn is drawn from how they look: a photo sent anyway is dropped.
+      photo: !newborn && photo instanceof File && photo.size > 0 ? photo : null,
     };
   });
   return { rows, consent: fd.get("consent") === "on" };
 }
 
-type Checked = { row: FamilyRow; grownUp?: GrownUpInput; pet?: PetInput };
+type Checked = { row: FamilyRow; grownUp?: GrownUpInput; pet?: PetInput; child?: ChildProfileInput };
 
 /** Plain words for a field left empty (the shared checks word these for forms that never send them empty). */
 const EMPTY: Record<string, string> = {
@@ -59,6 +82,7 @@ const EMPTY: Record<string, string> = {
   relationship: "Who are they to your children? For example Mom, Dad or Grandma.",
   pronouns: "Choose male or female.",
   species: "What kind of animal? For example dog or cat.",
+  age: "Add their age, 1 to 12.",
 };
 
 function rowProblem(row: FamilyRow, v: { errors: Record<string, string>; message?: string }): FamilyRowProblem {
@@ -67,8 +91,11 @@ function rowProblem(row: FamilyRow, v: { errors: Record<string, string>; message
   return { errors, message: Object.keys(errors).length ? undefined : v.message };
 }
 
+/** A needs-photo row: a child or a grown-up with a photo (a newborn never has one). */
+const needsPermission = (r: FamilyRow) => !!r.photo && (r.kind === "grownup" || (r.kind === "child" && !r.newborn));
+
 /**
- * Saves several grown-ups and pets at once. Every row is checked first with the same checks as
+ * Saves several children, grown-ups and pets at once. Every row is checked first with the same checks as
  * one person's form (names, the protected-name and word checks): if any row is wrong, nothing is
  * saved and each row gets its own errors. Then every profile is created. Last, each photo goes
  * through the same photo check as a photo upload, one at a time, and a photo that passes starts
@@ -83,7 +110,15 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
   const problems: Record<string, FamilyRowProblem> = {};
   const checked: Checked[] = [];
   for (const row of rows) {
-    if (row.kind === "pet") {
+    if (row.kind === "child") {
+      // The family screen asks only the basics; favorites and the rest are added on the child's page.
+      const v = await validateChildInput(
+        { firstName: row.firstName, age: row.newborn ? 0 : row.age, pronouns: row.pronouns, newborn: !!row.newborn, babyLook: row.newborn ? row.babyLook : undefined, favorites: {}, friends: [] },
+        userId,
+      );
+      if (v.ok) checked.push({ row, child: v.data });
+      else problems[row.key] = rowProblem(row, v);
+    } else if (row.kind === "pet") {
       const v = await validatePetInput({ firstName: row.firstName, species: row.species }, userId);
       if (v.ok) checked.push({ row, pet: v.data });
       else problems[row.key] = rowProblem(row, v);
@@ -93,7 +128,7 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
       else problems[row.key] = rowProblem(row, v);
     }
   }
-  const consentProblem = !consent && rows.some((r) => r.kind === "grownup" && r.photo) ? FAMILY_CONSENT : undefined;
+  const consentProblem = !consent && rows.some(needsPermission) ? FAMILY_CONSENT : undefined;
   if (Object.keys(problems).length || consentProblem) {
     return {
       ok: false,
@@ -104,12 +139,17 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
   }
 
   // Every profile, together: either all of them are saved or none.
-  const created = await db.$transaction(checked.map((c) => (c.pet ? insertPet(userId, c.pet) : insertGrownUp(userId, c.grownUp!))));
+  const created = await db.$transaction(checked.map((c) => (c.child ? insertChild(userId, c.child) : c.pet ? insertPet(userId, c.pet) : insertGrownUp(userId, c.grownUp!))));
 
   const saved: FamilySaved[] = [];
   for (const [i, c] of checked.entries()) {
     const id = created[i].id;
-    const base = { key: c.row.key, id, name: created[i].firstName, kind: c.row.kind };
+    const base = { key: c.row.key, id, name: created[i].firstName, kind: c.row.kind, ...(c.child?.newborn ? { newborn: true } : {}) };
+    if (c.child?.newborn) {
+      // A newborn needs no photo, so their drawing starts straight away (as on the child form).
+      saved.push({ ...base, ...(await newbornDrawing(userId, id)) });
+      continue;
+    }
     if (!c.row.photo) {
       saved.push({ ...base, photo: "none" });
       continue;
@@ -117,6 +157,17 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
     saved.push({ ...base, ...(await photoAndDrawing(userId, id, c.row.photo, consent)) });
   }
   return { ok: true, saved };
+}
+
+/** A newborn's drawing, from how they look. Never throws: the profile is kept whatever happens. */
+async function newbornDrawing(userId: string, id: string): Promise<Pick<FamilySaved, "photo" | "note">> {
+  try {
+    const started = await startCharacterSheet(userId, id, { style: HOUSE_STYLE });
+    return started.ok ? { photo: "drawing" } : { photo: "notStarted", note: started.message };
+  } catch (err) {
+    log.error("Starting a newborn's drawing failed", { childId: id, err: String(err) });
+    return { photo: "notStarted", note: "We couldn't start the drawing just now. Please try again in a few minutes." };
+  }
 }
 
 /** One person's photo: the photo upload's check, then the drawing. Never throws. */

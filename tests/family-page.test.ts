@@ -65,6 +65,8 @@ class RecordingModeration implements ModerationProvider {
 
 const grownUp = (key: string, over: Partial<FamilyRow> = {}): FamilyRow => ({ key, kind: "grownup", firstName: "Bina", relationship: "Mom", pronouns: "she", ...over });
 const pet = (key: string, over: Partial<FamilyRow> = {}): FamilyRow => ({ key, kind: "pet", firstName: "Biscuit", species: "beagle", ...over });
+const kid = (key: string, over: Partial<FamilyRow> = {}): FamilyRow => ({ key, kind: "child", firstName: "Oliver", age: "3", pronouns: "he", ...over });
+const baby = (key: string, over: Partial<FamilyRow> = {}): FamilyRow => ({ key, kind: "child", firstName: "Mila", pronouns: "she", newborn: true, babyLook: { hairAmount: "fuzz", hairColor: "dark-brown", eyeColor: "brown", skinTone: "light-olive" }, ...over });
 
 let userId: string;
 let vision: ReturnType<typeof recordingVision>;
@@ -191,6 +193,48 @@ describe("saving several family members at once", () => {
   });
 });
 
+describe("children on the family screen", () => {
+  it("a child's photo needs the permission box, a newborn needs no photo, and a child without an age gets a plain error", async () => {
+    const noAge = await saveFamily(userId, { consent: false, rows: [kid("1", { age: undefined }), baby("2", { babyLook: { hairAmount: "some", eyeColor: "brown", skinTone: "fair" } })] });
+    expect(noAge).toMatchObject({ ok: false, rows: { "1": { errors: { age: "Add their age, 1 to 12." } }, "2": { errors: { "babyLook.hairColor": "Pick a hair color, or choose No hair yet." } } } });
+    const photo = await file("oliver.jpg");
+    expect(await saveFamily(userId, { consent: false, rows: [kid("1", { photo })] })).toMatchObject({ ok: false, consent: FAMILY_CONSENT });
+    expect(await db.childProfile.count({ where: { userId } })).toBe(0);
+  });
+
+  it("saves a brother with a photo and a newborn sister drawn from her description, next to a grown-up", async () => {
+    const res = await saveFamily(userId, { consent: true, rows: [kid("1", { photo: await file("oliver.jpg") }), baby("2"), grownUp("3")] });
+    if (!res.ok) throw new Error(JSON.stringify(res));
+    expect(res.saved.map((s) => [s.key, s.name, s.kind, s.photo, !!s.newborn])).toEqual([
+      ["1", "Oliver", "child", "drawing", false],
+      ["2", "Mila", "child", "drawing", true],
+      ["3", "Bina", "grownup", "none", false],
+    ]);
+    const [oliver, mila] = res.saved;
+    expect(await db.childProfile.findUniqueOrThrow({ where: { id: oliver.id } })).toMatchObject({ kind: "child", age: 3, pronouns: "he", newborn: false, guardianConsentAt: expect.any(Date) });
+    expect(await db.childProfile.findUniqueOrThrow({ where: { id: mila.id } })).toMatchObject({ kind: "child", age: 0, pronouns: "she", newborn: true, look: expect.stringContaining("brown") });
+    // Only Oliver's photo is checked, as a child's; Mila's drawing starts from her description.
+    expect(vision.subjects).toEqual(["child"]);
+    expect(await db.childPhoto.count({ where: { childId: mila.id } })).toBe(0);
+    for (const s of [oliver, mila]) expect(await db.characterSheet.findFirst({ where: { childId: s.id } })).toMatchObject({ style: HOUSE_STYLE, status: "generating" });
+  });
+
+  it("a newborn whose drawing can't start is still saved, and says why", async () => {
+    process.env.ALLOWANCES_ENABLED = "true";
+    resetConfigCache();
+    try {
+      await db.user.update({ where: { id: userId }, data: { bonusCharacters: -4 } });
+      const res = await saveFamily(userId, { consent: false, rows: [baby("1")] });
+      if (!res.ok) throw new Error(JSON.stringify(res));
+      expect(res.saved[0]).toMatchObject({ name: "Mila", photo: "notStarted", newborn: true, note: expect.stringMatching(/character tries/) });
+      expect(await db.childProfile.count({ where: { userId, newborn: true } })).toBe(1);
+    } finally {
+      delete process.env.ALLOWANCES_ENABLED;
+      resetConfigCache();
+    }
+  });
+});
+
 describe("the Add family members page and its action", () => {
   function form(fields: Record<string, string | File>, rows: string[]) {
     const fd = new FormData();
@@ -210,6 +254,17 @@ describe("the Add family members page and its action", () => {
     expect(input.rows[1].photo).toBeInstanceOf(File);
   });
 
+  it("reads a child row, and a newborn's look (a newborn's photo is dropped)", async () => {
+    const fd = form(
+      { kind_1: "child", firstName_1: "Oliver", age_1: "3", pronouns_1: "he", photo_1: await file("o.jpg"), kind_2: "child", firstName_2: "Mila", pronouns_2: "she", newborn_2: "on", age_2: "5", babyHair_2: "none", babyEyeColor_2: "blue", babySkinTone_2: "fair", photo_2: await file("m.jpg") },
+      ["1", "2"],
+    );
+    const [o, m] = familyFromForm(fd).rows;
+    expect(o).toMatchObject({ kind: "child", firstName: "Oliver", age: "3", newborn: false });
+    expect(o.photo).toBeInstanceOf(File);
+    expect(m).toMatchObject({ kind: "child", newborn: true, babyLook: { hairAmount: "none", eyeColor: "blue", skinTone: "fair" }, photo: null });
+  });
+
   it("the action saves the rows for the signed-in parent and reports each one", async () => {
     const fd = form({ kind_1: "pet", firstName_1: "Biscuit", species_1: "beagle", photo_1: await file("biscuit.jpg"), kind_2: "grownup", firstName_2: "Bina", relationship_2: "Mom", pronouns_2: "she" }, ["1", "2"]);
     const res: FamilyState = await saveFamilyAction(null, fd);
@@ -222,6 +277,17 @@ describe("the Add family members page and its action", () => {
     expect(await db.childProfile.count({ where: { userId, kind: "pet", species: "beagle" } })).toBe(1);
   });
 
+  it("starts with a child row with ?add=child, offering Grown-up, Child and Pet", async () => {
+    const html = renderToStaticMarkup(await AddFamilyMembers({ searchParams: Promise.resolve({ add: "child" }) }));
+    expect(html).toContain('name="kind_1" checked="" value="child"');
+    expect(html).toContain('name="age_1"');
+    expect(html).toContain('name="newborn_1"');
+    expect(html).not.toContain('name="relationship_1"');
+    expect(html).toContain('aria-label="Family member 1: grown-up, child or pet"');
+    expect(html).toContain("+ Add another child");
+    expect(html).toContain("Brothers and sisters, grown-ups and pets");
+  });
+
   it("starts with a grown-up row, or a pet row with ?add=pet, and has one persimmon button", async () => {
     const page = async (sp: Record<string, string>) => renderToStaticMarkup(await AddFamilyMembers({ searchParams: Promise.resolve(sp) }));
     const html = await page({});
@@ -232,6 +298,7 @@ describe("the Add family members page and its action", () => {
     expect(html).toContain('name="relationship_1"');
     expect(html).toContain('list="family-relationships"');
     expect(html).toContain("+ Add another grown-up");
+    expect(html).toContain("+ Add a child");
     expect(html).toContain("+ Add a pet");
     // No permission box until a grown-up has a photo.
     expect(html).not.toContain('name="consent"');
@@ -243,14 +310,17 @@ describe("the Add family members page and its action", () => {
     expect(pets).toContain("+ Add another pet");
   });
 
-  it("while pets are switched off, adds grown-ups only: no Pet choice, no pet button, and a pet sent anyway is refused", async () => {
+  it("while pets are switched off, adds children and grown-ups only: no Pet choice, no pet button, no newborn box, and a pet sent anyway is refused", async () => {
     features.live = false;
     const page = async (sp: Record<string, string>) => renderToStaticMarkup(await AddFamilyMembers({ searchParams: Promise.resolve(sp) }));
+    expect(await page({ add: "child" })).not.toContain('name="newborn_1"');
     for (const html of [await page({}), await page({ add: "pet" })]) {
-      expect(html).toContain('<h1 class="heading">Add a grown-up</h1>');
+      expect(html).toContain('<h1 class="heading">Add family members</h1>');
       expect(html).not.toMatch(/pet|dog/i);
-      expect(html).toContain("Grown-ups who can star in your children");
-      expect(html).toContain('type="hidden" name="kind_1" value="grownup"');
+      expect(html).toContain("Brothers and sisters and grown-ups who can star in your children");
+      expect(html).toContain('name="kind_1" checked="" value="grownup"');
+      expect(html).toContain('aria-label="Family member 1: grown-up or child"');
+      expect(html).toContain("+ Add a child");
       expect(html).toContain('name="relationship_1"');
       expect(html).toContain("+ Add another grown-up");
       expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
