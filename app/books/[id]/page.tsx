@@ -5,6 +5,7 @@ import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { getBookProgress } from "@/lib/books/progress";
+import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 import { BookLive } from "@/components/BookLive";
 import { isAdminEmail } from "@/lib/admin";
 import { StoryReview } from "@/components/StoryReview";
@@ -30,7 +31,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   }
   const error = (await searchParams).error;
   const creditUse = await bookCreditUse(user.id, book.id);
-  const [view, progress] = await Promise.all([book.pages.length ? buildBookView(book) : null, getBookProgress(book.id, (book.options as { length?: number }).length ?? 16, { withProblems: isAdminEmail(user.email) })]);
+  const [view, progress] = await Promise.all([book.pages.length ? buildBookView(book) : null, getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email) })]);
   return (
     <div className="space-y-4">
       <Link href={`/children/${book.childId}`} className="ss-link body-s inline-flex min-h-11 items-center">

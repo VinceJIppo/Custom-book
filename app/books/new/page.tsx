@@ -9,7 +9,7 @@ import { HOUSE_STYLE, houseStories } from "@/lib/schemas/theme";
 import { VOICES } from "@/lib/schemas/voices";
 import { SimpleBookForm } from "@/components/SimpleBookForm";
 import { estimateFor } from "@/lib/books/service";
-import { readingLevelForAge, STORY_LENGTHS } from "@/lib/schemas/book";
+import { DEFAULT_STORY_LENGTH, readingLevelForAge, STORY_LENGTHS } from "@/lib/schemas/book";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { approvedStyles } from "@/lib/characters/service";
 import { BookWizard } from "@/components/BookWizard";
@@ -112,7 +112,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
             voiceLabel: VOICES[s.starter.voice ?? "classic"].label,
             trait: s.starter.trait ?? null,
             whimsy: s.starter.whimsy ?? null,
-            length: s.starter.length ?? 16,
+            length: s.starter.length ?? DEFAULT_STORY_LENGTH,
             familyParts: s.theme.config.familyParts ?? null,
             picture: pictureOf(s),
             palette: s.theme.config.artDirection.palette,

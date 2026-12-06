@@ -38,8 +38,8 @@
     "open slowly, one new thing per page: first the nightly telling at the window seat, then the child's loud favorites and a grown-up's small ones",
     "only if a younger child in otherPeopleInTheStory has the \"Snack\" part: their page comes next and says plainly that every night their favorite part is \"Snack\"",
     "then the drawing habit gets its own page, said plainly: every night the child draws the moon just as it looks and tapes it in a row; this is the reveal's setup",
-    "the moon is first missing on page 5 (page 4 with no \"Snack\" page); never say or hint it is thinning before the child sees the drawings",
-    "the search is funny, never scary, and the dark is cozy; the child never goes outside alone; a longer book adds no new place or character",
+    "the moon is first missing on the page right after the drawing habit's page; never say or hint it is thinning before the child sees the drawings",
+    "the search is funny, never scary, and the dark is cozy; the child never goes outside alone; extra pages go to the search and the drawings, never a new place",
     "calm, not worried: no exclamation mark when the moon is missing or worked out; nobody promises to find it, the child just starts looking",
     "the child works it out alone from the drawings; in the plan the thinning is this discovery, never a worldRule or setup told earlier",
     "keep the moon simple and true: thinner each night, too thin to see for a night, then back as a thin crescent low in the evening sky; no science lesson",
@@ -62,7 +62,6 @@
       "whimsy": 1,
       "voice": "big-hearted",
       "idea": "Every night the child and a grown-up tell the moon their favorite parts of the day, then the child draws it just as it looks and tapes it in a row. One clear night the moon is not there. The kitchen window: a fence and a lot of dark. Under the bed: a sock and a toy truck. A grown-up's flashlight on the back step finds socks, not moons. Back in the bedroom it lands on the drawings: round, thinner, a sliver. It never left; it got too thin to see. The child tells the dark sky anyway and tapes up a dark blue page. Next evening, a thin silver smile: \"There you are.\" The favorite part is the moon.",
-      "length": 12,
       "openingPages": 6
     }
   ],

@@ -1,3 +1,4 @@
+import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { backoffMs, claimNext, complete, enqueue, fail, reclaimExpired, retryJob } from "@/lib/jobs/queue";
@@ -238,7 +239,8 @@ describe("what a story job costs when it fails", () => {
     expect(long!).toBeGreaterThan(short!);
     expect(await jobCeilingUsd({ type: "book.outline", bookId: null })).toBe(2);
     expect(await jobCeilingUsd({ type: "page.illustrate", bookId: null })).toBeNull();
-    expect(await jobCeilingUsd({ type: "book.pages", bookId: "gone" })).toBe(2);
+    // A book that's gone is priced as a new book of the default length.
+    expect(await jobCeilingUsd({ type: "book.pages", bookId: "gone" })).toBe(await jobCeilingUsd({ type: "book.pages", bookId: (await book({ length: DEFAULT_STORY_LENGTH })).id }));
     // The picture plans grow with the book too.
     const artShort = await jobCeilingUsd({ type: "book.artdirect", bookId: (await book({ length: 12, readingLevel: "4-6", voice: "classic" })).id });
     const artLong = await jobCeilingUsd({ type: "book.artdirect", bookId: (await book({ length: 32, readingLevel: "4-6", voice: "classic" })).id });

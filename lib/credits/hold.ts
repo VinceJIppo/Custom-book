@@ -12,7 +12,7 @@ import { estimateBookCost } from "../cost/estimate";
 import { ceilingFor, oneTryUsd, storyTryUsd } from "../cost/ceiling";
 import { INPUT_TOKENS, LARGEST_PAGES_CALL, MAX_TOKENS } from "../providers/anthropic/limits";
 import { verseShape } from "../schemas/storyText";
-import type { ReadingLevel } from "../schemas/book";
+import { DEFAULT_STORY_LENGTH, type ReadingLevel } from "../schemas/book";
 import type { VoiceId } from "../schemas/voices";
 
 /** A high-side figure for one job (a queued redraw, a retried step). */
@@ -57,7 +57,7 @@ export async function jobCeilingUsd(job: Pick<GenerationJob, "type" | "bookId">)
     if (job.type !== "book.pages" && job.type !== "book.artdirect") return null;
     const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, select: { options: true } }) : null;
     const o = (book?.options ?? {}) as { length?: number; voice?: VoiceId; readingLevel?: ReadingLevel };
-    const pages = o.length ?? 16;
+    const pages = o.length ?? DEFAULT_STORY_LENGTH;
     const model = getConfig().STORY_MODEL;
     if (job.type === "book.artdirect") return ceilingFor(artDirectionUsd(pages), storyTryUsd(MAX_TOKENS.artDirection, INPUT_TOKENS.artDirection));
     const story = estimateBookCost({ storyPages: pages, storyProvider: getStoryProvider().name, storyModel: model, imageProvider: "mock", upscaler: "mock" }).lines[0]?.usd ?? 0;

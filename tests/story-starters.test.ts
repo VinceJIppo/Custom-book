@@ -1,3 +1,4 @@
+import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 import { describe, expect, it } from "vitest";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { ThemeConfigSchema, type ThemeConfig } from "@/lib/schemas/theme";
@@ -13,7 +14,7 @@ const ctxFor = (id: string, extra: Partial<StoryContext["options"]> = {}): Story
   return {
     child: { ...sampleChild, lesson: undefined },
     theme: t,
-    options: { ...sampleOptions, voice: s.voice, starterId: s.id, length: (s.length ?? 16) as StoryContext["options"]["length"], includePet: false, includeFriend: false, ...extra },
+    options: { ...sampleOptions, voice: s.voice, starterId: s.id, length: (s.length ?? DEFAULT_STORY_LENGTH) as StoryContext["options"]["length"], includePet: false, includeFriend: false, ...extra },
   };
 };
 const optionsIn = (ctx: StoryContext) => (JSON.parse(describeContext(ctx)) as { options: { lesson: string | null } }).options;
@@ -36,7 +37,7 @@ describe("a base story's own settings", () => {
     expect(prompt).toMatch(/Plan the opening: pages 1 to 6\./);
     expect(prompt).toMatch(/opens slowly on purpose/);
     const giant = ctxFor("giant-who-flipped-the-board");
-    expect(openingPagesFor(giant)).toBe(3);
+    expect(openingPagesFor(giant)).toBe(5); // a quarter of 20 pages
     expect(setupPrompt(giant, (await new MockStoryProvider().generateOutline(giant)).value)).not.toMatch(/opens slowly on purpose/);
   });
 
@@ -59,6 +60,6 @@ describe("a base story's own settings", () => {
     const p = new MockStoryProvider();
     const cup = ctxFor("where-is-big-cup");
     const setup = (await p.planSetup((await p.generateOutline(cup)).value, cup)).value;
-    expect(setup.openingPages).toHaveLength(5);
+    expect(setup.openingPages).toHaveLength(6);
   });
 });

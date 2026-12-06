@@ -193,16 +193,17 @@ describe("big-hearted base stories", () => {
   const all = loadBuiltInThemeFiles();
   const starterOf = (themeId: string) => all.find((t) => t.id === themeId)!.starters![0];
 
-  it("are offered after the quiet wisdom stories, as 12-page books", () => {
+  it("are offered after the quiet wisdom stories, at the book length that fills a hardcover", () => {
     const ids = forChildren.map((s) => s.starter.id);
     expect(ids.slice(-4)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"]);
-    for (const id of ids.slice(-4)) expect(starterOf(id).length, id).toBe(12);
+    // No base story sets its own length any more: every book is DEFAULT_STORY_LENGTH pages.
+    for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBeUndefined();
   });
 
   it("open slowly where the approved story does", () => {
     expect(starterOf("giant-who-flipped-the-board").openingPages).toBeUndefined();
     expect(starterOf("telling-the-moon").openingPages).toBe(6);
-    expect(starterOf("where-is-big-cup").openingPages).toBe(5);
+    expect(starterOf("where-is-big-cup").openingPages).toBe(6);
   });
 
   it("offer the dog and new baby story to a baby's book (age 1 and up) and to a newborn, whose baby grows over the book", () => {

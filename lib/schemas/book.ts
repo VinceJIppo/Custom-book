@@ -4,6 +4,12 @@ import { VoiceIdSchema } from "./voices";
 
 export const STORY_LENGTHS = [12, 16, 20, 24] as const;
 export type StoryLength = (typeof STORY_LENGTHS)[number];
+/**
+ * Story pages in every new book. With the 4 fixed pages (bookplate, dedication, title, The End) a
+ * 20-page story fills a 24-page hardcover, Lulu's minimum, so nothing is added after The End.
+ * (12 or 16 pages printed with 8 or 4 pattern pages at the back.)
+ */
+export const DEFAULT_STORY_LENGTH: StoryLength = 20;
 export const READING_LEVELS = ["2-4", "4-6", "6-8"] as const;
 export const ReadingLevelSchema = z.enum(READING_LEVELS);
 export type ReadingLevel = z.infer<typeof ReadingLevelSchema>;

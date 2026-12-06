@@ -7,6 +7,7 @@ import { Star } from "@/components/brand/Star";
 import { CastPicker, type CastOption } from "./CastPicker";
 import { WhimsyMeter } from "./WhimsyMeter";
 import type { FamilyParts } from "@/lib/schemas/theme";
+import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 
 export interface StoryCard {
   id: string;
@@ -42,7 +43,7 @@ function washOf(palette: string[]) {
 /**
  * Starting a book in two questions: which story, and who's in it. Everything
  * else is set for the parent: the story's own world, the house art style, the story's own
- * length (16 pages unless the story sets it), the reading level for the child's age, the story's own voice, the pet and best
+ * length (DEFAULT_STORY_LENGTH pages unless the story sets it), the reading level for the child's age, the story's own voice, the pet and best
  * friend when the profile has them, and pictures drawn right away.
  */
 export function SimpleBookForm({
@@ -82,7 +83,7 @@ export function SimpleBookForm({
       <input type="hidden" name="childId" value={child.id} />
       <input type="hidden" name="themeId" value={story?.themeId ?? ""} />
       <input type="hidden" name="style" value={style} />
-      <input type="hidden" name="length" value={String(story?.length ?? 16)} />
+      <input type="hidden" name="length" value={String(story?.length ?? DEFAULT_STORY_LENGTH)} />
       <input type="hidden" name="readingLevel" value={readingLevel} />
       <input type="hidden" name="trimSize" value="square-8.5" />
       <input type="hidden" name="pictureSpeed" value="now" />
