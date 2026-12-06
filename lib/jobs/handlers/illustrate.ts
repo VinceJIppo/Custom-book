@@ -376,7 +376,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           );
         if (result.story.missing.length)
           fixes.push(
-            `The picture must match the words on the page. Fix: ${result.story.missing.join("; ")}.`,
+            `${args.kind === "set" ? "The picture must match the place's description" : "The picture must match the words on the page"}. Fix: ${result.story.missing.join("; ")}.`,
           );
         if (result.plan?.length) fixes.push(`The picture must follow this page's plan: ${result.plan.join("; ")}.`);
         // In "flag" mode (the default) the parent decides whether to redraw. The set picture is always

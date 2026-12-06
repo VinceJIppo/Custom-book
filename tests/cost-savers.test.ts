@@ -353,7 +353,7 @@ describe("the set picture's check", () => {
     expect(inputs.find((i) => i.subject === "set")!.sheet).toBeNull();
     // The redraw is told what the check found, not drawn blind from the same words.
     expect(buildIllustrationPrompt(setDraws[0])).not.toContain("Important corrections");
-    expect(buildIllustrationPrompt(setDraws[1])).toContain("Important corrections: The picture must match the words on the page. Fix: the rock should fill the bend.");
+    expect(buildIllustrationPrompt(setDraws[1])).toContain("Important corrections: The picture must match the place's description. Fix: the rock should fill the bend.");
     // The pages and the cover: one draw each in flag mode, flagged for the parent.
     expect(drawn.filter((k) => k === "page")).toHaveLength(13);
     const pages = await db.page.findMany({ where: { bookId: res.bookId, kind: "story" }, orderBy: { index: "asc" } });
