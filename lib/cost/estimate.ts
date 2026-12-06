@@ -1,4 +1,4 @@
-import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "./prices";
+import { BOOK_CHECK_USD, IMAGE_PRICES, PLANNING_IMAGE_PRICE, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "./prices";
 
 export interface CostLine {
   label: string;
@@ -12,18 +12,20 @@ export interface CostEstimate {
   withRealImagesUsd: number;
 }
 
-export function estimateBookCost(args: {
+/** What a book's pictures are drawn with, and which extras run. */
+interface PictureArgs {
   storyPages: number;
-  storyProvider: string;
-  storyModel: string;
   imageProvider: string;
   upscaler: string;
   vision?: string;
   /** One set picture drawn (and checked) before the pages (SET_PICTURE). */
   setPicture?: boolean;
-}): CostEstimate {
+  /** One look at the whole book after its pictures, and a few continuity redraws (BOOK_CHECK with CONSISTENCY_QA). */
+  bookCheck?: boolean;
+}
+
+export function estimateBookCost(args: PictureArgs & { storyProvider: string; storyModel: string }): CostEstimate {
   const { storyPages } = args;
-  const illustrations = storyPages + 1; // + cover
   const lines: CostLine[] = [];
 
   let storyUsd = 0;
@@ -39,7 +41,33 @@ export function estimateBookCost(args: {
       call(b.artDirection);
   }
   lines.push({ label: args.storyProvider === "mock" ? "Story text (mock, free)" : `Story: plan, write, edit, rewrite, polish, art direction (${args.storyModel}, up to 8 calls)`, usd: round(storyUsd) });
+  lines.push(...pictureLines(args));
 
+  const totalUsd = round(lines.reduce((s, l) => s + l.usd, 0));
+  return { lines, totalUsd, withRealImagesUsd: round(storyUsd + realPicturesUsd(args)) };
+}
+
+/**
+ * What redrawing every picture of a finished book may cost (lib/books/redraw.ts): new picture plans
+ * for its words (planningUsd), then the same picture lines as a new book (every page and the cover
+ * with their checks and usual redraws, the set picture, and the look at the whole book).
+ */
+export function estimateWholeRedraw(args: PictureArgs & { planningUsd: number }): CostEstimate {
+  const lines: CostLine[] = [{ label: "New picture plans for every page (art direction)", usd: round(args.planningUsd) }, ...pictureLines(args)];
+  const totalUsd = round(lines.reduce((s, l) => s + l.usd, 0));
+  return { lines, totalUsd, withRealImagesUsd: round(args.planningUsd + realPicturesUsd(args)) };
+}
+
+/** The pictures at the planning price (what they would cost with a real image provider). */
+function realPicturesUsd(args: PictureArgs) {
+  return (args.storyPages + 1) * (PLANNING_IMAGE_PRICE.perIllustration + PLANNING_IMAGE_PRICE.perUpscale) + (args.setPicture ? PLANNING_IMAGE_PRICE.perIllustration : 0);
+}
+
+/** A book's picture lines: every page and the cover, their print upscales, the checks and usual redraws, the set picture and the look at the whole book. */
+function pictureLines(args: PictureArgs): CostLine[] {
+  const { storyPages } = args;
+  const illustrations = storyPages + 1; // + cover
+  const lines: CostLine[] = [];
   const img = IMAGE_PRICES[args.imageProvider] ?? PLANNING_IMAGE_PRICE;
   lines.push({
     label: `${illustrations} illustrations (${args.imageProvider}${args.imageProvider === "mock" ? ", free" : ""})`,
@@ -54,10 +82,11 @@ export function estimateBookCost(args: {
     lines.push({ label: `Picture checks (${checks}: likeness and words match) and occasional redraws`, usd: round(checks * (VISION_CHECK_USD[vision] ?? 0.02) + Math.ceil(illustrations / 4) * img.perIllustration) });
   }
   if (args.setPicture) lines.push({ label: "1 set picture (drawn once and matched by every page)", usd: round(img.perIllustration + (VISION_CHECK_USD[vision] ?? 0.02)) });
-
-  const totalUsd = round(lines.reduce((s, l) => s + l.usd, 0));
-  const withRealImagesUsd = round(storyUsd + illustrations * (PLANNING_IMAGE_PRICE.perIllustration + PLANNING_IMAGE_PRICE.perUpscale) + (args.setPicture ? PLANNING_IMAGE_PRICE.perIllustration : 0));
-  return { lines, totalUsd, withRealImagesUsd };
+  // The whole-book check runs only with a real checker and real pictures; it usually asks for about one redraw per 8 pages.
+  if (args.bookCheck && vision !== "mock" && args.imageProvider !== "mock") {
+    lines.push({ label: "1 look at the whole book and a few continuity redraws", usd: round((BOOK_CHECK_USD[vision] ?? 0.2) + Math.ceil(storyPages / 8) * (img.perIllustration + (VISION_CHECK_USD[vision] ?? 0.02))) });
+  }
+  return lines;
 }
 
 function round(n: number) {

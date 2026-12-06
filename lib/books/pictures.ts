@@ -2,7 +2,7 @@ import { underBudget } from "./pages";
 import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { bookSpentSoFar, jobEstimate } from "../credits/hold";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
-import { imageProviderChoice } from "../providers/registry";
+import { getVisionProvider, imageProviderChoice } from "../providers/registry";
 import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
@@ -10,6 +10,7 @@ import { PictureSpeedSchema, type PictureSpeed } from "../schemas/book";
 import { plansAreStale } from "./review";
 import { getConfig } from "../config";
 import { plateOf, setOf } from "./set";
+import { queueWholeRedraw, wholeRedrawOf } from "./redraw";
 
 /** The picture speed chosen for a book (older books, and anything unknown, read as "now"). */
 export function pictureSpeedOf(book: Pick<Book, "options">): PictureSpeed {
@@ -26,14 +27,17 @@ export function pictureSpeedOf(book: Pick<Book, "options">): PictureSpeed {
  */
 export async function queuePictures(book: Pick<Book, "id" | "userId" | "options" | "coverImageKey">, tx: Prisma.TransactionClient = db) {
   const pages = await tx.page.findMany({ where: { bookId: book.id, kind: "story", imageStatus: "pending" }, select: { id: true }, orderBy: { index: "asc" } });
-  if (pages.length && getConfig().SET_PICTURE) {
-    // Read the set fresh: callers may hold a copy of the book from before the plans were saved.
-    const fresh = await tx.book.findUnique({ where: { id: book.id }, select: { outline: true } });
-    if (fresh && setOf(fresh)?.platePlace && !plateOf(fresh)) {
-      const waiting = await tx.generationJob.count({ where: { bookId: book.id, type: "book.set", status: { in: ["queued", "running"] } } });
-      if (!waiting) await enqueue("book.set", {}, { userId: book.userId, bookId: book.id }, tx);
-      return { pages: pages.length, mode: pictureSpeedOf(book) };
-    }
+  // Read the set fresh: callers may hold a copy of the book from before the plans were saved.
+  const fresh = pages.length ? await tx.book.findUnique({ where: { id: book.id }, select: { outline: true, coverImageKey: true } }) : null;
+  if (fresh && getConfig().SET_PICTURE && setOf(fresh)?.platePlace && !plateOf(fresh)) {
+    const waiting = await tx.generationJob.count({ where: { bookId: book.id, type: "book.set", status: { in: ["queued", "running"] } } });
+    if (!waiting) await enqueue("book.set", {}, { userId: book.userId, bookId: book.id }, tx);
+    return { pages: pages.length, mode: pictureSpeedOf(book) };
+  }
+  // An admin's whole-book redraw (lib/books/redraw.ts): every page redrawn into its history and a new cover, always "now".
+  if (fresh && wholeRedrawOf(fresh)?.pending) {
+    await queueWholeRedraw({ id: book.id, userId: book.userId, coverImageKey: fresh.coverImageKey }, fresh.outline, pages.map((p) => p.id), tx);
+    return { pages: pages.length, mode: "now" as const };
   }
   if (pictureSpeedOf(book) === "overnight") {
     await enqueue("book.batch", {}, { userId: book.userId, bookId: book.id }, tx);
@@ -65,13 +69,18 @@ async function approveStoryLocked(userId: string, bookId: string, speed?: string
   const pictureStage = pictures * each * ((chosen.success ? chosen.data : pictureSpeedOf(book)) === "overnight" ? 0.5 : 1);
   // The set picture is drawn on its own before the pages (never in the overnight batch), so at full price.
   const setStage = getConfig().SET_PICTURE ? jobEstimate("book.set") : 0;
+  // The look at the whole book and the continuity redraws it usually asks for (about one per 8 pages; at
+  // most max(2, pages/4), each a full-price single picture). The hold is the expected number, not the cap.
+  // Nothing is held when the check can't run (the offline checker passes everything, so it never does).
+  const checks = getConfig().BOOK_CHECK !== "off" && getConfig().CONSISTENCY_QA && getVisionProvider().name !== "mock";
+  const checkStage = checks ? jobEstimate("book.check") + Math.ceil((pictures - 1) / 8) * jobEstimate("page.illustrate") : 0;
   const options = { ...(book.options as object), ...(chosen.success ? { pictureSpeed: chosen.data } : {}) };
   // The budget check and the save that sets the pictures' money aside, together (see withSiteLock).
   return withSiteLock(async () => {
-  const credit = await underBudget(userId, pictureStage + setStage);
+  const credit = await underBudget(userId, pictureStage + setStage + checkStage);
   if (credit) return { ok: false as const, message: /today's generation budget/.test(credit) ? `Your story is saved. ${credit.replace("That would", "Its pictures would")} Please approve it again tomorrow, or once your other books finish.` : credit };
   // What the book may still cost from here: what it has spent plus the pictures (the hold).
-  const estimatedCostUsd = (await bookSpentSoFar(book.id)) + jobEstimate("book.artdirect") + pictureStage + setStage;
+  const estimatedCostUsd = (await bookSpentSoFar(book.id)) + jobEstimate("book.artdirect") + pictureStage + setStage + checkStage;
   return db.$transaction(async (tx) => {
     // Only one approval wins, even if the button is pressed twice.
     const claimed = await tx.book.updateMany({

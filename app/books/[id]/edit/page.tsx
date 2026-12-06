@@ -4,8 +4,13 @@ import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { BookPage } from "@/components/book/BookPage";
-import { movePageAction } from "@/app/actions";
+import { movePageAction, redrawWholeBookAction } from "@/app/actions";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { ConfirmButton } from "@/components/ConfirmButton";
+import { isAdminEmail } from "@/lib/admin";
+import { getConfig } from "@/lib/config";
+import { getVisionProvider } from "@/lib/providers/registry";
+import { wholeRedrawBlocker, wholeRedrawEstimate, wholeRedrawOf } from "@/lib/books/redraw";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +28,7 @@ function Chevron({ dir }: { dir: "left" | "right" }) {
   );
 }
 
-export default async function EditBook({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditBook({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ redrawError?: string }> }) {
   const user = await requireOnboardedUser();
   const book = await getBookForUser(user.id, (await params).id);
   if (!book) notFound();
@@ -37,6 +42,18 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
   const view = await buildBookView(book);
   const story = book.pages.filter((p) => p.kind === "story").sort((a, b) => a.index - b.index);
   const busy = story.some((p) => p.imageStatus === "pending");
+  // Admins only (lib/books/redraw.ts): plan and draw every picture again.
+  const cfg = getConfig();
+  const redraw = isAdminEmail(user.email)
+    ? {
+        // What it does with today's settings (the offline checker never looks at a whole book).
+        draws: [cfg.SET_PICTURE ? "a new set picture, " : "", "every page and the cover", cfg.BOOK_CHECK !== "off" && cfg.CONSISTENCY_QA && getVisionProvider().name !== "mock" ? " and looks over the whole book at the end" : ""].join(""),
+        usd: wholeRedrawEstimate(story.length).totalUsd.toFixed(2),
+        blocker: await wholeRedrawBlocker(book),
+        seen: wholeRedrawOf(book)?.n ?? 0,
+        error: (await searchParams).redrawError?.slice(0, 400),
+      }
+    : null;
 
   return (
     <div className="space-y-6">
@@ -93,6 +110,36 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
           );
         })}
       </ol>
+      {redraw && (
+        <section className="ss-card min-w-0" data-testid="redraw-book">
+          <span className="ss-pill">Admin only</span>
+          <h2 className="title mt-2">Redraw the whole book</h2>
+          <p className="body-s mt-1 text-ink-muted">
+            Plans every picture again from the words as they are now, then draws {redraw.draws}, for about ${redraw.usd}.
+          </p>
+          {redraw.error && (
+            <p role="status" className="ss-note ss-note--error mt-3 break-words">
+              {redraw.error}
+            </p>
+          )}
+          {redraw.blocker ? (
+            <p className="body-s mt-3">{redraw.blocker}</p>
+          ) : (
+            <form action={redrawWholeBookAction} className="mt-3">
+              <input type="hidden" name="bookId" value={book.id} />
+              <input type="hidden" name="seen" value={redraw.seen} />
+              {/* Secondary and behind a confirm: never the page's primary action. */}
+              <ConfirmButton
+                confirmText={`Redraw all ${story.length} picture${story.length === 1 ? "" : "s"} and the cover? About $${redraw.usd}. Your current pictures stay in each page's history.`}
+                className="ss-btn ss-btn--secondary ss-btn--sm w-full sm:w-auto"
+                data-testid="redraw-book-submit"
+              >
+                Redraw the whole book
+              </ConfirmButton>
+            </form>
+          )}
+        </section>
+      )}
     </div>
   );
 }

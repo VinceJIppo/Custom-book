@@ -9,6 +9,7 @@ import { log } from "@/lib/log";
 import { createChild, deleteChildEverything, getChild, updateChild, type SaveResult } from "@/lib/children/service";
 import { createAndStartBook, retryBook, type CreateBookResult } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
+import { ADMIN_ONLY, redrawWholeBook } from "@/lib/books/redraw";
 import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
@@ -165,6 +166,18 @@ export async function redrawCoverAction(_prev: EditState | null, fd: FormData): 
   const bookId = String(fd.get("bookId") ?? "");
   const res = await requestNewCover(user.id, bookId, String(fd.get("note") ?? ""));
   if (!res.ok) return { message: res.message };
+  redirect(`/books/${bookId}`);
+}
+
+/** Admins only: plan and draw every picture of a finished book again (lib/books/redraw.ts). */
+export async function redrawWholeBookAction(fd: FormData) {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const back = (message: string) => redirect(`/books/${bookId}/edit?redrawError=${encodeURIComponent(message)}`);
+  if (!isAdminEmail(user.email)) back(ADMIN_ONLY);
+  const res = await redrawWholeBook(user.id, bookId, Number(fd.get("seen") ?? NaN));
+  if (!res.ok) back(res.message);
+  // The book's page shows the pictures' progress.
   redirect(`/books/${bookId}`);
 }
 

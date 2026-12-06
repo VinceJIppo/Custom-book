@@ -225,6 +225,42 @@ describe("the set picture: drawn once before the pages, matched by every page", 
     expect(setReqs()).toHaveLength(0);
   });
 
+  it("a place with spots: the set picture is drawn side-on with them open, and each page there follows its plan on the map", async () => {
+    const bookId = await newBook();
+    await drainQueue();
+    expect((await bookOf(bookId)).status).toBe("ready");
+    const plate = setReqs()[0];
+    expect(plate.set!.place).toMatchObject({ name: "the main place", spots: ["on the left side of the main place", "on the right side of the main place"] });
+    expect(plate.set!.sky).toBe("the story's usual daytime light");
+    const p = buildIllustrationPrompt(plate);
+    expect(p).toContain("Draw it from the side, or at a slant from a little above, so the way runs from left to right across the picture. From left to right, these spots must be open and easy to see: on the left side of the main place; on the right side of the main place.");
+    expect(p).toContain("in this light: the story's usual daytime light");
+    const page = pictureReqs().find((r) => r.label === "Page 3")!;
+    const prompt = buildIllustrationPrompt(page);
+    expect(prompt).toContain("Use it as the map of this place, not as this page's picture");
+    expect(prompt).toContain("- Teddy: on the left side of the main place, facing right.");
+    expect(prompt).toContain("In the main place, from left to right: on the left side of the main place; on the right side of the main place.");
+  });
+
+  it("a book whose set has no states keeps today's set picture text on every page", async () => {
+    class NoStatesStory extends MockStoryProvider {
+      override async generatePages(...args: Parameters<MockStoryProvider["generatePages"]>) {
+        const r = await super.generatePages(...args);
+        r.value.set = { ...r.value.set!, states: [] };
+        return r;
+      }
+    }
+    resetProviders({ story: new NoStatesStory() });
+    const bookId = await newBook();
+    await drainQueue();
+    expect((await bookOf(bookId)).status).toBe("ready");
+    const page = pictureReqs().find((r) => r.label === "Page 3")!;
+    expect(page.scene.plan).toBeUndefined();
+    const prompt = buildIllustrationPrompt(page);
+    expect(prompt).toContain("This page happens in exactly that place: copy its ground color and texture");
+    expect(prompt).not.toMatch(/map of this place|This page's plan|from left to right/);
+  });
+
   it("an older book with no set is drawn as before, with the theme's land and mood as its world and no set picture", async () => {
     resetProviders({ story: new NoSetStory() });
     const bookId = await newBook();

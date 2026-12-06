@@ -39,7 +39,8 @@ export const STORY_TOKEN_BUDGET = {
   manuscript: { base: { input: 4_000, output: 6_000 }, perPage: { input: 300, output: 700 } },
   editor: { base: { input: 4_000, output: 6_000 }, perPage: { input: 150, output: 0 } },
   patch: { base: { input: 6_000, output: 5_000 }, perPage: { input: 350, output: 150 } },
-  artDirection: { base: { input: 5_000, output: 9_000 }, perPage: { input: 300, output: 600 } },
+  // The continuity plan (places with spots, and the states) is written first, before the scenes.
+  artDirection: { base: { input: 5_000, output: 12_000 }, perPage: { input: 300, output: 600 } },
   revise: { input: 1_000, output: 1_500 },
 };
 
@@ -64,3 +65,10 @@ export const PLANNING_IMAGE_PRICE = { perIllustration: 0.115, perUpscale: 0, per
  * more; its cost ceiling (lib/cost/ceiling.ts, checkCeilingUsd) bounds that.
  */
 export const VISION_CHECK_USD: Record<string, number> = { mock: 0, anthropic: 0.03 };
+
+/**
+ * High-side usual cost of the whole-book check (every story page at 640 pixels, its words and plan,
+ * then a careful answer): about 15,000 tokens in and up to about 12,000 out at Sonnet prices. Its
+ * cost ceiling (lib/credits/hold.ts jobCeilingUsd) bounds a long or retried check.
+ */
+export const BOOK_CHECK_USD: Record<string, number> = { mock: 0, anthropic: 0.2 };

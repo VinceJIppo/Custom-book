@@ -32,7 +32,7 @@ export type CreateBookResult =
 
 export function estimateFor(options: Pick<BookOptions, "length">) {
   const p = activeProviderNames();
-  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, vision: p.vision, setPicture: getConfig().SET_PICTURE });
+  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, vision: p.vision, setPicture: getConfig().SET_PICTURE, bookCheck: getConfig().BOOK_CHECK !== "off" && getConfig().CONSISTENCY_QA });
 }
 
 export { dailyUsage };

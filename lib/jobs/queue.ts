@@ -20,6 +20,7 @@ export type JobType =
   | "book.batch"
   | "book.artdirect"
   | "book.set"
+  | "book.check"
   | "book.batch.poll"
   | "book.finalize"
   | "character.sheet"
@@ -37,6 +38,8 @@ export interface EnqueueOptions {
   pageId?: string;
   maxAttempts?: number;
   runAfter?: Date;
+  /** A fixed job id, so a job that must run once (the whole-book check) can't be queued twice: a second create fails with P2002. */
+  id?: string;
 }
 
 export async function enqueue(
@@ -47,6 +50,7 @@ export async function enqueue(
 ) {
   return tx.generationJob.create({
     data: {
+      ...(opts.id ? { id: opts.id } : {}),
       type,
       payload,
       userId: opts.userId,

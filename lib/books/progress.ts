@@ -54,7 +54,7 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const cover = stateOf(latest("book.cover"));
   const draft = (book?.outline ?? null) as { premise?: string; drafting?: string } | null;
   const premise = draft?.premise || undefined;
-  const pictureJobs = jobs.some((j) => ["page.illustrate", "book.cover", "book.batch", "book.artdirect", "book.set"].includes(j.type));
+  const pictureJobs = jobs.some((j) => ["page.illustrate", "book.cover", "book.batch", "book.artdirect", "book.set", "book.check"].includes(j.type));
   if (!pictureJobs && book && (book.status === "generating" || book.status === "story_review" || book.status === "failed")) {
     // Writing the words: the parent reads them before any picture is drawn.
     const stage = draft?.drafting ?? (text === "done" ? "done" : outline === "done" ? "writing" : "planning");
@@ -80,7 +80,8 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
     };
   }
   const total = pages.length;
-  const done = pages.filter((p) => p.imageStatus === "ready").length;
+  // A flagged picture is finished too: the parent decides whether to keep it.
+  const done = pages.filter((p) => p.imageStatus === "ready" || p.imageStatus === "flagged").length;
   const failed = pages.filter((p) => p.imageStatus === "failed").length;
   const art: StepState = total === 0 ? "waiting" : done + failed === total ? (failed ? "failed" : "done") : "working";
   const retrying = jobs.find((j) => j.status === "queued" && j.error);
@@ -96,9 +97,20 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   if (setting) steps[2].detail = "Painting the story's main place first so every page matches it";
   const overnight = jobs.some((j) => (j.type === "book.batch" || j.type === "book.batch.poll") && (j.status === "queued" || j.status === "running"));
   if (overnight) steps[2].detail = "Overnight: usually a few hours, always within a day";
+  // The look at the whole book after the last picture (lib/jobs/handlers/bookCheck.ts), and the few redraws it asks for.
+  const check = (book?.outline ?? null) as { bookCheckKey?: unknown; bookCheck?: { redrawn?: unknown } | null } | null;
+  const checking = jobs.some((j) => j.type === "book.check" && (j.status === "queued" || j.status === "running"));
+  if (checking) {
+    steps[2].state = "working";
+    steps[2].detail = "Looking at all the pictures together so each page follows the one before";
+  } else if (Array.isArray(check?.bookCheck?.redrawn) && check.bookCheck.redrawn.length && pages.some((p) => p.imageStatus === "pending")) {
+    steps[2].detail = "Redrawing a few pictures so they match the pages around them";
+  }
   if (retrying) steps[steps.findIndex((s) => s.state === "working") >= 0 ? steps.findIndex((s) => s.state === "working") : 0].detail = "Hit a snag, retrying automatically...";
-  const units = 2 + Math.max(total, expectedStoryPages) + 1;
-  const finished = (outline === "done" ? 1 : 0) + (text === "done" ? 1 : 0) + done + failed + (cover === "done" || cover === "failed" ? 1 : 0);
+  // The whole-book check counts as one unit for books whose plans carry its key.
+  const checkUnit = typeof check?.bookCheckKey === "string" && !!check.bookCheckKey;
+  const units = 2 + Math.max(total, expectedStoryPages) + 1 + (checkUnit ? 1 : 0);
+  const finished = (outline === "done" ? 1 : 0) + (text === "done" ? 1 : 0) + done + failed + (cover === "done" || cover === "failed" ? 1 : 0) + (checkUnit && check?.bookCheck ? 1 : 0);
   return {
     steps,
     illustrations: { done, failed, total },

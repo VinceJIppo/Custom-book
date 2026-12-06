@@ -451,7 +451,7 @@ describe("AnthropicStoryProvider (no network)", () => {
     const { caller, prompts } = scripted([reply(m), blind(), pass(), reply(planned), reply(planned)]);
     const res = await provider(caller).generatePages(outline, ctx);
     expect(prompts).toHaveLength(5); // one more try, then accepted
-    expect(prompts[3]).toContain("Also write the set (world, places, props, platePlace)");
+    expect(prompts[3]).toContain("First write the set (world, places with their spots, props, platePlace and states)");
     expect(prompts[3]).toContain("(action, characters, setting, mood, framing, mustShow, continuity, place)");
     expect(prompts[4]).toContain('Page 9\'s place "bend" is not one of your places (Narrow Bend, home).');
     expect(prompts[4].match(/is not one of your places/g)).toHaveLength(1);
@@ -475,9 +475,10 @@ describe("AnthropicStoryProvider (no network)", () => {
       coverScene: scene("kitchen"),
       set: {
         world: "a warm yellow house",
-        places: [{ id: "Kitchen", name: "the kitchen", indoor: true, layout: "a yellow kitchen seen from the door" }, { id: "kitchen", name: "the other kitchen", indoor: false, layout: "a garden kitchen seen from the gate" }],
+        places: [{ id: "Kitchen", name: "the kitchen", indoor: true, layout: "a yellow kitchen seen from the door", spots: [] }, { id: "kitchen", name: "the other kitchen", indoor: false, layout: "a garden kitchen seen from the gate", spots: [] }],
         props: [{ name: "the blue cup", look: "a small blue cup", place: "Kitchen", fromPage: 2, untilPage: 0 }],
         platePlace: "",
+        states: [],
       },
     };
     const out = normalizeSet(art, [{ pageNumber: 1, text: "Teddy woke up." }]);
@@ -487,6 +488,50 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(out.set!.platePlace).toBe("");
     // The words never name the cup: the art director's page is kept.
     expect(out.set!.props[0]).toMatchObject({ place: "kitchen", fromPage: 2 });
+  });
+
+  it("the continuity plan: the set comes first on the wire, spots and states are read, and a choice is asked about once", async () => {
+    const outline = await spineOutline(ctx);
+    const a = await art();
+    const states = [
+      { subject: "Teddy", aspect: "where", steps: [{ page: 1, spot: "Left Bench", facing: "right", value: "", because: "" }, { page: 5, spot: "bell", facing: "right", value: "", because: "Final page 5" }] },
+      { subject: "Teddy", aspect: "holds", steps: [{ page: 2, spot: "", facing: "", value: "the cheese or the map", because: "page 2" }] },
+    ];
+    const set = {
+      world: "an upside-down town with pink cobbles",
+      places: [{ id: "town", name: "the town square", indoor: false, layout: "seen from the side, the square runs from the bench on the left to the bell on the right", spots: [{ id: "Left Bench", at: "by the bench on the left" }, { id: "bell", at: "under the bell on the right" }] }],
+      props: [],
+      platePlace: "town",
+      states,
+    };
+    const planned = { ...a, props: [], set, pages: a.pages.map((p) => ({ ...p, scene: { ...p.scene, place: "town" } })) };
+    const fixed = { ...planned, set: { ...set, states: [states[0], { ...states[1], steps: [{ ...states[1].steps[0], value: "the cheese" }] }] } };
+    const formats: Array<Record<string, unknown>> = [];
+    const { caller: inner, prompts } = scripted([reply(planned), reply(fixed)]);
+    const caller: ModelCaller = (args) => (formats.push(args.format.schema), inner(args));
+    const res = await provider(caller).directArt(outline, manuscript("Final").pages, ctx);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[0]).toContain("First write the set (world, places with their spots, props, platePlace and states)");
+    expect(prompts[1]).toContain('Page 2: "Teddy the cheese or the map" offers a choice: pick one.');
+    // The plan is written before the scenes: set is the first field, with spots, states and facing.
+    expect(Object.keys(formats[0].properties as object)).toEqual(["set", "storySummary", "pages", "coverScene", "props"]);
+    const wire = JSON.stringify(formats[0]);
+    expect(wire).toContain('"spots"');
+    expect(wire).toContain('"enum":["","right","left"]');
+    expect(wire).toContain('"enum":["where","moves","holds","wears","state","count","sky"]');
+    expect(res.value.set!.places[0].spots).toEqual(set.places[0].spots);
+    expect(res.value.set!.states[1].steps[0].value).toBe("the cheese");
+    // An older set with no spots or states reads as none.
+    const { caller: old } = scripted([reply({ ...planned, set: { world: set.world, places: [{ id: "town", name: "the town square", indoor: false, layout: set.places[0].layout }], props: [], platePlace: "town" } })]);
+    const older = await provider(old).directArt(outline, manuscript("Final").pages, ctx);
+    expect(older.value.set).toMatchObject({ states: [], places: [{ id: "town", spots: [] }] });
+  });
+
+  it("the offline writer's set has a place with spots and a small plan", async () => {
+    const mock = new MockStoryProvider();
+    const res = (await mock.generatePages((await mock.generateOutline(ctx)).value, ctx)).value;
+    expect(res.set!.places[0].spots.map((s) => s.id)).toEqual(["main-start", "main-end"]);
+    expect(res.set!.states.map((t) => [t.subject, t.aspect])).toEqual([["Teddy", "where"], ["the sky", "sky"]]);
   });
 
   it("art direction without a set still works (older answers)", async () => {

@@ -47,6 +47,8 @@ export interface ArtInputPage {
   scene?: Scene;
   layout?: StoryLayout;
   textZone?: TextZone;
+  /** The layout and text position stay as they are (a whole-book redraw): the scene is framed for them. */
+  fixedLayout?: boolean;
 }
 
 export interface ArtDirection {

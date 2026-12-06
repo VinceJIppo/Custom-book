@@ -187,6 +187,118 @@ describe("the book's set in the picture prompt", () => {
   });
 });
 
+/** Today's prompts for a book with a set picture, stored before the continuity plan existed: a page with no plan must still give exactly these. */
+const BEFORE_PLAN = {
+  "same": "Illustration for one page of a children's picture book. Art style: hand-drawn crayon and colored pencil illustration as a talented child might draw: waxy strokes, textured fills, cheerful and loose.\nThe land in this book, the same on every page (keep these colors even where the art style's own palette would differ): smooth rust-red dirt with little bumps; red sandstone towers far back under a clear blue sky; grey-green junipers and sage; never green lawn, meadow or pale sand\nThe first attached image is the approved character sheet for Teddy. Draw Teddy with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. Teddy wears the sheet's outfit unless this page's scene says otherwise (for example pajamas, a coat and mittens, or a helmet).\nTeddy (the hero, a young child) must look exactly like the character in the reference image: hair: curly red hair; eyes: green; skin tone: fair; face: round; glasses: none; freckles: none; usual outfit: yellow t-shirt and blue shorts.\nThe second attached image is the approved character sheet for Mama, Teddy's mom. Draw Mama exactly like that sheet: curly black hair, in the same art style, changing clothes only when this page's scene says so.\nThe last attached image is this book's set picture of the narrow bend, drawn with nobody in it. This page happens in exactly that place: copy its ground color and texture, its rocks, trees and plants and where each one stands, its light, and every object in it at the same size, shape and color. The camera may come closer, pull back or turn a little as this page's camera line asks, but nothing in the place moves, grows, shrinks or changes color. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. If this page's scene says something in the place has changed, show that change and keep everything else.\nThe narrow bend always looks like this, whatever the camera angle: seen from the trail looking into the bend, which curves to the right: the trail narrows to one small bike wide; the twisty juniper stands on the right just past the bend\nThe round rock looks exactly like this wherever it appears: a smooth round rust-red boulder as tall as the hero's handlebars; it fills the narrowest point of the bend, leaving one wheel-wide strip of smooth dirt on the juniper side\nThe whole story, for context (draw only this page's moment): Teddy learns to look where he wants to go.\nThe page before shows: Teddy rides past the twisty tree.\nThe page after shows: Teddy tries to bump over the rock.\nThe words on this page (for meaning only; never draw any words): \"The rock sat in the bend.\"\nScene: Teddy rolls up to the round rock in the narrow bend.\nThe picture MUST clearly show, exactly as described: the round rock filling the bend.\nKeep consistent with the rest of the book: Teddy wears his buckled helmet.\nCharacters present: Teddy, Mama.\nSetting: the narrow bend of a red desert trail.\nMood: puzzled. Camera: from behind Teddy.\nKeep the top third of the image calm and uncluttered (open sky, a plain wall or soft background) with no faces or important details there, because text will be placed over it.\nParent's note for this picture (follow it where it differs from the set picture or the descriptions above): make him smile\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+  "elsewhere": "Illustration for one page of a children's picture book. Art style: hand-drawn crayon and colored pencil illustration as a talented child might draw: waxy strokes, textured fills, cheerful and loose.\nThe land in this book, the same on every page (keep these colors even where the art style's own palette would differ): smooth rust-red dirt with little bumps; red sandstone towers far back under a clear blue sky; grey-green junipers and sage; never green lawn, meadow or pale sand\nThe first attached image is the approved character sheet for Teddy. Draw Teddy with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. Teddy wears the sheet's outfit unless this page's scene says otherwise (for example pajamas, a coat and mittens, or a helmet).\nTeddy (the hero, a young child) must look exactly like the character in the reference image: hair: curly red hair; eyes: green; skin tone: fair; face: round; glasses: none; freckles: none; usual outfit: yellow t-shirt and blue shorts.\nThe second attached image is the approved character sheet for Mama, Teddy's mom. Draw Mama exactly like that sheet: curly black hair, in the same art style, changing clothes only when this page's scene says so.\nThe last attached image is this book's set picture of the narrow bend, drawn with nobody in it. This page happens somewhere else in the same land, so do not copy that place's layout or the objects in it; match only the land: the same ground color and texture, the same kinds and colors of rock and plants, the same sky and light.\nThe whole story, for context (draw only this page's moment): Teddy learns to look where he wants to go.\nThe page before shows: Teddy rides past the twisty tree.\nThe page after shows: Teddy tries to bump over the rock.\nThe words on this page (for meaning only; never draw any words): \"The rock sat in the bend.\"\nScene: Teddy rolls up to the round rock in the narrow bend.\nThe picture MUST clearly show, exactly as described: the round rock filling the bend.\nKeep consistent with the rest of the book: Teddy wears his buckled helmet.\nCharacters present: Teddy, Mama.\nSetting: the narrow bend of a red desert trail.\nMood: puzzled. Camera: from behind Teddy.\nKeep the top third of the image calm and uncluttered (open sky, a plain wall or soft background) with no faces or important details there, because text will be placed over it.\nParent's note for this picture (follow it where it differs from the set picture or the descriptions above): make him smile\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+  "set": "A set picture for a children's picture book: one place from the story, drawn once with nobody in it, so every page set there can match it. Art style: hand-drawn crayon and colored pencil illustration as a talented child might draw: waxy strokes, textured fills, cheerful and loose.\nThe land in this book (keep these colors even where the art style's own palette would differ): smooth rust-red dirt with little bumps; red sandstone towers far back under a clear blue sky; grey-green junipers and sage; never green lawn, meadow or pale sand\nThe place: the narrow bend. seen from the trail looking into the bend, which curves to the right: the trail narrows to one small bike wide; the twisty juniper stands on the right just past the bend\nShow these exactly as described, in their places: the round rock: a smooth round rust-red boulder as tall as the hero's handlebars; it fills the narrowest point of the bend, leaving one wheel-wide strip of smooth dirt on the juniper side.\nNobody is in the picture: no people, no animals, no bikes, toys or bags. Show the whole place large and clear from the viewpoint its description gives, filling most of the picture, in the story's usual light.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters."
+};
+
+describe("this page's plan in the picture prompt", () => {
+  const world = "smooth rust-red dirt with little bumps; red sandstone towers far back under a clear blue sky; grey-green junipers and sage; never green lawn, meadow or pale sand";
+  const bend = { name: "the narrow bend", layout: "seen from the trail looking into the bend, which curves to the right: the trail narrows to one small bike wide; the twisty juniper stands on the right just past the bend" };
+  const rock = { name: "the round rock", look: "a smooth round rust-red boulder as tall as the hero's handlebars; it fills the narrowest point of the bend, leaving one wheel-wide strip of smooth dirt on the juniper side" };
+  const spots = ["on the trail left of the round rock", "on the thin smooth strip in front of the round rock", "on the trail right of the round rock, by the twisty tree", "on the trail right of the twisty tree, where it starts to widen"];
+  const planned = {
+    lines: [
+      "Theo: on the trail right of the twisty tree, where it starts to widen, facing right; rides his small green pedal bike; wears his usual outfit from the character sheet and his buckled green helmet.",
+      "Dad: on the thin smooth strip in front of the round rock, just left of Theo, following him, facing right; walks, no bike; carries the water bag on one shoulder.",
+      "Oliver: rides in the back carrier on Dad's back.",
+      "The sky and light: warm afternoon after night rain, clear blue sky.",
+    ],
+    away: ["the small grey bird (flew off)"],
+    changed: ['Theo moved right, from "on the thin smooth strip in front of the round rock" to "on the trail right of the twisty tree, where it starts to widen".'],
+  };
+  const old = (over: Partial<IllustrationRequest> = {}): IllustrationRequest => ({
+    characterRef: img(10),
+    bible,
+    childName: "Teddy",
+    scene: { action: "Teddy rolls up to the round rock in the narrow bend", characters: ["Teddy", "Mama"], setting: "the narrow bend of a red desert trail", mood: "puzzled", framing: "from behind Teddy", mustShow: ["the round rock filling the bend"], continuity: "Teddy wears his buckled helmet", place: "bend" },
+    style: "crayon",
+    aspect: 1.5,
+    textZone: "top",
+    layout: "fullBleed",
+    palette: [],
+    label: "Page 4",
+    note: "make him smile",
+    story: { summary: "Teddy learns to look where he wants to go.", pageText: "The rock sat in the bend.", previousMoment: "Teddy rides past the twisty tree", nextMoment: "Teddy tries to bump over the rock", characters: [] },
+    cast: [{ name: "Mama", label: "Teddy's mom", kind: "grownup", image: img(20), bible: null, look: "curly black hair" }],
+    set: { world, indoor: false, place: bend, props: [{ ...rock, here: true }], plate: { image: img(1024, 683), placeName: "the narrow bend", same: true } },
+    ...over,
+  });
+  const withPlan = (over: Partial<IllustrationRequest> = {}) => {
+    const base = old(over);
+    return { ...base, scene: { ...base.scene, plan: planned }, set: { ...base.set!, place: { ...bend, spots } } };
+  };
+
+  it("an old book with a set picture but no plan gets exactly today's prompt, even where its place now has spots", () => {
+    expect(buildIllustrationPrompt(old())).toBe(BEFORE_PLAN.same);
+    expect(buildIllustrationPrompt(old({ set: { world, indoor: false, props: [], plate: { image: img(1024, 683), placeName: "the narrow bend", same: false } } }))).toBe(BEFORE_PLAN.elsewhere);
+    // A stale plan is dropped before the prompt (lib/books/state.ts freshScene); spots alone change nothing.
+    const spotsOnly = old();
+    expect(buildIllustrationPrompt({ ...spotsOnly, set: { ...spotsOnly.set!, place: { ...bend, spots } } })).toBe(BEFORE_PLAN.same);
+    expect(buildIllustrationPrompt({ ...spotsOnly, scene: { ...spotsOnly.scene, plan: { lines: [], away: [], changed: [] } } })).toBe(BEFORE_PLAN.same);
+  });
+
+  it("puts the plan between the words and the scene, with who is not there, what changed and the spots left to right", () => {
+    const p = buildIllustrationPrompt(withPlan());
+    const lines = p.split("\n");
+    const start = lines.indexOf("This page's plan, made from the words of the whole book: where everyone is and how things stand on this page. The pages are drawn one at a time, so follow it exactly, even where the set picture, the camera line or anything else here suggests something different:");
+    expect(start).toBeGreaterThan(lines.findIndex((l) => l.startsWith("The words on this page")));
+    expect(lines.slice(start + 1, start + 5)).toEqual(planned.lines.map((l) => `- ${l}`));
+    expect(lines[start + 5]).toBe("Not in this picture at all: the small grey bird (flew off).");
+    expect(lines[start + 6]).toBe(`Since the page before: ${planned.changed[0]}`);
+    expect(lines[start + 7]).toBe(`In the narrow bend, from left to right: ${spots.join("; ")}.`);
+    expect(lines[start + 8]).toBe("Scene: Teddy rolls up to the round rock in the narrow bend.");
+    // Clothes and the parent's note give way to the plan in words too.
+    expect(p).toContain("Teddy wears the sheet's outfit unless this page's plan or scene says otherwise");
+    expect(p).toContain("changing clothes only when this page's plan or scene says so");
+    expect(p).toContain("Parent's note for this picture (follow it where it differs from the set picture, this page's plan or the descriptions above): make him smile");
+  });
+
+  it("with plan lines the set picture is the map of the place, never turned round, and the plan gives the light", () => {
+    const p = buildIllustrationPrompt(withPlan());
+    expect(p).toContain("Use it as the map of this place, not as this page's picture");
+    expect(p).toContain("Keep its viewpoint whatever this page's camera line says: the camera may come closer, pull back or slide sideways to follow the people, but it never turns round");
+    expect(p).toContain("draw each one at the spot this page's plan gives them, left or right of the things in the place exactly as the plan says");
+    expect(p).toContain("Take the light and sky from this page's plan.");
+    expect(p).not.toContain("This page happens in exactly that place");
+    expect(p).not.toMatch(/turn a little|past means/);
+    const elsewhere = buildIllustrationPrompt(withPlan({ set: { world, indoor: false, props: [], plate: { image: img(1024, 683), placeName: "the narrow bend", same: false } } }));
+    expect(elsewhere).toContain("the same sky and light, unless this page's plan gives a different time of day or weather.");
+  });
+
+  it("names the set picture only when one is attached, and the spot line only for a place with spots", () => {
+    const noPlate = withPlan({ set: { world, indoor: false, place: bend, props: [] } });
+    const p = buildIllustrationPrompt({ ...noPlate, set: { ...noPlate.set!, place: bend } });
+    expect(p).toContain("follow it exactly, even where the camera line or anything else here suggests something different:");
+    expect(p).not.toMatch(/even where the set picture|attached image is this book's set picture|from left to right/);
+  });
+
+  it("a whole-book check's correction is its own line, before and apart from the parent's note", () => {
+    const p = buildIllustrationPrompt({ ...withPlan(), fix: "Put Theo on the trail right of the twisty tree, facing right." });
+    const fix = p.indexOf("Correction for this redraw (a look at the whole book found that this page did not fit the pages around it; the correction agrees with this page's plan): Put Theo on the trail right of the twisty tree, facing right.");
+    expect(fix).toBeGreaterThan(-1);
+    expect(fix).toBeLessThan(p.indexOf("Parent's note"));
+    expect(p.slice(p.indexOf("Parent's note"))).not.toContain("twisty tree");
+    expect(buildIllustrationPrompt(withPlan())).not.toContain("Correction for this redraw");
+  });
+
+  it("the set picture of a place with spots is drawn side-on with them open, in its first page's light", () => {
+    const setReq = (place: SceneSet["place"], sky?: string) => old({ kind: "set", characterRef: null, bible: null, cast: [], note: undefined, set: { world, indoor: false, place, props: [{ ...rock, here: true }], ...(sky ? { sky } : {}) } });
+    expect(buildSetPicturePrompt(setReq(bend))).toBe(BEFORE_PLAN.set);
+    const p = buildSetPicturePrompt(setReq({ ...bend, spots }, "warm afternoon after night rain, clear blue sky."));
+    const lines = p.split("\n");
+    expect(lines[lines.findIndex((l) => l.startsWith("The place: the narrow bend.")) + 1]).toBe(`Draw it from the side, or at a slant from a little above, so the way runs from left to right across the picture. From left to right, these spots must be open and easy to see: ${spots.join("; ")}.`);
+    expect(p).toContain("filling most of the picture, in this light: warm afternoon after night rain, clear blue sky.");
+    expect(p).not.toContain("in the story's usual light");
+  });
+
+  it("the edit prompt never carries the plan", () => {
+    expect(buildEditPrompt({ instruction: "make him smile", style: "crayon", childName: "Teddy", hasCharacterRef: true, textZone: "top" })).toBe(BEFORE_SET.edit);
+  });
+});
+
 describe("character sheets and edits use the painting technique only", () => {
   it("the house style's scene dressing stays off sheets and edits, but pages keep it", () => {
     const sheet = buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0 });
@@ -323,8 +435,17 @@ describe("art direction prompt", () => {
   it("carries the story's picture rules into the scenes", async () => {
     const p = await prompt(ctx({ theme: theme("red-rock-loop") }));
     expect(p).toMatch(/This story's rules \(the pictures must follow them too/);
-    expect(p).toMatch(/into continuity on every page it applies to; use mustShow for it only when that page's words are about it, and keep mustShow to at most 6 items/);
+    // A rule about a person or a thing goes in the set's states; one about the world in continuity.
+    expect(p).toMatch(/into the set's states when it is about a person or a thing \(a helmet goes in wears, a grown-up nearby goes in where\), or into continuity when it is about the world, on every page it applies to; use mustShow for it only when that page's words are about it, and keep mustShow to at most 6 items/);
     expect(p).toContain("a buckled helmet on every riding page");
+  });
+
+  it("tells the art director the layouts a whole-book redraw keeps, and only then", async () => {
+    const c = ctx({ theme: theme("red-rock-loop") });
+    const outline = (await new MockStoryProvider().generateOutline(c)).value;
+    const kept = artDirectionPrompt(c, outline, draft, undefined, [{ pageNumber: 1, layout: "imageTop", textZone: "bottom" }]);
+    expect(kept).toContain("These pages' layouts and text positions are already chosen and stay exactly as they are, so frame each scene for its own (and return these same layouts and text positions): page 1: imageTop, text at the bottom.");
+    expect(await prompt(c)).not.toContain("already chosen and stay exactly");
   });
 
   it("tells the art director about the vignette look only for vignette styles", async () => {

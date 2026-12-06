@@ -41,6 +41,8 @@ import type { WithUsage } from "../../providers/types";
 import { hairLengthText } from "../../schemas/child";
 import { keepText, plateOf, sceneSet, setCheckText, setOf } from "../../books/set";
 import { queuePictures } from "../../books/pictures";
+import { freshScene, skyOn, spotOrderText } from "../../books/state";
+import { CONSISTENCY_THRESHOLD } from "../../providers/anthropic/vision";
 
 function extFor(mime: string) {
   return mime === "image/svg+xml"
@@ -187,6 +189,10 @@ export interface ArtArgs {
   pageNumber?: number | null;
   /** The set facts to use instead of reading them from the book (the set picture brings its own). */
   set?: SceneSet;
+  /** A whole-book check's correction for this redraw (lib/jobs/handlers/bookCheck.ts); never the parent's note. */
+  fix?: string;
+  /** Draw once: no automatic second draw after a failed check (a continuity fix keeps the old picture instead). */
+  oneDraw?: boolean;
 }
 
 /**
@@ -240,6 +246,7 @@ export async function prepareIllustration(args: ArtArgs) {
     heroNewborn: ctx.child.newborn || undefined,
     kind: args.kind,
     set,
+    fix: args.fix,
   });
   return { ctx, target, character, childName, request, set };
 }
@@ -307,6 +314,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
     );
     const canCheck =
       getConfig().CONSISTENCY_QA && working.mimeType !== "image/svg+xml";
+    // This page's plan (lib/books/state.ts): each line, and each "not in this picture" line, is answered yes, no or hidden.
+    const plan = args.scene.plan;
+    const planCheck = plan?.lines.length ? [...plan.lines, ...plan.away.map((a) => `${a.charAt(0).toUpperCase()}${a.slice(1)} is not in this picture.`)] : [];
     if (canCheck) {
       const vision = getVisionProvider();
       const sheet = heroInScene ? character : null;
@@ -328,6 +338,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           // What the parent asked for on this picture is never counted as a mistake.
           parentNote: args.note,
           subject: args.kind,
+          ...(planCheck.length ? { plan: planCheck, changed: plan?.changed ?? [], spotOrder: spotOrderText(set.place) } : {}),
         }));
         usages.push(r.usage);
         return r.value;
@@ -359,7 +370,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           fixes.push(
             `${childName} must match the character sheet: ${result.likeness.issues.join("; ")}.`,
           );
-        else if (result.likeness && !result.ok)
+        else if (result.likeness && !result.ok && (result.likeness.score < CONSISTENCY_THRESHOLD || !result.plan?.length))
           fixes.push(
             `${childName} must match the character sheet (face, hair and skin tone).`,
           );
@@ -367,14 +378,20 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           fixes.push(
             `The picture must match the words on the page. Fix: ${result.story.missing.join("; ")}.`,
           );
+        if (result.plan?.length) fixes.push(`The picture must follow this page's plan: ${result.plan.join("; ")}.`);
         // In "flag" mode (the default) the parent decides whether to redraw. The set picture is always
-        // redrawn once: every page copies it, and the parent never sees it.
-        if ((getConfig().PICTURE_CHECK === "redraw" || args.kind === "set") && (args.priorDraws ?? 0) + draws < maxDraws) {
+        // redrawn once: every page copies it, and the parent never sees it. A continuity fix draws once.
+        if ((getConfig().PICTURE_CHECK === "redraw" || args.kind === "set") && !args.oneDraw && (args.priorDraws ?? 0) + draws < maxDraws) {
           const second = await draw(
             `Important corrections: ${fixes.join(" ")}`,
           );
           const secondResult = await safeCheck(second);
-          if (!secondResult || scoreOf(secondResult) >= scoreOf(result)) {
+          // A redraw that passes always beats the first picture (which failed). Otherwise the higher score
+          // wins, and on a tie the redraw is kept unless it breaks more of the page's plan. With no plan this
+          // is exactly as before: there a passing redraw always scores higher than a failing first picture.
+          const better = (b: NonNullable<typeof secondResult>, a: NonNullable<typeof secondResult>) =>
+            (b.ok && !a.ok) || scoreOf(b) > scoreOf(a) || (scoreOf(b) === scoreOf(a) && (b.plan?.length ?? 0) <= (a.plan?.length ?? 0));
+          if (!secondResult || better(secondResult, result)) {
             working = second;
             if (secondResult) result = secondResult;
           }
@@ -385,6 +402,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
         qaIssues = [
           ...(result.likeness?.issues ?? []).map((i) => `Likeness: ${i}`),
           ...result.story.missing.map((m) => `Story: ${m}`),
+          ...(result.plan ?? []).map((l) => `Plan: ${l}`),
         ];
         flagged = !result.ok;
       }
@@ -519,9 +537,8 @@ async function loadPage(job: GenerationJob) {
   return page;
 }
 
-/** Picture settings for a story page. */
 /** The book's full character guide (plan + theme characters + pet), each with a stated kind. */
-function bookGuide(book: Book, outline?: ReturnType<typeof outlineFor>) {
+export function bookGuide(book: Book, outline?: ReturnType<typeof outlineFor>) {
   let o = outline;
   if (o === undefined) {
     try {
@@ -537,11 +554,13 @@ function bookGuide(book: Book, outline?: ReturnType<typeof outlineFor>) {
   }
 }
 
+/** Picture settings for a story page. */
 export async function pageArtArgs(page: Page & { book: Book }, note?: string): Promise<ArtArgs> {
   return {
     book: page.book,
-    // Each character in the scene carries their kind: "Old Willa (a tall grey goose)".
-    scene: withSpecies(SceneSchema.parse(page.scene), bookGuide(page.book)),
+    // Each character in the scene carries their kind: "Old Willa (a tall grey goose)". The page's plan
+    // is kept only while its words are the ones the plans were made for (lib/books/state.ts freshScene).
+    scene: withSpecies(freshScene(page, page.book), bookGuide(page.book)),
     layout: page.layout as Layout,
     textZone: pictureTextZone(page),
     label: `Page ${page.storyNumber ?? page.index}`,
@@ -600,18 +619,30 @@ export async function illustrateHandler(
   job: GenerationJob,
 ): Promise<JobOutcome> {
   const page = await loadPage(job);
-  const { note, redraw } = job.payload as { note?: string; redraw?: boolean };
+  // fix: a whole-book check's correction (lib/jobs/handlers/bookCheck.ts). It is drawn once, and the
+  // parent's note stays empty, so the picture's own check still holds it to the page's plan.
+  // whole: an admin's whole-book redraw (lib/books/redraw.ts), named as such in the page's history.
+  const { note, redraw, fix, whole } = job.payload as { note?: string; redraw?: boolean; fix?: string; whole?: boolean };
   const version = redraw
-    ? await snapshotPage(page.id, note ? `Redraw: ${note}` : "Redraw")
+    ? await snapshotPage(page.id, fix ? `Continuity fix: ${fix.slice(0, 120)}` : note ? `Redraw: ${note}` : whole ? "Whole book redraw" : "Redraw")
     : page.version;
   const r = await renderArt({
     ...(await pageArtArgs(page, note)),
+    ...(fix ? { fix, oneDraw: true } : {}),
     priorDraws: priorDraws(job),
     predrawn: await predrawnFor(job),
   });
   // From here a failure still carries the picture's cost, so it is charged.
   return afterPaid(r.usage, async () => {
     await dropPredrawn(job);
+    if (fix && (r.flagged || r.qaScore == null) && page.imageKey) {
+      // A fix that fails its own check, or could not be checked, never replaces the page: the old picture
+      // stays, flagged, with the continuity notes the book check already wrote. The redraw is still charged.
+      const kept = await db.page.updateMany({ where: { id: page.id }, data: { imageStatus: "flagged" } });
+      if (kept.count === 0) return { usage: r.usage, result: { gone: true } };
+      await maybeFinalizeBook(page.book.id);
+      return { usage: r.usage, result: { kept: true, qaScore: r.qaScore, flagged: true } };
+    }
     const stored = await storeRender(page.book, page, version, r);
     if (!(await savePicture(page.id, r, stored))) return { usage: r.usage, result: { gone: true } };
     await maybeFinalizeBook(page.book.id);
@@ -651,7 +682,9 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
   const version = await snapshotPage(page.id, `Edit: ${note}`);
   const r = await renderArt({
     book: page.book,
-    scene: SceneSchema.parse(page.scene),
+    // The edit itself gets no plan text (it would fight the picture being edited), but its check
+    // holds the result to the page's plan while the page's words are still the plan's.
+    scene: freshScene(page, page.book),
     layout: page.layout as Layout,
     textZone: pictureTextZone(page),
     label: `Page ${page.storyNumber ?? page.index}`,
@@ -708,7 +741,8 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
       return { usage: r.usage, result: { gone: true } };
     }
     if (fresh.coverImageKey && fresh.coverImageKey !== key) await getStorage().delete(fresh.coverImageKey).catch(() => undefined);
-    await maybeFinalizeBook(book.id);
+    // This job is still "running" here: it tells the book not to wait for itself.
+    await maybeFinalizeBook(book.id, { coverJobId: job.id });
     return { usage: r.usage, result: { key, qaScore: r.qaScore } };
   });
 }
@@ -723,8 +757,12 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
   const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId } }) : null;
   if (!book) throw new PermanentProviderError("Book no longer exists");
   const set = setOf(book);
-  // Nothing to draw, or already drawn: the pages were (or will be) queued by whoever saved it.
-  if (!set || plateOf(book)) return { result: { skipped: true } };
+  // Nothing to draw, or already drawn: the pages were (or will be) queued by whoever saved it. "Try again"
+  // after a give-up runs this on a book whose pages were drawn without it: that book is finished here.
+  if (!set || plateOf(book)) {
+    await maybeFinalizeBook(book.id);
+    return { result: { skipped: true } };
+  }
   // Switched off since it was queued, or its place isn't listed: the pages go ahead with the set's words
   // only. setGaveUp records that, so a second run of this job can't queue the pages and the cover again.
   const place = set.places.find((p) => p.id === set.platePlace);
@@ -734,6 +772,9 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
   }
   const ctx = storyContextFor(book);
   const props = set.props.filter((p) => p.place === place.id);
+  // A place people move through is drawn side-on with its spots open, in the light of its first page.
+  const spots = (place.spots ?? []).map((sp) => sp.at);
+  const sky = set.states.length ? skyOn(set, await firstPageIn(book.id, place.id)) : "";
   const r = await renderArt({
     book,
     kind: "set",
@@ -751,7 +792,13 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
     textZone: null,
     label: "Set picture",
     pageNumber: null,
-    set: { world: set.world, indoor: false, place: { name: place.name, layout: place.layout }, props: props.map((p) => ({ name: p.name, look: p.look, here: true })) },
+    set: {
+      world: set.world,
+      indoor: false,
+      place: { name: place.name, layout: place.layout, ...(spots.length ? { spots } : {}) },
+      props: props.map((p) => ({ name: p.name, look: p.look, here: true })),
+      ...(sky ? { sky } : {}),
+    },
     priorDraws: priorDraws(job),
   });
   // From here a failure still carries the picture's cost, so it is charged.
@@ -782,6 +829,13 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
     }
     return { usage: r.usage, result: { key, qaScore: r.qaScore, flagged: r.flagged } };
   });
+}
+
+/** The first story page set in a place (1 when none is). */
+async function firstPageIn(bookId: string, placeId: string): Promise<number> {
+  const pages = await db.page.findMany({ where: { bookId, kind: "story", storyNumber: { not: null } }, orderBy: { index: "asc" }, select: { storyNumber: true, scene: true } });
+  const first = pages.find((p) => (p.scene as { place?: unknown } | null)?.place === placeId);
+  return first?.storyNumber ?? 1;
 }
 
 /** No set picture after every try: the pages are drawn as before, with the set's words but nothing to copy. */

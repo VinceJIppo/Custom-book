@@ -32,6 +32,11 @@ export interface IllustrationRequest {
   kind?: "page" | "set";
   /** The book's land, this page's place and props, and the set picture to match (lib/books/set.ts). Older requests have none. */
   set?: SceneSet;
+  /**
+   * A whole-book check's correction for this redraw (lib/jobs/handlers/bookCheck.ts). It agrees with
+   * this page's plan (scene.plan, which reaches the prompt with the scene) and is never the parent's note.
+   */
+  fix?: string;
 }
 
 /** What one picture is told about the book's set (lib/books/set.ts sceneSet). */
@@ -40,12 +45,14 @@ export interface SceneSet {
   world: string;
   /** The page happens in an indoor place: no land line and no set picture. */
   indoor: boolean;
-  /** The set place this page happens in, with its fixed look. */
-  place?: { name: string; layout: string };
+  /** The set place this page happens in, with its fixed look and its spots' "at" texts, left to right (older places have none). */
+  place?: { name: string; layout: string; spots?: string[] };
   /** Props the problem depends on that belong here; here is false when the words haven't brought it in yet (or it has gone). */
   props: Array<{ name: string; look: string; here: boolean }>;
   /** The set picture, attached after every other image. same: this page happens in that very place (never the cover). */
   plate?: { image: ImageData; placeName: string; same: boolean };
+  /** The set picture only: the light of the first page in its place, from the continuity plan's sky. */
+  sky?: string;
 }
 
 export interface CastRef {

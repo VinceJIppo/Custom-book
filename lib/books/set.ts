@@ -79,7 +79,8 @@ export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryConte
   const place = placeId ? set?.places.find((p) => p.id === placeId) : undefined;
   const indoor = !!place?.indoor;
   const out: SceneSet = { world: indoor ? "" : worldOf(book, ctx), indoor, props: [] };
-  if (place) out.place = { name: place.name, layout: place.layout };
+  // A place people move through lists its spots, left to right (older places have none).
+  if (place) out.place = { name: place.name, layout: place.layout, ...(place.spots?.length ? { spots: place.spots.map((sp) => sp.at) } : {}) };
   if (pageNumber != null) {
     const words = [scene.action, ...(scene.mustShow ?? []), scene.continuity ?? ""].join(" ");
     for (const prop of set?.props ?? []) {
@@ -107,6 +108,7 @@ export function setCheckText(s: SceneSet): string {
   return [
     s.world ? `The land: ${sentence(s.world)}.` : "",
     s.place ? `${s.place.name}: ${sentence(s.place.layout)}.` : "",
+    s.place?.spots?.length ? `${s.place.name.charAt(0).toUpperCase()}${s.place.name.slice(1)}, from left to right: ${s.place.spots.map(sentence).join("; ")}.` : "",
     ...s.props.map((p) => (p.here ? `${p.name}: ${sentence(p.look)}.` : `${p.name} is not there yet.`)),
   ]
     .filter(Boolean)

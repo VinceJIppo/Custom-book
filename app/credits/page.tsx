@@ -28,6 +28,7 @@ const NOTE: Record<string, string> = {
   "moderation.check": "Checking your words",
   "book.artdirect": "Planning the pictures",
   "book.set": "Painting the story's main place",
+  "book.check": "Checking all the pictures together",
 };
 
 export default async function CreditsPage({ searchParams }: { searchParams: Promise<{ session_id?: string; bought?: string; cancelled?: string; error?: string }> }) {

@@ -262,7 +262,8 @@ describe("single-page editing", () => {
       const redraw = reqs.at(-1)!;
       expect(redraw.label).toBe("Page 4");
       expect(redraw.set?.plate?.same).toBe(true);
-      expect(buildIllustrationPrompt(redraw)).toContain("Parent's note for this picture (follow it where it differs from the set picture or the descriptions above): at night");
+      // The page has a plan, so the note wins over the plan too.
+      expect(buildIllustrationPrompt(redraw)).toContain("Parent's note for this picture (follow it where it differs from the set picture, this page's plan or the descriptions above): at night");
 
       expect(await requestNewArt(userId, p.id, "edit", "make her smile")).toEqual({ ok: true });
       await drainQueue();

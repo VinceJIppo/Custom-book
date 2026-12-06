@@ -12,7 +12,9 @@ import {
   StorySetupSchema,
   type StorySetup,
   StoryLayoutSchema,
-  SetSheetSchema,
+  RawSetSheetSchema,
+  STATE_ASPECTS,
+  FACINGS,
   TextZoneSchema,
   validateStoryPages,
   type CharacterBible,
@@ -56,6 +58,7 @@ import { setupProblems } from "../../books/setup";
 import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
+import { placeId, planNames, stateProblems } from "../../books/state";
 
 /*
  * Wire schemas sent to the API as structured-output formats. They carry the
@@ -72,12 +75,22 @@ const WireScene = z.object({
   continuity: z.string(),
   place: z.string(),
 });
-/** The book's set: the land, the places pages share, the props the problem depends on, and the set picture's place. */
+/**
+ * The book's set: the land, the places pages share (with their spots, left to right), the props the
+ * problem depends on, the set picture's place, and the continuity plan (states, lib/books/state.ts).
+ */
 const WireSet = z.object({
   world: z.string(),
-  places: z.array(z.object({ id: z.string(), name: z.string(), indoor: z.boolean(), layout: z.string() })),
+  places: z.array(z.object({ id: z.string(), name: z.string(), indoor: z.boolean(), layout: z.string(), spots: z.array(z.object({ id: z.string(), at: z.string() })) })),
   props: z.array(z.object({ name: z.string(), look: z.string(), place: z.string(), fromPage: z.number().int(), untilPage: z.number().int() })),
   platePlace: z.string(),
+  states: z.array(
+    z.object({
+      subject: z.string(),
+      aspect: z.enum(STATE_ASPECTS),
+      steps: z.array(z.object({ page: z.number().int(), spot: z.string(), facing: z.enum(FACINGS), value: z.string(), because: z.string() })),
+    }),
+  ),
 });
 const WireOutline = z.object({
   title: z.string(),
@@ -166,7 +179,10 @@ const WireEditor = z.object({
   retellingMatch: z.number(),
   issues: z.array(z.object({ page: z.number().int(), problem: z.string(), fix: z.string(), severity: z.enum(["major", "minor"]) })),
 });
+/** The set comes first, so the plan (places, spots and states) is written before the scenes that follow it. */
 const WireArt = z.object({
+  set: WireSet,
+  storySummary: z.string(),
   pages: z.array(
     z.object({
       pageNumber: z.number().int(),
@@ -175,17 +191,16 @@ const WireArt = z.object({
       textZone: z.enum(["top", "bottom", "left", "right"]),
     }),
   ),
-  storySummary: z.string(),
   coverScene: WireScene,
   props: z.array(z.object({ name: z.string() })),
-  set: WireSet,
 });
 const ArtSchema = z.object({
   pages: z.array(z.object({ pageNumber: z.number().int().min(1), scene: SceneSchema, layout: StoryLayoutSchema, textZone: TextZoneSchema })).min(4).max(30),
   storySummary: note(1200, 20),
   coverScene: SceneSchema,
   props: z.array(z.object({ name: z.string() })).default([]),
-  set: SetSheetSchema.optional(),
+  // Every state track and step is kept here; lib/books/state.ts cuts and logs when the plans are saved.
+  set: RawSetSheetSchema.optional(),
 });
 
 /** Page numbers must run 1..n exactly. */
@@ -224,10 +239,8 @@ export function earlyPropProblems(
   return problems.slice(0, 10);
 }
 
-/** A place id as the app keeps it: lowercase words joined by dashes. */
-export function placeId(raw: string): string {
-  return raw.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
-}
+/** A place id as the app keeps it: lowercase words joined by dashes (lib/books/state.ts). */
+export { placeId };
 
 /** A prop's name as the words would use it, without a leading "a", "an" or "the". */
 function bareName(name: string): string {
@@ -709,6 +722,7 @@ export class AnthropicStoryProvider implements StoryProvider {
   async directArt(outline: Outline, pages: ArtInputPage[], ctx: StoryContext): Promise<WithUsage<ArtDirection>> {
     const n = ctx.options.length;
     const manuscriptPages = pages.map((p) => ({ pageNumber: p.pageNumber, text: p.text }));
+    const fixedLayouts = pages.flatMap((p) => (p.fixedLayout && p.layout && p.textZone ? [{ pageNumber: p.pageNumber, layout: p.layout, textZone: p.textZone }] : []));
     // The vignette looks print every page the same way (words above one small picture), so layouts are set below, not checked.
     const vignette = VIGNETTE_STYLES.has(ctx.options.style);
     // A misplaced spread is worth one more try, but never a failed book: settleLayouts below makes it one page.
@@ -720,7 +734,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       label: "art direction",
       system: ART_SYSTEM_PROMPT,
       effort: this.effortFor("art", this.lightEffort),
-      build: (p) => artDirectionPrompt(ctx, outline, manuscriptPages, p),
+      build: (p) => artDirectionPrompt(ctx, outline, manuscriptPages, p, fixedLayouts),
       wire: WireArt,
       schema: ArtSchema,
       extraCheck: (a) => {
@@ -733,7 +747,9 @@ export class AnthropicStoryProvider implements StoryProvider {
         if (empty.length) problems.push(`List mustShow details for pages ${empty.join(", ")}.`);
         return problems;
       },
-      softCheck: (a) => [...new Set([...earlyPropProblems(a.pages, manuscriptPages, a.props), ...setProblems(a, manuscriptPages)])].concat(spreadNotes(a.pages)),
+      // The plan's problems share this one extra try; code settles everything else (lib/books/state.ts).
+      softCheck: (a) =>
+        [...new Set([...earlyPropProblems(a.pages, manuscriptPages, a.props), ...setProblems(a, manuscriptPages), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set))])].concat(spreadNotes(a.pages)),
       maxTokens: MAX_TOKENS.artDirection,
     });
     // Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives).

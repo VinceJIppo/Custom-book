@@ -87,6 +87,9 @@ export function describeBible(name: string, b: CharacterBible): string {
 const newbornRule = (name: string) =>
   `${name} is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.`;
 
+/** True when this page has plan lines (lib/books/state.ts). Pages without them keep today's prompt word for word. */
+const hasPlan = (req: IllustrationRequest) => !!req.scene.plan?.lines.length;
+
 /** One line per other real person (or the family's pet): which attached sheet is theirs, or how they look. */
 function castLines(req: IllustrationRequest): string[] {
   let n = req.characterRef ? 1 : 0;
@@ -104,7 +107,7 @@ function castLines(req: IllustrationRequest): string[] {
         ? ` ${c.name} is always a real ${species} with natural animal anatomy, the same size next to ${req.childName}, no clothes unless the scene says so.`
         : "";
     if (c.image) {
-      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style, changing clothes only when this page's scene says so.${rule}`;
+      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style, changing clothes only when this page's ${hasPlan(req) ? "plan or scene" : "scene"} says so.${rule}`;
       n++;
       return line;
     }
@@ -122,13 +125,15 @@ function worldLine(set: SceneSet | undefined): string {
   return set && !set.indoor && set.world ? `The land in this book, the same on every page (keep these colors even where the art style's own palette would differ): ${set.world}` : "";
 }
 
-/** The set picture (attached last), this page's place and the props that belong here. */
-function setLines(set: SceneSet | undefined): string[] {
+/** The set picture (attached last), this page's place and the props that belong here. withPlan: the page has plan lines. */
+function setLines(set: SceneSet | undefined, withPlan: boolean): string[] {
   if (!set) return [];
   const plate = set.plate
     ? set.plate.same
-      ? `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. This page happens in exactly that place: copy its ground color and texture, its rocks, trees and plants and where each one stands, its light, and every object in it at the same size, shape and color. The camera may come closer, pull back or turn a little as this page's camera line asks, but nothing in the place moves, grows, shrinks or changes color. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. If this page's scene says something in the place has changed, show that change and keep everything else.`
-      : `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. This page happens somewhere else in the same land, so do not copy that place's layout or the objects in it; match only the land: the same ground color and texture, the same kinds and colors of rock and plants, the same sky and light.`
+      ? withPlan
+        ? `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. Use it as the map of this place, not as this page's picture: the ground, rocks, plants and objects stay exactly where it puts them, at the same size, shape and color, and nothing in the place moves, grows, shrinks or changes color. Keep its viewpoint whatever this page's camera line says: the camera may come closer, pull back or slide sideways to follow the people, but it never turns round, so everything keeps the same left and right as in the set picture. People, animals, bikes and everything they carry are not part of the place: draw each one at the spot this page's plan gives them, left or right of the things in the place exactly as the plan says. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. Take the light and sky from this page's plan. If this page's scene says something in the place has changed, show that change and keep everything else.`
+        : `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. This page happens in exactly that place: copy its ground color and texture, its rocks, trees and plants and where each one stands, its light, and every object in it at the same size, shape and color. The camera may come closer, pull back or turn a little as this page's camera line asks, but nothing in the place moves, grows, shrinks or changes color. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. If this page's scene says something in the place has changed, show that change and keep everything else.`
+      : `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. This page happens somewhere else in the same land, so do not copy that place's layout or the objects in it; match only the land: the same ground color and texture, the same kinds and colors of rock and plants, the same sky and light${withPlan ? ", unless this page's plan gives a different time of day or weather" : ""}.`
     : "";
   return [
     plate,
@@ -141,13 +146,40 @@ function setLines(set: SceneSet | undefined): string[] {
   ];
 }
 
+/**
+ * This page's plan (lib/books/state.ts), between its words and its scene: where everyone is and how
+ * things stand, who is not in the picture, what changed since the page before, and the place's spots
+ * from left to right. Empty for pages without plan lines, so their prompt stays exactly as before.
+ */
+function planLines(req: IllustrationRequest): string[] {
+  const plan = req.scene.plan;
+  if (!plan?.lines.length) return [];
+  const overrides = req.set?.plate ? "the set picture, the camera line or anything else here" : "the camera line or anything else here";
+  const spots = req.set?.place?.spots?.length ? `In ${req.set.place.name}, from left to right: ${req.set.place.spots.map(noEndDot).join("; ")}.` : "";
+  return [
+    `This page's plan, made from the words of the whole book: where everyone is and how things stand on this page. The pages are drawn one at a time, so follow it exactly, even where ${overrides} suggests something different:`,
+    ...plan.lines.map((l) => `- ${l}`),
+    plan.away.length ? `Not in this picture at all: ${plan.away.join("; ")}.` : "",
+    plan.changed.length ? `Since the page before: ${plan.changed.join(" ")}` : "",
+    spots,
+  ];
+}
+
+/** The parent's note: it wins over the set picture, this page's plan and the descriptions above. */
+function noteLine(req: IllustrationRequest, withPlan: boolean): string {
+  if (!req.note) return "";
+  if (withPlan) return `Parent's note for this picture (follow it where it differs from ${req.set ? "the set picture, this page's plan" : "this page's plan"} or the descriptions above): ${req.note}`;
+  return req.set ? `Parent's note for this picture (follow it where it differs from the set picture or the descriptions above): ${req.note}` : `Parent's note for this picture: ${req.note}`;
+}
+
 export function buildIllustrationPrompt(req: IllustrationRequest): string {
   if (req.kind === "set") return buildSetPicturePrompt(req);
+  const withPlan = hasPlan(req);
   const lines = [
     `Illustration for one page of a children's picture book. Art style: ${STYLE_DESCRIPTIONS[req.style]}.`,
     worldLine(req.set),
     req.characterRef
-      ? `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's scene says otherwise (for example pajamas, a coat and mittens, or a helmet).`
+      ? `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's ${withPlan ? "plan or scene" : "scene"} says otherwise (for example pajamas, a coat and mittens, or a helmet).`
       : "",
     req.bible
       ? req.heroNewborn
@@ -159,11 +191,12 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     req.story?.characters?.length
       ? `Recurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed): ${req.story.characters.join(" ")}`
       : "",
-    ...setLines(req.set),
+    ...setLines(req.set, withPlan),
     req.story?.summary ? `The whole story, for context (draw only this page's moment): ${req.story.summary}` : "",
     req.story?.previousMoment ? `The page before shows: ${req.story.previousMoment}.` : "",
     req.story?.nextMoment ? `The page after shows: ${req.story.nextMoment}.` : "",
     req.story?.pageText ? `The words on this page (for meaning only; never draw any words): ${JSON.stringify(req.story.pageText)}` : "",
+    ...planLines(req),
     `Scene: ${req.scene.action}.`,
     req.scene.mustShow?.length ? `The picture MUST clearly show, exactly as described: ${req.scene.mustShow.join("; ")}.` : "",
     req.scene.continuity ? `Keep consistent with the rest of the book: ${req.scene.continuity}.` : "",
@@ -172,11 +205,9 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Mood: ${req.scene.mood}. Camera: ${req.scene.framing}.`,
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",
     spaceLine(req),
-    req.note
-      ? req.set
-        ? `Parent's note for this picture (follow it where it differs from the set picture or the descriptions above): ${req.note}`
-        : `Parent's note for this picture: ${req.note}`
-      : "",
+    // A whole-book check's correction (lib/jobs/handlers/bookCheck.ts), kept apart from the parent's note.
+    req.fix ? `Correction for this redraw (a look at the whole book found that this page did not fit the pages around it; the correction agrees with this page's plan): ${req.fix}` : "",
+    noteLine(req, withPlan),
     "Keep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.",
     NO_TEXT_RULE,
     SAFETY_RULE,
@@ -196,8 +227,12 @@ export function buildSetPicturePrompt(req: IllustrationRequest): string {
     `A set picture for a children's picture book: one place from the story, drawn once with nobody in it, so every page set there can match it. Art style: ${STYLE_DESCRIPTIONS[req.style]}.`,
     set?.world ? `The land in this book (keep these colors even where the art style's own palette would differ): ${set.world}` : "",
     set?.place ? `The place: ${set.place.name}. ${set.place.layout}` : "",
+    // A place people move through is drawn side-on, so every page can put them left or right of its landmarks.
+    set?.place?.spots?.length
+      ? `Draw it from the side, or at a slant from a little above, so the way runs from left to right across the picture. From left to right, these spots must be open and easy to see: ${set.place.spots.map(noEndDot).join("; ")}.`
+      : "",
     props.length ? `Show these exactly as described, in their places: ${props.join("; ")}.` : "",
-    `Nobody is in the picture: no people, no animals, no bikes, toys or bags. Show the whole place large and clear from the viewpoint its description gives, filling most of the picture, in the story's usual light${edges}.`,
+    `Nobody is in the picture: no people, no animals, no bikes, toys or bags. Show the whole place large and clear from the viewpoint its description gives, filling most of the picture, ${set?.sky ? `in this light: ${noEndDot(set.sky)}` : "in the story's usual light"}${edges}.`,
     // The automatic redraw after a failed check ("Important corrections: ..."): without it the redraw is a blind re-roll.
     req.note ?? "",
     NO_TEXT_RULE,

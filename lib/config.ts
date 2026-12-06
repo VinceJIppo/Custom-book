@@ -105,6 +105,13 @@ const EnvSchema = z.object({
    * note so they can redraw it if they want. "redraw": redraw once automatically, then flag.
    */
   PICTURE_CHECK: z.enum(["flag", "redraw"]).default("flag"),
+  /**
+   * The look at the whole book after its last picture, for breaks between pages (someone on the wrong
+   * side of a landmark, a carrier that comes and goes). "redraw": a few pages get one continuity redraw
+   * each (a redraw that is not better keeps the old picture, flagged) and the rest are flagged. "flag":
+   * every break is flagged for the parent and nothing is redrawn. "off": no whole-book check.
+   */
+  BOOK_CHECK: z.enum(["off", "flag", "redraw"]).default("redraw"),
   /** Parents read and approve the story before any pictures are drawn (and paid for). */
   STORY_REVIEW: bool.default(true),
   /**

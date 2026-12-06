@@ -39,6 +39,14 @@ async function paidJobProblem(userId: string): Promise<"blocked" | "deficit" | "
   return null;
 }
 
+/**
+ * Optional extras on a book that is otherwise finished: the whole-book check and its continuity
+ * redraws. They never make a book wait until tomorrow for the free budget: they give up at once.
+ */
+function optionalExtra(job: Pick<GenerationJob, "type" | "payload">) {
+  return job.type === "book.check" || (job.type === "page.illustrate" && !!(job.payload as { fix?: unknown } | null)?.fix);
+}
+
 export async function runJob(job: GenerationJob) {
   const handler = handlers[job.type as JobType];
   if (!handler) {
@@ -58,6 +66,15 @@ export async function runJob(job: GenerationJob) {
     if (holdUp === "deficit") {
       await fail(job, new Error("Out of credits."), { permanent: true });
       await onJobGaveUp(job, new Error("Out of credits."));
+      return;
+    }
+    if (holdUp === "budget" && optionalExtra(job)) {
+      // Nothing is paid: the check is recorded as skipped (or the page keeps its picture, flagged) and the book finishes today.
+      const skipped = new Error("Skipped: today's free budget is used up.");
+      await fail(job, skipped, { permanent: true });
+      await onJobGaveUp(job, skipped);
+      // The book is finished without this optional extra: not a failure to offer "Try again" for.
+      await db.generationJob.updateMany({ where: { id: job.id, status: "failed" }, data: { status: "cancelled" } });
       return;
     }
     if (holdUp === "budget") {
@@ -133,10 +150,11 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
     (job.type === "page.illustrate" || job.type === "page.edit") &&
     job.pageId
   ) {
-    // A failed redraw or edit keeps the previous picture.
+    // A failed redraw or edit keeps the previous picture. A continuity redraw that gave up keeps it
+    // flagged: the whole-book check's note is already on the page.
     await db.page.updateMany({
       where: { id: job.pageId, imageKey: { not: null } },
-      data: { imageStatus: "ready" },
+      data: { imageStatus: optionalExtra(job) ? "flagged" : "ready" },
     });
     await db.page.updateMany({
       where: { id: job.pageId, imageKey: null },
@@ -180,6 +198,10 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
   } else if (job.type === "book.artdirect") {
     const { artDirectGaveUp } = await import("../books/review");
     await artDirectGaveUp(job);
+  } else if (job.type === "book.check") {
+    // No whole-book check: recorded as failed, and the book finishes without it.
+    const { bookCheckGaveUp } = await import("./handlers/bookCheck");
+    await bookCheckGaveUp(job, _err);
   } else if (job.type === "book.set") {
     // No set picture: the pages are drawn with the set's words only.
     const { setGaveUp } = await import("./handlers/illustrate");

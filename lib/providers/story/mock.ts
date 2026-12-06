@@ -445,9 +445,42 @@ function mockUsage(): WithUsage<never>["usage"] {
   return { provider: "mock", model: "mock-story", inputTokens: 0, outputTokens: 0, costUsd: 0 };
 }
 
-/** The offline set: the theme's setting as the land and as one outdoor place every scene happens in. */
+/**
+ * The offline set: the theme's setting as the land and as one outdoor place every scene happens in,
+ * with two spots, and a small continuity plan: the hero starts on the left and has moved right by the
+ * second half, facing the way on, under one sky (lib/books/state.ts works out each page's lines).
+ */
 function mockSet(ctx: StoryContext): SetSheet {
-  return { world: ctx.theme.setting, places: [{ id: "main", name: "the main place", indoor: false, layout: ctx.theme.setting }], props: [], platePlace: "main" };
+  const n = ctx.options.length;
+  const hero = ctx.child.nickname || ctx.child.firstName;
+  return {
+    world: ctx.theme.setting,
+    places: [
+      {
+        id: "main",
+        name: "the main place",
+        indoor: false,
+        layout: ctx.theme.setting,
+        spots: [
+          { id: "main-start", at: "on the left side of the main place" },
+          { id: "main-end", at: "on the right side of the main place" },
+        ],
+      },
+    ],
+    props: [],
+    platePlace: "main",
+    states: [
+      {
+        subject: hero,
+        aspect: "where",
+        steps: [
+          { page: 1, spot: "main-start", facing: "right", value: "", because: "" },
+          { page: Math.max(2, Math.floor(n / 2) + 1), spot: "main-end", facing: "right", value: "", because: "" },
+        ],
+      },
+      { subject: "the sky", aspect: "sky", steps: [{ page: 1, spot: "", facing: "", value: "the story's usual daytime light", because: "" }] },
+    ],
+  };
 }
 
 export class MockStoryProvider implements StoryProvider {

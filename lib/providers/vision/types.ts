@@ -42,6 +42,12 @@ export interface PageCheckInput {
   subject?: "page" | "set";
   /** What the parent asked for on this picture: never counted as a mistake. */
   parentNote?: string;
+  /** This page's plan lines and "<someone> is not in this picture." lines (lib/books/state.ts), each answered yes, no or hidden. */
+  plan?: string[];
+  /** What the plan says changed since the page before. */
+  changed?: string[];
+  /** The place's spots from left to right ("In the narrow bend, from left to right: ..."), or "". */
+  spotOrder?: string;
 }
 
 export interface PageCheck {
@@ -49,7 +55,63 @@ export interface PageCheck {
   likeness: { score: number; issues: string[] } | null;
   /** 0 to 1: how well the picture shows what the words say and keeps the world consistent. */
   story: { score: number; missing: string[] };
+  /** Plan lines the picture clearly breaks, each "<line> (the picture shows: <seen>)". Missing means none (older checkers). */
+  plan?: string[];
   ok: boolean;
+}
+
+/** What a whole-book check can find wrong with a page. */
+export const BREAK_KINDS = ["where", "heading", "present", "moves", "holds", "count", "size", "wears", "state", "sky"] as const;
+export type BreakKind = (typeof BREAK_KINDS)[number];
+
+/** One story page as the whole-book check sees it. */
+export interface BookCheckPage {
+  /** The story page number. */
+  page: number;
+  /** The picture, small (640 pixels on the long edge). */
+  image: ImageData;
+  /** The words printed on the page. */
+  text: string;
+  /** The place's name ("" for a spot seen once). */
+  place: string;
+  /** The place's spots from left to right, or "". */
+  spotOrder: string;
+  /** This page's plan lines and "<someone> is not in this picture." lines. */
+  plan: string[];
+  /** What the page's own check noted, when it was flagged. */
+  flagged: string[];
+}
+
+export interface BookCheckInput {
+  childName: string;
+  /** How the land looks. */
+  world: string;
+  /** The character guide, one line per character. */
+  characters: string[];
+  /** The book's set picture, small, when there is one. */
+  setPicture: { image: ImageData; placeName: string } | null;
+  pages: BookCheckPage[];
+}
+
+/** One place where the book breaks: the page that is wrong, what it shows and how to redraw it. */
+export interface BookBreak {
+  page: number;
+  subject: string;
+  kind: BreakKind;
+  seen: string;
+  expected: string;
+  /** "plan": the page differs from its plan. "drift": the plan says nothing and the page differs from most pages. */
+  basis: "plan" | "drift";
+  /** One or two sentences an illustrator can follow to redraw the page so it fits. */
+  fix: string;
+  /** 0 to 1: how sure the checker is. */
+  sure: number;
+}
+
+export interface BookCheck {
+  breaks: BookBreak[];
+  /** Things that differ between pages that the plans don't cover (logged to improve the art director's rules). */
+  planGaps: string[];
 }
 
 export interface VisionProvider {
@@ -59,4 +121,9 @@ export interface VisionProvider {
   checkPhoto(photo: ImageData, subject?: PhotoSubject): Promise<WithUsage<PhotoCheck>>;
   /** One check per page: likeness to the character sheet, and words versus picture. */
   checkPage(input: PageCheckInput): Promise<WithUsage<PageCheck>>;
+  /**
+   * One look at every story page in order, for continuity breaks between pages (lib/jobs/handlers/bookCheck.ts).
+   * A checker without it never runs the whole-book check.
+   */
+  checkBook?(input: BookCheckInput): Promise<WithUsage<BookCheck>>;
 }

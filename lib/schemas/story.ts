@@ -34,6 +34,17 @@ export const TEXT_ZONES = ["top", "bottom", "left", "right"] as const;
 export const TextZoneSchema = z.enum(TEXT_ZONES);
 export type TextZone = z.infer<typeof TextZoneSchema>;
 
+/** One page's plan, worked out in code when the plans are saved (lib/books/state.ts planPages). */
+export const PagePlanSchema = z.object({
+  /** One line per subject in the picture, e.g. "Theo: on the trail left of the round rock, facing right; rides his small green bike." */
+  lines: list(note(400), 12).default([]),
+  /** Subjects that are not in this picture at all, e.g. "the small grey bird (flew off)". */
+  away: list(note(160), 6).default([]),
+  /** What changed since the page before, e.g. "Theo moved right, from ... to ...". */
+  changed: list(note(300), 8).default([]),
+});
+export type PagePlan = z.infer<typeof PagePlanSchema>;
+
 export const SceneSchema = z.object({
   action: note(400, 3),
   characters: list(note(60, 1), 6),
@@ -46,12 +57,59 @@ export const SceneSchema = z.object({
   continuity: note(300).default(""),
   /** The id of the book's set place this happens in (SetSheet.places), or "" for a spot seen once. Older scenes have none. */
   place: z.string().max(40).default(""),
+  /** This page's continuity plan, worked out in code when the plans were saved (lib/books/state.ts). Older scenes have none. */
+  plan: PagePlanSchema.optional(),
 });
-/** A scene. place is optional here so scenes written before places existed (and hand-made ones) still type-check; it reads as "". */
-export type Scene = Omit<z.infer<typeof SceneSchema>, "place"> & { place?: string };
+/**
+ * A scene. place and plan are optional here so scenes written before them (and hand-made ones) still
+ * type-check; place reads as "" and a missing plan means today's pictures.
+ */
+export type Scene = Omit<z.infer<typeof SceneSchema>, "place" | "plan"> & { place?: string; plan?: PagePlan };
+
+/** A spot in a place where the words put someone, in picture words from the place's viewpoint (left or right of what). */
+export const SetSpotSchema = z.object({ id: note(40, 1), at: note(100, 3) });
 
 /** One place where two or more pages happen (or an indoor place), with its fixed look from one viewpoint. */
-export const SetPlaceSchema = z.object({ id: note(40, 1), name: note(60, 2), indoor: z.boolean().default(false), layout: note(500, 10) });
+export const SetPlaceSchema = z.object({
+  id: note(40, 1),
+  name: note(60, 2),
+  indoor: z.boolean().default(false),
+  layout: note(500, 10),
+  /** Left to right in the place's viewpoint. Older places have none. */
+  spots: list(SetSpotSchema, 6).default([]),
+});
+
+/** The kinds of state the continuity plan tracks (lib/books/state.ts). */
+export const STATE_ASPECTS = ["where", "moves", "holds", "wears", "state", "count", "sky"] as const;
+export type StateAspect = (typeof STATE_ASPECTS)[number];
+/** Which way someone faces and heads in a place seen from the side ("" when it does not matter). */
+export const FACINGS = ["", "right", "left"] as const;
+export type Facing = (typeof FACINGS)[number];
+
+/** One value of a state, from the page whose words cause it until the next step. */
+export const StateStepSchema = z.object({
+  page: z.number().int().min(1),
+  /** where only: a spot id, a place id, "away" (not in the picture) or "" (somewhere seen once, said in value). */
+  spot: z.string().max(40).default(""),
+  /** where only: the way they face and head; "" when it does not matter. */
+  facing: z.enum(FACINGS).default(""),
+  /** A short phrase that reads after the subject's name. For where: only extra position or lasting company, or "". */
+  value: note(120),
+  /** A few words copied from this page's words that cause it (a thinking aid; never used to drop a step). */
+  because: note(120).default(""),
+});
+export type StateStep = z.infer<typeof StateStepSchema>;
+
+/** At most this many tracks and steps per track are kept (lib/books/state.ts logs whenever any are cut). */
+export const MAX_STATE_TRACKS = 20;
+export const MAX_STATE_STEPS = 30;
+
+/** One subject's one kind of state across the book. Steps in page order; the first is how it starts. */
+export const StateTrackSchema = z.object({ subject: note(60, 1), aspect: z.enum(STATE_ASPECTS), steps: list(StateStepSchema, MAX_STATE_STEPS) });
+export type StateTrack = z.infer<typeof StateTrackSchema>;
+/** A track as the art director returned it, before lib/books/state.ts cuts it (so a cut can be logged). */
+export const RawStateTrackSchema = StateTrackSchema.extend({ steps: z.array(StateStepSchema) });
+
 /** An object the story's problem depends on: its fixed look, where it sits and the pages it is there. untilPage 0 = it stays. */
 export const SetPropSchema = z.object({
   name: note(60, 2),
@@ -69,8 +127,13 @@ export const SetSheetSchema = z.object({
   places: list(SetPlaceSchema, 4).default([]),
   props: list(SetPropSchema, 4).default([]),
   platePlace: z.string().max(40).default(""),
+  /** The book's continuity plan (lib/books/state.ts). Older sets have none. */
+  states: list(StateTrackSchema, MAX_STATE_TRACKS).default([]),
 });
+/** The set as the art director returned it: every state track and step kept, so lib/books/state.ts can log what it cuts. */
+export const RawSetSheetSchema = SetSheetSchema.extend({ states: z.array(RawStateTrackSchema).default([]) });
 export type SetPlace = z.infer<typeof SetPlaceSchema>;
+export type SetSpot = z.infer<typeof SetSpotSchema>;
 export type SetProp = z.infer<typeof SetPropSchema>;
 export type SetSheet = z.infer<typeof SetSheetSchema>;
 
