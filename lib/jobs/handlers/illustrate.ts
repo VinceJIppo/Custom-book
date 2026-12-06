@@ -87,29 +87,44 @@ export async function castRefsFor(
   ctx: ReturnType<typeof storyContextFor>,
   scene: Scene,
   heroName: string,
+  extra: { words?: string; asked?: string } = {},
 ): Promise<CastRef[]> {
   const people = ctx.cast ?? [];
   if (!people.length) return [];
-  const haystack = [
-    scene.action,
-    ...scene.characters,
-    ...(scene.mustShow ?? []),
-  ]
-    .join(" ")
-    .toLowerCase();
-  const refs: CastRef[] = [];
-  for (const m of people) {
+  const lower = (...xs: Array<string | undefined>) => xs.filter(Boolean).join(" ").toLowerCase();
+  const inScene = lower(scene.action, ...(scene.mustShow ?? []));
+  const listed = lower(...scene.characters);
+  const words = lower(extra.words);
+  // The parent's note or a check's fix ("add the dog") names people the picture must now show.
+  const asked = lower(extra.asked);
+  const found: Array<{ m: (typeof people)[number]; rank: number; order: number }> = [];
+  people.forEach((m, order) => {
     // A pet is found by its name only: "a dog" in a scene may be any dog, not the family's.
     const names = (m.kind === "pet" ? [m.nickname, m.name] : [m.nickname, m.name, m.relationship]).filter(
       (x): x is string => !!x,
     );
-    const mentioned = names.some((n) =>
-      new RegExp(
-        `(^|[^\\p{L}])${n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`,
-        "u",
-      ).test(haystack),
-    );
-    if (!mentioned) continue;
+    const named = (text: string) =>
+      !!text &&
+      names.some((n) =>
+        new RegExp(
+          `(^|[^\\p{L}])${n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`,
+          "u",
+        ).test(text),
+      );
+    // In a note, "the dog" means the family's dog when there is only one (never in a scene, where it may be any dog).
+    const species = m.kind === "pet" && m.species ? m.species.toLowerCase().trim() : "";
+    const onlyOne = !!species && people.filter((o) => o.kind === "pet" && o.species?.toLowerCase().trim() === species).length === 1;
+    const askedFor = named(asked) || (onlyOne && [species, species.split(/\s+/).pop() ?? ""].some((w) => !!w && new RegExp(`(^|[^\\p{L}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "u").test(asked)));
+    const rank = askedFor ? 3 : named(words) ? 2 : named(inScene) ? 1 : named(listed) ? 0 : -1;
+    if (rank >= 0) found.push({ m, rank, order });
+  });
+  // At most 3 sheets fit beside the hero's: the people the request and the words name come first. Anyone
+  // past that keeps a written description (castLines) instead of being left out.
+  found.sort((a, b) => b.rank - a.rank || a.order - b.order);
+  const withSheet = new Set(found.slice(0, 3).map((f) => f.order));
+  if (found.length > 3) log.info("More people than character sheets fit: described in words instead", { described: found.slice(3).map((f) => f.m.nickname || f.m.name) });
+  const refs: CastRef[] = [];
+  for (const { m, order } of found) {
     let image: ImageData | null = null;
     let bible: CharacterBible | null = null;
     if (m.characterSheetId) {
@@ -120,7 +135,7 @@ export async function castRefsFor(
         sheet && sheet.selectedIndex != null
           ? (sheet.imageKeys as string[])[sheet.selectedIndex]
           : null;
-      if (key) image = await toReference(await loadImage(key));
+      if (key && withSheet.has(order)) image = await toReference(await loadImage(key));
       const parsed = sheet?.bible
         ? CharacterBibleSchema.safeParse(sheet.bible)
         : null;
@@ -147,7 +162,7 @@ export async function castRefsFor(
       hairLength: hairLengthText(m.hairLength) || undefined,
     });
   }
-  return refs.slice(0, 3);
+  return refs;
 }
 
 export interface RenderResult {
@@ -227,7 +242,7 @@ export async function prepareIllustration(args: ArtArgs) {
   // The set picture is drawn from words only: no character sheet and nobody from the cast.
   const character = args.kind === "set" ? null : await characterFor(book);
   const childName = ctx.child.nickname || ctx.child.firstName;
-  const cast = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName);
+  const cast = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" ") });
   const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
   // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go.
   const sketch = args.kind === "set" && !found.sketch ? await blockedWaySketch(found, aspect) : null;

@@ -481,3 +481,41 @@ describe("a page whose words changed since the plans ignores its plan", () => {
     expect(freshScene(story[7], book).plan).toBeDefined();
   });
 });
+
+describe("people stay in the picture", () => {
+  const porch = (spots: Array<{ id: string; at: string }> = []): SetSheet =>
+    SetSheetSchema.parse({
+      world: "a green valley with a cottage",
+      places: [{ id: "porch", name: "the porch", indoor: false, layout: "seen from the side, a wooden porch with a round table and chairs", spots }],
+      props: [],
+      platePlace: "porch",
+      states: [],
+    });
+  const family = ["Theo", "Dad", "Mom", "Rex (a small brown dog)"];
+  const scene = (characters: string[]): Scene => ({ action: "at the porch table", characters, setting: "the porch", mood: "warm", framing: "wide", mustShow: [], continuity: "", place: "porch" });
+  const who: PlanNames = { hero: ["Theo"], people: ["Theo", "Dad", "Mom", "Rex"], things: [] };
+  const words = [1, 2, 3].map((n) => ({ pageNumber: n, text: n === 3 ? "Nobody played with him. Games are no fun alone, thought Theo." : "They played a game on the porch." }));
+
+  it("asks again when someone vanishes between two pages in the same place with no reason", () => {
+    const pages = [scene(family), scene(family), scene(["Theo"])].map((s, i) => ({ pageNumber: i + 1, scene: s }));
+    expect(stateProblems(porch(), pages, words, who)).toContain(
+      'Page 3 happens in the same place as page 2 but leaves out Dad, Mom and Rex, and no where step sends them away: list them in characters, or give a where "away" step on the page whose words make them leave (a thought or feeling is not leaving).',
+    );
+  });
+
+  it("lets someone go when a where step on that page sends them away", () => {
+    const set = porch([{ id: "left-chair", at: "left chair at the round table" }, { id: "right-chair", at: "right chair at the round table" }]);
+    set.states = [
+      { subject: "Dad", aspect: "where", steps: [{ page: 1, spot: "left-chair", facing: "", value: "at the table", because: "porch" }, { page: 3, spot: "away", facing: "", value: "gone inside", because: "alone" }] },
+      { subject: "Mom", aspect: "where", steps: [{ page: 1, spot: "right-chair", facing: "", value: "at the table", because: "porch" }, { page: 3, spot: "away", facing: "", value: "gone inside", because: "alone" }] },
+    ] as StateTrack[];
+    const pages = [scene(["Theo", "Dad", "Mom"]), scene(["Theo", "Dad", "Mom"]), scene(["Theo"])].map((s, i) => ({ pageNumber: i + 1, scene: s }));
+    expect(stateProblems(set, pages, words, who).join(" ")).not.toMatch(/leaves out/);
+  });
+
+  it("asks for seats when people share a place with no spots on two or more pages", () => {
+    const pages = [scene(family), scene(family)].map((s, i) => ({ pageNumber: i + 1, scene: s }));
+    const problems = stateProblems(porch(), pages, words, who);
+    expect(problems).toContain('Dad is with others in the porch on 2 pages but has no where: give the porch spots for its seats (for example "left chair at the table", "top step") and give Dad a where at their seat, so they keep it on every page.');
+  });
+});

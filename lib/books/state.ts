@@ -276,7 +276,47 @@ export function stateProblems(
       count.set(place.name, (count.get(place.name) ?? 0) + 1);
     }
     const busiest = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (busiest && busiest[1] >= 2) out.push(`${person} is on ${busiest[1]} pages in ${busiest[0]} but has no where: give their spot and facing on each page where they move.`);
+    if (busiest && busiest[1] >= 2) {
+      out.push(`${person} is on ${busiest[1]} pages in ${busiest[0]} but has no where: give their spot and facing on each page where they move.`);
+      continue;
+    }
+    // A shared place nobody moves through (a porch table, a kitchen): people who sit or stand there on
+    // two or more pages need a seat, or each picture puts them somewhere new.
+    const shared = new Map<string, number>();
+    for (const pg of pages) {
+      const place = placeSlugs.get(placeId(pg.scene.place ?? ""));
+      if (!place || place.spots?.length || !refersTo(pg.scene.characters.join(" "), person, all)) continue;
+      const others = people.filter((o) => !sameName(o, person, all) && refersTo(pg.scene.characters.join(" "), o, all));
+      if (others.length) shared.set(place.name, (shared.get(place.name) ?? 0) + 1);
+    }
+    const sharedMost = [...shared.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (sharedMost && sharedMost[1] >= 2)
+      out.push(`${person} is with others in ${sharedMost[0]} on ${sharedMost[1]} pages but has no where: give ${sharedMost[0]} spots for its seats (for example "left chair at the table", "top step") and give ${person} a where at their seat, so they keep it on every page.`);
+  }
+
+  // 3b. Nobody vanishes: someone in a picture is still there on the next page in the same place, unless
+  // a where step sends them away or the words make them leave. A thought ("games are no fun alone") is not leaving.
+  const sorted = [...pages].sort((a, b) => a.pageNumber - b.pageNumber);
+  for (let i = 1; i < sorted.length; i++) {
+    const before = sorted[i - 1];
+    const now = sorted[i];
+    const place = placeId(now.scene.place ?? "");
+    if (!place || placeId(before.scene.place ?? "") !== place || now.pageNumber !== before.pageNumber + 1) continue;
+    const thenChars = before.scene.characters.join(" ");
+    const nowChars = now.scene.characters.join(" ");
+    const gone = people.filter((person) => {
+      if (!refersTo(thenChars, person, all) || refersTo(nowChars, person, all)) return false;
+      // A where step on this page (away, or somewhere else) says they left; so does being carried by someone who left.
+      const w = whereTracks.find((t) => sameName(t.subject, person, all));
+      const step = w && stepAt(w, now.pageNumber);
+      if (step && step.page === now.pageNumber) return false;
+      if (step && (step.spot.trim().toLowerCase() === AWAY || placeOfSpot(step.spot)?.id !== placeSlugs.get(place)?.id)) return false;
+      return !carried(person);
+    });
+    if (gone.length) {
+      const who = gone.length === 1 ? gone[0] : `${gone.slice(0, -1).join(", ")} and ${gone[gone.length - 1]}`;
+      out.push(`Page ${now.pageNumber} happens in the same place as page ${before.pageNumber} but leaves out ${who}, and no where step sends them away: list them in characters, or give a where "away" step on the page whose words make them leave (a thought or feeling is not leaving).`);
+    }
   }
 
   // 4. Presence conflicts.

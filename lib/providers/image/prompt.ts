@@ -197,7 +197,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     heroBabyRule(req),
     ...castLines(req),
     req.story?.characters?.length
-      ? `Recurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed): ${req.story.characters.join(" ")}`
+      ? `Recurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their hair, colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed):\n${req.story.characters.map((c) => `- ${c}`).join("\n")}`
       : "",
     ...setLines(req.set, withPlan),
     req.story?.summary ? `The whole story, for context (draw only this page's moment): ${req.story.summary}` : "",

@@ -522,9 +522,12 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(res.value.set!.places[0].spots).toEqual(set.places[0].spots);
     expect(res.value.set!.states[1].steps[0].value).toBe("the cheese");
     // An older set with no spots or states reads as none.
-    const { caller: old } = scripted([reply({ ...planned, set: { world: set.world, places: [{ id: "town", name: "the town square", indoor: false, layout: set.places[0].layout }], props: [], platePlace: "town" } })]);
+    const olderPlan = reply({ ...planned, set: { world: set.world, places: [{ id: "town", name: "the town square", indoor: false, layout: set.places[0].layout }], props: [], platePlace: "town" } });
+    const { caller: old, prompts: oldPrompts } = scripted([olderPlan, olderPlan]);
     const older = await provider(old).directArt(outline, manuscript("Final").pages, ctx);
     expect(older.value.set).toMatchObject({ states: [], places: [{ id: "town", spots: [] }] });
+    // People together in a place with no seats get one retry asking for seats, so nobody moves between pages.
+    expect(oldPrompts[1]).toMatch(/give the town square spots for its seats/);
   });
 
   it("the offline writer's set has a place with spots and a small plan", async () => {
