@@ -6,15 +6,16 @@ import { isAdminEmail } from "@/lib/admin";
 import { paidCounts } from "@/lib/payments/payer";
 import { randomUUID } from "node:crypto";
 import { creditsEnabled } from "@/lib/credits";
-import { addCreditsAction } from "./actions";
+import { addCreditsAction, resetDailyLimitAction } from "./actions";
 import { decideAccountAction } from "../accounts/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { startOfToday } from "@/lib/cost/siteBudget";
+import { getConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
 /** Customers: what they've paid and spent, and credits you can add (gifts, apologies). */
-export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ credited?: string; error?: string; blocked?: string; done?: string; sort?: string }> }) {
+export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ credited?: string; error?: string; blocked?: string; done?: string; sort?: string; reset?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
   const sp = await searchParams;
@@ -29,7 +30,16 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   // All-time spend only for the accounts shown (the whole log grows forever).
   const total = await db.spendLog.groupBy({ by: ["userId"], where: { userId: { in: users.map((u) => u.id) } }, _sum: { costUsd: true } });
   const spentTotal = new Map(total.map((r) => [r.userId, r._sum.costUsd ?? 0]));
-  const rows = await Promise.all(users.map(async (u) => ({ u, paid: await paidCounts(u.id) })));
+  // An account whose daily limits an admin reset today: what still counts toward the limit (spent since the reset).
+  const midnight = startOfToday();
+  const cap = getConfig().DAILY_COST_CAP_USD;
+  const sinceReset = async (u: { id: string; dailyLimitFrom: Date | null }) => {
+    const from = u.dailyLimitFrom;
+    if (!from || from <= midnight) return null;
+    const r = await db.spendLog.aggregate({ where: { userId: u.id, createdAt: { gte: from } }, _sum: { costUsd: true } });
+    return { at: from.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }), usd: r._sum.costUsd ?? 0 };
+  };
+  const rows = await Promise.all(users.map(async (u) => ({ u, paid: await paidCounts(u.id), reset: await sinceReset(u) })));
   const credits = creditsEnabled();
   // Current balances, read directly (looking doesn't change anything).
   const lots = credits ? await db.creditLot.groupBy({ by: ["userId"], where: { userId: { in: users.map((u) => u.id) }, expiresAt: { gt: new Date() } }, _sum: { remainingUsd: true } }) : [];
@@ -64,6 +74,11 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           Blocked. The account is signed out, its waiting work is stopped, and it can&apos;t start anything new.
         </p>
       )}
+      {sp.reset && (
+        <p className="ss-note ss-note--success" role="status">
+          Reset today&apos;s limit for {sp.reset}. Their AI spend and books started now count from zero for the rest of the day (UTC). Nothing was deleted.
+        </p>
+      )}
       {sp.done && (
         <p className="ss-note ss-note--success" role="status">
           Unblocked.
@@ -80,7 +95,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ u, paid }) => (
+            {rows.map(({ u, paid, reset }) => (
               <tr key={u.id} className="border-t border-line align-top">
                 <td className="p-3">
                   {u.email}
@@ -88,6 +103,24 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                   <div className="text-ink-muted tabular-nums" data-testid={`spend-${u.email}`}>
                     AI spend ${(spentToday.get(u.id) ?? 0).toFixed(2)} today, ${(spentTotal.get(u.id) ?? 0).toFixed(2)} in all
                   </div>
+                  {reset && (
+                    <div className="text-ink-muted tabular-nums" data-testid={`limit-reset-${u.email}`}>
+                      Daily limit reset at {reset.at} UTC: ${reset.usd.toFixed(2)} of ${cap.toFixed(2)} used since
+                    </div>
+                  )}
+                  {/* Admins are never held to the daily limit; anyone else who spent today can have it reset. */}
+                  {!isAdminEmail(u.email) && (spentToday.get(u.id) ?? 0) > 0 && (
+                    <form action={resetDailyLimitAction} className="mt-2">
+                      <input type="hidden" name="userId" value={u.id} />
+                      <ConfirmButton
+                        confirmText={`Reset today's limit for ${u.email}? Their AI spend and books started today count from zero again. Nothing is deleted and their credits don't change.`}
+                        className="ss-btn ss-btn--secondary ss-btn--sm"
+                        data-testid={`reset-limit-${u.email}`}
+                      >
+                        Reset today&apos;s limit
+                      </ConfirmButton>
+                    </form>
+                  )}
                   {!isAdminEmail(u.email) && (
                     <form action={decideAccountAction} className="mt-2">
                       <input type="hidden" name="userId" value={u.id} />

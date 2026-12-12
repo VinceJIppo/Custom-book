@@ -17,7 +17,7 @@ import { CharacterBibleSchema, type BibleKey, type CharacterBible } from "../sch
 import { checkBibleInput } from "./bibleFields";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, VISION_CHECK_USD } from "../cost/prices";
 import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "../cost/inlineGuard";
-import { dailyUsage } from "../cost/usage";
+import { dailyUsage, heldToDailyLimit } from "../cost/usage";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
 import type { FaceBox, PhotoSubject } from "../providers/vision/types";
@@ -268,8 +268,9 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
   if (await db.characterSheet.count({ where: { childId, status: "generating" } })) {
     return { ok: false, message: "This character is already being drawn. Give it a minute." };
   }
+  // Admins are charged but never held to the daily limit.
   const today = await dailyUsage(userId);
-  if (today.costUsd + sheetOptionCost() > cfg.DAILY_COST_CAP_USD) {
+  if (today.costUsd + sheetOptionCost() > cfg.DAILY_COST_CAP_USD && (await heldToDailyLimit(userId))) {
     return { ok: false, message: `This would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}.` };
   }
   // The (paid) word check only after the free checks above: one check for the outfit and the note together.

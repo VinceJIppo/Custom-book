@@ -42,11 +42,6 @@ export async function siteSpendToday(): Promise<{ free: number; paid: number; ad
   return { free, paid, admin, total: free + paid + admin };
 }
 
-/** One account's AI spend today, from the log (deleting a child or book doesn't lower it). */
-export async function userSpendToday(userId: string): Promise<number> {
-  const r = await db.spendLog.aggregate({ where: { userId, createdAt: { gte: startOfToday() } }, _sum: { costUsd: true } });
-  return r._sum.costUsd ?? 0;
-}
 
 /** What free accounts' unfinished work may still cost, all together. */
 export async function freeReservedUsd(): Promise<number> {

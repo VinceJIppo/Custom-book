@@ -80,8 +80,10 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
   count limit on books, characters, redraws, rewrites or custom themes: the balance decides. The
   safety caps stay: `DAILY_COST_CAP_USD` and `DAILY_BOOK_CAP` per account per day,
   `FREE_DAILY_BUDGET_USD` across accounts that have never paid, and the hourly photo and word check
-  limits. Admins (`ADMIN_EMAILS`) are charged but never blocked by credits, and **/admin/users**
-  adds credits (gifts, apologies).
+  limits. Admins (`ADMIN_EMAILS`) are charged but never blocked by credits or the daily spend cap,
+  and **/admin/users** adds credits (gifts, apologies) and has **Reset today's limit** for an account
+  that spent today: its spend and books started count from zero for the rest of the day (UTC), with
+  nothing deleted from the spend log.
 
 ## Ordering (Phase 4)
 

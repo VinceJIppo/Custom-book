@@ -11,7 +11,7 @@ import { ThemeConfigSchema, type ThemeConfig } from "./schemas/theme";
 import { cleanHeading } from "./schemas/storyText";
 import { findProtectedNames } from "./safety/protectedNames";
 import { getStoryProvider } from "./providers/registry";
-import { dailyUsage } from "./cost/usage";
+import { dailyUsage, heldToDailyLimit } from "./cost/usage";
 import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "./cost/inlineGuard";
 import { CHECK_USD, moderateReserved } from "./safety/moderate";
 import { getConfig } from "./config";
@@ -93,7 +93,8 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   const overLimit = await creditProblem(userId, 0.05);
   if (overLimit) return { ok: false, message: overLimit };
   const cap = getConfig().DAILY_COST_CAP_USD;
-  if ((await dailyUsage(userId)).costUsd + THEME_DRAFT_USD > cap) return { ok: false, message: `That would go over today's generation budget of $${cap.toFixed(2)}.` };
+  // Admins are charged but never held to the daily limit.
+  if ((await dailyUsage(userId)).costUsd + THEME_DRAFT_USD > cap && (await heldToDailyLimit(userId))) return { ok: false, message: `That would go over today's generation budget of $${cap.toFixed(2)}.` };
   const mod = await moderate(description, { userId });
   if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
 
