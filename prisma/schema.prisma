@@ -177,6 +177,9 @@ model ChildProfile {
   babyLook  Json?
   /// Pets: what kind of animal, e.g. "dog" or "golden retriever puppy"
   species   String?
+  /// Dogs described instead of (or as well as) photographed: a DogLook from lib/schemas/child.ts
+  /// (size, coat, colors, markings, ears, tail, eyes, collar). Drawn from when there's no photo.
+  petLook   Json?
 
   activeCharacterSheetId          String?
   deleteOriginalsAfterApproval    Boolean   @default(true)

@@ -8,7 +8,7 @@ import { getConfig } from "@/lib/config";
 import { characterPagePrimary, MAX_PHOTOS, photoTips } from "@/lib/characters/service";
 import { ART_STYLE_LABELS, HOUSE_STYLE, type ArtStyle } from "@/lib/schemas/theme";
 import { CharacterBibleSchema } from "@/lib/schemas/story";
-import { babyLookFacts, parseBabyLook, profileSubject } from "@/lib/schemas/child";
+import { babyLookFacts, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { isAdminEmail } from "@/lib/admin";
 import { approveSheetAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
@@ -56,6 +56,10 @@ export default async function CharacterPage({
   // Grown-ups and pets join children's books; only children have books of their own.
   const joinsBooks = subject === "grownup" || pet;
   const baby = newborn ? parseBabyLook(child.babyLook) : null;
+  // A dog can be described instead of (or as well as) photographed, and drawn from the description.
+  const dog = pet && isDogSpecies(child.species);
+  const dogLook = petDescription(child);
+  const fromWords = !!dogLook && child.photos.length === 0;
   const cfg = getConfig();
   const providers = activeProviderNames();
 
@@ -82,7 +86,7 @@ export default async function CharacterPage({
   const drafts = lastFailed && (!live[0] || lastFailed.createdAt > live[0].createdAt) ? [lastFailed, ...live] : live;
   const generating = sheets.some((s) => s.status === "generating");
   const busy = generating || sheets.some((s) => s.status === "approved" && s.bibleStatus === "pending");
-  const canStart = newborn ? !!baby : photos.length > 0;
+  const canStart = newborn ? !!baby : photos.length > 0 || !!dogLook;
   // As many tries as the parent likes: each is paid for with credits.
   const canDrawAgain = canStart;
   const waiting = drafts.find((s) => s.status === "draft");
@@ -100,6 +104,33 @@ export default async function CharacterPage({
   const drawNote = sp.drawNote && !sheets.some((s) => s.status === "generating" || s.status === "draft" || s.status === "approved") ? sp.drawNote.slice(0, 300) : null;
   const bibleFields = bibleFieldsFor({ pet, newborn });
   const emptyBible = { hair: "", eyes: "", skinTone: "", faceShape: "", glasses: "none", freckles: "none", signatureOutfit: pet ? "none" : "", otherDetails: "" };
+
+  // A dog's description: shown first when the dog is drawn from it (no photos), else under the photos.
+  const dogBlock = dog ? (
+    <div data-testid="dog-description">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="min-w-0 break-words font-semibold">{dogLook ? `How ${name} looks` : `No photo of ${name}? Describe ${name} instead`}</h3>
+        <Link href={`/pets/${child.id}/edit?${dogLook ? "" : "describe=1&"}from=character`} className="ss-btn ss-btn--secondary ss-btn--sm">
+          {dogLook ? "Edit description" : `Describe ${name}`}
+        </Link>
+      </div>
+      {dogLook ? (
+        <>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            {dogLookFacts(dogLook).map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt className="body-s font-semibold text-ink-muted">{k}</dt>
+                <dd className="mt-0.5 break-words">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="body-s mt-3 text-ink-muted">{photos.length > 0 ? "We draw from the photos first, and this description fills in what they don't show." : `We draw ${name} from this description.`}</p>
+        </>
+      ) : (
+        <p className="mt-2 text-ink-muted">Tell us {name}&apos;s size, coat, colors, markings, ears and tail, and we draw {name} from your words.</p>
+      )}
+    </div>
+  ) : null;
 
   const photoList = photos.length > 0 && (
     <ul className="flex flex-wrap gap-5 pt-2">
@@ -131,10 +162,14 @@ export default async function CharacterPage({
           ← {name}
         </Link>
         {sp.new && <p className="eyebrow mt-2">Step 2 of 2</p>}
-        <h1 className="heading mt-1 break-words">{sp.new ? (newborn ? `Drawing ${name}` : `Photos of ${name}`) : `${name}'s character`}</h1>
+        <h1 className="heading mt-1 break-words">{sp.new ? (newborn || fromWords ? `Drawing ${name}` : `Photos of ${name}`) : `${name}'s character`}</h1>
         <p className="mt-2 text-ink-muted">
           {newborn
             ? `We draw ${name} from your description. No photo needed. Then use the drawing or draw again.`
+            : fromWords
+              ? `We draw ${name} from your description. No photo needed. Then use the drawing or draw again. If you add a photo later, it comes first and your description fills in the rest.`
+            : dog && sp.new
+              ? `Add 1 to 3 photos, or describe ${name} instead. We start drawing ${name} as soon as there's a photo or a description. You only do this once: ${name} looks the same in every book.`
             : sp.new
               ? `Add 1 to 3 photos. We start drawing ${name} as soon as they're added. Then use the drawing or draw again. You only do this once: ${name} looks the same in every book.`
               : joinsBooks
@@ -199,7 +234,8 @@ export default async function CharacterPage({
         </section>
       ) : (
         <section className="ss-card ss-card--piped">
-          <h2 className="title">1. Photos</h2>
+          <h2 className="title">{dog ? "1. Photos or a description" : "1. Photos"}</h2>
+          {dogBlock && fromWords && <div className="mt-4 border-b border-line pb-5">{dogBlock}</div>}
           <div className="mt-4 grid gap-6 md:grid-cols-2">
             <div className="min-w-0 space-y-4">
               {photoList}
@@ -228,6 +264,7 @@ export default async function CharacterPage({
               </p>
             </div>
           </div>
+          {dogBlock && !fromWords && <div className="mt-6 border-t border-line pt-5">{dogBlock}</div>}
         </section>
       )}
 
@@ -245,7 +282,7 @@ export default async function CharacterPage({
             {...(newborn
               ? { outfitLabel: "A sleepsuit or swaddle (optional)", outfitExample: "e.g. a pale yellow sleepsuit with little stars", noteExample: "e.g. less hair, chubbier cheeks", blocked: `Describe how ${name} looks first` }
               : pet
-                ? { outfitLabel: "A collar or bandana (optional)", outfitExample: "e.g. a red collar with a little bell", noteExample: "e.g. fluffier fur, floppier ears, a darker nose" }
+                ? { outfitLabel: "A collar or bandana (optional)", outfitExample: "e.g. a red collar with a little bell", noteExample: "e.g. fluffier fur, floppier ears, a darker nose", ...(dog ? { blocked: `Add a photo or describe ${name}` } : {}) }
                 : {})}
           />
         </div>

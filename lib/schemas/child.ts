@@ -174,6 +174,130 @@ export function parseBabyLook(v: unknown): BabyLook | null {
   return r.success ? r.data : null;
 }
 
+// ---------------------------------------------------------------- Dogs described instead of photographed
+// A dog can be drawn from these choices when there's no photo (and with photos they fill in what the
+// photos don't show): a label for the form, words for the artist. Only dogs for now (isDogSpecies).
+
+export const DOG_SIZES = {
+  tiny: { label: "Tiny", hint: "like a Chihuahua", prompt: "a tiny dog, small enough to carry in one arm" },
+  small: { label: "Small", hint: "like a Jack Russell", prompt: "a small dog that comes up to a grown-up's shin" },
+  medium: { label: "Medium", hint: "like a Border Collie", prompt: "a medium-sized dog that comes up to a grown-up's knee" },
+  large: { label: "Large", hint: "like a Labrador", prompt: "a large dog that comes up to a grown-up's thigh" },
+  giant: { label: "Very large", hint: "like a Great Dane", prompt: "a very large, tall dog that comes up to a grown-up's hip" },
+} as const;
+export const DOG_COATS = {
+  "short-smooth": { label: "Short and smooth", prompt: "a short, smooth coat" },
+  "short-wiry": { label: "Short and wiry", prompt: "a short, wiry, scruffy coat" },
+  medium: { label: "Medium and shaggy", prompt: "a medium-length shaggy coat" },
+  "long-silky": { label: "Long and silky", prompt: "a long, silky, flowing coat" },
+  curly: { label: "Curly", prompt: "a tightly curly coat" },
+  fluffy: { label: "Thick and fluffy", prompt: "a thick, fluffy double coat" },
+} as const;
+export const DOG_EARS = {
+  floppy: { label: "Floppy", prompt: "soft floppy ears that hang down" },
+  upright: { label: "Pointy and upright", prompt: "pointy ears that stand straight up" },
+  "folded-tips": { label: "Folded at the tips", prompt: "ears that stand up and fold over at the tips" },
+  long: { label: "Long and droopy", prompt: "long droopy ears that hang below the jaw" },
+  mixed: { label: "One up, one down", prompt: "one ear standing up and one ear flopped down" },
+} as const;
+/** Optional. */
+export const DOG_TAILS = {
+  long: { label: "Long", prompt: "a long tail" },
+  curled: { label: "Curled over the back", prompt: "a tail that curls up over the back" },
+  plume: { label: "Fluffy plume", prompt: "a big fluffy plume of a tail" },
+  short: { label: "Short or docked", prompt: "a short stubby tail" },
+  thin: { label: "Long and thin", prompt: "a long, thin, whip-like tail" },
+} as const;
+/** Optional: most dogs have dark brown eyes. */
+export const DOG_EYES = {
+  "dark-brown": { label: "Dark brown", prompt: "dark brown" },
+  amber: { label: "Light brown or amber", prompt: "light amber-brown" },
+  blue: { label: "Blue", prompt: "pale blue" },
+  odd: { label: "One blue, one brown", prompt: "one pale blue and one brown" },
+} as const;
+
+/** Words that make a typed species a dog: "dog", "puppy", or a breed ("golden retriever", "cockapoo"). */
+const DOG_WORDS =
+  /\b(dog|dogs|doggy|doggie|doggo|puppy|puppies|pup|pupper|hound|mutt|retriever|labrador|lab|poodle|terrier|beagle|bulldog|shepherd|spaniel|collie|sheltie|dachshund|husky|corgi|pug|chihuahua|schnauzer|boxer|rottweiler|pomeranian|maltese|yorkie|greyhound|whippet|dalmatian|sheepdog|mastiff|setter|pointer|weimaraner|vizsla|akita|shiba|samoyed|malamute|bichon|havanese|cavalier|papillon|pitbull|staffie|doberman|dane|newfoundland|bernese|basset|bloodhound|lurcher|jack russell|shih tzu|pit bull|great pyrenees)\b|doodle\b|poo\b/i;
+
+/** A typed species that names a dog, so the dog's description fields apply. */
+export function isDogSpecies(species: string | null | undefined): boolean {
+  return !!species && DOG_WORDS.test(species);
+}
+
+const lookText = (max: number, error: string) =>
+  z.preprocess((v) => (typeof v === "string" ? v.trim() : v), z.string().max(max, error).optional().transform((v) => v || undefined));
+
+export const DogLookSchema = z.object({
+  /** "Golden retriever", "terrier mix". Optional: the species line may already say. */
+  breed: lookText(60, "Keep the breed under 60 characters."),
+  size: z.preprocess(blankToUndefined, presetOf(DOG_SIZES, "Pick how big the dog is.")),
+  /** The coat's colors, in the parent's words: "golden tan with a white chest". */
+  colors: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() : v),
+    z.string({ error: "Say what color the coat is, for example golden tan with a white chest." }).min(3, "Say what color the coat is, for example golden tan with a white chest.").max(100, "Keep the colors under 100 characters."),
+  ),
+  coat: z.preprocess(blankToUndefined, presetOf(DOG_COATS, "Pick what the coat is like.")),
+  /** Patches, spots and where they are: "a white stripe down the nose, a brown patch over the left eye". */
+  markings: lookText(160, "Keep the markings under 160 characters."),
+  ears: z.preprocess(blankToUndefined, presetOf(DOG_EARS, "Pick what the ears are like.")),
+  tail: z.preprocess(blankToUndefined, presetOf(DOG_TAILS, "Pick a tail, or leave it blank.").optional()),
+  eyes: z.preprocess(blankToUndefined, presetOf(DOG_EYES, "Pick an eye color, or leave it blank.").optional()),
+  /** "A red collar with a bone-shaped tag". Blank means no collar. */
+  collar: lookText(80, "Keep the collar under 80 characters."),
+  /** "Anything else": a grey muzzle, one ear that flips inside out. */
+  details: lookText(200, "Keep this under 200 characters."),
+});
+export type DogLook = z.infer<typeof DogLookSchema>;
+
+/**
+ * The dog in one sentence for the artist and the story writer, e.g. "a small dog that comes up to a
+ * grown-up's shin (terrier mix) with a short, wiry, scruffy coat in golden tan with a white chest;
+ * a white stripe down the nose; soft floppy ears that hang down; a long tail; dark brown eyes;
+ * a red collar with a bone-shaped tag; a grey muzzle".
+ */
+export function dogLookText(d: DogLook): string {
+  const breed = d.breed && !/^(not sure|unknown|no idea|don'?t know|mixed?)$/i.test(d.breed) ? ` (${d.breed})` : "";
+  return [
+    `${DOG_SIZES[d.size].prompt}${breed} with ${DOG_COATS[d.coat].prompt} in ${d.colors}`,
+    d.markings,
+    DOG_EARS[d.ears].prompt,
+    d.tail && DOG_TAILS[d.tail].prompt,
+    `${DOG_EYES[d.eyes ?? "dark-brown"].prompt} eyes`,
+    d.collar ? `wearing ${d.collar}` : "no collar",
+    d.details,
+  ]
+    .filter(Boolean)
+    .join("; ");
+}
+
+/** The dog's look as label and value pairs for profile pages (only what was given). */
+export function dogLookFacts(d: DogLook): Array<[string, string]> {
+  const facts: Array<[string, string]> = [];
+  if (d.breed) facts.push(["Breed or mix", d.breed]);
+  facts.push(["Size", DOG_SIZES[d.size].label]);
+  facts.push(["Coat colors", d.colors]);
+  facts.push(["Coat", DOG_COATS[d.coat].label]);
+  if (d.markings) facts.push(["Markings", d.markings]);
+  facts.push(["Ears", DOG_EARS[d.ears].label]);
+  if (d.tail) facts.push(["Tail", DOG_TAILS[d.tail].label]);
+  if (d.eyes) facts.push(["Eyes", DOG_EYES[d.eyes].label]);
+  facts.push(["Collar", d.collar || "None"]);
+  if (d.details) facts.push(["Anything else", d.details]);
+  return facts;
+}
+
+/** A stored petLook (JSON column), or null when it is missing or no longer valid. */
+export function parseDogLook(v: unknown): DogLook | null {
+  const r = DogLookSchema.safeParse(v);
+  return r.success ? r.data : null;
+}
+
+/** A pet's description the drawing can use: only a dog's (by its species), and only when it is still valid. */
+export function petDescription(p: { kind?: string | null; species?: string | null; petLook?: unknown }): DogLook | null {
+  return p.kind === "pet" && isDogSpecies(p.species) ? parseDogLook(p.petLook) : null;
+}
+
 // ---------------------------------------------------------------- Grown-ups and pets
 
 /** Who a grown-up is to the children, and what the story writer should know about them. */
@@ -192,17 +316,30 @@ export type GrownUpInput = z.infer<typeof GrownUpInputSchema>;
 
 const SPECIES_HINT = "What kind of animal? For example dog or cat.";
 
-/** The family's pet: drawn from photos (or "how they look"), and can join a child's book. */
-export const PetInputSchema = z.object({
-  kind: z.literal("pet"),
-  firstName: nameField,
-  nickname: nameField.optional(),
-  species: z.string({ error: SPECIES_HINT }).trim().min(2, SPECIES_HINT).max(40, SPECIES_HINT),
-  /** "Boy or girl" is optional: not sure means "they". */
-  pronouns: z.preprocess(blankToUndefined, PronounsSchema.default("they")),
-  look: shortText(240),
-  about: shortText(300),
-});
+/**
+ * The family's pet: drawn from photos (or, for a dog, from a detailed description), and can join a
+ * child's book. `describe` asks for the dog's description (petLook); it is only kept for a dog, and
+ * then the one-line `look` is written from it.
+ */
+export const PetInputSchema = z
+  .object({
+    kind: z.literal("pet"),
+    firstName: nameField,
+    nickname: nameField.optional(),
+    species: z.string({ error: SPECIES_HINT }).trim().min(2, SPECIES_HINT).max(40, SPECIES_HINT),
+    /** "Boy or girl" is optional: not sure means "they". */
+    pronouns: z.preprocess(blankToUndefined, PronounsSchema.default("they")),
+    look: shortText(240),
+    about: shortText(300),
+    /** Describe the dog in detail (instead of, or as well as, photos). Optional (never a default) so older callers still type-check. */
+    describe: z.boolean().optional(),
+    petLook: DogLookSchema.optional(),
+  })
+  .superRefine((p, ctx) => {
+    if (p.describe && isDogSpecies(p.species) && !p.petLook) ctx.addIssue({ code: "custom", path: ["petLook"], message: "Tell us how the dog looks." });
+  }, alwaysCheck)
+  // Only a dog that is described keeps a description, whatever the form sent.
+  .transform((p) => (p.describe && isDogSpecies(p.species) && p.petLook ? { ...p, describe: true, look: dogLookText(p.petLook) } : { ...p, describe: undefined, petLook: undefined }));
 export type PetInput = z.infer<typeof PetInputSchema>;
 
 export const ChildProfileInputSchema = z

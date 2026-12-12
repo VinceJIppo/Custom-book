@@ -21,7 +21,7 @@ import { dailyUsage } from "../cost/usage";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
 import type { FaceBox, PhotoSubject } from "../providers/vision/types";
-import { parseBabyLook, profileSubject } from "../schemas/child";
+import { isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../schemas/child";
 import { SHEET_NOTE_MAX } from "./limits";
 
 export const MAX_PHOTOS = 3;
@@ -31,6 +31,12 @@ export const PHOTO_REFUSED = "We can't use this photo. Please choose a different
 
 /** Newborns have no photos: they are drawn from the parent's description. */
 export const NEWBORN_NO_PHOTO = "Newborns are drawn from your description, so no photo is needed.";
+
+/** What a pet needs before it can be drawn: a photo, or (for a dog) a description. */
+export function petNeedsMessage(p: { firstName: string; nickname?: string | null; species?: string | null }): string {
+  const name = p.nickname || p.firstName;
+  return isDogSpecies(p.species) ? `Add a photo of ${name}, or describe ${name}, first.` : "Add at least one photo first.";
+}
 
 /** Photo tips for a child, a grown-up (parent, grandparent...) or the family pet. */
 export function photoTips(subject: PhotoSubject = "child") {
@@ -242,7 +248,8 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
   if (newborn) {
     if (!parseBabyLook(child.babyLook)) return { ok: false, message: `Describe how ${child.nickname || child.firstName} looks first.` };
   } else if ((await db.childPhoto.count({ where: { childId } })) === 0) {
-    return { ok: false, message: "Add at least one photo first." };
+    // A dog can be drawn from the parent's description when there's no photo.
+    if (!petDescription(child)) return { ok: false, message: child.kind === "pet" ? petNeedsMessage(child) : "Add at least one photo first." };
   }
 
   // As many tries as the parent likes: each one is paid for with credits.

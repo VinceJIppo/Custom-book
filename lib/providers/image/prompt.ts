@@ -262,7 +262,8 @@ export function buildSetPicturePrompt(req: IllustrationRequest): string {
 }
 
 /** What a character sheet prompt is built from: the request (photos and count aside) plus this try's variant. */
-export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "description" | "species" | "note"> & { variant: number; hasPrevious?: boolean };
+/** hasPhotos: false for a sheet drawn from words alone (a described dog); a newborn never has photos. */
+export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "description" | "species" | "note"> & { variant: number; hasPrevious?: boolean; hasPhotos?: boolean };
 
 /**
  * Drawing again with the parent's changes: the last attached image is the earlier drawing, and only
@@ -308,11 +309,18 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
   if (opts.subject === "pet") {
     const kind = opts.species?.trim() || "animal";
     const pose = ["", "This time: a bright, curious look with the head tilted a little in the front view.", "This time: a calm, relaxed look, resting comfortably in the front view."][tryNumber];
+    const described = opts.description?.trim().replace(/\.+$/, "");
+    // With photos, the photos set the likeness and the family's words fill in what they don't show.
+    // With none (a dog the family described), the words are all there is, so every detail is followed.
+    const fromPhotos = opts.hasPhotos !== false;
     return [
       `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
-      `The attached photos show a real family pet, ${article(kind)} ${kind}. Turn it into a friendly illustrated animal character that is clearly recognizable as this exact pet: same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet: leave out every person, other animal and the photo's background.`,
+      fromPhotos
+        ? `The attached photos show a real family pet, ${article(kind)} ${kind}. Turn it into a friendly illustrated animal character that is clearly recognizable as this exact pet: same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet: leave out every person, other animal and the photo's background.`
+        : `There are no photos. Draw an original illustrated family pet, ${article(kind)} ${kind}, exactly as the family describes it: ${described}. Follow every detail of that description in all three views: the size and build, the coat's length, texture and colors, every marking in the same place on the body, the ears, the tail and the eye color. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet.`,
+      fromPhotos && described ? `The family also describes this pet: ${described}. Follow the photos first; use these words for anything the photos don't show clearly, such as the tail, the eye color or the collar.` : "",
       "Show the same pet three times side by side on a plain light background: on the left a front view of the whole animal with the face toward us and the head at the top, in the middle a side view nose to tail, on the right a close-up of the face. Happy, gentle expression.",
-      opts.outfit ? `It wears: ${opts.outfit}.` : "No clothes. Keep a collar only if the photos show one.",
+      opts.outfit ? `It wears: ${opts.outfit}.` : fromPhotos ? (described ? "No clothes. Keep a collar only if the photos or the description show one." : "No clothes. Keep a collar only if the photos show one.") : "No clothes. A collar only if the description gives one, drawn exactly as described.",
       sheetChanges(opts),
       pose,
       NO_TEXT_RULE,

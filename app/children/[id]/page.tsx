@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireOnboardedUser } from "@/lib/session";
-import { FavoritesSchema, HAIR_LENGTHS, babyLookFacts, parseBabyLook, profileSubject, type HairLength } from "@/lib/schemas/child";
+import { FavoritesSchema, HAIR_LENGTHS, babyLookFacts, dogLookFacts, parseBabyLook, petDescription, profileSubject, type HairLength } from "@/lib/schemas/child";
 import { deleteChildAction } from "@/app/actions";
 import { bookStatusLabel, bookStatusPill } from "@/lib/books/statusLabels";
 
@@ -19,6 +19,7 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
   const joinsBooks = subject === "grownup" || subject === "pet";
   const fav = FavoritesSchema.parse(child.favorites);
   const baby = subject === "newborn" ? parseBabyLook(child.babyLook) : null;
+  const dogLook = petDescription(child);
   const friends = child.friends as string[];
   // Books this person appears in as a co-star.
   const castIn = (await db.book.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, castSnapshot: true } })).filter(
@@ -38,7 +39,8 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
         ? [
             ["Kind of animal", child.species ?? ""],
             ["Boy or girl", child.pronouns === "he" ? "Boy" : child.pronouns === "she" ? "Girl" : "Not sure"],
-            ["Looks", child.look ?? ""],
+            // A described dog: size, coat, markings, ears and the rest, instead of one long line.
+            ...(dogLook ? dogLookFacts(dogLook) : [["Looks", child.look ?? ""] as [string, string]]),
             ["About", child.about ?? ""],
           ]
         : [

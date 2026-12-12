@@ -137,7 +137,7 @@ export class OpenAIImageProvider implements ImageProvider {
     for (let i = 0; i < input.count; i++) {
       // A later option that fails still owes the options already drawn.
       const r = await afterPaid(i ? { provider: this.name, model: this.model, imageCalls: i, costUsd: Math.round(cost * 1e6) / 1e6 } : undefined, () =>
-        this.call(buildCharacterSheetPrompt({ ...input, variant: (input.firstVariant ?? 0) + i, hasPrevious: !!input.previous }), sheetImages(input), 3 / 2, { widthPx: 2048, heightPx: 1365 }),
+        this.call(buildCharacterSheetPrompt({ ...input, variant: (input.firstVariant ?? 0) + i, hasPrevious: !!input.previous, hasPhotos: input.photos.length > 0 }), sheetImages(input), 3 / 2, { widthPx: 2048, heightPx: 1365 }),
       );
       out.push(r.value);
       cost += r.usage.costUsd;

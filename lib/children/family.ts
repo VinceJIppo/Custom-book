@@ -4,7 +4,8 @@ import { HOUSE_STYLE } from "../schemas/theme";
 import { addPhoto, startCharacterSheet } from "../characters/service";
 import { FAMILY_MAX_ROWS, type FamilyKind, type FamilyRowProblem, type FamilySaved, type FamilyState } from "../family";
 import { insertChild, insertGrownUp, insertPet, validateChildInput, validateGrownUpInput, validatePetInput } from "./service";
-import type { ChildProfileInput, GrownUpInput, PetInput } from "../schemas/child";
+import { isDogSpecies, type ChildProfileInput, type GrownUpInput, type PetInput } from "../schemas/child";
+import { dogLookFromForm } from "./dogLook";
 
 /** One row of the "Add family members" form. */
 export interface FamilyRow {
@@ -21,6 +22,10 @@ export interface FamilyRow {
   newborn?: boolean;
   /** A newborn's look, as the form's preset keys (lib/schemas/child.ts BabyLookSchema). */
   babyLook?: { hairAmount?: string; hairColor?: string; hairTexture?: string; eyeColor?: string; skinTone?: string; details?: string };
+  /** A dog described instead of photographed: drawn from petLook, with no photo. */
+  describe?: boolean;
+  /** A described dog's look, as typed (lib/schemas/child.ts DogLookSchema). */
+  petLook?: Record<string, string | undefined>;
   /** The row's one optional photo (shrunk in the browser). */
   photo?: File | null;
 }
@@ -47,6 +52,8 @@ export function familyFromForm(fd: FormData): FamilyInput {
     const sent = fd.get(`kind_${key}`);
     const kind: FamilyKind = sent === "pet" ? "pet" : sent === "child" ? "child" : "grownup";
     const newborn = kind === "child" && fd.get(`newborn_${key}`) === "on";
+    // Only a dog can be described instead of photographed.
+    const describe = kind === "pet" && fd.get(`describe_${key}`) === "on" && isDogSpecies(text(fd, `species_${key}`));
     return {
       key,
       kind,
@@ -67,8 +74,9 @@ export function familyFromForm(fd: FormData): FamilyInput {
             },
           }
         : {}),
-      // A newborn is drawn from how they look: a photo sent anyway is dropped.
-      photo: !newborn && photo instanceof File && photo.size > 0 ? photo : null,
+      ...(describe ? { describe: true, petLook: dogLookFromForm(fd, `_${key}`) } : {}),
+      // A newborn and a described dog are drawn from how they look: a photo sent anyway is dropped.
+      photo: !newborn && !describe && photo instanceof File && photo.size > 0 ? photo : null,
     };
   });
   return { rows, consent: fd.get("consent") === "on" };
@@ -121,7 +129,7 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
       if (v.ok) checked.push({ row, child: v.data });
       else problems[row.key] = rowProblem(row, v);
     } else if (row.kind === "pet") {
-      const v = await validatePetInput({ firstName: row.firstName, species: row.species }, userId);
+      const v = await validatePetInput({ firstName: row.firstName, species: row.species, describe: !!row.describe, petLook: row.describe ? row.petLook : undefined }, userId);
       if (v.ok) checked.push({ row, pet: v.data });
       else problems[row.key] = rowProblem(row, v);
     } else {
@@ -151,8 +159,8 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
   const saved: FamilySaved[] = [];
   for (const { c, id, name } of people) {
     const base = { key: c.row.key, id, name, kind: c.row.kind, ...(c.child?.newborn ? { newborn: true } : {}) };
-    // A newborn needs no photo, so their drawing starts straight away (as on the child form).
-    if (c.child?.newborn) saved.push({ ...base, ...(await newbornDrawing(userId, id)) });
+    // A newborn or a described dog needs no photo, so the drawing starts straight away (as on their own forms).
+    if (c.child?.newborn || c.pet?.petLook) saved.push({ ...base, ...(await describedDrawing(userId, id)) });
     else if (!c.row.photo) saved.push({ ...base, photo: "none" });
     else {
       const kept = photos.get(id)!;
@@ -162,13 +170,13 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
   return { ok: true, saved };
 }
 
-/** A newborn's drawing, from how they look. Never throws: the profile is kept whatever happens. */
-async function newbornDrawing(userId: string, id: string): Promise<Pick<FamilySaved, "photo" | "note">> {
+/** A newborn's or a described dog's drawing, from how they look. Never throws: the profile is kept whatever happens. */
+async function describedDrawing(userId: string, id: string): Promise<Pick<FamilySaved, "photo" | "note">> {
   try {
     const started = await startCharacterSheet(userId, id, { style: HOUSE_STYLE });
     return started.ok ? { photo: "drawing" } : { photo: "notStarted", note: started.message };
   } catch (err) {
-    log.error("Starting a newborn's drawing failed", { childId: id, err: String(err) });
+    log.error("Starting a drawing from a description failed", { childId: id, err: String(err) });
     return { photo: "notStarted", note: "We couldn't start the drawing just now. Please try again in a few minutes." };
   }
 }

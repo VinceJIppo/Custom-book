@@ -167,9 +167,20 @@ export async function validatePetInput(raw: unknown, userId?: string): Promise<{
   }
   const d = parsed.data;
   // The pet's name is never checked (a real dog can be called Pluto); what it is and how it looks are.
-  const hit = checkFieldsForProtectedNames({ species: d.species, look: d.look, about: d.about });
+  // A described dog's look is written from its description, so the description's own words are checked.
+  const own = d.petLook;
+  const hit = checkFieldsForProtectedNames({
+    species: d.species,
+    look: own ? undefined : d.look,
+    about: d.about,
+    "petLook.breed": own?.breed,
+    "petLook.colors": own?.colors,
+    "petLook.markings": own?.markings,
+    "petLook.collar": own?.collar,
+    "petLook.details": own?.details,
+  });
   if (hit) return { ok: false, errors: { [hit.field]: hit.match.message }, message: hit.match.message, suggestedThemeIds: hit.match.suggestedThemeIds };
-  const text = [d.species, d.look, d.about].filter(Boolean).join(". ");
+  const text = [d.species, own ? [own.breed, own.colors, own.markings, own.collar, own.details].filter(Boolean).join(". ") : d.look, d.about].filter(Boolean).join(". ");
   const mod = await moderate(text, userId ? { userId } : undefined);
   if (!mod.ok) return { ok: false, errors: {}, message: mod.message };
   return { ok: true, data: d };
@@ -183,6 +194,8 @@ function petRow(d: PetInput) {
     species: d.species,
     pronouns: d.pronouns,
     look: d.look ?? null,
+    // A described dog keeps its description (its look above is written from it); anyone else has none.
+    petLook: d.petLook ? (d.petLook as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
     about: d.about ?? null,
     age: 0,
     favorites: { colors: [], animals: [], foods: [], activities: [] } as unknown as Prisma.InputJsonValue,

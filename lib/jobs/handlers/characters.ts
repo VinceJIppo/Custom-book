@@ -7,7 +7,7 @@ import { afterPaid, PermanentProviderError, type ImageData } from "../../provide
 import { toReference } from "../../images/process";
 import { getConfig } from "../../config";
 import type { ArtStyle } from "../../schemas/theme";
-import { babyLookText, parseBabyLook, profileSubject } from "../../schemas/child";
+import { babyLookText, dogLookText, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../../schemas/child";
 import type { JobOutcome } from "../types";
 
 function extFor(mime: string) {
@@ -32,7 +32,9 @@ async function loadSheet(job: GenerationJob) {
 
 /**
  * Draws N character options from the person's (or pet's) photos. Raw photos are used only here.
- * A newborn has no photos: the baby is drawn from the parent's description alone.
+ * A newborn has no photos: the baby is drawn from the parent's description alone. A dog is drawn
+ * from its description when there's no photo; with photos, the description goes along to fill in
+ * what the photos don't show.
  */
 export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
   const sheet = await loadSheet(job);
@@ -47,7 +49,12 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     description = babyLookText(look);
   } else {
     photos = await Promise.all(sheet.child.photos.map((p) => loadImage(p.storageKey).then(toReference)));
-    if (!photos.length) throw new PermanentProviderError("No photos to draw from. Add a photo and try again.");
+    const dog = subject === "pet" ? petDescription(sheet.child) : null;
+    if (dog) description = dogLookText(dog);
+    if (!photos.length && !dog) {
+      const name = sheet.child.nickname || sheet.child.firstName;
+      throw new PermanentProviderError(subject === "pet" && isDogSpecies(sheet.child.species) ? `Nothing to draw ${name} from. Add a photo or describe ${name}, then try again.` : "No photos to draw from. Add a photo and try again.");
+    }
   }
   // Drawing again with the parent's changes: the latest drawing of this character goes along, so the
   // new try keeps what was right in it and changes only what was asked.

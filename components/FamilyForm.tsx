@@ -9,18 +9,20 @@ import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type Ch
 import { PhotoCropper, type Box } from "./PhotoCropper";
 import { PhotoDropZone } from "./PhotoDrop";
 import { BabyLookFields } from "./BabyLookFields";
+import { DogLookFields } from "./DogLookFields";
+import { isDogSpecies } from "@/lib/schemas/child";
 import { useReady } from "./useReady";
 
 /** How long opening a photo may take before the row uses the file as it is (no preview), so it never sticks on "Reading photo...". */
 const READ_LIMIT_MS = 15_000;
 
 type Kind = FamilyKind;
-/** newborn: a child row ticked as a newborn baby (described, never photographed). */
+/** newborn: a child row ticked as a newborn baby (described, never photographed). describe: a dog described instead of photographed. */
 /**
  * box: the part of the photo to keep (null for the whole photo), as on the photo upload.
  * reading: a chosen photo is still being opened (Save waits for it, so the photo is never left out).
  */
-type Row = { key: string; kind: Kind; photo: ChosenPhoto | null; box: Box | null; newborn: boolean; reading?: boolean };
+type Row = { key: string; kind: Kind; photo: ChosenPhoto | null; box: Box | null; newborn: boolean; reading?: boolean; species?: string; describe?: boolean };
 
 /** Said when the save got no answer: it may or may not have gone through, and the entries are still here. */
 export const SAVE_UNSURE =
@@ -164,6 +166,8 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   };
   // Photos of children (not newborns, who have none) and grown-ups need the permission box.
   const isNewborn = (r: Row) => r.kind === "child" && r.newborn;
+  // A dog described instead of photographed (only offered once the species names a dog).
+  const isDescribedDog = (r: Row) => pets && r.kind === "pet" && !!r.describe && isDogSpecies(r.species);
   const childPhotos = rows.filter((r) => r.kind === "child" && !r.newborn && r.photo).length;
   const grownUpPhotos = rows.filter((r) => r.kind === "grownup" && r.photo).length;
   const grownUpPhoto = childPhotos + grownUpPhotos > 0;
@@ -184,7 +188,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
     try {
       let bytes = 0;
       for (const r of rows) {
-        if (!r.photo || isNewborn(r)) continue;
+        if (!r.photo || isNewborn(r) || isDescribedDog(r)) continue;
         // Shrunk to a JPEG in the browser when it can read the photo; HEIC on some browsers goes as is.
         const f = await photoToSend({ ...r.photo, box: r.box }, `${r.key}-${r.photo.file.name}`);
         bytes += f.size;
@@ -215,6 +219,9 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
         const pet = r.kind === "pet";
         const child = r.kind === "child";
         const newborn = isNewborn(r);
+        const describedDog = isDescribedDog(r);
+        // Newborns and described dogs are drawn from words: no photo to add.
+        const noPhoto = newborn || describedDog;
         const who = `Family member ${i + 1}`;
         const p = problems[r.key];
         const errors = p?.errors ?? {};
@@ -249,11 +256,27 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                 <FieldError text={errors.firstName} />
               </label>
               {pet ? (
-                <label className="block min-w-0">
-                  <span className="label">What kind of animal?</span>
-                  <input name={`species_${r.key}`} required minLength={2} maxLength={40} placeholder="Dog, cat, bunny..." autoComplete="off" className={input} />
-                  <FieldError text={errors.species} />
-                </label>
+                <>
+                  <label className="block min-w-0">
+                    <span className="label">What kind of animal?</span>
+                    <input name={`species_${r.key}`} required minLength={2} maxLength={40} placeholder="Dog, cat, bunny..." autoComplete="off" onChange={(e) => update(r.key, { species: e.currentTarget.value })} className={input} />
+                    <FieldError text={errors.species} />
+                  </label>
+                  {pets && isDogSpecies(r.species) && (
+                    <label className="ss-option min-h-11 items-center justify-self-start sm:col-span-2">
+                      <input type="checkbox" name={`describe_${r.key}`} checked={!!r.describe} onChange={(e) => update(r.key, { describe: e.currentTarget.checked })} className="ss-check" data-testid={`describe-dog-${i}`} />
+                      <span>
+                        Describe this dog instead of adding a photo <span className="body-s text-ink-muted">no photo needed</span>
+                      </span>
+                    </label>
+                  )}
+                  {describedDog && (
+                    <>
+                      <p className="body-s text-ink-muted sm:col-span-2">We draw the dog from these, so there&apos;s no photo to add. The more you tell us, the more it looks like your dog.</p>
+                      <DogLookFields name={(f) => `${f}_${r.key}`} label={who} errors={errors} />
+                    </>
+                  )}
+                </>
               ) : child ? (
                 <>
                   {/* A newborn has no age to give (the field is left out, so its rules can't block the save). */}
@@ -320,7 +343,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                 </>
               )}
             </div>
-            {!newborn && r.photo?.bitmap && cropping === r.key ? (
+            {!noPhoto && r.photo?.bitmap && cropping === r.key ? (
               <PhotoCropper
                 bitmap={r.photo.bitmap}
                 initial={r.box}
@@ -335,7 +358,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                   setCropping(null);
                 }}
               />
-            ) : !newborn && (
+            ) : !noPhoto && (
               <PhotoDropZone onPhotos={(files) => pickPhoto(r.key, files[0])} enabled={!r.photo && !r.reading} className="flex flex-wrap items-center gap-3 p-2" testId={`photo-drop-${i}`}>
                 {r.photo ? (
                   <>
