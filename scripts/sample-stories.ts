@@ -11,6 +11,7 @@
  *   npm run sample-stories -- --hero Theo --age 5 --siblings "Oliver:3:he,Charlie:1:she" --grownup "Mom:Mama:she"
  *   npm run sample-stories -- --stories best-seat-in-the-house:best-seat-in-the-house --hero Charlie --age 1 --pronouns she --siblings "Theo:5:he" --pet "Biscuit:dog:he"
  *   npm run sample-stories -- --stories where-is-big-cup:where-is-big-cup --hero Nora --age 3 --siblings "" --grownups "Rose:Grandma:she" --json story-lab/cup.json
+ *   npm run sample-stories -- --stories hearthlight:long-way-home --hero Biscuit --hero-pet beagle --pronouns he --siblings "Mia:6:she" --json story-lab/saga.json
  *
  * --grownups adds grown-ups the way the family screen saves them (name:relationship:pronouns, no nickname),
  * so the words have to call them what the child does ("Mom", "Grandma Rose"). --json also saves the result as data.
@@ -45,6 +46,9 @@ async function main() {
       grownups: { type: "string", default: "" },
       json: { type: "string", default: "" },
       pet: { type: "string", default: "" },
+      // The hero is the family's pet, of this kind ("beagle"), for the stories made for pets.
+      "hero-pet": { type: "string", default: "" },
+      "hero-about": { type: "string", default: "" },
       // Story pages; by default each ready-made story's own length (DEFAULT_STORY_LENGTH unless the story sets it), as in the app.
       length: { type: "string", default: "" },
       compare: { type: "boolean", default: false },
@@ -53,7 +57,8 @@ async function main() {
   const { loadBuiltInThemeFiles } = await import("../lib/themes");
   const { getStoryProvider } = await import("../lib/providers/registry");
   const { applySetup } = await import("../lib/books/setup");
-  const { BookOptionsSchema, readingLevelForAge, DEFAULT_STORY_LENGTH } = await import("../lib/schemas/book");
+  const { BookOptionsSchema, readingLevelForAge, DEFAULT_STORY_LENGTH, PET_STAR_READING_LEVEL } = await import("../lib/schemas/book");
+  const heroPet = values["hero-pet"]?.trim() || "";
   const { VOICES } = await import("../lib/schemas/voices");
 
   const themes = loadBuiltInThemeFiles();
@@ -95,7 +100,7 @@ async function main() {
 
   const runs: Array<{ themeId: string; starterId?: string }> = [];
   const { houseStories, scriptHeroProblem } = await import("../lib/schemas/theme");
-  const picked = values.stories || houseStories(themes).map((s) => `${s.theme.id}:${s.starter.id}`).join(",");
+  const picked = values.stories || houseStories(themes, { pet: !!heroPet }).map((s) => `${s.theme.id}:${s.starter.id}`).join(",");
   for (const pair of picked.split(",")) {
     const [themeId, starterId] = pair.trim().split(":");
     runs.push({ themeId, starterId });
@@ -108,13 +113,14 @@ async function main() {
   for (const r of runs) {
     const theme = themes.find((t) => t.id === r.themeId);
     if (!theme) throw new Error(`Unknown theme ${r.themeId}`);
-    const problem = scriptHeroProblem(theme);
+    // A pet hero goes only with the stories made for pets, as in the app.
+    const problem = heroPet ? (theme.forPets ? null : `${theme.id} is not a story made for pets, and this run's hero is a pet.`) : scriptHeroProblem(theme);
     if (problem) throw new Error(problem);
     const starter = r.starterId ? theme.starters?.find((s) => s.id === r.starterId) : undefined;
     if (r.starterId && !starter) throw new Error(`Theme ${theme.id} has no ready-made story ${r.starterId}. It has: ${(theme.starters ?? []).map((s) => s.id).join(", ")}`);
     const options = BookOptionsSchema.parse({
       length: Number(values.length) || starter?.length || DEFAULT_STORY_LENGTH,
-      readingLevel: readingLevelForAge(age),
+      readingLevel: heroPet ? PET_STAR_READING_LEVEL : readingLevelForAge(age),
       style: theme.artDirection.defaultStyle,
       trimSize: "square-8.5",
       includePet: false,
@@ -124,7 +130,15 @@ async function main() {
       cast: cast.map((c) => ({ profileId: c.id, part: c.part })),
       starterId: starter?.id,
     });
-    const child = { id: "sample-hero", firstName: values.hero!, age, pronouns: values.pronouns as "he" | "she" | "they", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] };
+    const child = {
+      id: "sample-hero",
+      firstName: values.hero!,
+      age: heroPet ? 0 : age,
+      pronouns: values.pronouns as "he" | "she" | "they",
+      favorites: { colors: [], animals: [], foods: [], activities: [] },
+      friends: [],
+      ...(heroPet ? { kind: "pet" as const, species: heroPet, about: values["hero-about"] || undefined } : {}),
+    };
     const ctx = { child, theme, options, cast };
     const label = starter ? `Ready-made: "${starter.title}"` : "Brand-new story (experimental)";
     console.log(`${theme.name}: ${label}`);
