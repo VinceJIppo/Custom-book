@@ -20,6 +20,8 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { DeleteCharacterButton } from "@/components/DeleteCharacterButton";
 import { DrawingStatus } from "@/components/DrawingStatus";
 import { characterDrawing } from "@/lib/drawingCopy";
+import { DrawingImage } from "@/components/DrawingImage";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -80,8 +82,15 @@ export default async function CharacterPage({
       .map(async (s) => {
         const keys = s.imageKeys as string[];
         const urls = await Promise.all(keys.map((k) => storage.signedUrl(k)));
+        // A drawing someone can see (waiting to be picked, or the character) must have its file: if
+        // it is gone, the page says so (and how to fix it) instead of showing a broken picture.
+        const shown = s.status === "draft" ? keys : s.status === "approved" && s.selectedIndex != null ? [keys[s.selectedIndex]] : [];
+        const missing = new Set<string>();
+        for (const k of shown) if (k && !(await storage.exists(k).catch(() => true))) missing.add(k);
+        if (missing.size) log.error("Character drawing's picture is missing from storage", { childId: child.id, sheetId: s.id, status: s.status, keys: [...missing] });
+        const gone = keys.map((k) => missing.has(k));
         const bible = s.bible ? CharacterBibleSchema.safeParse(s.bible) : null;
-        return { ...s, urls, bible: bible?.success ? bible.data : null };
+        return { ...s, urls, gone, bible: bible?.success ? bible.data : null };
       }),
   );
   // Every new book uses the house style; characters in other styles only serve books made earlier.
@@ -331,8 +340,9 @@ export default async function CharacterPage({
                       <input type="hidden" name="sheetId" value={s.id} />
                       <input type="hidden" name="childId" value={child.id} />
                       <input type="hidden" name="index" value={i} />
-                      <Img src={u} alt={s.urls.length > 1 ? `Character option ${i + 1}` : `${name}'s new character`} className="aspect-[3/2] w-full rounded-[var(--radius-sm)] bg-paper-raised object-cover" />
-                      <ApproveSheetButton label={s.urls.length > 1 ? `Use option ${i + 1}` : "Use this character"} testId={`approve-${i}`} primary={primary === "use" && s.id === waiting?.id} />
+                      <DrawingImage src={u} missing={s.gone[i]} alt={s.urls.length > 1 ? `Character option ${i + 1}` : `${name}'s new character`} className="aspect-[3/2] w-full rounded-[var(--radius-sm)] bg-paper-raised object-cover" />
+                      {/* A drawing whose picture is gone can't be the character. */}
+                      {!s.gone[i] && <ApproveSheetButton label={s.urls.length > 1 ? `Use option ${i + 1}` : "Use this character"} testId={`approve-${i}`} primary={primary === "use" && s.id === waiting?.id} />}
                     </form>
                   ))}
                 </div>
@@ -351,7 +361,14 @@ export default async function CharacterPage({
               <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                 <div className="min-w-0">
                   {s.selectedIndex != null && s.urls[s.selectedIndex] && (
-                    <Img src={s.urls[s.selectedIndex]} alt="Approved character" className="w-full rounded-[var(--radius-sm)] bg-paper-sunk ring-1 ring-line" />
+                    <>
+                      <DrawingImage src={s.urls[s.selectedIndex]} missing={s.gone[s.selectedIndex]} alt={`${name}'s character`} className="w-full rounded-[var(--radius-sm)] bg-paper-sunk ring-1 ring-line" />
+                      {s.gone[s.selectedIndex] && (
+                        <p className="body-s mt-2 text-ink-muted" data-testid="drawing-missing-help">
+                          {canDrawAgain ? `Draw ${name} again above to make a new character.` : `Add a photo of ${name} above, then draw again to make a new character.`}
+                        </p>
+                      )}
+                    </>
                   )}
                   <p className="mt-2 font-semibold">{ART_STYLE_LABELS[s.style as ArtStyle]}</p>
                   <div className="mt-2">

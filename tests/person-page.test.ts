@@ -96,3 +96,34 @@ describe("a person's page is their character page", () => {
     }
   });
 });
+
+describe("a drawing whose picture is missing", () => {
+  async function sheetWith(childId: string, status: "approved" | "draft", stored: boolean) {
+    const key = `users/${userId}/children/${childId}/sheets/s-${status}-0.png`;
+    if (stored) await (await import("@/lib/storage")).getStorage().put(key, Buffer.from("png"), "image/png");
+    return db.characterSheet.create({ data: { childId, style: "painted-whimsy", status, round: 1, imageKeys: [key], selectedIndex: status === "approved" ? 0 : null, approvedAt: status === "approved" ? new Date() : null } });
+  }
+
+  it("says so, and how to make a new one, instead of showing a broken picture", async () => {
+    const karla = await created(createGrownUp(userId, { firstName: "Karla", relationship: "Aunt", pronouns: "she" }));
+    await sheetWith(karla, "approved", false);
+    const html = await page(karla);
+    expect(html).toContain("We couldn&#x27;t find the picture for this drawing.");
+    // Her photos were deleted on approval, so the way back is a new photo.
+    expect(html).toContain("Add a photo of Karla above, then draw again to make a new character.");
+  });
+
+  it("a waiting drawing with no picture can't be used; one with its picture shows normally", async () => {
+    const mia = await created(createChild(userId, { firstName: "Mia", age: 5, pronouns: "she", favorites: none, friends: [] }));
+    await sheetWith(mia, "draft", false);
+    const gone = await page(mia);
+    expect(gone).toContain("We couldn&#x27;t find the picture for this drawing.");
+    expect(gone).not.toContain('data-testid="approve-0"');
+
+    const leo = await created(createChild(userId, { firstName: "Leo", age: 6, pronouns: "he", favorites: none, friends: [] }));
+    await sheetWith(leo, "approved", true);
+    const fine = await page(leo);
+    expect(fine).not.toContain("couldn&#x27;t find the picture");
+    expect(fine).toContain('alt="Leo&#x27;s character"');
+  });
+});
