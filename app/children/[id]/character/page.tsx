@@ -109,7 +109,7 @@ export default async function CharacterPage({
   const dogBlock = dog ? (
     <div data-testid="dog-description">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h3 className="min-w-0 break-words font-semibold">{dogLook ? `How ${name} looks` : `No photo of ${name}? Describe ${name} instead`}</h3>
+        <h3 className="title min-w-0 break-words">{dogLook ? `How ${name} looks` : child.photos.length > 0 ? `Describe ${name} too` : `No photo of ${name}? Describe ${name} instead`}</h3>
         <Link href={`/pets/${child.id}/edit?${dogLook ? "" : "describe=1&"}from=character`} className="ss-btn ss-btn--secondary ss-btn--sm">
           {dogLook ? "Edit description" : `Describe ${name}`}
         </Link>
@@ -127,7 +127,11 @@ export default async function CharacterPage({
           <p className="body-s mt-3 text-ink-muted">{photos.length > 0 ? "We draw from your photos and this description together: clear photos give the likeness, and the description settles the details." : `We draw ${name} from this description. A photo helps too, even one that isn't perfect.`}</p>
         </>
       ) : (
-        <p className="mt-2 text-ink-muted">Tell us {name}&apos;s size, coat, colors, markings, ears and tail, and we draw {name} from your words.</p>
+        <p className="mt-2 text-ink-muted">
+          {child.photos.length > 0
+            ? `Tell us ${name}'s size, coat, colors, markings, ears and tail. Clear photos give the likeness, and your words settle the details.`
+            : `Tell us ${name}'s size, coat, colors, markings, ears and tail, and we draw ${name} from your words.`}
+        </p>
       )}
     </div>
   ) : null;

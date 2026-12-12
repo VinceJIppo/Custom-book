@@ -270,11 +270,13 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                       </span>
                     </label>
                   )}
-                  {describedDog && (
-                    <>
+                  {/* Once ticked, the fields stay on the page (hidden while the animal isn't a dog), so nothing typed is lost. */}
+                  {pets && r.describe && (
+                    <fieldset disabled={!describedDog} className={describedDog ? "grid gap-4 sm:col-span-2 sm:grid-cols-2" : "hidden"}>
+                      <legend className="sr-only">{who}: how the dog looks</legend>
                       <p className="body-s text-ink-muted sm:col-span-2">We draw the dog from these. The more you tell us, the more it looks like your dog. Add a photo too if you have one: it doesn&apos;t need to be perfect.</p>
                       <DogLookFields name={(f) => `${f}_${r.key}`} label={who} errors={errors} />
-                    </>
+                    </fieldset>
                   )}
                 </>
               ) : child ? (

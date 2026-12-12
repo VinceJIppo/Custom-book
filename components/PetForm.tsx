@@ -18,6 +18,8 @@ export interface PetFormValues {
   petLook?: Partial<DogLook>;
   /** Where Save goes back to: "character" when opened from the character page. */
   from?: "character";
+  /** Saving with Describe ticked starts drawing this dog (no description and no character yet). */
+  drawsWhenDescribed?: boolean;
 }
 
 const input = "ss-input mt-1";
@@ -35,6 +37,8 @@ export function PetForm({ initial }: { initial: PetFormValues }) {
   const dog = isDogSpecies(species);
   const described = dog && describe;
   const name = initial.firstName || "your dog";
+  // A new pet, or one with no description and no character yet, is drawn as soon as it's described.
+  const drawsOnSave = described && (!initial.id || !!initial.drawsWhenDescribed);
 
   return (
     <form
@@ -82,24 +86,30 @@ export function PetForm({ initial }: { initial: PetFormValues }) {
         <FieldError text={errors.pronouns} />
       </div>
       {dog && (
-        <div className="space-y-4">
-          <label className="ss-option min-h-11 items-center justify-self-start">
-            <input type="checkbox" name="describe" checked={describe} onChange={(e) => setDescribe(e.currentTarget.checked)} className="ss-check" data-testid="describe-dog" />
-            <span>
-              Describe {name} in detail <span className="body-s text-ink-muted">we can draw from this, no photo needed</span>
-            </span>
-          </label>
-          {described && (
-            <div className="ss-card ss-card--sunk grid gap-4 sm:grid-cols-2" data-testid="dog-look">
-              <p className="body-s text-ink-muted sm:col-span-2">The more you tell us, the more the drawing looks like {name}. You can add a photo too on {name}&apos;s character page, even one that isn&apos;t perfect.</p>
-              <DogLookFields defaults={initial.petLook} errors={errors} />
-            </div>
-          )}
-        </div>
+        <label className="ss-option min-h-11 items-center justify-self-start">
+          <input type="checkbox" name="describe" checked={describe} onChange={(e) => setDescribe(e.currentTarget.checked)} className="ss-check" data-testid="describe-dog" />
+          <span>
+            Describe {name} in detail <span className="body-s text-ink-muted">we can draw from this, no photo needed</span>
+          </span>
+        </label>
+      )}
+      {/* Once ticked, the fields stay on the page (hidden while the animal isn't a dog), so nothing typed is lost. */}
+      {describe && (
+        <fieldset disabled={!dog} className={dog ? "ss-card ss-card--sunk grid gap-4 sm:grid-cols-2" : "hidden"} data-testid="dog-look">
+          <legend className="sr-only">How {name} looks</legend>
+          <p className="body-s text-ink-muted sm:col-span-2">The more you tell us, the more the drawing looks like {name}. You can add a photo too on {name}&apos;s character page, even one that isn&apos;t perfect.</p>
+          <DogLookFields defaults={initial.petLook} errors={errors} />
+        </fieldset>
+      )}
+      {!dog && initial.describe && initial.petLook && (
+        <p className="ss-note ss-note--warn" role="status">
+          {name}&apos;s description is for a dog. If you save with this kind of animal, the description is removed.
+        </p>
       )}
       {!described && (
         <label className="block">
-          <span className="label">How they look</span> <span className="body-s text-ink-muted">optional; only needed if you don&apos;t add photos</span>
+          <span className="label">How they look</span>{" "}
+          <span className="body-s text-ink-muted">{dog ? `optional: a few words for the story. To draw ${name} without a photo, tick Describe above` : "optional; only needed if you don't add photos"}</span>
           <input name="look" maxLength={240} defaultValue={initial.look} placeholder="Fluffy golden coat, one floppy ear" className={input} />
           <FieldError text={errors.look} />
         </label>
@@ -109,9 +119,12 @@ export function PetForm({ initial }: { initial: PetFormValues }) {
         <textarea name="about" maxLength={300} rows={3} defaultValue={initial.about} placeholder="Chases leaves, steals socks and naps in the sunny spot by the door." className={input} />
         <FieldError text={errors.about} />
       </label>
-      <button disabled={pending} className="ss-btn ss-btn--primary" data-testid="save-pet">
-        {pending ? "Saving..." : initial.id ? "Save changes" : described ? `Save and draw ${name}` : "Next: add photos"}
-      </button>
+      <div className="space-y-2">
+        <button disabled={pending} className="ss-btn ss-btn--primary" data-testid="save-pet">
+          {pending ? "Saving..." : drawsOnSave ? `Save and draw ${name}` : initial.id ? "Save changes" : "Next: add photos"}
+        </button>
+        {drawsOnSave && <p className="body-s text-ink-muted">Saving starts drawing {name} from your description, paid for with credits like every drawing.</p>}
+      </div>
     </form>
   );
 }

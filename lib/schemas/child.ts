@@ -216,13 +216,16 @@ export const DOG_EYES = {
   odd: { label: "One blue, one brown", prompt: "one pale blue and one brown" },
 } as const;
 
-/** Words that make a typed species a dog: "dog", "puppy", or a breed ("golden retriever", "cockapoo"). */
+/** Words that make a typed species a dog: "dog", "puppy", or a breed ("golden retriever", "cockapoo", "westies"). */
 const DOG_WORDS =
-  /\b(dog|dogs|doggy|doggie|doggo|puppy|puppies|pup|pupper|hound|mutt|retriever|labrador|lab|poodle|terrier|beagle|bulldog|shepherd|spaniel|collie|sheltie|dachshund|husky|corgi|pug|chihuahua|schnauzer|boxer|rottweiler|pomeranian|maltese|yorkie|greyhound|whippet|dalmatian|sheepdog|mastiff|setter|pointer|weimaraner|vizsla|akita|shiba|samoyed|malamute|bichon|havanese|cavalier|papillon|pitbull|staffie|doberman|dane|newfoundland|bernese|basset|bloodhound|lurcher|jack russell|shih tzu|pit bull|great pyrenees)\b|doodle\b|poo\b/i;
+  /\b(dogs?|doggy|doggie|doggo|pooch|puppy|puppies|pups?|pupper|hounds?|mutts?|retrievers?|labradors?|labs?|poodles?|terriers?|beagles?|bulldogs?|shepherds?|spaniels?|cockers?|collies?|shelties?|dachshunds?|huskies|husky|corgis?|pugs?|chihuahuas?|schnauzers?|boxers?|rottweilers?|rotties?|pomeranians?|poms?|maltese|yorkies?|greyhounds?|whippets?|dalmatians?|sheepdogs?|mastiffs?|setters?|pointers?|weimaraners?|vizslas?|akitas?|shibas?|samoyeds?|malamutes?|bichons?|havanese|cavaliers?|papillons?|pitbulls?|staffies|staffie|staffy|dobermanns?|dobermans?|danes?|newfoundlands?|newfies?|berners?|bernese|bernards?|bassets?|bloodhounds?|lurchers?|westies?|frenchies?|frenchy|heelers?|kelpies?|lhasa|chows?|sharpei|shar pei|jack russells?|jack russels?|shih tzus?|pit bulls?|great pyrenees)\b|doodles?\b|poos?\b/i;
+/** Animals whose names contain a dog word but aren't dogs ("prairie dog", "lab rat", "seal pup", "Maltese cat"). */
+const NOT_DOG_WORDS =
+  /\b(prairie dogs?|sea dogs?|hot dogs?|dogfish|rats?|mice|mouse|cats?|kittens?|kitty|seals?|fox|foxes|otters?|wolf|wolves|rabbits?|bunny|bunnies|hamsters?|guinea pigs?|ferrets?|birds?|fish|turtles?|tortoises?|lizards?|snakes?|horses?|ponies|pony|goats?|sheep|pigs?|cows?|chickens?|ducks?|parrots?|budgies?|gerbils?|chinchillas?)\b/i;
 
 /** A typed species that names a dog, so the dog's description fields apply. */
 export function isDogSpecies(species: string | null | undefined): boolean {
-  return !!species && DOG_WORDS.test(species);
+  return !!species && DOG_WORDS.test(species) && !NOT_DOG_WORDS.test(species);
 }
 
 const lookText = (max: number, error: string) =>
@@ -253,8 +256,10 @@ export type DogLook = z.infer<typeof DogLookSchema>;
 /**
  * The dog in one sentence for the artist and the story writer, e.g. "a small dog that comes up to a
  * grown-up's shin (terrier mix) with a short, wiry, scruffy coat in golden tan with a white chest;
- * a white stripe down the nose; soft floppy ears that hang down; a long tail; dark brown eyes;
- * a red collar with a bone-shaped tag; a grey muzzle".
+ * a white stripe down the nose; soft floppy ears that hang down; a long tail; wearing a red collar
+ * with a bone-shaped tag; dark brown eyes; a grey muzzle". What matters most for drawing the dog
+ * the same on every page comes first, so a shortened copy keeps it. A blank collar isn't mentioned
+ * (it means "not said", so a collar chosen when drawing never contradicts it).
  */
 export function dogLookText(d: DogLook): string {
   const breed = d.breed && !/^(not sure|unknown|no idea|don'?t know|mixed?)$/i.test(d.breed) ? ` (${d.breed})` : "";
@@ -263,8 +268,8 @@ export function dogLookText(d: DogLook): string {
     d.markings,
     DOG_EARS[d.ears].prompt,
     d.tail && DOG_TAILS[d.tail].prompt,
+    d.collar && `wearing ${d.collar}`,
     `${DOG_EYES[d.eyes ?? "dark-brown"].prompt} eyes`,
-    d.collar ? `wearing ${d.collar}` : "no collar",
     d.details,
   ]
     .filter(Boolean)
@@ -282,7 +287,7 @@ export function dogLookFacts(d: DogLook): Array<[string, string]> {
   facts.push(["Ears", DOG_EARS[d.ears].label]);
   if (d.tail) facts.push(["Tail", DOG_TAILS[d.tail].label]);
   if (d.eyes) facts.push(["Eyes", DOG_EYES[d.eyes].label]);
-  facts.push(["Collar", d.collar || "None"]);
+  if (d.collar) facts.push(["Collar", d.collar]);
   if (d.details) facts.push(["Anything else", d.details]);
   return facts;
 }

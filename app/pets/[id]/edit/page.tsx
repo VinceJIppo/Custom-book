@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getChild } from "@/lib/children/service";
+import { hasHouseCharacter } from "@/lib/characters/service";
 import { parseDogLook } from "@/lib/schemas/child";
 import { PetForm } from "@/components/PetForm";
 
@@ -14,6 +15,8 @@ export default async function EditPet({ params, searchParams }: { params: Promis
   const dogLook = parseDogLook(p.petLook);
   // "Describe" from the character page opens with the description ticked.
   const describe = !!dogLook || sp.describe === "1";
+  // Ticking Describe and saving starts drawing a dog that has no description and no character yet.
+  const drawsWhenDescribed = !dogLook && !(await hasHouseCharacter(p.id));
   return (
     <div className="space-y-6">
       <h1 className="heading min-w-0 break-words">{sp.describe === "1" && !dogLook ? `Describe ${p.nickname || p.firstName}` : `Edit ${p.nickname || p.firstName}`}</h1>
@@ -29,6 +32,7 @@ export default async function EditPet({ params, searchParams }: { params: Promis
           describe,
           petLook: dogLook ?? undefined,
           from: sp.from === "character" ? "character" : undefined,
+          drawsWhenDescribed,
         }}
       />
     </div>

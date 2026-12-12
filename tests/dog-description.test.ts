@@ -21,6 +21,8 @@ import { makeUser, resetDb } from "./helpers";
 
 const session = vi.hoisted(() => ({ user: null as User | null }));
 vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
+vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => session.user }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ refresh: () => {} }),
@@ -28,6 +30,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 import CharacterPage from "@/app/children/[id]/character/page";
 import EditPet from "@/app/pets/[id]/edit/page";
+import { savePetAction } from "@/app/pets/actions";
+import { clip } from "@/lib/books/appearance";
 
 const png = async (): Promise<ImageData> => ({
   data: await sharp({ create: { width: 300, height: 200, channels: 3, background: "#d0b090" } }).png().toBuffer(),
@@ -99,8 +103,8 @@ async function created(run: Promise<{ ok: boolean; id?: string }>) {
 
 describe("which pets can be described", () => {
   it("knows a dog by the word, a puppy or a breed, and nothing else", () => {
-    for (const s of ["dog", "Dog", "puppy", "golden retriever", "Labrador", "lab", "cockapoo", "labradoodle", "Jack Russell", "German Shepherd", "terrier mix", "a scruffy mutt", "Great Dane"]) expect(isDogSpecies(s), s).toBe(true);
-    for (const s of ["cat", "bunny", "guinea pig", "hamster", "goldfish", "dogfish", "hedgehog", "", null, undefined]) expect(isDogSpecies(s), String(s)).toBe(false);
+    for (const s of ["dog", "Dog", "puppy", "golden retriever", "Labrador", "lab", "cockapoo", "labradoodle", "Jack Russell", "German Shepherd", "terrier mix", "a scruffy mutt", "Great Dane", "westie", "Frenchie", "cocker spaniels", "blue heeler", "pooch", "St Bernard"]) expect(isDogSpecies(s), s).toBe(true);
+    for (const s of ["cat", "bunny", "guinea pig", "hamster", "goldfish", "dogfish", "hedgehog", "prairie dog", "lab rat", "seal pup", "fox pup", "Maltese cat", "pony", "", null, undefined]) expect(isDogSpecies(s), String(s)).toBe(false);
   });
 });
 
@@ -118,12 +122,26 @@ describe("a dog's description", () => {
     expect(DogLookSchema.parse({ size: "medium", colors: "black", coat: "curly", ears: "upright", tail: "", eyes: "", collar: "  " })).toEqual({ size: "medium", colors: "black", coat: "curly", ears: "upright" });
   });
 
-  it("becomes one sentence for the artist and the story, with no collar unless one is given", () => {
+  it("becomes one sentence for the artist and the story, and says nothing about a collar left blank", () => {
     expect(dogLookText(DogLookSchema.parse(biscuitLook))).toBe(
-      "a small dog that comes up to a grown-up's shin (terrier mix) with a short, wiry, scruffy coat in golden tan with a white chest; a white stripe down the nose; soft floppy ears that hang down; a tail that curls up over the back; dark brown eyes; wearing a red collar with a bone-shaped tag; a grey muzzle",
+      "a small dog that comes up to a grown-up's shin (terrier mix) with a short, wiry, scruffy coat in golden tan with a white chest; a white stripe down the nose; soft floppy ears that hang down; a tail that curls up over the back; wearing a red collar with a bone-shaped tag; dark brown eyes; a grey muzzle",
     );
     const plain = DogLookSchema.parse({ breed: "not sure", size: "large", colors: "chocolate brown", coat: "short-smooth", ears: "floppy", eyes: "amber" });
-    expect(dogLookText(plain)).toBe("a large dog that comes up to a grown-up's thigh with a short, smooth coat in chocolate brown; soft floppy ears that hang down; light amber-brown eyes; no collar");
+    expect(dogLookText(plain)).toBe("a large dog that comes up to a grown-up's thigh with a short, smooth coat in chocolate brown; soft floppy ears that hang down; light amber-brown eyes");
+    // A collar chosen when drawing never contradicts the description.
+    const prompt = buildCharacterSheetPrompt({ subject: "pet", species: "dog", description: dogLookText(plain), outfit: "a red collar with a little bell", style: "painted-whimsy", variant: 0, hasPhotos: false });
+    expect(prompt).not.toMatch(/no collar/i);
+    expect(prompt).toContain("It wears: a red collar with a little bell.");
+  });
+
+  it("a long description is shortened for the art guide after a whole clause, never mid-word", () => {
+    const long = dogLookText(DogLookSchema.parse({ ...biscuitLook, markings: "a white stripe down the nose and a brown patch over the left eye and three white socks", details: "a grey muzzle and one ear that flips inside out when the wind blows across the hill" }));
+    expect(long.length).toBeGreaterThan(300);
+    const short = clip(long, 300);
+    expect(short.length).toBeLessThanOrEqual(300);
+    expect(long.startsWith(short)).toBe(true);
+    expect(long.slice(short.length, short.length + 2)).toMatch(/^[;,] /);
+    expect(clip("short", 300)).toBe("short");
   });
 
   it("is listed for the profile pages in the parent's own words", () => {
@@ -269,6 +287,51 @@ describe("the family screen", () => {
     expect(good).toMatchObject({ ok: true, saved: [{ name: "Biscuit", kind: "pet", photo: "drawing" }] });
     await drainQueue();
     expect(image.sheets[0]).toMatchObject({ subject: "pet", photos: [] });
+  });
+});
+
+describe("saving the pet's edit page", () => {
+  /** The pet form as a parent fills it in, with the dog's description ticked or not. */
+  function petForm(id: string, describe: boolean, about = "") {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ id, firstName: "Biscuit", species: "dog", about, ...(describe ? { describe: "on", dogSize: "small", dogColors: "golden tan", dogCoat: "short-wiry", dogEars: "floppy" } : {}) })) fd.set(k, v);
+    return fd;
+  }
+  /** The page the action sends the parent to (Next.js redirects by throwing). */
+  async function goesTo(run: Promise<unknown>) {
+    try {
+      await run;
+    } catch (e) {
+      const digest = String((e as { digest?: string }).digest ?? "");
+      if (digest.startsWith("NEXT_REDIRECT")) return digest.split(";")[2];
+      throw e;
+    }
+    return null;
+  }
+
+  it("starts drawing a dog the moment it is first described, if it has no character yet", async () => {
+    const rex = await created(createPet(userId, { firstName: "Biscuit", species: "dog" }));
+    expect(await goesTo(savePetAction(null, petForm(rex, true)))).toBe(`/children/${rex}/character`);
+    expect(await db.characterSheet.count({ where: { childId: rex } })).toBe(1);
+  });
+
+  it("never starts a paid drawing when an already described dog is saved again (a new name or note)", async () => {
+    const biscuit = await created(createPet(userId, describedDog));
+    // No character yet (never drawn, deleted or failed): saving the form only saves.
+    expect(await goesTo(savePetAction(null, petForm(biscuit, true, "Steals socks")))).toBe(`/children/${biscuit}`);
+    expect(await db.characterSheet.count()).toBe(0);
+    expect((await db.childProfile.findUniqueOrThrow({ where: { id: biscuit } })).about).toBe("Steals socks");
+  });
+
+  it("the button says when saving will draw, and the credits it uses", async () => {
+    const rex = await created(createPet(userId, { firstName: "Rex", species: "beagle" }));
+    const fresh = renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: rex }), searchParams: Promise.resolve({ describe: "1", from: "character" }) }));
+    expect(fresh).toContain("Save and draw Rex");
+    expect(fresh).toContain("paid for with credits");
+    const biscuit = await created(createPet(userId, describedDog));
+    const again = renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: biscuit }), searchParams: Promise.resolve({}) }));
+    expect(again).toContain("Save changes");
+    expect(again).not.toContain("paid for with credits");
   });
 });
 

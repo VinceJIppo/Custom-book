@@ -79,6 +79,19 @@ export const NEWBORN_SPECIES = "a newborn baby (always held or lying down)";
 export const GROWING_BABY_SPECIES = "a baby in the first year (held while tiny; sits up or crawls only as the story says; never walks)";
 
 /**
+ * A look kept within `max` characters, cut after the last whole clause ("; " or ", ") that fits, else
+ * after the last whole word, so a long description (a described dog's) never ends mid-word.
+ */
+export function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const head = text.slice(0, max);
+  const clause = Math.max(head.lastIndexOf("; "), head.lastIndexOf(", "));
+  if (clause >= max / 2) return head.slice(0, clause);
+  const word = head.lastIndexOf(" ");
+  return word > 0 ? head.slice(0, word) : head;
+}
+
+/**
  * The full character guide: what the story plan listed, plus anyone it left out
  * who has a known kind: the family's pets in the cast, the theme's own characters
  * (from their descriptions) and the child's pet. So every animal in the book has a
@@ -106,7 +119,7 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
     if (!known.length) return;
     const i = known.map(find).find((x) => x >= 0) ?? -1;
     if (i >= 0) out[i] = { ...out[i], species };
-    else out.push({ name: known[0], species, look: look.slice(0, 300) });
+    else out.push({ name: known[0], species, look: clip(look, 300) });
   };
   if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], babyGrows(ctx) ? GROWING_BABY_SPECIES : NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
   for (const m of ctx.cast ?? []) {
