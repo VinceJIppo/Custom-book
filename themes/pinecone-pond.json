@@ -1,0 +1,103 @@
+{
+  "id": "pinecone-pond",
+  "name": "Pinecone Pond Campground",
+  "genre": "camping adventure",
+  "ageRange": [
+    3,
+    8
+  ],
+  "pitch": "The child is camping at Pinecone Pond with friends and a grown-up, and the first night is Campfire Night, with marshmallows and songs around the big fire. But just as the marshmallows come out, a deep Brr-rumm rolls up from the dark reeds, and the whole campground is sure it is a monster. Everybody zips into their tents. The child stays calm, picks up the little lantern and goes to look.",
+  "setting": "A campground in the pines by a little pond on a warm summer evening: tents around a big stone fire ring with log benches, a red water bucket and the ranger's brass bell on a post; the child's roomy yellow dome tent with sleeping bags in a row; a small green battery lantern; a short sandy path to the pond, with tall reeds, lily pads, a wide wooden dock, a half-sunk log by its end and a round moon",
+  "supportingCast": [
+    {
+      "name": "Wren",
+      "role": "a camping friend who giggles whenever she tries to keep still",
+      "look": "a girl about the child's age with brown skin and two round puffs of curly black hair, a yellow fleece jacket, green shorts over striped leggings and red rubber boots; no glasses, no hat; the same clothes all trip"
+    },
+    {
+      "name": "Rafi",
+      "role": "a camping friend who has a guess for everything",
+      "look": "a boy about the child's age with light brown skin and short black hair under a blue knit hat with a bobble, round glasses, an orange hoodie, gray trousers and muddy white sneakers; the same clothes all trip"
+    },
+    {
+      "name": "Ranger Fernsby",
+      "role": "the ranger who rings the Campfire Night bell and is sure it is a monster",
+      "look": "a tall grown-up woman with a long red-brown braid, a wide green hat, a khaki shirt with a pinecone patch, a jingly ring of keys on her belt and tall green rubber boots; her tent is the small green one by the bell"
+    },
+    {
+      "name": "The other campers",
+      "role": "two grown-up campers who zip themselves into their tents",
+      "look": "two grown-ups, each by their own tent at the fire ring: a tall one in a red knit hat (a big orange tent) and a short one with a bushy gray beard and a fishing vest full of pockets (a striped tent)"
+    },
+    {
+      "name": "The bullfrog",
+      "role": "the singer in the reeds that everybody thinks is a monster",
+      "look": "a real bullfrog about as big as a grown-up's hand, olive green with dark speckles, golden eyes, a round eardrum behind each eye and a yellow throat that swells out round as it sings; it sits on the half-sunk log"
+    },
+    {
+      "name": "The chipmunk",
+      "role": "a little chipmunk that lives by the campground",
+      "look": "a real chipmunk, small and reddish brown with black and white stripes down its back and a fluffy tail; it scampers and sniffs like a real chipmunk and never talks"
+    }
+  ],
+  "storyBeats": [
+    "camping at Pinecone Pond and a roomy yellow tent",
+    "campmates, sleeping bags in a row and Campfire Night tonight",
+    "a game of Trees: everyone freezes with arms up like branches",
+    "the stillest tree of all and a chipmunk across the child's shoe",
+    "the ranger's bell rings for Campfire Night and the marshmallows come out",
+    "a deep Brr-rumm from the dark reeds and bigger and bigger guesses",
+    "a bucket on the fire and zip zip zip; the child picks up the lantern",
+    "from camp the little lantern lights only a small circle",
+    "a clomping march onto the dock and the sound stops",
+    "a whispered Trees by the water and a long still wait",
+    "a bullfrog on a log singing, just like everyone at Campfire Night",
+    "come and see but be a tree, a pond full of songs and nobody hid"
+  ],
+  "powerIdeas": "Staying calm while everybody else hides, and the child's knack for being the stillest tree in the game of Trees, are what find the truth. A favorite color can be the child's sleeping bag or marshmallow stick, and a favorite song can be the one everyone sings at Campfire Night.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#2E4A6B",
+      "#3F6B4E",
+      "#E9B949",
+      "#D9733F",
+      "#EFE6CF"
+    ],
+    "mood": "a golden summer evening turning to a cozy blue night: warm firelight and lantern glow, a round moon on the pond, silly wide-eyed alarm that is never truly scary, and a happy firelit ending"
+  },
+  "contentRules": [
+    "open slowly, one new thing per page: the yellow tent, the campmates, Trees, the chipmunk on the child's shoe, the ranger's bell, then the Brr-rumm",
+    "Trees, said plainly: at \"Trees!\" everyone freezes with arms up like branches; the child is the stillest tree, so still that a chipmunk runs over their shoe",
+    "Wren and Rafi come only when the book has no other child (no bestFriend and none in otherPeopleInTheStory); otherwise they never appear and are never named",
+    "campmates dive into the yellow tent, then come along; they whisper, wobble and guess but never find the frog or say Trees first; Wren holds her giggle in",
+    "the ranger lights and minds the fire; at the Brr-rumm she pours the red bucket on it until it is out; children toast marshmallows on long sticks by a grown-up",
+    "the alarm is big, silly and gentle: guesses grow (a cow, a boat, a bus), never teeth or claws; no monster is ever drawn, only dark reeds and wide eyes",
+    "nobody goes anywhere alone or is ever lost: a grown-up walks one step behind, calm, never leading, guessing or explaining; the child carries the lantern",
+    "two tries fail: from camp the lantern lights only a small circle and the reeds stay dark; a clomping march onto the dock makes the sound stop",
+    "nobody prompts the child: remembering the chipmunk, the child whispers \"Trees!\"; after a long still wait the Brr-rumm comes back and the lantern rises slowly",
+    "a real bullfrog that never talks, singing on its log as everyone sings at Campfire Night; nobody touches or feeds it or the chipmunk; no other wild animals",
+    "tent to tent: \"Come and see, but be a tree\"; all stand still and the pond fills with frog songs; the ranger rings the bell again; last words \"nobody hid\"",
+    "safe and true: all keep to the middle of the dock, out of the water; a battery lantern, never a flame; real-looking tents, sleeping bags and marshmallows"
+  ],
+  "familyParts": {
+    "grownUp": "The camping grown-up: helps put up the yellow tent and is a very wobbly tree at Trees. When the campground hides, stays calm and walks a step behind the child's lantern, but never leads, guesses or finds the frog.",
+    "youngerChild": "A campmate who shares the yellow tent, holds the child's hand on the path to the pond and asks in a big whisper, \"Is it a monster?\" On the dock they are the smallest tree of all, and the frog sings right beside them.",
+    "olderChild": "A campmate who shares the yellow tent and guesses the monster is as big as a bus. Walks beside the child to the pond, freezes the moment the child whispers \"Trees!\" and leaves finding the frog to the child.",
+    "withoutGrownUp": "A grown-up is never named and their face is never shown: their hands help put up the yellow tent and hand out marshmallow sticks, and a step behind the child's lantern only their boots and hands are seen."
+  },
+  "starters": [
+    {
+      "id": "monster-of-pinecone-pond",
+      "title": "The Monster of Pinecone Pond",
+      "summary": "Your child goes camping at Pinecone Pond with friends and a grown-up, and tonight is Campfire Night. Then a deep rumble rolls up from the dark reeds, and the whole campground is sure it is a monster.",
+      "trait": "Staying calm",
+      "whimsy": 2,
+      "voice": "big-hearted",
+      "idea": "At Pinecone Pond the child and campmates play Trees: at \"Trees!\" all freeze, arms up like branches. The child is so still a chipmunk runs over their shoe. The ranger rings the bell for Campfire Night. Then a deep Brr-rumm from the dark reeds. A monster! The ranger drowns the fire and all zip into their tents. The child stays calm and takes the lantern, friends and a grown-up close behind. From camp it lights only a small circle. A clomping march onto the dock stops the sound. The child whispers \"Trees!\" Brr-rumm: a bullfrog on a log, singing like Campfire Night. Everyone comes to be trees.",
+      "openingPages": 7
+    }
+  ],
+  "houseOrder": 15,
+  "licensed": false
+}

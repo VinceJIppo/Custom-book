@@ -24,6 +24,8 @@ import giantWhoFlippedTheBoard from "./giant-who-flipped-the-board.json";
 import tellingTheMoon from "./telling-the-moon.json";
 import bestSeatInTheHouse from "./best-seat-in-the-house.json";
 import whereIsBigCup from "./where-is-big-cup.json";
+import paddockByTheBrook from "./paddock-by-the-brook.json";
+import pineconePond from "./pinecone-pond.json";
 
 export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "construction-crew.json": constructionCrew,
@@ -48,4 +50,6 @@ export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "telling-the-moon.json": tellingTheMoon,
   "best-seat-in-the-house.json": bestSeatInTheHouse,
   "where-is-big-cup.json": whereIsBigCup,
+  "paddock-by-the-brook.json": paddockByTheBrook,
+  "pinecone-pond.json": pineconePond,
 };

@@ -76,6 +76,10 @@ export function sampleHero(t: Pick<ThemeConfig, "forNewborns" | "contentRules">)
     };
   }
   // The picture prompt doesn't see the story's rules, so carry the one safety detail that must show.
-  const gear = t.contentRules.some((r) => /helmet/i.test(r)) ? " wearing a buckled bike helmet" : "";
+  const gear = t.contentRules.some((r) => /riding helmet/i.test(r))
+    ? " wearing a buckled riding helmet and short boots"
+    : t.contentRules.some((r) => /helmet/i.test(r))
+      ? " wearing a buckled bike helmet"
+      : "";
   return { name: "the child", who: `A cheerful young child (about five)${gear}`, framing: `medium-wide storybook scene, whole figures in view; ${WHOLE_GROWN_UPS}`, newborn: false };
 }

@@ -1,0 +1,78 @@
+{
+  "id": "paddock-by-the-brook",
+  "name": "The Paddock by the Brook",
+  "genre": "pony friendship",
+  "ageRange": [
+    3,
+    8
+  ],
+  "pitch": "Every morning the child crosses the five stepping stones at the bottom of the garden to say good morning to Toffee, the pony who is their best friend. Today they ride up the lane to the summer meadow for the first time this year. But the night's rain has left a wide shiny puddle right across the lane, and Toffee stops at the edge and will not take one more step.",
+  "setting": "A countryside home on a bright summer day after a night of rain: a garden running down to a slow, ankle deep brook with five flat stepping stones, and across it Toffee's grassy paddock with a little red-roofed stable and a white gate to the lane. The narrow lane runs uphill between tall green hedges to the summer meadow, full of long grass and buttercups around one big old oak tree.",
+  "supportingCast": [
+    {
+      "name": "Toffee",
+      "role": "the small pony across the brook and the child's best friend",
+      "look": "a small real pony, chestnut red with a long cream mane and tail, a white blaze down her face, two white socks on her front legs and a red halter; a small brown saddle on rides; her back is as high as the child's head; never talks"
+    }
+  ],
+  "storyBeats": [
+    "good morning to Toffee across the five stepping stones",
+    "the first crossing, when the brook looked deep: Easy, step where I step",
+    "brushing Toffee the way her hair grows and a carrot on a flat hand",
+    "a buckled helmet, the saddle and a slow ride up the lane on the lead rope",
+    "a wide shiny puddle from hedge to hedge, and Toffee stops",
+    "please and a soft squeeze from the saddle, but Toffee will not move",
+    "lifted down, a pull on the rope only makes Toffee lean back",
+    "crouching low: a puddle full of sky, and Toffee cannot see the bottom",
+    "the child remembers the stepping stones and walks in first",
+    "Easy, step where I step; a soft blow, the sky wobbles and a white sock steps in",
+    "sweet grass and a rest under the old oak in the summer meadow",
+    "a pink evening puddle, and Easy on the middle stone at goodnight"
+  ],
+  "powerIdeas": "The child's calm voice, steady hand and choice to go first are the power: Toffee trusts the child, so when the child stands in the puddle she can see it is safe. A favorite color can be the child's riding helmet, and a favorite food can be the picnic under the oak.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#C4733D",
+      "#F1E3C2",
+      "#8DB6D9",
+      "#7FA66A",
+      "#E9C34F",
+      "#E6A79E"
+    ],
+    "mood": "fresh, clear summer light after rain: wet green hedges, a bright blue sky with puffy white clouds mirrored in still water, warm chestnut and buttercup yellow, then a soft pink evening"
+  },
+  "contentRules": [
+    "real world only: Toffee is a real pony who never talks; she shows how she feels with her ears, nose, tail and feet (she nickers, nuzzles, snorts); no magic",
+    "a buckled riding helmet and short boots with a small heel whenever the child rides or leads Toffee; a slow walk only, no trotting, galloping or jumping",
+    "a grown-up holds Toffee's lead rope on every riding page and is right beside the child whenever the child leads her; nobody ever walks or stands behind Toffee",
+    "treats only on a flat open hand: carrots or apple pieces; Toffee also eats grass and hay, and never the picnic, sweets or chocolate",
+    "plant at the start: the first time, the brook looked deep and the stones were scary until a grown-up went first: 'Easy. Step where I step.'",
+    "each morning since, the child whispers 'Easy' on the middle stone; the brook is slow and only ankle deep, and a grown-up is close by at the brook",
+    "the puddle fills the lane from hedge to hedge just before the meadow; still and shiny, it mirrors the sky, so Toffee cannot see that it is only toe deep",
+    "Toffee is worried, never naughty: she stops with her ears pointed at the puddle and snorts softly; she never rears, kicks, bolts or jumps; nobody is hurt",
+    "the failed tries are gentle: please and a soft squeeze of the legs (never a kick), then, lifted down, a tug on the rope that makes her lean back; nobody falls",
+    "only the child finds the fix: they walk in first, stand a little to Toffee's side (never right in front), rope loose, hand out: 'Easy. Step where I step.'",
+    "the grown-up never pulls Toffee, leads her through or explains the trick; the child never wraps the rope round a hand; no signs, brands or readable words",
+    "the ending echoes the start: Toffee walks straight through the pink evening puddle, and the child whispers 'Easy' on the middle stone, looking back at her"
+  ],
+  "familyParts": {
+    "grownUp": "Holds Toffee's lead rope on every riding page, lifts the child down at the puddle and says the meadow can wait for another day. Never pulls Toffee or leads her through. They first said 'Easy. Step where I step.'",
+    "youngerChild": "Walks along in boots and wants to splash in the puddle, but waits quietly so Toffee is not worried. Once Toffee is across, they step through too, right where the child stepped, and share the picnic under the oak.",
+    "olderChild": "Walks beside carrying the picnic basket. At the puddle they offer to lead Toffee instead, then step back when the child asks to try. They never pull Toffee or explain the trick, and cheer from the far side.",
+    "withoutGrownUp": "A grown-up holds the lead rope on every riding page and stays close at the brook and the puddle: say only 'a grown-up' and show only their hands, back or boots, never their face, even in the memory."
+  },
+  "starters": [
+    {
+      "id": "puddle-full-of-sky",
+      "title": "A Puddle Full of Sky",
+      "summary": "Your child and Toffee the pony are best friends. But on the way to the summer meadow a wide shiny puddle lies across the lane, and Toffee will not take one more step.",
+      "trait": "Trust",
+      "whimsy": 2,
+      "voice": "quiet-wisdom",
+      "idea": "Each morning the child crosses five stepping stones to Toffee, whispering 'Easy' on the middle one: the first time, the brook looked deep, until a grown-up went first and said 'Easy. Step where I step.' Today the child rides Toffee to the summer meadow, a grown-up at the rope. A shiny puddle fills the lane and Toffee stops. Please fails: words can't show her it is safe. Pulling fails: she leans back, far bigger than the child. Crouching, the child sees sky in it: Toffee can't see the bottom. Remembering the stones, the child walks in first: 'Easy. Step where I step.' Toffee follows."
+    }
+  ],
+  "houseOrder": 10,
+  "licensed": false
+}

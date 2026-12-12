@@ -53,7 +53,7 @@ describe("base stories", () => {
   });
 
   it("are told in the quiet wisdom or big-hearted voice, with a summary and one main trait for the card", () => {
-    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"];
+    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond"];
     for (const { starter } of stories) {
       expect(starter.voice, starter.id).toBe(bigHearted.includes(starter.id) ? "big-hearted" : "quiet-wisdom");
       expect(starter.summary).toBeTruthy();
@@ -177,6 +177,9 @@ describe("the sample pictures and the story scripts", () => {
     expect(prompt).not.toMatch(/about five/);
     // Every other story keeps its storybook child, with the helmet where the story needs one.
     expect(sampleHero(helmetStory)).toMatchObject({ name: "the child", newborn: false, who: "A cheerful young child (about five) wearing a buckled bike helmet" });
+    // A riding story gets a riding helmet and boots, not a bike helmet.
+    const pony = forChildren.find((s) => s.theme.id === "paddock-by-the-brook")!.theme;
+    expect(sampleHero(pony).who).toBe("A cheerful young child (about five) wearing a buckled riding helmet and short boots");
     expect(sampleHero(forChildren[0].theme).who).toBe("A cheerful young child (about five)");
     // No sample picture shows a grown-up cut off at the neck or by the frame.
     expect(sampleHero(forChildren[0].theme).framing).toMatch(/grown-up in the picture is drawn whole, with their head and face in view/);
@@ -195,7 +198,9 @@ describe("big-hearted base stories", () => {
 
   it("are offered after the quiet wisdom stories, at the book length that fills a hardcover", () => {
     const ids = forChildren.map((s) => s.starter.id);
-    expect(ids.slice(-4)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"]);
+    expect(ids.slice(-5)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond"]);
+    // The pony story is the last of the quiet wisdom stories.
+    expect(ids[ids.length - 6]).toBe("puddle-full-of-sky");
     // No base story sets its own length any more: every book is DEFAULT_STORY_LENGTH pages.
     for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBeUndefined();
   });
@@ -204,6 +209,7 @@ describe("big-hearted base stories", () => {
     expect(starterOf("giant-who-flipped-the-board").openingPages).toBeUndefined();
     expect(starterOf("telling-the-moon").openingPages).toBe(6);
     expect(starterOf("where-is-big-cup").openingPages).toBe(6);
+    expect(starterOf("pinecone-pond").openingPages).toBe(7);
   });
 
   it("offer the dog and new baby story to a baby's book (age 1 and up) and to a newborn, whose baby grows over the book", () => {
@@ -219,6 +225,6 @@ describe("big-hearted base stories", () => {
   });
 
   it("never print as \"A The ... story\" on the title page", () => {
-    for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"]) expect(all.find((t) => t.id === id)!.name).not.toMatch(/^The /);
+    for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "pinecone-pond"]) expect(all.find((t) => t.id === id)!.name).not.toMatch(/^The /);
   });
 });
