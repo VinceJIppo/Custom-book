@@ -202,7 +202,9 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
     // Cropping helps when there are other animals or people, or when the pet is small in a big scene.
     const cropWouldHelp = !!box && (v.animals > 1 || v.people > 0 || box.width * box.height < 0.05);
     const ok = v.animals === 1 && v.animalClearlyVisible && v.people === 0;
-    return { value: { faces: v.animals, ok, problems: problems.slice(0, 4), mainFace: box, cropWouldHelp }, usage: res.usage };
+    // With a description too (a described dog), any photo with an animal in it and nobody else helps.
+    const relaxedOk = v.animals >= 1 && v.people === 0;
+    return { value: { faces: v.animals, ok, problems: problems.slice(0, 4), mainFace: box, cropWouldHelp, relaxedOk }, usage: res.usage };
   }
 
   async checkPage(input: PageCheckInput): Promise<WithUsage<PageCheck>> {

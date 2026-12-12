@@ -60,8 +60,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expect(page.getByTestId("describe-dog-0")).toHaveCount(0);
       await page.locator("input[name=species_1]").fill("Dog");
       await page.getByTestId("describe-dog-0").check();
-      // Described instead of photographed: the photo box goes away.
-      await expect(page.getByTestId("photo-0")).toHaveCount(0);
+      // A photo can still go along, and it doesn't need to be perfect.
+      await expect(page.getByText("Any photo of your dog helps, even a blurry one")).toBeVisible();
       await describeDog(page, "_1");
       await expectNoSideScroll(page);
       await page.getByTestId("save-family").click();

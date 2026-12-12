@@ -32,6 +32,9 @@ export const PHOTO_REFUSED = "We can't use this photo. Please choose a different
 /** Newborns have no photos: they are drawn from the parent's description. */
 export const NEWBORN_NO_PHOTO = "Newborns are drawn from your description, so no photo is needed.";
 
+/** Said when a described dog's photo isn't clear enough on its own but is kept anyway. */
+export const DESCRIBED_PHOTO_NOTE = "added. It isn't the clearest photo, so we'll lean on your description for the details.";
+
 /** What a pet needs before it can be drawn: a photo, or (for a dog) a description. */
 export function petNeedsMessage(p: { firstName: string; nickname?: string | null; species?: string | null }): string {
   const name = p.nickname || p.firstName;
@@ -92,9 +95,9 @@ async function ownedChild(userId: string, childId: string) {
   return db.childProfile.findFirst({ where: { id: childId, userId } });
 }
 
-/** `detail` is the technical reason, shown only to admins. */
+/** `detail` is the technical reason, shown only to admins. `note`: a described dog's photo kept under the gentler check. */
 export type PhotoResult =
-  | { ok: true; photoId: string }
+  | { ok: true; photoId: string; note?: string }
   /** crop: where the main face is (fractions), when cropping to it would likely fix the photo. */
   | { ok: false; message: string; problems: string[]; detail?: string; crop?: FaceBox };
 
@@ -158,7 +161,9 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
     return { ok: false, message: "We couldn't check this photo just now. Please try again in a few minutes.", problems: [], detail };
   }
   await recordInlineSpend(userId, "photo.check", check.usage, { payload: { childId } });
-  if (!check.value.ok) {
+  // A described dog's photo only has to show an animal and no people: the description fills in the rest.
+  const lenient = pet && !check.value.ok && !!check.value.relaxedOk && !!petDescription(child);
+  if (!check.value.ok && !lenient) {
     const crop = check.value.cropWouldHelp && check.value.mainFace ? check.value.mainFace : undefined;
     const who = pet ? "your pet" : grownUp ? "this person" : "the child";
     return {
@@ -180,7 +185,7 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
   }
   await db.childPhoto.update({ where: { id: row.id }, data: { storageKey: key } });
   if (!pet && !child.guardianConsentAt) await db.childProfile.update({ where: { id: childId }, data: { guardianConsentAt: new Date() } });
-  return { ok: true, photoId: row.id };
+  return lenient ? { ok: true, photoId: row.id, note: DESCRIBED_PHOTO_NOTE } : { ok: true, photoId: row.id };
 }
 
 export async function deletePhoto(userId: string, photoId: string) {

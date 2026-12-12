@@ -91,7 +91,7 @@ export function PetForm({ initial }: { initial: PetFormValues }) {
           </label>
           {described && (
             <div className="ss-card ss-card--sunk grid gap-4 sm:grid-cols-2" data-testid="dog-look">
-              <p className="body-s text-ink-muted sm:col-span-2">The more you tell us, the more the drawing looks like {name}. With photos too, the photos come first and these words fill in the rest.</p>
+              <p className="body-s text-ink-muted sm:col-span-2">The more you tell us, the more the drawing looks like {name}. You can add a photo too on {name}&apos;s character page, even one that isn&apos;t perfect.</p>
               <DogLookFields defaults={initial.petLook} errors={errors} />
             </div>
           )}

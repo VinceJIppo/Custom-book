@@ -4,7 +4,7 @@ import sharp from "sharp";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { createPet, updatePet } from "@/lib/children/service";
-import { addPhoto, approveSheetOption, startCharacterSheet } from "@/lib/characters/service";
+import { addPhoto, approveSheetOption, DESCRIBED_PHOTO_NOTE, startCharacterSheet } from "@/lib/characters/service";
 import { familyFromForm, saveFamily } from "@/lib/children/family";
 import { dogLookFromForm } from "@/lib/children/dogLook";
 import { drainQueue } from "@/lib/jobs/runner";
@@ -15,7 +15,7 @@ import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import { DogLookSchema, PetInputSchema, dogLookFacts, dogLookText, isDogSpecies, parseDogLook, petDescription } from "@/lib/schemas/child";
 import type { CharacterSheetRequest, ImageProvider } from "@/lib/providers/image/types";
-import type { VisionProvider } from "@/lib/providers/vision/types";
+import type { PhotoCheck, VisionProvider } from "@/lib/providers/vision/types";
 import type { ImageData } from "@/lib/providers/types";
 import { makeUser, resetDb } from "./helpers";
 
@@ -56,11 +56,13 @@ function recordingImage() {
   return { p, sheets };
 }
 
+/** The photo check's answer for the next photos (a clear photo of one animal unless a test says otherwise). */
+let photoVerdict: PhotoCheck = { faces: 1, ok: true, problems: [], relaxedOk: true };
 const passingVision: VisionProvider = {
   name: "fake",
   model: "fake-vision",
   async checkPhoto() {
-    return { value: { faces: 1, ok: true, problems: [] }, usage: { provider: "fake", costUsd: 0.01 } };
+    return { value: photoVerdict, usage: { provider: "fake", costUsd: 0.01 } };
   },
   async checkPage() {
     throw new Error("not used");
@@ -74,7 +76,13 @@ const describedDog = { firstName: "Biscuit", species: "dog", describe: true, pet
 let userId: string;
 let image: ReturnType<typeof recordingImage>;
 
+/** Blurry and far away: not clear enough on its own, but an animal and no people. */
+const blurry: PhotoCheck = { faces: 1, ok: false, problems: ["The pet is blurry."], relaxedOk: true };
+/** A person in the photo: never kept, described or not. */
+const withPerson: PhotoCheck = { faces: 1, ok: false, problems: ["We found a person in this photo. Crop the photo to just your pet, or use a photo with no people in it."], relaxedOk: false };
+
 beforeEach(async () => {
+  photoVerdict = { faces: 1, ok: true, problems: [], relaxedOk: true };
   await resetDb();
   session.user = await makeUser();
   userId = session.user.id;
@@ -209,7 +217,8 @@ describe("a described dog is drawn from the description", () => {
     expect(sent.photos).toHaveLength(1);
     expect(sent.prompt).toContain("The attached photos show a real family pet, a dog.");
     expect(sent.prompt).toContain("The family also describes this pet: a small dog");
-    expect(sent.prompt).toContain("Follow the photos first");
+    expect(sent.prompt).toContain("draw only the pet that matches this description");
+    expect(sent.prompt).toContain("where a photo is unclear, or it and the description disagree, follow the description");
   });
 
   it("a description that stops being valid before the job runs fails the try without calling the artist", async () => {
@@ -239,11 +248,12 @@ describe("the family screen", () => {
     [`dogTail_${key}`]: "",
   });
 
-  it("reads a described dog's fields (and drops its photo), but never a cat's", async () => {
+  it("reads a described dog's fields and keeps its photo, but never a cat's description", async () => {
     const jpg = new File([await photo()], "b.jpg", { type: "image/jpeg" });
     const fd = form({ kind_1: "pet", firstName_1: "Biscuit", species_1: "dog", describe_1: "on", ...dogFields("1"), photo_1: jpg, kind_2: "pet", firstName_2: "Mittens", species_2: "cat", describe_2: "on", ...dogFields("2"), photo_2: jpg }, ["1", "2"]);
     const [b, m] = familyFromForm(fd).rows;
-    expect(b).toMatchObject({ kind: "pet", describe: true, petLook: { breed: "terrier mix", size: "small", colors: "golden tan with a white chest", coat: "short-wiry", ears: "floppy", tail: undefined }, photo: null });
+    expect(b).toMatchObject({ kind: "pet", describe: true, petLook: { breed: "terrier mix", size: "small", colors: "golden tan with a white chest", coat: "short-wiry", ears: "floppy", tail: undefined } });
+    expect(b.photo).toBeInstanceOf(File);
     expect(m.describe).toBeUndefined();
     expect(m.petLook).toBeUndefined();
     expect(m.photo).toBeInstanceOf(File);
@@ -259,6 +269,54 @@ describe("the family screen", () => {
     expect(good).toMatchObject({ ok: true, saved: [{ name: "Biscuit", kind: "pet", photo: "drawing" }] });
     await drainQueue();
     expect(image.sheets[0]).toMatchObject({ subject: "pet", photos: [] });
+  });
+});
+
+describe("a described dog's photo gets a gentler check", () => {
+  it("keeps a blurry photo of a described dog, with a note, but not of an undescribed one", async () => {
+    photoVerdict = blurry;
+    const biscuit = await created(createPet(userId, describedDog));
+    const rex = await created(createPet(userId, { firstName: "Rex", species: "dog" }));
+    expect(await addPhoto(userId, biscuit, await photo(), false)).toEqual({ ok: true, photoId: expect.any(String), note: DESCRIBED_PHOTO_NOTE });
+    expect(await addPhoto(userId, rex, await photo(), false)).toMatchObject({ ok: false, problems: ["The pet is blurry."] });
+    expect(await db.childPhoto.count({ where: { childId: biscuit } })).toBe(1);
+    expect(await db.childPhoto.count({ where: { childId: rex } })).toBe(0);
+    // A clear photo needs no note.
+    photoVerdict = { faces: 1, ok: true, problems: [], relaxedOk: true };
+    expect(await addPhoto(userId, biscuit, await photo(), false)).toEqual({ ok: true, photoId: expect.any(String) });
+  });
+
+  it("never keeps a photo with a person in it, described or not", async () => {
+    photoVerdict = withPerson;
+    const biscuit = await created(createPet(userId, describedDog));
+    expect(await addPhoto(userId, biscuit, await photo(), false)).toMatchObject({ ok: false, problems: [withPerson.problems[0]] });
+    expect(await db.childPhoto.count()).toBe(0);
+  });
+
+  it("on the family screen, a described dog's blurry photo is kept and drawn from with the description", async () => {
+    photoVerdict = blurry;
+    const fd = new FormData();
+    fd.append("row", "1");
+    for (const [k, v] of Object.entries({ kind_1: "pet", firstName_1: "Biscuit", species_1: "dog", describe_1: "on", dogSize_1: "small", dogColors_1: "golden tan", dogCoat_1: "short-wiry", dogEars_1: "floppy" })) fd.set(k, v);
+    fd.set("photo_1", new File([await photo()], "b.jpg", { type: "image/jpeg" }));
+    const res = await saveFamily(userId, familyFromForm(fd));
+    expect(res).toMatchObject({ ok: true, saved: [{ name: "Biscuit", photo: "drawing" }] });
+    expect(res.ok && res.saved[0].note).toBeUndefined();
+    await drainQueue();
+    expect(image.sheets[0].photos).toHaveLength(1);
+    expect(image.sheets[0].description).toMatch(/^a small dog/);
+  });
+
+  it("on the family screen, a photo with a person in it is left out, and the dog is still drawn from the description", async () => {
+    photoVerdict = withPerson;
+    const fd = new FormData();
+    fd.append("row", "1");
+    for (const [k, v] of Object.entries({ kind_1: "pet", firstName_1: "Biscuit", species_1: "dog", describe_1: "on", dogSize_1: "small", dogColors_1: "golden tan", dogCoat_1: "short-wiry", dogEars_1: "floppy" })) fd.set(k, v);
+    fd.set("photo_1", new File([await photo()], "b.jpg", { type: "image/jpeg" }));
+    const res = await saveFamily(userId, familyFromForm(fd));
+    expect(res).toMatchObject({ ok: true, saved: [{ name: "Biscuit", photo: "drawing", note: `The photo wasn't used: ${withPerson.problems[0]}` }] });
+    await drainQueue();
+    expect(image.sheets[0].photos).toEqual([]);
   });
 });
 

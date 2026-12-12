@@ -124,7 +124,7 @@ export default async function CharacterPage({
               </div>
             ))}
           </dl>
-          <p className="body-s mt-3 text-ink-muted">{photos.length > 0 ? "We draw from the photos first, and this description fills in what they don't show." : `We draw ${name} from this description.`}</p>
+          <p className="body-s mt-3 text-ink-muted">{photos.length > 0 ? "We draw from your photos and this description together: clear photos give the likeness, and the description settles the details." : `We draw ${name} from this description. A photo helps too, even one that isn't perfect.`}</p>
         </>
       ) : (
         <p className="mt-2 text-ink-muted">Tell us {name}&apos;s size, coat, colors, markings, ears and tail, and we draw {name} from your words.</p>
@@ -167,7 +167,7 @@ export default async function CharacterPage({
           {newborn
             ? `We draw ${name} from your description. No photo needed. Then use the drawing or draw again.`
             : fromWords
-              ? `We draw ${name} from your description. No photo needed. Then use the drawing or draw again. If you add a photo later, it comes first and your description fills in the rest.`
+              ? `We draw ${name} from your description. No photo needed, but one helps even if it's blurry or far away. Then use the drawing or draw again.`
             : dog && sp.new
               ? `Add 1 to 3 photos, or describe ${name} instead. We start drawing ${name} as soon as there's a photo or a description. You only do this once: ${name} looks the same in every book.`
             : sp.new
@@ -252,7 +252,7 @@ export default async function CharacterPage({
             <div className="ss-card ss-card--sunk body-s min-w-0">
               <p className="label">Photo tips</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
-                {photoTips(subject).map((t) => (
+                {(dogLook ? [`Any photo of ${name} helps, even a blurry or faraway one: your description fills in the details. Just no people in it.`] : photoTips(subject)).map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>

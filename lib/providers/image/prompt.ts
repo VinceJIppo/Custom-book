@@ -318,7 +318,11 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
       fromPhotos
         ? `The attached photos show a real family pet, ${article(kind)} ${kind}. Turn it into a friendly illustrated animal character that is clearly recognizable as this exact pet: same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet: leave out every person, other animal and the photo's background.`
         : `There are no photos. Draw an original illustrated family pet, ${article(kind)} ${kind}, exactly as the family describes it: ${described}. Follow every detail of that description in all three views: the size and build, the coat's length, texture and colors, every marking in the same place on the body, the ears, the tail and the eye color. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet.`,
-      fromPhotos && described ? `The family also describes this pet: ${described}. Follow the photos first; use these words for anything the photos don't show clearly, such as the tail, the eye color or the collar.` : "",
+      // A described dog's photos pass a gentler check (blurry, far away or next to another animal), so
+      // the photos give the likeness where they are clear and the family's words settle the rest.
+      fromPhotos && described
+        ? `The family also describes this pet: ${described}. The photos may be blurry, far away, partly hidden or show other animals: draw only the pet that matches this description. Where a photo is clear, it sets the likeness; where a photo is unclear, or it and the description disagree, follow the description.`
+        : "",
       "Show the same pet three times side by side on a plain light background: on the left a front view of the whole animal with the face toward us and the head at the top, in the middle a side view nose to tail, on the right a close-up of the face. Happy, gentle expression.",
       opts.outfit ? `It wears: ${opts.outfit}.` : fromPhotos ? (described ? "No clothes. Keep a collar only if the photos or the description show one." : "No clothes. Keep a collar only if the photos show one.") : "No clothes. A collar only if the description gives one, drawn exactly as described.",
       sheetChanges(opts),

@@ -244,7 +244,7 @@ export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: For
     try {
       const r = await addPhoto(user.id, childId, Buffer.from(await f.arrayBuffer()), consent);
       const problems = [...(r.ok ? [] : r.problems), ...(!r.ok && admin && r.detail ? [`(Admin only) ${r.detail}`] : [])];
-      results.push(r.ok ? { name: f.name, ok: true } : { name: f.name, ok: false, message: r.message, problems, crop: r.crop });
+      results.push(r.ok ? { name: f.name, ok: true, ...(r.note ? { message: r.note } : {}) } : { name: f.name, ok: false, message: r.message, problems, crop: r.crop });
     } catch (err) {
       // Never send the parent to the error page over one photo: say what happened and keep the form.
       log.error("Photo upload failed", { childId, err: String(err) });

@@ -69,7 +69,7 @@ export function SavedLine({ s }: { s: FamilySaved }) {
   const page = `/children/${s.id}/character`;
   const [text, link] =
     s.photo === "drawing"
-      ? [`Drawing ${s.name} now.`, `See ${s.name}’s page`]
+      ? [`Drawing ${s.name} now.${s.note ? ` ${s.note}` : ""}`, `See ${s.name}’s page`]
       : s.photo === "notStarted"
         ? [`${s.name}: saved, but the drawing didn’t start. ${s.note ?? ""}`, `Go to ${s.name}’s page`]
         : s.photo === "fix"
@@ -188,7 +188,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
     try {
       let bytes = 0;
       for (const r of rows) {
-        if (!r.photo || isNewborn(r) || isDescribedDog(r)) continue;
+        if (!r.photo || isNewborn(r)) continue;
         // Shrunk to a JPEG in the browser when it can read the photo; HEIC on some browsers goes as is.
         const f = await photoToSend({ ...r.photo, box: r.box }, `${r.key}-${r.photo.file.name}`);
         bytes += f.size;
@@ -220,8 +220,8 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
         const child = r.kind === "child";
         const newborn = isNewborn(r);
         const describedDog = isDescribedDog(r);
-        // Newborns and described dogs are drawn from words: no photo to add.
-        const noPhoto = newborn || describedDog;
+        // A newborn is drawn from words alone: no photo to add. A described dog can still have one.
+        const noPhoto = newborn;
         const who = `Family member ${i + 1}`;
         const p = problems[r.key];
         const errors = p?.errors ?? {};
@@ -266,13 +266,13 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                     <label className="ss-option min-h-11 items-center justify-self-start sm:col-span-2">
                       <input type="checkbox" name={`describe_${r.key}`} checked={!!r.describe} onChange={(e) => update(r.key, { describe: e.currentTarget.checked })} className="ss-check" data-testid={`describe-dog-${i}`} />
                       <span>
-                        Describe this dog instead of adding a photo <span className="body-s text-ink-muted">no photo needed</span>
+                        Describe this dog in detail <span className="body-s text-ink-muted">no photo needed</span>
                       </span>
                     </label>
                   )}
                   {describedDog && (
                     <>
-                      <p className="body-s text-ink-muted sm:col-span-2">We draw the dog from these, so there&apos;s no photo to add. The more you tell us, the more it looks like your dog.</p>
+                      <p className="body-s text-ink-muted sm:col-span-2">We draw the dog from these. The more you tell us, the more it looks like your dog. Add a photo too if you have one: it doesn&apos;t need to be perfect.</p>
                       <DogLookFields name={(f) => `${f}_${r.key}`} label={who} errors={errors} />
                     </>
                   )}
@@ -411,7 +411,9 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                     <span className="body-s min-w-0 text-ink-muted" role={r.reading ? "status" : undefined}>
                       {r.reading
                         ? "Reading photo..."
-                        : pet
+                        : describedDog
+                          ? "Optional. Any photo of your dog helps, even a blurry one. No people. JPG, PNG or HEIC"
+                          : pet
                           ? "Optional. Just your pet, with no people. JPG, PNG or HEIC"
                           : child
                             ? "Optional. Just this child, facing the camera. JPG, PNG or HEIC"

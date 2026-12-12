@@ -12,6 +12,12 @@ export interface PhotoCheck {
   mainFace?: FaceBox | null;
   /** True when cropping to the main face (or animal) would likely fix the photo (other faces or people, or a small face). */
   cropWouldHelp?: boolean;
+  /**
+   * A pet's photo only: good enough when the family also describes the pet (a described dog), whose
+   * description fills in the details. An animal is there and nobody else, even if it is blurry, small,
+   * partly hidden or next to another animal. People are never allowed: a pet's photo has no permission box.
+   */
+  relaxedOk?: boolean;
 }
 
 /** Whose photo is being checked. Newborns have no photos (they are drawn from a description). */

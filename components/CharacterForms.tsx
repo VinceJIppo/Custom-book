@@ -268,7 +268,7 @@ export function PhotoUpload({
         const canCrop = !r.ok && r.crop && original?.bitmap;
         return (
           <div key={i} role="status" className={`ss-note break-words ${r.ok ? "ss-note--success" : "ss-note--warn"}`}>
-            <b>{original?.file.name ?? (r.name || "Photo")}:</b> {r.ok ? "added." : r.message}
+            <b>{original?.file.name ?? (r.name || "Photo")}:</b> {r.ok ? (r.message ?? "added.") : r.message}
             {r.problems && r.problems.length > 0 && (
               <ul className="mt-1 list-disc pl-5">
                 {r.problems.map((p) => (

@@ -6,7 +6,7 @@ export class MockVisionProvider implements VisionProvider {
   readonly name = "mock";
   readonly model = "mock-vision";
   async checkPhoto(): Promise<WithUsage<PhotoCheck>> {
-    return { value: { faces: 1, ok: true, problems: [] }, usage: { provider: "mock", costUsd: 0 } };
+    return { value: { faces: 1, ok: true, problems: [], relaxedOk: true }, usage: { provider: "mock", costUsd: 0 } };
   }
   async checkPage(input: { sheet: unknown }): Promise<WithUsage<PageCheck>> {
     return { value: { likeness: input.sheet ? { score: 1, issues: [] } : null, story: { score: 1, missing: [] }, plan: [], ok: true }, usage: { provider: "mock", costUsd: 0 } };

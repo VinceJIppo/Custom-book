@@ -105,7 +105,7 @@ describe("Claude vision and moderation (no network)", () => {
     ]);
     const v = new AnthropicVisionProvider({ ...opts, caller });
     const good = (await v.checkPhoto(img, "pet")).value;
-    expect(good).toEqual({ faces: 1, ok: true, problems: [], mainFace: box, cropWouldHelp: false });
+    expect(good).toEqual({ faces: 1, ok: true, problems: [], mainFace: box, cropWouldHelp: false, relaxedOk: true });
     const prompt = JSON.stringify(seen[0].content);
     expect(prompt).toContain("photo of a family pet");
     expect(prompt).toContain("Count the people");
@@ -113,13 +113,15 @@ describe("Claude vision and moderation (no network)", () => {
 
     // Anyone in the picture, even with a perfect pet: refused, with a crop to the animal.
     const withPerson = (await v.checkPhoto(img, "pet")).value;
-    expect(withPerson).toMatchObject({ ok: false, cropWouldHelp: true, mainFace: box });
+    // A person is never allowed, even with the gentler check a described dog gets.
+    expect(withPerson).toMatchObject({ ok: false, cropWouldHelp: true, mainFace: box, relaxedOk: false });
     expect(withPerson.problems[0]).toMatch(/We found a person in this photo\. Crop the photo to just your pet/);
     const two = (await v.checkPhoto(img, "pet")).value;
-    expect(two).toMatchObject({ faces: 2, ok: false, cropWouldHelp: true });
+    // Two animals and nobody else: good enough when the family also describes the pet.
+    expect(two).toMatchObject({ faces: 2, ok: false, cropWouldHelp: true, relaxedOk: true });
     expect(two.problems[0]).toMatch(/We found 2 animals/);
     const none = (await v.checkPhoto(img, "pet")).value;
-    expect(none).toMatchObject({ faces: 0, ok: false, cropWouldHelp: false, mainFace: null });
+    expect(none).toMatchObject({ faces: 0, ok: false, cropWouldHelp: false, mainFace: null, relaxedOk: false });
     expect(none.problems).toEqual(["We couldn't find an animal in this photo.", "The photo is very dark."]);
     // A small pet in a big scene is fine to use, but cropping would help.
     expect((await v.checkPhoto(img, "pet")).value).toMatchObject({ ok: true, cropWouldHelp: true });

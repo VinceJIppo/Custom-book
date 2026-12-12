@@ -75,8 +75,8 @@ export function familyFromForm(fd: FormData): FamilyInput {
           }
         : {}),
       ...(describe ? { describe: true, petLook: dogLookFromForm(fd, `_${key}`) } : {}),
-      // A newborn and a described dog are drawn from how they look: a photo sent anyway is dropped.
-      photo: !newborn && !describe && photo instanceof File && photo.size > 0 ? photo : null,
+      // A newborn is drawn from how they look: a photo sent anyway is dropped. A described dog keeps its photo.
+      photo: !newborn && photo instanceof File && photo.size > 0 ? photo : null,
     };
   });
   return { rows, consent: fd.get("consent") === "on" };
@@ -160,7 +160,14 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
   for (const { c, id, name } of people) {
     const base = { key: c.row.key, id, name, kind: c.row.kind, ...(c.child?.newborn ? { newborn: true } : {}) };
     // A newborn or a described dog needs no photo, so the drawing starts straight away (as on their own forms).
-    if (c.child?.newborn || c.pet?.petLook) saved.push({ ...base, ...(await describedDrawing(userId, id)) });
+    // A described dog's photo was checked above (the gentler check): kept, it goes along; refused, the
+    // drawing still starts from the description and the note says what to fix.
+    if (c.child?.newborn || c.pet?.petLook) {
+      const kept = photos.get(id);
+      const drawn = await describedDrawing(userId, id);
+      const photoNote = kept?.photo === "fix" ? `The photo wasn't used: ${kept.note ?? "please try another photo."}` : undefined;
+      saved.push({ ...base, ...drawn, ...(photoNote ? { note: [drawn.note, photoNote].filter(Boolean).join(" ") } : {}) });
+    }
     else if (!c.row.photo) saved.push({ ...base, photo: "none" });
     else {
       const kept = photos.get(id)!;
