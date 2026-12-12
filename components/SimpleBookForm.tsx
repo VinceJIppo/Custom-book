@@ -211,7 +211,12 @@ export function SimpleBookForm({
           {!pending && <Star />}
           {pending ? "Starting..." : "Write my story"}
         </button>
-        <p className="text-sm text-ink-muted">We write the story first (about two minutes). You read it before any pictures are drawn.</p>
+        <p className="text-sm text-ink-muted">
+          {/* A longer story (the 24-page saga) took about ten minutes to write in a real run. */}
+          {(story?.length ?? DEFAULT_STORY_LENGTH) > DEFAULT_STORY_LENGTH
+            ? "We write the story first. This is a longer story, so it can take ten minutes or more. You read it before any pictures are drawn."
+            : "We write the story first (about two minutes). You read it before any pictures are drawn."}
+        </p>
       </div>
     </form>
   );
