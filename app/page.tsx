@@ -12,6 +12,7 @@ import { CreditsCard } from "@/components/CreditsCard";
 import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getCredits } from "@/lib/credits";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
+import { drawingsWaiting } from "@/lib/characters/ready";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +32,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
   });
   const providers = activeProviderNames();
-  const [credits, thumbs, faces] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children)]);
+  const [credits, thumbs, faces, waiting] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id)]);
 
   return (
     <div className="space-y-10">
       {deleted && (
         <p className="ss-note ss-note--success" role="status">
           That profile and everything about it has been deleted.
+        </p>
+      )}
+      {/* New drawings waiting to be used: one page to look at them all and use them in one go. */}
+      {waiting > 0 && (
+        <p className="ss-note" role="status" data-testid="drawings-waiting">
+          {waiting === 1 ? "A new drawing is ready for you to look at." : `${waiting} new drawings are ready for you to look at.`}{" "}
+          <Link href="/family/ready" className="ss-link">
+            See {waiting === 1 ? "it" : "them"}
+          </Link>
         </p>
       )}
 

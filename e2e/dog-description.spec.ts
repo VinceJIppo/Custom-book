@@ -54,11 +54,14 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await onboard(page, theme);
       const name = unique("Biscuit");
       await page.goto("/people/new?add=pet");
+      const row = page.getByTestId("family-row").first();
+      // The describe box only appears once the animal is a dog: Cat has none, Dog has it.
+      await row.getByRole("button", { name: "Cat" }).click();
       await page.locator("input[name=firstName_1]").fill(name);
-      // The describe box only appears once the animal is a dog.
-      await page.locator("input[name=species_1]").fill("Cat");
       await expect(page.getByTestId("describe-dog-0")).toHaveCount(0);
-      await page.locator("input[name=species_1]").fill("Dog");
+      await row.getByRole("button", { name: "Change" }).click();
+      await row.getByRole("button", { name: "Dog" }).click();
+      await expect(page.locator("input[name=firstName_1]")).toHaveValue(name);
       await page.getByTestId("describe-dog-0").check();
       // A photo can still go along, and it doesn't need to be perfect.
       await expect(page.getByText("Any photo of your dog helps, even a blurry one")).toBeVisible();
@@ -86,6 +89,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await onboard(page, theme);
       const name = unique("Rex");
       await page.goto("/people/new?add=pet");
+      // Another kind of dog is typed: a beagle is a dog too.
+      await page.getByTestId("family-row").first().getByRole("button", { name: "Another pet" }).click();
       await page.locator("input[name=firstName_1]").fill(name);
       await page.locator("input[name=species_1]").fill("Beagle");
       await page.getByTestId("save-family").click();

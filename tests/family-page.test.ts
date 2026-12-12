@@ -159,8 +159,8 @@ describe("saving several family members at once", () => {
       expect(await db.characterSheet.findFirst({ where: { childId: s.id } })).toMatchObject({ style: HOUSE_STYLE, status: "generating" });
     }
     expect(await db.characterSheet.count({ where: { childId: grandpa.id } })).toBe(0);
-    // Each row's words are checked once.
-    expect(moderation.texts).toEqual(["Mom", "beagle", "Grandpa"]);
+    // Typed words are checked, once per row. The family page's own button words (Mom, Grandpa) need no check.
+    expect(moderation.texts).toEqual(["beagle"]);
   });
 
   it("keeps every profile when a photo fails its check, and says what to fix", async () => {
@@ -329,14 +329,16 @@ describe("the Add family members page and its action", () => {
     expect(await db.childProfile.count({ where: { userId, kind: "pet", species: "beagle" } })).toBe(1);
   });
 
-  it("starts with a child row with ?add=child, offering Grown-up, Child and Pet", async () => {
+  it("each row starts by asking who this is: one button each for children, grown-ups and pets", async () => {
     const html = renderToStaticMarkup(await AddFamilyMembers({ searchParams: Promise.resolve({ add: "child" }) }));
-    expect(html).toContain('name="kind_1" checked="" value="child"');
-    expect(html).toContain('name="age_1"');
-    expect(html).toContain('name="newborn_1"');
-    expect(html).not.toContain('name="relationship_1"');
-    expect(html).toContain('aria-label="Family member 1: grown-up, child or pet"');
-    expect(html).toContain("+ Add another child");
+    expect(html).toContain("Who is this?");
+    const buttons = [...html.matchAll(/class="ss-chip" aria-pressed="false">(?:<svg[\s\S]*?<\/svg>)?([^<]+)<\/button>/g)].map((m) => m[1]);
+    expect(buttons).toEqual(["Girl", "Boy", "Newborn baby", "Mom", "Dad", "Grandma", "Grandpa", "Aunt", "Uncle", "Someone else", "Dog", "Cat", "Another pet"]);
+    // Nothing else to fill in until a button is tapped: the button says the rest.
+    for (const field of ["age_1", "newborn_1", "relationship_1", "species_1", "pronouns_1"]) expect(html).not.toContain(`name="${field}"`);
+    expect(html).toContain('name="firstName_1"');
+    expect(html).toContain('name="kind_1" value="child"');
+    expect(html).toContain("+ Add someone else");
     expect(html).toContain("Brothers and sisters, grown-ups and pets");
   });
 
@@ -346,20 +348,15 @@ describe("the Add family members page and its action", () => {
     expect(html).toContain('<h1 class="heading">Add family members</h1>');
     expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
     expect(html).toContain("Save family members");
-    expect(html).toContain('name="kind_1" checked="" value="grownup"');
-    expect(html).toContain('name="relationship_1"');
-    expect(html).toContain('list="family-relationships"');
-    expect(html).toContain("+ Add another grown-up");
-    expect(html).toContain("+ Add a child");
-    expect(html).toContain("+ Add a pet");
+    expect(html).toContain('name="kind_1" value="grownup"');
+    expect(html).toContain('<datalist id="family-relationships">');
+    expect(html).toContain("+ Add someone else");
     // No permission box until a grown-up has a photo.
     expect(html).not.toContain('name="consent"');
     const pets = await page({ add: "pet", returnTo: "//evil.example" });
-    expect(pets).toContain('name="kind_1" checked="" value="pet"');
-    expect(pets).toContain('name="species_1"');
-    expect(pets).not.toContain('name="relationship_1"');
-    expect(pets).toContain("+ Add a grown-up");
-    expect(pets).toContain("+ Add another pet");
+    expect(pets).toContain('name="kind_1" value="pet"');
+    expect(pets.match(/ss-btn--primary/g)).toHaveLength(1);
+    expect(pets).toContain(">Dog</button>");
   });
 
   it("while pets are switched off, adds children and grown-ups only: no Pet choice, no pet button, no newborn box, and a pet sent anyway is refused", async () => {
@@ -370,11 +367,11 @@ describe("the Add family members page and its action", () => {
       expect(html).toContain('<h1 class="heading">Add family members</h1>');
       expect(html).not.toMatch(/pet|dog/i);
       expect(html).toContain("Brothers and sisters and grown-ups who can join the children in their stories");
-      expect(html).toContain('name="kind_1" checked="" value="grownup"');
-      expect(html).toContain('aria-label="Family member 1: grown-up or child"');
-      expect(html).toContain("+ Add a child");
-      expect(html).toContain('name="relationship_1"');
-      expect(html).toContain("+ Add another grown-up");
+      expect(html).toContain('name="kind_1" value="grownup"');
+      expect(html).toContain(">Girl</button>");
+      expect(html).toContain(">Mom</button>");
+      expect(html).not.toContain("Newborn baby");
+      expect(html).toContain("+ Add someone else");
       expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
     }
     const sent = form({ kind_1: "grownup", firstName_1: "Bina", relationship_1: "Mom", pronouns_1: "she", kind_2: "pet", firstName_2: "Biscuit", species_2: "beagle" }, ["1", "2"]);

@@ -15,6 +15,7 @@ import {
 } from "../schemas/child";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
+import { isChipWord, PET_CHIPS, RELATIONSHIP_SUGGESTIONS } from "../family";
 
 export type FieldErrors = Record<string, string>;
 export type SaveResult = { ok: true; id: string } | { ok: false; errors: FieldErrors; message?: string; suggestedThemeIds?: string[] };
@@ -115,7 +116,9 @@ export async function validateGrownUpInput(raw: unknown, userId?: string): Promi
   const d = parsed.data;
   const hit = checkFieldsForProtectedNames({ about: d.about, look: d.look });
   if (hit) return { ok: false, errors: { [hit.field]: hit.match.message }, message: hit.match.message, suggestedThemeIds: hit.match.suggestedThemeIds };
-  const text = [d.relationship, d.about, d.look].filter(Boolean).join(". ");
+  // A relationship from the family page's buttons ("Mom") is our own word: only typed words are checked.
+  const text = [isChipWord(d.relationship, RELATIONSHIP_SUGGESTIONS) ? "" : d.relationship, d.about, d.look].filter(Boolean).join(". ");
+  if (!text) return { ok: true, data: d };
   const mod = await moderate(text, userId ? { userId } : undefined);
   if (!mod.ok) return { ok: false, errors: {}, message: mod.message };
   return { ok: true, data: d };
@@ -180,7 +183,9 @@ export async function validatePetInput(raw: unknown, userId?: string): Promise<{
     "petLook.details": own?.details,
   });
   if (hit) return { ok: false, errors: { [hit.field]: hit.match.message }, message: hit.match.message, suggestedThemeIds: hit.match.suggestedThemeIds };
-  const text = [d.species, own ? [own.breed, own.colors, own.markings, own.collar, own.details].filter(Boolean).join(". ") : d.look, d.about].filter(Boolean).join(". ");
+  // "Dog" or "Cat" from the family page's buttons is our own word: only typed words are checked.
+  const text = [isChipWord(d.species, PET_CHIPS) ? "" : d.species, own ? [own.breed, own.colors, own.markings, own.collar, own.details].filter(Boolean).join(". ") : d.look, d.about].filter(Boolean).join(". ");
+  if (!text) return { ok: true, data: d };
   const mod = await moderate(text, userId ? { userId } : undefined);
   if (!mod.ok) return { ok: false, errors: {}, message: mod.message };
   return { ok: true, data: d };

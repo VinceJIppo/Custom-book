@@ -23,6 +23,9 @@ test.describe("adding several family members at once", () => {
     await page.goto("/people/new?add=pet");
     const rows = page.getByTestId("family-row");
     const first = rows.nth(0);
+    // One tap says who the row is, and the name box opens for typing.
+    await first.getByRole("button", { name: "Another pet" }).click();
+    await expect(first.locator("input[name^=firstName_]")).toBeFocused();
     await first.locator("input[name^=firstName_]").fill(pet);
     await first.locator("input[name^=firstName_]").press("Enter");
     await expect(first.locator("input[name^=species_]")).toBeFocused();
@@ -33,18 +36,18 @@ test.describe("adding several family members at once", () => {
     await expect(page.getByTestId("family-summary")).toHaveCount(0);
     await expect(rows).toHaveCount(1);
 
-    await page.getByRole("button", { name: "+ Add a grown-up" }).click();
+    await page.getByTestId("add-someone").click();
     const second = rows.nth(1);
+    // Mom says the relationship and female in one tap.
+    await second.getByRole("button", { name: "Mom" }).click();
     await second.locator("input[name^=firstName_]").fill(mom);
-    await second.locator("input[name^=relationship_]").fill("Mom");
-    await second.getByLabel("Female", { exact: true }).check();
-    await page.getByRole("button", { name: "+ Add a child" }).click();
+    await page.getByTestId("add-someone").click();
     const third = rows.nth(2);
+    await third.getByRole("button", { name: "Boy" }).click();
     await third.locator("input[name^=firstName_]").fill(kid);
-    await third.locator("input[name^=age_]").fill("4");
-    await third.locator("input[name^=age_]").press("Enter");
+    await third.locator("input[name^=firstName_]").press("Enter");
     await expect(page.getByTestId("family-summary")).toHaveCount(0);
-    await third.getByLabel("Male", { exact: true }).check();
+    await third.getByRole("button", { name: "4 years old" }).click();
 
     await page.getByTestId("save-family").click();
     const summary = page.getByTestId("family-summary");
@@ -57,13 +60,13 @@ test.describe("adding several family members at once", () => {
     const pet = unique("Bo");
     await page.goto("/people/new?add=pet");
     const first = page.getByTestId("family-row").first();
+    await first.getByRole("button", { name: "Cat" }).click();
     await first.locator("input[name^=firstName_]").fill(pet);
-    await first.locator("input[name^=species_]").fill("cat");
     // The save request is cut off on its way out, as a dropped phone connection would.
     await page.route("**/people/new**", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
     await page.getByTestId("save-family").click();
     await expect(page.getByRole("alert").filter({ hasText: "we can’t tell whether this saved" })).toBeVisible({ timeout: 15_000 });
     await expect(first.locator("input[name^=firstName_]")).toHaveValue(pet);
-    await expect(first.locator("input[name^=species_]")).toHaveValue("cat");
+    await expect(first.getByTestId("who-chosen-0")).toHaveText("Cat");
   });
 });

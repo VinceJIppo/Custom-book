@@ -100,9 +100,10 @@ for (const theme of ["daytime", "bedtime"] as const) {
 
       const rows = page.getByTestId("family-row");
       const first = rows.nth(0);
+      // One tap says she is Grandma (and female); the name box is next.
+      await first.getByRole("button", { name: "Grandma" }).click();
+      await expect(first.locator("input[name^=firstName_]")).toBeFocused();
       await first.locator("input[name^=firstName_]").fill(gran);
-      await first.locator("input[name^=relationship_]").fill("Grandma");
-      await first.getByLabel("Female", { exact: true }).check();
       await first.locator("input[type=file]").setInputFiles({ name: "gran.jpg", mimeType: "image/jpeg", buffer: await photo("#c9a27e") });
       await expect(first.getByRole("button", { name: "Remove photo" })).toBeVisible();
       // Each row's photo can be cropped right here, as on the photo upload, without losing what was typed.
@@ -116,38 +117,40 @@ for (const theme of ["daytime", "bedtime"] as const) {
       // A grown-up's photo needs the permission box; it shows only now.
       await page.getByLabel("These are photos of me, or this person has given me permission to upload them.").check();
 
-      await page.getByRole("button", { name: "+ Add a pet" }).click();
+      await page.getByTestId("add-someone").click();
       await expect(rows).toHaveCount(2);
       const second = rows.nth(1);
-      await expect(second.getByLabel("Pet", { exact: true })).toBeChecked();
+      await second.getByRole("button", { name: "Another pet" }).click();
       await second.locator("input[name^=firstName_]").fill(pet);
       await second.locator("input[name^=species_]").fill("beagle");
       await second.locator("input[type=file]").setInputFiles({ name: "biscuit.jpg", mimeType: "image/jpeg", buffer: await photo("#b08850") });
       await expect(second.getByRole("button", { name: "Remove photo" })).toBeVisible();
 
       // A brother with a photo, and a newborn sister described instead of photographed.
-      await page.getByRole("button", { name: "+ Add a child" }).click();
+      await page.getByTestId("add-someone").click();
       await expect(rows).toHaveCount(3);
       const third = rows.nth(2);
-      await expect(third.getByLabel("Child", { exact: true })).toBeChecked();
-      // Switching a row to Grown-up and back never carries a typed age into another field.
-      await third.locator("input[name^=age_]").fill("7");
-      await third.getByLabel("Grown-up", { exact: true }).check();
+      // Switching a row to someone else and back never carries an age into another field.
+      await third.getByRole("button", { name: "Boy" }).click();
+      await third.getByRole("button", { name: "7 years old" }).click();
+      await third.getByRole("button", { name: "Change who family member 3 is" }).click();
+      await third.getByRole("button", { name: "Someone else" }).click();
       await expect(third.locator("input[name^=relationship_]")).toHaveValue("");
-      await third.getByLabel("Child", { exact: true }).check();
-      await expect(third.locator("input[name^=age_]")).toHaveValue("");
+      await expect(third.locator("input[name^=age_]")).toHaveCount(0);
+      await third.getByRole("button", { name: "Change who family member 3 is" }).click();
+      await third.getByRole("button", { name: "Boy" }).click();
       await third.locator("input[name^=firstName_]").fill(brother);
-      await third.locator("input[name^=age_]").fill("3");
-      await third.getByLabel("Male", { exact: true }).check();
+      await third.getByRole("button", { name: "3 years old" }).click();
+      await expect(third.getByRole("button", { name: "3 years old" })).toHaveAttribute("aria-pressed", "true");
       await third.locator("input[type=file]").setInputFiles({ name: "oli.jpg", mimeType: "image/jpeg", buffer: await photo("#a07050") });
       await expect(third.getByRole("button", { name: "Remove photo" })).toBeVisible();
-      await page.getByRole("button", { name: "+ Add another child" }).click();
+      await page.getByTestId("add-someone").click();
       const fourth = rows.nth(3);
+      await fourth.getByRole("button", { name: "Newborn baby" }).click();
       await fourth.locator("input[name^=firstName_]").fill(sister);
-      await fourth.getByLabel("Female", { exact: true }).check();
-      await fourth.getByLabel(/This is a newborn baby/).check();
+      await fourth.getByLabel("Girl", { exact: true }).check();
       // A newborn has no age and no photo: she is drawn from how she looks.
-      await expect(fourth.locator("input[name^=age_]")).toHaveCount(0);
+      await expect(fourth.getByRole("button", { name: "3 years old" })).toHaveCount(0);
       await expect(fourth.locator("input[type=file]")).toHaveCount(0);
       await fourth.getByLabel("A little fuzz", { exact: true }).check();
       await fourth.getByLabel("Family member 4: hair color").selectOption("dark-brown");
@@ -161,7 +164,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expectNoSideScroll(page);
       await page.getByRole("button", { name: "Save family members" }).click();
 
-      // The same screen now says what happened to each one, and Continue is the main button.
+      // The same screen now says what happened to each one, and seeing the drawings is the main button.
       const summary = page.getByTestId("family-summary");
       await expect(summary).toBeVisible({ timeout: 60_000 });
       await expect(summary.getByText(`Drawing ${gran} now.`)).toBeVisible();
@@ -171,7 +174,20 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expect(summary.getByRole("link", { name: `See ${gran}’s page` })).toHaveAttribute("href", /^\/children\/\w+\/character$/);
       await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
       await expectNoSideScroll(page);
-      await page.getByRole("link", { name: "Continue" }).click();
+      await page.getByTestId("see-drawings").click();
+
+      // All four drawings on one page, ticked, used with one tap.
+      await expect(page.getByRole("heading", { level: 1, name: "Your new characters" })).toBeVisible();
+      await expect(page.getByTestId("use-all")).toHaveText("Use these 4", { timeout: 90_000 });
+      await expect(page.getByTestId("ready-draft")).toHaveCount(4);
+      await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
+      await expectNoSideScroll(page);
+      await page.getByTestId("use-all").click();
+      await expect(page.getByRole("heading", { level: 1, name: "Your family is ready" })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("family-portraits").getByRole("listitem")).toHaveCount(4);
+      await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
+      await expectNoSideScroll(page);
+      await page.getByRole("link", { name: "← My books and characters" }).click();
 
       // Home again, with both of them in Family & friends.
       await expect(page).toHaveURL(/\/$/);
@@ -189,10 +205,10 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expect(page.getByTestId("grownups").getByRole("link", { name: "Add a pet" })).toHaveCount(0);
       await page.getByTestId("grownups").getByRole("link", { name: "Add a grown-up" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Add family members" })).toBeVisible();
-      await expect(page.getByLabel("Pet", { exact: true })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "+ Add a pet" })).toHaveCount(0);
-      await page.getByRole("button", { name: "+ Add a child" }).click();
-      await expect(page.getByLabel(/This is a newborn baby/)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Dog" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Newborn baby" })).toHaveCount(0);
+      await page.getByTestId("add-someone").click();
+      await expect(page.getByRole("button", { name: "Girl" })).toHaveCount(2);
       await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
       await expectNoSideScroll(page);
       // A link made for pets still opens the grown-up form.

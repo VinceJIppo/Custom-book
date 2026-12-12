@@ -282,6 +282,8 @@ export async function startSheetAction(_prev: { message?: string } | null, fd: F
   const res = await startCharacterSheet(user.id, childId, { style: String(fd.get("style") ?? ""), outfit: opt(fd.get("outfit")), note: opt(fd.get("note")) });
   if (!res.ok) return { message: res.message };
   revalidatePath(`/children/${childId}/character`);
+  // Drawn again from the "Your new characters" page: it shows the new try straight away.
+  revalidatePath("/family/ready");
   return {};
 }
 

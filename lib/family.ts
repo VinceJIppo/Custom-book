@@ -30,6 +30,47 @@ export function photoPermissionText(children: number, grownUps: number): string 
 /** Suggestions for "Who are they to the children?" (anything else can be typed). */
 export const RELATIONSHIP_SUGGESTIONS = ["Mom", "Dad", "Grandma", "Grandpa", "Aunt", "Uncle"] as const;
 
+/** The kinds of pet with a button of their own on the page; any other is typed. */
+export const PET_CHIPS = ["Dog", "Cat"] as const;
+
+/**
+ * True for a fixed word from one of the page's buttons (a relationship like "Mom", or "Dog"): our own
+ * words, so they need no paid word check. Anything typed is checked as before.
+ */
+export const isChipWord = (word: string | undefined, words: readonly string[]) => !!word && words.includes(word);
+
+/** The page's "Who is this?" buttons: one tap says what kind of family member, and for most, more. */
+export type Who = "girl" | "boy" | "baby" | "mom" | "dad" | "grandma" | "grandpa" | "aunt" | "uncle" | "grownup" | "dog" | "cat" | "pet";
+
+/**
+ * What each button sets: the kind, and where the button says it, the pronouns, the relationship or
+ * the animal. "Someone else" and "Another pet" leave those to be typed; Baby asks girl or boy.
+ */
+export const WHO: Record<Who, { label: string; kind: FamilyKind; pronouns?: "he" | "she"; relationship?: (typeof RELATIONSHIP_SUGGESTIONS)[number]; species?: (typeof PET_CHIPS)[number]; newborn?: true }> = {
+  girl: { label: "Girl", kind: "child", pronouns: "she" },
+  boy: { label: "Boy", kind: "child", pronouns: "he" },
+  baby: { label: "Newborn baby", kind: "child", newborn: true },
+  mom: { label: "Mom", kind: "grownup", pronouns: "she", relationship: "Mom" },
+  dad: { label: "Dad", kind: "grownup", pronouns: "he", relationship: "Dad" },
+  grandma: { label: "Grandma", kind: "grownup", pronouns: "she", relationship: "Grandma" },
+  grandpa: { label: "Grandpa", kind: "grownup", pronouns: "he", relationship: "Grandpa" },
+  aunt: { label: "Aunt", kind: "grownup", pronouns: "she", relationship: "Aunt" },
+  uncle: { label: "Uncle", kind: "grownup", pronouns: "he", relationship: "Uncle" },
+  grownup: { label: "Someone else", kind: "grownup" },
+  dog: { label: "Dog", kind: "pet", species: "Dog" },
+  cat: { label: "Cat", kind: "pet", species: "Cat" },
+  pet: { label: "Another pet", kind: "pet" },
+};
+
+/** The buttons in their groups. Newborns and pets only while they are live (lib/features.ts). */
+export function whoGroups(extras: boolean): Array<{ label: string; who: Who[] }> {
+  return [
+    { label: "A child", who: extras ? ["girl", "boy", "baby"] : ["girl", "boy"] },
+    { label: "A grown-up", who: ["mom", "dad", "grandma", "grandpa", "aunt", "uncle", "grownup"] },
+    ...(extras ? [{ label: "A pet", who: ["dog", "cat", "pet"] as Who[] }] : []),
+  ];
+}
+
 /**
  * Where "Continue" goes afterwards: a path on this site, or "/" for anything else. It must start
  * with exactly one "/" ("//host" and "/\host" lead to another site) and hold only the characters

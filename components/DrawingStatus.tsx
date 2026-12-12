@@ -7,7 +7,18 @@ import { Star } from "@/components/brand/Star";
  * Shown while a picture is being drawn (a character, or one page of a book): says what is
  * happening, that nothing needs clicking, and counts up so the wait visibly moves.
  */
-export function DrawingStatus({ title, detail, startedAt }: { title: string; detail: string; startedAt: string }) {
+export function DrawingStatus({
+  title,
+  detail,
+  startedAt,
+  slowAfterSeconds = 180,
+}: {
+  title: string;
+  detail: string;
+  startedAt: string;
+  /** When to say "taking longer than usual"; null never says it (several drawings that wait their turn). */
+  slowAfterSeconds?: number | null;
+}) {
   // The clock starts after the page loads, so the server and browser render the same first text.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -18,7 +29,7 @@ export function DrawingStatus({ title, detail, startedAt }: { title: string; det
   }, []);
   const seconds = now === null ? 0 : Math.max(0, Math.round((now - new Date(startedAt).getTime()) / 1000));
   const elapsed = seconds < 60 ? `${seconds} second${seconds === 1 ? "" : "s"}` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
-  const long = seconds > 180;
+  const long = slowAfterSeconds !== null && seconds > slowAfterSeconds;
 
   return (
     <div className="ss-card ss-card--sunk mt-3 flex items-start gap-4" data-testid="drawing-status">

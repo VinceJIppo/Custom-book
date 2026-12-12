@@ -43,7 +43,8 @@ test.describe("before a screen's code has loaded", () => {
     const first = page.getByTestId("family-row").first();
     await expect(first).toBeVisible();
     // Buttons that can't work yet look it (and Save never sends the names in the web address).
-    await expect(page.getByRole("button", { name: "+ Add a child" })).toBeDisabled();
+    await expect(page.getByTestId("add-someone")).toBeDisabled();
+    await expect(first.getByRole("button", { name: "Girl" })).toBeDisabled();
     await expect(page.getByTestId("save-family")).toBeDisabled();
 
     const chooser = page.waitForEvent("filechooser");
@@ -53,7 +54,7 @@ test.describe("before a screen's code has loaded", () => {
     release();
     await expect(first.getByRole("button", { name: "Remove photo" })).toBeVisible({ timeout: 30_000 });
     await expect(first.getByTestId("crop-0")).toBeVisible();
-    await page.getByRole("button", { name: "+ Add a child" }).tap();
+    await page.getByTestId("add-someone").tap();
     await expect(page.getByTestId("family-row")).toHaveCount(2);
     await expect(page.getByTestId("save-family")).toBeEnabled();
   });
@@ -100,9 +101,8 @@ test("Save on a page opened before an update says to reload", async ({ page }, i
     await route.continue({ headers: { ...r.headers(), "next-action": "7f" + "ab".repeat(20) } });
   });
   const first = page.getByTestId("family-row").first();
+  await first.getByRole("button", { name: "Mom" }).click();
   await first.locator("input[name^=firstName_]").fill(unique("Stale"));
-  await first.locator("input[name^=relationship_]").fill("Mom");
-  await first.getByLabel("Female", { exact: true }).check();
   await page.getByTestId("save-family").click();
   await expect(page.getByTestId("error-stale-page")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Reload page" })).toBeVisible();

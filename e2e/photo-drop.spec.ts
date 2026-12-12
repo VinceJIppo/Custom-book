@@ -37,7 +37,7 @@ test.describe("drag and drop photos", () => {
     await expect(row.getByRole("button", { name: "Remove photo" })).toBeVisible();
     await expect(row.getByTestId("crop-0")).toBeVisible();
     // Something that isn't a photo is ignored, and a photo dropped outside a row never leaves the page.
-    await page.getByRole("button", { name: "+ Add a grown-up" }).click();
+    await page.getByTestId("add-someone").click();
     const second = page.getByTestId("family-row").nth(1);
     await dropPhotos(page, second.getByTestId("photo-drop-1"), [{ name: "notes.txt", type: "text/plain", data: Buffer.from("hello") }]);
     await expect(second.getByRole("button", { name: "Remove photo" })).toHaveCount(0);
