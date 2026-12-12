@@ -102,7 +102,11 @@ export default async function CharacterPage({
   const drafts = lastFailed && (!live[0] || lastFailed.createdAt > live[0].createdAt) ? [lastFailed, ...live] : live;
   const generating = sheets.some((s) => s.status === "generating");
   const busy = generating || sheets.some((s) => s.status === "approved" && s.bibleStatus === "pending");
-  const canStart = newborn ? !!baby : photos.length > 0 || !!dogLook;
+  // No photos left (they're deleted once a character is chosen, by default): the chosen character is drawn
+  // again from its own drawing, with the parent's changes, as long as its picture is still there.
+  const chosen = approved[0];
+  const fromDrawing = !newborn && photos.length === 0 && !dogLook && !!chosen && chosen.selectedIndex != null && !chosen.gone[chosen.selectedIndex];
+  const canStart = newborn ? !!baby : photos.length > 0 || !!dogLook || fromDrawing;
   // As many tries as the parent likes: each is paid for with credits.
   const canDrawAgain = canStart;
   const waiting = drafts.find((s) => s.status === "draft");
@@ -304,6 +308,7 @@ export default async function CharacterPage({
             again={drafts.length > 0 || approved.length > 0}
             drawing={generating}
             primary={primary === "draw"}
+            fromDrawing={fromDrawing ? `There are no photos of ${name} now, so we draw ${name} from the character you chose and change only what you ask. Say what should change, or choose an outfit.` : undefined}
             {...(newborn
               ? { outfitLabel: "A sleepsuit or swaddle (optional)", outfitExample: "e.g. a pale yellow sleepsuit with little stars", noteExample: "e.g. less hair, chubbier cheeks", blocked: `Describe how ${name} looks first` }
               : pet

@@ -263,7 +263,18 @@ export function buildSetPicturePrompt(req: IllustrationRequest): string {
 
 /** What a character sheet prompt is built from: the request (photos and count aside) plus this try's variant. */
 /** hasPhotos: false for a sheet drawn from words alone (a described dog); a newborn never has photos. */
-export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "pronouns" | "description" | "species" | "note"> & { variant: number; hasPrevious?: boolean; hasPhotos?: boolean };
+/** fromDrawing: no photos are left, so the chosen character drawing (the first attached image) stands in for them. */
+export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "pronouns" | "description" | "species" | "note"> & {
+  variant: number;
+  hasPrevious?: boolean;
+  hasPhotos?: boolean;
+  fromDrawing?: boolean;
+};
+
+/** Drawing the chosen character again without photos: the same character, changed only where asked. */
+const SAME_AS_DRAWING = "Change only what is asked below; everything else stays exactly as it is in the drawing.";
+/** The outfit when drawing from the chosen character and the parent named no new one. */
+const DRAWING_OUTFIT = "the same outfit as in the attached character drawing, unless the changes below say otherwise";
 
 /**
  * Drawing again with the parent's changes: the last attached image is the earlier drawing, and only
@@ -297,7 +308,8 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
   // Each try draws one picture without seeing the earlier ones, so every try names its own pose,
   // and the third try names its own outfit color (only when the parent typed no outfit).
   const tryNumber = opts.variant % 3;
-  const color = tryNumber === 2 && !opts.outfit ? " in soft sage green" : "";
+  // Drawn again from the chosen character, the outfit stays as it was unless the parent changes it.
+  const color = tryNumber === 2 && !opts.outfit && !opts.fromDrawing ? " in soft sage green" : "";
   if (opts.subject === "newborn") {
     // No photos: the baby is drawn from the parent's words. Always dressed and on their own (which keeps
     // the image service's safety filter happy), never a toddler, and the front view on the left with the
@@ -326,16 +338,26 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     const fromPhotos = opts.hasPhotos !== false;
     return [
       `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
-      fromPhotos
-        ? `The attached photos show a real family pet, ${article(kind)} ${kind}. Turn it into a friendly illustrated animal character that is clearly recognizable as this exact pet: same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet: leave out every person, other animal and the photo's background.`
-        : `There are no photos. Draw an original illustrated family pet, ${article(kind)} ${kind}, exactly as the family describes it: ${described}. Follow every detail of that description in all three views: the size and build, the coat's length, texture and colors, every marking in the same place on the body, the ears, the tail and the eye color. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet.`,
+      opts.fromDrawing
+        ? `There are no photos. The first attached image is the chosen character drawing of a real family pet, ${article(kind)} ${kind}. Draw this exact same pet again, clearly the same animal: the same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail, in the same art style. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet. ${SAME_AS_DRAWING}`
+        : fromPhotos
+          ? `The attached photos show a real family pet, ${article(kind)} ${kind}. Turn it into a friendly illustrated animal character that is clearly recognizable as this exact pet: same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet: leave out every person, other animal and the photo's background.`
+          : `There are no photos. Draw an original illustrated family pet, ${article(kind)} ${kind}, exactly as the family describes it: ${described}. Follow every detail of that description in all three views: the size and build, the coat's length, texture and colors, every marking in the same place on the body, the ears, the tail and the eye color. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet.`,
       // A described dog's photos pass a gentler check (blurry, far away or next to another animal), so
       // the photos give the likeness where they are clear and the family's words settle the rest.
       fromPhotos && described
         ? `The family also describes this pet: ${described}. The photos may be blurry, far away, partly hidden or show other animals: draw only the pet that matches this description. Where a photo is clear, it sets the likeness; where a photo is unclear, or it and the description disagree, follow the description.`
         : "",
       "Show the same pet three times side by side on a plain light background: on the left a front view of the whole animal with the face toward us and the head at the top, in the middle a side view nose to tail, on the right a close-up of the face. Happy, gentle expression.",
-      opts.outfit ? `It wears: ${opts.outfit}.` : fromPhotos ? (described ? "No clothes. Keep a collar only if the photos or the description show one." : "No clothes. Keep a collar only if the photos show one.") : "No clothes. A collar only if the description gives one, drawn exactly as described.",
+      opts.outfit
+        ? `It wears: ${opts.outfit}.`
+        : opts.fromDrawing
+          ? "No clothes. Keep the collar exactly as the drawing shows it, or no collar if it has none, unless the changes below say otherwise."
+          : fromPhotos
+            ? described
+              ? "No clothes. Keep a collar only if the photos or the description show one."
+              : "No clothes. Keep a collar only if the photos show one."
+            : "No clothes. A collar only if the description gives one, drawn exactly as described.",
       sheetChanges(opts),
       pose,
       NO_TEXT_RULE,
@@ -348,12 +370,14 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     const pose = ["", "This time: a warm open laugh and a relaxed mid-step pose in the front view.", "This time: a calm, gentle smile with hands clasped in front in the front view."][tryNumber];
     return [
       `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
-      "The attached photos show a real grown-up (a parent or family member). Turn them into a warm, friendly illustrated character who is clearly recognizable as this person: same hair color and style, eye color, skin tone, face shape, glasses, beard or freckles if present, and the same approximate age.",
+      opts.fromDrawing
+        ? `There are no photos. The first attached image is the chosen character drawing of a real grown-up (a parent or family member). Draw this exact same character again, clearly the same person: the same face shape, hair color and style, eye color, skin tone, glasses, beard or freckles if present, and the same approximate age, in the same art style. ${SAME_AS_DRAWING}`
+        : "The attached photos show a real grown-up (a parent or family member). Turn them into a warm, friendly illustrated character who is clearly recognizable as this person: same hair color and style, eye color, skin tone, face shape, glasses, beard or freckles if present, and the same approximate age.",
       opts.hairLength && opts.hairLength in HAIR_LENGTHS
-        ? `Her hair must be drawn as ${HAIR_LENGTHS[opts.hairLength as HairLength].prompt}, worn down, in all three views, even if a photo shows it a different length or tied up.`
+        ? `Her hair must be drawn as ${HAIR_LENGTHS[opts.hairLength as HairLength].prompt}, worn down, in all three views, even if ${opts.fromDrawing ? "the drawing" : "a photo"} shows it a different length or tied up.`
         : "",
       "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Kind, happy expression.",
-      `Outfit: ${opts.outfit || (opts.pronouns === "she" ? WOMAN_OUTFITS[tryNumber] : `a simple, neutral everyday outfit${color}`)}.`,
+      `Outfit: ${opts.outfit || (opts.fromDrawing ? DRAWING_OUTFIT : opts.pronouns === "she" ? WOMAN_OUTFITS[tryNumber] : `a simple, neutral everyday outfit${color}`)}.`,
       sheetChanges(opts),
       pose,
       NO_TEXT_RULE,
@@ -365,9 +389,11 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
   const pose = ["", "This time: a big open-mouthed laugh and a playful mid-step pose in the front view.", "This time: a calm, shy smile with hands clasped in front in the front view."][tryNumber];
   return [
     `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
-    "The attached photos show the real child. Turn them into an illustrated character who is clearly recognizable as this child: same hair color and style, eye color, skin tone, face shape, glasses or freckles if present. Keep the child's age; do not make them look older.",
+    opts.fromDrawing
+      ? `There are no photos. The first attached image is the chosen character drawing of a real child. Draw this exact same character again, clearly the same child: the same face shape, hair color and style, eye color, skin tone, glasses or freckles if present, in the same art style. Keep the child's age; do not make them look older. ${SAME_AS_DRAWING}`
+      : "The attached photos show the real child. Turn them into an illustrated character who is clearly recognizable as this child: same hair color and style, eye color, skin tone, face shape, glasses or freckles if present. Keep the child's age; do not make them look older.",
     "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Friendly, happy expression.",
-    `Outfit: ${opts.outfit || `a simple, neutral everyday outfit${color} (plain t-shirt, comfortable pants or shorts, sneakers)`}.`,
+    `Outfit: ${opts.outfit || (opts.fromDrawing ? DRAWING_OUTFIT : `a simple, neutral everyday outfit${color} (plain t-shirt, comfortable pants or shorts, sneakers)`)}.`,
     sheetChanges(opts),
     pose,
     NO_TEXT_RULE,

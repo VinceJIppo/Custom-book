@@ -23,6 +23,7 @@ import { log } from "../log";
 import type { FaceBox, PhotoSubject } from "../providers/vision/types";
 import { isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../schemas/child";
 import { SHEET_NOTE_MAX } from "./limits";
+import { chosenDrawingKey, SAY_WHAT_CHANGES } from "./fromDrawing";
 
 export const MAX_PHOTOS = 3;
 
@@ -252,9 +253,12 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
   const newborn = profileSubject(child) === "newborn";
   if (newborn) {
     if (!parseBabyLook(child.babyLook)) return { ok: false, message: `Describe how ${child.nickname || child.firstName} looks first.` };
-  } else if ((await db.childPhoto.count({ where: { childId } })) === 0) {
-    // A dog can be drawn from the parent's description when there's no photo.
-    if (!petDescription(child)) return { ok: false, message: child.kind === "pet" ? petNeedsMessage(child) : "Add at least one photo first." };
+  } else if ((await db.childPhoto.count({ where: { childId } })) === 0 && !petDescription(child)) {
+    // A dog can be drawn from the parent's description when there's no photo. Anyone else with no photos
+    // left (they're deleted once a character is chosen, by default) is drawn again from that chosen
+    // drawing: the same character with the parent's changes, so there must be a change to make.
+    if (!(await chosenDrawingKey(childId, style.data))) return { ok: false, message: child.kind === "pet" ? petNeedsMessage(child) : "Add at least one photo first." };
+    if (!note && !outfit) return { ok: false, message: SAY_WHAT_CHANGES };
   }
 
   // As many tries as the parent likes: each one is paid for with credits.

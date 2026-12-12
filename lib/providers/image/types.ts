@@ -119,11 +119,16 @@ export interface CharacterSheetRequest {
   note?: string;
   /** Drawing again: the latest drawing of this character, attached after the photos, to keep what is right in it. */
   previous?: ImageData | null;
+  /**
+   * Drawing again once the photos are gone (deleted when the character was chosen, the default): the chosen
+   * character drawing, sent in place of the photos, so the new try is the same character with only the changes.
+   */
+  drawing?: ImageData | null;
 }
 
-/** The images a character drawing sends: up to 4 photos, then the earlier drawing when drawing again. */
-export function sheetImages(req: Pick<CharacterSheetRequest, "photos" | "previous">): ImageData[] {
-  return [...req.photos.slice(0, 4), ...(req.previous ? [req.previous] : [])];
+/** The images a character drawing sends: up to 4 photos (or the chosen character drawing), then the earlier drawing when drawing again. */
+export function sheetImages(req: Pick<CharacterSheetRequest, "photos" | "previous" | "drawing">): ImageData[] {
+  return [...req.photos.slice(0, 4), ...(req.drawing ? [req.drawing] : []), ...(req.previous ? [req.previous] : [])];
 }
 
 export interface EditRequest {

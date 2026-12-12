@@ -224,8 +224,8 @@ describe("saving from the forms", () => {
     const mia = await db.childProfile.findFirstOrThrow({ where: { userId } });
     expect(url).toBe(`/children/${mia.id}/character?new=1`);
     expect(mia).toMatchObject({ age: 5, newborn: false, babyLook: null });
-    // Ticking newborn on an existing child saves the look without drawing on its own.
-    expect(await redirectOf(saveChildAction(null, newbornForm({ id: mia.id, firstName: "Mia" })))).toBe(`/children/${mia.id}`);
+    // Ticking newborn on an existing child saves the look without drawing on its own, and goes back to their page.
+    expect(await redirectOf(saveChildAction(null, newbornForm({ id: mia.id, firstName: "Mia" })))).toBe(`/children/${mia.id}/character`);
     expect(await db.childProfile.findUniqueOrThrow({ where: { id: mia.id } })).toMatchObject({ age: 0, newborn: true });
     expect(drawing.calls).toEqual([]);
 
@@ -239,7 +239,7 @@ describe("saving from the forms", () => {
     const pet = await db.childProfile.findFirstOrThrow({ where: { userId } });
     expect(url).toBe(`/children/${pet.id}/character?new=1`);
     expect(pet).toMatchObject({ kind: "pet", species: "dog", pronouns: "they", look: null });
-    expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "cat", pronouns: "she" })))).toBe(`/children/${pet.id}`);
+    expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "cat", pronouns: "she" })))).toBe(`/children/${pet.id}/character`);
     expect(await db.childProfile.findUniqueOrThrow({ where: { id: pet.id } })).toMatchObject({ species: "cat", pronouns: "she" });
     expect(await savePetAction(null, form({ firstName: "Biscuit", species: "" }))).toMatchObject({ ok: false, errors: { species: expect.any(String) } });
   });
@@ -250,7 +250,7 @@ describe("saving from the forms", () => {
     features.live = false;
     expect(await savePetAction(null, form({ firstName: "Pepper", species: "cat" }))).toEqual({ ok: false, errors: {}, message: PETS_NOT_YET });
     expect(await db.childProfile.count({ where: { userId, kind: "pet" } })).toBe(1);
-    expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "beagle" })))).toBe(`/children/${pet.id}`);
+    expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "beagle" })))).toBe(`/children/${pet.id}/character`);
     expect(await db.childProfile.findUniqueOrThrow({ where: { id: pet.id } })).toMatchObject({ species: "beagle" });
   });
 });

@@ -9,6 +9,7 @@ import { getConfig } from "../../config";
 import type { ArtStyle } from "../../schemas/theme";
 import { babyLookText, dogLookText, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../../schemas/child";
 import type { JobOutcome } from "../types";
+import { chosenDrawingKey } from "../../characters/fromDrawing";
 
 function extFor(mime: string) {
   return mime === "image/svg+xml" ? "svg" : mime === "image/jpeg" ? "jpg" : "png";
@@ -34,7 +35,8 @@ async function loadSheet(job: GenerationJob) {
  * Draws N character options from the person's (or pet's) photos. Raw photos are used only here.
  * A newborn has no photos: the baby is drawn from the parent's description alone. A dog is drawn
  * from its description when there's no photo; with photos, the description goes along to fill in
- * what the photos don't show.
+ * what the photos don't show. Anyone else whose photos are gone (deleted once the character was
+ * chosen, by default) is drawn again from the chosen drawing, with the parent's changes.
  */
 export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
   const sheet = await loadSheet(job);
@@ -43,6 +45,8 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
   if ((subject === "newborn") !== sheet.newborn) throw new PermanentProviderError("Newborn was changed while this waited to be drawn. Please draw again.");
   let photos: ImageData[] = [];
   let description: string | undefined;
+  // No photos left (they're deleted once a character is chosen, by default): the chosen drawing stands in for them.
+  let drawing: { key: string; image: ImageData } | null = null;
   if (subject === "newborn") {
     const look = parseBabyLook(sheet.child.babyLook);
     if (!look) throw new PermanentProviderError(`Describe how ${sheet.child.nickname || sheet.child.firstName} looks first.`);
@@ -51,17 +55,21 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     photos = await Promise.all(sheet.child.photos.map((p) => loadImage(p.storageKey).then(toReference)));
     const dog = subject === "pet" ? petDescription(sheet.child) : null;
     if (dog) description = dogLookText(dog);
-    if (!photos.length && !dog) {
+    const key = !photos.length && !dog ? await chosenDrawingKey(sheet.childId, sheet.style) : null;
+    if (key) drawing = { key, image: await loadImage(key).then(asReference) };
+    else if (!photos.length && !dog) {
       const name = sheet.child.nickname || sheet.child.firstName;
       throw new PermanentProviderError(subject === "pet" && isDogSpecies(sheet.child.species) ? `Nothing to draw ${name} from. Add a photo or describe ${name}, then try again.` : "No photos to draw from. Add a photo and try again.");
     }
   }
   // Drawing again with the parent's changes: the latest drawing of this character goes along, so the
-  // new try keeps what was right in it and changes only what was asked.
-  const previous = sheet.note ? await latestDrawing(sheet) : null;
+  // new try keeps what was right in it and changes only what was asked (unless it is the chosen
+  // drawing already sent in place of the photos).
+  const previous = sheet.note ? await latestDrawing(sheet, drawing?.key) : null;
   const { value, usage } = await getImageProvider().generateCharacterSheet({
     note: sheet.note ?? undefined,
     previous,
+    drawing: drawing?.image ?? null,
     subject,
     photos,
     description,
@@ -101,14 +109,14 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
  * as a newborn): the chosen one of an approved try, else the first of a try waiting to be picked. Null
  * when there is none or it can't be read.
  */
-async function latestDrawing(sheet: { id: string; childId: string; style: string; newborn: boolean; createdAt: Date }): Promise<ImageData | null> {
+async function latestDrawing(sheet: { id: string; childId: string; style: string; newborn: boolean; createdAt: Date }, skipKey?: string): Promise<ImageData | null> {
   const earlier = await db.characterSheet.findFirst({
     where: { childId: sheet.childId, style: sheet.style, newborn: sheet.newborn, status: { in: ["approved", "draft"] }, id: { not: sheet.id }, createdAt: { lte: sheet.createdAt } },
     orderBy: { createdAt: "desc" },
   });
   const keys = (earlier?.imageKeys as string[] | null) ?? [];
   const key = keys[earlier?.status === "approved" ? (earlier.selectedIndex ?? 0) : 0];
-  if (!key) return null;
+  if (!key || key === skipKey) return null;
   try {
     const img = await loadImage(key);
     // Placeholder (SVG) art from the offline mode can't be sent to an image service.
@@ -116,6 +124,14 @@ async function latestDrawing(sheet: { id: string; childId: string; style: string
   } catch {
     return null;
   }
+}
+
+/** A drawing to send to an image service: placeholder (SVG) art from the offline mode is turned into a picture first. */
+async function asReference(img: ImageData): Promise<ImageData> {
+  if (img.mimeType !== "image/svg+xml") return toReference(img);
+  const sharp = (await import("sharp")).default;
+  const { data, info } = await sharp(img.data).png().toBuffer({ resolveWithObject: true });
+  return toReference({ data, mimeType: "image/png", width: info.width, height: info.height });
 }
 
 /** Describes the approved character in a fixed format the parent can correct. */

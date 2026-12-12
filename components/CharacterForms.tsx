@@ -315,6 +315,7 @@ export function StartSheetForm({
   outfitExample = "e.g. yellow raincoat and red boots",
   noteExample = "e.g. curlier hair, a rounder face, add freckles",
   blocked = "Add a photo first",
+  fromDrawing,
 }: {
   childId: string;
   style: string;
@@ -333,6 +334,11 @@ export function StartSheetForm({
   noteExample?: string;
   /** What to do first while drawing can't start (no photo yet, or no description). */
   blocked?: string;
+  /**
+   * No photos are left, so the chosen character is drawn again from its own drawing: this explains it.
+   * A change (or an outfit) is then needed, so the outfit box starts open.
+   */
+  fromDrawing?: string;
 }) {
   const each = options > 1 ? `we draw ${options} options to choose from` : "we draw one character";
   const [state, action, pending] = useActionState(startSheetAction, null);
@@ -349,7 +355,7 @@ export function StartSheetForm({
       {again && !disabled && (
         <label className="block">
           <span className="label">What should change?</span>
-          <span className="body-s ml-2 text-ink-muted">optional</span>
+          {!fromDrawing && <span className="body-s ml-2 text-ink-muted">optional</span>}
           <textarea
             ref={noteRef}
             name="note"
@@ -359,10 +365,12 @@ export function StartSheetForm({
             className={input}
             data-testid="sheet-note"
           />
-          <span className="body-s mt-1 block text-ink-muted">We keep what&apos;s right in the latest drawing and change only this. Leave it empty for a fresh new try.</span>
+          <span className="body-s mt-1 block text-ink-muted" data-testid={fromDrawing ? "from-drawing" : undefined}>
+            {fromDrawing ?? "We keep what's right in the latest drawing and change only this. Leave it empty for a fresh new try."}
+          </span>
         </label>
       )}
-      <details>
+      <details open={!!fromDrawing}>
         <summary className="ss-summary font-semibold">{outfitLabel}</summary>
         <input name="outfit" maxLength={160} placeholder={outfitExample} aria-label="Outfit" className={input} />
       </details>
