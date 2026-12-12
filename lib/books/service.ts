@@ -14,7 +14,7 @@ import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { activeProviderNames, imageProviderChoice } from "../providers/registry";
 import { approvedSheetFor } from "../characters/service";
 import { ART_STYLE_LABELS } from "../schemas/theme";
-import { CastMemberSnapshotSchema, parseBabyLook, type CastMemberSnapshot } from "../schemas/child";
+import { CastMemberSnapshotSchema, canStarInPetStory, notFourLegged, parseBabyLook, type CastMemberSnapshot } from "../schemas/child";
 import { estimateBookCost } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
@@ -77,6 +77,8 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   if (child.kind === "pet" && !theme.config.forPets) {
     return { ok: false, message: `${heroName} is a pet, so ${heroName}'s book needs a story made for pets. Please pick one of those.` };
   }
+  // Those stories have the star walk on four paws, carry things in its mouth and dig.
+  if (child.kind === "pet" && !canStarInPetStory(child.species)) return { ok: false, message: notFourLegged(heroName, child.species) };
 
   const character = await approvedSheetFor(child.id, options.style);
   if (!character && imageProviderChoice() !== "mock") {

@@ -81,7 +81,10 @@ export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryConte
   const place = placeId ? set?.places.find((p) => p.id === placeId) : undefined;
   const indoor = !!place?.indoor;
   const plate = plateOf(book);
-  const away = !!ctx.theme.journey && !indoor && (pageNumber == null || !plate || !("placeId" in plate) || placeId !== plate.placeId);
+  // Home is the set picture's place (or, with no picture drawn, the place the plan chose for it). With no
+  // home known at all, every outdoor page keeps the land as before.
+  const homeId = plate && "placeId" in plate && plate.placeId ? plate.placeId : (set?.platePlace ?? "");
+  const away = !!ctx.theme.journey && !indoor && !!homeId && (pageNumber == null || placeId !== homeId);
   const out: SceneSet = { world: indoor || away ? "" : worldOf(book, ctx), indoor, props: [] };
   // A place people move through lists its spots, left to right (older places have none).
   if (place) out.place = { name: place.name, layout: place.layout, ...(place.spots?.length ? { spots: place.spots.map((sp) => sp.at) } : {}) };

@@ -225,7 +225,7 @@ export function petHeroBlock(ctx: StoryContext): string {
   return [
     `PET HERO: ${name} is the family's real ${species} and the hero of this book, which is read aloud to the family's children (${listener}). Wherever these rules say "the child", read "the hero", ${name}. The family's children are in otherPeopleInTheStory, and callThem is what they call each person.`,
     `${name} is an animal, not a person, and does only what a real ${species} can do: ${name} never talks, asks or answers in words, never reads, writes or counts, never uses paws like hands, and walks and runs on four paws. ${name} carries things only in ${w.their} mouth, or tied to ${w.their} collar or on a little pack the words give ${w.them}. No clothes unless the story gives them.`,
-    `${name} shows feelings and choices in action: ears up, a wag, a low growl, a nudge with the nose, a look back at home, one loud bark. The narrator tells what ${name} thinks and feels ("${name} knew the way home"), never in ${name}'s own quoted words. When something must be said aloud (a plan, a question, a warning), a companion or the narrator says it.`,
+    `${name} shows feelings and choices in action: ears up, a wag, a low growl, a nudge with the nose, a look back at home, one loud bark. The narrator tells what ${name} thinks and feels ("${name} knew the way home"); ${name} never speaks, so ${name} never has spoken words in quotation marks. When something must be said aloud (a plan, a question, a warning), a companion or the narrator says it.`,
     `The hero's choices still drive the story: ${name} notices, decides, tries, fails and solves it, in ways a ${species} can (a nose for a trail, ears for a far-off sound, a brave leap, never giving up). Use "${name}" wherever "${w.they}" could mean several animals together. List ${name} in characters with species "${species}".`,
   ].join(" ");
 }
@@ -387,7 +387,10 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     `Plan the story spine before any words are written. The book has exactly ${n} story pages.`,
     `- kidSummary: first, the whole story in ${aud.summary} ${aud.listener} could say back,` +
       " in order, using \"wants\", \"but\", \"because\" and \"so\". The shape, not the words: \"[Hero] loves [something]. But one day [problem], because [reason], so [hero] wants [goal]. [Hero] tries [a try], but [why it fails]. So [hero] [uses the thing set up earlier], and [ending].\" Write one \"tries ..., but ...\" sentence for each failed try in attempts. If you can't say it this simply, the story is too complicated: simplify it before planning the pages.",
-    "- title: short, includes the hero's name or nickname (child.callThem), suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line.",
+    // A child's book keeps its wording exactly; a pet's book names its own star.
+    heroIsPet(ctx.child)
+      ? "- title: short, includes the hero's name or nickname (child.callThem), suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line."
+      : "- title: short, includes the child's name or nickname, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line.",
     "- worldRule: how the magic or situation in this world works, in one or two plain sentences, including why the obvious quick fix will not work.",
     "- problem: what goes wrong and WHY, in kid logic. goal: what the hero wants because of it.",
     `- attempts: ${fails} ${b.attempts[1] === 1 ? "try that fails" : "tries that fail"} (the story budget's number), each with the clear reason it fails. Do not list the try that works. turningPoint: the idea or choice that changes things (it must use something set up earlier). resolution: how the problem is solved by the hero.`,

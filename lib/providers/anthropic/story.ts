@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { continuityProblems, petSpeechProblems } from "../../books/continuity";
-import { heroIsPet } from "../../schemas/child";
+import { heroIsPet, heroSpecies } from "../../schemas/child";
 import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
 import type { Effort } from "./client";
 import type { StepEffort, StoryStep } from "./effort";
@@ -571,7 +571,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     // A parent called by first name in the telling is a minor issue: it only ever costs a polish.
     const withSlips = (r: EditorReport): EditorReport => {
       // A pet star talking in words is a slip too (the story's own rules say it never does).
-      const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(manuscript.pages, heroName) : [];
+      const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(manuscript.pages, heroName, heroSpecies(ctx.child)) : [];
       const slips = [...continuityProblems(manuscript.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].map((x) => ({ ...x, severity: "major" as const }));
       const names = familyNameIssues(manuscript.pages, ctx, notes);
       const all = [...slips, ...names];

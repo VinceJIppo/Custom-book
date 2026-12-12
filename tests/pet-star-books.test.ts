@@ -8,7 +8,7 @@ import { completeGuide } from "@/lib/books/appearance";
 import { sceneSet } from "@/lib/books/set";
 import { summaryFor } from "@/lib/books/summary";
 import { familyPartLabels, houseStories } from "@/lib/schemas/theme";
-import { ChildSnapshotSchema, heroIsPet, heroSpecies, type CastMemberSnapshot, type ChildSnapshot } from "@/lib/schemas/child";
+import { canStarInPetStory, ChildSnapshotSchema, heroIsPet, heroSpecies, notFourLegged, type CastMemberSnapshot, type ChildSnapshot } from "@/lib/schemas/child";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { CharacterBible } from "@/lib/schemas/story";
 import { examplePart, type CastOption } from "@/components/CastPicker";
@@ -120,6 +120,21 @@ describe("a pet star never talks in words", () => {
     expect(issues.map((x) => x.page)).toEqual([1, 2, 3]);
     expect(issues[0]).toMatchObject({ severity: "major", problem: "Page 1 has Biscuit talking in words, but Biscuit is the family's pet and never talks." });
   });
+
+  it("catches barked words and the pet called by its kind, but never a bark, an action, a thought or someone else", () => {
+    const flagged = (text: string) => petSpeechProblems(pages([text]), "Biscuit", "beagle").length > 0;
+    for (const t of ['"This way!" barked Biscuit.', 'Biscuit barked, "Follow me!"', '"Home!" said the beagle.', '"Look," said Biscuit to Fenn.', '"Hurry," Biscuit whispered softly.'])
+      expect(flagged(t), t).toBe(true);
+    for (const t of [
+      '"Woof! Woof!" barked Biscuit.',
+      '"Ready?" asked Fenn. Biscuit answered with a wag.',
+      '"Ready?" Biscuit answered with a wag.',
+      '"Good boy," said Biscuit\'s girl.',
+      '"Home," thought Biscuit.',
+      "Biscuit barked once and ran.",
+    ])
+      expect(flagged(t), t).toBe(false);
+  });
 });
 
 describe("pictures of a pet star", () => {
@@ -174,9 +189,33 @@ describe("a journey story's pictures", () => {
     expect(away.world).toBe("");
     expect(away.plate).toBeUndefined();
     expect(cover.world).toBe("");
+    // No picture drawn (switched off or it gave up): home is still the planned place, and keeps its land.
+    const planned = { outline: { setPlate: { failed: true }, set: { ...(book.outline as { set: object }).set, platePlace: "home" } } } as unknown as Parameters<typeof sceneSet>[0];
+    expect((await sceneSet(planned, { theme: saga }, scene("home"), 2)).world).not.toBe("");
+    expect((await sceneSet(planned, { theme: saga }, scene("river"), 9)).world).toBe("");
+    // With no home known at all, every outdoor page keeps the land.
+    const unknown = { outline: { set: (book.outline as { set: object }).set } } as unknown as Parameters<typeof sceneSet>[0];
+    expect((await sceneSet(unknown, { theme: saga }, scene("river"), 9)).world).not.toBe("");
     // Any other story keeps the land on every outdoor page.
     const other = await sceneSet(book, { theme: { ...saga, journey: undefined } }, scene("river"), 9);
     expect(other.world).not.toBe("");
+  });
+});
+
+describe("which pets can star", () => {
+  it("a dog, a cat or another four-legged pet; never a bird, a fish or a snake", () => {
+    for (const s of ["dog", "golden retriever", "cockapoo", "cat", "kitten", "bunny", "guinea pig", "pony", "goat"]) expect(canStarInPetStory(s), s).toBe(true);
+    for (const s of ["budgie", "goldfish", "corn snake", "tortoise", "parrot", "chicken", "", null]) expect(canStarInPetStory(s), String(s)).toBe(false);
+    expect(notFourLegged("Kiwi", "budgie")).toBe("Kiwi is a budgie. The stories made for pets star a four-legged pet like a dog or a cat, so Kiwi can join a child's book instead.");
+    expect(notFourLegged("Ollie", "owl")).toMatch(/^Ollie is an owl\./);
+  });
+});
+
+describe("a child's book stays as it was", () => {
+  it("keeps the title instruction word for word", () => {
+    const childCtx = { ...ctx, child: { ...biscuit, kind: undefined, species: undefined, age: 6 } };
+    expect(outlinePrompt(childCtx)).toContain("- title: short, includes the child's name or nickname, suits the voice, and has no commas or dashes.");
+    expect(outlinePrompt(childCtx)).not.toContain("PET HERO");
   });
 });
 

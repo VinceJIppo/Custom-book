@@ -14,7 +14,7 @@ import { activeProviderNames } from "@/lib/providers/registry";
 import { approvedStyles } from "@/lib/characters/service";
 import { BookWizard } from "@/components/BookWizard";
 import type { CastOption } from "@/components/CastPicker";
-import { profileSubject } from "@/lib/schemas/child";
+import { canStarInPetStory, profileSubject } from "@/lib/schemas/child";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 import { summaryFor } from "@/lib/books/summary";
 
@@ -28,16 +28,19 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
     const everyone = await listPeople(user.id);
     const kids = everyone.filter((p) => p.kind === "child");
     const petStories = houseStories(await listThemesForUser(user.id), { pet: true }).length > 0;
-    const pets = petStories ? everyone.filter((p) => p.kind === "pet") : [];
+    // Only a four-legged pet can star (the stories made for pets have it walk, carry and dig).
+    const pets = petStories ? everyone.filter((p) => p.kind === "pet" && canStarInPetStory(p.species)) : [];
     return (
       <div className="space-y-4">
         <h1 className="heading">Whose book is it?</h1>
         <p className="text-ink-muted">
-          {FAMILY_EXTRAS_LIVE
-            ? "Every book stars a child. Pick one, then add family members and pets to the story in the next step."
-            : "Every book stars a child. Pick one, then add grown-ups to the story in the next step."}
+          {pets.length > 0
+            ? "Pick a child, or a pet for a story made for pets. Add family members and pets to the story in the next step."
+            : FAMILY_EXTRAS_LIVE
+              ? "Every book stars a child. Pick one, then add family members and pets to the story in the next step."
+              : "Every book stars a child. Pick one, then add grown-ups to the story in the next step."}
         </p>
-        {kids.length === 0 && pets.length === 0 ? (
+        {kids.length === 0 ? (
           <p>
             Add a child first: <Link href="/children/new" className="ss-link">tell us about the child</Link>.
           </p>
@@ -75,7 +78,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
   if (!child) notFound();
   const pet = child.kind === "pet";
   // A pet stars only in the stories made for pets: with none, it joins a child's book instead.
-  const petStories = pet ? houseStories(await listThemesForUser(user.id), { pet: true }) : [];
+  const petStories = pet && canStarInPetStory(child.species) ? houseStories(await listThemesForUser(user.id), { pet: true }) : [];
   if (child.kind === "grownup" || (pet && !petStories.length)) {
     return (
       <p className="ss-note">

@@ -155,7 +155,10 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
   // The runner holds this under the job's cost ceiling (lib/credits/hold.ts jobCeilingUsd).
   const res = await vision.checkBook({
     childName,
-    world: worldOf(book, ctx),
+    // A journey goes far from home: the land (and the set picture) describe home only.
+    world: ctx.theme.journey
+      ? `${worldOf(book, ctx)} (this is the land at home only: the story travels far away, and pages in faraway places look as their own words describe, which is never drift)`
+      : worldOf(book, ctx),
     characters: guideLines(bookGuide(book)),
     setPicture: plateImage && plate && "key" in plate ? { image: plateImage, placeName: set?.places.find((pl) => pl.id === plate.placeId)?.name ?? "the story's main place" } : null,
     pages,

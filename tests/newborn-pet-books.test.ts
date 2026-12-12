@@ -94,6 +94,7 @@ describe("pets and newborns in books", () => {
     expect(pick).toContain(`/books/new?childId=${oliverId}`);
     // Pets are offered on their own: a story made for pets exists.
     expect(pick).toContain("Or a pet in its own adventure");
+    expect(pick).toContain("Pick a child, or a pet for a story made for pets.");
     expect(pick).toContain(`childId=${pet.id}`);
     expect(pick).not.toContain(`childId=${mom.id}`);
     // A pet's page offers only the stories made for pets, starring the pet.
@@ -103,6 +104,12 @@ describe("pets and newborns in books", () => {
     expect(petPage).not.toContain("story-snow-house");
     expect(petPage).toContain('name="readingLevel" value="6-8"');
     expect(petPage).toContain('name="length" value="24"');
+    // A budgie can't star in the saga (it walks, carries and digs): refused, and not offered.
+    const kiwi = await createPet(userId, { firstName: "Kiwi", species: "budgie" });
+    if (!kiwi.ok) throw new Error("setup");
+    expect(await createAndStartBook(userId, { childId: kiwi.id, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: "Kiwi is a budgie. The stories made for pets star a four-legged pet like a dog or a cat, so Kiwi can join a child's book instead." });
+    expect(await page()).not.toContain(`childId=${kiwi.id}`);
+    expect(await page(kiwi.id)).toMatch(/Books star a child, and pets join in/);
     // A child's page never offers the pet saga; a grown-up's page says how grown-ups join a book.
     expect(await page(oliverId)).not.toContain("The Long Way Home");
     expect(await page(mom.id)).toMatch(/Books are made for a child/);

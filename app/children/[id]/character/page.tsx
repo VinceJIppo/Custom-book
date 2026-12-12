@@ -9,7 +9,7 @@ import { characterPagePrimary, MAX_PHOTOS, photoTips } from "@/lib/characters/se
 import { ART_STYLE_LABELS, HOUSE_STYLE, houseStories, type ArtStyle } from "@/lib/schemas/theme";
 import { listThemesForUser } from "@/lib/themes";
 import { CharacterBibleSchema } from "@/lib/schemas/story";
-import { babyLookFacts, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
+import { babyLookFacts, canStarInPetStory, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { isAdminEmail } from "@/lib/admin";
 import { approveSheetAction, deleteChildAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
@@ -68,7 +68,7 @@ export default async function CharacterPage({
   // Everyone's own books (a pet can star in a story made for pets), then the books they joined.
   const books = [...child.books, ...castIn.filter((b) => !child.books.some((own) => own.id === b.id))];
   // A pet can star in its own book when there are stories made for pets.
-  const petStar = pet && houseStories(await listThemesForUser(user.id), { pet: true }).length > 0;
+  const petStar = pet && canStarInPetStory(child.species) && houseStories(await listThemesForUser(user.id), { pet: true }).length > 0;
   const baby = newborn ? parseBabyLook(child.babyLook) : null;
   // A dog can be described instead of (or as well as) photographed, and drawn from the description.
   const dog = pet && isDogSpecies(child.species);

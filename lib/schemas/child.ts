@@ -228,6 +228,25 @@ export function isDogSpecies(species: string | null | undefined): boolean {
   return !!species && DOG_WORDS.test(species) && !NOT_DOG_WORDS.test(species);
 }
 
+/** Furry four-legged pets besides dogs: they walk on four paws or hooves, as a story made for pets asks. */
+const FOUR_LEGGED_PETS =
+  /\b(cats?|kittens?|kitty|kitties|rabbits?|bunny|bunnies|guinea pigs?|hamsters?|gerbils?|ferrets?|chinchillas?|hedgehogs?|rats?|mice|mouse|horses?|ponies|pony|donkeys?|goats?|sheep|lambs?|pigs?|piglets?|cows?|calf|calves|llamas?|alpacas?|foxes|fox)\b/i;
+
+/**
+ * True when this pet can star in a story made for pets: those stories have the star walk on four paws,
+ * carry things in its mouth and dig, so the star is a dog, a cat or another four-legged pet (never a
+ * bird, a fish, a snake or a turtle, which can still join a child's book).
+ */
+export function canStarInPetStory(species: string | null | undefined): boolean {
+  if (!species?.trim()) return false;
+  if (/\b(birds?|fish|turtles?|tortoises?|lizards?|snakes?|frogs?|parrots?|budgies?|chickens?|ducks?|geckos?|axolotls?|crabs?|spiders?|insects?)\b/i.test(species)) return false;
+  return isDogSpecies(species) || FOUR_LEGGED_PETS.test(species);
+}
+
+/** Said when a pet that isn't four-legged is asked to star in a story made for pets. */
+export const notFourLegged = (name: string, species: string | null | undefined) =>
+  `${name} is ${/^[aeiou]/i.test(species?.trim() ?? "") ? "an" : "a"} ${species?.trim() || "pet"}. The stories made for pets star a four-legged pet like a dog or a cat, so ${name} can join a child's book instead.`;
+
 const lookText = (max: number, error: string) =>
   z.preprocess((v) => (typeof v === "string" ? v.trim() : v), z.string().max(max, error).optional().transform((v) => v || undefined));
 
