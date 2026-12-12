@@ -66,7 +66,17 @@ export function storyPictures(slug: string, storyIds: string[], fallback: string
 /** Sample pictures never show a grown-up cut off at the neck or by the frame (a body with no head). */
 const WHOLE_GROWN_UPS = "any grown-up in the picture is drawn whole, with their head and face in view, never cut off at the neck or by the edge of the picture";
 
-export function sampleHero(t: Pick<ThemeConfig, "forNewborns" | "contentRules"> & Partial<Pick<ThemeConfig, "forPets">>) {
+export function sampleHero(t: Pick<ThemeConfig, "forNewborns" | "contentRules"> & Partial<Pick<ThemeConfig, "forPets" | "forGrandparents">>) {
+  // A story made for grandparents stars a grandparent: the samples show a warm grandmother with two grandkids.
+  if (t.forGrandparents) {
+    return {
+      name: "the grandmother",
+      who: "A warm, lively grandmother in her sixties with short silver hair, reading glasses and a long red knitted cardigan, a real grown-up at grown-up height, with two small grandchildren beside her",
+      framing: `medium-wide storybook scene, whole figures in view; ${WHOLE_GROWN_UPS}`,
+      newborn: false,
+      grownUp: true,
+    };
+  }
   // A story made for pets stars the family's pet: the samples show a friendly dog, a real dog on four legs.
   if (t.forPets) {
     return {

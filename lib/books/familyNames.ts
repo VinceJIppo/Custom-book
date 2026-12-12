@@ -16,7 +16,7 @@
  * Pure: no database and no provider imports.
  */
 import type { StoryContext } from "../providers/story/types";
-import type { CastMemberSnapshot, ChildSnapshot } from "../schemas/child";
+import { heroIsGrownUp, isGrandparentWord, type CastMemberSnapshot, type ChildSnapshot } from "../schemas/child";
 import type { CharacterGuide, EditorIssue } from "../schemas/story";
 
 const MOTHER = new Set(["mom", "mommy", "momma", "mama", "mamma", "mum", "mummy", "mam", "ma", "mother"]);
@@ -179,10 +179,44 @@ export function callThemFor(m: CastMemberSnapshot, cast: CastMemberSnapshot[]): 
   return familyWord(b)?.kind === "parent" ? m.name.trim() : `${b} ${m.name.trim()}`;
 }
 
-/** What the words call the hero. */
-export function heroCallName(child: Pick<StoryContext["child"], "firstName" | "nickname">): string {
-  return child.nickname || child.firstName;
+type Hero = Pick<StoryContext["child"], "firstName" | "nickname"> & { kind?: string | null; relationship?: string | null };
+
+/**
+ * What the words call the hero: a child or pet by their nickname or name; a grandparent who stars
+ * by what the grandkids call them ("Grandma Linda", "Nana", "Papa", "Gramps").
+ */
+export function heroCallName(child: Hero): string {
+  if (child.kind !== "grownup") return child.nickname || child.firstName;
+  const nick = child.nickname?.trim();
+  const b = baseCall({ id: "hero", kind: "grownup", name: child.firstName, nickname: nick || undefined, relationship: child.relationship ?? undefined } as CastMemberSnapshot);
+  if (b) return b;
+  // A grandparent word the family table doesn't hold ("Gramps", "Meemaw") is what the grandkids say.
+  const word = (child.relationship ?? "").trim().split(/[\s(,/]+/)[0] ?? "";
+  return word && isGrandparentWord(word) ? cap(word) : child.firstName;
 }
+
+/**
+ * The other grandparents who star with a grandparent hero: the cast grown-ups the grandkids call by
+ * a grandparent word. Empty when the hero is a child or a pet.
+ */
+export function coStarsOf(ctx: { child: { kind?: string | null }; cast?: CastMemberSnapshot[] }): CastMemberSnapshot[] {
+  if (!heroIsGrownUp(ctx.child)) return [];
+  return (ctx.cast ?? []).filter((m) => m.kind === "grownup" && (isGrandparentWord(m.relationship) || isGrandparentWord(m.nickname)));
+}
+
+/** What the words call the other grandparents who star with a grandparent hero (none for any other book). */
+export function coStarNames(ctx: { child: { kind?: string | null }; cast?: CastMemberSnapshot[] }): string[] {
+  const cast = ctx.cast ?? [];
+  return coStarsOf(ctx).map((m) => callThemFor(m, cast) ?? m.name);
+}
+
+/** "Nana", or "Nana and Pop" (joined with "and" only, so a title can use it): the hero and anyone who stars with them. */
+export function starsOf(ctx: { child: Hero; cast?: CastMemberSnapshot[] }): string {
+  return [heroCallName(ctx.child), ...coStarNames(ctx)].join(" and ");
+}
+
+/** Whose family the grown-ups belong to in the words: "Nell's" (mom), or "the grandkids'" in a grandparent's book. */
+const whoseFamily = (child: Hero) => (heroIsGrownUp(child) ? "the grandkids'" : `${heroCallName(child)}'s`);
 
 type Others = { child?: Pick<ChildSnapshot, "firstName" | "nickname">; cast?: CastMemberSnapshot[]; theme?: Pick<StoryContext["theme"], "supportingCast"> };
 
@@ -398,10 +432,11 @@ export function namingRule(ctx: Who): string | null {
     return c && !hasName(c, first) ? [{ m, c, name: m.name.trim(), first, shared: nameIsShared(m, ctx) }] : [];
   });
   if (only.length) {
-    // "Nell's mom" only for a real parent: never for a grandpa called Papa.
+    // "Nell's mom" only for a real parent: never for a grandpa called Papa. In a grandparent's book
+    // a parent is the grandkids' mom or dad, never the hero's.
     const theirs = [...new Set(only.flatMap(({ m }) => {
       const k = parentOf(m);
-      return k ? [`${hero}'s ${k}`] : [];
+      return k ? [`${whoseFamily(ctx.child)} ${k}`] : [];
     }))];
     const narrator = theirs.length ? ` (the narrator may also say ${listed(quoted(theirs), "or")})` : "";
     // A first name someone else goes by too (the hero, a pet) is theirs to keep, so it is never forbidden.
@@ -423,7 +458,8 @@ export function namingRule(ctx: Who): string | null {
     if (familyWord(word)?.kind === "parent") {
       const plural = `${word.toLowerCase()}s`;
       const count = NUMBER_WORDS[members.length] ?? String(members.length);
-      sentences.push(`${hero} has ${count} ${plural} here, so each goes by their first name (${members.map((m) => m.name.trim()).join(", ")}); together they are "${hero}'s ${plural}".`);
+      const has = heroIsGrownUp(ctx.child) ? `The grandkids have` : `${hero} has`;
+      sentences.push(`${has} ${count} ${plural} here, so each goes by their first name (${members.map((m) => m.name.trim()).join(", ")}); together they are "${whoseFamily(ctx.child)} ${plural}".`);
     } else {
       sentences.push(`${listed(quoted(members.map((m) => callThemFor(m, cast) ?? m.name)))} always keep their first names so the reader can tell them apart.`);
     }
@@ -471,16 +507,18 @@ export function namesReminder(ctx: Who): string {
 /** The real grown-ups for the editor, by the only names the words may use: "Mom (Nell's mom)", "Jess (one of Nell's two moms)". */
 export function realPeopleForEditor(ctx: Who): string[] {
   const cast = ctx.cast ?? [];
-  const hero = heroCallName(ctx.child);
+  const whose = whoseFamily(ctx.child);
   const grownUps = cast.filter((m) => m.kind === "grownup");
+  const coStars = new Set(coStarsOf(ctx).map((m) => m.id));
   return grownUps.map((m) => {
     const c = callThemFor(m, cast);
     const clash = clashOf(m, cast);
     if (clash && familyWord(clash)?.kind === "parent") {
       const count = grownUps.filter((o) => clashOf(o, cast)?.toLowerCase() === clash.toLowerCase()).length;
-      return `${c ?? m.name.trim()} (one of ${hero}'s ${NUMBER_WORDS[count] ?? count} ${clash.toLowerCase()}s)`;
+      return `${c ?? m.name.trim()} (one of ${whose} ${NUMBER_WORDS[count] ?? count} ${clash.toLowerCase()}s)`;
     }
     const rel = (m.relationship ?? "").split("(")[0].trim().toLowerCase() || "grown-up";
-    return `${c ?? m.name.trim()} (${hero}'s ${rel})`;
+    if (coStars.has(m.id)) return `${c ?? m.name.trim()} (the grandkids' ${rel}, who stars with ${heroCallName(ctx.child)})`;
+    return `${c ?? m.name.trim()} (${whose} ${rel})`;
   });
 }

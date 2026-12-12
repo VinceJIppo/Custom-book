@@ -1,6 +1,7 @@
 import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, ThemeDraftRequest } from "./types";
 import type { ThemeConfig } from "../../schemas/theme";
-import { heroIsPet, heroSpecies, type ProfileSubject } from "../../schemas/child";
+import { heroIsGrownUp, heroIsPet, heroSpecies, type ProfileSubject } from "../../schemas/child";
+import { heroCallName } from "../../books/familyNames";
 import type { CharacterBible, Outline, Scene, SetSheet, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import { openingPageCount } from "../../books/setup";
 import { READING_LEVEL_RULES } from "../../schemas/book";
@@ -367,7 +368,7 @@ function cap(s: string) {
 
 function buildVars(ctx: StoryContext): Vars {
   const { child, theme, options } = ctx;
-  const name = child.nickname || child.firstName;
+  const name = heroCallName(child);
   const cast = theme.supportingCast;
   // The child's typed pet, or else a pet the parent added to the story.
   const castPet = (ctx.cast ?? []).find((m) => m.kind === "pet");
@@ -378,7 +379,8 @@ function buildVars(ctx: StoryContext): Vars {
   const pron = { he: ["him", "his"], she: ["her", "her"], they: ["them", "their"] }[child.pronouns];
   const lesson = options.lesson || child.lesson || null;
   // A pet star has no favorites: it loves what its kind of animal loves.
-  const activity = heroIsPet(child) ? "sniffing out trails" : (child.favorites.activities[0] ?? "singing");
+  // A grandparent star's favorite thing is helping.
+  const activity = heroIsPet(child) ? "sniffing out trails" : heroIsGrownUp(child) ? "helping" : (child.favorites.activities[0] ?? "singing");
   return {
     name,
     setting: theme.setting.split(",")[0].trim(),
@@ -468,7 +470,7 @@ function mockUsage(): WithUsage<never>["usage"] {
  */
 function mockSet(ctx: StoryContext): SetSheet {
   const n = ctx.options.length;
-  const hero = ctx.child.nickname || ctx.child.firstName;
+  const hero = heroCallName(ctx.child);
   return {
     world: ctx.theme.setting,
     places: [
@@ -556,7 +558,7 @@ export class MockStoryProvider implements StoryProvider {
         setups: [],
         continuity: [],
         characters: [
-          { name: v.name, species: heroIsPet(ctx.child) ? `a ${heroSpecies(ctx.child)}` : ctx.child.newborn ? "a newborn baby" : `a ${ctx.child.age}-year-old child`, look: ctx.appearance?.hero ?? "as on the character sheet" },
+          { name: v.name, species: heroIsPet(ctx.child) ? `a ${heroSpecies(ctx.child)}` : heroIsGrownUp(ctx.child) ? "a grandparent (a grown-up)" : ctx.child.newborn ? "a newborn baby" : `a ${ctx.child.age}-year-old child`, look: ctx.appearance?.hero ?? "as on the character sheet" },
           ...(ctx.options.includePet && ctx.child.petName ? [{ name: ctx.child.petName, species: `a ${ctx.child.petType ?? "pet"}`, look: "the same colors and size on every page" }] : []),
           ...ctx.theme.supportingCast.slice(0, 4).map((c) => ({ name: c.name, species: c.role, look: c.look })),
         ],

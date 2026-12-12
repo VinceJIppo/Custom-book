@@ -72,7 +72,7 @@ describe("pets and newborns in books", () => {
   });
   afterEach(() => resetProviders());
 
-  it("a pet stars only in a story made for pets, and a child never in one; a grown-up never stars", async () => {
+  it("a pet stars only in a story made for pets, and a child never in one; a grown-up stars only in a story made for grandparents", async () => {
     const pet = await createPet(userId, { firstName: "Biscuit", species: "beagle", about: "steals socks" });
     const mom = await createGrownUp(userId, { firstName: "Bina", relationship: "Mom", pronouns: "she" });
     if (!pet.ok || !mom.ok) throw new Error("setup");
@@ -80,7 +80,8 @@ describe("pets and newborns in books", () => {
     const sagaOptions = { ...options, length: 24, readingLevel: "6-8", style: "painted-whimsy", starterId: "long-way-home" };
     expect(await createAndStartBook(userId, { childId: pet.id, themeId, options })).toMatchObject({ ok: false, message: "Biscuit is a pet, so Biscuit's book needs a story made for pets. Please pick one of those." });
     expect(await createAndStartBook(userId, { childId: oliverId, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: "That story is made for a pet to star in. Please pick another story for Oliver." });
-    expect(await createAndStartBook(userId, { childId: mom.id, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: expect.stringMatching(/made for a child/) });
+    expect(await createAndStartBook(userId, { childId: mom.id, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: "That story is made for a pet to star in. Please pick another story for Bina." });
+    expect(await createAndStartBook(userId, { childId: mom.id, themeId, options })).toMatchObject({ ok: false, message: "Bina is a grown-up, so Bina's book needs a story made for grandparents. Please pick one of those." });
 
     // The pet's own book: the star's frozen details say what kind of animal it is.
     const made = await createAndStartBook(userId, { childId: pet.id, themeId: saga, options: { ...sagaOptions, cast: [{ profileId: oliverId }] } });

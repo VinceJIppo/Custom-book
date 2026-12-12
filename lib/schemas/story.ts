@@ -59,7 +59,7 @@ export type TextZone = z.infer<typeof TextZoneSchema>;
 /** One page's plan, worked out in code when the plans are saved (lib/books/state.ts planPages). */
 export const PagePlanSchema = z.object({
   /** One line per subject in the picture, e.g. "Theo: on the trail left of the round rock, facing right; rides his small green bike." */
-  lines: list(note(400), 12).default([]),
+  lines: list(note(400), 16).default([]),
   /** Subjects that are not in this picture at all, e.g. "the small grey bird (flew off)". */
   away: list(note(160), 6).default([]),
   /** What changed since the page before, e.g. "Theo moved right, from ... to ...". */
@@ -69,7 +69,7 @@ export type PagePlan = z.infer<typeof PagePlanSchema>;
 
 export const SceneSchema = z.object({
   action: note(400, 3),
-  characters: list(note(60, 1), 6),
+  characters: list(note(60, 1), 16),
   setting: note(240, 3),
   mood: note(80, 2),
   framing: note(80, 2),
@@ -123,7 +123,7 @@ export const StateStepSchema = z.object({
 export type StateStep = z.infer<typeof StateStepSchema>;
 
 /** At most this many tracks and steps per track are kept (lib/books/state.ts logs whenever any are cut). */
-export const MAX_STATE_TRACKS = 20;
+export const MAX_STATE_TRACKS = 32;
 export const MAX_STATE_STEPS = 30;
 
 /** One subject's one kind of state across the book. Steps in page order; the first is how it starts. */
@@ -165,7 +165,7 @@ export const OutlineBeatSchema = z.object({
   summary: note(400, 5),
   /** How this page follows from the previous one ("because...", "but...", "so..."). */
   causeFromPrevious: note(300).default(""),
-  characters: list(note(60, 1), 6),
+  characters: list(note(60, 1), 16),
   /** What the world looks like on this page (carried into the picture). */
   visualState: note(300).default(""),
 });
@@ -259,7 +259,7 @@ export const OutlineSchema = z.object({
   setups: list(SetupPayoffSchema, 8).default([]),
   continuity: list(ContinuityFactSchema, 10).default([]),
   /** Every recurring character's species and fixed look, kept identical on every page. */
-  characters: list(CharacterGuideSchema, 10).default([]),
+  characters: list(CharacterGuideSchema, 16).default([]),
   endingEcho: note(300).default(""),
   pages: z.array(OutlineBeatSchema).min(4).max(30),
   /** How the story begins (added by the setup agent; books made before it have none). */

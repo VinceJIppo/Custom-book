@@ -23,6 +23,7 @@ import type { JobOutcome } from "../types";
 import { loadImage } from "./characters";
 import { bookGuide } from "./illustrate";
 import { bookCheckKeyOf, maybeFinalizeBook, recordBookCheck } from "./finalize";
+import { heroCallName } from "../../books/familyNames";
 
 /** Which pages get one continuity redraw, which are flagged, and what each is told. */
 export interface FixPlan {
@@ -151,7 +152,7 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
   if (pages.length < 2) return skip(book.id, key, "fewer than two pictures to compare");
   const plate = plateOf(book);
   const plateImage = plate && "key" in plate ? await smallImage(plate.key, 512) : null;
-  const childName = ctx.child.nickname || ctx.child.firstName;
+  const childName = heroCallName(ctx.child);
   // The runner holds this under the job's cost ceiling (lib/credits/hold.ts jobCeilingUsd).
   const res = await vision.checkBook({
     childName,

@@ -9,7 +9,7 @@ import { characterPagePrimary, MAX_PHOTOS, photoTips } from "@/lib/characters/se
 import { ART_STYLE_LABELS, HOUSE_STYLE, houseStories, type ArtStyle } from "@/lib/schemas/theme";
 import { listThemesForUser } from "@/lib/themes";
 import { CharacterBibleSchema } from "@/lib/schemas/story";
-import { babyLookFacts, canStarInPetStory, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
+import { babyLookFacts, canStarInGrandparentStory, canStarInPetStory, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { isAdminEmail } from "@/lib/admin";
 import { approveSheetAction, deleteChildAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
@@ -58,7 +58,8 @@ export default async function CharacterPage({
   // A newborn is drawn from the parent's description (no photos); everyone else from photos.
   const newborn = subject === "newborn";
   const pet = subject === "pet";
-  // Grown-ups and pets join children's books; only children have books of their own.
+  // Grown-ups and pets join children's books; a pet can also star in a story made for pets, and a
+  // grandparent in a story made for grandparents (below).
   const joinsBooks = subject === "grownup" || pet;
   // This page is the person's own page: their character, their books, and editing or deleting them.
   const editHref = subject === "grownup" ? `/people/${child.id}/edit` : pet ? `/pets/${child.id}/edit` : `/children/${child.id}/edit`;
@@ -69,6 +70,8 @@ export default async function CharacterPage({
   const books = [...child.books, ...castIn.filter((b) => !child.books.some((own) => own.id === b.id))];
   // A pet can star in its own book when there are stories made for pets.
   const petStar = pet && canStarInPetStory(child.species) && houseStories(await listThemesForUser(user.id), { pet: true }).length > 0;
+  // A grandparent can star in their own book when there are stories made for grandparents.
+  const grandStar = subject === "grownup" && canStarInGrandparentStory(child) && houseStories(await listThemesForUser(user.id), { grandparent: true }).length > 0;
   const baby = newborn ? parseBabyLook(child.babyLook) : null;
   // A dog can be described instead of (or as well as) photographed, and drawn from the description.
   const dog = pet && isDogSpecies(child.species);
@@ -450,10 +453,10 @@ export default async function CharacterPage({
           </details>
         )}
         {approved.length > 0 &&
-          (petStar ? (
-            // A pet can star in its own adventure, or join a child's book.
+          (petStar || grandStar ? (
+            // A pet can star in its own adventure, and a grandparent in their own story, or join a child's book.
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-              <Link href={`/books/new?childId=${child.id}`} className="ss-btn ss-btn--primary h-auto min-h-[52px] max-w-full py-3 text-center" data-testid="pet-star-book">
+              <Link href={`/books/new?childId=${child.id}`} className="ss-btn ss-btn--primary h-auto min-h-[52px] max-w-full py-3 text-center" data-testid={petStar ? "pet-star-book" : "grandparent-star-book"}>
                 Make a book starring {name} →
               </Link>
               <Link href="/books/new" className="ss-link inline-flex min-h-11 items-center">

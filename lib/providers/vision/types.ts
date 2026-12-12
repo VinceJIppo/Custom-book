@@ -48,6 +48,8 @@ export interface PageCheckInput {
   heroGrows?: boolean;
   /** The hero is the family's pet: its kind of animal. Drawn upright, with hands or in clothes the scene doesn't give is drift. */
   heroSpecies?: string;
+  /** The hero is a grandparent: drawn as a child or a teenager is drift. */
+  heroGrownUp?: boolean;
   /** "set": the book's set picture (one place drawn with nobody in it); otherwise a page or the cover. */
   subject?: "page" | "set";
   /** What the parent asked for on this picture: never counted as a mistake. */

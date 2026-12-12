@@ -9,6 +9,7 @@ import type { BookView, PageView } from "./viewTypes";
 import type { PageCountRules } from "../print/padding";
 import { voiceFor } from "../schemas/voices";
 import { printedSiteAddress } from "../brand/siteAddress";
+import { coStarNames, coStarsOf, heroCallName, starsOf } from "./familyNames";
 
 /**
  * The design of the printed brand pages: the back cover's plate, the "Our story" page that closes
@@ -68,9 +69,12 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
     });
   }
 
-  const childName = ctx.child.nickname || ctx.child.firstName;
-  const names = [childName, ...(ctx.cast ?? []).map((c) => c.nickname || c.name)];
-  const starring = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : childName;
+  const childName = heroCallName(ctx.child);
+  // A grandparent's book names the grandparents who star first, as the words call them ("Grandpa Joe").
+  const coStars = coStarsOf(ctx);
+  const names = [childName, ...coStarNames(ctx), ...(ctx.cast ?? []).filter((c) => !coStars.includes(c)).map((c) => c.nickname || c.name)];
+  // A whole family (a grandparent's book with every grandkid) would not fit on the cover: the stars and "the whole family".
+  const starring = names.length > 4 ? `${starsOf(ctx)} and the whole family` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : childName;
   const siteAddress = opts.siteAddress ?? printedSiteAddress();
   const contentKey = [book.id, book.version, book.title, book.coverImageKey, BACK_COVER_DESIGN, siteAddress, ...pages.map((p) => `${p.id}:${p.version}:${p.imageStatus}:${p.imageKey ?? ""}:${p.text.length}`)].join("|");
   return {

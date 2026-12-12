@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyPlans, coverPlan, firstOption, freshScene, normalizeStates, offersChoice, planPages, stateProblems, stepAt, type PlanNames } from "@/lib/books/state";
-import { RawSetSheetSchema, SetSheetSchema, StateTrackSchema, type Scene, type SetSheet, type StateStep, type StateTrack } from "@/lib/schemas/story";
+import { MAX_STATE_TRACKS, RawSetSheetSchema, SetSheetSchema, StateTrackSchema, type Scene, type SetSheet, type StateStep, type StateTrack } from "@/lib/schemas/story";
 import { log } from "@/lib/log";
 import { db } from "@/lib/db";
 import { createChild } from "@/lib/children/service";
@@ -161,22 +161,25 @@ describe("a state holds from its step until the next one", () => {
     expect(stepAt(t, 30)?.value).toBe("on the ground");
   });
 
-  it("30 steps survive, and a 21st track is cut with a warning", () => {
+  it("30 steps survive, and a track past the limit is cut with a warning", () => {
     const thirty = Array.from({ length: 30 }, (_, i) => step(i + 1, `on spot ${i + 1}`));
     expect(StateTrackSchema.parse({ subject: "Theo", aspect: "holds", steps: thirty }).steps).toHaveLength(30);
     const words = Array.from({ length: 30 }, (_, i) => ({ pageNumber: i + 1, text: `Theo and the hen number ${i + 1}.` }));
-    const tracks = Array.from({ length: 21 }, (_, i) => ({ subject: i === 0 ? "Theo" : `Hen ${i}`, aspect: "holds" as const, steps: i === 0 ? thirty : [step(1, "an egg")] }));
+    // A whole family (a grandparent's book with ten grandkids) needs room for 32 tracks.
+    expect(MAX_STATE_TRACKS).toBe(32);
+    const over = MAX_STATE_TRACKS + 1;
+    const tracks = Array.from({ length: over }, (_, i) => ({ subject: i === 0 ? "Theo" : `Hen ${i}`, aspect: "holds" as const, steps: i === 0 ? thirty : [step(1, "an egg")] }));
     const raw = RawSetSheetSchema.parse({ world: "a farm with red barns", places: [], props: [], platePlace: "", states: tracks });
-    expect(raw.states).toHaveLength(21);
+    expect(raw.states).toHaveLength(over);
     const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
-    const hens: PlanNames = { hero: ["Theo"], people: ["Theo", ...Array.from({ length: 20 }, (_, i) => `Hen ${i + 1}`)], things: [] };
+    const hens: PlanNames = { hero: ["Theo"], people: ["Theo", ...Array.from({ length: over - 1 }, (_, i) => `Hen ${i + 1}`)], things: [] };
     const out = normalizeStates(raw, 30, words, hens);
-    expect(out.states).toHaveLength(20);
+    expect(out.states).toHaveLength(MAX_STATE_TRACKS);
     expect(out.states[0].steps).toHaveLength(30);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("21 tracks"), expect.anything());
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`${over} tracks`), expect.anything());
     warn.mockRestore();
-    // A stored set keeps at most 20 tracks too.
-    expect(SetSheetSchema.parse({ world: "a farm with red barns", states: tracks }).states).toHaveLength(20);
+    // A stored set keeps at most MAX_STATE_TRACKS tracks too.
+    expect(SetSheetSchema.parse({ world: "a farm with red barns", states: tracks }).states).toHaveLength(MAX_STATE_TRACKS);
   });
 });
 

@@ -69,7 +69,7 @@ function spaceLine(req: IllustrationRequest): string {
   return req.textZone ? ZONE_SPACE[req.textZone] : "";
 }
 
-export function describeBible(name: string, b: CharacterBible): string {
+export function describeBible(name: string, b: CharacterBible, who = "the hero, a young child"): string {
   const parts = [
     `hair: ${b.hair}`,
     `eyes: ${b.eyes}`,
@@ -80,7 +80,7 @@ export function describeBible(name: string, b: CharacterBible): string {
     `usual outfit: ${b.signatureOutfit}`,
   ];
   if (b.otherDetails) parts.push(b.otherDetails);
-  return `${name} (the hero, a young child) must look exactly like the character in the reference image: ${parts.join("; ")}.`;
+  return `${name} (${who}) must look exactly like the character in the reference image: ${parts.join("; ")}.`;
 }
 
 /** How a newborn baby (the hero or someone in the cast) is drawn on every page. */
@@ -95,9 +95,19 @@ const growingBabyRule = (name: string) =>
 const heroPetRule = (name: string, species: string) =>
   `${name} is always a real ${species} with natural animal anatomy on every page: on four legs, never standing upright like a person, never holding things in paws like hands, the same size next to everyone as on the sheet; no clothes unless this page's scene says so.`;
 
-/** The hero's baby rule (or a pet star's real-animal rule), or "". */
-const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string }) =>
-  req.heroNewborn ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName)) : req.heroSpecies ? heroPetRule(req.childName, req.heroSpecies) : "";
+/** A grandparent star on every page: the grown-up of their sheet, never drawn younger. */
+const heroGrownUpRule = (name: string) =>
+  `${name} is a grown-up grandparent on every page: adult height and build, taller than every child, with the same age, face and hair as on the sheet; never drawn as a child or a teenager.`;
+
+/** The hero's baby rule (or a pet star's real-animal rule, or a grandparent star's grown-up rule), or "". */
+const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; heroGrownUp?: boolean }) =>
+  req.heroNewborn
+    ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName))
+    : req.heroSpecies
+      ? heroPetRule(req.childName, req.heroSpecies)
+      : req.heroGrownUp
+        ? heroGrownUpRule(req.childName)
+        : "";
 
 /** True when this page has plan lines (lib/books/state.ts). Pages without them keep today's prompt word for word. */
 const hasPlan = (req: IllustrationRequest) => !!req.scene.plan?.lines.length;
@@ -123,7 +133,7 @@ function castLines(req: IllustrationRequest): string[] {
       n++;
       return line;
     }
-    const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : ": a friendly grown-up";
+    const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : c.kind === "child" ? ": a friendly child" : ": a friendly grown-up";
     return `${c.name}, ${c.label}, looks like this${traits || fallback}. Keep them looking the same on every page.${rule}`;
   });
 }
@@ -199,8 +209,10 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
       ? req.heroSpecies
         ? `${req.childName} (the hero, a real ${req.heroSpecies}) must look exactly like the animal in the reference image: ${petBibleText(req.bible)}.`
         : req.heroNewborn
-          ? describeBible(req.childName, req.bible).replace("(the hero, a young child)", "(the hero, a newborn baby)")
-          : describeBible(req.childName, req.bible)
+          ? describeBible(req.childName, req.bible, "the hero, a newborn baby")
+          : req.heroGrownUp
+            ? describeBible(req.childName, req.bible, "the hero, a grown-up grandparent")
+            : describeBible(req.childName, req.bible)
       : "",
     heroBabyRule(req),
     ...castLines(req),
@@ -411,7 +423,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; keep?: string }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string }): string {
   return [
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
     opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",

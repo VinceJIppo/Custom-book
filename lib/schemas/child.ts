@@ -404,7 +404,11 @@ export const ChildSnapshotSchema = z
   .object({
     ...childFields,
     id: z.string(),
-    kind: z.enum(["child", "pet"]).optional(),
+    kind: z.enum(["child", "pet", "grownup"]).optional(),
+    /** A grandparent star: who they are to the grandchildren ("Grandma", "Nana"). */
+    relationship: z.string().optional(),
+    /** A grandparent star: her chosen hair length (key of HAIR_LENGTHS). */
+    hairLength: HairLengthSchema.optional(),
     /** A pet star: what kind of animal ("dog", "golden retriever"). */
     species: z.string().optional(),
     /** A pet star: the family's notes on its habits and quirks. */
@@ -413,12 +417,34 @@ export const ChildSnapshotSchema = z
     look: z.string().optional(),
   })
   .superRefine((c, ctx) => {
-    if (c.kind !== "pet") checkChildAge(c, ctx);
+    if (c.kind !== "pet" && c.kind !== "grownup") checkChildAge(c, ctx);
   }, alwaysCheck);
 export type ChildSnapshot = z.infer<typeof ChildSnapshotSchema>;
 
 /** True when the book's star is the family's pet (a story made for pets). */
 export const heroIsPet = (child: { kind?: string | null } | null | undefined) => child?.kind === "pet";
+
+/** True when the book's star is a grandparent (a story made for grandparents). */
+export const heroIsGrownUp = (child: { kind?: string | null } | null | undefined) => child?.kind === "grownup";
+
+/**
+ * True when a relationship (or a name the grandchildren use) is a grandparent's: Grandma, Grandpa,
+ * Granny, Nana, Nonna, Oma, Abuela, Pop, Gramps and the like, with great- and step- forms.
+ */
+export function isGrandparentWord(rel: string | null | undefined): boolean {
+  const w = (rel ?? "").trim().toLowerCase().replace(/^(great|step)[\s-]+/, "");
+  if (!w) return false;
+  return /^(grand(ma|mother|mom|mommy|pa|father|dad|daddy|pop|parent)?s?|gran|granny|grannie|gramma|grammy|gram|gramps|grampa|grandy|nana|nanna|nan|nonna|nonno|oma|opa|abuela|abuelo|abuelita|abuelito|lola|lolo|bubbe|bubby|zayde|zaide|yiayia|papou|pop|pops|poppy|pawpaw|meemaw|mimi|gigi|baba|dziadek|babcia|vovo|vovó|avo|avó|halmoni|harabeoji|lao lao|ye ye|nai nai)\b/.test(w) || /\b(?:mom|mommy|mum|mother|mama|dad|daddy|father|papa)['’]s\s+(?:mom|mum|mother|mama|dad|father|papa|parents?)\b/.test(w);
+}
+
+/** True when this grown-up can star in a story made for grandparents: they are a grandparent. */
+export function canStarInGrandparentStory(p: { kind?: string | null; relationship?: string | null; nickname?: string | null }): boolean {
+  return p.kind === "grownup" && (isGrandparentWord(p.relationship) || isGrandparentWord(p.nickname));
+}
+
+/** Said when a grown-up who isn't a grandparent is asked to star in a story made for grandparents. */
+export const notAGrandparent = (name: string) =>
+  `The stories made for grandparents star a grandma or grandpa. ${name} can join a child's book instead, or say on ${name}'s page that they are a grandparent.`;
 
 /** A pet star's kind of animal ("dog"), or undefined when the star is a child. */
 export const heroSpecies = (child: { kind?: string | null; species?: string | null } | null | undefined) => (child?.kind === "pet" ? child.species?.trim() || "pet" : undefined);

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getStorage, keys } from "../storage";
 import {
+  HairLengthSchema,
   ChildProfileInputSchema,
   ChildSnapshotSchema,
   GrownUpInputSchema,
@@ -254,6 +255,21 @@ export function childSnapshot(child: NonNullable<Awaited<ReturnType<typeof getCh
     // A pet star (a story made for pets): what kind of animal, and the family's words about it.
     ...(child.kind === "pet"
       ? { kind: "pet" as const, species: child.species ?? undefined, about: child.about ?? undefined, look: child.look ?? undefined, newborn: undefined, babyLook: undefined }
+      : {}),
+    // A grandparent star (a story made for grandparents): who they are to the grandchildren, and the family's words.
+    ...(child.kind === "grownup"
+      ? {
+          kind: "grownup" as const,
+          relationship: child.relationship ?? undefined,
+          about: child.about ?? undefined,
+          look: child.look ?? undefined,
+          hairLength: child.pronouns === "she" ? (HairLengthSchema.safeParse(child.hairLength).data ?? undefined) : undefined,
+          newborn: undefined,
+          babyLook: undefined,
+          petName: undefined,
+          petType: undefined,
+          lesson: undefined,
+        }
       : {}),
   });
 }

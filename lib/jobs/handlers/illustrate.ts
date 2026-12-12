@@ -38,11 +38,12 @@ import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
 import type { CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { WithUsage } from "../../providers/types";
-import { hairLengthText, heroSpecies } from "../../schemas/child";
+import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparentWord } from "../../schemas/child";
 import { keepText, plateOf, sceneSet, setCheckText, setOf } from "../../books/set";
 import { blockedWaySketch } from "../../books/sketch";
 import { queuePictures } from "../../books/pictures";
 import { freshScene, skyOn, spotOrderText } from "../../books/state";
+import { heroCallName } from "../../books/familyNames";
 import { CONSISTENCY_THRESHOLD } from "../../providers/anthropic/vision";
 
 function extFor(mime: string) {
@@ -87,10 +88,13 @@ export async function castRefsFor(
   ctx: ReturnType<typeof storyContextFor>,
   scene: Scene,
   heroName: string,
-  extra: { words?: string; asked?: string } = {},
+  extra: { words?: string; asked?: string; page?: number } = {},
 ): Promise<CastRef[]> {
   const people = ctx.cast ?? [];
   if (!people.length) return [];
+  // A grandparent's book: the other grandparents star too, and the grandkids are many.
+  const grand = heroIsGrownUp(ctx.child);
+  const coStar = (m: (typeof people)[number]) => grand && m.kind === "grownup" && (isGrandparentWord(m.relationship) || isGrandparentWord(m.nickname));
   const lower = (...xs: Array<string | undefined>) => xs.filter(Boolean).join(" ").toLowerCase();
   const inScene = lower(scene.action, ...(scene.mustShow ?? []));
   const listed = lower(...scene.characters);
@@ -98,9 +102,18 @@ export async function castRefsFor(
   // The parent's note or a check's fix ("add the dog") names people the picture must now show.
   const asked = lower(extra.asked);
   const found: Array<{ m: (typeof people)[number]; rank: number; order: number }> = [];
+  // "All the grandkids", "the whole family" or "everyone" names every grandkid (and, for the whole
+  // family or everyone, every grown-up too).
+  const groupOf = (text: string) => (!grand || !text ? null : /\b(whole family|everyone|everybody|all of them)\b/.test(text) ? "all" : /\b(grandkids|grandchildren|cousins)\b/.test(text) ? "kids" : null);
+  const inGroup = (m: (typeof people)[number], text: string) => {
+    const g = groupOf(text);
+    return g === "all" ? m.kind !== "pet" : g === "kids" ? m.kind === "child" : false;
+  };
   people.forEach((m, order) => {
-    // A pet is found by its name only: "a dog" in a scene may be any dog, not the family's.
-    const names = (m.kind === "pet" ? [m.nickname, m.name] : [m.nickname, m.name, m.relationship]).filter(
+    // A pet is found by its name only: "a dog" in a scene may be any dog, not the family's. In a
+    // grandparent's book a relationship two people share ("Mom" for two cousins' moms) names neither.
+    const sharedRel = grand && !!m.relationship && people.some((o) => o.id !== m.id && o.relationship?.trim().toLowerCase() === m.relationship?.trim().toLowerCase());
+    const names = (m.kind === "pet" ? [m.nickname, m.name] : [m.nickname, m.name, sharedRel ? undefined : m.relationship]).filter(
       (x): x is string => !!x,
     );
     const named = (text: string) =>
@@ -115,12 +128,16 @@ export async function castRefsFor(
     const species = m.kind === "pet" && m.species ? m.species.toLowerCase().trim() : "";
     const onlyOne = !!species && people.filter((o) => o.kind === "pet" && o.species?.toLowerCase().trim() === species).length === 1;
     const askedFor = named(asked) || (onlyOne && [species, species.split(/\s+/).pop() ?? ""].some((w) => !!w && new RegExp(`(^|[^\\p{L}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "u").test(asked)));
-    const rank = askedFor ? 3 : named(words) ? 2 : named(inScene) ? 1 : named(listed) ? 0 : -1;
-    if (rank >= 0) found.push({ m, rank, order });
+    const rank = askedFor ? 3 : named(words) ? 2 : named(inScene) || inGroup(m, inScene) ? 1 : named(listed) || inGroup(m, listed) ? 0 : -1;
+    // The other grandparent who stars is drawn from their sheet before anyone the words name as often.
+    if (rank >= 0) found.push({ m, rank: rank + (coStar(m) ? 0.5 : 0), order });
   });
   // At most 3 sheets fit beside the hero's: the people the request and the words name come first. Anyone
-  // past that keeps a written description (castLines) instead of being left out.
-  found.sort((a, b) => b.rank - a.rank || a.order - b.order);
+  // past that keeps a written description (castLines) instead of being left out. In a grandparent's book
+  // the grandkids take turns: who comes first among equals moves along with the page number, so a
+  // crowd of grandkids is drawn from different sheets on different pages.
+  const turn = (order: number) => (grand && extra.page ? (order - extra.page + people.length * 100) % people.length : order);
+  found.sort((a, b) => b.rank - a.rank || turn(a.order) - turn(b.order));
   const withSheet = new Set(found.slice(0, 3).map((f) => f.order));
   if (found.length > 3) log.info("More people than character sheets fit: described in words instead", { described: found.slice(3).map((f) => f.m.nickname || f.m.name) });
   const refs: CastRef[] = [];
@@ -143,6 +160,18 @@ export async function castRefsFor(
     }
     // "Teddy's new baby" would read as Teddy's own child, so a baby with no he or she says whose family.
     const baby = m.pronouns === "he" ? `${heroName}'s baby brother` : m.pronouns === "she" ? `${heroName}'s baby sister` : `the new baby in ${heroName}'s family`;
+    // A grandparent star's people are the grandkids' family, never "Grandma Linda's mom" or "Grandma Linda's friend".
+    const grandFamily = grand
+      ? coStar(m)
+        ? `the grandchildren's ${m.relationship?.toLowerCase() ?? "grandparent"}, a grown-up who stars with ${heroName}`
+        : m.kind === "grownup"
+          ? `${m.relationship ?? "a grown-up"} to the grandchildren, a grown-up`
+          : m.kind === "pet"
+            ? `the family's ${m.species?.toLowerCase() || "pet"}`
+            : m.newborn
+              ? `${heroName}'s newborn grandchild`
+              : `${heroName}'s grandchild`
+      : null;
     // A pet star's people are its family, never "Rex's mom" or "Rex's friend".
     const petFamily = heroSpecies(ctx.child)
       ? m.kind === "grownup"
@@ -156,6 +185,7 @@ export async function castRefsFor(
     refs.push({
       name: m.nickname || m.name,
       label:
+        grandFamily ??
         petFamily ??
         (m.kind === "grownup"
           ? `${heroName}'s ${m.relationship?.toLowerCase() ?? "grown-up"}`
@@ -252,8 +282,8 @@ export async function prepareIllustration(args: ArtArgs) {
   const aspect = args.aspectOverride ?? target.aspect;
   // The set picture is drawn from words only: no character sheet and nobody from the cast.
   const character = args.kind === "set" ? null : await characterFor(book);
-  const childName = ctx.child.nickname || ctx.child.firstName;
-  const cast = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" ") });
+  const childName = heroCallName(ctx.child);
+  const cast = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" "), page: args.pageNumber ?? undefined });
   const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
   // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go.
   const sketch = args.kind === "set" && !found.sketch ? await blockedWaySketch(found, aspect) : null;
@@ -276,6 +306,7 @@ export async function prepareIllustration(args: ArtArgs) {
     heroNewborn: ctx.child.newborn || undefined,
     heroGrows: babyGrows(ctx) || undefined,
     heroSpecies: heroSpecies(ctx.child),
+    heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
     kind: args.kind,
     set,
     fix: args.fix,
@@ -326,6 +357,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           heroNewborn: ctx.child.newborn || undefined,
           heroGrows: babyGrows(ctx) || undefined,
           heroSpecies: heroSpecies(ctx.child),
+          heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
           // Edits send no set picture: the picture being edited already shows the place.
           keep: keepText(set) || undefined,
         })
@@ -371,6 +403,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           heroNewborn: ctx.child.newborn || undefined,
           heroGrows: babyGrows(ctx) || undefined,
           heroSpecies: heroSpecies(ctx.child),
+          heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
           // What the parent asked for on this picture is never counted as a mistake.
           parentNote: args.note,
           subject: args.kind,
@@ -410,7 +443,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           fixes.push(
             heroSpecies(ctx.child)
               ? `${childName} must match the character sheet (breed look, coat colors and markings, size and build), as a real ${heroSpecies(ctx.child)} on four legs.`
-              : `${childName} must match the character sheet (face, hair and skin tone).`,
+              : heroIsGrownUp(ctx.child)
+                ? `${childName} must match the character sheet (face, hair and skin tone), as the grown-up on the sheet.`
+                : `${childName} must match the character sheet (face, hair and skin tone).`,
           );
         if (result.story.missing.length)
           fixes.push(

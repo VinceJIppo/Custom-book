@@ -70,6 +70,7 @@ async function main() {
         label: `${t.name} sample ${i + 1}`,
         heroNewborn: hero.newborn || undefined,
         heroSpecies: "species" in hero ? hero.species : undefined,
+        heroGrownUp: "grownUp" in hero ? hero.grownUp : undefined,
       };
       // Network drops ("terminated", "fetch failed") happen: try up to 3 times, then move on.
       let done = false;
@@ -118,6 +119,7 @@ async function main() {
         label: `${t.name}: ${st.title}`,
         heroNewborn: hero.newborn || undefined,
         heroSpecies: "species" in hero ? hero.species : undefined,
+        heroGrownUp: "grownUp" in hero ? hero.grownUp : undefined,
       };
       let done = false;
       for (let attempt = 1; attempt <= 3 && !done; attempt++) {

@@ -10,9 +10,11 @@ import type { CastMemberSnapshot } from "@/lib/schemas/child";
 const forChildren = houseStories(loadBuiltInThemeFiles());
 const forNewborns = houseStories(loadBuiltInThemeFiles(), { newborn: true });
 const forPets = houseStories(loadBuiltInThemeFiles(), { pet: true });
-// Every rule below holds for all three lists: the stories for children, the ones made for a newborn hero
-// (First Year at Home is in both, so it is counted once) and the ones made for a pet star.
-const stories = [...forChildren, ...forNewborns.filter((s) => !s.theme.newbornGrows), ...forPets];
+const forGrandparents = houseStories(loadBuiltInThemeFiles(), { grandparent: true });
+// Every rule below holds for all four lists: the stories for children, the ones made for a newborn hero
+// (First Year at Home is in both, so it is counted once), the ones made for a pet star and the ones
+// made for a grandparent star.
+const stories = [...forChildren, ...forNewborns.filter((s) => !s.theme.newbornGrows), ...forPets, ...forGrandparents];
 const themes = stories.map((s) => s.theme);
 
 describe("base stories", () => {
@@ -54,7 +56,7 @@ describe("base stories", () => {
   });
 
   it("are told in the quiet wisdom or big-hearted voice, with a summary and one main trait for the card", () => {
-    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree", "long-way-home"];
+    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree", "long-way-home", "superpower-called-helping"];
     for (const { starter } of stories) {
       expect(starter.voice, starter.id).toBe(bigHearted.includes(starter.id) ? "big-hearted" : "quiet-wisdom");
       expect(starter.summary).toBeTruthy();
@@ -190,7 +192,8 @@ describe("the sample pictures and the story scripts", () => {
   it("leave the newborn story and the pet saga out of the scripts written for a child, and only those", () => {
     expect(scriptHeroProblem(newbornStory)).toBe("welcome-little-one is a story made for a newborn baby, and this script's hero is an older child, so it is left out.");
     expect(scriptHeroProblem(forPets[0].theme)).toBe("hearthlight is a story made for a pet star, and this script's hero is a child, so it is left out.");
-    for (const t of loadBuiltInThemeFiles().filter((x) => !x.forNewborns && !x.forPets)) expect(scriptHeroProblem(t), t.id).toBeNull();
+    expect(scriptHeroProblem(forGrandparents[0].theme)).toBe("kettle-lane is a story made for a grandparent star, and this script's hero is a child, so it is left out.");
+    for (const t of loadBuiltInThemeFiles().filter((x) => !x.forNewborns && !x.forPets && !x.forGrandparents)) expect(scriptHeroProblem(t), t.id).toBeNull();
   });
 
   it("paint a real dog on four legs for the pet saga, never a child", () => {
@@ -210,8 +213,9 @@ describe("big-hearted base stories", () => {
     expect(ids.slice(-6)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree"]);
     // The pony story is the last of the quiet wisdom stories.
     expect(ids[ids.length - 7]).toBe("puddle-full-of-sky");
-    // No base story sets its own length, except the long pet saga: every other book is DEFAULT_STORY_LENGTH pages.
-    for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBe(s.id === "long-way-home" ? 24 : undefined);
+    // No base story sets its own length, except the long pet saga and the grandparents' story (room for
+    // every grandkid): every other book is DEFAULT_STORY_LENGTH pages.
+    for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBe(s.id === "long-way-home" || s.id === "superpower-called-helping" ? 24 : undefined);
   });
 
   it("open slowly where the approved story does", () => {
@@ -298,5 +302,47 @@ describe("the pet saga (The Long Way Home)", () => {
   it("speaks of your pet on its card, which becomes the pet's name on a pet's own book", () => {
     expect(starter.summary).toMatch(/your pet sets off/);
     expect(starter.title).toBe("The Long Way Home");
+  });
+});
+
+describe("the grandparents' story (A Superpower Called Helping)", () => {
+  const lane = loadBuiltInThemeFiles().find((t) => t.id === "kettle-lane")!;
+  const starter = lane.starters![0];
+  const text = [lane.pitch, lane.setting, ...lane.storyBeats, lane.powerIdeas ?? "", ...lane.contentRules, starter.summary ?? "", starter.idea].join(" ");
+
+  it("is offered only when the book stars a grandparent, and a grandparent is offered nothing else", () => {
+    expect(forGrandparents.map((s) => s.starter.id)).toEqual(["superpower-called-helping"]);
+    for (const list of [forChildren, forNewborns, forPets]) expect(list.map((s) => s.theme.id)).not.toContain("kettle-lane");
+    expect(lane).toMatchObject({ forGrandparents: true, maxCast: 14 });
+    expect(starter).toMatchObject({ title: "A Superpower Called Helping", length: 24, voice: "big-hearted", trait: "Generosity" });
+  });
+
+  it("makes helping the only superpower: a real cardigan for a cape and no borrowed hero", () => {
+    expect(lane.contentRules[0]).toMatch(/only power is helping; real world, so nobody flies, glows or has real powers/);
+    expect(lane.contentRules.join(" ")).toMatch(/red cardigan tied on by its sleeves: no emblem, letter, star, bolt, spider or bat, and no mask/);
+    expect(lane.contentRules.join(" ")).toMatch(/never Super, Captain, Mighty, Iron or Wonder/);
+  });
+
+  it("shows nobody seeing it all, every grandkid in the pictures and the thank-yous at the end", () => {
+    expect(lane.contentRules.join(" ")).toMatch(/nobody sees it all/);
+    expect(lane.contentRules.join(" ")).toMatch(/each grandkid added is in the pictures of at least two pages, even if the words never name them/);
+    expect(lane.contentRules.join(" ")).toMatch(/the thank-yous fill the last pages/);
+    expect(text).not.toMatch(/\b(grandma|grandpa|mom|dad)\b/i);
+  });
+
+  it("gives the other grandparent a partner's part, the grown-up kids theirs and each grandkid one by age", () => {
+    const parts = lane.familyParts!;
+    const grand = { heroGrandparent: true };
+    expect(familyPartFor(parts, { kind: "grownup", relationship: "Grandpa" }, 0, grand)).toBe(parts.partner);
+    expect(familyPartFor(parts, { kind: "grownup", relationship: "Mom" }, 0, grand)).toBe(parts.grownUp);
+    expect(familyPartFor(parts, { kind: "child", age: 3 }, 0, grand)).toBe(parts.youngerChild);
+    expect(familyPartFor(parts, { kind: "child", age: 9 }, 0, grand)).toBe(parts.olderChild);
+    expect(familyPartLabels(parts, grand)).toEqual(["the other grandparent", "their grown-up kids", "the grandkids"]);
+  });
+
+  it("paints a grandmother at grown-up height for its samples, never a child", () => {
+    const hero = sampleHero(lane);
+    expect(hero).toMatchObject({ name: "the grandmother", newborn: false, grownUp: true });
+    expect(hero.who).toMatch(/a real grown-up at grown-up height/);
   });
 });

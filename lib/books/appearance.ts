@@ -2,8 +2,9 @@ import type { Book } from "@prisma/client";
 import { db } from "../db";
 import { CharacterBibleSchema, petBibleText, type CharacterBible, type CharacterGuide, type Outline } from "../schemas/story";
 import type { StoryContext } from "../providers/story/types";
-import { hairLengthText, heroIsPet, heroSpecies } from "../schemas/child";
+import { hairLengthText, heroIsGrownUp, heroIsPet, heroSpecies, isGrandparentWord } from "../schemas/child";
 import { babyGrows } from "../schemas/theme";
+import { heroCallName } from "./familyNames";
 
 /** A character sheet's fixed traits in one plain line, saying "no glasses" when there are none. */
 export function appearanceText(b: CharacterBible): string {
@@ -30,6 +31,8 @@ export async function loadAppearance(book: Pick<Book, "characterSheetId">, ctx: 
   }
   // A pet star's sheet notes are its coat and markings, as for a pet in the cast; with no sheet, the family's words.
   if (heroIsPet(ctx.child)) return { hero: hero ? petBibleText(hero) : (ctx.child.look ?? undefined), people };
+  // A grandparent star: the sheet (or the family's words) and a chosen hair length, as for a grown-up in the cast.
+  if (heroIsGrownUp(ctx.child)) return { hero: [hero ? appearanceText(hero) : ctx.child.look, hairLengthText(ctx.child.hairLength)].filter(Boolean).join("; ") || undefined, people };
   return { hero: hero ? appearanceText(hero) : undefined, people };
 }
 
@@ -126,11 +129,17 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
   if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], babyGrows(ctx) ? GROWING_BABY_SPECIES : NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
   // A pet star is locked to its kind of animal on every page, as a pet in the cast is.
   else if (heroIsPet(ctx.child)) lock([ctx.child.nickname, ctx.child.firstName], `a ${heroSpecies(ctx.child)} (always this same kind of animal)`.slice(0, 120), ctx.appearance?.hero ?? "the same colors, size and markings on every page");
+  // A grandparent star (and each grandparent who stars with them) is a grown-up on every page.
+  const grand = heroIsGrownUp(ctx.child);
+  if (grand) lock([heroCallName(ctx.child), ctx.child.nickname, ctx.child.firstName], grownUpKind(ctx.child.pronouns), ctx.appearance?.hero ?? "as on the character sheet");
   for (const m of ctx.cast ?? []) {
     const look = ctx.appearance?.people?.[m.nickname || m.name] ?? m.look;
     // A cast pet comes before the child's typed pet below, so the same animal is never listed twice.
     if (m.kind === "pet") lock([m.nickname, m.name], `a ${m.species || "pet"} (always this same kind of animal)`.slice(0, 120), look ?? "the same colors, size and markings on every page");
     else if (m.kind === "child" && m.newborn) lock([m.nickname, m.name], NEWBORN_SPECIES, look ?? "a tiny newborn baby in a soft sleepsuit");
+    else if (grand && m.kind === "grownup" && (isGrandparentWord(m.relationship) || isGrandparentWord(m.nickname))) lock([m.nickname, m.name], grownUpKind(m.pronouns), look ?? "as on the character sheet");
+    // Every grandkid keeps their own look and age on every page they are drawn, named in the words or not.
+    else if (grand && m.kind === "child" && !has(m.nickname || m.name)) out.push({ name: m.nickname || m.name, species: `a child${m.age ? ` aged ${m.age}` : ""}`, look: clip(look ?? "as on the character sheet", 300) });
   }
   for (const c of ctx.theme.supportingCast) {
     if (has(c.name)) continue;
@@ -142,8 +151,11 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
   if (ctx.options.includePet && pet && !has(pet)) {
     out.push({ name: pet, species: `${ctx.child.petType ? `a ${ctx.child.petType}` : "the family pet"} (always this same kind of animal)`, look: "the same colors, size and markings on every page" });
   }
-  return out.slice(0, 14);
+  return out.slice(0, 20);
 }
+
+/** "a grandmother (a grown-up woman)": a grandparent's kind in the character guide. */
+const grownUpKind = (pronouns: string) => (pronouns === "she" ? "a grandmother (a grown-up woman)" : pronouns === "he" ? "a grandfather (a grown-up man)" : "a grandparent (a grown-up)");
 
 /**
  * Writes each named character's kind into a scene's character list

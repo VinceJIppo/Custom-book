@@ -28,6 +28,7 @@ import paddockByTheBrook from "./paddock-by-the-brook.json";
 import pineconePond from "./pinecone-pond.json";
 import plumtreeCastle from "./plumtree-castle.json";
 import hearthlight from "./hearthlight.json";
+import kettleLane from "./kettle-lane.json";
 
 export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "construction-crew.json": constructionCrew,
@@ -56,4 +57,5 @@ export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "pinecone-pond.json": pineconePond,
   "plumtree-castle.json": plumtreeCastle,
   "hearthlight.json": hearthlight,
+  "kettle-lane.json": kettleLane,
 };

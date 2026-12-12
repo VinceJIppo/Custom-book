@@ -32,6 +32,8 @@ export interface IllustrationRequest {
   heroGrows?: boolean;
   /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */
   heroSpecies?: string;
+  /** The hero is a grandparent (a story made for grandparents): always drawn as the grown-up on their sheet. */
+  heroGrownUp?: boolean;
   /** "set": the book's set picture (one place drawn once with nobody in it); otherwise a page or the cover. */
   kind?: "page" | "set";
   /** The book's land, this page's place and props, and the set picture to match (lib/books/set.ts). Older requests have none. */
@@ -147,6 +149,8 @@ export interface EditRequest {
   heroGrows?: boolean;
   /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */
   heroSpecies?: string;
+  /** The hero is a grandparent (a story made for grandparents): always drawn as the grown-up on their sheet. */
+  heroGrownUp?: boolean;
   /** The land, the place and the props that must stay as they are (lib/books/set.ts keepText). */
   keep?: string;
 }

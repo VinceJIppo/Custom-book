@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VOICE_IDS } from "./voices";
+import { isGrandparentWord } from "./child";
 
 export const ART_STYLES = [
   "watercolor-storybook",
@@ -109,6 +110,8 @@ export const ThemeConfigSchema = z
       .object({
         /** A grown-up from the family: a calm supporting part that never solves the problem. */
         grownUp: z.string().min(10).max(220).optional(),
+        /** A story made for grandparents: the other grandparent, who stars beside the hero. */
+        partner: z.string().min(10).max(220).optional(),
         /** A child younger than the hero (a little brother, sister or cousin). */
         youngerChild: z.string().min(10).max(220).optional(),
         /** A child older than the hero. */
@@ -140,6 +143,13 @@ export const ThemeConfigSchema = z
      * used only for pages at home, and the faraway places are drawn from their own descriptions.
      */
     journey: z.boolean().optional(),
+    /**
+     * A base story made for a grandparent as its star (a grandma or grandpa, with the other grandparent,
+     * their grown-up kids and the grandkids in the cast): offered only when the book stars a grandparent.
+     */
+    forGrandparents: z.boolean().optional(),
+    /** How many other people this story has room for (DEFAULT_MAX_CAST unless it says, up to MAX_CAST_CEILING). */
+    maxCast: z.number().int().min(1).max(14).optional(),
     licensed: z.boolean().default(false),
   })
   .refine((t) => t.ageRange[0] <= t.ageRange[1], { message: "ageRange must be [min, max]", path: ["ageRange"] });
@@ -166,10 +176,21 @@ export const NEWBORN_PART =
  * younger or older than the hero. A newborn baby always gets NEWBORN_PART, and a pet gets none
  * (it joins in as a real animal). A part the parent typed for them always wins (the caller checks).
  */
-export function familyPartFor(parts: FamilyParts | undefined, person: { kind: string; age?: number | null; newborn?: boolean | null }, heroAge: number): string | undefined {
+export function familyPartFor(
+  parts: FamilyParts | undefined,
+  person: { kind: string; age?: number | null; newborn?: boolean | null; relationship?: string | null; nickname?: string | null },
+  heroAge: number,
+  { heroGrandparent = false }: { heroGrandparent?: boolean } = {},
+): string | undefined {
   if (person.kind === "pet") return undefined;
   if (person.kind === "child" && person.newborn) return NEWBORN_PART;
   if (!parts) return undefined;
+  // A grandparent star: the other grandparent is the partner, other grown-ups the grown-up kids, and the
+  // grandkids are little (under five) or big by their own age.
+  if (heroGrandparent) {
+    if (person.kind === "grownup") return isGrandparentWord(person.relationship) || isGrandparentWord(person.nickname) ? (parts.partner ?? parts.grownUp) : parts.grownUp;
+    return person.age != null && person.age < 5 ? (parts.youngerChild ?? parts.olderChild) : (parts.olderChild ?? parts.youngerChild);
+  }
   if (person.kind === "grownup") return parts.grownUp;
   if (person.age == null) return parts.youngerChild ?? parts.olderChild;
   return person.age < heroAge ? (parts.youngerChild ?? parts.olderChild) : (parts.olderChild ?? parts.youngerChild);
@@ -179,12 +200,19 @@ export function familyPartFor(parts: FamilyParts | undefined, person: { kind: st
  * What the family parts ask for, for the parent's cast step ("a grown-up" and "a younger child").
  * Nobody is younger than a newborn hero, so their book never asks for a younger child.
  */
-export function familyPartLabels(parts: FamilyParts | undefined, { heroNewborn = false, heroPet = false }: { heroNewborn?: boolean; heroPet?: boolean } = {}): string[] {
+export function familyPartLabels(parts: FamilyParts | undefined, { heroNewborn = false, heroPet = false, heroGrandparent = false }: { heroNewborn?: boolean; heroPet?: boolean; heroGrandparent?: boolean } = {}): string[] {
   if (!parts) return [];
+  if (heroGrandparent) return [parts.partner && "the other grandparent", parts.grownUp && "their grown-up kids", (parts.youngerChild || parts.olderChild) && "the grandkids"].filter((x): x is string => !!x);
   // A pet star's children are just "a child": their age next to the pet's means nothing.
   if (heroPet) return [parts.grownUp && "a grown-up", (parts.youngerChild || parts.olderChild) && "a child"].filter((x): x is string => !!x);
   return [parts.grownUp && "a grown-up", !heroNewborn && parts.youngerChild && "a younger child", parts.olderChild && "an older child"].filter((x): x is string => !!x);
 }
+
+/** Most stories have room for 3 other people; a story made for grandparents says more (up to MAX_CAST_CEILING). */
+export const DEFAULT_MAX_CAST = 3;
+export const MAX_CAST_CEILING = 14;
+/** How many other people this story has room for. */
+export const maxCastFor = (t: Pick<ThemeConfig, "maxCast">) => t.maxCast ?? DEFAULT_MAX_CAST;
 
 /** A base story: one ready-made story and the world (theme) it belongs to. */
 export interface HouseStory<T = ThemeConfig> {
@@ -198,9 +226,13 @@ export interface HouseStory<T = ThemeConfig> {
  * hero gets only the stories made for newborns; everyone else never sees those. A pet star gets
  * only the stories made for pets, and a child never sees those.
  */
-export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(themes: T[], { newborn = false, pet = false }: { newborn?: boolean; pet?: boolean } = {}): Array<HouseStory<T>> {
+export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(
+  themes: T[],
+  { newborn = false, pet = false, grandparent = false }: { newborn?: boolean; pet?: boolean; grandparent?: boolean } = {},
+): Array<HouseStory<T>> {
   const cfg = (t: T): ThemeConfig => ("config" in t ? t.config : t) as ThemeConfig;
-  const forHero = (c: ThemeConfig) => (pet ? !!c.forPets : !c.forPets && (newborn ? !!c.forNewborns || !!c.newbornGrows : !c.forNewborns));
+  const forHero = (c: ThemeConfig) =>
+    grandparent ? !!c.forGrandparents : pet ? !!c.forPets : !c.forPets && !c.forGrandparents && (newborn ? !!c.forNewborns || !!c.newbornGrows : !c.forNewborns);
   return themes
     .filter((t) => cfg(t).houseOrder !== undefined && !cfg(t).hidden && forHero(cfg(t)))
     .sort((a, b) => (cfg(a).houseOrder ?? 0) - (cfg(b).houseOrder ?? 0))
@@ -217,7 +249,8 @@ export function babyGrows(ctx: { child: { newborn?: boolean | null }; theme: Pic
   return !!ctx.child.newborn && !!ctx.theme.newbornGrows;
 }
 
-export function scriptHeroProblem(t: Pick<ThemeConfig, "id" | "forNewborns" | "forPets">): string | null {
+export function scriptHeroProblem(t: Pick<ThemeConfig, "id" | "forNewborns" | "forPets"> & Partial<Pick<ThemeConfig, "forGrandparents">>): string | null {
   if (t.forPets) return `${t.id} is a story made for a pet star, and this script's hero is a child, so it is left out.`;
+  if (t.forGrandparents) return `${t.id} is a story made for a grandparent star, and this script's hero is a child, so it is left out.`;
   return t.forNewborns ? `${t.id} is a story made for a newborn baby, and this script's hero is an older child, so it is left out.` : null;
 }

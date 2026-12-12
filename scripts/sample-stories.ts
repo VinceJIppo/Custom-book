@@ -12,6 +12,7 @@
  *   npm run sample-stories -- --stories best-seat-in-the-house:best-seat-in-the-house --hero Charlie --age 1 --pronouns she --siblings "Theo:5:he" --pet "Biscuit:dog:he"
  *   npm run sample-stories -- --stories where-is-big-cup:where-is-big-cup --hero Nora --age 3 --siblings "" --grownups "Rose:Grandma:she" --json story-lab/cup.json
  *   npm run sample-stories -- --stories hearthlight:long-way-home --hero Biscuit --hero-pet beagle --pronouns he --siblings "Mia:6:she" --json story-lab/saga.json
+ *   npm run sample-stories -- --stories kettle-lane:superpower-called-helping --hero Linda --hero-grandparent Grandma --pronouns she --grownups "Joe:Grandpa:he,Bina:Mom:she" --siblings "Ava:4:she,Ben:7:he" --json story-lab/grand.json
  *
  * --grownups adds grown-ups the way the family screen saves them (name:relationship:pronouns, no nickname),
  * so the words have to call them what the child does ("Mom", "Grandma Rose"). --json also saves the result as data.
@@ -49,6 +50,8 @@ async function main() {
       // The hero is the family's pet, of this kind ("beagle"), for the stories made for pets.
       "hero-pet": { type: "string", default: "" },
       "hero-about": { type: "string", default: "" },
+      // The hero is a grandparent, called this by the grandkids ("Grandma"), for the stories made for grandparents.
+      "hero-grandparent": { type: "string", default: "" },
       // Story pages; by default each ready-made story's own length (DEFAULT_STORY_LENGTH unless the story sets it), as in the app.
       length: { type: "string", default: "" },
       compare: { type: "boolean", default: false },
@@ -57,8 +60,9 @@ async function main() {
   const { loadBuiltInThemeFiles } = await import("../lib/themes");
   const { getStoryProvider } = await import("../lib/providers/registry");
   const { applySetup } = await import("../lib/books/setup");
-  const { BookOptionsSchema, readingLevelForAge, DEFAULT_STORY_LENGTH, PET_STAR_READING_LEVEL } = await import("../lib/schemas/book");
+  const { BookOptionsSchema, readingLevelForAge, DEFAULT_STORY_LENGTH, GRANDPARENT_STAR_READING_LEVEL, PET_STAR_READING_LEVEL } = await import("../lib/schemas/book");
   const heroPet = values["hero-pet"]?.trim() || "";
+  const heroGrand = values["hero-grandparent"]?.trim() || "";
   const { VOICES } = await import("../lib/schemas/voices");
 
   const themes = loadBuiltInThemeFiles();
@@ -100,7 +104,7 @@ async function main() {
 
   const runs: Array<{ themeId: string; starterId?: string }> = [];
   const { houseStories, scriptHeroProblem } = await import("../lib/schemas/theme");
-  const picked = values.stories || houseStories(themes, { pet: !!heroPet }).map((s) => `${s.theme.id}:${s.starter.id}`).join(",");
+  const picked = values.stories || houseStories(themes, { pet: !!heroPet, grandparent: !!heroGrand }).map((s) => `${s.theme.id}:${s.starter.id}`).join(",");
   for (const pair of picked.split(",")) {
     const [themeId, starterId] = pair.trim().split(":");
     runs.push({ themeId, starterId });
@@ -113,14 +117,22 @@ async function main() {
   for (const r of runs) {
     const theme = themes.find((t) => t.id === r.themeId);
     if (!theme) throw new Error(`Unknown theme ${r.themeId}`);
-    // A pet hero goes only with the stories made for pets, as in the app.
-    const problem = heroPet ? (theme.forPets ? null : `${theme.id} is not a story made for pets, and this run's hero is a pet.`) : scriptHeroProblem(theme);
+    // A pet hero goes only with the stories made for pets, and a grandparent only with those made for grandparents, as in the app.
+    const problem = heroGrand
+      ? theme.forGrandparents
+        ? null
+        : `${theme.id} is not a story made for grandparents, and this run's hero is a grandparent.`
+      : heroPet
+        ? theme.forPets
+          ? null
+          : `${theme.id} is not a story made for pets, and this run's hero is a pet.`
+        : scriptHeroProblem(theme);
     if (problem) throw new Error(problem);
     const starter = r.starterId ? theme.starters?.find((s) => s.id === r.starterId) : undefined;
     if (r.starterId && !starter) throw new Error(`Theme ${theme.id} has no ready-made story ${r.starterId}. It has: ${(theme.starters ?? []).map((s) => s.id).join(", ")}`);
     const options = BookOptionsSchema.parse({
       length: Number(values.length) || starter?.length || DEFAULT_STORY_LENGTH,
-      readingLevel: heroPet ? PET_STAR_READING_LEVEL : readingLevelForAge(age),
+      readingLevel: heroGrand ? GRANDPARENT_STAR_READING_LEVEL : heroPet ? PET_STAR_READING_LEVEL : readingLevelForAge(age),
       style: theme.artDirection.defaultStyle,
       trimSize: "square-8.5",
       includePet: false,
@@ -133,11 +145,12 @@ async function main() {
     const child = {
       id: "sample-hero",
       firstName: values.hero!,
-      age: heroPet ? 0 : age,
+      age: heroPet || heroGrand ? 0 : age,
       pronouns: values.pronouns as "he" | "she" | "they",
       favorites: { colors: [], animals: [], foods: [], activities: [] },
       friends: [],
       ...(heroPet ? { kind: "pet" as const, species: heroPet, about: values["hero-about"] || undefined } : {}),
+      ...(heroGrand ? { kind: "grownup" as const, relationship: heroGrand, about: values["hero-about"] || undefined } : {}),
     };
     const ctx = { child, theme, options, cast };
     const label = starter ? `Ready-made: "${starter.title}"` : "Brand-new story (experimental)";
@@ -187,7 +200,7 @@ async function main() {
       [
         `## ${theme.name}: ${o.title}`,
         "",
-        `**${label}** · Voice: ${VOICES[options.voice ?? "classic"].label} · ${options.length} pages · Hero: ${child.firstName} (${age}) with ${cast.map((c) => `${c.name}${c.age ? ` (${c.age})` : ""}`).join(", ") || "no one else"}`,
+        `**${label}** · Voice: ${VOICES[options.voice ?? "classic"].label} · ${options.length} pages · Hero: ${child.firstName} (${heroGrand || heroPet || age}) with ${cast.map((c) => `${c.name}${c.age ? ` (${c.age})` : ""}`).join(", ") || "no one else"}`,
         "",
         `**Time to readable story:** ${(tPlan + tWrite).toFixed(0)} seconds (plan ${tPlan.toFixed(0)}s, writing and editing ${tWrite.toFixed(0)}s; steps: ${stages.join(", ")}). **Cost:** $${cost.toFixed(3)}.`,
         "",

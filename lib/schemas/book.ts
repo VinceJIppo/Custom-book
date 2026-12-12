@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ArtStyleSchema } from "./theme";
+import { ArtStyleSchema, MAX_CAST_CEILING } from "./theme";
 import { VoiceIdSchema } from "./voices";
 
 export const STORY_LENGTHS = [12, 16, 20, 24] as const;
@@ -23,6 +23,8 @@ export const READING_LEVEL_RULES: Record<ReadingLevel, { label: string; rule: st
 
 /** A pet's own book is read aloud to the family's children: pitched at the oldest level, which suits a longer story. */
 export const PET_STAR_READING_LEVEL: ReadingLevel = "6-8";
+/** A grandparent's own book is read aloud to the grandkids, at the oldest level too. */
+export const GRANDPARENT_STAR_READING_LEVEL: ReadingLevel = "6-8";
 
 export function readingLevelForAge(age: number): ReadingLevel {
   if (age < 4) return "2-4";
@@ -58,7 +60,8 @@ export const BookOptionsSchema = z.object({
   /** Other people in the story (grown-ups or other children), each with an optional note about their part. */
   cast: z
     .array(z.object({ profileId: z.string().min(1), part: z.string().trim().max(300).optional() }))
-    .max(3, "Choose up to 3 other people")
+    // Each story says how many it has room for (lib/books/service.ts checks it); this is the most any story takes.
+    .max(MAX_CAST_CEILING, `Choose up to ${MAX_CAST_CEILING} other people`)
     .optional(),
   /** Who the story centers on: the child (default) or one of the cast. */
   spotlightId: z.string().optional(),

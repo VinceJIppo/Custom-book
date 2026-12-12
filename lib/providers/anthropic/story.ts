@@ -60,7 +60,7 @@ import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { placeId, planNames, stateProblems } from "../../books/state";
-import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, parentNotes } from "../../books/familyNames";
+import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
 
 /*
  * Wire schemas sent to the API as structured-output formats. They carry the
@@ -566,7 +566,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       await save("written");
     }
 
-    const heroName = ctx.child.nickname || ctx.child.firstName;
+    const heroName = heroCallName(ctx.child);
     // Plain-code continuity slips (new glasses mid-adventure, a fox called a puppy) always count as major.
     // A parent called by first name in the telling is a minor issue: it only ever costs a polish.
     const withSlips = (r: EditorReport): EditorReport => {

@@ -31,9 +31,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     orderBy: { createdAt: "asc" },
     include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
   });
-  // A pet that stars in its own book gets a shelf too, after the children.
+  // A pet or a grandparent who stars in their own book gets a shelf too, after the children.
   const starPets = await db.childProfile.findMany({
-    where: { userId: user.id, kind: "pet", books: { some: {} } },
+    where: { userId: user.id, kind: { in: ["pet", "grownup"] }, books: { some: {} } },
     orderBy: { createdAt: "asc" },
     include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
   });
@@ -121,7 +121,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                       </Link>
                     </h2>
                     <p className="body-s text-ink-muted">
-                      {c.kind === "pet" ? (c.species ?? "Pet").replace(/^./, (x) => x.toUpperCase()) : c.newborn ? "Newborn" : `Age ${c.age}`} · {c.books.length} {c.books.length === 1 ? "book" : "books"}
+                      {c.kind === "pet" ? (c.species ?? "Pet").replace(/^./, (x) => x.toUpperCase()) : c.kind === "grownup" ? (c.relationship ?? "Grown-up").replace(/^./, (x) => x.toUpperCase()) : c.newborn ? "Newborn" : `Age ${c.age}`} · {c.books.length} {c.books.length === 1 ? "book" : "books"}
                     </p>
                   </div>
                 </div>

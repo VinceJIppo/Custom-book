@@ -220,7 +220,9 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
     // A pet star is checked as the animal it is, never against hair, skin tone or glasses.
     const petDrift = input.heroSpecies
       ? `${input.childName} is a real ${input.heroSpecies}: different coat colors or markings, breed look or size, or drawn standing upright like a person, with hands, or in clothes the scene doesn't call for, is drift. `
-      : "";
+      : input.heroGrownUp
+        ? `${input.childName} is a grown-up grandparent: drawn as a child or a teenager, or much younger than the sheet, is drift. `
+        : "";
     const res = await this.claude.generate({
       label: "checkPage",
       system: VISION_SYSTEM,

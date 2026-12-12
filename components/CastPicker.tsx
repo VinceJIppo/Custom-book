@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { familyPartFor, familyPartLabels, type FamilyParts } from "@/lib/schemas/theme";
+import { DEFAULT_MAX_CAST, familyPartFor, familyPartLabels, type FamilyParts } from "@/lib/schemas/theme";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 export interface CastOption {
@@ -65,8 +65,15 @@ const WITH_PET_HERO_PARTS = [
   "{A} is the first to hear {H} coming home.",
   "{A} keeps {H}'s bed warm and ready by the fire.",
 ];
-export function examplePart(p: CastOption, index: number, hero: string, heroNewborn = false, heroPet = false) {
-  const list = heroPet ? WITH_PET_HERO_PARTS : heroNewborn ? WITH_BABY_HERO_PARTS : p.kind === "grownup" ? GROWNUP_PARTS : p.kind === "pet" ? PET_PARTS : p.newborn ? BABY_PARTS : CHILD_PARTS;
+/** When a grandparent is the star: the family is the grandkids and grown-up kids they help, never know how much. */
+const WITH_GRANDPARENT_HERO_PARTS = [
+  "{A} is one of the grandkids {H} secretly helps every week.",
+  "{A} never finds out how many things {H} fixed before breakfast.",
+  "{A} is the first to spot one of {H}'s little notes.",
+  "{A} saves up a big thank-you hug for {H}.",
+];
+export function examplePart(p: CastOption, index: number, hero: string, heroNewborn = false, heroPet = false, heroGrandparent = false) {
+  const list = heroGrandparent ? WITH_GRANDPARENT_HERO_PARTS : heroPet ? WITH_PET_HERO_PARTS : heroNewborn ? WITH_BABY_HERO_PARTS : p.kind === "grownup" ? GROWNUP_PARTS : p.kind === "pet" ? PET_PARTS : p.newborn ? BABY_PARTS : CHILD_PARTS;
   return list[index % list.length]
     .replaceAll("{A}", p.name)
     .replaceAll("{H}", hero);
@@ -86,6 +93,8 @@ export function CastPicker({
   heroAge,
   heroNewborn = false,
   heroPet = false,
+  heroGrandparent = false,
+  max = DEFAULT_MAX_CAST,
   people,
   style,
   needsCharacter,
@@ -100,6 +109,10 @@ export function CastPicker({
   heroNewborn?: boolean;
   /** The hero is the family's pet: everyone else is the family it comes home to, and the story never moves off the pet. */
   heroPet?: boolean;
+  /** The hero is a grandparent: everyone else is the grandkids' family, and the story never moves off the grandparents. */
+  heroGrandparent?: boolean;
+  /** How many other people the chosen story has room for (most have 3; a story for grandparents has more). */
+  max?: number;
   people: CastOption[];
   style: string | null;
   needsCharacter: boolean;
@@ -108,9 +121,13 @@ export function CastPicker({
   /** The base story's parts for family members: shown as the hint and as each person's default part. */
   storyParts?: FamilyParts | null;
 }) {
-  const [picked, setPicked] = useState<string[]>([]);
+  const [pickedAll, setPicked] = useState<string[]>([]);
+  // Picks past the story's room are dropped (the form only ever offers stories with the same room today).
+  const picked = pickedAll.slice(0, max);
+  const big = max > DEFAULT_MAX_CAST;
   const [about, setAbout] = useState("");
-  const [showAll, setShowAll] = useState(false);
+  // A story with room for the whole family shows everyone at once.
+  const [showAll, setShowAll] = useState(big);
   // "Add family members" comes back to this book page afterwards. Until that page is live
   // (lib/features.ts), the link stays "Add a grown-up" and the copy names no pets.
   const path = usePathname();
@@ -124,15 +141,24 @@ export function CastPicker({
     ? sorted
     : sorted.filter((p, i) => i < LIMIT || picked.includes(p.id));
   const chosen = people.filter((p) => picked.includes(p.id));
-  const partLabels = familyPartLabels(storyParts ?? undefined, { heroNewborn, heroPet });
-  const storyPartFor = (p: CastOption) => (storyParts && heroAge != null ? familyPartFor(storyParts, p, heroAge) : undefined);
+  const partLabels = familyPartLabels(storyParts ?? undefined, { heroNewborn, heroPet, heroGrandparent });
+  // A grandparent star has no age to compare with: the grandkids' parts go by their own ages.
+  const storyPartFor = (p: CastOption) => (storyParts && (heroGrandparent || heroAge != null) ? familyPartFor(storyParts, p, heroAge ?? 0, { heroGrandparent }) : undefined);
+  const kids = sorted.filter((p) => p.kind === "child");
+  const allKidsPicked = kids.length > 0 && kids.every((k) => picked.includes(k.id));
+  const pickAllKids = () => {
+    const rest = kids.filter((k) => !picked.includes(k.id)).map((k) => k.id);
+    setPicked([...picked, ...rest].slice(0, max));
+  };
   return (
     <section className="space-y-4">
       <div>
         <h2 className="title">{step ? `${step}. ` : ""}Who else is in the story?</h2>
         <p className="body-s text-ink-muted">
           {step ? `${heroName} is the star. ` : ""}
-          {partLabels.length
+          {heroGrandparent
+            ? `Add the grandkids, their parents and the other grandparent: up to ${max} people. Every grandkid you pick is in the pictures, even on pages whose words don't name them, and we never make up family members.`
+            : partLabels.length
             ? `Optional. This story has a part for ${listWords(partLabels)} if you add them. It works just as well without, and we never make up family members.`
             : heroPet
               ? `Optional. Add the family ${heroName} comes home to: a child, a grown-up or another pet.`
@@ -151,6 +177,19 @@ export function CastPicker({
             : `No one else yet. Add a grown-up (like Mom or Grandpa) to make a story about them and ${heroName} together.`}
         </p>
       ) : (
+        <>
+        {big && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="body-s text-ink-muted" aria-live="polite" data-testid="cast-count">
+              {picked.length} of up to {max} picked
+            </p>
+            {heroGrandparent && kids.length > 1 && !allKidsPicked && picked.length < max && (
+              <button type="button" onClick={pickAllKids} className="ss-link min-h-11 text-sm" data-testid="pick-all-grandkids">
+                Pick all the grandkids
+              </button>
+            )}
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           {visible.map((p) => {
             const on = picked.includes(p.id);
@@ -170,7 +209,7 @@ export function CastPicker({
                     name="cast"
                     value={p.id}
                     checked={on}
-                    disabled={!on && picked.length >= 3}
+                    disabled={!on && picked.length >= max}
                     onChange={(e) =>
                       setPicked(
                         e.target.checked
@@ -188,21 +227,32 @@ export function CastPicker({
                     </span>
                   </span>
                 </label>
-                {on && (
-                  <label className="block text-sm">
-                    Their part in this story{" "}
-                    <span className="text-ink-muted">
-                      (optional)
-                    </span>
-                    <textarea
-                      name={`part_${p.id}`}
-                      maxLength={300}
-                      rows={storyPartFor(p) ? 4 : 2}
-                      className={input}
-                      placeholder={storyPartFor(p) ? `Leave blank for the story's part: ${storyPartFor(p)}` : examplePart(p, sorted.indexOf(p), heroName, heroNewborn, heroPet)}
-                    />
-                  </label>
-                )}
+                {on && (() => {
+                  const box = (
+                    <label className="block text-sm">
+                      Their part in this story{" "}
+                      <span className="text-ink-muted">
+                        (optional)
+                      </span>
+                      <textarea
+                        name={`part_${p.id}`}
+                        maxLength={300}
+                        rows={storyPartFor(p) ? 4 : 2}
+                        className={input}
+                        placeholder={storyPartFor(p) ? `Leave blank for the story's part: ${storyPartFor(p)}` : examplePart(p, sorted.indexOf(p), heroName, heroNewborn, heroPet, heroGrandparent)}
+                      />
+                    </label>
+                  );
+                  // With the whole family in the book, a grandkid's part box stays folded until asked for.
+                  return big && p.kind !== "grownup" ? (
+                    <details className="text-sm">
+                      <summary className="ss-link min-h-11 cursor-pointer py-2">Give {p.name} a part</summary>
+                      {box}
+                    </details>
+                  ) : (
+                    box
+                  );
+                })()}
                 {on && missingArt && (
                   <p className="ss-note ss-note--warn">
                     {p.name} needs a character in this art style, or a short
@@ -219,6 +269,7 @@ export function CastPicker({
             );
           })}
         </div>
+        </>
       )}
       {!showAll && sorted.length > visible.length && (
         <button
@@ -229,8 +280,8 @@ export function CastPicker({
           Show all {sorted.length} people
         </button>
       )}
-      {/* A pet's own book is always about the pet. */}
-      {chosen.length > 0 && !heroPet && (
+      {/* A pet's own book is always about the pet, and a grandparent's about the grandparents. */}
+      {chosen.length > 0 && !heroPet && !heroGrandparent && (
         <fieldset className="min-w-0 space-y-2">
           <legend className="font-semibold">
             Who is the story mostly about?

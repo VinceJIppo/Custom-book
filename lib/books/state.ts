@@ -542,7 +542,7 @@ function pagePlan(c: PlanContext, page: { pageNumber: number; text?: string; sce
       }
     }
   }
-  return { lines: lines.slice(0, 12), away: away.slice(0, 6), changed: changed.slice(0, 8) };
+  return { lines: lines.slice(0, 16), away: away.slice(0, 6), changed: changed.slice(0, 8) };
 }
 
 /** One "since the page before" line for a step on this page. */
@@ -611,7 +611,7 @@ function coverPlanOf(c: PlanContext, cover: Scene, pageNumbers: number[]): PageP
     }
     if (parts.length) lines.push(`${capFirst(s.name)}: ${parts.join("; ")}.`);
   }
-  return { lines: lines.slice(0, 12), away: [], changed: [] };
+  return { lines: lines.slice(0, 16), away: [], changed: [] };
 }
 
 /** The cover's plan on its own (applyPlans writes it to coverScene.plan). */
