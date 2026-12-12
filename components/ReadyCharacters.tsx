@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { approveAllAction, type ApproveAllState } from "@/app/family/ready/actions";
 import type { ReadyCard } from "@/lib/characters/ready";
 import { StartSheetForm } from "./CharacterForms";
@@ -31,11 +32,20 @@ export function ReadyCharacters({
   people?: string[];
 }) {
   const [state, action, pending] = useActionState<ApproveAllState, FormData>(approveAllAction, null);
+  const router = useRouter();
+  // Everything ticked was used: on to the next view, keeping what was left unticked as it is.
+  useEffect(() => {
+    if (state?.done) router.replace(state.done);
+  }, [state?.done, router]);
   // Only what the parent changed: a drawing that arrives later starts ticked (or unpicked with several options).
   const [changed, setChanged] = useState<Record<string, number | null>>({});
   const ready = cards.filter((c) => c.status === "draft");
-  const pickOf = (c: ReadyCardView) => (c.sheetId in changed ? changed[c.sheetId] : c.urls.length === 1 ? 0 : null);
-  const count = ready.filter((c) => pickOf(c) !== null).length;
+  // A new character starts ticked; a redraw that would replace someone's character starts unticked.
+  const pickOf = (c: ReadyCardView) => (c.sheetId in changed ? changed[c.sheetId] : c.urls.length === 1 && !c.replaces ? 0 : null);
+  const picked = ready.filter((c) => pickOf(c) !== null);
+  const count = picked.length;
+  const names = picked.map((c) => c.name);
+  const who = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "");
   const failed = state?.failed ?? {};
 
   return (
@@ -93,6 +103,10 @@ export function ReadyCharacters({
                         </span>
                       </label>
                     ))}
+                    <label className="ss-option min-h-11 items-center">
+                      <input type="radio" name={`skip_${c.sheetId}`} checked={pick === null} onChange={() => setChanged((m) => ({ ...m, [c.sheetId]: null }))} className="ss-check" />
+                      Not this time
+                    </label>
                   </fieldset>
                 ))}
 
@@ -112,6 +126,7 @@ export function ReadyCharacters({
               )}
 
               {c.note && c.status !== "failed" && <p className="body-s break-words text-ink-muted">Drawn again with your changes: {c.note}</p>}
+              {c.replaces && c.status === "draft" && <p className="body-s break-words text-ink-muted">{c.name} already has a character. Using this one replaces it.</p>}
 
               {failed[c.sheetId] && (
                 <p className="ss-note ss-note--warn" role="alert">
@@ -161,6 +176,7 @@ export function ReadyCharacters({
           <button disabled={pending || count === 0} className="ss-btn ss-btn--primary" data-testid="use-all">
             {pending ? "Saving..." : count === 0 ? "Tick a drawing to use it" : count === 1 ? "Use this drawing" : `Use these ${count}`}
           </button>
+          {count > 0 && <p className="body-s break-words">Uses the drawing of {who}.</p>}
           <p className="body-s text-ink-muted">Each one becomes that person&apos;s character for every book. You can change any of them later on their own page.</p>
         </form>
       )}

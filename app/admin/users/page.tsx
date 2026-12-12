@@ -108,8 +108,9 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                       Daily limit reset at {reset.at} UTC: ${reset.usd.toFixed(2)} of ${cap.toFixed(2)} used since
                     </div>
                   )}
-                  {/* Admins are never held to the daily limit; anyone else who spent today can have it reset. */}
-                  {!isAdminEmail(u.email) && (spentToday.get(u.id) ?? 0) > 0 && (
+                  {/* Anyone who spent today can have it reset: admins too, who are still held to the daily book
+                      limit and, on purpose, to the spend limit for redrawing a whole book. */}
+                  {(spentToday.get(u.id) ?? 0) > 0 && (
                     <form action={resetDailyLimitAction} className="mt-2">
                       <input type="hidden" name="userId" value={u.id} />
                       <ConfirmButton

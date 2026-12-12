@@ -41,6 +41,8 @@ type Row = {
 
 /** Said when Save is tapped before every row says who it is. */
 const TAP_WHO = "Tap who each person is first: Girl, Boy, Mom, Dad and so on.";
+/** Said when Save is tapped before every child's age is tapped. */
+const TAP_AGE = "Tap each child's age first.";
 
 /** The children's ages, one button each (a number pad on a phone is slower and hides the page). */
 const AGES = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -120,6 +122,24 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, who: null, age: null, photo: null, box: null, newborn: false }]);
   // Rows Save found without a "Who is this?" answer.
   const [noWho, setNoWho] = useState<Set<string>>(new Set());
+  // Children Save found without an age.
+  const [noAge, setNoAge] = useState<Set<string>>(new Set());
+  // After a who button opens or closes the list, focus goes to the list or the chosen button (never lost to the page).
+  // Set just before the rows change; the effect after that render moves the focus.
+  const focusTo = useRef<{ key: string; on: "list" | "chosen" } | null>(null);
+  const setFocusTo = (f: { key: string; on: "list" | "chosen" }) => {
+    focusTo.current = f;
+  };
+  useEffect(() => {
+    const f = focusTo.current;
+    if (!f) return;
+    focusTo.current = null;
+    const el =
+      f.on === "list"
+        ? (formRef.current?.querySelector<HTMLElement>(`[data-who-list="${f.key}"] button[aria-pressed="true"]`) ?? formRef.current?.querySelector<HTMLElement>(`[data-who-list="${f.key}"] button`))
+        : formRef.current?.querySelector<HTMLElement>(`[data-who-chosen="${f.key}"]`);
+    el?.focus();
+  });
   // The row whose photo is being cropped (the cropper shows in that row, so nothing typed is lost).
   const [cropping, setCropping] = useState<string | null>(null);
   const nextKey = useRef(2);
@@ -195,26 +215,49 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   };
   // One tap says who the row is; the name box comes next, so it opens for typing when it's empty.
   const chooseWho = (key: string, w: Who) => {
+    const row = rows.find((x) => x.key === key);
+    // The same button again just closes the list, keeping everything typed.
+    if (row?.who === w) {
+      update(key, { changing: false });
+      setFocusTo({ key, on: "chosen" });
+      return;
+    }
     const set = WHO[w];
-    update(key, { who: w, changing: false, kind: set.kind, newborn: !!set.newborn, ...(set.kind === "pet" ? { species: set.species } : {}) });
+    // Dog and Cat name the animal; "Another pet" starts empty unless it already was one.
+    const species = set.kind === "pet" ? (set.species ?? (row?.who === "pet" ? row.species : undefined)) : row?.species;
+    update(key, { who: w, changing: false, kind: set.kind, newborn: !!set.newborn, species });
+    const others = rows.filter((x) => x.key !== key);
     setNoWho((s) => {
       const n = new Set(s);
       n.delete(key);
       return n;
     });
+    // Every row says who it is now: the reminder is done with.
+    if (others.every((x) => x.who)) setNote((n) => (n === TAP_WHO ? null : n));
     const name = formRef.current?.querySelector<HTMLInputElement>(`input[name="firstName_${key}"]`);
     if (name && !name.value) name.focus();
+    else setFocusTo({ key, on: "chosen" });
+  };
+  const openWho = (key: string) => {
+    update(key, { changing: true });
+    setFocusTo({ key, on: "list" });
   };
   // Photos of children (not newborns, who have none) and grown-ups need the permission box.
   const isNewborn = (r: Row) => r.kind === "child" && r.newborn;
   // A dog described instead of photographed (only offered once the species names a dog).
   const isDescribedDog = (r: Row) => pets && r.kind === "pet" && !!r.describe && isDogSpecies(r.species);
-  const childPhotos = rows.filter((r) => r.kind === "child" && !r.newborn && r.photo).length;
-  const grownUpPhotos = rows.filter((r) => r.kind === "grownup" && r.photo).length;
+  // Only rows that say who they are count: an unanswered row's kind is just a guess.
+  const childPhotos = rows.filter((r) => r.who && r.kind === "child" && !r.newborn && r.photo).length;
+  const grownUpPhotos = rows.filter((r) => r.who && r.kind === "grownup" && r.photo).length;
   const grownUpPhoto = childPhotos + grownUpPhotos > 0;
   const permissionText = photoPermissionText(childPhotos, grownUpPhotos);
   const consent = grownUpPhoto && consentFor === permissionText;
-  const groups = whoGroups(pets);
+  // The page was opened to add a pet or a child: that group comes first in the first row.
+  const groupsFor = (i: number) => {
+    const all = whoGroups(pets);
+    const first = i === 0 ? all.findIndex((g) => g.kind === firstKind) : -1;
+    return first > 0 ? [all[first], ...all.filter((_, j) => j !== first)] : all;
+  };
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -224,6 +267,12 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
     if (unsaid.length) {
       setNoWho(new Set(unsaid));
       setNote(TAP_WHO);
+      return;
+    }
+    const ageless = rows.filter((r) => r.kind === "child" && !r.newborn && r.age === null).map((r) => r.key);
+    if (ageless.length) {
+      setNoAge(new Set(ageless));
+      setNote(TAP_AGE);
       return;
     }
     if (grownUpPhoto && !consent) {
@@ -298,17 +347,25 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
             {w && !r.changing ? (
               // Chosen: only that button shows (the page stays short with several people), and it can be changed.
               <div className="flex flex-wrap items-center gap-3" role="group" aria-labelledby={`who-${r.key}`}>
-                <button type="button" className="ss-chip" aria-pressed="true" onClick={() => update(r.key, { changing: true })} data-testid={`who-chosen-${i}`}>
+                <button
+                  type="button"
+                  className="ss-chip"
+                  aria-pressed="true"
+                  aria-label={`${w.label} (chosen)`}
+                  onClick={() => openWho(r.key)}
+                  data-testid={`who-chosen-${i}`}
+                  data-who-chosen={r.key}
+                >
                   <Star />
                   {w.label}
                 </button>
-                <button type="button" className={quiet} onClick={() => update(r.key, { changing: true })} aria-label={`Change who family member ${i + 1} is`}>
+                <button type="button" className={quiet} onClick={() => openWho(r.key)} aria-label={`Change who family member ${i + 1} is`}>
                   Change
                 </button>
               </div>
             ) : (
-              <div className="space-y-3" role="group" aria-labelledby={`who-${r.key}`} data-testid={`who-${i}`}>
-                {groups.map((g) => (
+              <div className="space-y-3" role="group" aria-labelledby={`who-${r.key}`} data-testid={`who-${i}`} data-who-list={r.key}>
+                {groupsFor(i).map((g) => (
                   <div key={g.label} className="space-y-2">
                     <p className="body-s text-ink-muted">{g.label}</p>
                     <div className="flex flex-wrap gap-2">
@@ -335,13 +392,23 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                 <input name={`firstName_${r.key}`} required maxLength={40} autoComplete="off" autoCapitalize="words" enterKeyHint="next" className={input} />
                 <FieldError text={errors.firstName} />
               </label>
-              {pet ? (
+              {w?.kind === "pet" ? (
                 <>
                   {/* "Another pet": what kind is typed. Dog and Cat say it with their button. */}
-                  {!w?.species && (
+                  {!w.species && (
                     <label className="block min-w-0">
                       <span className="label">What kind of animal?</span>
-                      <input name={`species_${r.key}`} required minLength={2} maxLength={40} placeholder="Bunny, guinea pig, horse..." autoComplete="off" onChange={(e) => update(r.key, { species: e.currentTarget.value })} className={input} />
+                      <input
+                        name={`species_${r.key}`}
+                        required
+                        minLength={2}
+                        maxLength={40}
+                        placeholder="Bunny, guinea pig, horse..."
+                        autoComplete="off"
+                        value={r.species ?? ""}
+                        onChange={(e) => update(r.key, { species: e.currentTarget.value })}
+                        className={input}
+                      />
                       <FieldError text={errors.species} />
                     </label>
                   )}
@@ -390,12 +457,28 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                     </span>
                     <div className="mt-2 grid max-w-sm grid-cols-6 gap-2" role="group" aria-labelledby={`age-${r.key}`}>
                       {AGES.map((a) => (
-                        <button key={a} type="button" disabled={!ready} className="ss-chip justify-center px-0" aria-pressed={r.age === a} aria-label={`${a} years old`} onClick={() => update(r.key, { age: a })}>
+                        <button
+                          key={a}
+                          type="button"
+                          disabled={!ready}
+                          className="ss-chip justify-center px-0"
+                          aria-pressed={r.age === a}
+                          aria-label={`${a} year${a === 1 ? "" : "s"} old`}
+                          onClick={() => {
+                            update(r.key, { age: a });
+                            setNoAge((s) => {
+                              const n = new Set(s);
+                              n.delete(r.key);
+                              return n;
+                            });
+                            if (rows.every((x) => x.key === r.key || x.kind !== "child" || x.newborn || x.age !== null)) setNote((n) => (n === TAP_AGE ? null : n));
+                          }}
+                        >
                           {a}
                         </button>
                       ))}
                     </div>
-                    <FieldError text={errors.age} />
+                    <FieldError text={errors.age ?? (noAge.has(r.key) ? "Tap their age." : undefined)} />
                   </div>
                 )
               ) : r.who === "grownup" ? (
@@ -431,8 +514,14 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
               <PhotoCropper
                 bitmap={r.photo.bitmap}
                 initial={r.box}
-                title={`Crop to just this ${pet ? "pet" : child ? "child" : "person"}`}
-                hint={pet ? "Drag the box over your pet, or drag a corner to resize it. Leave people out." : `Drag the box over ${child ? "the child" : "this person"}\u2019s face and shoulders, or drag a corner to resize it. Leave other people out.`}
+                title={`Crop to just this ${!w ? "one" : pet ? "pet" : child ? "child" : "person"}`}
+                hint={
+                  !w
+                    ? "Drag the box over just this one, or drag a corner to resize it. Leave everyone else out."
+                    : pet
+                      ? "Drag the box over your pet, or drag a corner to resize it. Leave people out."
+                      : `Drag the box over ${child ? "the child" : "this person"}\u2019s face and shoulders, or drag a corner to resize it. Leave other people out.`
+                }
                 // The page's one persimmon button stays "Save family members".
                 primary={false}
                 onCancel={() => setCropping(null)}

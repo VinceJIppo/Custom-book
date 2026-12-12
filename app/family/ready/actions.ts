@@ -1,13 +1,15 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { approveMany } from "@/lib/characters/ready";
 import { safeReturnTo } from "@/lib/family";
 
-/** What happened to the drawings that weren't used, by drawing, and the people used so far on this visit. */
-export type ApproveAllState = { failed: Record<string, string>; approved: string[]; message?: string } | null;
+/**
+ * What happened to the drawings that weren't used, by drawing, and the people used so far on this visit.
+ * done: everything ticked was used, so the page moves on (in the browser, keeping anything left unticked).
+ */
+export type ApproveAllState = { failed: Record<string, string>; approved: string[]; message?: string; done?: string } | null;
 
 const ids = (v: FormDataEntryValue | null) =>
   String(v ?? "")
@@ -38,7 +40,9 @@ export async function approveAllAction(_prev: ApproveAllState, fd: FormData): Pr
   if (!picks.length) return { failed: {}, approved: before, message: "Tick the drawings you want to use first." };
   const res = await approveMany(user.id, picks.slice(0, 24));
   const approved = [...new Set([...before, ...res.approved])];
-  if (!Object.keys(res.failed).length) redirect(readyHref(approved, people, returnTo));
+  // All used: the page moves itself to the next view. A redirect (or refreshing the page here) would
+  // remount it first, ticking again what the parent left unticked and losing who was just used.
+  if (!Object.keys(res.failed).length) return { failed: {}, approved, done: readyHref(approved, people, returnTo) };
   revalidatePath("/family/ready");
   return { failed: res.failed, approved, message: res.approved.length ? "We used the others. The ones still here say why they weren't used." : undefined };
 }

@@ -54,7 +54,8 @@
   .ss-chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
   .ss-chip { display: inline-flex; align-items: center; gap: var(--space-2); height: 44px; padding: 0 18px 0 14px; border-radius: var(--radius-pill); border: 1.5px solid var(--ink-muted); background: var(--paper-raised); color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
   .ss-chip .ss-star { width: 15px; height: 15px; color: var(--ink-muted); fill: none; stroke-width: 2.4; }
-  .ss-chip:hover { border-color: var(--delft); }
+  .ss-chip:not([disabled]):hover { border-color: var(--delft); }
+  .ss-chip[disabled] { opacity: .45; cursor: not-allowed; }
   .ss-chip[aria-pressed="true"] { background: var(--delft-wash); border: 2px solid var(--delft); }
   .ss-chip[aria-pressed="true"] .ss-star { color: var(--persimmon); fill: currentColor; }
 

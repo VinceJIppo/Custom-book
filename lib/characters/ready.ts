@@ -25,6 +25,8 @@ export interface ReadyCard {
   error: string | null;
   /** The person can be drawn again right here (photos, a description, or a newborn's look). */
   canDraw: boolean;
+  /** A redraw of someone who already has a character: using it replaces that character (so it starts unticked). */
+  replaces: boolean;
   createdAt: Date;
 }
 
@@ -41,6 +43,7 @@ export async function charactersWaiting(userId: string, opts: { only?: string[];
     orderBy: { createdAt: "asc" },
     include: {
       characterSheets: { where: { style: HOUSE_STYLE, status: { notIn: ["rejected", "deleted"] } }, orderBy: { createdAt: "desc" } },
+      // Whether they already have a character: a newer try then replaces it.
       _count: { select: { photos: true } },
     },
   });
@@ -49,8 +52,9 @@ export async function charactersWaiting(userId: string, opts: { only?: string[];
     .map((p) => {
       const subject = profileSubject(p);
       // Only drawings of who they are now (a newborn's, or the ones from photos), as on the character page.
-      const top = p.characterSheets.find((s) => s.newborn === (subject === "newborn"));
-      return top ? { p, subject, top } : null;
+      const own = p.characterSheets.filter((s) => s.newborn === (subject === "newborn"));
+      const top = own[0];
+      return top ? { p, subject, top, replaces: own.some((s) => s.status === "approved") } : null;
     })
     .filter((x): x is NonNullable<typeof x> => !!x)
     .filter(({ top }) => top.status === "generating" || top.status === "draft" || (top.status === "failed" && now.getTime() - top.createdAt.getTime() < FAILED_SHOWN_MS));
@@ -60,7 +64,7 @@ export async function charactersWaiting(userId: string, opts: { only?: string[];
     : [];
   const running = new Set(jobs.map((j) => (j.payload as { sheetId?: string } | null)?.sheetId));
   return Promise.all(
-    tops.map(async ({ p, subject, top }) => ({
+    tops.map(async ({ p, subject, top, replaces }) => ({
       childId: p.id,
       name: p.nickname || p.firstName,
       subject,
@@ -71,14 +75,18 @@ export async function charactersWaiting(userId: string, opts: { only?: string[];
       note: top.note,
       error: top.status === "failed" ? top.error : null,
       canDraw: subject === "newborn" ? !!parseBabyLook(p.babyLook) : p._count.photos > 0 || !!petDescription(p),
+      replaces,
       createdAt: top.createdAt,
     })),
   );
 }
 
-/** How many drawings on this account are waiting to be used (the home page's note). */
+/**
+ * How many new characters on this account are waiting to be used (the home page's note). A redraw
+ * of someone who already has a character isn't counted: it waits on their own page.
+ */
 export async function drawingsWaiting(userId: string): Promise<number> {
-  return (await charactersWaiting(userId)).filter((c) => c.status === "draft").length;
+  return (await charactersWaiting(userId)).filter((c) => c.status === "draft" && !c.replaces).length;
 }
 
 export type ApproveManyResult = { approved: string[]; failed: Record<string, string> };

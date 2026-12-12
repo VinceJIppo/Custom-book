@@ -135,7 +135,7 @@ describe("admins are charged but never held to the daily limit", () => {
 });
 
 describe("the admin Customers page", () => {
-  it("offers Reset today's limit for a customer who spent today, never for an admin, and shows what counts since", async () => {
+  it("offers Reset today's limit to anyone who spent today, admins too, and shows what counts since", async () => {
     const admin = await makeUser(ADMIN);
     const parent = await makeUser("parent@example.com");
     const quiet = await makeUser("quiet@example.com");
@@ -144,7 +144,8 @@ describe("the admin Customers page", () => {
     session.user = admin;
     let html = renderToStaticMarkup(await AdminUsers({ searchParams: Promise.resolve({}) }));
     expect(html).toContain('data-testid="reset-limit-parent@example.com"');
-    expect(html).not.toContain(`data-testid="reset-limit-${ADMIN}"`);
+    // Admins too: they still have the daily book limit, and the spend limit for redrawing a whole book.
+    expect(html).toContain(`data-testid="reset-limit-${ADMIN}"`);
     expect(html).not.toContain('data-testid="reset-limit-quiet@example.com"');
     expect(html).not.toContain("Daily limit reset at");
 

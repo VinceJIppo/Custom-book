@@ -41,7 +41,7 @@ export default async function FamilyReady({ searchParams }: { searchParams: Prom
             {portraits.length
               ? "These are their characters now. They look the same on every page of every book."
               : failed.length
-                ? "No drawings are waiting to be used. One didn’t work: see below."
+                ? `No drawings are waiting to be used. ${failed.length === 1 ? "One" : failed.length} didn’t work: see below.`
                 : "No drawings are waiting to be used right now."}
           </p>
         </div>
@@ -61,7 +61,7 @@ export default async function FamilyReady({ searchParams }: { searchParams: Prom
           <Link href={bookHref} className="ss-btn ss-btn--primary" data-testid="start-book">
             {returnTo !== "/" ? "Back to your book" : "Start a book"}
           </Link>
-          <Link href="/people/new" className="ss-btn ss-btn--secondary">
+          <Link href={returnTo !== "/" ? `/people/new?returnTo=${encodeURIComponent(returnTo)}` : "/people/new"} className="ss-btn ss-btn--secondary">
             Add more people
           </Link>
         </div>
@@ -80,6 +80,11 @@ export default async function FamilyReady({ searchParams }: { searchParams: Prom
           ← My books and characters
         </Link>
         <h1 className="heading mt-1">Your new characters</h1>
+        {returnTo !== "/" && (
+          <Link href={returnTo} className="ss-link body-s inline-flex min-h-11 items-center">
+            Back to your book
+          </Link>
+        )}
         <p className="mt-2 text-ink-muted">
           {ready.length
             ? "Look at each drawing. Untick any you'd like to redo, then use the rest in one go."

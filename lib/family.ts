@@ -63,11 +63,11 @@ export const WHO: Record<Who, { label: string; kind: FamilyKind; pronouns?: "he"
 };
 
 /** The buttons in their groups. Newborns and pets only while they are live (lib/features.ts). */
-export function whoGroups(extras: boolean): Array<{ label: string; who: Who[] }> {
+export function whoGroups(extras: boolean): Array<{ label: string; kind: FamilyKind; who: Who[] }> {
   return [
-    { label: "A child", who: extras ? ["girl", "boy", "baby"] : ["girl", "boy"] },
-    { label: "A grown-up", who: ["mom", "dad", "grandma", "grandpa", "aunt", "uncle", "grownup"] },
-    ...(extras ? [{ label: "A pet", who: ["dog", "cat", "pet"] as Who[] }] : []),
+    { label: "A child", kind: "child", who: extras ? ["girl", "boy", "baby"] : ["girl", "boy"] },
+    { label: "A grown-up", kind: "grownup", who: ["mom", "dad", "grandma", "grandpa", "aunt", "uncle", "grownup"] },
+    ...(extras ? [{ label: "A pet", kind: "pet" as const, who: ["dog", "cat", "pet"] as Who[] }] : []),
   ];
 }
 

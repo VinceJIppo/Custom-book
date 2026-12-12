@@ -59,17 +59,6 @@ async function person(name: string, opts: { grownUp?: boolean; wait?: boolean } 
   return { id, sheetId: start.sheetId };
 }
 
-async function redirectOf(run: Promise<unknown>): Promise<string> {
-  try {
-    await run;
-  } catch (e) {
-    const digest = (e as { digest?: string }).digest ?? "";
-    if (digest.startsWith("NEXT_REDIRECT")) return digest.split(";")[2];
-    throw e;
-  }
-  throw new Error("no redirect");
-}
-
 const form = (entries: Array<[string, string]>) => {
   const fd = new FormData();
   for (const [k, v] of entries) fd.append(k, v);
@@ -114,10 +103,27 @@ describe("who is waiting", () => {
     expect(html).not.toContain(">Mia<");
     expect(html).toContain(`name="people" value="${leo.id}"`);
     // Used: the family view shows Leo as ready, though Mia is still waiting elsewhere on the account.
-    const to = await redirectOf(approveAllAction(null, form([["use", `${leo.sheetId}:0`], ["people", leo.id]])));
-    expect(to).toBe(`/family/ready?approved=${leo.id}&people=${leo.id}`);
+    const res = await approveAllAction(null, form([["use", `${leo.sheetId}:0`], ["people", leo.id]]));
+    expect(res?.done).toBe(`/family/ready?approved=${leo.id}&people=${leo.id}`);
     expect(await page({ approved: leo.id, people: leo.id })).toContain("Your family is ready");
     void mia;
+  });
+
+  it("a redraw of someone who already has a character is marked, starts unticked and isn't counted as new", async () => {
+    const mia = await person("Mia");
+    expect((await approveMany(user.id, [`${mia.sheetId}:0`])).approved).toEqual([mia.id]);
+    // Mia's character stays; a new try with a change waits on her page.
+    const again = await startCharacterSheet(user.id, mia.id, { style: STYLE, note: "add freckles" });
+    if (!again.ok) throw new Error(again.message);
+    await drainQueue();
+    const [card] = await charactersWaiting(user.id);
+    expect(card).toMatchObject({ name: "Mia", status: "draft", replaces: true });
+    expect(await drawingsWaiting(user.id)).toBe(0);
+    const html = await page();
+    expect(html).toContain("Mia already has a character. Using this one replaces it.");
+    const box = new RegExp(`<input[^>]*data-testid="use-${mia.id}"[^>]*>`).exec(html)?.[0] ?? "";
+    expect(box).not.toContain("checked");
+    expect(html).toContain("Tick a drawing to use it");
   });
 
   it("only this account's people", async () => {
@@ -152,8 +158,9 @@ describe("using several drawings at once", () => {
     const mia = await person("Mia");
     const leo = await person("Leo");
     expect(await approveAllAction(null, form([["returnTo", "/books/new"]]))).toEqual({ failed: {}, approved: [], message: "Tick the drawings you want to use first." });
-    const to = await redirectOf(approveAllAction(null, form([["use", `${mia.sheetId}:0`], ["use", `${leo.sheetId}:0`], ["returnTo", "/books/new?step=2"]])));
-    expect(to).toBe(`/family/ready?approved=${mia.id}%2C${leo.id}&returnTo=%2Fbooks%2Fnew%3Fstep%3D2`);
+    // The page moves itself (a redirect would remount it and re-tick what was left unticked).
+    const res = await approveAllAction(null, form([["use", `${mia.sheetId}:0`], ["use", `${leo.sheetId}:0`], ["returnTo", "/books/new?step=2"]]));
+    expect(res).toEqual({ failed: {}, approved: [mia.id, leo.id], done: `/family/ready?approved=${mia.id}%2C${leo.id}&returnTo=%2Fbooks%2Fnew%3Fstep%3D2` });
   });
 
   it("some not used: the others are, and the list of who was used so far carries on", async () => {
