@@ -352,7 +352,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
       opts.outfit
         ? `It wears: ${opts.outfit}.`
         : opts.fromDrawing
-          ? "No clothes. Keep the collar exactly as the drawing shows it, or no collar if it has none, unless the changes below say otherwise."
+          ? "Keep whatever it wears in the drawing (a collar, a bandana or anything else) exactly as shown, or nothing if it wears nothing, unless the changes below say otherwise."
           : fromPhotos
             ? described
               ? "No clothes. Keep a collar only if the photos or the description show one."

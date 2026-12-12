@@ -23,7 +23,7 @@ import { log } from "../log";
 import type { FaceBox, PhotoSubject } from "../providers/vision/types";
 import { isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../schemas/child";
 import { SHEET_NOTE_MAX } from "./limits";
-import { chosenDrawingKey, SAY_WHAT_CHANGES } from "./fromDrawing";
+import { chosenDrawingKey, sayWhatChanges } from "./fromDrawing";
 
 export const MAX_PHOTOS = 3;
 
@@ -258,7 +258,7 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
     // left (they're deleted once a character is chosen, by default) is drawn again from that chosen
     // drawing: the same character with the parent's changes, so there must be a change to make.
     if (!(await chosenDrawingKey(childId, style.data))) return { ok: false, message: child.kind === "pet" ? petNeedsMessage(child) : "Add at least one photo first." };
-    if (!note && !outfit) return { ok: false, message: SAY_WHAT_CHANGES };
+    if (!note && !outfit) return { ok: false, message: sayWhatChanges(child.kind === "pet") };
   }
 
   // As many tries as the parent likes: each one is paid for with credits.

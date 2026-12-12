@@ -371,7 +371,8 @@ export function StartSheetForm({
         </label>
       )}
       <details open={!!fromDrawing}>
-        <summary className="ss-summary font-semibold">{outfitLabel}</summary>
+        {/* Drawn from the chosen drawing, this box or the change box is needed, so neither is called optional. */}
+        <summary className="ss-summary font-semibold">{fromDrawing ? outfitLabel.replace(/ \(optional\)$/, "") : outfitLabel}</summary>
         <input name="outfit" maxLength={160} placeholder={outfitExample} aria-label="Outfit" className={input} />
       </details>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

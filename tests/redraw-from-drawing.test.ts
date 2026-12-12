@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { createChild, createGrownUp, createPet } from "@/lib/children/service";
 import { addPhoto, approveSheetOption, deleteCharacterSheet, startCharacterSheet } from "@/lib/characters/service";
-import { SAY_WHAT_CHANGES } from "@/lib/characters/fromDrawing";
+import { sayWhatChanges } from "@/lib/characters/fromDrawing";
 import { drainQueue } from "@/lib/jobs/runner";
 import { loadImage } from "@/lib/jobs/handlers/characters";
 import { resetProviders } from "@/lib/providers/registry";
@@ -118,7 +118,8 @@ describe("drawing a chosen character again once the photos are gone", () => {
     const chosenRed = await red(await loadImage(chosen.key));
 
     // Nothing to change: the same drawing again would only use credits.
-    expect(await startCharacterSheet(userId, teddy, { style: STYLE })).toEqual({ ok: false, message: SAY_WHAT_CHANGES });
+    expect(await startCharacterSheet(userId, teddy, { style: STYLE })).toEqual({ ok: false, message: "Say what should change, or choose an outfit, then draw again." });
+    expect(sayWhatChanges(false)).toBe("Say what should change, or choose an outfit, then draw again.");
 
     await started(startCharacterSheet(userId, teddy, { style: STYLE, note: "add a yellow raincoat and rain boots" }));
     await drainQueue();
@@ -138,23 +139,24 @@ describe("drawing a chosen character again once the photos are gone", () => {
     expect(sent.prompt).not.toContain("plain t-shirt");
   });
 
-  it("a second try while the first waits sends the newer drawing too, after the chosen one, and choosing it makes it the one to draw from", async () => {
+  it("a second try while the first waits is drawn from the chosen character alone, and choosing a try makes it the one to draw from", async () => {
     const teddy = await created(createChild(userId, { firstName: "Theodore", nickname: "Teddy", age: 5, pronouns: "he", favorites: none, friends: [] }));
     const chosen = await chosenCharacter(teddy);
     const chosenRed = await red(await loadImage(chosen.key));
 
     const first = await started(startCharacterSheet(userId, teddy, { style: STYLE, note: "add freckles" }));
     await drainQueue();
-    const firstDraft = await db.characterSheet.findUniqueOrThrow({ where: { id: first } });
-    const firstRed = await red(await loadImage((firstDraft.imageKeys as string[])[0]));
+    expect(await db.characterSheet.findUniqueOrThrow({ where: { id: first } })).toMatchObject({ status: "draft" });
 
-    await started(startCharacterSheet(userId, teddy, { style: STYLE, note: "and curlier hair" }));
+    // As the page says, the chosen character is what's drawn from: the waiting try isn't sent as well,
+    // so the picture never has two versions of the character to choose between.
+    await started(startCharacterSheet(userId, teddy, { style: STYLE, note: "freckles and curlier hair" }));
     await drainQueue();
     const second = image.sheets[2];
-    expect(sheetImages(second)).toHaveLength(2);
+    expect(sheetImages(second)).toHaveLength(1);
     expect(await red(second.drawing!)).toBe(chosenRed);
-    expect(await red(second.previous!)).toBe(firstRed);
-    expect(second.prompt).toContain("The last attached image is an earlier drawing of this same character");
+    expect(second.previous).toBeNull();
+    expect(second.prompt).not.toContain("The last attached image");
 
     // Choosing the new try makes it the character: the next try is drawn from it.
     const latest = await db.characterSheet.findFirstOrThrow({ where: { childId: teddy, status: "draft" }, orderBy: { createdAt: "desc" } });
@@ -181,14 +183,17 @@ describe("drawing a chosen character again once the photos are gone", () => {
     expect(sent.prompt).toContain("even if the drawing shows it a different length");
   });
 
-  it("a pet keeps its collar as drawn unless the change says otherwise", async () => {
+  it("a pet keeps whatever it wears in the drawing (a bandana too) unless the change says otherwise", async () => {
     const mittens = await created(createPet(userId, { firstName: "Mittens", species: "cat" }));
     await chosenCharacter(mittens);
+    // A pet's box is for a collar or bandana, and the refusal says so.
+    expect(await startCharacterSheet(userId, mittens, { style: STYLE })).toEqual({ ok: false, message: "Say what should change, or choose a collar or bandana, then draw again." });
     await started(startCharacterSheet(userId, mittens, { style: STYLE, note: "a fluffier tail" }));
     await drainQueue();
     const sent = image.sheets[1];
     expect(sent.prompt).toContain("The first attached image is the chosen character drawing of a real family pet, a cat.");
-    expect(sent.prompt).toContain("Keep the collar exactly as the drawing shows it, or no collar if it has none");
+    expect(sent.prompt).toContain("Keep whatever it wears in the drawing (a collar, a bandana or anything else) exactly as shown, or nothing if it wears nothing");
+    expect(sent.prompt).not.toContain("No clothes");
     expect(sent.prompt).not.toContain("attached photos");
   });
 
@@ -202,6 +207,37 @@ describe("drawing a chosen character again once the photos are gone", () => {
     const rexChosen = await chosenCharacter(rex);
     expect((await deleteCharacterSheet(userId, rexChosen.sheetId)).ok).toBe(true);
     expect(await startCharacterSheet(userId, rex, { style: STYLE, note: "add a bell" })).toEqual({ ok: false, message: "Add at least one photo first." });
+  });
+
+  it("a try with nothing to change fails without paying when the photos go while it waits", async () => {
+    const teddy = await created(createChild(userId, { firstName: "Theodore", nickname: "Teddy", age: 5, pronouns: "he", favorites: none, friends: [] }));
+    expect((await addPhoto(userId, teddy, await photo(), true)).ok).toBe(true);
+    const first = await started(startCharacterSheet(userId, teddy, { style: STYLE }));
+    await drainQueue();
+    // A fresh try is fine while there's a photo; then the first try is chosen before it is drawn, and that deletes the photo.
+    const waiting = await started(startCharacterSheet(userId, teddy, { style: STYLE }));
+    expect(await approveSheetOption(userId, first, 0)).toEqual({ ok: true, deletedPhotos: 1 });
+    await drainQueue();
+    expect(image.sheets).toHaveLength(1);
+    expect(await db.characterSheet.findUniqueOrThrow({ where: { id: waiting } })).toMatchObject({
+      status: "failed",
+      error: "The photos were removed while this waited. Say what should change, or choose an outfit, then draw again.",
+    });
+  });
+
+  it("a storage hiccup while checking the chosen drawing is tried again, never \"add a photo\"", async () => {
+    const teddy = await created(createChild(userId, { firstName: "Theodore", nickname: "Teddy", age: 5, pronouns: "he", favorites: none, friends: [] }));
+    await chosenCharacter(teddy);
+    const storage = getStorage();
+    const exists = vi.spyOn(storage, "exists").mockRejectedValueOnce(new Error("503 Service Unavailable"));
+    try {
+      const sheetId = await started(startCharacterSheet(userId, teddy, { style: STYLE, note: "add freckles" }));
+      await drainQueue();
+      expect(await db.characterSheet.findUniqueOrThrow({ where: { id: sheetId } })).toMatchObject({ status: "draft" });
+      expect(image.sheets[1].drawing).toBeTruthy();
+    } finally {
+      exists.mockRestore();
+    }
   });
 
   it("a try whose chosen drawing disappears before it is drawn fails without calling the artist", async () => {

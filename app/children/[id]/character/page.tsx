@@ -22,6 +22,7 @@ import { DrawingStatus } from "@/components/DrawingStatus";
 import { characterDrawing } from "@/lib/drawingCopy";
 import { DrawingImage } from "@/components/DrawingImage";
 import { log } from "@/lib/log";
+import { outfitWord } from "@/lib/characters/fromDrawing";
 
 export const dynamic = "force-dynamic";
 
@@ -308,7 +309,7 @@ export default async function CharacterPage({
             again={drafts.length > 0 || approved.length > 0}
             drawing={generating}
             primary={primary === "draw"}
-            fromDrawing={fromDrawing ? `There are no photos of ${name} now, so we draw ${name} from the character you chose and change only what you ask. Say what should change, or choose an outfit.` : undefined}
+            fromDrawing={fromDrawing ? `There are no photos of ${name} now, so we draw ${name} from the character you chose and change only what you ask. Say what should change, or choose ${outfitWord(pet)}.` : undefined}
             {...(newborn
               ? { outfitLabel: "A sleepsuit or swaddle (optional)", outfitExample: "e.g. a pale yellow sleepsuit with little stars", noteExample: "e.g. less hair, chubbier cheeks", blocked: `Describe how ${name} looks first` }
               : pet

@@ -15,8 +15,13 @@ export async function chosenDrawingKey(childId: string, style: string): Promise<
   });
   const key = sheet && sheet.selectedIndex != null ? (sheet.imageKeys as string[])[sheet.selectedIndex] : undefined;
   if (!key) return null;
-  return (await getStorage().exists(key).catch(() => false)) ? key : null;
+  // A storage error isn't a missing picture (the character page reads it the same way): the drawing job
+  // then fails to load it with an error that is tried again, never "add a photo".
+  return (await getStorage().exists(key).catch(() => true)) ? key : null;
 }
 
+/** The box beside "What should change?": a pet's is for a collar or bandana, everyone else's for an outfit. */
+export const outfitWord = (pet: boolean) => (pet ? "a collar or bandana" : "an outfit");
+
 /** Said when a character drawn from its chosen drawing is asked to draw again with nothing to change. */
-export const SAY_WHAT_CHANGES = "Say what should change, or choose an outfit, then draw again.";
+export const sayWhatChanges = (pet: boolean) => `Say what should change, or choose ${outfitWord(pet)}, then draw again.`;

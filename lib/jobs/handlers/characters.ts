@@ -9,7 +9,7 @@ import { getConfig } from "../../config";
 import type { ArtStyle } from "../../schemas/theme";
 import { babyLookText, dogLookText, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../../schemas/child";
 import type { JobOutcome } from "../types";
-import { chosenDrawingKey } from "../../characters/fromDrawing";
+import { chosenDrawingKey, outfitWord } from "../../characters/fromDrawing";
 
 function extFor(mime: string) {
   return mime === "image/svg+xml" ? "svg" : mime === "image/jpeg" ? "jpg" : "png";
@@ -56,16 +56,23 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     const dog = subject === "pet" ? petDescription(sheet.child) : null;
     if (dog) description = dogLookText(dog);
     const key = !photos.length && !dog ? await chosenDrawingKey(sheet.childId, sheet.style) : null;
-    if (key) drawing = { key, image: await loadImage(key).then(asReference) };
-    else if (!photos.length && !dog) {
+    if (key) {
+      // The photos went while this waited (the drawing was chosen, or a photo or the description removed):
+      // with nothing to change it would only be a paid copy of the chosen drawing, so it stops before paying.
+      if (!sheet.note?.trim() && !sheet.outfit?.trim()) {
+        throw new PermanentProviderError(`The photos were removed while this waited. Say what should change, or choose ${outfitWord(subject === "pet")}, then draw again.`);
+      }
+      drawing = { key, image: await loadImage(key).then(asReference) };
+    } else if (!photos.length && !dog) {
       const name = sheet.child.nickname || sheet.child.firstName;
       throw new PermanentProviderError(subject === "pet" && isDogSpecies(sheet.child.species) ? `Nothing to draw ${name} from. Add a photo or describe ${name}, then try again.` : "No photos to draw from. Add a photo and try again.");
     }
   }
   // Drawing again with the parent's changes: the latest drawing of this character goes along, so the
-  // new try keeps what was right in it and changes only what was asked (unless it is the chosen
-  // drawing already sent in place of the photos).
-  const previous = sheet.note ? await latestDrawing(sheet, drawing?.key) : null;
+  // new try keeps what was right in it and changes only what was asked. Drawn from the chosen drawing,
+  // that drawing alone is the character (as the page says): a try still waiting to be picked isn't sent,
+  // so the picture never has two versions to choose between.
+  const previous = sheet.note && !drawing ? await latestDrawing(sheet) : null;
   const { value, usage } = await getImageProvider().generateCharacterSheet({
     note: sheet.note ?? undefined,
     previous,
@@ -109,14 +116,14 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
  * as a newborn): the chosen one of an approved try, else the first of a try waiting to be picked. Null
  * when there is none or it can't be read.
  */
-async function latestDrawing(sheet: { id: string; childId: string; style: string; newborn: boolean; createdAt: Date }, skipKey?: string): Promise<ImageData | null> {
+async function latestDrawing(sheet: { id: string; childId: string; style: string; newborn: boolean; createdAt: Date }): Promise<ImageData | null> {
   const earlier = await db.characterSheet.findFirst({
     where: { childId: sheet.childId, style: sheet.style, newborn: sheet.newborn, status: { in: ["approved", "draft"] }, id: { not: sheet.id }, createdAt: { lte: sheet.createdAt } },
     orderBy: { createdAt: "desc" },
   });
   const keys = (earlier?.imageKeys as string[] | null) ?? [];
   const key = keys[earlier?.status === "approved" ? (earlier.selectedIndex ?? 0) : 0];
-  if (!key || key === skipKey) return null;
+  if (!key) return null;
   try {
     const img = await loadImage(key);
     // Placeholder (SVG) art from the offline mode can't be sent to an image service.
