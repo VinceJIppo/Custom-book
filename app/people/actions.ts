@@ -20,7 +20,7 @@ export async function saveGrownUpAction(_prev: SaveResult | null, fd: FormData):
   if (!res.ok) return res;
   revalidatePath("/");
   // A new person goes straight on to their photos and character.
-  redirect(fd.get("id") ? `/children/${res.id}` : `/children/${res.id}/character?new=1`);
+  redirect(fd.get("id") ? `/children/${res.id}/character` : `/children/${res.id}/character?new=1`);
 }
 
 /** "Add family members": several children, grown-ups and pets at once, each with an optional photo. Stays on the page to show what happened. */

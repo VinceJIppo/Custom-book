@@ -318,14 +318,14 @@ describe("saving the pet's edit page", () => {
   it("never starts a paid drawing when an already described dog is saved again (a new name or note)", async () => {
     const biscuit = await created(createPet(userId, describedDog));
     // No character yet (never drawn, deleted or failed): saving the form only saves.
-    expect(await goesTo(savePetAction(null, petForm(biscuit, true, "Steals socks")))).toBe(`/children/${biscuit}`);
+    expect(await goesTo(savePetAction(null, petForm(biscuit, true, "Steals socks")))).toBe(`/children/${biscuit}/character`);
     expect(await db.characterSheet.count()).toBe(0);
     expect((await db.childProfile.findUniqueOrThrow({ where: { id: biscuit } })).about).toBe("Steals socks");
   });
 
   it("the button says when saving will draw, and the credits it uses", async () => {
     const rex = await created(createPet(userId, { firstName: "Rex", species: "beagle" }));
-    const fresh = renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: rex }), searchParams: Promise.resolve({ describe: "1", from: "character" }) }));
+    const fresh = renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: rex }), searchParams: Promise.resolve({ describe: "1" }) }));
     expect(fresh).toContain("Save and draw Rex");
     expect(fresh).toContain("paid for with credits");
     const biscuit = await created(createPet(userId, describedDog));
@@ -392,7 +392,7 @@ describe("the pages", () => {
     expect(html).toContain("We draw Biscuit from this description.");
     expect(html).toContain("golden tan with a white chest");
     expect(html).toContain("Short and wiry");
-    expect(html).toContain(`/pets/${biscuit}/edit?from=character`);
+    expect(html).toContain(`href="/pets/${biscuit}/edit"`);
     // The Draw button works (no "add a photo first" block).
     expect(html).not.toContain("Add a photo or describe Biscuit, then");
   });
@@ -401,7 +401,7 @@ describe("the pages", () => {
     const rex = await created(createPet(userId, { firstName: "Rex", species: "beagle" }));
     const html = renderToStaticMarkup(await CharacterPage({ params: Promise.resolve({ id: rex }), searchParams: Promise.resolve({}) }));
     expect(html).toContain("No photo of Rex? Describe Rex instead");
-    expect(html).toContain(`/pets/${rex}/edit?describe=1&amp;from=character`);
+    expect(html).toContain(`/pets/${rex}/edit?describe=1`);
     expect(html).toContain("Add a photo or describe Rex, then");
     // Any other pet keeps the photo page as it was.
     const mittens = await created(createPet(userId, { firstName: "Mittens", species: "cat" }));
@@ -412,10 +412,9 @@ describe("the pages", () => {
 
   it("the edit page opens with the description ticked from the character page, and the long look line left out", async () => {
     const rex = await created(createPet(userId, { firstName: "Rex", species: "beagle", look: "Brown and white" }));
-    const fresh = renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: rex }), searchParams: Promise.resolve({ describe: "1", from: "character" }) }));
+    const fresh = renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: rex }), searchParams: Promise.resolve({ describe: "1" }) }));
     expect(fresh).toContain("Describe Rex");
     expect(fresh).toContain('name="dogColors"');
-    expect(fresh).toContain('name="from" value="character"');
     const biscuit = await created(createPet(userId, describedDog));
     const edit = renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: biscuit }), searchParams: Promise.resolve({}) }));
     expect(edit).toContain("Edit Biscuit");

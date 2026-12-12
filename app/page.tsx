@@ -99,7 +99,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                   </span>
                   <div className="min-w-0">
                     <h2 className="title break-words">
-                      <Link href={`/children/${c.id}`} className="after:absolute after:inset-0 group-hover:text-delft">
+                      <Link href={`/children/${c.id}/character`} className="after:absolute after:inset-0 group-hover:text-delft">
                         {c.nickname || c.firstName}
                       </Link>
                     </h2>
@@ -177,7 +177,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             {[...grownUps.map((g) => ({ p: g, detail: g.relationship })), ...pets.map((p) => ({ p, detail: p.species }))].map(({ p, detail }) => (
               <Link
                 key={p.id}
-                href={`/children/${p.id}`}
+                href={`/children/${p.id}/character`}
                 className="inline-flex min-h-11 max-w-full flex-wrap items-baseline gap-x-2 rounded-[var(--radius-md)] border border-line bg-paper-raised px-4 py-2.5 transition-colors hover:border-delft"
               >
                 <span className="font-semibold">{p.nickname || p.firstName}</span> <span className="body-s text-ink-muted">{detail}</span>

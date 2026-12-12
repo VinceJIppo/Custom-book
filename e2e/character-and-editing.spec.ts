@@ -52,8 +52,8 @@ test("photo -> character options -> approve -> book -> edit one page", async ({ 
 
   // Delete the character (after the confirm prompt); its pictures are erased.
   await page.goto("/");
+  // Choosing someone goes straight to their character page.
   await page.getByRole("link", { name, exact: true }).first().click();
-  await page.getByRole("link", { name: "Photos & character" }).click();
   page.once("dialog", (d) => d.accept());
   await page.getByTestId("approved-sheet").getByTestId("delete-character").click();
   await expect(page.getByText("Character deleted.")).toBeVisible();

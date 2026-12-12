@@ -76,7 +76,7 @@ export async function saveChildAction(_prev: SaveResult | null, fd: FormData): P
   const res = id ? await updateChild(user.id, id, raw) : await createChild(user.id, raw);
   if (!res.ok) return res;
   revalidatePath("/");
-  if (id) redirect(`/children/${res.id}`);
+  if (id) redirect(`/children/${res.id}/character`);
   // A new newborn needs no photo, so their drawing starts straight away (as a photo upload does).
   // The profile is kept whatever happens; a refusal (credits, daily cap) is shown on the next page.
   let drawNote: string | undefined;
@@ -99,7 +99,7 @@ export async function deleteChildAction(fd: FormData) {
   const child = await getChild(user.id, id);
   if (!child) redirect("/");
   if (String(fd.get("confirmName") ?? "").trim().toLowerCase() !== child.firstName.toLowerCase()) {
-    redirect(`/children/${id}?deleteError=1`);
+    redirect(`/children/${id}/character?deleteError=1`);
   }
   await deleteChildEverything(user.id, id);
   revalidatePath("/");

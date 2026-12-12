@@ -7,7 +7,7 @@ import { PetForm } from "@/components/PetForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function EditPet({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ describe?: string; from?: string }> }) {
+export default async function EditPet({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ describe?: string }> }) {
   const user = await requireOnboardedUser();
   const p = await getChild(user.id, (await params).id);
   if (!p || p.kind !== "pet") notFound();
@@ -31,7 +31,6 @@ export default async function EditPet({ params, searchParams }: { params: Promis
           about: p.about ?? "",
           describe,
           petLook: dogLook ?? undefined,
-          from: sp.from === "character" ? "character" : undefined,
           drawsWhenDescribed,
         }}
       />

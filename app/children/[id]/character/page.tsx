@@ -11,7 +11,8 @@ import { CharacterBibleSchema } from "@/lib/schemas/story";
 import { babyLookFacts, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { isAdminEmail } from "@/lib/admin";
-import { approveSheetAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
+import { approveSheetAction, deleteChildAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
+import { bookStatusLabel, bookStatusPill } from "@/lib/books/statusLabels";
 import { ApproveSheetButton, BibleForm, PhotoUpload, StartSheetForm } from "@/components/CharacterForms";
 import { Disclosure } from "@/components/Disclosure";
 import { bibleFieldsFor } from "@/lib/characters/bibleFields";
@@ -44,7 +45,7 @@ export default async function CharacterPage({
   const sp = await searchParams;
   const child = await db.childProfile.findFirst({
     where: { id, userId: user.id },
-    include: { photos: { orderBy: { createdAt: "asc" } }, characterSheets: { orderBy: { createdAt: "desc" } } },
+    include: { photos: { orderBy: { createdAt: "asc" } }, characterSheets: { orderBy: { createdAt: "desc" } }, books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true } } },
   });
   if (!child) notFound();
   const storage = getStorage();
@@ -55,6 +56,12 @@ export default async function CharacterPage({
   const pet = subject === "pet";
   // Grown-ups and pets join children's books; only children have books of their own.
   const joinsBooks = subject === "grownup" || pet;
+  // This page is the person's own page: their character, their books, and editing or deleting them.
+  const editHref = subject === "grownup" ? `/people/${child.id}/edit` : pet ? `/pets/${child.id}/edit` : `/children/${child.id}/edit`;
+  const castIn = (await db.book.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, castSnapshot: true } })).filter(
+    (b) => Array.isArray(b.castSnapshot) && (b.castSnapshot as Array<{ id: string }>).some((c) => c.id === child.id),
+  );
+  const books = joinsBooks ? castIn : [...child.books, ...castIn.filter((b) => !child.books.some((own) => own.id === b.id))];
   const baby = newborn ? parseBabyLook(child.babyLook) : null;
   // A dog can be described instead of (or as well as) photographed, and drawn from the description.
   const dog = pet && isDogSpecies(child.species);
@@ -110,7 +117,7 @@ export default async function CharacterPage({
     <div data-testid="dog-description">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 className="title min-w-0 break-words">{dogLook ? `How ${name} looks` : child.photos.length > 0 ? `Describe ${name} too` : `No photo of ${name}? Describe ${name} instead`}</h3>
-        <Link href={`/pets/${child.id}/edit?${dogLook ? "" : "describe=1&"}from=character`} className="ss-btn ss-btn--secondary ss-btn--sm">
+        <Link href={dogLook ? `/pets/${child.id}/edit` : `/pets/${child.id}/edit?describe=1`} className="ss-btn ss-btn--secondary ss-btn--sm">
           {dogLook ? "Edit description" : `Describe ${name}`}
         </Link>
       </div>
@@ -162,11 +169,16 @@ export default async function CharacterPage({
     <div className="space-y-8">
       <AutoRefresh active={busy} />
       <div>
-        <Link href={`/children/${child.id}`} className="ss-link body-s inline-flex min-h-11 items-center">
-          ← {name}
+        <Link href="/" className="ss-link body-s inline-flex min-h-11 items-center">
+          ← My books and characters
         </Link>
         {sp.new && <p className="eyebrow mt-2">Step 2 of 2</p>}
-        <h1 className="heading mt-1 break-words">{sp.new ? (newborn || fromWords ? `Drawing ${name}` : `Photos of ${name}`) : `${name}'s character`}</h1>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h1 className="heading min-w-0 break-words">{sp.new ? (newborn || fromWords ? `Drawing ${name}` : `Photos of ${name}`) : `${name}'s character`}</h1>
+          <Link href={editHref} className="ss-btn ss-btn--secondary ss-btn--sm">
+            Edit details
+          </Link>
+        </div>
         <p className="mt-2 text-ink-muted">
           {newborn
             ? `We draw ${name} from your description. No photo needed. Then use the drawing or draw again.`
@@ -416,6 +428,45 @@ export default async function CharacterPage({
           </Link>
         )}
       </section>
+
+      {books.length > 0 && (
+        <section aria-labelledby="books-with">
+          <h2 id="books-with" className="title break-words">
+            Books with {name}
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {books.map((b) => (
+              <li key={b.id}>
+                <Link
+                  href={`/books/${b.id}`}
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[var(--radius-md)] bg-paper-raised px-4 py-3 ring-1 ring-line hover:bg-paper-sunk"
+                >
+                  <span className="min-w-0 break-words font-display">{b.title ?? "New story"}</span>
+                  <span className={bookStatusPill(b.status)}>{bookStatusLabel(b.status)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Deleting someone is rare: it sits closed at the foot of the page (open after a mistyped name). */}
+      <Disclosure defaultOpen={!!sp.deleteError} className="border-t border-line pt-4" summaryClassName="ss-summary body-s font-semibold text-ink-muted" summary={`Delete ${child.firstName}`}>
+        <div className="ss-card ss-card--sunk mt-3">
+          <h2 className="title break-words">Delete {child.firstName} and everything about them</h2>
+          <p className="body-s mt-1 text-ink-muted">This permanently removes this profile, all photos, character art, books and pages from storage and the database. It cannot be undone.</p>
+          <form action={deleteChildAction} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input type="hidden" name="id" value={child.id} />
+            <input name="confirmName" placeholder={`Type "${child.firstName}" to confirm`} aria-label={`Type ${child.firstName} to confirm`} className="ss-input min-w-0 sm:max-w-xs" autoComplete="off" />
+            <button className="ss-btn ss-btn--danger">Delete everything</button>
+          </form>
+          {sp.deleteError && (
+            <p className="ss-note ss-note--error mt-3" role="alert">
+              The name didn&apos;t match, so nothing was deleted.
+            </p>
+          )}
+        </div>
+      </Disclosure>
     </div>
   );
 }

@@ -43,12 +43,10 @@ export async function savePetAction(_prev: SaveResult | null, fd: FormData): Pro
   // never starts a paid drawing: that is the Draw button's job. The profile is kept whatever happens; a
   // refusal (credits, daily cap) shows on the next page.
   let drawNote: string | undefined;
-  let drawing = false;
   // (Only a dog keeps a description: for any other animal the box was ignored.)
   if (describe && !wasDescribed && isDogSpecies(raw.species) && !(await hasHouseCharacter(res.id))) {
     try {
       const started = await startCharacterSheet(user.id, res.id, { style: HOUSE_STYLE });
-      drawing = started.ok;
       if (!started.ok) drawNote = started.message;
     } catch (err) {
       log.error("Starting a described dog's drawing failed", { childId: res.id, err: String(err) });
@@ -56,9 +54,8 @@ export async function savePetAction(_prev: SaveResult | null, fd: FormData): Pro
     }
   }
   const note = drawNote ? `&drawNote=${encodeURIComponent(drawNote)}` : "";
-  // A new pet goes straight on to their photos and character; so does a pet whose drawing just
-  // started or couldn't, and a pet edited from its character page.
+  // Every save goes to the pet's own page, their character (a new pet as its step 2), with why a
+  // drawing didn't start, if one didn't.
   if (!id) redirect(`/children/${res.id}/character?new=1${note}`);
-  if (drawing || drawNote || fd.get("from") === "character") redirect(`/children/${res.id}/character${drawNote ? `?drawNote=${encodeURIComponent(drawNote)}` : ""}`);
-  redirect(`/children/${res.id}`);
+  redirect(`/children/${res.id}/character${drawNote ? `?drawNote=${encodeURIComponent(drawNote)}` : ""}`);
 }

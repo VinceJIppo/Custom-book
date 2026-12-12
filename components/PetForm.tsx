@@ -16,8 +16,6 @@ export interface PetFormValues {
   /** A dog described in detail (drawn from it when there's no photo). */
   describe?: boolean;
   petLook?: Partial<DogLook>;
-  /** Where Save goes back to: "character" when opened from the character page. */
-  from?: "character";
   /** Saving with Describe ticked starts drawing this dog (no description and no character yet). */
   drawsWhenDescribed?: boolean;
 }
@@ -51,7 +49,6 @@ export function PetForm({ initial }: { initial: PetFormValues }) {
       className="ss-card ss-card--piped space-y-5"
     >
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
-      {initial.from && <input type="hidden" name="from" value={initial.from} />}
       {state && !state.ok && state.message && (
         <p className="ss-note ss-note--error" role="alert">
           {state.message}
