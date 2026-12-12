@@ -36,6 +36,9 @@ const FONT_CSS = [
   // variable Figtree would be embedded as Type 3 glyphs, which printers handle poorly.
   ["figtree", "latin-500.css"],
   ["figtree", "latin-600.css"],
+  // The brand's display and script faces, for the "Our story" page that closes every book.
+  ["young-serif", "latin-400.css"],
+  ["sacramento", "latin-400.css"],
   ["eb-garamond", "latin-400.css"],
   ["eb-garamond", "latin-400-italic.css"],
   ["eb-garamond", "latin-500.css"],

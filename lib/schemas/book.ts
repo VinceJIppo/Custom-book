@@ -6,7 +6,8 @@ export const STORY_LENGTHS = [12, 16, 20, 24] as const;
 export type StoryLength = (typeof STORY_LENGTHS)[number];
 /**
  * Story pages in every new book. With the 4 fixed pages (bookplate, dedication, title, The End) a
- * 20-page story fills a 24-page hardcover, Lulu's minimum, so nothing is added after The End.
+ * 20-page story fills a 24-page hardcover, Lulu's minimum, so no filler pages are added; the book then
+ * closes with one endpaper and StoryStar's "Our story" page (26 printed pages, lib/print/padding.ts).
  * (12 or 16 pages printed with 8 or 4 pattern pages at the back.)
  */
 export const DEFAULT_STORY_LENGTH: StoryLength = 20;

@@ -9,7 +9,7 @@ import { getStorage, keys } from "../../storage";
 import { getPrintRouter } from "../../providers/registry";
 import { PermanentProviderError } from "../../providers/types";
 import { buildBookView } from "../../books/view";
-import { planPadding } from "../../print/padding";
+import { CLOSING_LAYOUTS, planPadding } from "../../print/padding";
 import { coverLayout } from "../../print/cover";
 import { getTrim } from "../../print/geometry";
 import { inspectPdf } from "../../print/pdfInspect";
@@ -36,7 +36,8 @@ export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
     await db.bookExport.update({ where: { id: exp.id }, data: { status: "stale", error: "The book changed while its print files were being made." } });
     return { result: { stale: true } };
   }
-  const contentPages = view.pages.filter((p) => p.pageId !== null).length;
+  // The book's own pages plus the closing "Our story" page: everything else is designed filler.
+  const contentPages = view.pages.filter((p) => p.pageId !== null || (CLOSING_LAYOUTS as readonly string[]).includes(p.layout)).length;
   const padding = planPadding(contentPages, product.pageRules);
   const pageCount = view.pages.length;
 

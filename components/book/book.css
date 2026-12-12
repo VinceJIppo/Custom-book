@@ -168,14 +168,20 @@
   border-radius: calc(var(--in) * 0.25);
   padding: calc(var(--in) * 0.2);
 }
-.bk-back {
-  /* StoryStar's colors for the plate and the blurb panel. A printed book doesn't change with
-     the site's Daytime and Bedtime themes, so these are the brand's Daytime token values, fixed
-     (paper-raised, delft, ink, ballet; a test keeps them equal to tokens.json). */
+/* StoryStar's colors for its own printed pages: the back cover's plate and blurb panel, and the
+   "Our story" page that closes every book. A printed book doesn't change with the site's Daytime
+   and Bedtime themes, so these are the brand's Daytime token values, fixed (paper-raised, paper,
+   delft, ink, ballet, ballet-deep; a test keeps them equal to tokens.json). */
+.bk-back,
+.bk-ourstory {
   --bk-brand-paper: #fffdf8;
+  --bk-brand-ground: #fbf6ec;
   --bk-brand-delft: #2e4c9e;
   --bk-brand-ink: #1e2a4f;
   --bk-brand-ballet: #f3c6cd;
+  --bk-brand-ballet-deep: #a8425e;
+}
+.bk-back {
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -355,4 +361,100 @@
 }
 .bk-page[data-look="painted"] .bk-cover-title {
   background: transparent;
+}
+/* On the hand-painted look's cream paper the endpaper is a soft wash of the story's color with
+   small dots, not a saturated block, so the page before "Our story" stays quiet. Opaque mixes
+   only (print files carry no transparency). */
+.bk-page[data-look="painted"] .bk-endpaper {
+  background-color: color-mix(in srgb, var(--c1) 22%, #fbf6ee);
+  background-image: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c1) 55%, #fbf6ee) 0 calc(var(--in) * 0.05), color-mix(in srgb, var(--c1) 22%, #fbf6ee) calc(var(--in) * 0.06));
+  background-size: calc(var(--in) * 0.5) calc(var(--in) * 0.5);
+}
+
+/* ---------- "Our story": the last page of every book ----------
+ * The website's story in a few lines, in the brand's own colors and faces on every book: the
+ * back cover plate's piping (a delft edge, a cream gap, a ballet pink line), Young Serif for the
+ * heading, Figtree for the words, Sacramento for the sign-off (the brand keeps its script for
+ * names and sign-offs) and the wordmark at the foot. Centered on the page, inside the safe area.
+ */
+.bk-ourstory {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bk-brand-ground);
+  color: var(--bk-brand-ink);
+  font-family: "Figtree", "Andika", ui-sans-serif, system-ui, sans-serif;
+  text-align: center;
+}
+.bk-ourstory > * {
+  position: static;
+}
+.bk-ourstory-frame {
+  width: calc(var(--in) * 6.1);
+  max-width: 78%;
+  padding: calc(var(--in) * 0.07);
+  background: var(--bk-brand-paper);
+  border: calc(var(--in) * 0.02) solid var(--bk-brand-delft);
+  border-radius: calc(var(--in) * 0.24);
+}
+.bk-ourstory-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--in) * 0.42) calc(var(--in) * 0.5) calc(var(--in) * 0.34);
+  border: calc(var(--in) * 0.012) solid var(--bk-brand-ballet);
+  border-radius: calc(var(--in) * 0.18);
+}
+.bk-ourstory-stars {
+  font-size: calc(var(--in) * 0.16);
+  letter-spacing: 0.5em;
+  margin-left: 0.5em;
+  color: var(--bk-brand-delft);
+}
+.bk-ourstory-heading {
+  margin-top: calc(var(--in) * 0.12);
+  font-family: "Young Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: calc(var(--in) * 0.44);
+  line-height: 1.1;
+  color: var(--bk-brand-delft);
+}
+.bk-ourstory-text {
+  margin-top: calc(var(--in) * 0.16);
+  font-weight: 500;
+  font-size: calc(var(--in) * 0.17);
+  line-height: 1.55;
+  color: var(--bk-brand-ink);
+}
+.bk-ourstory-heading + .bk-ourstory-text {
+  margin-top: calc(var(--in) * 0.26);
+}
+.bk-ourstory-signoff {
+  margin-top: calc(var(--in) * 0.22);
+  font-family: "Sacramento", cursive;
+  font-size: calc(var(--in) * 0.4);
+  line-height: 1.1;
+  color: var(--bk-brand-ballet-deep);
+}
+.bk-ourstory-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--in) * 0.06);
+  margin-top: calc(var(--in) * 0.26);
+  padding-top: calc(var(--in) * 0.22);
+  border-top: calc(var(--in) * 0.012) solid var(--bk-brand-ballet);
+  width: 70%;
+}
+.bk-ourstory-mark {
+  display: block;
+  width: calc(var(--in) * 1.35);
+  height: calc(var(--in) * 1.35 * 92 / 345);
+}
+.bk-ourstory-url {
+  font-weight: 600;
+  font-size: calc(var(--in) * 0.125);
+  letter-spacing: 0.01em;
+  color: var(--bk-brand-delft);
 }

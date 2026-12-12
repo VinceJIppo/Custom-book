@@ -11,10 +11,11 @@ import { voiceFor } from "../schemas/voices";
 import { printedSiteAddress } from "../brand/siteAddress";
 
 /**
- * The design of the back cover's brand plate. Part of every book's content key, so changing
- * the plate (or the printed web address) makes fresh print files for books ordered after it.
+ * The design of the printed brand pages: the back cover's plate, the "Our story" page that closes
+ * every book and the title page's line. Part of every book's content key, so changing any of them
+ * (or the printed web address) makes fresh print files for books ordered after it.
  */
-export const BACK_COVER_DESIGN = "brand-plate-2";
+export const BACK_COVER_DESIGN = "brand-plate-3-our-story";
 
 export interface BookViewOptions {
   /** Page-count rules of the product being printed (defaults to the hardcover for this size). */

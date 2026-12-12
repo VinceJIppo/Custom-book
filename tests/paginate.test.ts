@@ -37,12 +37,31 @@ function book(layouts: string[]): LogicalPageRef[] {
 }
 
 describe("paginate", () => {
-  it("16-page story with no spreads becomes 20 content pages padded to 24", () => {
+  it("16-page story with no spreads becomes 20 content pages padded to 24, closing with Our story", () => {
     const r = paginate(book(Array(16).fill("fullBleed")), rules);
     expect(r.pages).toHaveLength(24);
-    expect(r.padding.padPages).toBe(4);
+    // The closing page counts as content, so 3 designed pages go between The End and it.
+    expect(r.padding.padPages).toBe(3);
     expect(r.pages[0]).toMatchObject({ number: 1, side: "recto", pageId: "b" });
+    expect(r.pages.slice(-4).map((p) => p.layout)).toEqual(["drawYourOwn", "endpaper", "endpaper", "ourStory"]);
     expect(r.pages.slice(-4).every((p) => p.pageId === null)).toBe(true);
+  });
+  it("a 20-page story ends The End, one endpaper, then Our story as the very last page", () => {
+    const r = paginate(book(Array(20).fill("fullBleed")), rules);
+    expect(r.pages).toHaveLength(26);
+    expect(r.padding).toMatchObject({ contentPages: 25, totalPages: 26, padPages: 1 });
+    expect(r.pages.slice(-3)).toMatchObject([
+      { number: 24, layout: "theEnd", pageId: "e" },
+      { number: 25, layout: "endpaper", pageId: null },
+      // A left-hand page: the one facing the inside back cover.
+      { number: 26, layout: "ourStory", pageId: null, side: "verso" },
+    ]);
+  });
+  it("a softcover pads to its 32-page minimum and still ends with Our story", () => {
+    const r = paginate(book(Array(20).fill("fullBleed")), { minPages: 32, maxPages: 800, multiple: 2 });
+    expect(r.pages).toHaveLength(32);
+    expect(r.pages.at(-1)).toMatchObject({ number: 32, layout: "ourStory" });
+    expect(r.pages.filter((p) => p.layout === "ourStory")).toHaveLength(1);
   });
   it("a spread on a left-hand page takes two facing pages", () => {
     const layouts = Array(16).fill("fullBleed");

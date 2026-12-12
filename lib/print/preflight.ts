@@ -52,7 +52,7 @@ export function runPreflight(input: PreflightInput): PreflightReport {
   else if (n < input.pageRules.minPages || n > input.pageRules.maxPages) err("page-count", `${input.productLabel} needs ${input.pageRules.minPages} to ${input.pageRules.maxPages} pages; this file has ${n}.`);
   else if (n % input.pageRules.multiple !== 0) err("page-count", `The page count (${n}) must be a multiple of ${input.pageRules.multiple}.`);
   else if (n !== view.pages.length) err("page-count", `The PDF has ${n} pages but the book has ${view.pages.length}.`);
-  else pass("page-count", `${n} pages, within ${input.productLabel}'s ${input.pageRules.minPages} to ${input.pageRules.maxPages}${input.padding.padPages ? ` (${input.padding.padPages} designed pages added at the end)` : ""}.`);
+  else pass("page-count", `${n} pages, within ${input.productLabel}'s ${input.pageRules.minPages} to ${input.pageRules.maxPages}${input.padding.padPages ? ` (${input.padding.padPages} designed ${input.padding.padPages === 1 ? "page" : "pages"} added at the end)` : ""}.`);
 
   // Interior page size
   const want = pageSizeWithBleed(getTrim(view.trim.id));

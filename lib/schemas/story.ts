@@ -48,7 +48,7 @@ export const STORY_LAYOUTS = ["fullBleed", "imageTop", "spread", "textSpot"] as 
 export const StoryLayoutSchema = z.enum(STORY_LAYOUTS);
 export type StoryLayout = z.infer<typeof StoryLayoutSchema>;
 
-export const ALL_LAYOUTS = [...STORY_LAYOUTS, "title", "dedication", "belongsTo", "theEnd", "endpaper", "drawYourOwn"] as const;
+export const ALL_LAYOUTS = [...STORY_LAYOUTS, "title", "dedication", "belongsTo", "theEnd", "endpaper", "drawYourOwn", "ourStory"] as const;
 export type Layout = (typeof ALL_LAYOUTS)[number];
 
 /** Where the layout places text. The illustration must leave clean space there. */

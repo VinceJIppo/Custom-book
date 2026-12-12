@@ -3,6 +3,7 @@ import { BLEED_IN, COVER_TITLE_BAND, IMAGE_TOP_FRACTION, SPOT_FRACTION, safeBox,
 import type { BookView, PageView } from "@/lib/books/viewTypes";
 import { VIGNETTE_STYLES } from "@/lib/schemas/theme";
 import { BackCoverContent } from "./BackCover";
+import { OurStoryContent } from "./OurStory";
 
 /**
  * "vignette": the quiet look (serif text, small pictures fading into a white page).
@@ -178,7 +179,7 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
               {book.title}
             </h1>
             <p style={{ fontSize: inch(0.26), marginTop: inch(0.3) }}>
-              A {book.themeName} story starring <strong>{book.starring}</strong>
+              A {storyWorld(book.themeName)} story starring <strong>{book.starring}</strong>
             </p>
             <Stars color={c3 ?? c1} />
           </div>
@@ -203,10 +204,17 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
           </div>
         </>
       );
+    case "ourStory":
+      return <OurStoryContent siteAddress={book.siteAddress} />;
     case "endpaper":
     default:
       return <div className="bk-endpaper" style={{ "--c1": c1, "--c2": c2 ?? c1, "--c3": tint(c1, 0.6) } as CSSProperties} />;
   }
+}
+
+/** A story world's name for the title page's "A ... story" line: "The Wishing Garden" reads "A Wishing Garden story". */
+export function storyWorld(name: string) {
+  return name.replace(/^the\s+/i, "");
 }
 
 function Stars({ color }: { color: string }) {

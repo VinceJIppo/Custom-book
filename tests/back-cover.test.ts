@@ -8,7 +8,8 @@ import { WORDMARK_SVG_INNER, WORDMARK_VIEWBOX } from "@/lib/brand/wordmark";
 import { BRAND_TAGLINE, backBlurbLook } from "@/components/book/BackCover";
 import { BUILT_IN_THEME_FILES } from "@/themes";
 import { CoverSpread } from "@/components/book/CoverSpread";
-import { CoverBack } from "@/components/book/BookPage";
+import { BookPage, CoverBack, storyWorld } from "@/components/book/BookPage";
+import { OUR_STORY, ourStoryAddress } from "@/components/book/OurStory";
 import { coverLayout } from "@/lib/print/cover";
 import { getTrim } from "@/lib/print/geometry";
 import type { BookView } from "@/lib/books/viewTypes";
@@ -72,6 +73,9 @@ describe("the back cover", () => {
     expect(plate("delft")).toBe(daytime("delft"));
     expect(plate("ink")).toBe(daytime("ink"));
     expect(plate("ballet")).toBe(daytime("ballet"));
+    // The Our story page shares these, plus the paper it sits on and the sign-off's deep pink.
+    expect(plate("ground")).toBe(daytime("paper"));
+    expect(plate("ballet-deep")).toBe(daytime("ballet-deep"));
   });
 
   it("keeps the blurb readable: dark words on light colors, white on dark ones, a cream panel when neither reads well", () => {
@@ -118,5 +122,50 @@ describe("the back cover", () => {
     process.env.BOOK_SITE_ADDRESS = "https://storystar.com";
     resetConfigCache();
     expect(() => getConfig()).toThrow(/without https/);
+  });
+});
+
+describe("the Our story page that closes every book", () => {
+  const ourStoryPage = { number: 26, side: "verso", layout: "ourStory", pageId: null, kind: "ourStory", text: "", textZone: "bottom", imageUrl: null, imageStatus: "none", storyNumber: null } as const;
+
+  it("tells StoryStar's story in a few lines, with a sign-off, the wordmark and where to read more", () => {
+    const html = renderToStaticMarkup(createElement(BookPage, { page: ourStoryPage, book: view({ siteAddress: "storystar-books.com" }), mode: "print" }));
+    expect(html).toContain('data-testid="our-story"');
+    expect(html).toContain(">Our story</h2>");
+    for (const p of OUR_STORY.paragraphs) expect(html).toContain(p);
+    expect(html).toContain(OUR_STORY.signOff);
+    expect(html).toContain(`viewBox="${WORDMARK_VIEWBOX}"`);
+    expect(html).toContain("storystar-books.com/our-story");
+  });
+
+  it("keeps to the brand's words: a short page, no dashes, no comma in the heading, nothing invented", () => {
+    const words = [OUR_STORY.heading, ...OUR_STORY.paragraphs, OUR_STORY.signOff].join(" ");
+    expect(words).not.toMatch(/[–—]/);
+    expect(OUR_STORY.heading).not.toMatch(/,/);
+    expect(OUR_STORY.heading[0]).toBe(OUR_STORY.heading[0].toUpperCase());
+    expect(words.split(/\s+/).length).toBeLessThan(120);
+    // The same story the website tells.
+    const site = fs.readFileSync("app/our-story/page.tsx", "utf8");
+    expect(site).toMatch(/three kids who would not go to sleep without a story/);
+    expect(site).toMatch(/heroes worth growing into|Heroes worth growing into/);
+  });
+
+  it("gives the web address without a doubled slash, and none when there is no address", () => {
+    expect(ourStoryAddress("storystar-books.com/")).toBe("storystar-books.com/our-story");
+    expect(ourStoryAddress("  ")).toBe("");
+  });
+});
+
+describe("the title page", () => {
+  it("never prints \"A The ... story\", whatever the story world is called", () => {
+    expect(storyWorld("The Wishing Garden")).toBe("Wishing Garden");
+    expect(storyWorld("Board Game Valley")).toBe("Board Game Valley");
+    const titlePage = { number: 3, side: "recto", layout: "title", pageId: "t", kind: "title", text: "", textZone: "top", imageUrl: null, imageStatus: "none", storyNumber: null } as const;
+    for (const raw of Object.values(BUILT_IN_THEME_FILES)) {
+      const name = (raw as { name: string }).name;
+      const html = renderToStaticMarkup(createElement(BookPage, { page: titlePage, book: view({ themeName: name }), mode: "print" }));
+      expect(html, name).not.toMatch(/A The /);
+      expect(html, name).toContain(`A ${storyWorld(name)} story starring`);
+    }
   });
 });
