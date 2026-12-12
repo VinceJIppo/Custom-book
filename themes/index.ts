@@ -26,6 +26,7 @@ import bestSeatInTheHouse from "./best-seat-in-the-house.json";
 import whereIsBigCup from "./where-is-big-cup.json";
 import paddockByTheBrook from "./paddock-by-the-brook.json";
 import pineconePond from "./pinecone-pond.json";
+import plumtreeCastle from "./plumtree-castle.json";
 
 export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "construction-crew.json": constructionCrew,
@@ -52,4 +53,5 @@ export const BUILT_IN_THEME_FILES: Record<string, unknown> = {
   "where-is-big-cup.json": whereIsBigCup,
   "paddock-by-the-brook.json": paddockByTheBrook,
   "pinecone-pond.json": pineconePond,
+  "plumtree-castle.json": plumtreeCastle,
 };

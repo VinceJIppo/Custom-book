@@ -53,7 +53,7 @@ describe("base stories", () => {
   });
 
   it("are told in the quiet wisdom or big-hearted voice, with a summary and one main trait for the card", () => {
-    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond"];
+    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree"];
     for (const { starter } of stories) {
       expect(starter.voice, starter.id).toBe(bigHearted.includes(starter.id) ? "big-hearted" : "quiet-wisdom");
       expect(starter.summary).toBeTruthy();
@@ -198,9 +198,9 @@ describe("big-hearted base stories", () => {
 
   it("are offered after the quiet wisdom stories, at the book length that fills a hardcover", () => {
     const ids = forChildren.map((s) => s.starter.id);
-    expect(ids.slice(-5)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond"]);
+    expect(ids.slice(-6)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree"]);
     // The pony story is the last of the quiet wisdom stories.
-    expect(ids[ids.length - 6]).toBe("puddle-full-of-sky");
+    expect(ids[ids.length - 7]).toBe("puddle-full-of-sky");
     // No base story sets its own length any more: every book is DEFAULT_STORY_LENGTH pages.
     for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBeUndefined();
   });
@@ -210,6 +210,7 @@ describe("big-hearted base stories", () => {
     expect(starterOf("telling-the-moon").openingPages).toBe(6);
     expect(starterOf("where-is-big-cup").openingPages).toBe(6);
     expect(starterOf("pinecone-pond").openingPages).toBe(7);
+    expect(starterOf("plumtree-castle").openingPages).toBe(6);
   });
 
   it("offer the dog and new baby story to a baby's book (age 1 and up) and to a newborn, whose baby grows over the book", () => {
@@ -225,6 +226,26 @@ describe("big-hearted base stories", () => {
   });
 
   it("never print as \"A The ... story\" on the title page", () => {
-    for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "pinecone-pond"]) expect(all.find((t) => t.id === id)!.name).not.toMatch(/^The /);
+    for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "pinecone-pond", "plumtree-castle"]) expect(all.find((t) => t.id === id)!.name).not.toMatch(/^The /);
+  });
+});
+
+describe("the princess story", () => {
+  const princess = loadBuiltInThemeFiles().find((t) => t.id === "plumtree-castle")!;
+  const text = [princess.pitch, princess.setting, ...princess.storyBeats, princess.powerIdeas ?? "", ...princess.contentRules, princess.starters![0].summary ?? "", princess.starters![0].idea].join(" ");
+
+  it("is about her liking who she is, with no romance and no prince to be chosen by", () => {
+    expect(princess.starters![0].trait).toBe("Being yourself");
+    expect(text).toMatch(/Good morning, me\. I like you\./);
+    expect(text).toMatch(/no romance/);
+    // Nothing romantic happens in the story itself; the only mentions are in the rule that forbids them.
+    const story = text.replace(princess.contentRules.find((r) => r.startsWith("no romance"))!, "");
+    expect(story).not.toMatch(/\b(prince charming|suitor|kiss|wedding|marry|married|true love|crush|ball)\b/i);
+  });
+
+  it("never rests her worth on her looks, and works for any child", () => {
+    expect(text).toMatch(/worth is never looks/);
+    expect(text).toMatch(/no gown or makeover/);
+    expect(princess.contentRules[0]).toMatch(/the prince for a boy/);
   });
 });
