@@ -71,14 +71,18 @@ async function plateImage(key: string): Promise<ImageData | undefined> {
 /**
  * What one picture is told about the set. pageNumber is the story page (null for the cover, which
  * gets the land and the set picture but no place or props, so it never gives the problem away).
- * An indoor page gets neither the land line nor the set picture.
+ * An indoor page gets neither the land line nor the set picture. In a story that travels far from home
+ * (theme.journey), only pages at the set picture's own place get them: the faraway places and the cover
+ * are drawn from their own descriptions, never from the home picture.
  */
 export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryContext, "theme">, scene: Scene, pageNumber: number | null): Promise<SceneSet> {
   const set = setOf(book);
   const placeId = pageNumber == null ? "" : (scene.place ?? "");
   const place = placeId ? set?.places.find((p) => p.id === placeId) : undefined;
   const indoor = !!place?.indoor;
-  const out: SceneSet = { world: indoor ? "" : worldOf(book, ctx), indoor, props: [] };
+  const plate = plateOf(book);
+  const away = !!ctx.theme.journey && !indoor && (pageNumber == null || !plate || !("placeId" in plate) || placeId !== plate.placeId);
+  const out: SceneSet = { world: indoor || away ? "" : worldOf(book, ctx), indoor, props: [] };
   // A place people move through lists its spots, left to right (older places have none).
   if (place) out.place = { name: place.name, layout: place.layout, ...(place.spots?.length ? { spots: place.spots.map((sp) => sp.at) } : {}) };
   if (pageNumber != null) {
@@ -93,8 +97,7 @@ export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryConte
       out.props.push({ name: prop.name, look: prop.look, here });
     }
   }
-  const plate = plateOf(book);
-  if (plate && "key" in plate && getConfig().SET_PICTURE && !indoor) {
+  if (plate && "key" in plate && getConfig().SET_PICTURE && !indoor && !away) {
     const image = await plateImage(plate.key);
     if (image) out.plate = { image, placeName: set?.places.find((p) => p.id === plate.placeId)?.name ?? "the story's main place", same: pageNumber != null && placeId === plate.placeId };
   }

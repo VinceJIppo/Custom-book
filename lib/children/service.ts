@@ -251,6 +251,10 @@ export function childSnapshot(child: NonNullable<Awaited<ReturnType<typeof getCh
     lesson: child.lesson ?? undefined,
     newborn: child.newborn || undefined,
     babyLook: child.newborn ? (parseBabyLook(child.babyLook) ?? undefined) : undefined,
+    // A pet star (a story made for pets): what kind of animal, and the family's words about it.
+    ...(child.kind === "pet"
+      ? { kind: "pet" as const, species: child.species ?? undefined, about: child.about ?? undefined, look: child.look ?? undefined, newborn: undefined, babyLook: undefined }
+      : {}),
   });
 }
 

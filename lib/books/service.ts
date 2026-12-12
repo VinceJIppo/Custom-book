@@ -53,7 +53,8 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   const options = { ...parsed.data, voice: parsed.data.voice ?? DEFAULT_VOICE };
   const [child, theme] = await Promise.all([getChild(userId, input.childId), getThemeForUser(input.themeId, userId)]);
   if (!child) return { ok: false, message: "Child profile not found." };
-  if (child.kind !== "child") return { ok: false, message: "Books are made for a child. Add grown-ups and pets to a child's book instead." };
+  // A book stars a child, or the family's pet in a story made for pets (checked below with the story).
+  if (child.kind === "grownup") return { ok: false, message: "Books are made for a child. Add grown-ups and pets to a child's book instead." };
   // A newborn's book is written from how they look: a profile whose description can't be read is fixed first.
   if (child.newborn && !parseBabyLook(child.babyLook)) {
     return { ok: false, message: `Tell us how ${child.nickname || child.firstName} looks first: edit ${child.nickname || child.firstName}'s profile and pick their hair, eyes and skin tone.` };
@@ -68,6 +69,13 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   }
   if (child.newborn && !theme.config.forNewborns && !theme.config.newbornGrows) {
     return { ok: false, message: `${heroName} is a newborn, so ${heroName}'s book needs a story made for newborns. Please pick one of those.` };
+  }
+  // A pet stars only in a story made for pets, and those always star a pet.
+  if (theme.config.forPets && child.kind !== "pet") {
+    return { ok: false, message: `That story is made for a pet to star in. Please pick another story for ${heroName}.` };
+  }
+  if (child.kind === "pet" && !theme.config.forPets) {
+    return { ok: false, message: `${heroName} is a pet, so ${heroName}'s book needs a story made for pets. Please pick one of those.` };
   }
 
   const character = await approvedSheetFor(child.id, options.style);
@@ -120,6 +128,13 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   }
   if (options.spotlightId && options.spotlightId !== child.id && !cast.some((c) => c.id === options.spotlightId)) {
     return { ok: false, message: "The person the story centers on must be in the story.", errors: { spotlightId: "Pick someone in the story" } };
+  }
+  // A pet's own book is about the pet: the story never moves to someone else, and the typed pet and
+  // best friend of a child's profile don't apply.
+  if (child.kind === "pet") {
+    options.spotlightId = undefined;
+    options.includePet = false;
+    options.includeFriend = false;
   }
   // The child's typed pet ("Pet's name") is the same animal as a pet profile with that name in the
   // cast: it comes in once, as the cast pet (drawn from its own character).

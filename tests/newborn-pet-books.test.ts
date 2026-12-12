@@ -72,21 +72,40 @@ describe("pets and newborns in books", () => {
   });
   afterEach(() => resetProviders());
 
-  it("a pet never stars in a book: it is refused as the hero and left out of Whose book is it", async () => {
-    const pet = await createPet(userId, { firstName: "Biscuit", species: "beagle" });
+  it("a pet stars only in a story made for pets, and a child never in one; a grown-up never stars", async () => {
+    const pet = await createPet(userId, { firstName: "Biscuit", species: "beagle", about: "steals socks" });
     const mom = await createGrownUp(userId, { firstName: "Bina", relationship: "Mom", pronouns: "she" });
     if (!pet.ok || !mom.ok) throw new Error("setup");
-    const refused = await createAndStartBook(userId, { childId: pet.id, themeId, options });
-    expect(refused).toMatchObject({ ok: false, message: expect.stringMatching(/made for a child/) });
+    const saga = (await listThemesForUser(userId)).find((t) => t.slug === "hearthlight")!.id;
+    const sagaOptions = { ...options, length: 24, readingLevel: "6-8", style: "painted-whimsy", starterId: "long-way-home" };
+    expect(await createAndStartBook(userId, { childId: pet.id, themeId, options })).toMatchObject({ ok: false, message: "Biscuit is a pet, so Biscuit's book needs a story made for pets. Please pick one of those." });
+    expect(await createAndStartBook(userId, { childId: oliverId, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: "That story is made for a pet to star in. Please pick another story for Oliver." });
+    expect(await createAndStartBook(userId, { childId: mom.id, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: expect.stringMatching(/made for a child/) });
+
+    // The pet's own book: the star's frozen details say what kind of animal it is.
+    const made = await createAndStartBook(userId, { childId: pet.id, themeId: saga, options: { ...sagaOptions, cast: [{ profileId: oliverId }] } });
+    if (!made.ok) throw new Error(made.message);
+    const book = await db.book.findUniqueOrThrow({ where: { id: made.bookId } });
+    expect(book.childSnapshot).toMatchObject({ kind: "pet", species: "beagle", about: "steals socks", firstName: "Biscuit", age: 0 });
+    expect(storyContextFor(book).child).toMatchObject({ kind: "pet", species: "beagle" });
 
     const pick = await page();
     expect(pick).toContain("Whose book is it?");
     expect(pick).toContain(`/books/new?childId=${oliverId}`);
-    expect(pick).not.toContain(`childId=${pet.id}`);
+    // Pets are offered on their own: a story made for pets exists.
+    expect(pick).toContain("Or a pet in its own adventure");
+    expect(pick).toContain(`childId=${pet.id}`);
     expect(pick).not.toContain(`childId=${mom.id}`);
-    expect(pick).toMatch(/add family members and pets to the story/);
-    // Opened by hand, a pet's page says how pets join a book instead.
-    expect(await page(pet.id)).toMatch(/Books star a child, and pets join in\. Start a book from a child&#x27;s page and add Biscuit/);
+    // A pet's page offers only the stories made for pets, starring the pet.
+    const petPage = await page(pet.id);
+    expect(petPage).toContain("A new book starring Biscuit");
+    expect(petPage).toContain("The Long Way Home");
+    expect(petPage).not.toContain("story-snow-house");
+    expect(petPage).toContain('name="readingLevel" value="6-8"');
+    expect(petPage).toContain('name="length" value="24"');
+    // A child's page never offers the pet saga; a grown-up's page says how grown-ups join a book.
+    expect(await page(oliverId)).not.toContain("The Long Way Home");
+    expect(await page(mom.id)).toMatch(/Books are made for a child/);
   });
 
   it("until the family page is live, the book pages keep the grown-up wording and the plain Add a grown-up link", async () => {

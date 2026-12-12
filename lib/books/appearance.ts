@@ -2,7 +2,7 @@ import type { Book } from "@prisma/client";
 import { db } from "../db";
 import { CharacterBibleSchema, petBibleText, type CharacterBible, type CharacterGuide, type Outline } from "../schemas/story";
 import type { StoryContext } from "../providers/story/types";
-import { hairLengthText } from "../schemas/child";
+import { hairLengthText, heroIsPet, heroSpecies } from "../schemas/child";
 import { babyGrows } from "../schemas/theme";
 
 /** A character sheet's fixed traits in one plain line, saying "no glasses" when there are none. */
@@ -28,6 +28,8 @@ export async function loadAppearance(book: Pick<Book, "characterSheetId">, ctx: 
     const text = [b ? (m.kind === "pet" ? petBibleText(b) : appearanceText(b)) : m.look, hairLengthText(m.hairLength)].filter(Boolean).join("; ");
     if (text) people[m.nickname || m.name] = text;
   }
+  // A pet star's sheet notes are its coat and markings, as for a pet in the cast; with no sheet, the family's words.
+  if (heroIsPet(ctx.child)) return { hero: hero ? petBibleText(hero) : (ctx.child.look ?? undefined), people };
   return { hero: hero ? appearanceText(hero) : undefined, people };
 }
 
@@ -122,6 +124,8 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
     else out.push({ name: known[0], species, look: clip(look, 300) });
   };
   if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], babyGrows(ctx) ? GROWING_BABY_SPECIES : NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
+  // A pet star is locked to its kind of animal on every page, as a pet in the cast is.
+  else if (heroIsPet(ctx.child)) lock([ctx.child.nickname, ctx.child.firstName], `a ${heroSpecies(ctx.child)} (always this same kind of animal)`.slice(0, 120), ctx.appearance?.hero ?? "the same colors, size and markings on every page");
   for (const m of ctx.cast ?? []) {
     const look = ctx.appearance?.people?.[m.nickname || m.name] ?? m.look;
     // A cast pet comes before the child's typed pet below, so the same animal is never listed twice.

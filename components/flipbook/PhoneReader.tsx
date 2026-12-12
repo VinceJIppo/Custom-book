@@ -50,7 +50,7 @@ function textOf(book: BookView, s: Slide) {
   if (s.kind === "front") return `${book.title}. Starring ${book.childName}.`;
   if (s.kind === "back") return book.backBlurb;
   return s.pages
-    .map((p) => (p.kind === "story" && p.half !== "right" ? p.text : p.kind === "belongsTo" ? `This book belongs to ${p.text}` : p.kind === "title" ? book.title : p.kind === "theEnd" ? "The End" : p.kind === "dedication" ? p.text : ""))
+    .map((p) => (p.kind === "story" && p.half !== "right" ? p.text : p.kind === "belongsTo" ? (p.text ? `This book belongs to ${p.text}` : "This book belongs to") : p.kind === "title" ? book.title : p.kind === "theEnd" ? "The End" : p.kind === "dedication" ? p.text : ""))
     .filter(Boolean)
     .join(" ");
 }

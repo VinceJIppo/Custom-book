@@ -1,6 +1,6 @@
 import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, ThemeDraftRequest } from "./types";
 import type { ThemeConfig } from "../../schemas/theme";
-import type { ProfileSubject } from "../../schemas/child";
+import { heroIsPet, heroSpecies, type ProfileSubject } from "../../schemas/child";
 import type { CharacterBible, Outline, Scene, SetSheet, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import { openingPageCount } from "../../books/setup";
 import { READING_LEVEL_RULES } from "../../schemas/book";
@@ -33,7 +33,21 @@ interface Vars {
   poss: string; // his/her/their
   lessonLine: string | null;
   power: string;
+  /** The star is the family's pet: it never talks or uses hands, so those lines are told in what it does. */
+  petHero?: boolean;
 }
+
+/** A pet star's versions of the lines where a child hero talks or uses hands. */
+const PET_HERO_LINES: Array<[RegExp, string]> = [
+  [/"I know what to do," said \{name\}\./, "{name}'s ears went up: {name} knew what to do."],
+  [/"We can do it together, one step at a time\."/, "Together, one step at a time, they could do it."],
+  [/"That is exactly what a hero would say\."/, "\"That is exactly what a hero would do.\""],
+  [/"I know what to do!" \{name\} said with a cheer\./, "{name} gave a happy bark and wagged and wagged."],
+  [/\{name\} took a deep breath and said, "I'll help!"/, "{name} gave one loud bark and wagged {poss} tail."],
+  [/\{name\} traced the path with one finger and nodded\./, "{name} sniffed the map and wagged {poss} tail."],
+  [/\{name\} reached out as far as \{poss\} arms could stretch\./, "{name} stretched {poss} nose as far as it could reach."],
+  [/close on \{name\}'s hands/, "close on {name}'s nose"],
+];
 
 interface Template {
   s: [string, string, string, string];
@@ -363,7 +377,8 @@ function buildVars(ctx: StoryContext): Vars {
   const companion = pet ? `${pet.name}${pet.kind ? ` the ${pet.kind}` : ""}` : null;
   const pron = { he: ["him", "his"], she: ["her", "her"], they: ["them", "their"] }[child.pronouns];
   const lesson = options.lesson || child.lesson || null;
-  const activity = child.favorites.activities[0] ?? "singing";
+  // A pet star has no favorites: it loves what its kind of animal loves.
+  const activity = heroIsPet(child) ? "sniffing out trails" : (child.favorites.activities[0] ?? "singing");
   return {
     name,
     setting: theme.setting.split(",")[0].trim(),
@@ -382,6 +397,7 @@ function buildVars(ctx: StoryContext): Vars {
     poss: pron[1],
     lessonLine: lesson ? (LESSON_LINES[lesson.toLowerCase()] ?? `{name} remembered something important about ${lesson.toLowerCase()}.`) : null,
     power: `a glow of ${child.favorites.colors[0]?.toLowerCase() ?? "golden"} light sparkled all around, and ${activity.toLowerCase()} became ${name}'s superpower!`,
+    petHero: heroIsPet(child),
   };
 }
 
@@ -413,7 +429,7 @@ function fill(s: string, v: Vars, capitalize = true): string {
     aFriendlyAnimal: withArticle(`friendly ${v.animal}`),
     companionHelpWho: v.companionShort ?? (v.friend ?? "The birds"),
   };
-  let out = s;
+  let out = v.petHero ? PET_HERO_LINES.reduce((t, [re, to]) => t.replace(re, to), s) : s;
   for (let i = 0; i < 2; i++) {
     out = out.replace(/\{(\w+)\}/g, (m, k: string) => {
       if (k in extra) return extra[k];
@@ -540,7 +556,7 @@ export class MockStoryProvider implements StoryProvider {
         setups: [],
         continuity: [],
         characters: [
-          { name: v.name, species: ctx.child.newborn ? "a newborn baby" : `a ${ctx.child.age}-year-old child`, look: ctx.appearance?.hero ?? "as on the character sheet" },
+          { name: v.name, species: heroIsPet(ctx.child) ? `a ${heroSpecies(ctx.child)}` : ctx.child.newborn ? "a newborn baby" : `a ${ctx.child.age}-year-old child`, look: ctx.appearance?.hero ?? "as on the character sheet" },
           ...(ctx.options.includePet && ctx.child.petName ? [{ name: ctx.child.petName, species: `a ${ctx.child.petType ?? "pet"}`, look: "the same colors and size on every page" }] : []),
           ...ctx.theme.supportingCast.slice(0, 4).map((c) => ({ name: c.name, species: c.role, look: c.look })),
         ],

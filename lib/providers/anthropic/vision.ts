@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { BREAK_KINDS, type BookCheck, type BookCheckInput, type PageCheck, type PageCheckInput, type PhotoCheck, type PhotoSubject, type VisionProvider } from "../vision/types";
 import type { ImageData, WithUsage } from "../types";
-import { list, note } from "../../schemas/story";
+import { list, note, petBibleText } from "../../schemas/story";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
 import { MAX_TOKENS } from "./limits";
 
@@ -213,7 +213,13 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
     const plan = input.plan ?? [];
     const hasPlan = plan.length > 0;
     const bible = input.bible
-      ? `Expected traits: hair ${input.bible.hair}; eyes ${input.bible.eyes}; skin tone ${input.bible.skinTone}; face ${input.bible.faceShape}; glasses ${input.bible.glasses}; freckles ${input.bible.freckles}; outfit ${input.bible.signatureOutfit}.`
+      ? input.heroSpecies
+        ? `Expected traits: ${petBibleText(input.bible)}.`
+        : `Expected traits: hair ${input.bible.hair}; eyes ${input.bible.eyes}; skin tone ${input.bible.skinTone}; face ${input.bible.faceShape}; glasses ${input.bible.glasses}; freckles ${input.bible.freckles}; outfit ${input.bible.signatureOutfit}.`
+      : "";
+    // A pet star is checked as the animal it is, never against hair, skin tone or glasses.
+    const petDrift = input.heroSpecies
+      ? `${input.childName} is a real ${input.heroSpecies}: different coat colors or markings, breed look or size, or drawn standing upright like a person, with hands, or in clothes the scene doesn't call for, is drift. `
       : "";
     const res = await this.claude.generate({
       label: "checkPage",
@@ -229,7 +235,7 @@ The words printed on this page: ${JSON.stringify(input.pageText)}
 The picture must show: ${input.mustShow.length ? input.mustShow.map((m) => `"${m}"`).join("; ") : "(see the words)"}
 It must also stay consistent with: ${input.continuity || "(nothing special)"}${planBlock(input)}${input.parentNote ? `\nThe parent asked for this on this picture, so it is not a mistake: ${input.parentNote}` : ""}
 
-1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (different hair color or style, skin tone, glasses, face or age). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${input.heroNewborn ? (input.heroGrows ? `${input.childName} is a baby in the first year, growing over this book: drawn as a toddler, standing or walking is drift; sitting up or crawling is fine where this page's words or scene call for it. ` : `${input.childName} is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift. `) : ""}${bible} likenessIssues: only real drifts, as short phrases (never something that matches or that the scene calls for).` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
+1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (${input.heroSpecies ? "different coat colors or markings, breed look, size, ears or tail" : "different hair color or style, skin tone, glasses, face or age"}). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${petDrift}${input.heroNewborn ? (input.heroGrows ? `${input.childName} is a baby in the first year, growing over this book: drawn as a toddler, standing or walking is drift; sitting up or crawling is fine where this page's words or scene call for it. ` : `${input.childName} is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift. `) : ""}${bible} likenessIssues: only real drifts, as short phrases (never something that matches or that the scene calls for).` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
 2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are), or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path). Judge as a parent turning the pages would: small differences nobody would notice from the words (exact heights and distances, a pose, which way a face turns, the order of people standing together, a detail the words don't mention) are not mistakes and don't lower the score.${hasPlan ? " The plan lines are answered in 3, not here." : ""} missing: each real mistake, as a short phrase saying what the picture should show instead. Never list something that is right, fine or called for by the scene, and never ask a question; an empty list when nothing is wrong.
 ${hasPlan ? PLAN_ITEM : "3. plan: this page has no plan, so return an empty list."}
 Ignore art style and any blank space left for text.${retryNote(p)}`,

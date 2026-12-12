@@ -6,7 +6,7 @@ import { budgetText, storyBudget } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
-import type { CastMemberSnapshot } from "../../schemas/child";
+import { heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
 import { ART_STYLES, VIGNETTE_STYLES, babyGrows, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
@@ -172,7 +172,11 @@ function lightReasons(ctx: StoryContext): boolean {
 /** The voice style guide, placed after the book details so it takes priority on tone. */
 export function voiceBlock(ctx: StoryContext): string {
   const voice = voiceFor(ctx.options);
-  return `STORY VOICE: ${voice.label}\n${voice.guide}\nThe voice changes how the story sounds, never the safety and story rules above.`;
+  // A pet star: the voice's "child" is the hero, and whatever the voice has the hero say, the hero shows.
+  const guide = heroIsPet(ctx.child)
+    ? `${voice.guide.replace(/\b([Tt])he child\b/g, "$1he hero")}\nThe hero is the family's ${heroSpecies(ctx.child)}: where this voice has the hero speak, ask or answer, the hero shows it in action and a companion or the narrator does the talking.`
+    : voice.guide;
+  return `STORY VOICE: ${voice.label}\n${guide}\nThe voice changes how the story sounds, never the safety and story rules above.`;
 }
 
 /** Who the story centers on: the child, or one of the cast. */
@@ -185,20 +189,45 @@ export function spotlightName(ctx: StoryContext): string {
 export const NO_GROWN_UP =
   "No grown-up from the family is in this book. If the story needs one nearby, call them only 'a grown-up' (never Mom, Dad or a named relative) and keep their face out of the pictures: hands, back, or a voice from a doorway.";
 
-/** "Rosie's baby sister": a newborn in the cast, from their pronouns. */
-function babyOf(pronouns: string, hero: string) {
+/** "Rosie's baby sister": a newborn in the cast, from their pronouns (with a pet star, "the new baby in Rex's family"). */
+function babyOf(pronouns: string, hero: string, heroPet = false) {
+  if (heroPet) return `the new baby in ${hero}'s family`;
   return pronouns === "he" ? `${hero}'s baby brother` : pronouns === "she" ? `${hero}'s baby sister` : `the new baby in ${hero}'s family`;
 }
 
 /** Who another person in the story is, for the writer: a grown-up, a child, a newborn baby or the family's pet. */
-export function whoTheyAre(m: CastMemberSnapshot, heroName: string): string {
-  if (m.kind === "grownup") return `${m.relationship ?? "a grown-up"} (a real grown-up in ${heroName}'s life)`;
+export function whoTheyAre(m: CastMemberSnapshot, heroName: string, heroPet = false): string {
+  if (m.kind === "grownup") return `${m.relationship ?? "a grown-up"} (a real grown-up in ${heroName}'s ${heroPet ? "family" : "life"})`;
   if (m.kind === "pet") {
     const species = m.species || "animal";
     return `the family's real pet ${species} (an animal, not a person: it does only what a real ${species} can do and never talks in words)`;
   }
-  if (m.newborn) return `a newborn baby, ${babyOf(m.pronouns, heroName)} (cannot walk, crawl, talk or hold things; always held, carried, in a pram or crib, or lying on a blanket)`;
-  return `a child${m.age ? ` aged ${m.age}` : ""}`;
+  if (m.newborn) return `a newborn baby, ${babyOf(m.pronouns, heroName, heroPet)} (cannot walk, crawl, talk or hold things; always held, carried, in a pram or crib, or lying on a blanket)`;
+  return `${heroPet ? `a child in ${heroName}'s family` : "a child"}${m.age ? ` aged ${m.age}` : ""}`;
+}
+
+/** he/his/him, she/her/her or they/their/them, for the rules written about the hero. */
+function heroWords(pronouns: string) {
+  return pronouns === "he" ? { they: "he", their: "his", them: "him" } : pronouns === "she" ? { they: "she", their: "her", them: "her" } : { they: "they", their: "their", them: "them" };
+}
+
+/**
+ * The rules for a book that stars the family's pet, or "" for every other book. The pet stays a real
+ * animal: it never talks in words, and its choices and feelings show in what it does. Other animals
+ * in the story may talk only where the story's own rules say so.
+ */
+export function petHeroBlock(ctx: StoryContext): string {
+  if (!heroIsPet(ctx.child)) return "";
+  const name = ctx.child.nickname || ctx.child.firstName;
+  const species = heroSpecies(ctx.child) ?? "pet";
+  const w = heroWords(ctx.child.pronouns);
+  const listener = audienceFor(ctx.options.readingLevel).listener;
+  return [
+    `PET HERO: ${name} is the family's real ${species} and the hero of this book, which is read aloud to the family's children (${listener}). Wherever these rules say "the child", read "the hero", ${name}. The family's children are in otherPeopleInTheStory, and callThem is what they call each person.`,
+    `${name} is an animal, not a person, and does only what a real ${species} can do: ${name} never talks, asks or answers in words, never reads, writes or counts, never uses paws like hands, and walks and runs on four paws. ${name} carries things only in ${w.their} mouth, or tied to ${w.their} collar or on a little pack the words give ${w.them}. No clothes unless the story gives them.`,
+    `${name} shows feelings and choices in action: ears up, a wag, a low growl, a nudge with the nose, a look back at home, one loud bark. The narrator tells what ${name} thinks and feels ("${name} knew the way home"), never in ${name}'s own quoted words. When something must be said aloud (a plan, a question, a warning), a companion or the narrator says it.`,
+    `The hero's choices still drive the story: ${name} notices, decides, tries, fails and solves it, in ways a ${species} can (a nose for a trail, ears for a far-off sound, a brave leap, never giving up). Use "${name}" wherever "${w.they}" could mean several animals together. List ${name} in characters with species "${species}".`,
+  ].join(" ");
 }
 
 /** The rules for a book made for a newborn baby, or "" for every other book. */
@@ -224,7 +253,15 @@ function justTheName(name: string): string {
 
 /** Who the book is for, plus the newborn rules when the hero is a newborn baby. */
 export function audienceTextFor(ctx: StoryContext): string {
-  return [audienceText(ctx.options.readingLevel), newbornHeroBlock(ctx)].filter(Boolean).join("\n");
+  return [audienceText(ctx.options.readingLevel), newbornHeroBlock(ctx), petHeroBlock(ctx)].filter(Boolean).join("\n");
+}
+
+/** The picture-plan rule for a pet star, or "": always the real animal of its character sheet. */
+function petSceneRule(ctx: StoryContext): string {
+  if (!heroIsPet(ctx.child)) return "";
+  const name = ctx.child.nickname || ctx.child.firstName;
+  const species = heroSpecies(ctx.child);
+  return `${name} is drawn exactly as on the character sheet: a real ${species} on four paws in every scene and on the cover, never standing up like a person, never holding things in paws like hands, and no clothes unless the words give them. In holds, write "carries X in ${name}'s mouth" or "X tied to ${name}'s collar", and only once the words give it. In wears, write only what the sheet and the words give.`;
 }
 
 /** The picture-plan rule for every newborn baby in the book (the hero and any baby in the cast), or "". */
@@ -242,18 +279,34 @@ function newbornSceneRule(ctx: StoryContext): string {
 export function describeContext(ctx: StoryContext): string {
   const { child, theme, options } = ctx;
   const cast = ctx.cast ?? [];
+  const pet = heroIsPet(child);
+  const heroName = child.nickname || child.firstName;
   const payload = {
-    child: {
-      name: child.firstName,
-      nickname: child.nickname ?? null,
-      callThem: heroCallName(child),
-      age: child.newborn ? "a newborn baby, a few weeks old" : child.age,
-      pronouns: child.pronouns,
-      favorites: child.favorites,
-      appearance: ctx.appearance?.hero ?? null,
-      pet: options.includePet && child.petName ? { name: child.petName, type: child.petType ?? "pet" } : null,
-      bestFriend: options.includeFriend ? (child.friends[0] ?? null) : null,
-    },
+    child: pet
+      ? {
+          // A pet star (see PET HERO): an animal, with the family's own words about it in place of favorites.
+          name: child.firstName,
+          nickname: child.nickname ?? null,
+          callThem: heroCallName(child),
+          age: `not a child: the family's pet ${heroSpecies(child)}, a real animal (see PET HERO)`,
+          species: heroSpecies(child),
+          pronouns: child.pronouns,
+          aboutThem: child.about ?? null,
+          appearance: ctx.appearance?.hero ?? child.look ?? null,
+          pet: null,
+          bestFriend: null,
+        }
+      : {
+          name: child.firstName,
+          nickname: child.nickname ?? null,
+          callThem: heroCallName(child),
+          age: child.newborn ? "a newborn baby, a few weeks old" : child.age,
+          pronouns: child.pronouns,
+          favorites: child.favorites,
+          appearance: ctx.appearance?.hero ?? null,
+          pet: options.includePet && child.petName ? { name: child.petName, type: child.petType ?? "pet" } : null,
+          bestFriend: options.includeFriend ? (child.friends[0] ?? null) : null,
+        },
     theme: {
       name: theme.name,
       pitch: theme.pitch,
@@ -269,7 +322,7 @@ export function describeContext(ctx: StoryContext): string {
           // What every printed word calls them; firstName only says who the parent's notes mean.
           callThem: callThemFor(m, cast),
           firstName: m.name,
-          whoTheyAre: whoTheyAre(m, child.nickname || child.firstName),
+          whoTheyAre: whoTheyAre(m, heroName, pet),
           pronouns: m.pronouns,
           about: m.about ?? null,
           appearance: ctx.appearance?.people?.[m.nickname || m.name] ?? m.look ?? null,
@@ -279,7 +332,9 @@ export function describeContext(ctx: StoryContext): string {
         }))
       : null,
     family: {
-      onlyThesePeople: "The child and otherPeopleInTheStory are the whole family in this book. Never invent a parent, sibling or other relative.",
+      onlyThesePeople: pet
+        ? `The hero (${heroName}) and otherPeopleInTheStory are the whole family in this book. Never invent a parent, child, sibling or other relative.`
+        : "The child and otherPeopleInTheStory are the whole family in this book. Never invent a parent, sibling or other relative.",
       ifNoGrownUp: cast.some((m) => m.kind === "grownup") ? null : (theme.familyParts?.withoutGrownUp ?? NO_GROWN_UP),
       namesInTheWords: namingRule(ctx),
     },
@@ -324,7 +379,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     voiceBlock(ctx),
     "",
     starter
-      ? `The parent chose this story idea. Build the spine on it: keep its problem, the detail it plants at the start, its failed tries (as many as the story budget allows) and the clever idea that solves it, but tell it with this child as the hero and give the people in otherPeopleInTheStory parts within the story budget. The STORY BUDGET and WHO IT'S FOR below come first: if the idea has more failed tries or more named characters than they allow, keep the ones the solution needs and drop or merge the rest (for a three-year-old, keep one failed try). Adapt names, details and the number of pages to this book.\nStory idea "${starter.title}": ${starter.idea}\n`
+      ? `The parent chose this story idea. Build the spine on it: keep its problem, the detail it plants at the start, its failed tries (as many as the story budget allows) and the clever idea that solves it, but tell it with ${heroIsPet(ctx.child) ? `the family's ${heroSpecies(ctx.child)} as the hero (see PET HERO)` : "this child as the hero"} and give the people in otherPeopleInTheStory parts within the story budget. The STORY BUDGET and WHO IT'S FOR below come first: if the idea has more failed tries or more named characters than they allow, keep the ones the solution needs and drop or merge the rest (for a three-year-old, keep one failed try). Adapt names, details and the number of pages to this book.\nStory idea "${starter.title}": ${starter.idea}\n`
       : "",
     budgetText(n, ctx.options.readingLevel),
     audienceTextFor(ctx),
@@ -332,7 +387,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     `Plan the story spine before any words are written. The book has exactly ${n} story pages.`,
     `- kidSummary: first, the whole story in ${aud.summary} ${aud.listener} could say back,` +
       " in order, using \"wants\", \"but\", \"because\" and \"so\". The shape, not the words: \"[Hero] loves [something]. But one day [problem], because [reason], so [hero] wants [goal]. [Hero] tries [a try], but [why it fails]. So [hero] [uses the thing set up earlier], and [ending].\" Write one \"tries ..., but ...\" sentence for each failed try in attempts. If you can't say it this simply, the story is too complicated: simplify it before planning the pages.",
-    "- title: short, includes the child's name or nickname, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line.",
+    "- title: short, includes the hero's name or nickname (child.callThem), suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line.",
     "- worldRule: how the magic or situation in this world works, in one or two plain sentences, including why the obvious quick fix will not work.",
     "- problem: what goes wrong and WHY, in kid logic. goal: what the hero wants because of it.",
     `- attempts: ${fails} ${b.attempts[1] === 1 ? "try that fails" : "tries that fail"} (the story budget's number), each with the clear reason it fails. Do not list the try that works. turningPoint: the idea or choice that changes things (it must use something set up earlier). resolution: how the problem is solved by the hero.`,
@@ -426,7 +481,9 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
     namesReminder(ctx),
     ctx.options.dedication
       ? `- dedication: use exactly ${JSON.stringify(ctx.options.dedication)}`
-      : "- dedication: a short, warm dedication to the child from the grown-up who made the book (one or two lines, in the voice). Never sign it as Mom, Dad or another relative, and never call the child \"my\" or \"our\" child.",
+      : heroIsPet(ctx.child)
+        ? `- dedication: a short, warm dedication to ${ctx.child.nickname || ctx.child.firstName}, the family's ${heroSpecies(ctx.child)}, from the family who made the book (one or two lines, in the voice). Never sign it as Mom, Dad or another relative.`
+        : "- dedication: a short, warm dedication to the child from the grown-up who made the book (one or two lines, in the voice). Never sign it as Mom, Dad or another relative, and never call the child \"my\" or \"our\" child.",
     "- backCoverBlurb: two or three sentences or a short verse, in the voice, no spoilers.",
     "Before answering, read the whole story aloud in your head from page 1 to the end and fix anything a child would not follow.",
     retryNote(problems),
@@ -464,8 +521,9 @@ Be strict and literal:
 - If a page doesn't follow from the one before, ask what you'd ask out loud ("Wait, where did the boat come from?").
 Keep each answer short and plain.`;
 
-/** "a 5-year-old", or "a newborn baby" (never "a 0-year-old"). */
+/** "a 5-year-old", or "a newborn baby" (never "a 0-year-old"). A pet's book is for its listener ("a seven-year-old"). */
 function heroAgeWords(ctx: StoryContext) {
+  if (heroIsPet(ctx.child)) return audienceFor(ctx.options.readingLevel).listener;
   return ctx.child.newborn ? "a newborn baby" : `a ${ctx.child.age}-year-old`;
 }
 
@@ -536,6 +594,7 @@ export function versifyPrompt(ctx: StoryContext, outline: Outline, pages: Array<
     describeContext(ctx),
     "",
     voiceBlock(ctx),
+    petHeroBlock(ctx),
     "",
     "Here is the finished story in plain prose. Its logic has been checked: a child can follow it.",
     manuscriptText(pages),
@@ -570,7 +629,9 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
       ? `Judge this book by the GROWING BABY rules above and this story's own rules: ${ctx.child.nickname || ctx.child.firstName} never chooses, sets off, tries or solves anything, so never ask for that. Flag as an issue any page where ${ctx.child.nickname || ctx.child.firstName} walks, talks in words or does something a baby in the first year can't, or sits up or crawls before the words have ${ctx.child.nickname || ctx.child.firstName} grow, and anything too complicated, too long or worrying.`
       : ctx.child.newborn
       ? `Judge this book by the NEWBORN HERO rules above: ${ctx.child.nickname || ctx.child.firstName} never chooses, sets off, tries or solves anything, so never ask for that; the people around ${ctx.child.nickname || ctx.child.firstName} solve the problem. Flag as an issue any page where ${ctx.child.nickname || ctx.child.firstName} does something a newborn baby can't (walks, crawls, talks, sits up alone or holds something), and anything too complicated, too long or worrying.`
-      : "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
+      : heroIsPet(ctx.child)
+        ? `Judge this book by the PET HERO rules above and this story's own rules. Flag as major any page where ${ctx.child.nickname || ctx.child.firstName} talks, asks or answers in words, reads, uses paws like hands, stands up like a person, or wears something the character sheet lacks and the words never give. Never ask for ${ctx.child.nickname || ctx.child.firstName} to say a plan aloud: a companion or the narrator says it. Also flag any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).`
+        : "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
     "The author's plan:",
     JSON.stringify({ kidSummary: outline.kidSummary, setup: outline.setup ? { homeWorld: outline.setup.homeWorld, heroWant: outline.setup.heroWant, incitingIncident: outline.setup.incitingIncident, whyItMatters: outline.setup.whyItMatters, whyTheHero: outline.setup.whyTheHero, decision: outline.setup.decision } : undefined, worldRule: outline.worldRule, problem: outline.problem, goal: outline.goal, attempts: outline.attempts, turningPoint: outline.turningPoint, resolution: outline.resolution, lessonShown: outline.lessonShown, setups: outline.setups, continuity: outline.continuity, characters: outline.characters }, null, 2),
     ctx.appearance?.hero ? `How ${ctx.child.nickname || ctx.child.firstName} looks (from the character sheet; the words must never contradict it): ${ctx.appearance.hero}` : "",
@@ -654,6 +715,7 @@ export function rewritePrompt(
     voiceBlock(ctx),
     // A rewrite keeps a newborn hero a newborn, whatever the notes ask for.
     newbornHeroBlock(ctx),
+    petHeroBlock(ctx),
     "",
     "Your current manuscript:",
     manuscriptText(pages),
@@ -703,8 +765,13 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     VIGNETTE_STYLES.has(ctx.options.style)
       ? 'This book uses the vignette look, so the page layout rules in your instructions do not apply: on every page the words sit above one small picture that floats on the page. Use layout "fullBleed" and textZone "top" for every page and no spreads. Frame each scene as a small, airy moment with space around it, and never plan open sky or empty ground for words.'
       : "",
-    ctx.child.newborn ? `The hero: ${ctx.child.nickname || ctx.child.firstName}, a newborn baby.` : `The hero: ${ctx.child.nickname || ctx.child.firstName}, age ${ctx.child.age}.`,
+    heroIsPet(ctx.child)
+      ? `The hero: ${ctx.child.nickname || ctx.child.firstName}, the family's ${heroSpecies(ctx.child)}, a real animal (never a child).`
+      : ctx.child.newborn
+        ? `The hero: ${ctx.child.nickname || ctx.child.firstName}, a newborn baby.`
+        : `The hero: ${ctx.child.nickname || ctx.child.firstName}, age ${ctx.child.age}.`,
     newbornSceneRule(ctx),
+    petSceneRule(ctx),
     "Characters as they must look (name real people in each scene's characters exactly as written here, so the illustrator can match their reference sheets):",
     cast,
     "Only the people listed here are real family. Never add a parent, brother, sister or other relative to a scene. A grown-up who is not listed above (the words say only \"a grown-up\") is shown only partly: hands, back or from behind, never a clear face.",
@@ -728,7 +795,9 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     "Also write storySummary: the whole story in four to six plain sentences (beginning, problem, attempts, solution, ending) for the illustrator to read before every page.",
     ctx.child.newborn
       ? `And a coverScene: ${ctx.child.nickname || ctx.child.firstName} snug and content, held close or lying on a soft blanket, in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`
-      : "And a coverScene: the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.",
+      : heroIsPet(ctx.child)
+        ? `And a coverScene: ${ctx.child.nickname || ctx.child.firstName} in a brave, joyful pose on four paws in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`
+        : "And a coverScene: the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.",
     retryNote(problems),
   ]
     .filter(Boolean)
@@ -753,7 +822,9 @@ export function revisePrompt(text: string, sceneAction: string | null, instructi
       ? `${hero} is a baby in the first year who grows over this book: keep ${hero} at the age this page's words and the pages around it give (held or lying down early on; sitting up or crawling only once the story has ${hero} grow), never walking or talking in words${justTheName(hero)}.`
       : ctx.child.newborn
       ? `${hero} is a newborn baby: keep ${hero} held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things${justTheName(hero)}.`
-      : "",
+      : heroIsPet(ctx.child)
+        ? `${hero} is the family's ${heroSpecies(ctx.child)}: ${hero} never talks in words or uses paws like hands. Meet the parent's request in the spirit of it within that rule.`
+        : "",
     `Reading level: ${readingRule(ctx)}`,
     voiceBlock(ctx),
     "Keep the page in this voice unless the parent's request asks for something different.",

@@ -21,6 +21,9 @@ export const READING_LEVEL_RULES: Record<ReadingLevel, { label: string; rule: st
   "6-8": { label: "Ages 6 to 8", rule: "A short paragraph per page (three to five sentences).", sentences: [3, 5] },
 };
 
+/** A pet's own book is read aloud to the family's children: pitched at the oldest level, which suits a longer story. */
+export const PET_STAR_READING_LEVEL: ReadingLevel = "6-8";
+
 export function readingLevelForAge(age: number): ReadingLevel {
   if (age < 4) return "2-4";
   if (age < 6) return "4-6";

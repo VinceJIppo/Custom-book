@@ -129,6 +129,17 @@ export const ThemeConfigSchema = z
      * crawling, never walking or talking (babyGrows).
      */
     newbornGrows: z.boolean().optional(),
+    /**
+     * A base story made for the family's pet as its star (a dog, or another pet the parent picks):
+     * offered only when the book stars a pet, and a pet stars only in these. The family's people can
+     * still join in.
+     */
+    forPets: z.boolean().optional(),
+    /**
+     * A story that travels far from home (a long journey there and back): the home's set picture is
+     * used only for pages at home, and the faraway places are drawn from their own descriptions.
+     */
+    journey: z.boolean().optional(),
     licensed: z.boolean().default(false),
   })
   .refine((t) => t.ageRange[0] <= t.ageRange[1], { message: "ageRange must be [min, max]", path: ["ageRange"] });
@@ -168,8 +179,10 @@ export function familyPartFor(parts: FamilyParts | undefined, person: { kind: st
  * What the family parts ask for, for the parent's cast step ("a grown-up" and "a younger child").
  * Nobody is younger than a newborn hero, so their book never asks for a younger child.
  */
-export function familyPartLabels(parts: FamilyParts | undefined, { heroNewborn = false }: { heroNewborn?: boolean } = {}): string[] {
+export function familyPartLabels(parts: FamilyParts | undefined, { heroNewborn = false, heroPet = false }: { heroNewborn?: boolean; heroPet?: boolean } = {}): string[] {
   if (!parts) return [];
+  // A pet star's children are just "a child": their age next to the pet's means nothing.
+  if (heroPet) return [parts.grownUp && "a grown-up", (parts.youngerChild || parts.olderChild) && "a child"].filter((x): x is string => !!x);
   return [parts.grownUp && "a grown-up", !heroNewborn && parts.youngerChild && "a younger child", parts.olderChild && "an older child"].filter((x): x is string => !!x);
 }
 
@@ -182,12 +195,14 @@ export interface HouseStory<T = ThemeConfig> {
 /**
  * The base stories parents pick from, in order: every starter of every visible theme with a
  * houseOrder. Works on theme configs or on DB listings (anything with a `config`). A newborn
- * hero gets only the stories made for newborns; everyone else never sees those.
+ * hero gets only the stories made for newborns; everyone else never sees those. A pet star gets
+ * only the stories made for pets, and a child never sees those.
  */
-export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(themes: T[], { newborn = false }: { newborn?: boolean } = {}): Array<HouseStory<T>> {
+export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(themes: T[], { newborn = false, pet = false }: { newborn?: boolean; pet?: boolean } = {}): Array<HouseStory<T>> {
   const cfg = (t: T): ThemeConfig => ("config" in t ? t.config : t) as ThemeConfig;
+  const forHero = (c: ThemeConfig) => (pet ? !!c.forPets : !c.forPets && (newborn ? !!c.forNewborns || !!c.newbornGrows : !c.forNewborns));
   return themes
-    .filter((t) => cfg(t).houseOrder !== undefined && !cfg(t).hidden && (newborn ? !!cfg(t).forNewborns || !!cfg(t).newbornGrows : !cfg(t).forNewborns))
+    .filter((t) => cfg(t).houseOrder !== undefined && !cfg(t).hidden && forHero(cfg(t)))
     .sort((a, b) => (cfg(a).houseOrder ?? 0) - (cfg(b).houseOrder ?? 0))
     .flatMap((t) => (cfg(t).starters ?? []).map((starter) => ({ theme: t, starter })));
 }
@@ -202,6 +217,7 @@ export function babyGrows(ctx: { child: { newborn?: boolean | null }; theme: Pic
   return !!ctx.child.newborn && !!ctx.theme.newbornGrows;
 }
 
-export function scriptHeroProblem(t: Pick<ThemeConfig, "id" | "forNewborns">): string | null {
+export function scriptHeroProblem(t: Pick<ThemeConfig, "id" | "forNewborns" | "forPets">): string | null {
+  if (t.forPets) return `${t.id} is a story made for a pet star, and this script's hero is a child, so it is left out.`;
   return t.forNewborns ? `${t.id} is a story made for a newborn baby, and this script's hero is an older child, so it is left out.` : null;
 }

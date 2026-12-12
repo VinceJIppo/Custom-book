@@ -59,8 +59,14 @@ const WITH_BABY_HERO_PARTS = [
   "{A} stays close by while everyone sings {H} to sleep.",
   "{A} keeps a gentle watch beside {H}'s crib.",
 ];
-export function examplePart(p: CastOption, index: number, hero: string, heroNewborn = false) {
-  const list = heroNewborn ? WITH_BABY_HERO_PARTS : p.kind === "grownup" ? GROWNUP_PARTS : p.kind === "pet" ? PET_PARTS : p.newborn ? BABY_PARTS : CHILD_PARTS;
+/** When the family's pet is the star: the family is the home it goes far from, and comes back to. */
+const WITH_PET_HERO_PARTS = [
+  "{A} waits by the gate every evening while {H} is far away.",
+  "{A} is the first to hear {H} coming home.",
+  "{A} keeps {H}'s bed warm and ready by the fire.",
+];
+export function examplePart(p: CastOption, index: number, hero: string, heroNewborn = false, heroPet = false) {
+  const list = heroPet ? WITH_PET_HERO_PARTS : heroNewborn ? WITH_BABY_HERO_PARTS : p.kind === "grownup" ? GROWNUP_PARTS : p.kind === "pet" ? PET_PARTS : p.newborn ? BABY_PARTS : CHILD_PARTS;
   return list[index % list.length]
     .replaceAll("{A}", p.name)
     .replaceAll("{H}", hero);
@@ -79,6 +85,7 @@ export function CastPicker({
   heroName,
   heroAge,
   heroNewborn = false,
+  heroPet = false,
   people,
   style,
   needsCharacter,
@@ -91,6 +98,8 @@ export function CastPicker({
   heroAge?: number;
   /** The hero is a newborn baby (nobody can be younger). */
   heroNewborn?: boolean;
+  /** The hero is the family's pet: everyone else is the family it comes home to, and the story never moves off the pet. */
+  heroPet?: boolean;
   people: CastOption[];
   style: string | null;
   needsCharacter: boolean;
@@ -115,7 +124,7 @@ export function CastPicker({
     ? sorted
     : sorted.filter((p, i) => i < LIMIT || picked.includes(p.id));
   const chosen = people.filter((p) => picked.includes(p.id));
-  const partLabels = familyPartLabels(storyParts ?? undefined, { heroNewborn });
+  const partLabels = familyPartLabels(storyParts ?? undefined, { heroNewborn, heroPet });
   const storyPartFor = (p: CastOption) => (storyParts && heroAge != null ? familyPartFor(storyParts, p, heroAge) : undefined);
   return (
     <section className="space-y-4">
@@ -125,7 +134,9 @@ export function CastPicker({
           {step ? `${heroName} is the star. ` : ""}
           {partLabels.length
             ? `Optional. This story has a part for ${listWords(partLabels)} if you add them. It works just as well without, and we never make up family members.`
-            : FAMILY_EXTRAS_LIVE
+            : heroPet
+              ? `Optional. Add the family ${heroName} comes home to: a child, a grown-up or another pet.`
+              : FAMILY_EXTRAS_LIVE
               ? "Optional. Add a parent, grandparent, sibling or pet."
               : "Optional. Add a parent, grandparent or sibling."}{" "}
           <Link href={addPeople} className="ss-link">
@@ -188,7 +199,7 @@ export function CastPicker({
                       maxLength={300}
                       rows={storyPartFor(p) ? 4 : 2}
                       className={input}
-                      placeholder={storyPartFor(p) ? `Leave blank for the story's part: ${storyPartFor(p)}` : examplePart(p, sorted.indexOf(p), heroName, heroNewborn)}
+                      placeholder={storyPartFor(p) ? `Leave blank for the story's part: ${storyPartFor(p)}` : examplePart(p, sorted.indexOf(p), heroName, heroNewborn, heroPet)}
                     />
                   </label>
                 )}
@@ -218,7 +229,8 @@ export function CastPicker({
           Show all {sorted.length} people
         </button>
       )}
-      {chosen.length > 0 && (
+      {/* A pet's own book is always about the pet. */}
+      {chosen.length > 0 && !heroPet && (
         <fieldset className="min-w-0 space-y-2">
           <legend className="font-semibold">
             Who is the story mostly about?

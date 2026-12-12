@@ -6,7 +6,8 @@ import { requireOnboardedUser } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
 import { getConfig } from "@/lib/config";
 import { characterPagePrimary, MAX_PHOTOS, photoTips } from "@/lib/characters/service";
-import { ART_STYLE_LABELS, HOUSE_STYLE, type ArtStyle } from "@/lib/schemas/theme";
+import { ART_STYLE_LABELS, HOUSE_STYLE, houseStories, type ArtStyle } from "@/lib/schemas/theme";
+import { listThemesForUser } from "@/lib/themes";
 import { CharacterBibleSchema } from "@/lib/schemas/story";
 import { babyLookFacts, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
 import { activeProviderNames } from "@/lib/providers/registry";
@@ -64,7 +65,10 @@ export default async function CharacterPage({
   const castIn = (await db.book.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, castSnapshot: true } })).filter(
     (b) => Array.isArray(b.castSnapshot) && (b.castSnapshot as Array<{ id: string }>).some((c) => c.id === child.id),
   );
-  const books = joinsBooks ? castIn : [...child.books, ...castIn.filter((b) => !child.books.some((own) => own.id === b.id))];
+  // Everyone's own books (a pet can star in a story made for pets), then the books they joined.
+  const books = [...child.books, ...castIn.filter((b) => !child.books.some((own) => own.id === b.id))];
+  // A pet can star in its own book when there are stories made for pets.
+  const petStar = pet && houseStories(await listThemesForUser(user.id), { pet: true }).length > 0;
   const baby = newborn ? parseBabyLook(child.babyLook) : null;
   // A dog can be described instead of (or as well as) photographed, and drawn from the description.
   const dog = pet && isDogSpecies(child.species);
@@ -203,7 +207,7 @@ export default async function CharacterPage({
             : sp.new
               ? `Add 1 to 3 photos. We start drawing ${name} as soon as they're added. Then use the drawing or draw again. You only do this once: ${name} looks the same in every book.`
               : joinsBooks
-                ? `We turn a few photos of ${name} into an illustrated character, then draw that same character whenever ${name} appears in a child’s book.`
+                ? `We turn a few photos of ${name} into an illustrated character, then draw that same character whenever ${name} is in a book.`
                 : "We turn a few photos into an illustrated character, then draw that same character on every page."}
         </p>
         {providers.image === "mock" && isAdminEmail(user.email) && <p className="body-s mt-2 text-ink-muted">Admin only: pictures use placeholder art until a Gemini key is set.</p>}
@@ -445,11 +449,22 @@ export default async function CharacterPage({
             </ul>
           </details>
         )}
-        {approved.length > 0 && (
-          <Link href={joinsBooks ? "/books/new" : `/books/new?childId=${child.id}`} className="ss-btn ss-btn--primary mt-6 h-auto min-h-[52px] max-w-full py-3 text-center">
-            {joinsBooks ? `Add ${name} to a child’s book →` : `Make a book with ${name} →`}
-          </Link>
-        )}
+        {approved.length > 0 &&
+          (petStar ? (
+            // A pet can star in its own adventure, or join a child's book.
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Link href={`/books/new?childId=${child.id}`} className="ss-btn ss-btn--primary h-auto min-h-[52px] max-w-full py-3 text-center" data-testid="pet-star-book">
+                Make a book starring {name} →
+              </Link>
+              <Link href="/books/new" className="ss-link inline-flex min-h-11 items-center">
+                or add {name} to a child&apos;s book
+              </Link>
+            </div>
+          ) : (
+            <Link href={joinsBooks ? "/books/new" : `/books/new?childId=${child.id}`} className="ss-btn ss-btn--primary mt-6 h-auto min-h-[52px] max-w-full py-3 text-center">
+              {joinsBooks ? `Add ${name} to a child’s book →` : `Make a book with ${name} →`}
+            </Link>
+          ))}
       </section>
 
       {books.length > 0 && (

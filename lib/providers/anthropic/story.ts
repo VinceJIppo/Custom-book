@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { continuityProblems } from "../../books/continuity";
+import { continuityProblems, petSpeechProblems } from "../../books/continuity";
+import { heroIsPet } from "../../schemas/child";
 import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
 import type { Effort } from "./client";
 import type { StepEffort, StoryStep } from "./effort";
@@ -569,7 +570,9 @@ export class AnthropicStoryProvider implements StoryProvider {
     // Plain-code continuity slips (new glasses mid-adventure, a fox called a puppy) always count as major.
     // A parent called by first name in the telling is a minor issue: it only ever costs a polish.
     const withSlips = (r: EditorReport): EditorReport => {
-      const slips = continuityProblems(manuscript.pages, outline, heroName, ctx.appearance?.hero).map((x) => ({ ...x, severity: "major" as const }));
+      // A pet star talking in words is a slip too (the story's own rules say it never does).
+      const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(manuscript.pages, heroName) : [];
+      const slips = [...continuityProblems(manuscript.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].map((x) => ({ ...x, severity: "major" as const }));
       const names = familyNameIssues(manuscript.pages, ctx, notes);
       const all = [...slips, ...names];
       return all.length ? { ...r, verdict: "revise", issues: [...all, ...r.issues].slice(0, 12) } : r;

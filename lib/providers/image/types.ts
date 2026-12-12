@@ -30,6 +30,8 @@ export interface IllustrationRequest {
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
   heroGrows?: boolean;
+  /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */
+  heroSpecies?: string;
   /** "set": the book's set picture (one place drawn once with nobody in it); otherwise a page or the cover. */
   kind?: "page" | "set";
   /** The book's land, this page's place and props, and the set picture to match (lib/books/set.ts). Older requests have none. */
@@ -143,6 +145,8 @@ export interface EditRequest {
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
   heroGrows?: boolean;
+  /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */
+  heroSpecies?: string;
   /** The land, the place and the props that must stay as they are (lib/books/set.ts keepText). */
   keep?: string;
 }

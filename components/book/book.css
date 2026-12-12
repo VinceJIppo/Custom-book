@@ -136,6 +136,8 @@
 }
 .bk-name-line {
   min-width: 70%;
+  /* An empty line (a pet's own book with no child in it) stays a line to write a name on. */
+  min-height: 1.2em;
   border-bottom: calc(var(--in) * 0.03) solid;
   padding-bottom: calc(var(--in) * 0.08);
   font-family: "Fredoka", "Andika", sans-serif;

@@ -69,6 +69,7 @@ async function main() {
         palette: t.artDirection.palette,
         label: `${t.name} sample ${i + 1}`,
         heroNewborn: hero.newborn || undefined,
+        heroSpecies: "species" in hero ? hero.species : undefined,
       };
       // Network drops ("terminated", "fetch failed") happen: try up to 3 times, then move on.
       let done = false;
@@ -116,6 +117,7 @@ async function main() {
         palette: t.artDirection.palette,
         label: `${t.name}: ${st.title}`,
         heroNewborn: hero.newborn || undefined,
+        heroSpecies: "species" in hero ? hero.species : undefined,
       };
       let done = false;
       for (let attempt = 1; attempt <= 3 && !done; attempt++) {

@@ -91,9 +91,13 @@ const newbornRule = (name: string) =>
 const growingBabyRule = (name: string) =>
   `${name} is a baby in the first year, drawn from the character sheet as a newborn and growing as this page's scene says: a tiny baby held close or lying down unless the scene has ${name} sitting up (propped or in a high chair) or crawling; never standing or walking; always dressed; the same face, hair, eye and skin color as on the sheet.`;
 
-/** The hero's baby rule, or "". */
-const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean }) =>
-  req.heroNewborn ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName)) : "";
+/** A pet star on every page: the real animal of its sheet, never a person in an animal suit. */
+const heroPetRule = (name: string, species: string) =>
+  `${name} is always a real ${species} with natural animal anatomy on every page: on four legs, never standing upright like a person, never holding things in paws like hands, the same size next to everyone as on the sheet; no clothes unless this page's scene says so.`;
+
+/** The hero's baby rule (or a pet star's real-animal rule), or "". */
+const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string }) =>
+  req.heroNewborn ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName)) : req.heroSpecies ? heroPetRule(req.childName, req.heroSpecies) : "";
 
 /** True when this page has plan lines (lib/books/state.ts). Pages without them keep today's prompt word for word. */
 const hasPlan = (req: IllustrationRequest) => !!req.scene.plan?.lines.length;
@@ -187,12 +191,16 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Illustration for one page of a children's picture book. Art style: ${STYLE_DESCRIPTIONS[req.style]}.`,
     worldLine(req.set),
     req.characterRef
-      ? `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's ${withPlan ? "plan or scene" : "scene"} says otherwise (for example pajamas, a coat and mittens, or a helmet).`
+      ? req.heroSpecies
+        ? `The first attached image is the approved character sheet for ${req.childName}, the family's ${req.heroSpecies}. Draw ${req.childName} as exactly the same animal as in that sheet: the same breed look, size and build, coat colors and markings in the same places, ears, tail and eye color, in the same art style. ${req.childName} wears only what the sheet shows (a collar or nothing) unless this page's ${withPlan ? "plan or scene" : "scene"} says otherwise.`
+        : `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's ${withPlan ? "plan or scene" : "scene"} says otherwise (for example pajamas, a coat and mittens, or a helmet).`
       : "",
     req.bible
-      ? req.heroNewborn
-        ? describeBible(req.childName, req.bible).replace("(the hero, a young child)", "(the hero, a newborn baby)")
-        : describeBible(req.childName, req.bible)
+      ? req.heroSpecies
+        ? `${req.childName} (the hero, a real ${req.heroSpecies}) must look exactly like the animal in the reference image: ${petBibleText(req.bible)}.`
+        : req.heroNewborn
+          ? describeBible(req.childName, req.bible).replace("(the hero, a young child)", "(the hero, a newborn baby)")
+          : describeBible(req.childName, req.bible)
       : "",
     heroBabyRule(req),
     ...castLines(req),
@@ -403,7 +411,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; keep?: string }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; keep?: string }): string {
   return [
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
     opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",

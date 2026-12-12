@@ -38,7 +38,7 @@ import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
 import type { CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { WithUsage } from "../../providers/types";
-import { hairLengthText } from "../../schemas/child";
+import { hairLengthText, heroSpecies } from "../../schemas/child";
 import { keepText, plateOf, sceneSet, setCheckText, setOf } from "../../books/set";
 import { blockedWaySketch } from "../../books/sketch";
 import { queuePictures } from "../../books/pictures";
@@ -143,16 +143,27 @@ export async function castRefsFor(
     }
     // "Teddy's new baby" would read as Teddy's own child, so a baby with no he or she says whose family.
     const baby = m.pronouns === "he" ? `${heroName}'s baby brother` : m.pronouns === "she" ? `${heroName}'s baby sister` : `the new baby in ${heroName}'s family`;
+    // A pet star's people are its family, never "Rex's mom" or "Rex's friend".
+    const petFamily = heroSpecies(ctx.child)
+      ? m.kind === "grownup"
+        ? `${m.relationship ?? "a grown-up"} in ${heroName}'s family`
+        : m.kind === "pet"
+          ? `another pet in ${heroName}'s family`
+          : m.newborn
+            ? `the new baby in ${heroName}'s family`
+            : `a child in ${heroName}'s family`
+      : null;
     refs.push({
       name: m.nickname || m.name,
       label:
-        m.kind === "grownup"
+        petFamily ??
+        (m.kind === "grownup"
           ? `${heroName}'s ${m.relationship?.toLowerCase() ?? "grown-up"}`
           : m.kind === "pet"
             ? `${heroName}'s ${m.species?.toLowerCase() || "pet"}`
             : m.newborn
               ? baby
-              : `${heroName}'s friend`,
+              : `${heroName}'s friend`),
       kind: m.kind,
       newborn: m.newborn || undefined,
       species: m.kind === "pet" ? m.species : undefined,
@@ -264,6 +275,7 @@ export async function prepareIllustration(args: ArtArgs) {
     cast,
     heroNewborn: ctx.child.newborn || undefined,
     heroGrows: babyGrows(ctx) || undefined,
+    heroSpecies: heroSpecies(ctx.child),
     kind: args.kind,
     set,
     fix: args.fix,
@@ -313,6 +325,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           targetPx: target,
           heroNewborn: ctx.child.newborn || undefined,
           heroGrows: babyGrows(ctx) || undefined,
+          heroSpecies: heroSpecies(ctx.child),
           // Edits send no set picture: the picture being edited already shows the place.
           keep: keepText(set) || undefined,
         })
@@ -357,6 +370,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           // A newborn hero drawn older (standing, walking, sitting up alone) is drift.
           heroNewborn: ctx.child.newborn || undefined,
           heroGrows: babyGrows(ctx) || undefined,
+          heroSpecies: heroSpecies(ctx.child),
           // What the parent asked for on this picture is never counted as a mistake.
           parentNote: args.note,
           subject: args.kind,
@@ -394,7 +408,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           );
         else if (result.likeness && !result.ok && (result.likeness.score < CONSISTENCY_THRESHOLD || !result.plan?.length))
           fixes.push(
-            `${childName} must match the character sheet (face, hair and skin tone).`,
+            heroSpecies(ctx.child)
+              ? `${childName} must match the character sheet (breed look, coat colors and markings, size and build), as a real ${heroSpecies(ctx.child)} on four legs.`
+              : `${childName} must match the character sheet (face, hair and skin tone).`,
           );
         if (result.story.missing.length)
           fixes.push(

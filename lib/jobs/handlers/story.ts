@@ -6,7 +6,8 @@ import { queuePictures } from "../../books/pictures";
 import { getStoryProvider } from "../../providers/registry";
 import { outlineFor, storyContextFor } from "../../books/context";
 import { completeGuide, storyContextWithLooks } from "../../books/appearance";
-import { realPeopleInGuide } from "../../books/familyNames";
+import { callThemFor, realPeopleInGuide } from "../../books/familyNames";
+import { heroIsPet } from "../../schemas/child";
 import type { JobOutcome } from "../types";
 import { afterPaid, PermanentProviderError, sumUsage, type Usage, type WithUsage } from "../../providers/types";
 import { applySetup } from "../../books/setup";
@@ -82,7 +83,9 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   const result = review ? await provider.writeManuscript(outline, ctx, opts) : await provider.generatePages(outline, ctx, opts);
   const { value, usage } = result as WithUsage<ManuscriptResult & Partial<StoryPagesResult>>;
   const dedication = ctx.options.dedication || value.dedication;
-  const childName = ctx.child.nickname || ctx.child.firstName;
+  // "This book belongs to": the child, or for a pet's own book the family's first child (or a line to write a name on).
+  const firstKid = ctx.cast?.find((m) => m.kind === "child" && !m.newborn);
+  const childName = heroIsPet(ctx.child) ? (firstKid ? callThemFor(firstKid, ctx.cast ?? []) || firstKid.nickname || firstKid.name : "") : ctx.child.nickname || ctx.child.firstName;
 
   // If laying out the pages or saving them fails, the error still carries what the words cost.
   const saved = await afterPaid(usage, async () => {

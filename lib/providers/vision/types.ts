@@ -46,6 +46,8 @@ export interface PageCheckInput {
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year: sitting up and crawling are fine where the scene calls for them. */
   heroGrows?: boolean;
+  /** The hero is the family's pet: its kind of animal. Drawn upright, with hands or in clothes the scene doesn't give is drift. */
+  heroSpecies?: string;
   /** "set": the book's set picture (one place drawn with nobody in it); otherwise a page or the cover. */
   subject?: "page" | "set";
   /** What the parent asked for on this picture: never counted as a mistake. */

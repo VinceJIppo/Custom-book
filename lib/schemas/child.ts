@@ -347,34 +347,62 @@ export const PetInputSchema = z
   .transform((p) => (p.describe && isDogSpecies(p.species) && p.petLook ? { ...p, describe: true, look: dogLookText(p.petLook) } : { ...p, describe: undefined, petLook: undefined }));
 export type PetInput = z.infer<typeof PetInputSchema>;
 
-export const ChildProfileInputSchema = z
-  .object({
-    firstName: nameField,
-    nickname: nameField.optional(),
-    /** 1 to 12, or 0 for a newborn. */
-    age: z.coerce.number().int().min(0, "Age must be 1 to 12").max(12, "Age must be 1 to 12"),
-    pronouns: PronounsSchema,
-    favorites: FavoritesSchema,
-    petName: nameField.optional(),
-    petType: z.string().trim().min(1).max(40).optional(),
-    friends: z.array(nameField).max(4).default([]),
-    lesson: z.string().trim().min(2).max(120).optional(),
-    /** A newborn baby: no age and no photo; drawn from babyLook. Optional (never a default) so older snapshots still type-check. */
-    newborn: z.boolean().optional(),
-    babyLook: BabyLookSchema.optional(),
-  })
-  .superRefine((c, ctx) => {
-    if (c.newborn) {
-      if (!c.babyLook) ctx.addIssue({ code: "custom", path: ["babyLook"], message: "Tell us how the baby looks." });
-    } else if (c.age < 1) {
-      ctx.addIssue({ code: "custom", path: ["age"], message: "Age must be 1 to 12" });
-    }
-  }, alwaysCheck);
+/** A child profile's fields (the form and the book's frozen copy share them). */
+const childFields = {
+  firstName: nameField,
+  nickname: nameField.optional(),
+  /** 1 to 12, or 0 for a newborn. */
+  age: z.coerce.number().int().min(0, "Age must be 1 to 12").max(12, "Age must be 1 to 12"),
+  pronouns: PronounsSchema,
+  favorites: FavoritesSchema,
+  petName: nameField.optional(),
+  petType: z.string().trim().min(1).max(40).optional(),
+  friends: z.array(nameField).max(4).default([]),
+  lesson: z.string().trim().min(2).max(120).optional(),
+  /** A newborn baby: no age and no photo; drawn from babyLook. Optional (never a default) so older snapshots still type-check. */
+  newborn: z.boolean().optional(),
+  babyLook: BabyLookSchema.optional(),
+};
+
+/** A newborn needs how they look; anyone else an age of 1 to 12. */
+function checkChildAge(c: { newborn?: boolean; babyLook?: unknown; age: number }, ctx: z.RefinementCtx) {
+  if (c.newborn) {
+    if (!c.babyLook) ctx.addIssue({ code: "custom", path: ["babyLook"], message: "Tell us how the baby looks." });
+  } else if (c.age < 1) {
+    ctx.addIssue({ code: "custom", path: ["age"], message: "Age must be 1 to 12" });
+  }
+}
+
+export const ChildProfileInputSchema = z.object(childFields).superRefine(checkChildAge, alwaysCheck);
 export type ChildProfileInput = z.infer<typeof ChildProfileInputSchema>;
 
-/** The child details a book is generated from (frozen into Book.childSnapshot). */
-export const ChildSnapshotSchema = ChildProfileInputSchema.extend({ id: z.string() });
+/**
+ * Who a book stars, frozen into Book.childSnapshot: a child, or the family's pet in a story made for
+ * pets. Older snapshots have no kind and read as a child. A pet has no age (0), and carries what kind
+ * of animal it is and the family's notes on it.
+ */
+export const ChildSnapshotSchema = z
+  .object({
+    ...childFields,
+    id: z.string(),
+    kind: z.enum(["child", "pet"]).optional(),
+    /** A pet star: what kind of animal ("dog", "golden retriever"). */
+    species: z.string().optional(),
+    /** A pet star: the family's notes on its habits and quirks. */
+    about: z.string().optional(),
+    /** A pet star: how it looks, in words (a described dog's one-line look). */
+    look: z.string().optional(),
+  })
+  .superRefine((c, ctx) => {
+    if (c.kind !== "pet") checkChildAge(c, ctx);
+  }, alwaysCheck);
 export type ChildSnapshot = z.infer<typeof ChildSnapshotSchema>;
+
+/** True when the book's star is the family's pet (a story made for pets). */
+export const heroIsPet = (child: { kind?: string | null } | null | undefined) => child?.kind === "pet";
+
+/** A pet star's kind of animal ("dog"), or undefined when the star is a child. */
+export const heroSpecies = (child: { kind?: string | null; species?: string | null } | null | undefined) => (child?.kind === "pet" ? child.species?.trim() || "pet" : undefined);
 
 /** Another person in a book (a grown-up, another child or the family pet), frozen onto the book. */
 export const CastMemberSnapshotSchema = z.object({

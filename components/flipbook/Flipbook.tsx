@@ -54,7 +54,7 @@ function PageTurner({ book }: { book: BookView }) {
   const texts = [
     `${book.title}. Starring ${book.childName}.`,
     "",
-    ...book.pages.map((p) => (p.kind === "story" && p.half !== "right" ? p.text : p.kind === "belongsTo" ? `This book belongs to ${p.text}` : p.kind === "title" ? book.title : p.kind === "theEnd" ? "The End" : p.kind === "dedication" ? p.text : "")),
+    ...book.pages.map((p) => (p.kind === "story" && p.half !== "right" ? p.text : p.kind === "belongsTo" ? (p.text ? `This book belongs to ${p.text}` : "This book belongs to") : p.kind === "title" ? book.title : p.kind === "theEnd" ? "The End" : p.kind === "dedication" ? p.text : "")),
     "",
     book.backBlurb,
   ];

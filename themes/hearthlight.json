@@ -1,0 +1,92 @@
+{
+  "id": "hearthlight",
+  "name": "Hearthlight",
+  "genre": "epic quest",
+  "ageRange": [
+    5,
+    9
+  ],
+  "pitch": "Every night the old Home Lantern above the family's door glows warm, and the pet sleeps right beneath it. But this winter the Frost creeps down from the north, and on the longest night the flame flickers out. Only an ember from Ember Peak, where the sun sleeps, can light it again. So the pet sets off on the longest road there is, and the long way home.",
+  "setting": "A cozy home at the edge of a valley, an old brass Home Lantern above the door and a small iron lantern on a low hook; past the gate one long road runs north through the Whispering Wood of dark pines, over the wide Silver River, up the zigzag Wind Stair of snowy rocks to Ember Peak, where the sun sleeps in a nest of glowing embers",
+  "supportingCast": [
+    {
+      "name": "Bramble",
+      "role": "an old owl who knows every road and turn of the Whispering Wood",
+      "look": "a real-looking great grey owl, as big as a small dog, with soft silver-grey feathers, a round white face like a dish and big amber eyes; one wing a little stiff, so Bramble often hops along the ground"
+    },
+    {
+      "name": "Fenn",
+      "role": "a cheerful river otter who knows every stone of the Silver River",
+      "look": "a real-looking sleek river otter with glossy dark brown fur, a pale cream chest, long white whiskers and a thick tail; always a little wet and always grinning"
+    },
+    {
+      "name": "Tansy",
+      "role": "a quick little squirrel who lives on the Wind Stair and fears nothing",
+      "look": "a real-looking little red squirrel with tufted ears, a fluffy russet tail and a white tummy; she chatters fast and flicks her tail when she has an idea"
+    }
+  ],
+  "storyBeats": [
+    "every night the pet sleeps under the glowing Home Lantern by the door",
+    "the first frost on the gate, and the lantern's flame grows small",
+    "the longest night: the flame flickers out and the house grows cold",
+    "the pet takes the little iron lantern from its hook and slips through the gate",
+    "the Whispering Wood, where the paths twist, and old Bramble the owl",
+    "the pet sniffs the faint smell of warm embers and finds the true path",
+    "the Silver River, its stepping stones slick with ice, and Fenn the otter",
+    "one brave leap after another, all the way across",
+    "the Wind Stair in a howling storm, Tansy, and a snug hole dug in the snow",
+    "Ember Peak at dawn: the sun's nest of embers and one ember in the lantern",
+    "the long road home, the ember dimming, friends helping, the last run alone",
+    "the ember in the Home Lantern, warmth and dawn, and spring with three friends"
+  ],
+  "powerIdeas": "The pet wins every trial by being what it is: a nose that finds the scent of warm embers, a brave leap, paws that dig a snug hole in the snow, and a heart that always turns toward home. The family's notes on the pet (a favorite toy, a funny habit) can show up on the road.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#E07A3B",
+      "#2F5D50",
+      "#8FB3CF",
+      "#C9D3DC",
+      "#F3C969",
+      "#5B4A6B"
+    ],
+    "mood": "an epic storybook journey from a cozy lamplit home through dark pine woods, a wide silver river and snowy peaks to a glowing summit at dawn, then home to a golden sunrise"
+  },
+  "contentRules": [
+    "the pet is the hero: a real animal on four paws who never talks in words; the animals on the road (Bramble, Fenn, Tansy) talk to the pet and to each other",
+    "the pet shows its choices in action (ears up, a nudge, one bark, a look back); a companion or the narrator says any plan aloud; paws never hold like hands",
+    "open slowly at home: the pet's spot under the Home Lantern, the little iron lantern on its hook, the first frost, then the longest night when the flame goes out",
+    "the Frost is a slow, quiet winter creeping over the land, never a monster or a villain: no battles, no weapons, nobody hurt, nothing scary up close",
+    "one road out and the same road home: the Whispering Wood, the Silver River, the Wind Stair and Ember Peak, met in reverse order on the way back",
+    "companions join one at a time, each with a reason: Bramble in the wood, Fenn at the river, Tansy on the Wind Stair; each helps with what they know best",
+    "every trial is won by what a real pet does best: following a scent, a brave leap, digging a snug hole in the snow; never by magic or by talking",
+    "the ember rides home in the little iron lantern, carried by its handle in the pet's mouth; its glow fades as the cold deepens, but it never goes out",
+    "the road home is the hardest part: the friends help as far as they can, then the pet runs the last stretch alone through deep snow under the stars",
+    "at home the pet tips the ember into the Home Lantern's open little door; the flame leaps up, warmth spreads, the Frost melts and the sun rises",
+    "the family wakes to a glowing lantern and the pet asleep on the doormat; they see the long trail of paw prints to the mountains and know who saved home",
+    "last page, spring: the pet back in its spot under the Home Lantern, Bramble on the gate, Fenn in the stream and Tansy on the roof; no lesson is said"
+  ],
+  "familyParts": {
+    "grownUp": "One of the people at home. Tucks a blanket around the pet under the Home Lantern each night, wakes up cold on the longest night, and at dawn is the first to see the lantern glowing and the paw prints in the snow.",
+    "youngerChild": "One of the children at home. Shares a blanket with the pet by the door every night, and at dawn throws the door open and hugs the pet, snow and all.",
+    "olderChild": "One of the children at home. Shares a blanket with the pet by the door every night, and at dawn spots the long trail of paw prints leading all the way to the far mountains.",
+    "withoutGrownUp": "No grown-up appears: the pet's people are only ever a warm window, a coat on a hook and a pair of slippers by the door, never a face."
+  },
+  "starters": [
+    {
+      "id": "long-way-home",
+      "title": "The Long Way Home",
+      "summary": "When the Home Lantern goes out on the longest night, your pet sets off past the Whispering Wood and the Silver River to Ember Peak, to bring back a spark and save home.",
+      "trait": "Loyalty",
+      "whimsy": 4,
+      "voice": "big-hearted",
+      "idea": "Every night the pet sleeps under the Home Lantern. The Frost comes; on the longest night the flame goes out. Only an ember from Ember Peak, where the sun sleeps, can light it. The pet takes the little iron lantern and sets off north. In the Whispering Wood Bramble the owl joins and the pet's nose finds the path. At the Silver River Fenn the otter shows the icy stones and the pet leaps. On the Wind Stair Tansy joins and the pet digs a snow hole in the storm. At dawn on Ember Peak an ember goes in the lantern. Home the same road, the last run alone; the ember lights the Home Lantern.",
+      "openingPages": 5,
+      "length": 24
+    }
+  ],
+  "houseOrder": 17,
+  "forPets": true,
+  "journey": true,
+  "licensed": false
+}

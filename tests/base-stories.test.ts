@@ -9,9 +9,10 @@ import type { CastMemberSnapshot } from "@/lib/schemas/child";
 
 const forChildren = houseStories(loadBuiltInThemeFiles());
 const forNewborns = houseStories(loadBuiltInThemeFiles(), { newborn: true });
-// Every rule below holds for both lists: the stories for children and the ones made for a newborn hero
-// (First Year at Home is in both, so it is counted once).
-const stories = [...forChildren, ...forNewborns.filter((s) => !s.theme.newbornGrows)];
+const forPets = houseStories(loadBuiltInThemeFiles(), { pet: true });
+// Every rule below holds for all three lists: the stories for children, the ones made for a newborn hero
+// (First Year at Home is in both, so it is counted once) and the ones made for a pet star.
+const stories = [...forChildren, ...forNewborns.filter((s) => !s.theme.newbornGrows), ...forPets];
 const themes = stories.map((s) => s.theme);
 
 describe("base stories", () => {
@@ -53,7 +54,7 @@ describe("base stories", () => {
   });
 
   it("are told in the quiet wisdom or big-hearted voice, with a summary and one main trait for the card", () => {
-    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree"];
+    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree", "long-way-home"];
     for (const { starter } of stories) {
       expect(starter.voice, starter.id).toBe(bigHearted.includes(starter.id) ? "big-hearted" : "quiet-wisdom");
       expect(starter.summary).toBeTruthy();
@@ -186,9 +187,17 @@ describe("the sample pictures and the story scripts", () => {
     expect(sampleHero(newbornStory).framing).toMatch(/grown-up in the picture is drawn whole/);
   });
 
-  it("leave the newborn story out of the scripts written for an older child, and only that one", () => {
+  it("leave the newborn story and the pet saga out of the scripts written for a child, and only those", () => {
     expect(scriptHeroProblem(newbornStory)).toBe("welcome-little-one is a story made for a newborn baby, and this script's hero is an older child, so it is left out.");
-    for (const t of loadBuiltInThemeFiles().filter((x) => !x.forNewborns)) expect(scriptHeroProblem(t), t.id).toBeNull();
+    expect(scriptHeroProblem(forPets[0].theme)).toBe("hearthlight is a story made for a pet star, and this script's hero is a child, so it is left out.");
+    for (const t of loadBuiltInThemeFiles().filter((x) => !x.forNewborns && !x.forPets)) expect(scriptHeroProblem(t), t.id).toBeNull();
+  });
+
+  it("paint a real dog on four legs for the pet saga, never a child", () => {
+    const hero = sampleHero(forPets[0].theme);
+    expect(hero).toMatchObject({ name: "the dog", newborn: false, species: "dog" });
+    expect(hero.who).toMatch(/a real dog on four legs with natural animal anatomy, never standing up like a person and never in clothes/);
+    expect(hero.who).not.toMatch(/child/);
   });
 });
 
@@ -201,8 +210,8 @@ describe("big-hearted base stories", () => {
     expect(ids.slice(-6)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree"]);
     // The pony story is the last of the quiet wisdom stories.
     expect(ids[ids.length - 7]).toBe("puddle-full-of-sky");
-    // No base story sets its own length any more: every book is DEFAULT_STORY_LENGTH pages.
-    for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBeUndefined();
+    // No base story sets its own length, except the long pet saga: every other book is DEFAULT_STORY_LENGTH pages.
+    for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBe(s.id === "long-way-home" ? 24 : undefined);
   });
 
   it("open slowly where the approved story does", () => {
@@ -247,5 +256,47 @@ describe("the princess story", () => {
     expect(text).toMatch(/worth is never looks/);
     expect(text).toMatch(/no gown or makeover/);
     expect(princess.contentRules[0]).toMatch(/the prince for a boy/);
+  });
+});
+
+describe("the pet saga (The Long Way Home)", () => {
+  const saga = loadBuiltInThemeFiles().find((t) => t.id === "hearthlight")!;
+  const starter = saga.starters![0];
+  const text = [saga.pitch, saga.setting, ...saga.storyBeats, saga.powerIdeas ?? "", ...saga.contentRules, starter.summary ?? "", starter.idea].join(" ");
+
+  it("is offered only when the book stars a pet, and a pet is offered nothing else", () => {
+    expect(forPets.map((s) => s.starter.id)).toEqual(["long-way-home"]);
+    expect(forChildren.map((s) => s.theme.id)).not.toContain("hearthlight");
+    expect(forNewborns.map((s) => s.theme.id)).not.toContain("hearthlight");
+    expect(saga).toMatchObject({ forPets: true, journey: true });
+  });
+
+  it("is the longest book, read at the oldest level, opening slowly at home", () => {
+    expect(starter).toMatchObject({ length: 24, openingPages: 5, voice: "big-hearted", trait: "Loyalty" });
+    expect(saga.ageRange[0]).toBeGreaterThanOrEqual(5);
+  });
+
+  it("goes far from home and back the same road, with companions who join one at a time", () => {
+    for (const place of ["Whispering Wood", "Silver River", "Wind Stair", "Ember Peak", "Home Lantern"]) expect(text).toContain(place);
+    expect(saga.supportingCast.map((c) => c.name)).toEqual(["Bramble", "Fenn", "Tansy"]);
+    expect(saga.contentRules.join(" ")).toMatch(/met in reverse order on the way back/);
+    expect(saga.contentRules.join(" ")).toMatch(/the pet runs the last stretch alone/);
+  });
+
+  it("keeps the pet a real animal who never talks, while the animals on the road do", () => {
+    expect(saga.contentRules[0]).toMatch(/a real animal on four paws who never talks in words; the animals on the road \(Bramble, Fenn, Tansy\) talk/);
+    expect(saga.contentRules.join(" ")).toMatch(/paws never hold like hands/);
+    expect(saga.contentRules.join(" ")).toMatch(/never by magic or by talking/);
+  });
+
+  it("has a gentle winter, never a villain or a battle, and the pet saves home", () => {
+    expect(saga.contentRules.join(" ")).toMatch(/never a monster or a villain: no battles, no weapons, nobody hurt/);
+    expect(saga.contentRules.join(" ")).toMatch(/the pet tips the ember into the Home Lantern/);
+    expect(text).not.toMatch(/\b(ring|hobbit|wizard|dark lord|orc|sword)s?\b/i);
+  });
+
+  it("speaks of your pet on its card, which becomes the pet's name on a pet's own book", () => {
+    expect(starter.summary).toMatch(/your pet sets off/);
+    expect(starter.title).toBe("The Long Way Home");
   });
 });

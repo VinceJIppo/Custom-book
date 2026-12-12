@@ -26,11 +26,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const { deleted } = await searchParams;
   const grownUps = await db.childProfile.findMany({ where: { userId: user.id, kind: "grownup" }, orderBy: { createdAt: "asc" } });
   const pets = await db.childProfile.findMany({ where: { userId: user.id, kind: "pet" }, orderBy: { createdAt: "asc" } });
-  const children = await db.childProfile.findMany({
+  const kids = await db.childProfile.findMany({
     where: { userId: user.id, kind: "child" },
     orderBy: { createdAt: "asc" },
     include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
   });
+  // A pet that stars in its own book gets a shelf too, after the children.
+  const starPets = await db.childProfile.findMany({
+    where: { userId: user.id, kind: "pet", books: { some: {} } },
+    orderBy: { createdAt: "asc" },
+    include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
+  });
+  const children = [...kids, ...starPets];
   const providers = activeProviderNames();
   const [credits, thumbs, faces, waiting] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id)]);
 
@@ -114,7 +121,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                       </Link>
                     </h2>
                     <p className="body-s text-ink-muted">
-                      {c.newborn ? "Newborn" : `Age ${c.age}`} · {c.books.length} {c.books.length === 1 ? "book" : "books"}
+                      {c.kind === "pet" ? (c.species ?? "Pet").replace(/^./, (x) => x.toUpperCase()) : c.newborn ? "Newborn" : `Age ${c.age}`} · {c.books.length} {c.books.length === 1 ? "book" : "books"}
                     </p>
                   </div>
                 </div>
