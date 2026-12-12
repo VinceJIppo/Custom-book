@@ -110,6 +110,8 @@ export interface CharacterSheetRequest {
   outfit?: string;
   /** A grown-up woman's chosen hair length (key of HAIR_LENGTHS). */
   hairLength?: string;
+  /** A grown-up's pronouns ("she", "he" or "they"), so the default outfit suits them. */
+  pronouns?: string;
   count: number;
   /** Which prompt variant the first drawing uses, so each new try is a different take (default 0). */
   firstVariant?: number;

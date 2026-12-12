@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { createChild, createPet, updateChild } from "@/lib/children/service";
+import { createChild, createGrownUp, createPet, updateChild } from "@/lib/children/service";
 import {
   addPhoto,
   approvedSheetFor,
@@ -331,6 +331,16 @@ describe("a pet is drawn from its photos", () => {
     await approveSheetOption(userId, start.sheetId, 0);
     await drainQueue();
     expect(story.subjects).toEqual(["child"]);
+    expect(image.sheets[0].pronouns).toBeUndefined();
+
+    // A grown-up's drawing knows she's a woman, so her default outfit suits her.
+    const mom = await created(createGrownUp(userId, { firstName: "Rita", relationship: "Mom", pronouns: "she" }));
+    expect((await addPhoto(userId, mom, await photo(), true)).ok).toBe(true);
+    const momStart = await startCharacterSheet(userId, mom, { style: "painted-whimsy" });
+    if (!momStart.ok) throw new Error(momStart.message);
+    await drainQueue();
+    expect(image.sheets[1]).toMatchObject({ subject: "grownup", pronouns: "she" });
+    expect(image.sheets[1].prompt).toMatch(/dress in a warm, cheerful color/);
   });
 
   it("pet photo tips ask for just the pet with no people", () => {

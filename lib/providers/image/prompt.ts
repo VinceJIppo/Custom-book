@@ -263,7 +263,7 @@ export function buildSetPicturePrompt(req: IllustrationRequest): string {
 
 /** What a character sheet prompt is built from: the request (photos and count aside) plus this try's variant. */
 /** hasPhotos: false for a sheet drawn from words alone (a described dog); a newborn never has photos. */
-export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "description" | "species" | "note"> & { variant: number; hasPrevious?: boolean; hasPhotos?: boolean };
+export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "pronouns" | "description" | "species" | "note"> & { variant: number; hasPrevious?: boolean; hasPhotos?: boolean };
 
 /**
  * Drawing again with the parent's changes: the last attached image is the earlier drawing, and only
@@ -281,6 +281,17 @@ function sheetChanges(opts: CharacterSheetPromptOptions): string {
 }
 
 const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
+
+/**
+ * A grown-up woman's outfit when the parent names none, one per try so each try looks different:
+ * warm, relaxed storybook clothes, never the slim-cut jeans and plain knit sweater "everyday outfit"
+ * the image service otherwise reaches for.
+ */
+export const WOMAN_OUTFITS = [
+  "a knee-length dress in a warm, cheerful color such as rust, mustard or teal, with a soft open cardigan and comfortable flat shoes; a relaxed, comfortable fit (no jeans, no plain knit sweater)",
+  "a softly patterned blouse with relaxed wide-leg trousers in a warm color and comfortable flat shoes; a loose, comfortable fit (no jeans, no plain knit sweater)",
+  "a sage green pinafore dress over a soft striped top, with comfortable flat shoes; a relaxed, comfortable fit (no jeans, no plain knit sweater)",
+] as const;
 
 export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): string {
   // Each try draws one picture without seeing the earlier ones, so every try names its own pose,
@@ -342,7 +353,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
         ? `Her hair must be drawn as ${HAIR_LENGTHS[opts.hairLength as HairLength].prompt}, worn down, in all three views, even if a photo shows it a different length or tied up.`
         : "",
       "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Kind, happy expression.",
-      `Outfit: ${opts.outfit || `a simple, neutral everyday outfit${color}`}.`,
+      `Outfit: ${opts.outfit || (opts.pronouns === "she" ? WOMAN_OUTFITS[tryNumber] : `a simple, neutral everyday outfit${color}`)}.`,
       sheetChanges(opts),
       pose,
       NO_TEXT_RULE,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "@prisma/client";
-import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, buildSetPicturePrompt, STYLE_DESCRIPTIONS, techniqueOf } from "@/lib/providers/image/prompt";
+import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, buildSetPicturePrompt, STYLE_DESCRIPTIONS, techniqueOf, WOMAN_OUTFITS } from "@/lib/providers/image/prompt";
 import { ART_SYSTEM_PROMPT, artDirectionPrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
@@ -349,6 +349,20 @@ describe("character drawing tries", () => {
     expect(typed).toContain("Outfit: red dinosaur hoodie.");
     expect(typed).not.toMatch(/sage green|different.*color/);
     expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0 })).not.toMatch(/sage green/);
+  });
+
+  it("a woman with no outfit chosen gets a different warm storybook outfit on each try, never jeans and a plain sweater", () => {
+    const tries = [0, 1, 2].map((variant) => buildCharacterSheetPrompt({ style: "painted-whimsy", variant, subject: "grownup", pronouns: "she" }));
+    tries.forEach((t, i) => expect(t).toContain(`Outfit: ${WOMAN_OUTFITS[i]}.`));
+    expect(new Set(WOMAN_OUTFITS).size).toBe(3);
+    for (const t of tries) {
+      expect(t).not.toMatch(/neutral everyday outfit/);
+      expect(t).toMatch(/no jeans, no plain knit sweater/);
+    }
+    expect(WOMAN_OUTFITS[0]).toMatch(/dress/);
+    // The parent's own outfit always wins, and anyone else keeps the plain everyday outfit.
+    expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0, subject: "grownup", pronouns: "she", outfit: "a yellow raincoat" })).toContain("Outfit: a yellow raincoat.");
+    expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0, subject: "grownup", pronouns: "he" })).toMatch(/neutral everyday outfit/);
   });
 
   it("grown-ups get the same concrete tries", () => {
