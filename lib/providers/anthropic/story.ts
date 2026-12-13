@@ -61,7 +61,7 @@ import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { placeId, planNames, stateProblems } from "../../books/state";
 import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
-import { ageAllowance, ageIssues, ageNotes, statedAge } from "../../books/ages";
+import { ageAllowance, ageIssues, ageNote, newStatedAge, removesAge } from "../../books/ages";
 
 /*
  * Wire schemas sent to the API as structured-output formats. They carry the
@@ -840,8 +840,12 @@ export class AnthropicStoryProvider implements StoryProvider {
           ...verseProblems(mine, ctx.options.voice, ctx.options.readingLevel),
           ...familyNameNotes(mine.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes),
           // The parent's note may ask for an age ("say she's turning six"); otherwise nobody's age is said,
-          // except one a page already said before this change (a parent may have asked for it earlier).
-          ...ageNotes(mine.filter((pg) => !statedAge(pages.find((o) => o.pageNumber === pg.pageNumber)?.text ?? "", ageAllow)), ageAllow),
+          // except one a page already said before this change (a parent may have asked for it earlier),
+          // unless this note asks to take an age out.
+          ...mine.flatMap((pg) => {
+            const added = newStatedAge(pg.text, pages.find((o) => o.pageNumber === pg.pageNumber)?.text ?? "", ageAllow, removesAge(instruction));
+            return added ? [ageNote(`Page ${pg.pageNumber}`, added)] : [];
+          }),
         ];
       },
       maxTokens: MAX_TOKENS.revisePages,
@@ -862,8 +866,9 @@ export class AnthropicStoryProvider implements StoryProvider {
       schema: z.object({ text: z.string().min(1).max(900) }),
       softCheck: (r) => [
         ...familyNameNotes([{ pageNumber: 0, text: fix(r.text) }], ctx, notes),
-        // Nobody's age, unless the parent's note asks for it or the page already said one before this change.
-        ...(statedAge(page.text, ageAllow) ? [] : ageNotes([{ pageNumber: 0, text: r.text, label: "The new text" }], ageAllow)),
+        // Nobody's age, unless the parent's note asks for it or the page already said that one before
+        // this change (and this note doesn't ask to take an age out).
+        ...((added) => (added ? [ageNote("The new text", added)] : []))(newStatedAge(r.text, page.text, ageAllow, removesAge(instruction))),
       ],
       maxTokens: MAX_TOKENS.revise,
       effort: this.effortFor("reviseText"),

@@ -98,18 +98,28 @@ async function pictureNotes(pageIds: string[]): Promise<Map<string, string>> {
   if (!pageIds.length) return out;
   const versions = await db.pageVersion.findMany({ where: { pageId: { in: pageIds } }, select: { pageId: true, version: true, note: true }, orderBy: { version: "desc" } });
   const done = new Set<string>();
+  // A restored picture is the one of that earlier version: its own changes are the ones before it.
+  const below = new Map<string, number>();
+  // A note that takes someone out ("take Aunt Karla out of this picture") never puts them in.
+  const takesOut = /\b(?:remove|take\b.*\bout|leave\b.*\bout|without|delete|erase|get rid of|no longer|not in)\b/i;
   for (const v of versions) {
     if (done.has(v.pageId)) continue;
+    const limit = below.get(v.pageId);
+    if (limit != null && v.version >= limit) continue;
     const note = v.note ?? "";
-    const add = (text: string) => out.set(v.pageId, [out.get(v.pageId), text].filter(Boolean).join(" "));
-    if (note.startsWith("Edit: ")) add(note.slice(6));
+    const add = (text: string) => {
+      if (!takesOut.test(text)) out.set(v.pageId, [out.get(v.pageId), text].filter(Boolean).join(" "));
+    };
+    const restored = /^Restored version (\d+)/.exec(note);
+    if (restored) below.set(v.pageId, Number(restored[1]));
+    else if (note.startsWith("Edit: ")) add(note.slice(6));
     else if (note.startsWith("Redraw: ")) {
       add(note.slice(8));
       done.add(v.pageId);
     } else if (note.startsWith("Continuity fix: ")) {
       add(note.slice(16));
       done.add(v.pageId);
-    } else if (/^(Redraw|Whole book redraw|Restored version)/.test(note)) done.add(v.pageId);
+    } else if (/^(Redraw|Whole book redraw)/.test(note)) done.add(v.pageId);
     // Anything else (new words, a new layout) leaves the picture as it was.
   }
   return out;
@@ -121,9 +131,13 @@ async function pictureNotes(pageIds: string[]): Promise<Map<string, string>> {
  * book); anyone else when castInScene finds them, never on a page whose plan puts them away. On a page
  * with a plan only the scene counts (its characters are everyone present), elsewhere the words too.
  */
-async function whereDrawn(book: BookRow, ctx: ReturnType<typeof storyContextFor>, who: Who) {
+async function whereDrawn(book: BookRow, ctx: ReturnType<typeof storyContextFor>, who: Who, others: string[] = []) {
   const heroName = heroCallName(ctx.child);
-  const names = guideNames(who, ctx);
+  // A plan's "away" names only them: a name someone else shares (Dad and his son are both Sam) counts
+  // only when it is what the words call them.
+  const all = guideNames(who, ctx);
+  const shared = (n: string) => others.some((o) => o.trim().toLowerCase() === n.trim().toLowerCase());
+  const names = all.filter((n, i) => i === 0 || !shared(n));
   const grand = heroIsGrownUp(ctx.child);
   const shows = (scene: Scene, words?: string, asked?: string) => {
     if (who.star) {
@@ -169,7 +183,8 @@ async function newerFor(userId: string, book: BookRow): Promise<NewerDrawing[]> 
     });
     const imageKey = selectedKey(current);
     if (!current || !imageKey || current.id === p.sheetId) continue;
-    const drawn = book.status === "ready" ? await whereDrawn(book, ctx, p) : { pages: [], cover: false };
+    const others = people.filter((o) => o.personId !== p.personId).flatMap((o) => guideNames(o, ctx));
+    const drawn = book.status === "ready" ? await whereDrawn(book, ctx, p, others) : { pages: [], cover: false };
     const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
     const oldImageKey = selectedKey(was);
     out.push({
@@ -249,7 +264,8 @@ export function guideWithLook(characters: unknown, names: string[], othersNames:
     i = list.findIndex((c) => same(nameOf(c), n) && !kidBlocked(c));
     if (i >= 0) break;
   }
-  if (i < 0) i = list.findIndex((c) => !someoneElses(c) && !kidBlocked(c) && names.some((n) => !shared(n) && mentions(nameOf(c), n, everyone)));
+  // Else an entry that mentions a name of theirs ("Little Sam"): one only they go by, or the one the words call them.
+  if (i < 0) i = list.findIndex((c) => !someoneElses(c) && !kidBlocked(c) && names.some((n, k) => (k === 0 || !shared(n)) && mentions(nameOf(c), n, everyone)));
   if (i < 0) return characters;
   return list.map((c, j) => (j === i ? { ...c, look } : c));
 }
@@ -277,7 +293,8 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   if (!offer.ready) return { ok: false, message: `${offer.name}'s new drawing is still being finished. Try again in a minute.` };
   const { ctx, people } = peopleOf(book);
   const who = people.find((p) => p.personId === personId)!;
-  const drawn = finished ? await whereDrawn(book, ctx, who) : { pages: [], cover: false };
+  const others = people.filter((p) => p.personId !== personId).flatMap((p) => guideNames(p, ctx));
+  const drawn = finished ? await whereDrawn(book, ctx, who, others) : { pages: [], cover: false };
   const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
   const usd = pictures * jobEstimate("page.illustrate");
   if (pictures > 0) {
@@ -286,7 +303,6 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   }
   const sheet = await db.characterSheet.findUniqueOrThrow({ where: { id: offer.sheetId } });
   const look = lookFor(who, ctx, bibleOf(sheet));
-  const others = people.filter((p) => p.personId !== personId).flatMap((p) => guideNames(p, ctx));
   const outline = (book.outline ?? {}) as Record<string, unknown>;
   const nextOutline: Record<string, unknown> = {
     ...outline,

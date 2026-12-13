@@ -103,7 +103,8 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   // A switch to someone's current drawing (lib/books/currentDrawing.ts): its pictures, not the check's.
   const swap = (book?.outline as { drawingSwitch?: { at?: unknown; name?: unknown } | null } | null)?.drawingSwitch;
   const swapAt = typeof swap?.at === "string" ? new Date(swap.at) : null;
-  const swapping = !!swapAt && jobs.some((j) => (j.type === "page.illustrate" || j.type === "book.cover") && (j.status === "queued" || j.status === "running") && j.createdAt >= swapAt);
+  // Only the switch's own pictures, queued with it: never a later cover or whole-book redraw.
+  const swapping = !!swapAt && jobs.some((j) => (j.type === "page.illustrate" || j.type === "book.cover") && (j.status === "queued" || j.status === "running") && j.createdAt >= swapAt && j.createdAt.getTime() - swapAt.getTime() < 60_000);
   if (checking) {
     steps[2].state = "working";
     steps[2].detail = "Looking at all the pictures together so each page follows the one before";

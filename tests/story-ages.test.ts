@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageAllowance, ageIssues, allowedAges, statedAge } from "@/lib/books/ages";
+import { ageAllowance, ageIssues, allowedAges, newStatedAge, removesAge, statedAge } from "@/lib/books/ages";
 import { STORY_SYSTEM_PROMPT } from "@/lib/providers/anthropic/storyPrompts";
 import { sampleChild, sampleOptions, superhero } from "./helpers";
 
@@ -146,5 +146,54 @@ describe("what the story's fix-up step is told", () => {
   it("the writer is told never to say an age, and why the ages are there", () => {
     expect(STORY_SYSTEM_PROMPT).toMatch(/Never say how old anyone is in years in any word a reader sees \(every page, the title, the dedication and the back cover\)/);
     expect(STORY_SYSTEM_PROMPT).toMatch(/only so each child talks, acts and looks their age/);
+  });
+});
+
+describe("after the second review", () => {
+  const ages = (notes: string[]) => {
+    const a = allowedAges(notes);
+    return { all: !!a.all, ages: [...(a.ages ?? [])].sort((x, y) => x - y) };
+  };
+
+  it("birthdays in words, a request with a no in another sentence or clause, and every age a request gives", () => {
+    expect(ages(["It's for Theo's fifth birthday"])).toEqual({ all: false, ages: [5] });
+    expect(ages(["It's Theo's 5th birthday! No scary monsters please."])).toEqual({ all: false, ages: [5] });
+    expect(ages(["Theo is turning five. Please don't make it scary."])).toEqual({ all: false, ages: [5] });
+    expect(ages(["Say Lucy is three, not two."])).toEqual({ all: false, ages: [3] });
+    expect(ages(["Please mention that Lucy is 3 and Ben is 5"])).toEqual({ all: false, ages: [3, 5] });
+    expect(ages(["Add that it's Lucy's third birthday"])).toEqual({ all: false, ages: [3] });
+  });
+
+  it("a plain fact next to a request, or a reading age, allows nothing", () => {
+    for (const note of ["Theo is 4. Include his dog Max.", "Note: Theo is 4 and very shy.", "The kids are 3 and 5. Add lots of rhymes", "Write it for ages 3 to 5", "make it suitable for ages 3-6 and add animal sounds"])
+      expect(ages([note]), note).toEqual({ all: false, ages: [] });
+  });
+
+  it("more ways of saying an age, and fewer false ones", () => {
+    for (const [text, phrase] of [
+      ["Little Lucy was three\nShe climbed up a tree.", "Lucy was three"],
+      ["Her big sister, Mia, was nine.", "Mia, was nine"],
+      ["Being only three, Lucy couldn't reach.", "Being only three,"],
+      ["The twins, both four, giggled.", "twins, both four"],
+      ["She'd turned four in the spring.", "She'd turned four"],
+      ["Lucy had turned three in May.", "Lucy had turned three"],
+      ["It was Lucy's third birthday.", "Lucy's third birthday"],
+      ["Ava was six-and-a-half.", "Ava was six-and-a-half"],
+      ["Lucy was three—and proud of it.", "Lucy was three"],
+    ] as const)
+      expect(statedAge(text), text).toBe(phrase);
+    expect(statedAge("Ben's tower was five blocks tall. Lucy's was six!")).toBeNull();
+  });
+
+  it("a page edit flags only an age its new words added, unless the note asks to take one out", () => {
+    expect(newStatedAge("Lucy, who was three, smiled.", "Lucy, who was three, waved.")).toBeNull();
+    expect(newStatedAge("Lucy, who was three, and Ben, who was five, smiled.", "Lucy, who was three, waved.")).toBe("who was five");
+    expect(removesAge("Take out Lucy's age")).toBe(true);
+    expect(newStatedAge("Lucy, who was three, smiled.", "Lucy, who was three, waved.", {}, true)).toBe("who was three");
+  });
+
+  it("the back cover issue quotes the whole back cover, however long", () => {
+    const long = `Six-year-old Teddy ${"and a very long tale ".repeat(20)}ends here.`;
+    expect(ageIssues([{ pageNumber: 0, text: long, label: "The back cover" }])[0].fix).toContain("ends here.");
   });
 });

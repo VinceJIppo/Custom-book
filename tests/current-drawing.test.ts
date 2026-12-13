@@ -201,6 +201,36 @@ describe("using someone's current drawing in a book", () => {
     expect(offer.pages).toEqual([2, 7]);
   });
 
+  it("a note that took Karla out never counts, and a restored picture counts the notes that made it", async () => {
+    const bookId = await finishedBook(false);
+    const page7 = await db.page.findFirstOrThrow({ where: { bookId, storyNumber: 7 } });
+    const page9 = await db.page.findFirstOrThrow({ where: { bookId, storyNumber: 9 } });
+    const v = (pageId: string, version: number, note: string, p: typeof page7) => db.pageVersion.create({ data: { pageId, version, text: p.text, imageKey: p.imageKey, layout: p.layout, textZone: p.textZone, note } });
+    // Page 7: Karla was taken out.
+    await v(page7.id, 1, "Edit: take Aunt Karla out of this picture", page7);
+    // Page 9: Karla added, then a sunset redraw, then the Karla picture restored.
+    await v(page9.id, 1, "Redraw: add Aunt Karla waving", page9);
+    await v(page9.id, 2, "Redraw: make it sunset", page9);
+    await v(page9.id, 3, "Restored version 2", page9);
+    await drawKarlaAgain();
+    const [offer] = await newerDrawings(userId, bookId);
+    // Pages 2 and 5 list her; 9 shows her restored picture; 7 never counts.
+    expect(offer.pages).toEqual([2, 5, 9]);
+  });
+
+  it("the switch's progress words never show for a later cover redraw", async () => {
+    const bookId = await finishedBook();
+    await drawKarlaAgain();
+    expect((await switchToCurrentDrawing(userId, bookId, karlaId)).ok).toBe(true);
+    await drainQueue();
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    // A week later, a plain cover redraw.
+    const later = new Date(Date.now() + 7 * 86_400_000);
+    await db.book.update({ where: { id: bookId }, data: { status: "generating" } });
+    await db.generationJob.create({ data: { type: "book.cover", status: "queued", userId, bookId, payload: { redraw: true }, createdAt: later } });
+    expect((await getBookProgress(bookId, 12)).steps.find((s) => s.id === "art")?.detail).not.toMatch(/current drawing/);
+  });
+
   it("never starts while a page of the book is still waiting for a picture", async () => {
     const bookId = await finishedBook();
     await drawKarlaAgain();
@@ -309,6 +339,9 @@ describe("rewriting one person's look in the character guide", () => {
     expect(guideWithLook(family, ["Dad", "Sam"], ["Sam"], "new", false)).toEqual([family[0], { ...family[1], look: "new" }]);
     expect(guideWithLook(family, ["Sam"], ["Dad", "Sam"], "new", true)).toEqual([{ ...family[0], look: "new" }, family[1]]);
     expect(guideWithLook([family[0]], ["Dad", "Sam"], ["Sam"], "new", false)).toEqual([family[0]]);
+    // The son listed as "Little Sam" is still found by the name the words call him.
+    const little = [{ name: "Little Sam", species: "a boy", look: "son" }, family[1]];
+    expect(guideWithLook(little, ["Sam"], ["Dad", "Sam"], "new", true)).toEqual([{ ...little[0], look: "new" }, family[1]]);
     // Not listed: unchanged.
     expect(guideWithLook(guide, ["Karla"], [], "new", false)).toBe(guide);
     expect(guideWithLook(undefined, ["Karla"], [], "new", false)).toBeUndefined();
