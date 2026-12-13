@@ -14,6 +14,7 @@ import { getConfig } from "../config";
 import { log } from "../log";
 import { emailAdminsOnce } from "../adminMail";
 import { DAY } from "../rateLimit";
+import { brandedHtml } from "../email/layout";
 
 /** How often the worker checks in, and how often the website looks. */
 export const HEARTBEAT_MS = 5 * 60_000;
@@ -22,7 +23,6 @@ export const WORKER_LATE_MS = 15 * 60_000;
 
 const HEARTBEAT = { kind: "worker.heartbeat", key: "worker" } as const;
 const appUrl = () => getConfig().APP_URL.replace(/\/$/, "");
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /**
  * The worker checks in. It does this on its 5-minute timer and never at start-up, so a worker
@@ -80,7 +80,7 @@ export async function warnIfWorkerStopped({ webUpMs, now = new Date() }: { webUp
     build: (to) => ({
       subject: "[StoryStar] The background worker has stopped",
       text: `${lines.join("\n\n")}\n\nWorker status: ${link}`,
-      html: `${lines.map((l) => `<p>${esc(l)}</p>`).join("")}<p><a href="${link}">See the worker status</a></p>`,
+      html: brandedHtml({ eyebrow: "Admin alert", heading: "The background worker has stopped", lines, button: { label: "See the worker status", href: link } }),
       idempotencyKey: `${key}-${day}-${to}`,
     }),
   });

@@ -5,8 +5,8 @@ import { getConfig } from "../config";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { wholeRedrawOf } from "./redraw";
+import { brandedHtml } from "../email/layout";
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** True when this account has a real email address to send to (the local single-user account has none). */
 export function canEmail(email: string): boolean {
@@ -33,7 +33,7 @@ export async function notifyBookReady(bookId: string) {
       to: book.user.email,
       subject: `Ready to read: ${title}`,
       text: `${line}\n\n${link}`,
-      html: `<p>${esc(line)}</p><p><a href="${link}">Open your book</a></p>`,
+      html: brandedHtml({ preheader: line, eyebrow: "Pictures finished", heading: "Your book is ready", lines: [line], button: { label: "Open your book", href: link }, signoff: true }),
       idempotencyKey: `book-ready-${book.id}-${book.version}-${book.updatedAt.getTime()}`,
     });
   } catch (err) {
@@ -53,7 +53,7 @@ export async function notifyStoryReady(bookId: string) {
       to: book.user.email,
       subject: `Your story is ready to read: ${title}`,
       text: `${line}\n\n${link}`,
-      html: `<p>${esc(line)}</p><p><a href="${link}">Read your story</a></p>`,
+      html: brandedHtml({ preheader: line, eyebrow: "Story written", heading: "Your story is ready to read", lines: [line], button: { label: "Read your story", href: link }, signoff: true }),
       idempotencyKey: `story-ready-${book.id}-${book.updatedAt.getTime()}`,
     });
   } catch (err) {

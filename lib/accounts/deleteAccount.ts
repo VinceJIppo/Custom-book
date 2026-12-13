@@ -27,6 +27,7 @@ import { errorMessage, log } from "../log";
 import { enqueue } from "../jobs/queue";
 import { STATUS_LABELS, type OrderStatus } from "../orders/status";
 import { deletedEmailFor, deletedEmailHash } from "./deleted";
+import { brandedHtml } from "../email/layout";
 
 /**
  * Order statuses that mean the printer (or we) still have work to do on it. A disputed order
@@ -124,7 +125,6 @@ function withoutContact(address: Prisma.JsonValue): Prisma.InputJsonValue | unde
   return rest as Prisma.InputJsonValue;
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** A short "your account is deleted" note to the old address. Best effort; says whether it went. */
 async function sendGoodbye(email: string, userId: string): Promise<boolean> {
@@ -139,7 +139,7 @@ async function sendGoodbye(email: string, userId: string): Promise<boolean> {
       to: email,
       subject: "Your StoryStar account has been deleted",
       text: lines.join("\n\n"),
-      html: lines.map((l) => `<p>${esc(l)}</p>`).join(""),
+      html: brandedHtml({ heading: "Your account has been deleted", lines, signoff: true }),
       idempotencyKey: `account-deleted-${userId}`,
     });
     return true;

@@ -26,6 +26,7 @@ import { getConfig } from "../config";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { isDeletedEmail } from "../accounts/deleted";
+import { brandedHtml } from "../email/layout";
 
 export const LINK_MINUTES = 15;
 const MAX_LINKS_PER_HOUR = 5;
@@ -105,7 +106,13 @@ export async function requestSignInLink(rawEmail: unknown, ctx: LinkContext = {}
       to: email,
       subject: "Your StoryStar sign-in link",
       text: `Hello!\n\nClick this link to sign in to StoryStar:\n${link}\n\nIt works once and expires in ${LINK_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`,
-      html: `<p>Hello!</p><p><a href="${link}" style="display:inline-block;background:#2a63c9;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600">Sign in to StoryStar</a></p><p>The link works once and expires in ${LINK_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p>`,
+      html: brandedHtml({
+        preheader: `Your sign-in link. It works once, for ${LINK_MINUTES} minutes.`,
+        heading: "Your sign-in link",
+        lines: ["Hello! Tap the button to sign in to StoryStar."],
+        button: { label: "Sign in to StoryStar", href: link },
+        after: [`The link works once and expires in ${LINK_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`, "Button not working? Copy this address into your browser:", { text: link, href: link }],
+      }),
       idempotencyKey: hashToken(token).slice(0, 40),
     });
   } catch (err) {

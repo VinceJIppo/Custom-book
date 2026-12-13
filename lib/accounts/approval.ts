@@ -16,9 +16,9 @@ import { ensureSignupCredits } from "../credits";
 import { errorMessage, log } from "../log";
 import { HOUR } from "../rateLimit";
 import { stopAccountWork } from "../jobs/aiJobs";
+import { brandedHtml } from "../email/layout";
 export { approvalMode, approvalRequired, isApproved } from "./mode";
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const appUrl = () => getConfig().APP_URL.replace(/\/$/, "");
 
 /** Tells the admins a new account is waiting: it joins the next "accounts are waiting" email. */
@@ -71,7 +71,7 @@ export async function sendApprovalDigest(): Promise<boolean> {
     (to) => ({
       subject: `[StoryStar] ${fresh.length} new account${fresh.length === 1 ? "" : "s"} to approve`,
       text,
-      html: `<p>${esc(line)}</p><p><a href="${link}">Approve or decline</a></p>`,
+      html: brandedHtml({ eyebrow: "Admin", heading: "New accounts to approve", lines: [line], button: { label: "Approve or decline", href: link } }),
       idempotencyKey: `approval-digest-${digest}-${to}`,
     }),
     "Approval digest",
@@ -100,7 +100,7 @@ export async function approveAccount(admin: Pick<User, "email">, userId: string)
       to: user.email,
       subject: "Your StoryStar account is ready",
       text: `${line}\n\n${appUrl()}/signin`,
-      html: `<p>${esc(line)}</p><p><a href="${appUrl()}/signin">Sign in to StoryStar</a></p>`,
+      html: brandedHtml({ preheader: line, heading: "Your account is ready", lines: [line], button: { label: "Sign in to StoryStar", href: `${appUrl()}/signin` }, signoff: true }),
       idempotencyKey: `approved-${user.id}`,
     });
   } catch (err) {

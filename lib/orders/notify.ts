@@ -11,44 +11,46 @@ import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { formatMoney } from "./pricing";
 import { copiesIn } from "./items";
+import { brandedHtml, type EmailLine } from "../email/layout";
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-
-function content(order: Order, status: string, books: Array<{ bookTitle: string; quantity: number }>): { subject: string; lines: string[] } | null {
+/** The email for a status: its subject, its heading (no comma: it's a heading) and its words. */
+function content(order: Order, status: string, books: Array<{ bookTitle: string; quantity: number }>): { subject: string; heading: string; lines: string[] } | null {
   const title = order.bookTitle || "your book";
   // Several books (or copies) in one order ship together in one parcel.
   if (books.length > 1 || copiesIn(books) > 1) {
     const list = books.map((b) => (b.quantity > 1 ? `"${b.bookTitle || "Your book"}" (${b.quantity} copies)` : `"${b.bookTitle || "Your book"}"`)).join(" and ");
     switch (status) {
       case "paid":
-        return { subject: `Order confirmed: ${title}`, lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${copiesIn(books)} books to the printer: ${list}.`, "They're printed together and shipped in one parcel. We'll email you again when it ships."] };
+        return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${copiesIn(books)} books to the printer: ${list}.`, "They're printed together and shipped in one parcel. We'll email you again when it ships."] };
       case "shipped":
         return {
           subject: `On their way: ${title}`,
+          heading: "Your books are on their way",
           lines: [`Good news: your books have been printed and shipped together: ${list}.`, order.trackingUrl ? `Track the parcel here: ${order.trackingUrl}` : order.trackingNumber ? `Tracking number: ${order.trackingNumber}` : "Tracking details will appear on your order page."],
         };
       case "delivered":
-        return { subject: `Delivered: ${title}`, lines: [`Your books have been delivered: ${list}. We hope they bring lots of giggles at story time!`] };
+        return { subject: `Delivered: ${title}`, heading: "Your books have arrived", lines: [`Your books have been delivered: ${list}. We hope they bring lots of giggles at story time!`] };
       case "rejected":
       case "failed":
-        return { subject: `Your order needs a quick fix: ${title}`, lines: ["The printer couldn't print your books yet. Open your order to see what to fix; sending it again doesn't cost anything extra."] };
+        return { subject: `Your order needs a quick fix: ${title}`, heading: "Your order needs a quick fix", lines: ["The printer couldn't print your books yet. Open your order to see what to fix; sending it again doesn't cost anything extra."] };
       default:
         return null;
     }
   }
   switch (status) {
     case "paid":
-      return { subject: `Order confirmed: ${title}`, lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending "${title}" to the printer.`, "We'll email you again when it ships."] };
+      return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending "${title}" to the printer.`, "We'll email you again when it ships."] };
     case "shipped":
       return {
         subject: `On its way: ${title}`,
+        heading: "Your book is on its way",
         lines: [`Good news: "${title}" has been printed and shipped.`, order.trackingUrl ? `Track it here: ${order.trackingUrl}` : order.trackingNumber ? `Tracking number: ${order.trackingNumber}` : "Tracking details will appear on your order page."],
       };
     case "delivered":
-      return { subject: `Delivered: ${title}`, lines: [`"${title}" has been delivered. We hope it brings lots of giggles at story time!`] };
+      return { subject: `Delivered: ${title}`, heading: "Your book has arrived", lines: [`"${title}" has been delivered. We hope it brings lots of giggles at story time!`] };
     case "rejected":
     case "failed":
-      return { subject: `Your order needs a quick fix: ${title}`, lines: [`The printer couldn't print "${title}" yet. Open your order to see what to fix; sending it again doesn't cost anything extra.`] };
+      return { subject: `Your order needs a quick fix: ${title}`, heading: "Your order needs a quick fix", lines: [`The printer couldn't print "${title}" yet. Open your order to see what to fix; sending it again doesn't cost anything extra.`] };
     default:
       return null;
   }
@@ -68,7 +70,19 @@ export async function notifyOrderStatus(order: Order, status: string) {
       to: user.email,
       subject: c.subject,
       text: `${c.lines.join("\n\n")}\n\nOrder number: ${ref}\nYour order: ${link}`,
-      html: `${c.lines.map((l) => `<p>${esc(l)}</p>`).join("")}<p>Order number: ${ref}</p><p><a href="${link}">View your order</a></p>`,
+      html: brandedHtml({
+        preheader: c.lines[0],
+        eyebrow: `Order ${ref}`,
+        heading: c.heading,
+        // A tracking address is a link the parent can tap.
+        lines: c.lines.map((l): string | EmailLine => {
+          const url = /https?:\/\/\S+$/.exec(l)?.[0];
+          return url ? { text: l, href: url } : l;
+        }),
+        button: { label: "View your order", href: link },
+        after: [`Order number: ${ref}`],
+        signoff: true,
+      }),
       idempotencyKey: `order-${order.id}-${status}-${order.providerOrderId ?? "0"}`,
     });
     if (status === "rejected" || status === "failed") {
@@ -77,7 +91,7 @@ export async function notifyOrderStatus(order: Order, status: string) {
           to,
           subject: `[StoryStar admin] Order ${order.id.slice(-8).toUpperCase()} is ${status}`,
           text: `Reason: ${order.statusReason ?? "not given"}\n\n${link}`,
-          html: `<p>Reason: ${esc(order.statusReason ?? "not given")}</p><p><a href="${link}">Open the order</a></p>`,
+          html: brandedHtml({ eyebrow: "Admin alert", heading: `Order ${order.id.slice(-8).toUpperCase()} is ${status}`, lines: [`Reason: ${order.statusReason ?? "not given"}`], button: { label: "Open the order", href: link } }),
           idempotencyKey: `admin-${order.id}-${status}-${order.providerOrderId ?? "0"}`,
         });
       }

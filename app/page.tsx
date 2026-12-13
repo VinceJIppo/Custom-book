@@ -74,7 +74,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {/* The one primary action here: a new book for anyone in the family. On an empty shelf the
-              big "Add a child" below takes it over, since a book needs someone to star in it. */}
+              big "Add family members" below takes it over, since a book needs someone to star in it. */}
           {canStartBook && (
             <Link href="/books/new" className={`ss-btn ${children.length ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`} data-testid="make-new-book">
               <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
@@ -83,8 +83,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               Make a new book
             </Link>
           )}
-          <Link href="/children/new" className="ss-btn ss-btn--secondary">
-            Add a child
+          <Link href="/people/new" className="ss-btn ss-btn--secondary" data-testid="add-family-members">
+            Add family members
           </Link>
           <Link href="/examples" className="ss-link inline-flex min-h-11 items-center">
             See examples
@@ -102,9 +102,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <Star className="h-5 w-5 rotate-[24deg] text-delft" />
           </div>
           <h2 className="title mt-4">No children yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-ink-muted">Start by telling us about the child: their name, age and favorite things.</p>
-          <Link href="/children/new" className="ss-btn ss-btn--primary mt-6">
-            Add a child
+          <p className="mx-auto mt-2 max-w-md text-ink-muted">Start by adding your family: the child who stars in the book, and anyone you&apos;d like in the story with them.</p>
+          <Link href="/people/new" className="ss-btn ss-btn--primary mt-6">
+            Add family members
           </Link>
         </div>
       ) : (

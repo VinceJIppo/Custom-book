@@ -4,6 +4,7 @@ import type { BookView, PageView } from "@/lib/books/viewTypes";
 import { VIGNETTE_STYLES } from "@/lib/schemas/theme";
 import { BackCoverContent } from "./BackCover";
 import { OurStoryContent } from "./OurStory";
+import { BookplateContent } from "./Bookplate";
 
 /**
  * "vignette": the quiet look (serif text, small pictures fading into a white page).
@@ -149,16 +150,8 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
   const [c1, c2, c3] = book.palette;
   switch (page.layout) {
     case "belongsTo":
-      return (
-        <>
-          <div className="bk-tint" style={{ background: tint(c1, 0.12) }} />
-          <div className="bk-frame" style={{ ...boxStyle(safe), borderColor: c1 }}>
-            <div className="bk-display" style={{ fontSize: inch(0.42), color: c1 }}>This book belongs to</div>
-            <div className="bk-name-line" style={{ fontSize: inch(0.55), borderColor: c2 ?? c1 }}>{page.text}</div>
-            <Stars color={c3 ?? c1} />
-          </div>
-        </>
-      );
+      // The brand's bookplate, whatever the story's colors: the name written by hand.
+      return <BookplateContent name={page.text ?? ""} />;
     case "dedication":
       return (
         <div className="bk-center" style={boxStyle(safe)}>

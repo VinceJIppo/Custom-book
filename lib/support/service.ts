@@ -18,6 +18,7 @@ import { errorMessage, log } from "../log";
 import { showsArrival, STATUS_LABELS as ORDER_STATUS_LABELS, type OrderStatus, type StatusEvent } from "../orders/status";
 import { checkTurnstile, hashIp, turnstileEnabled } from "../security/turnstile";
 import { CATEGORIES, isCategory, SUPPORT_STATUSES, type SupportCategory, type SupportPriority, type SupportStatus } from "./categories";
+import { brandedHtml } from "../email/layout";
 
 export const MAX_SUPPORT_PHOTOS = 4;
 const MESSAGE_MIN = 10;
@@ -279,7 +280,6 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
   return { ok: true, reference: request.reference };
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** Where support requests go: SUPPORT_EMAIL, or the admins. */
 export function supportInbox(): string[] {
@@ -333,7 +333,12 @@ export async function sendSupportInboxEmail(r: SupportRequest): Promise<boolean>
         to,
         subject: supportSubject(r),
         text: lines.join("\n"),
-        html: lines.map((l) => (l ? `<p>${esc(l)}</p>` : "")).join(""),
+        html: brandedHtml({
+          eyebrow: `Support ${r.priority}`,
+          heading: `${info?.label ?? "Support request"} ${r.reference}`.replace(/,/g, ""),
+          lines: lines.filter((l) => !l.startsWith("Admin page: ")).map((l) => (/^\S[^:]*: https?:\/\/\S+$/.test(l) ? { text: l, href: l.slice(l.indexOf("http")) } : l)),
+          button: { label: "Open it in the admin page", href: `${app}/admin/support/${r.id}` },
+        }),
         replyTo: r.email,
         idempotencyKey: `support-${r.id}-${to}`,
       });
@@ -375,7 +380,7 @@ export async function sendSupportAck(r: SupportRequest): Promise<void> {
     to: r.email,
     subject: `We got your message (${r.reference})`,
     text: ack.join("\n"),
-    html: ack.map((l) => (l ? `<p>${esc(l)}</p>` : "")).join(""),
+    html: brandedHtml({ preheader: `Your reference is ${r.reference}.`, heading: "We got your message", lines: ack, signoff: true }),
     replyTo,
     idempotencyKey: `support-ack-${r.id}`,
   });

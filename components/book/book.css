@@ -134,14 +134,6 @@
   border-style: dashed;
   justify-content: flex-start;
 }
-.bk-name-line {
-  min-width: 70%;
-  /* An empty line (a pet's own book with no child in it) stays a line to write a name on. */
-  min-height: 1.2em;
-  border-bottom: calc(var(--in) * 0.03) solid;
-  padding-bottom: calc(var(--in) * 0.08);
-  font-family: "Fredoka", "Andika", sans-serif;
-}
 .bk-dedication {
   font-style: italic;
   margin-top: calc(var(--in) * 0.3);
@@ -175,13 +167,15 @@
    and Bedtime themes, so these are the brand's Daytime token values, fixed (paper-raised, paper,
    delft, ink, ballet, ballet-deep; a test keeps them equal to tokens.json). */
 .bk-back,
-.bk-ourstory {
+.bk-ourstory,
+.bk-plate {
   --bk-brand-paper: #fffdf8;
   --bk-brand-ground: #fbf6ec;
   --bk-brand-delft: #2e4c9e;
   --bk-brand-ink: #1e2a4f;
   --bk-brand-ballet: #f3c6cd;
   --bk-brand-ballet-deep: #a8425e;
+  --bk-brand-buttercup: #f2c64b;
 }
 .bk-back {
   color: #fff;
@@ -459,4 +453,75 @@
   font-size: calc(var(--in) * 0.125);
   letter-spacing: 0.01em;
   color: var(--bk-brand-delft);
+}
+
+/* ---------- "This book belongs to": the bookplate at the front ----------
+ * In the brand's own look, like "Our story" at the back: the piped frame on the brand's paper,
+ * Young Serif for the words, and the name written by hand in Sacramento (the brand's script, kept
+ * for names and sign-offs) in ballet-deep, over a looping underline that ends in a star.
+ */
+.bk-plate {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bk-brand-ground);
+  color: var(--bk-brand-ink);
+  text-align: center;
+}
+.bk-plate > * {
+  position: static;
+}
+.bk-plate-frame {
+  width: calc(var(--in) * 6.1);
+  max-width: 78%;
+  padding: calc(var(--in) * 0.07);
+  background: var(--bk-brand-paper);
+  border: calc(var(--in) * 0.02) solid var(--bk-brand-delft);
+  border-radius: calc(var(--in) * 0.24);
+}
+.bk-plate-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--in) * 0.5) calc(var(--in) * 0.4) calc(var(--in) * 0.42);
+  border: calc(var(--in) * 0.012) solid var(--bk-brand-ballet);
+  border-radius: calc(var(--in) * 0.18);
+}
+.bk-plate-stars {
+  font-size: calc(var(--in) * 0.16);
+  letter-spacing: 0.5em;
+  margin-left: 0.5em;
+  color: var(--bk-brand-delft);
+}
+.bk-plate-heading {
+  margin-top: calc(var(--in) * 0.14);
+  font-family: "Young Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: calc(var(--in) * 0.36);
+  line-height: 1.15;
+  color: var(--bk-brand-delft);
+}
+.bk-plate-name {
+  margin-top: calc(var(--in) * 0.22);
+  max-width: 100%;
+  font-family: "Sacramento", cursive;
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--bk-brand-ballet-deep);
+  overflow-wrap: break-word;
+}
+.bk-plate-blank {
+  margin-top: calc(var(--in) * 0.62);
+  width: 78%;
+  border-bottom: calc(var(--in) * 0.014) solid var(--bk-brand-ballet-deep);
+}
+.bk-plate-swash {
+  display: block;
+  width: 78%;
+  height: auto;
+  margin-top: calc(var(--in) * 0.04);
+}
+.bk-plate-blank + .bk-plate-swash {
+  display: none;
 }
