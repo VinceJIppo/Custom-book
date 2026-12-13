@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { createChild } from "@/lib/children/service";
-import { createAndStartBook } from "@/lib/books/service";
+import { createAndStartBook, retryBook } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { requestNewCover, updatePageText } from "@/lib/books/pages";
@@ -244,6 +244,15 @@ describe("changing the story during review", () => {
     expect(job.status).toBe("failed");
     expect(job.error).toMatch(/longer than usual/);
     expect(job.costUsd).toBeCloseTo(2 * 0.664, 6);
+    // The story was read first, so its pages have no plans: no picture can be drawn, and the book stops
+    // with "Try again" instead of queuing pictures that can only fail.
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("failed");
+    expect(await db.generationJob.count({ where: { bookId, type: "page.illustrate" } })).toBe(0);
+    // Try again plans the pictures and draws them.
+    resetProviders({ image: new MockImageProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
+    expect(await retryBook(userId, bookId)).toMatchObject({ ok: true, retried: 1 });
+    await drainQueue();
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
   });
 
   it("a page rewrite refused for a missing story plan never pays for a word check on its note", async () => {

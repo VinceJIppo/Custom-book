@@ -41,6 +41,11 @@ export interface PlanNames {
   people: string[];
   /** The set's props. */
   things: string[];
+  /**
+   * People drawn where each page's scene puts them, with no where of their own: the grandkids of a
+   * grandparent's book (ten of them would each need a spot on every page, and the plan would never fit).
+   */
+  crowd?: string[];
 }
 
 const filled = (x: string | null | undefined): x is string => !!x && !!x.trim();
@@ -67,7 +72,8 @@ export function planNames(
       return [c && !hasName(c, m.name) ? `${m.name} (${c})` : m.name, m.nickname];
     })
     .filter(filled);
-  return { hero, people: [...new Set([...hero, ...cast, ...guide])], things: (set?.props ?? []).map((p) => p.name).filter(filled) };
+  const crowd = heroIsGrownUp(ctx.child) ? (ctx.cast ?? []).filter((m) => m.kind === "child").flatMap((m) => [m.name, m.nickname]).filter(filled) : undefined;
+  return { hero, people: [...new Set([...hero, ...cast, ...guide])], things: (set?.props ?? []).map((p) => p.name).filter(filled), ...(crowd?.length ? { crowd } : {}) };
 }
 
 const everyName = (names: PlanNames) => [...new Set([...names.hero, ...names.people, ...names.things])];
@@ -276,7 +282,9 @@ export function stateProblems(
   const carried = (person: string) =>
     tracks.some((t) => t.aspect === "moves" && sameName(t.subject, person, all) && t.steps.some((s) => whereTracks.some((w) => !sameName(w.subject, person, all) && refersTo(s.value, w.subject, all))));
   const people: string[] = [];
-  for (const nm of [...names.hero, ...names.people]) if (!people.some((p) => sameName(p, nm, all))) people.push(nm);
+  // The crowd (a grandparent's grandkids) is placed by each page's scene: no where, seat or vanishing rules for them.
+  const crowd = names.crowd ?? [];
+  for (const nm of [...names.hero, ...names.people]) if (!people.some((p) => sameName(p, nm, all)) && !crowd.some((c) => sameName(c, nm, all))) people.push(nm);
   for (const person of people) {
     if (whereTracks.some((t) => sameName(t.subject, person, all)) || carried(person)) continue;
     const count = new Map<string, number>();

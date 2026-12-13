@@ -338,6 +338,10 @@ function grandparentSceneRule(ctx: StoryContext): string {
     grandkids.length > 1
       ? `The grandchildren take turns in the pictures: put each of ${grandkids.join(", ")} in the characters of at least two pages, and at most three grandchildren in one scene, so each one's own face is drawn on their pages; on the last page, and any page whose words say all the grandchildren or the whole family, list every one of them in characters.`
       : "",
+    // Ten grandkids each with a where on every page would never fit in one plan: each page's scene places them.
+    grandkids.length > 1
+      ? `Give the grandchildren no where of their own in the set's states: each page's scene says where they are. Give a grandchild a state only for something the words have them hold or wear for several pages.`
+      : "",
   ]
     .filter(Boolean)
     .join(" ");

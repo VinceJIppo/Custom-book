@@ -31,7 +31,11 @@ import {
 } from "@/lib/providers/anthropic/storyPrompts";
 import { buildEditPrompt, buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { castRefsFor } from "@/lib/jobs/handlers/illustrate";
-import { withEveryGrandkid } from "@/lib/books/state";
+import { planNames, stateProblems, withEveryGrandkid } from "@/lib/books/state";
+import { SetSheetSchema } from "@/lib/schemas/story";
+import { artDirectionUsd } from "@/lib/credits/hold";
+import { ceilingFor, storyTryUsd } from "@/lib/cost/ceiling";
+import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { HOUSE_STYLE, houseStories, maxCastFor } from "@/lib/schemas/theme";
 import { canStarInGrandparentStory, ChildSnapshotSchema, heroIsGrownUp, isGrandparentWord, notAGrandparent, type CastMemberSnapshot, type ChildSnapshot } from "@/lib/schemas/child";
 import type { StoryContext } from "@/lib/providers/story/types";
@@ -289,6 +293,28 @@ describe("pictures of a grandparent's book", () => {
     expect(kidOnly.find((c) => c.name === "Grandma Rose")?.species).toBe("a grandmother (a grown-up woman)");
     expect(guide.find((c) => c.name === "Ava")).toMatchObject({ species: "a child aged 2", look: "two puffs and a yellow raincoat" });
     for (const k of KIDS) expect(guide.some((c) => c.name === k), k).toBe(true);
+  });
+
+  it("never ask the planner to track where every grandkid stands: each page's scene places them", () => {
+    const set = SetSheetSchema.parse({ world: "a small hometown", places: [{ id: "kitchen", name: "the kitchen", indoor: true, layout: "a big table by the window" }], props: [], platePlace: "", states: [] });
+    const at = (characters: string[]) => ({ action: "x", characters, setting: "the kitchen", mood: "warm", framing: "wide", mustShow: [], continuity: "", place: "kitchen" });
+    const scenes = [{ pageNumber: 3, scene: at(["Grandma Linda", "Ava", "Gus"]) }, { pageNumber: 4, scene: at(["Grandma Linda"]) }];
+    const words = [{ pageNumber: 3, text: "x" }, { pageNumber: 4, text: "x" }];
+    const grand = stateProblems(set, scenes, words, planNames(ctx, [], set));
+    expect(grand.join(" ")).not.toMatch(/Ava|Gus/);
+    // A child's book keeps the rule: someone who vanishes from the same place is flagged.
+    const childCtx = { ...ctx, child: { ...linda, kind: "child" as const, firstName: "Nell", age: 6, relationship: undefined } };
+    const child = stateProblems(set, [{ pageNumber: 3, scene: at(["Nell", "Ava", "Gus"]) }, { pageNumber: 4, scene: at(["Nell"]) }], words, planNames(childCtx, [], set));
+    expect(child.join(" ")).toMatch(/leaves out Ava and Gus/);
+    expect(artDirectionPrompt(ctx, outline, [{ pageNumber: 1, text: "x" }])).toContain("Give the grandchildren no where of their own in the set's states");
+  });
+
+  it("give the picture plans of a whole family room to finish: the cost ceiling grows past four people", () => {
+    expect(artDirectionUsd(24, 13)).toBeGreaterThan(artDirectionUsd(24));
+    expect(artDirectionUsd(24, 4)).toBe(artDirectionUsd(24));
+    // The sample book's plans spent $1.28 on one try and one cut-off retry, over the old $0.96 ceiling.
+    expect(ceilingFor(artDirectionUsd(24), storyTryUsd(MAX_TOKENS.artDirection, INPUT_TOKENS.artDirection))).toBeLessThan(1.28);
+    expect(ceilingFor(artDirectionUsd(24, 13), storyTryUsd(MAX_TOKENS.artDirection, INPUT_TOKENS.artDirection))).toBeGreaterThan(1.28);
   });
 
   it("plan every grandkid into a picture: anyone the plans leave out joins the last page", () => {

@@ -244,8 +244,19 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
   return { usage: res.usage, result: { pages: res.value.pages.length } };
 }
 
-/** If refreshing the plans fails, the pictures still start from the plans the book has. */
+/**
+ * If refreshing the plans fails, the pictures still start from the plans the book has. A story the
+ * parent read first has no plans until this job makes them: with a page that has none, no picture can
+ * be drawn, so the book stops with "Try again" (which plans them) instead of queuing pictures that can
+ * only fail.
+ */
 export async function artDirectGaveUp(job: GenerationJob) {
-  const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId } }) : null;
-  if (book) await queuePictures(book);
+  const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, include: { pages: { select: { kind: true, imageStatus: true, scene: true } } } }) : null;
+  if (!book) return;
+  const unplanned = book.pages.some((p) => p.kind === "story" && (p.imageStatus === "pending" || p.imageStatus === "failed") && !SceneSchema.safeParse(p.scene).success);
+  if (unplanned) {
+    await db.book.update({ where: { id: book.id }, data: { status: "failed" } });
+    return;
+  }
+  await queuePictures(book);
 }

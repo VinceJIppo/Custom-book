@@ -30,11 +30,16 @@ export function jobEstimate(type: string): number {
 
 /**
  * A high-side figure for planning the pictures of a book of this many story pages (book.artdirect):
- * the larger of the job estimate and its token budget at STORY_MODEL prices.
+ * the larger of the job estimate and its token budget at STORY_MODEL prices. A cast past four people
+ * (a grandparent's whole family) adds to it.
  */
-export function artDirectionUsd(pages: number): number {
+export function artDirectionUsd(pages: number, castSize = 0): number {
   const b = STORY_TOKEN_BUDGET.artDirection;
-  const art = tokenCostUsd(getConfig().STORY_MODEL, { inputTokens: b.base.input + b.perPage.input * pages, outputTokens: b.base.output + b.perPage.output * pages });
+  const extra = Math.max(0, castSize - 4);
+  const art = tokenCostUsd(getConfig().STORY_MODEL, {
+    inputTokens: b.base.input + b.perPage.input * pages + b.perExtraPerson.input * extra,
+    outputTokens: b.base.output + b.perPage.output * pages + b.perExtraPerson.output * extra,
+  });
   return Math.max(jobEstimate("book.artdirect"), art);
 }
 
@@ -55,14 +60,17 @@ export async function jobCeilingUsd(job: Pick<GenerationJob, "type" | "bookId">)
     // The whole-book check, for all its automatic tries together (about $0.52 at Sonnet prices).
     if (job.type === "book.check") return ceilingFor(jobEstimate(job.type), oneTryUsd(getConfig().VISION_MODEL, MAX_TOKENS.bookCheck, INPUT_TOKENS.bookCheck));
     if (job.type !== "book.pages" && job.type !== "book.artdirect") return null;
-    const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, select: { options: true } }) : null;
+    const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, select: { options: true, castSnapshot: true } }) : null;
+    const castSize = Array.isArray(book?.castSnapshot) ? book.castSnapshot.length : 0;
     const o = (book?.options ?? {}) as { length?: number; voice?: VoiceId; readingLevel?: ReadingLevel };
     const pages = o.length ?? DEFAULT_STORY_LENGTH;
     const model = getConfig().STORY_MODEL;
-    if (job.type === "book.artdirect") return ceilingFor(artDirectionUsd(pages), storyTryUsd(MAX_TOKENS.artDirection, INPUT_TOKENS.artDirection));
+    if (job.type === "book.artdirect") return ceilingFor(artDirectionUsd(pages, castSize), storyTryUsd(MAX_TOKENS.artDirection, INPUT_TOKENS.artDirection));
     const story = estimateBookCost({ storyPages: pages, storyProvider: getStoryProvider().name, storyModel: model, imageProvider: "mock", upscaler: "mock" }).lines[0]?.usd ?? 0;
     const rhymes = o.readingLevel && verseShape(o.voice, o.readingLevel) ? 1.5 : 1;
-    return ceilingFor(Math.max(jobEstimate(job.type), story) * rhymes, storyTryUsd(LARGEST_PAGES_CALL, INPUT_TOKENS.pages));
+    // Without a story review, book.pages plans the pictures too: a big cast's plans add their part.
+    const bigCast = artDirectionUsd(pages, castSize) - artDirectionUsd(pages);
+    return ceilingFor(Math.max(jobEstimate(job.type), story) * rhymes + bigCast, storyTryUsd(LARGEST_PAGES_CALL, INPUT_TOKENS.pages));
   } catch {
     return null;
   }

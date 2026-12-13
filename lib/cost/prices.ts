@@ -40,7 +40,9 @@ export const STORY_TOKEN_BUDGET = {
   editor: { base: { input: 4_000, output: 6_000 }, perPage: { input: 150, output: 0 } },
   patch: { base: { input: 6_000, output: 5_000 }, perPage: { input: 350, output: 150 } },
   // The continuity plan (places with spots, and the states) is written first, before the scenes.
-  artDirection: { base: { input: 5_000, output: 12_000 }, perPage: { input: 300, output: 600 } },
+  // Each person past the first four (a grandparent's whole family) adds a guide entry, names in many
+  // scenes and plan lines: measured on a 24-page book with 14 people.
+  artDirection: { base: { input: 5_000, output: 12_000 }, perPage: { input: 300, output: 600 }, perExtraPerson: { input: 400, output: 3_500 } },
   revise: { input: 1_000, output: 1_500 },
 };
 
