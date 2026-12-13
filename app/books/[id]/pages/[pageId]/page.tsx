@@ -88,6 +88,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
           {page.imageStatus === "flagged" && (
             <div className="ss-note ss-note--warn" data-testid="flagged">
               <p className="font-semibold">{flag.headline}</p>
+              {flag.people.length > 0 && <p>Who: {flag.people.join("; ")}.</p>}
               {flag.story.length > 0 && <p>The words say: {flag.story.join("; ")}.</p>}
               {flag.fit.length > 0 && <p>It should show: {flag.fit.join("; ")}.</p>}
               {flag.likeness.length > 0 && <p>Likeness: {flag.likeness.join("; ")}.</p>}

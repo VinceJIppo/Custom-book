@@ -30,9 +30,11 @@ export type CreateBookResult =
   | { ok: true; bookId: string }
   | { ok: false; message: string; errors?: Record<string, string>; suggestedThemeIds?: string[] };
 
-export function estimateFor(options: Pick<BookOptions, "length">) {
+export function estimateFor(options: Pick<BookOptions, "length"> & Partial<Pick<BookOptions, "cast">>) {
   const p = activeProviderNames();
-  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, vision: p.vision, setPicture: getConfig().SET_PICTURE, bookCheck: getConfig().BOOK_CHECK !== "off" && getConfig().CONSISTENCY_QA });
+  // More than 3 others: crowded pages may need fix passes (lib/jobs/handlers/illustrate.ts mendCrowd).
+  const crowd = (options.cast?.length ?? 0) > 3 && getConfig().CROWD_FIXES > 0;
+  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, vision: p.vision, setPicture: getConfig().SET_PICTURE, bookCheck: getConfig().BOOK_CHECK !== "off" && getConfig().CONSISTENCY_QA, crowd });
 }
 
 export { dailyUsage };

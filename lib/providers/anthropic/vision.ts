@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BREAK_KINDS, type BookCheck, type BookCheckInput, type PageCheck, type PageCheckInput, type PhotoCheck, type PhotoSubject, type VisionProvider } from "../vision/types";
+import { BREAK_KINDS, type BookCheck, type BookCheckInput, type PageCheck, type PageCheckInput, type PeopleCheckInput, type PhotoCheck, type PhotoSubject, type VisionProvider } from "../vision/types";
 import type { ImageData, WithUsage } from "../types";
 import { list, note, petBibleText } from "../../schemas/story";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
@@ -48,6 +48,26 @@ const PageSchema = z.object({
   missing: list(note(240), 8),
   plan: list(z.object({ line: z.number().int().min(1), holds: z.enum(PLAN_ANSWERS), seen: note(160) }), 16).default([]),
 });
+// A crowded page is also asked about everyone in it (only then, so other pages' checks are as before).
+const PERSON_ANSWERS = ["here", "missing", "unlike", "twice"] as const;
+const WirePagePeople = WirePage.extend({
+  grownUps: z.number().int(),
+  children: z.number().int(),
+  people: z.array(z.object({ name: z.string(), status: z.enum(PERSON_ANSWERS), seen: z.string() })),
+});
+const PagePeopleSchema = PageSchema.extend({
+  grownUps: z.number().int().min(0),
+  children: z.number().int().min(0),
+  people: list(z.object({ name: note(80), status: z.enum(PERSON_ANSWERS), seen: note(200) }), 24).default([]),
+});
+
+/** The crowded-page question: who is here, missing, or drawn like someone else. */
+function peopleItem(roster: PeopleCheckInput["roster"]): string {
+  const grown = roster.filter((p) => p.group === "grown-up").length;
+  const kids = roster.filter((p) => p.group === "child").length;
+  const undrawn = roster.filter((p) => p.drawn === false).map((p) => p.name);
+  return `4. people: this picture must show exactly ${grown} grown-ups and ${kids} children${roster.some((p) => p.group === "pet") ? " (and the pets)" : ""}: ${roster.map((p) => `${p.name} (${p.group})`).join(", ")}. First count the grown-ups and the children you can see: grownUps and children. Then, using their drawings above (match each person by face, hair color and style, skin tone, age and glasses; clothes only help), give one answer for every name, written exactly as in that list without the bracket: "here" when someone in the picture is clearly them; "missing" when nobody in the picture is them (look hardest when you counted fewer people than listed, or when two children look like copies of one drawing); "unlike" when the person who must be them looks like a different person: a different hair color or style, skin tone, age or glasses, or a mix of two people's looks; "twice" when they are drawn more than once. A different pose, expression, or clothes the scene gives are fine, and so is someone partly hidden behind another. Someone the parent's request above takes out of the picture is "here".${undrawn.length ? ` There is no drawing of ${undrawn.join(", ")}: answer only "here" or "missing" for ${undrawn.length === 1 ? "them" : "each of them"}.` : ""} seen: for "missing", where they should be or who seems to be drawn in their place; for "unlike", who in the picture it is and what is wrong (for example "the curly-haired girl at the stove has Ava's black bob"); for "twice", where the copies are; "" for "here".`;
+}
 
 /** The whole-book check's answer: where the book breaks, and what the plans don't cover. */
 const WireBook = z.object({
@@ -223,15 +243,33 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
       : input.heroGrownUp
         ? `${input.childName} is a grown-up grandparent: drawn as a child or a teenager, or much younger than the sheet, is drift. `
         : "";
+    // A crowded page: everyone's drawings come after the hero's sheet, then the page itself.
+    const crowd = input.people && input.subject !== "set" ? input.people : null;
+    const refs = crowd?.refs ?? [];
+    const firstRef = withSheet ? 2 : 1;
+    const pageAt = firstRef + refs.length;
+    const intro =
+      input.subject === "set"
+        ? "The image is a set picture: one place from the story, drawn with nobody in it, that every page in that place will copy. Judge the place strictly against its layout and props below: where a prop blocks or fills a way, the way must read as a clear path and the prop must fill it, leaving only the space described, so open ground all round it is a contradiction."
+        : crowd
+          ? [
+              withSheet ? `Image 1 is the approved character sheet for the hero, ${input.childName}.` : `The hero is ${input.childName}.`,
+              ...refs.map((r, i) => `Image ${firstRef + i} is ${r.caption}.`),
+              `Image ${pageAt} is the page illustration to check.`,
+            ].join(" ")
+          : withSheet
+            ? `Image 1 is the approved character sheet for the hero, ${input.childName}. Image 2 is a page illustration.`
+            : `The image is a page illustration. The hero is ${input.childName}.`;
     const res = await this.claude.generate({
       label: "checkPage",
       system: VISION_SYSTEM,
       build: (p) => [
         ...(withSheet && input.sheet ? [imageBlock(input.sheet)] : []),
+        ...refs.map((r) => imageBlock(r.image)),
         imageBlock(input.page),
         {
           type: "text" as const,
-          text: `${input.subject === "set" ? "The image is a set picture: one place from the story, drawn with nobody in it, that every page in that place will copy. Judge the place strictly against its layout and props below: where a prop blocks or fills a way, the way must read as a clear path and the prop must fill it, leaving only the space described, so open ground all round it is a contradiction." : withSheet ? `Image 1 is the approved character sheet for the hero, ${input.childName}. Image 2 is a page illustration.` : `The image is a page illustration. The hero is ${input.childName}.`}
+          text: `${intro}
 
 The words printed on this page: ${JSON.stringify(input.pageText)}
 The picture must show: ${input.mustShow.length ? input.mustShow.map((m) => `"${m}"`).join("; ") : "(see the words)"}
@@ -239,25 +277,38 @@ It must also stay consistent with: ${input.continuity || "(nothing special)"}${p
 
 1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (${input.heroSpecies ? "different coat colors or markings, breed look, size, ears or tail" : "different hair color or style, skin tone, glasses, face or age"}). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${petDrift}${input.heroNewborn ? (input.heroGrows ? `${input.childName} is a baby in the first year, growing over this book: drawn as a toddler, standing or walking is drift; sitting up or crawling is fine where this page's words or scene call for it. ` : `${input.childName} is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift. `) : ""}${bible} likenessIssues: only real drifts, as short phrases (never something that matches or that the scene calls for).` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
 2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are), or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path). Judge as a parent turning the pages would: small differences nobody would notice from the words (exact heights and distances, a pose, which way a face turns, the order of people standing together, a detail the words don't mention) are not mistakes and don't lower the score.${hasPlan ? " The plan lines are answered in 3, not here." : ""} missing: each real mistake, as a short phrase saying what the picture should show instead. Never list something that is right, fine or called for by the scene, and never ask a question; an empty list when nothing is wrong.
-${hasPlan ? PLAN_ITEM : "3. plan: this page has no plan, so return an empty list."}
+${hasPlan ? PLAN_ITEM : "3. plan: this page has no plan, so return an empty list."}${crowd ? `\n${peopleItem(crowd.roster)}` : ""}
 Ignore art style and any blank space left for text.${retryNote(p)}`,
         },
       ],
-      wire: WirePage,
-      schema: PageSchema,
+      wire: crowd ? WirePagePeople : WirePage,
+      schema: crowd ? PagePeopleSchema : PageSchema,
       maxTokens: CHECK_MAX_TOKENS,
       lowerEffortOnCutOff: false,
     });
-    const v = res.value;
+    const v = res.value as z.infer<typeof PageSchema> & Partial<Pick<z.infer<typeof PagePeopleSchema>, "people" | "grownUps" | "children">>;
+    // Who is missing or drawn like someone else: only names on the roster, never the hero (likeness covers the hero).
+    // A name may come back as the list or the lineup wrote it ("Anthony (grown-up)", "3 Anthony (Uncle)").
+    const key = (n: string) => n.replace(/\([^)]*\)/g, "").replace(/^\s*\d+[.)]?\s+/, "").trim().toLowerCase();
+    const known = new Map((crowd?.roster ?? []).map((r) => [key(r.name), r] as const));
+    const people = crowd
+      ? (v.people ?? []).flatMap((a) => {
+          const r = known.get(key(a.name));
+          if (!r || r.name === input.childName || a.status === "here") return [];
+          // With no drawing to compare, only "missing" means anything.
+          if (r.drawn === false && a.status === "unlike") return [];
+          return [{ name: r.name, status: a.status as "missing" | "unlike" | "twice", seen: a.seen.trim() }];
+        })
+      : undefined;
     const likeness = withSheet ? { score: v.likenessScore, issues: realProblems(v.likenessIssues) } : null;
     // A plan line counts as broken only on a clear "no"; a missing answer counts as yes.
     const broken = plan.flatMap((line, i) => {
       const a = v.plan.find((x) => x.line === i + 1);
       return a?.holds === "no" ? [`${line.replace(/\.$/, "")} (the picture shows: ${a.seen.trim() || "something else"})`] : [];
     });
-    const ok = (!likeness || likeness.score >= CONSISTENCY_THRESHOLD) && v.storyScore >= STORY_MATCH_THRESHOLD && broken.length === 0;
+    const ok = (!likeness || likeness.score >= CONSISTENCY_THRESHOLD) && v.storyScore >= STORY_MATCH_THRESHOLD && broken.length === 0 && !people?.length;
     // A page with no plan answers exactly as before.
-    return { value: { likeness, story: { score: v.storyScore, missing: realProblems(v.missing) }, ...(hasPlan ? { plan: broken } : {}), ok }, usage: res.usage };
+    return { value: { likeness, story: { score: v.storyScore, missing: realProblems(v.missing) }, ...(hasPlan ? { plan: broken } : {}), ...(people ? { people } : {}), ok }, usage: res.usage };
   }
 
   /**

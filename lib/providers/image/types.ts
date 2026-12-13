@@ -28,6 +28,8 @@ export interface IllustrationRequest {
   cast?: CastRef[];
   /** On a page with more people than character drawings fit: everyone else's drawings in one picture. */
   lineup?: CastLineup;
+  /** False when this page's scene leaves the hero out (or its plan sends them away): never counted among the people in it. */
+  heroInPicture?: boolean;
   /** The hero is a newborn baby: always held or lying down, never standing, walking or sitting up alone. */
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
@@ -94,6 +96,20 @@ export interface CastRef {
   lineupSheet?: ImageData;
   /** The name under their drawing in the lineup: a grown-up's role too ("Bina (Mom)"), as the page may call them by it. */
   lineupName?: string;
+  /** This page's plan keeps them out of the picture ("Not in this picture at all"): never counted among the people in it. */
+  away?: boolean;
+}
+
+/** Someone else's approved drawing sent with an edit, so the edit can draw them exactly (attached after the hero's sheet). */
+export interface EditCastRef {
+  name: string;
+  /** Who they are, e.g. "Uncle to the grandchildren, a grown-up". */
+  label: string;
+  image: ImageData;
+  /** A grown-up, a child or the family's pet; a newborn baby; a pet's kind of animal. */
+  kind?: "child" | "grownup" | "pet";
+  newborn?: boolean;
+  species?: string;
 }
 
 /** One picture holding the drawings of everyone on a crowded page past the drawings sent one by one (lib/images/lineup.ts). */
@@ -177,6 +193,13 @@ export interface EditRequest {
   heroGrownUp?: boolean;
   /** The land, the place and the props that must stay as they are (lib/books/set.ts keepText). */
   keep?: string;
+  /** Other people's drawings the change needs (someone to add, or to draw like their drawing), after the hero's sheet. */
+  cast?: EditCastRef[];
+}
+
+/** The images an edit sends: the picture being changed, the hero's sheet, then each other person's drawing. */
+export function editImages(input: Pick<EditRequest, "image" | "characterRef" | "cast">): ImageData[] {
+  return [input.image, ...(input.characterRef ? [input.characterRef] : []), ...(input.cast ?? []).map((c) => c.image)];
 }
 
 export interface ImageProvider {

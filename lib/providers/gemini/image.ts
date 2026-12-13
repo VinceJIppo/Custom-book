@@ -18,7 +18,7 @@
  * Batch Mode is billed at 50% of the standard price; the target turnaround is 24 hours.
  */
 import sharp from "sharp";
-import { referenceImages, sheetImages, type BatchImageProvider, type BatchItem, type BatchResult, type BatchState, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
+import { editImages, referenceImages, sheetImages, type BatchImageProvider, type BatchItem, type BatchResult, type BatchState, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
 import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, nearestAspect } from "../image/prompt";
 import { afterPaid, PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
 
@@ -196,9 +196,9 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
   }
 
   editIllustration(input: EditRequest): Promise<WithUsage<ImageData>> {
-    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, heroGrows: input.heroGrows, heroSpecies: input.heroSpecies, heroGrownUp: input.heroGrownUp, keep: input.keep });
+    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, heroGrows: input.heroGrows, heroSpecies: input.heroSpecies, heroGrownUp: input.heroGrownUp, keep: input.keep, cast: input.cast });
     const aspect = input.image.width && input.image.height ? input.image.width / input.image.height : 1;
-    return this.call(prompt, input.characterRef ? [input.image, input.characterRef] : [input.image], aspect, this.sizeFor(input.targetPx));
+    return this.call(prompt, editImages(input), aspect, this.sizeFor(input.targetPx));
   }
 
   // ------------------------------------------------------------ Batch Mode (overnight books)

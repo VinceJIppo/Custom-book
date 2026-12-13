@@ -36,7 +36,8 @@ import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
-import type { CastLineup, CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
+import type { CastLineup, CastRef, EditCastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
+import type { PersonProblem } from "../../providers/vision/types";
 import { buildLineup, MAX_LINEUP } from "../../images/lineup";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparent, type CastMemberSnapshot } from "../../schemas/child";
@@ -46,7 +47,7 @@ import { queuePictures } from "../../books/pictures";
 import { freshScene, skyOn, spotOrderText } from "../../books/state";
 import { hasName, heroCallName } from "../../books/familyNames";
 import { bookLooks } from "../../books/realLooks";
-import { CONSISTENCY_THRESHOLD } from "../../providers/anthropic/vision";
+import { CONSISTENCY_THRESHOLD, STORY_MATCH_THRESHOLD } from "../../providers/anthropic/vision";
 
 function extFor(mime: string) {
   return mime === "image/svg+xml"
@@ -187,11 +188,14 @@ export async function castRefsFor(
   // everyone else's drawings, so nobody is drawn from words alone (lib/images/lineup.ts).
   // Someone this page's plan keeps out of the picture never goes in the lineup (it says everyone in it is here).
   const away = scene.plan?.away ?? [];
-  const isAway = (m: (typeof people)[number]) => away.some((a) => [m.nickname, m.name].some((n) => !!n && hasName(a, n)));
+  // An away line names its person before any note in brackets ("Anthony (drove Joe's truck home)" keeps Joe here).
+  const isAway = (m: (typeof people)[number]) => away.some((a) => [m.nickname, m.name].some((n) => !!n && hasName(a.split("(")[0], n)));
   const drawn = found.filter((f) => drawings.get(f.order)?.key);
   const lineable = drawn.filter((f) => !isAway(f.m));
-  const crowd = drawn.length > 3;
-  const own = new Set(drawn.slice(0, crowd ? 2 : 3).map((f) => f.order));
+  const crowd = lineable.length > 3;
+  // In a grandparent's book the other grandparent who stars always keeps their own drawing; then the order above.
+  const partner = lineable.find((f) => coStar(f.m));
+  const own = new Set([...(partner ? [partner] : []), ...lineable.filter((f) => f !== partner)].slice(0, crowd ? 2 : 3).map((f) => f.order));
   const slots = new Map((crowd ? lineable.filter((f) => !own.has(f.order)).slice(0, MAX_LINEUP) : []).map((f, i) => [f.order, i + 1]));
   const described = found.filter((f) => !own.has(f.order) && !slots.has(f.order));
   if (described.length) log.info("More people than character drawings fit: described in words instead", { described: described.map((f) => f.m.nickname || f.m.name) });
@@ -257,6 +261,7 @@ export async function castRefsFor(
       look: m.look,
       hairLength: hairLengthText(m.hairLength) || undefined,
       ...(extra.retired?.[m.id] ? { retiredLook: extra.retired[m.id] } : {}),
+      ...(isAway(m) ? { away: true } : {}),
       ...lineup,
     });
   }
@@ -264,26 +269,151 @@ export async function castRefsFor(
 }
 
 /**
- * Builds the family lineup picture for the people castRefsFor put in it. If it can't be made, they
- * are described in words instead, as before. The drawings themselves never go into the request.
+ * Builds the family lineup picture for the people castRefsFor put in it. If it can't be made, the first
+ * of them gets the third drawing of their own back and the rest are described in words, as before the
+ * lineup. The drawings never go into the request on their own; `drawings` keeps everyone's (by name)
+ * for fixing one person later (renderArt's fix passes and edits).
  */
-export async function withLineup(cast: CastRef[]): Promise<{ cast: CastRef[]; lineup?: CastLineup }> {
+export async function withLineup(cast: CastRef[], where: { book?: string; label?: string } = {}): Promise<{ cast: CastRef[]; lineup?: CastLineup; drawings: Map<string, ImageData> }> {
   const plain = (c: CastRef): CastRef => {
     const { lineupSheet: _sheet, lineupSlot: _slot, lineupName: _name, ...rest } = c;
     return rest;
   };
+  const drawings = new Map<string, ImageData>();
+  for (const c of cast) {
+    const d = c.image ?? c.lineupSheet;
+    if (d) drawings.set(c.name, d);
+  }
   const members = cast.filter((c) => c.lineupSlot && c.lineupSheet).sort((a, b) => a.lineupSlot! - b.lineupSlot!);
-  if (!members.length) return { cast: cast.map(plain) };
+  if (!members.length) return { cast: cast.map(plain), drawings };
+  const names = members.map((c) => c.name);
+  const fallBack = async () => {
+    const first = members[0];
+    const image = await toReference(first.lineupSheet!).catch(() => null);
+    return { cast: cast.map((c) => (c === first && image ? { ...plain(c), image } : plain(c))), drawings };
+  };
   try {
     const lineup = await buildLineup(members.map((c) => ({ name: c.lineupName ?? c.name, sheet: c.lineupSheet! })));
-    if (!lineup) return { cast: cast.map(plain) };
+    if (!lineup) return await fallBack();
     // Numbered in the order the lineup shows them.
     const slot = new Map(lineup.names.map((n, i) => [members[i], i + 1] as const));
-    return { cast: cast.map((c) => (slot.has(c) ? { ...plain(c), lineupSlot: slot.get(c)! } : plain(c))), lineup };
+    log.info("Family lineup made", { ...where, names });
+    return { cast: cast.map((c) => (slot.has(c) ? { ...plain(c), lineupSlot: slot.get(c)! } : plain(c))), lineup, drawings };
   } catch (err) {
-    log.warn("Couldn't make the family lineup picture: those people are described in words", { err: errorMessage(err) });
-    return { cast: cast.map(plain) };
+    log.warn("Couldn't make the family lineup picture: the first of them gets their own drawing, the rest are described in words", { ...where, names, err: errorMessage(err) });
+    return await fallBack();
   }
+}
+
+/**
+ * Everyone in a crowded picture, as the page check counts them: the hero first when the hero is in it,
+ * then everyone else not away. drawn: false for someone with no drawing to compare (described in words).
+ */
+export function rosterOf(childName: string, hero: { grownUp?: boolean; species?: string; here?: boolean }, cast: CastRef[], drawings?: Map<string, ImageData>) {
+  const group = (k: CastRef["kind"]): "grown-up" | "child" | "pet" => (k === "grownup" ? "grown-up" : k === "pet" ? "pet" : "child");
+  const heroGroup = hero.species ? ("pet" as const) : hero.grownUp ? ("grown-up" as const) : ("child" as const);
+  return [
+    ...(hero.here === false ? [] : [{ name: childName, group: heroGroup }]),
+    ...cast.filter((c) => !c.away).map((c) => ({ name: c.name, group: group(c.kind), ...(drawings && !drawings.has(c.name) ? { drawn: false } : {}) })),
+  ];
+}
+
+/**
+ * Is the hero in this picture? Named among the scene's characters (or the whole family is there), and not
+ * sent away by this page's plan. Only a crowded page's head count asks; the likeness check keeps heroInPicture.
+ */
+export function heroCounted(ctx: Pick<ReturnType<typeof storyContextFor>, "child">, scene: Pick<Scene, "characters" | "plan">, heroName: string): boolean {
+  const away = (scene.plan?.away ?? []).some((a) => hasName(a.split("(")[0], heroName) || hasName(a.split("(")[0], ctx.child.firstName));
+  return !away && (heroInPicture(ctx, scene, heroName) || /\b(whole family|everyone|everybody)\b/i.test(scene.characters.join(" ")));
+}
+
+/**
+ * The fix for the people a crowded page's check found missing or drawn like someone else, as an edit
+ * instruction: only they change, each drawn from their own drawing (attached in this order).
+ */
+/**
+ * Fix passes for a crowded page whose check found people missing or drawn like someone else: each pass
+ * edits the picture with the drawings of at most 3 of them (the missing first) beside the hero's sheet,
+ * then checks it again. A pass is kept only when fewer people are wrong and the rest of the check holds
+ * up (its score stays at or near the threshold); otherwise the next pass tries again from the same picture.
+ */
+export async function mendCrowd<C extends { people?: PersonProblem[] }>(o: {
+  working: ImageData;
+  result: C;
+  drawings: Map<string, ImageData>;
+  cast: CastRef[];
+  roster: Array<{ name: string; group: string }>;
+  passes: number;
+  canDraw: () => boolean;
+  edit: (src: ImageData, instruction: string, others: EditCastRef[]) => Promise<ImageData>;
+  check: (img: ImageData) => Promise<C | null>;
+  /** The rest of the check (likeness, words, plan) is no worse after than before. */
+  noWorse: (after: C, before: C) => boolean;
+  /** People the parent's note names: what the note asked about them wins, so no pass changes them. */
+  leave?: Set<string>;
+  /** A pass whose edit fails: what it cost is recorded and the picture so far is kept. */
+  onError?: (err: unknown) => void;
+  where?: Record<string, unknown>;
+}): Promise<{ working: ImageData; result: C; passes: number }> {
+  let { working, result } = o;
+  const wrong = (c: C) => c.people?.length ?? 0;
+  let pass = 0;
+  while (wrong(result) && pass < o.passes && o.canDraw()) {
+    const todo = [...result.people!]
+      .filter((p) => p.status !== "twice" && o.drawings.has(p.name) && !o.leave?.has(p.name))
+      .sort((a, b) => (a.status === b.status ? 0 : a.status === "missing" ? -1 : 1))
+      .slice(0, 3);
+    if (!todo.length) break;
+    pass++;
+    const others: EditCastRef[] = [];
+    for (const p of todo) {
+      const c = o.cast.find((x) => x.name === p.name);
+      others.push({ name: p.name, label: c?.label ?? "", image: await toReference(o.drawings.get(p.name)!), ...(c?.kind ? { kind: c.kind } : {}), ...(c?.newborn ? { newborn: true } : {}), ...(c?.species ? { species: c.species } : {}) });
+    }
+    let fixed: ImageData;
+    try {
+      fixed = await o.edit(working, peopleFixText(todo, o.cast, o.roster), others);
+    } catch (err) {
+      log.warn("Crowded page fix pass failed: keeping the picture so far", { ...o.where, pass, err: errorMessage(err) });
+      o.onError?.(err);
+      break;
+    }
+    const after = await o.check(fixed);
+    log.info("Crowded page fix pass", { ...o.where, pass, fixing: todo.map((p) => `${p.name} ${p.status}`), after: after ? (after.people ?? []).map((p) => `${p.name} ${p.status}`) : "unchecked" });
+    if (after && wrong(after) < wrong(result) && o.noWorse(after, result)) {
+      working = fixed;
+      result = after;
+    }
+  }
+  return { working, result, passes: pass };
+}
+
+export function peopleFixText(problems: PersonProblem[], cast: CastRef[], roster: Array<{ name: string; group: string }>): string {
+  const label = (name: string) => cast.find((c) => c.name === name)?.label;
+  const lines = problems.map((p) => {
+    const c = cast.find((x) => x.name === p.name);
+    const who = label(p.name) ? `${p.name} (${label(p.name)})` : p.name;
+    const seen = p.seen ? ` (the check saw: ${p.seen.replace(/\.$/, "")})` : "";
+    // A pet stays a real animal and a newborn stays a baby in someone's arms.
+    if (c?.kind === "pet")
+      return p.status === "missing"
+        ? `- ${who} is missing${seen}: add ${p.name} near the family as a real ${c.species || "animal"} on all fours, drawn exactly like the drawing of ${p.name}.`
+        : `- ${who} looks like a different animal${seen}: give ${p.name} the coat colors, markings, size and eyes of the drawing of ${p.name}, keeping the pose and place.`;
+    if (c?.newborn)
+      return p.status === "missing"
+        ? `- ${who} is missing${seen}: add ${p.name} as a tiny newborn held in a grown-up's arms or lying in a carrier, drawn exactly like the drawing of ${p.name}.`
+        : `- ${who} is drawn like someone else${seen}: give that baby ${p.name}'s face, hair and skin tone from the drawing of ${p.name}, keeping them a newborn held or lying down.`;
+    return p.status === "missing"
+      ? `- ${who} is missing${seen}: add ${p.name} to the scene in a natural open spot near the others, doing what everyone else is doing, drawn exactly like the drawing of ${p.name}.`
+      : `- ${who} is drawn like someone else${seen}: give that person ${p.name}'s face, hair color and style, skin tone, eye color and age from the drawing of ${p.name}, keeping the pose, place and clothes they have now.`;
+  });
+  const grown = roster.filter((r) => r.group === "grown-up").length;
+  const kids = roster.filter((r) => r.group === "child").length;
+  return [
+    "Fix only these people and keep everything else in the picture exactly as it is: every other person's face, hair, clothes, pose and place, the room or land, the light and the composition. Add nobody else.",
+    ...lines,
+    `When you finish, the picture shows exactly ${grown} ${grown === 1 ? "grown-up" : "grown-ups"} and ${kids} ${kids === 1 ? "child" : "children"}, each once, every one their own person: ${roster.map((r) => r.name).join(", ")}.`,
+  ].join("\n");
 }
 
 export interface RenderResult {
@@ -365,7 +495,20 @@ export async function prepareIllustration(args: ArtArgs) {
   const childName = heroCallName(ctx.child);
   // Someone drawn again since the book was made: what their earlier drawing had is left out (lib/books/realLooks.ts).
   const looks = args.kind === "set" ? null : await bookLooks(book);
-  const { cast, lineup } = args.kind === "set" ? { cast: [] as CastRef[], lineup: undefined } : await withLineup(await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" "), page: args.pageNumber ?? undefined, retired: looks?.retired }));
+  const { cast, lineup, drawings } =
+    args.kind === "set"
+      ? { cast: [] as CastRef[], lineup: undefined, drawings: new Map<string, ImageData>() }
+      : await withLineup(await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" "), page: args.pageNumber ?? undefined, retired: looks?.retired }), { book: book.id, label: args.label });
+  // An edit ("Change this picture") sends the drawings of the people its note names, at most 3 beside the
+  // hero's sheet (the image model keeps at most 4 people's likeness), so "add Anthony" has him to copy.
+  const askedFor = args.editFrom && args.note && args.kind !== "set" ? castInScene(ctx, args.scene, childName, { asked: args.note }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name) : [];
+  const editCast: EditCastRef[] = [];
+  for (const name of askedFor) {
+    const d = drawings.get(name);
+    const c = cast.find((x) => x.name === name);
+    if (!d || !c || editCast.length >= 3) continue;
+    editCast.push({ name, label: c.label, image: await toReference(d), ...(c.kind ? { kind: c.kind } : {}), ...(c.newborn ? { newborn: true } : {}), ...(c.species ? { species: c.species } : {}) });
+  }
   const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
   // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go.
   const sketch = args.kind === "set" && !found.sketch ? await blockedWaySketch(found, aspect) : null;
@@ -391,16 +534,17 @@ export async function prepareIllustration(args: ArtArgs) {
     heroGrows: babyGrows(ctx) || undefined,
     heroSpecies: heroSpecies(ctx.child),
     heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
+    ...(lineup && !heroCounted(ctx, args.scene, childName) ? { heroInPicture: false } : {}),
     kind: args.kind,
     set,
     fix: args.fix,
   });
-  return { ctx, target, character, childName, request, set };
+  return { ctx, target, character, childName, request, set, cast, lineup, drawings, editCast };
 }
 
 export async function renderArt(args: ArtArgs): Promise<RenderResult> {
   const { book } = args;
-  const { ctx, target, character, childName, request, set } = await prepareIllustration(args);
+  const { ctx, target, character, childName, request, set, cast, lineup, drawings, editCast } = await prepareIllustration(args);
   const image = getImageProvider();
   const usages: Usage[] = [];
   let draws = 0;
@@ -413,7 +557,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       drawsCounted: true,
     }) as Usage;
 
-  const draw = async (extraNote?: string) => {
+  const stopIfDrawnOut = () => {
     // Hard stop: every drawn picture is paid for, including ones a retry throws away.
     if ((args.priorDraws ?? 0) + draws >= maxDraws) {
       throw Object.assign(
@@ -423,29 +567,40 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
         { usage: spent() },
       );
     }
+  };
+  /** One edit of `src`: the hero's sheet, then `others`' drawings. */
+  const editOf = async (src: ImageData, instruction: string, others: EditCastRef[]) => {
+    stopIfDrawnOut();
+    const r = await image.editIllustration({
+      image: await toReference(src),
+      instruction,
+      characterRef: character?.image ?? null,
+      ...(others.length ? { cast: others } : {}),
+      style: book.style as ArtStyle,
+      childName,
+      textZone: args.textZone,
+      targetPx: target,
+      heroNewborn: ctx.child.newborn || undefined,
+      heroGrows: babyGrows(ctx) || undefined,
+      heroSpecies: heroSpecies(ctx.child),
+      heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
+      // Edits send no set picture: the picture being edited already shows the place.
+      keep: keepText(set) || undefined,
+    });
+    usages.push(r.usage);
+    draws++;
+    return r.value;
+  };
+  const draw = async (extraNote?: string) => {
+    stopIfDrawnOut();
     const note = [args.note, extraNote].filter(Boolean).join(" ") || undefined;
     if (args.predrawn && draws === 0 && !extraNote) {
       usages.push(args.predrawn.usage);
       draws++;
       return args.predrawn.value;
     }
-    const r = args.editFrom
-      ? await image.editIllustration({
-          image: await toReference(args.editFrom),
-          instruction: note ?? "Improve the picture.",
-          characterRef: character?.image ?? null,
-          style: book.style as ArtStyle,
-          childName,
-          textZone: args.textZone,
-          targetPx: target,
-          heroNewborn: ctx.child.newborn || undefined,
-          heroGrows: babyGrows(ctx) || undefined,
-          heroSpecies: heroSpecies(ctx.child),
-          heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
-          // Edits send no set picture: the picture being edited already shows the place.
-          keep: keepText(set) || undefined,
-        })
-      : await image.generateIllustration(request(note));
+    if (args.editFrom) return editOf(args.editFrom, note ?? "Improve the picture.", editCast);
+    const r = await image.generateIllustration(request(note));
     usages.push(r.usage);
     draws++;
     return r.value;
@@ -463,11 +618,28 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
     // This page's plan (lib/books/state.ts): each line, and each "not in this picture" line, is answered yes, no or hidden.
     const plan = args.scene.plan;
     const planCheck = plan?.lines.length ? [...plan.lines, ...plan.away.map((a) => `${a.charAt(0).toUpperCase()}${a.slice(1)} is not in this picture.`)] : [];
+    // A crowded page (drawn with a family lineup): the check is told everyone who should be there and
+    // shown their drawings, so it can name who is missing or drawn like someone else.
+    // A continuity fix redraw (oneDraw) is judged on its fix, as before: no head count.
+    const roster = lineup && !args.oneDraw ? rosterOf(childName, { grownUp: heroIsGrownUp(ctx.child), species: heroSpecies(ctx.child), here: heroCounted(ctx, args.scene, childName) }, cast, drawings) : [];
+    const people = lineup && !args.oneDraw
+      ? {
+          roster,
+          refs: [
+            ...cast.filter((c) => c.image).map((c) => ({ image: c.image!, caption: `the approved character drawing of ${c.name}, ${c.label}` })),
+            {
+              image: lineup.image,
+              caption: `the family lineup: the approved character drawings of ${lineup.names.length} more people, numbered left to right and then top to bottom, each with their name under it: ${lineup.names.map((n, i) => `${i + 1} ${n}`).join(", ")}`,
+            },
+          ],
+        }
+      : undefined;
     if (canCheck) {
       const vision = getVisionProvider();
       const sheet = heroInScene ? character : null;
-      // Each check has its own cost ceiling, like a photo check (lib/cost/ceiling.ts).
-      const checkCap = checkCeilingUsd(vision.model, VISION_CHECK_USD[vision.name] ?? 0.03);
+      // Each check has its own cost ceiling, like a photo check (lib/cost/ceiling.ts). A crowded page's
+      // check reads every drawing too, so it has twice the room.
+      const checkCap = checkCeilingUsd(vision.model, (VISION_CHECK_USD[vision.name] ?? 0.03) * (people ? 2 : 1));
       const check = async (img: ImageData) => {
         const r = await withCostCeiling("picture.check", checkCap, async () => vision.checkPage({
           page: await toReference(img),
@@ -488,6 +660,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           parentNote: args.note,
           subject: args.kind,
           ...(planCheck.length ? { plan: planCheck, changed: plan?.changed ?? [], spotOrder: spotOrderText(set.place) } : {}),
+          ...(people ? { people } : {}),
         }));
         usages.push(r.usage);
         return r.value;
@@ -510,16 +683,20 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
         }
       };
       let result = await safeCheck(working);
+      let unchecked = false;
       if (!result) {
         qaIssues = ["Not checked: the picture check was unavailable"];
       } else if (!result.ok) {
         // One automatic redraw, telling the model exactly what was wrong.
         const fixes: string[] = [];
+        // Someone missing or drawn like someone else, and nothing else: the fix passes below mend just them.
+        const peopleOnly =
+          !!result.people?.length && (!result.likeness || result.likeness.score >= CONSISTENCY_THRESHOLD) && result.story.score >= STORY_MATCH_THRESHOLD && !result.plan?.length;
         if (result.likeness && result.likeness.issues.length)
           fixes.push(
             `${childName} must match the character sheet: ${result.likeness.issues.join("; ")}.`,
           );
-        else if (result.likeness && !result.ok && (result.likeness.score < CONSISTENCY_THRESHOLD || !result.plan?.length))
+        else if (result.likeness && !result.ok && !peopleOnly && (result.likeness.score < CONSISTENCY_THRESHOLD || !result.plan?.length))
           fixes.push(
             heroSpecies(ctx.child)
               ? `${childName} must match the character sheet (breed look, coat colors and markings, size and build), as a real ${heroSpecies(ctx.child)} on four legs.`
@@ -534,7 +711,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
         if (result.plan?.length) fixes.push(`The picture must follow this page's plan: ${result.plan.join("; ")}.`);
         // In "flag" mode (the default) the parent decides whether to redraw. The set picture is always
         // redrawn once: every page copies it, and the parent never sees it. A continuity fix draws once.
-        if ((getConfig().PICTURE_CHECK === "redraw" || args.kind === "set") && !args.oneDraw && (args.priorDraws ?? 0) + draws < maxDraws) {
+        if ((getConfig().PICTURE_CHECK === "redraw" || args.kind === "set") && !peopleOnly && !args.oneDraw && (args.priorDraws ?? 0) + draws < maxDraws) {
           const second = await draw(
             `Important corrections: ${fixes.join(" ")}`,
           );
@@ -547,8 +724,40 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           if (!secondResult || better(secondResult, result)) {
             working = second;
             if (secondResult) result = secondResult;
+            // The picture kept was never checked: what the first check found may not be in it.
+            else unchecked = true;
           }
         }
+      }
+      // A crowded page with someone missing or drawn like someone else: fix just those people, from
+      // their own drawings, up to CROWD_FIXES times (in "flag" mode too: the image model keeps at most
+      // 4 people's likeness in one go, so a whole family often needs a pass). A fix is kept only when
+      // fewer people are wrong and the rest of the check holds up.
+      if (result && people && !unchecked) {
+        const mended = await mendCrowd({
+          working,
+          result,
+          drawings,
+          cast,
+          roster,
+          passes: getConfig().CROWD_FIXES,
+          canDraw: () => (args.priorDraws ?? 0) + draws < maxDraws,
+          edit: editOf,
+          check: safeCheck,
+          noWorse: (a, b) =>
+            (a.likeness?.score ?? 1) >= Math.min(b.likeness?.score ?? 1, CONSISTENCY_THRESHOLD) &&
+            a.story.score >= Math.min(b.story.score, STORY_MATCH_THRESHOLD) &&
+            (a.plan?.length ?? 0) <= (b.plan?.length ?? 0),
+          // What the parent's note asked about someone wins over the head count (it may take them out).
+          leave: new Set(args.note ? castInScene(ctx, args.scene, childName, { asked: args.note }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name) : []),
+          onError: (err) => {
+            const paid = costOf(err);
+            if (paid) usages.push(paid);
+          },
+          where: { book: book.id, label: args.label },
+        });
+        working = mended.working;
+        result = mended.result;
       }
       if (result) {
         qaScore = scoreOf(result);
@@ -556,6 +765,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           ...(result.likeness?.issues ?? []).map((i) => `Likeness: ${i}`),
           ...result.story.missing.map((m) => `Story: ${m}`),
           ...(result.plan ?? []).map((l) => `Plan: ${l}`),
+          ...(result.people ?? []).map((p) => `People: ${p.name} ${p.status === "missing" ? "is missing" : p.status === "twice" ? "is drawn twice" : "looks like someone else"}${p.seen ? ` (${p.seen.replace(/\.$/, "")})` : ""}`),
         ];
         flagged = !result.ok;
       }

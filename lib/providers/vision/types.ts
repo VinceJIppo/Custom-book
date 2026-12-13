@@ -60,6 +60,26 @@ export interface PageCheckInput {
   changed?: string[];
   /** The place's spots from left to right ("In the narrow bend, from left to right: ..."), or "". */
   spotOrder?: string;
+  /**
+   * A crowded page (drawn with a family lineup): everyone who should be in it and their drawings, so the
+   * check can say who is missing, or drawn unlike their drawing (often two people blended into one).
+   */
+  people?: PeopleCheckInput;
+}
+
+export interface PeopleCheckInput {
+  /** Everyone in the picture, the hero first (when the hero is in it). drawn: false when nobody has a drawing of them to compare. */
+  roster: Array<{ name: string; group: "grown-up" | "child" | "pet"; drawn?: boolean }>;
+  /** Their drawings (not the hero's sheet, which is sent as the sheet), each with whose it is ("the family lineup: 1 Jude, 2 ..."). */
+  refs: Array<{ image: ImageData; caption: string }>;
+}
+
+/** Someone on a crowded page who is missing, drawn unlike their drawing, or drawn more than once. */
+export interface PersonProblem {
+  name: string;
+  status: "missing" | "unlike" | "twice";
+  /** Where they should be or who is drawn instead, in a few words. */
+  seen: string;
 }
 
 export interface PageCheck {
@@ -69,6 +89,8 @@ export interface PageCheck {
   story: { score: number; missing: string[] };
   /** Plan lines the picture clearly breaks, each "<line> (the picture shows: <seen>)". Missing means none (older checkers). */
   plan?: string[];
+  /** A crowded page: who is missing or drawn unlike their drawing (never the hero, whose likeness is checked above). Asked only with `people`. */
+  people?: PersonProblem[];
   ok: boolean;
 }
 

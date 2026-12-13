@@ -272,6 +272,12 @@ const EnvSchema = z.object({
   /** Most pictures one picture job may draw across all its tries (each one is billed). */
   MAX_DRAWS_PER_PICTURE: z.coerce.number().int().min(1).max(20).default(4),
   /**
+   * A crowded page (drawn with a family lineup) whose check finds someone missing or drawn like someone
+   * else: how many fix passes may add or redraw just those people (each one edit plus a check, about
+   * $0.08). They count toward MAX_DRAWS_PER_PICTURE, and run in "flag" mode too. 0 turns them off.
+   */
+  CROWD_FIXES: z.coerce.number().int().min(0).max(4).default(2),
+  /**
    * Cost ceiling for each story job, each AI call a parent waits for and each picture check: this
    * many times what the work was checked or held at, and always room for one full try more. Only
    * new tries stop at the ceiling (lib/cost/ceiling.ts).

@@ -164,7 +164,32 @@ function castLines(req: IllustrationRequest): string[] {
     const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : c.kind === "child" && req.heroGrownUp ? ": a friendly child" : ": a friendly grown-up";
     return `${c.name}, ${c.label}, looks like this${traits || fallback}. Keep them looking the same on every page.${rule}${was}`;
   });
-  return [...lines, lineupLine(req)].filter(Boolean);
+  return [...lines, lineupLine(req), rosterLine(req)].filter(Boolean);
+}
+
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/**
+ * A crowded page (one with a family lineup): exactly who is in the picture, the grown-ups and the
+ * children apart, so the model counts them, leaves nobody out and never blends two people into one.
+ */
+export function rosterLine(req: IllustrationRequest): string {
+  if (!req.lineup?.names.length) return "";
+  const here = [
+    ...(req.heroInPicture === false ? [] : [{ name: req.childName, kind: req.heroSpecies ? "pet" : req.heroGrownUp ? "grownup" : "child" }]),
+    ...(req.cast ?? []).filter((c) => !c.away).map((c) => ({ name: c.name, kind: c.kind ?? "child" })),
+  ];
+  const of = (k: string) => here.filter((p) => p.kind === k).map((p) => p.name);
+  const grown = of("grownup");
+  const kids = of("child");
+  const pets = of("pet");
+  const groups = [
+    grown.length ? `${grown.length} ${grown.length === 1 ? "grown-up" : "grown-ups"} (${andList(grown)})` : "",
+    kids.length ? `${kids.length} ${kids.length === 1 ? "child" : "children"} (${andList(kids)})` : "",
+    pets.length ? `${pets.length === 1 ? "the pet" : `${pets.length} pets`} ${andList(pets)}` : "",
+  ].filter(Boolean);
+  const people = grown.length + kids.length;
+  return `Exactly ${people} ${people === 1 ? "person is" : "people are"} in this picture${pets.length ? `, with ${pets.length === 1 ? "a pet" : "pets"}` : ""}: ${andList(groups)}. Count them before you finish: each one appears exactly once as their own person, nobody is left out and nobody extra is added. Never mix two people's looks into one: every person keeps their own face, hair, skin tone, age and clothes, even cousins or siblings who look alike, and two grown-ups with the same role (two dads or two moms) are two different people.`;
 }
 
 /** A name at the start of a sentence ("the narrow bend" reads "The narrow bend"). */
@@ -453,10 +478,20 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string }> }): string {
+  // Other people's drawings come after the picture and the hero's sheet.
+  const first = opts.hasCharacterRef ? 2 : 1;
+  const cast = opts.cast ?? [];
   return [
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
     opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",
+    ...cast.map((c, i) => {
+      const at = `The ${ordinal(first + i)} attached image is the approved character drawing of ${c.name}, ${c.label}. Wherever the requested change adds ${c.name} or changes how ${c.name} looks, draw ${c.name} exactly like that drawing`;
+      // Pets stay real animals and babies stay babies, as in a new picture (castLines).
+      if (c.kind === "pet") return `${at}: the same coat colors, markings, size and eyes, as a real ${c.species || "animal"} with natural animal anatomy, never standing upright like a person or dressed unless asked.`;
+      return `${at}: the same face, hair color and style, skin tone, eye color, glasses and age, in this picture's art style.${c.newborn ? ` ${newbornRule(c.name)}` : ""}`;
+    }),
+    cast.length ? `${cast.length === 1 ? "That drawing is" : "Those drawings are"} for likeness only: never copy ${cast.length === 1 ? "its" : "their"} white background or standing pose.` : "",
     `Requested change: ${opts.instruction}`,
     opts.keep ? `Keep the place and the land exactly as they are in the first image unless the requested change is about them: ${noEndDot(opts.keep)}.` : "",
     // Whatever the change asks for, a newborn hero stays a newborn.

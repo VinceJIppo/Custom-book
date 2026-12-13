@@ -262,7 +262,7 @@ describe("what the page editor says about a flagged picture", () => {
 
   it("keeps the words and the likeness in their own groups", () => {
     expect(flaggedNote(["Story: the hat on his head"]).headline).toBe("This picture may not match the words on the page.");
-    expect(flaggedNote(["Likeness: hair is blond"])).toEqual({ headline: "The hero may not look quite like the character sheet here.", story: [], fit: [], likeness: ["hair is blond"] });
+    expect(flaggedNote(["Likeness: hair is blond"])).toEqual({ headline: "The hero may not look quite like the character sheet here.", people: [], story: [], fit: [], likeness: ["hair is blond"] });
     expect(flaggedNote(["Story: the hat", "Likeness: hair"]).headline).toBe("This picture may not match the words, and the hero may not look quite like the character sheet.");
     expect(flaggedNote(["Story: the hat", "Plan: Teddy: left"]).headline).toBe("This picture may not match the words or fit the pages around it.");
     expect(flaggedNote(["Likeness: hair", "Continuity: Dad: bike"]).headline).toBe("This picture may not fit the pages around it, and the hero may not look quite like the character sheet.");

@@ -38,10 +38,15 @@ Adapter: `lib/providers/gemini/image.ts` (raw HTTP, no SDK).
   (the Interactions API; `generateContent` is now "legacy"), headers `x-goog-api-key`
   and `Api-Revision: 2026-05-20`.
 - **Model:** `gemini-nano-banana-2.1` ("Nano Banana 2.1", the recommended workhorse).
-  Supports up to 4 character reference images and 1K, 2K and 4K output. A page with more
-  people than that sends the hero's drawing, two more, and one family lineup picture holding
-  everyone else's drawings with their names (lib/images/lineup.ts), so nobody on a whole-family
-  page is drawn from words alone.
+  Supports up to 14 reference images in all, but keeps the likeness of at most 4 characters
+  in one go (Google's model page). A page with more people than that sends the hero's drawing,
+  two more (in a grandparent's book the other grandparent always has one), and one family lineup
+  picture holding everyone else's drawings with their names (lib/images/lineup.ts), with the exact
+  head count in the prompt. Even so, a 14-person page often loses one person or blends two
+  look-alike cousins, so the page check gets everyone's drawings and names who is missing or drawn
+  like someone else, and up to `CROWD_FIXES` (default 2) edit passes add or redraw just those
+  people, at most 3 drawings beside the hero's each time (about $0.06 for the edit plus the check).
+  "Change this picture" also sends the drawings of up to 3 people its note names.
   Also available: `gemini-3-pro-image` (premium, $0.134 to $0.24 per image).
 - **Request:** text prompt plus `{type:"image", mime_type, data}` reference parts, and
   `response_format: {type:"image", aspect_ratio, image_size}`.

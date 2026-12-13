@@ -22,6 +22,8 @@ interface PictureArgs {
   setPicture?: boolean;
   /** One look at the whole book after its pictures, and a few continuity redraws (BOOK_CHECK with CONSISTENCY_QA). */
   bookCheck?: boolean;
+  /** More people in the book than one picture keeps the likeness of (over 3 beside the hero): crowded pages get fix passes. */
+  crowd?: boolean;
 }
 
 export function estimateBookCost(args: PictureArgs & { storyProvider: string; storyModel: string }): CostEstimate {
@@ -80,6 +82,12 @@ function pictureLines(args: PictureArgs): CostLine[] {
     // One check per page (likeness and words-vs-picture), plus a redraw and re-check on about a quarter of pages.
     const checks = Math.ceil(illustrations * 1.25);
     lines.push({ label: `Picture checks (${checks}: likeness and words match) and occasional redraws`, usd: round(checks * (VISION_CHECK_USD[vision] ?? 0.02) + Math.ceil(illustrations / 4) * img.perIllustration) });
+  }
+  // A big family: about half the pages are crowded, and those need about one fix pass each (an edit and a check
+  // that reads everyone's drawings, about twice a usual check) for someone missing or drawn like someone else.
+  if (args.crowd && vision !== "mock" && args.imageProvider !== "mock") {
+    const crowded = Math.ceil(illustrations / 2);
+    lines.push({ label: `Family fix passes on crowded pages (about ${crowded}: someone missing or drawn like someone else)`, usd: round(crowded * (img.perIllustration + 2 * (VISION_CHECK_USD[vision] ?? 0.02))) });
   }
   if (args.setPicture) lines.push({ label: "1 set picture (drawn once and matched by every page)", usd: round(img.perIllustration + (VISION_CHECK_USD[vision] ?? 0.02)) });
   // The whole-book check runs only with a real checker and real pictures; it usually asks for about one redraw per 8 pages.

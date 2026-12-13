@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
+import * as lineupModule from "@/lib/images/lineup";
 import { buildLineup, lineupColumns, MAX_LINEUP, viewCuts } from "@/lib/images/lineup";
 import { castRefsFor, withLineup } from "@/lib/jobs/handlers/illustrate";
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
@@ -230,6 +231,51 @@ describe("a crowded page gets everyone's likeness", () => {
     expect(ava.lineupSlot).toBeUndefined();
     expect(refs.filter((r) => r.image)).toHaveLength(2);
     expect(refs.filter((r) => r.lineupSlot)).toHaveLength(3);
+  });
+
+  it("always gives the other grandparent their own drawing, even when the parent's note names two others", async () => {
+    const ctx = await family();
+    const refs = await castRefsFor(ctx, everyone, "Grandma Linda", { page: 24, asked: "make Ben and Cleo look like their drawings" });
+    const own = refs.filter((r) => r.image).map((r) => r.name);
+    expect(own).toHaveLength(2);
+    expect(own).toContain("Joe");
+    expect(own.filter((n) => n === "Ben" || n === "Cleo")).toHaveLength(1);
+  });
+
+  it("reads an away line by the person before its note, and gives nobody away a drawing place", async () => {
+    const ctx = await family();
+    const planned = { ...everyone, plan: { lines: [], away: ["Eli (went to the shop with Joe's dog)", "Ava is at school"], changed: [] } } as unknown as typeof everyone;
+    const refs = await castRefsFor(ctx, planned, "Grandma Linda", { page: 24, asked: "Ava waves" });
+    const joe = refs.find((r) => r.name === "Joe")!;
+    expect(joe.away).toBeUndefined();
+    expect(joe.image).not.toBeNull();
+    for (const name of ["Eli", "Ava"]) {
+      const r = refs.find((x) => x.name === name)!;
+      expect(r.away).toBe(true);
+      expect(r.image).toBeNull();
+      expect(r.lineupSlot).toBeUndefined();
+    }
+    // Four people in the picture with drawings: a crowd, so two own drawings and two in the lineup.
+    expect(refs.filter((r) => r.image)).toHaveLength(2);
+    expect(refs.filter((r) => r.lineupSlot)).toHaveLength(2);
+  });
+
+  it("gives the third drawing back to the first in line when the lineup picture can't be made", async () => {
+    const ctx = await family();
+    const refs = await castRefsFor(ctx, everyone, "Grandma Linda", { page: 24 });
+    const firstInLine = refs.filter((r) => r.lineupSlot).sort((a, b) => a.lineupSlot! - b.lineupSlot!)[0];
+    const spy = vi.spyOn(lineupModule, "buildLineup").mockRejectedValueOnce(new Error("out of memory"));
+    try {
+      const { cast, lineup, drawings } = await withLineup(refs, { book: "b1", label: "Page 24" });
+      expect(lineup).toBeUndefined();
+      expect(cast.filter((c) => c.image).map((c) => c.name)).toContain(firstInLine.name);
+      expect(cast.filter((c) => c.image)).toHaveLength(3);
+      expect(cast.some((c) => c.lineupSlot || c.lineupSheet)).toBe(false);
+      // Everyone's drawing is still at hand for fixing one person later.
+      expect([...drawings.keys()].sort()).toEqual([...NAMES].sort());
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("falls back to words if the lineup picture can't be made", async () => {

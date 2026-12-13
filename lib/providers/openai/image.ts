@@ -11,7 +11,7 @@
  * API data is not used for training by default; abuse logs kept up to 30 days.
  */
 import sharp from "sharp";
-import { referenceImages, sheetImages, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
+import { editImages, referenceImages, sheetImages, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
 import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt } from "../image/prompt";
 import { afterPaid, PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
 
@@ -150,8 +150,8 @@ export class OpenAIImageProvider implements ImageProvider {
   }
 
   editIllustration(input: EditRequest): Promise<WithUsage<ImageData>> {
-    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, heroGrows: input.heroGrows, heroSpecies: input.heroSpecies, heroGrownUp: input.heroGrownUp, keep: input.keep });
+    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, heroGrows: input.heroGrows, heroSpecies: input.heroSpecies, heroGrownUp: input.heroGrownUp, keep: input.keep, cast: input.cast });
     const aspect = input.image.width && input.image.height ? input.image.width / input.image.height : 1;
-    return this.call(prompt, input.characterRef ? [input.image, input.characterRef] : [input.image], aspect, input.targetPx);
+    return this.call(prompt, editImages(input), aspect, input.targetPx);
   }
 }
