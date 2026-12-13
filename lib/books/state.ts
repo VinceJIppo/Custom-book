@@ -9,7 +9,8 @@
 import crypto from "node:crypto";
 import type { Book } from "@prisma/client";
 import { completeGuide, mentions } from "./appearance";
-import { callThemFor, hasName } from "./familyNames";
+import { callThemFor, hasName, heroCallName } from "./familyNames";
+import { heroIsGrownUp } from "../schemas/child";
 import { log } from "../log";
 import {
   MAX_STATE_STEPS,
@@ -50,7 +51,8 @@ export function planNames(
   characters: CharacterGuide[],
   set?: Pick<SetSheet, "props"> | null,
 ): PlanNames {
-  const hero = [ctx.child.nickname, ctx.child.firstName].filter(filled);
+  // A grandparent star goes by what the grandkids call them ("Grandma Linda"); a child's or pet's list is as it was.
+  const hero = [...new Set([heroCallName(ctx.child), ctx.child.nickname, ctx.child.firstName].filter(filled))];
   let guide: string[];
   try {
     guide = completeGuide(characters, ctx).map((c) => c.name);
@@ -651,6 +653,23 @@ export function planPages<P extends { pageNumber: number; text?: string; scene: 
  * Called where the plans are saved, for every story provider. A set without states is returned as
  * cleaned, with no plans: those books are drawn as before.
  */
+/**
+ * A grandparent's book: every grandkid the family added is drawn on at least one page. A grandkid
+ * the picture plans never list joins the last page (the thank-you ending, where everyone is together).
+ */
+export function withEveryGrandkid<A extends { pages: Array<{ pageNumber: number; scene: Scene }> }>(art: A, ctx: Pick<StoryContext, "child" | "cast">): A {
+  if (!heroIsGrownUp(ctx.child) || !art.pages.length) return art;
+  const listed = art.pages.flatMap((p) => p.scene?.characters ?? []);
+  const missing = (ctx.cast ?? []).filter((m) => m.kind === "child" && !listed.some((c) => [m.nickname, m.name].some((n) => !!n && hasName(c, n))));
+  if (!missing.length) return art;
+  const last = art.pages.reduce((a, b) => (b.pageNumber > a.pageNumber ? b : a));
+  log.info("Grandkids missing from the picture plans join the last page", { missing: missing.map((m) => m.nickname || m.name) });
+  return {
+    ...art,
+    pages: art.pages.map((p) => (p === last ? { ...p, scene: { ...p.scene, characters: [...p.scene.characters, ...missing.map((m) => m.nickname || m.name)].slice(0, 16) } } : p)),
+  };
+}
+
 export function applyPlans<A extends { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene; set?: SetSheet }>(
   art: A,
   manuscript: Array<{ pageNumber: number; text: string }>,

@@ -15,7 +15,7 @@ import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/ty
 import type { StoryPagesResult } from "../../schemas/story";
 import { notifyStoryReady } from "../../books/notify";
 import { settleLayouts } from "../../books/paginate";
-import { applyPlans, newBookCheckKey, planNames } from "../../books/state";
+import { applyPlans, newBookCheckKey, planNames, withEveryGrandkid } from "../../books/state";
 
 async function loadBook(job: GenerationJob) {
   if (!job.bookId) throw new PermanentProviderError("Job has no book");
@@ -92,7 +92,7 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   const saved = await afterPaid(usage, async () => {
     // When this call made the picture plans, every provider's continuity plan is cleaned and each
     // page's lines frozen into its scene (lib/books/state.ts).
-    const art = value.coverScene ? applyPlans(value as StoryPagesResult, value.pages, planNames(ctx, outline.characters, value.set)) : null;
+    const art = value.coverScene ? applyPlans(withEveryGrandkid(value as StoryPagesResult, ctx), value.pages, planNames(ctx, outline.characters, value.set)) : null;
     const pages = (art?.pages ?? value.pages) as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>;
     // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
     const planned = new Map(settleLayouts(pages, book.style).map((p) => [p.pageNumber, p]));

@@ -427,19 +427,47 @@ export const heroIsPet = (child: { kind?: string | null } | null | undefined) =>
 /** True when the book's star is a grandparent (a story made for grandparents). */
 export const heroIsGrownUp = (child: { kind?: string | null } | null | undefined) => child?.kind === "grownup";
 
+/** The words for a grandparent ("Grandad", "Nana", "Abuela"), each a whole word at the start. */
+const GRAND_WORD =
+  /^(?:grand(?:ma|mama|mother|mom|mommy|mum|mummy|pa|papa|father|dad|ad|daddy|pop|parent)s?|gran|granny|grannie|gramma|grammy|gram|gramps|grampa|grandy|nana|nanna|nan|nonna|nonno|oma|opa|abuela|abuelo|abuelita|abuelito|lola|lolo|bubbe|bubby|zayde|zaide|yiayia|papou|pop|pops|poppy|pawpaw|meemaw|mimi|gigi|baba|dziadek|babcia|vovo|vovó|avo|avó|halmoni|harabeoji|lao lao|ye ye|nai nai)(?![\p{L}'’-])/u;
+/** A grandparent written as a parent's parent: "Mom's mom", "Papa (Dad's dad)". */
+const PARENTS_PARENT = /\b(?:mom|mommy|mum|mother|mama|dad|daddy|father|papa)['’]s\s+(?:mom|mum|mother|mama|dad|father|papa|parents?)\b/;
+/** Words that say someone is not a grandparent: a parent, an aunt or uncle, a sibling, a friend. */
+const NOT_GRAND = /\b(?:mom|mommy|mum|mummy|mama|mother|ma|dad|daddy|dada|papa|pa|father|aunt|auntie|aunty|uncle|step-?(?:mom|dad|mother|father|parent)|godmother|godfather|godparent|sister|brother|cousin|friend|neighbou?r|nanny|babysitter|teacher|coach)\b/;
+/** Grandparent words that are also everyday names for a dad or an aunt ("Baba", "Pop", "Mimi"): never enough as a nickname alone. */
+const SHARED_GRAND_WORD = /^(?:pop|pops|poppy|baba|mimi|gigi|nan|lola|lolo)$/;
+
 /**
- * True when a relationship (or a name the grandchildren use) is a grandparent's: Grandma, Grandpa,
- * Granny, Nana, Nonna, Oma, Abuela, Pop, Gramps and the like, with great- and step- forms.
+ * True when a relationship (or a name the grandchildren use) is a grandparent's: Grandma, Grandad,
+ * Granny, Nana, Nonna, Oma, Abuela, Pop, Gramps and the like, with great- and step- forms, or a
+ * parent's parent ("Mom's mom"). Never a possessive ("Nana's sister"), a bare "Grand" ("Grand aunt")
+ * or a word whose note says otherwise ("Pop (step-dad)").
  */
 export function isGrandparentWord(rel: string | null | undefined): boolean {
-  const w = (rel ?? "").trim().toLowerCase().replace(/^(great|step)[\s-]+/, "");
+  const w = (rel ?? "").trim().toLowerCase().replace(/^(?:(?:great|step)[\s-]+)+/, "");
   if (!w) return false;
-  return /^(grand(ma|mother|mom|mommy|pa|father|dad|daddy|pop|parent)?s?|gran|granny|grannie|gramma|grammy|gram|gramps|grampa|grandy|nana|nanna|nan|nonna|nonno|oma|opa|abuela|abuelo|abuelita|abuelito|lola|lolo|bubbe|bubby|zayde|zaide|yiayia|papou|pop|pops|poppy|pawpaw|meemaw|mimi|gigi|baba|dziadek|babcia|vovo|vovó|avo|avó|halmoni|harabeoji|lao lao|ye ye|nai nai)\b/.test(w) || /\b(?:mom|mommy|mum|mother|mama|dad|daddy|father|papa)['’]s\s+(?:mom|mum|mother|mama|dad|father|papa|parents?)\b/.test(w);
+  if (PARENTS_PARENT.test(w)) return true;
+  if (!GRAND_WORD.test(w)) return false;
+  // A note in brackets may say who they really are: "Papa (Mom's dad)" is a grandparent, "Pop (step-dad)" is not.
+  const note = w.match(/\(([^)]*)\)/)?.[1] ?? "";
+  return !note || PARENTS_PARENT.test(note) || GRAND_WORD.test(note.trim()) || !NOT_GRAND.test(note);
+}
+
+/**
+ * True when this person is a grandparent: their relationship says so, or (when the relationship is
+ * not a parent, aunt, uncle or other word that says otherwise) a nickname only a grandparent goes by.
+ * "Baba" or "Pop" as a nickname alone never counts: it is often what children call their dad.
+ */
+export function isGrandparent(p: { relationship?: string | null; nickname?: string | null }): boolean {
+  if (isGrandparentWord(p.relationship)) return true;
+  if (NOT_GRAND.test((p.relationship ?? "").toLowerCase())) return false;
+  const nick = (p.nickname ?? "").trim().toLowerCase();
+  return isGrandparentWord(nick) && !SHARED_GRAND_WORD.test(nick.split(/[\s(]/)[0]);
 }
 
 /** True when this grown-up can star in a story made for grandparents: they are a grandparent. */
 export function canStarInGrandparentStory(p: { kind?: string | null; relationship?: string | null; nickname?: string | null }): boolean {
-  return p.kind === "grownup" && (isGrandparentWord(p.relationship) || isGrandparentWord(p.nickname));
+  return p.kind === "grownup" && isGrandparent(p);
 }
 
 /** Said when a grown-up who isn't a grandparent is asked to star in a story made for grandparents. */

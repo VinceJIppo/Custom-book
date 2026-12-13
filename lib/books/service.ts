@@ -14,7 +14,8 @@ import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { activeProviderNames, imageProviderChoice } from "../providers/registry";
 import { approvedSheetFor } from "../characters/service";
 import { ART_STYLE_LABELS, maxCastFor } from "../schemas/theme";
-import { CastMemberSnapshotSchema, canStarInGrandparentStory, canStarInPetStory, notAGrandparent, notFourLegged, parseBabyLook, type CastMemberSnapshot } from "../schemas/child";
+import { CastMemberSnapshotSchema, canStarInGrandparentStory, canStarInPetStory, isGrandparent, notAGrandparent, notFourLegged, parseBabyLook, type CastMemberSnapshot } from "../schemas/child";
+import { callThemFor, coStarCall, heroCallName } from "./familyNames";
 import { estimateBookCost } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
@@ -60,6 +61,8 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     return { ok: false, message: `Tell us how ${child.nickname || child.firstName} looks first: edit ${child.nickname || child.firstName}'s profile and pick their hair, eyes and skin tone.` };
   }
   if (!theme) return { ok: false, message: "That theme is not available." };
+  // A grown-up stars only when they are a grandparent (in a story made for grandparents, below).
+  if (child.kind === "grownup" && !canStarInGrandparentStory(child)) return { ok: false, message: notAGrandparent(child.nickname || child.firstName) };
   // Stories for newborns are written for a baby who is held, and every other story needs a child who
   // can walk and talk: each goes only with its own kind of hero (for admins too). A story that follows
   // the first year (newbornGrows) also takes a newborn, who grows over the book.
@@ -87,7 +90,6 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   if (child.kind === "grownup" && !theme.config.forGrandparents) {
     return { ok: false, message: `${heroName} is a grown-up, so ${heroName}'s book needs a story made for grandparents. Please pick one of those.` };
   }
-  if (child.kind === "grownup" && !canStarInGrandparentStory(child)) return { ok: false, message: notAGrandparent(heroName) };
 
   const character = await approvedSheetFor(child.id, options.style);
   if (!character && imageProviderChoice() !== "mock") {
@@ -107,24 +109,13 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   if (castInput.length > maxCast) {
     return { ok: false, message: `This story has room for up to ${maxCast} other ${maxCast === 1 ? "person" : "people"}. Please pick fewer.`, errors: { cast: `Choose up to ${maxCast}` } };
   }
-  // Two children (or pets) the book would call by the same name read as one on every page. Grown-ups
-  // who share a name are told apart by familyNames.ts ("Nana Jo" and "Nana Rose").
-  const seenNames = new Set<string>();
-  for (const p of [child, ...castProfiles]) {
-    if (p.kind === "grownup") continue;
-    const name = (p.nickname || p.firstName).trim();
-    if (seenNames.has(name.toLowerCase())) {
-      return { ok: false, message: `Two people in this book go by ${name}. Give one of them a nickname on their page so every page can tell them apart.`, errors: { cast: "Two people share a name" } };
-    }
-    seenNames.add(name.toLowerCase());
-  }
   const cast: CastMemberSnapshot[] = [];
-  const undrawn: string[] = [];
+  const undrawn: Array<{ name: string; pet: boolean }> = [];
   for (const c of castInput) {
     const p = castProfiles.find((x) => x.id === c.profileId)!;
     const sheet = await approvedSheetFor(p.id, options.style);
     if (!sheet && !p.look && imageProviderChoice() !== "mock") {
-      undrawn.push(p.nickname || p.firstName);
+      undrawn.push({ name: p.nickname || p.firstName, pet: p.kind === "pet" });
       continue;
     }
     const kind = p.kind === "grownup" || p.kind === "pet" ? p.kind : "child";
@@ -148,15 +139,32 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     );
   }
   if (undrawn.length) {
-    const list = undrawn.length === 1 ? undrawn[0] : `${undrawn.slice(0, -1).join(", ")} and ${undrawn[undrawn.length - 1]}`;
+    const style = ART_STYLE_LABELS[options.style];
+    const one = undrawn[0];
+    const names = undrawn.map((u) => u.name);
     return {
       ok: false,
+      // A whole family (a grandparent's book) hears every name at once; any other book names the first person, as always.
       message:
-        undrawn.length === 1
-          ? `To draw ${list} the same way on every page, create their character in the ${ART_STYLE_LABELS[options.style]} style, or describe how ${list} looks on their page.`
-          : `To draw everyone the same way on every page, create a character in the ${ART_STYLE_LABELS[options.style]} style for ${list}, or describe how each of them looks on their page.`,
+        undrawn.length > 1 && child.kind === "grownup"
+          ? `To draw everyone the same way on every page, create a character in the ${style} style for ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}, or describe how each of them looks on their page.`
+          : one.pet
+            ? `To draw ${one.name} the same way on every page, add photos of ${one.name} and create their character in the ${style} style, or describe how ${one.name} looks on their page.`
+            : `To draw ${one.name} the same way on every page, create their character in the ${style} style, or add a short description of how they look on their profile.`,
       errors: { cast: "Needs a character or a description" },
     };
+  }
+  // A grandparent's book: two people the words would call by the same name ("Nana" and "Nana", or two
+  // grandkids called Ava) read as one on every page, so one of them needs another name first.
+  if (child.kind === "grownup") {
+    const called = [
+      heroCallName({ ...child, nickname: child.nickname ?? undefined }),
+      ...cast.map((m) => (m.kind === "grownup" ? (isGrandparent(m) ? coStarCall(m, cast) : (callThemFor(m, cast) ?? m.name)) : m.nickname || m.name)),
+    ];
+    const twice = called.find((n, i) => called.findIndex((o) => o.trim().toLowerCase() === n.trim().toLowerCase()) !== i);
+    if (twice) {
+      return { ok: false, message: `Two people in this book go by ${twice}. Give one of them a nickname on their page so every page can tell them apart.`, errors: { cast: "Two people share a name" } };
+    }
   }
   if (options.spotlightId && options.spotlightId !== child.id && !cast.some((c) => c.id === options.spotlightId)) {
     return { ok: false, message: "The person the story centers on must be in the story.", errors: { spotlightId: "Pick someone in the story" } };

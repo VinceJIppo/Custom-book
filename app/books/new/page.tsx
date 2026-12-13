@@ -48,9 +48,12 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
               : "Every book stars a child. Pick one, then add grown-ups to the story in the next step."}
         </p>
         {kids.length === 0 ? (
-          <p>
-            Add a child first: <Link href="/children/new" className="ss-link">tell us about the child</Link>.
-          </p>
+          // With a grandparent ready to star, the grandkids are added in the next step instead.
+          grands.length === 0 && (
+            <p>
+              Add a child first: <Link href="/children/new" className="ss-link">tell us about the child</Link>.
+            </p>
+          )
         ) : (
           kids.length > 0 && (
             <ul className="flex flex-wrap gap-3">
@@ -127,6 +130,8 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           age: subject === "child" || subject === "newborn" ? p.age : null,
           approvedStyles: await approvedStyles(p.id),
           hasLook: !!p.look,
+          relationship: subject === "grownup" ? p.relationship : null,
+          nickname: subject === "grownup" ? p.nickname : null,
         };
       }),
   );

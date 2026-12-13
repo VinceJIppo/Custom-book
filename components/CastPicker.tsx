@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { DEFAULT_MAX_CAST, familyPartFor, familyPartLabels, type FamilyParts } from "@/lib/schemas/theme";
@@ -18,6 +18,9 @@ export interface CastOption {
   age?: number | null;
   approvedStyles: string[];
   hasLook: boolean;
+  /** A grown-up's relationship and nickname, so a grandparent's book can tell the other grandparent from the grown-up kids. */
+  relationship?: string | null;
+  nickname?: string | null;
 }
 
 const IDEAS = [
@@ -73,7 +76,7 @@ const WITH_GRANDPARENT_HERO_PARTS = [
   "{A} saves up a big thank-you hug for {H}.",
 ];
 export function examplePart(p: CastOption, index: number, hero: string, heroNewborn = false, heroPet = false, heroGrandparent = false) {
-  const list = heroGrandparent ? WITH_GRANDPARENT_HERO_PARTS : heroPet ? WITH_PET_HERO_PARTS : heroNewborn ? WITH_BABY_HERO_PARTS : p.kind === "grownup" ? GROWNUP_PARTS : p.kind === "pet" ? PET_PARTS : p.newborn ? BABY_PARTS : CHILD_PARTS;
+  const list = heroGrandparent && p.kind !== "pet" ? WITH_GRANDPARENT_HERO_PARTS : heroPet ? WITH_PET_HERO_PARTS : heroNewborn ? WITH_BABY_HERO_PARTS : p.kind === "grownup" ? GROWNUP_PARTS : p.kind === "pet" ? PET_PARTS : p.newborn ? BABY_PARTS : CHILD_PARTS;
   return list[index % list.length]
     .replaceAll("{A}", p.name)
     .replaceAll("{H}", hero);
@@ -146,9 +149,12 @@ export function CastPicker({
   const storyPartFor = (p: CastOption) => (storyParts && (heroGrandparent || heroAge != null) ? familyPartFor(storyParts, p, heroAge ?? 0, { heroGrandparent }) : undefined);
   const kids = sorted.filter((p) => p.kind === "child");
   const allKidsPicked = kids.length > 0 && kids.every((k) => picked.includes(k.id));
+  // The link goes away once everyone is picked, so focus moves to the count that says what happened.
+  const countRef = useRef<HTMLParagraphElement>(null);
   const pickAllKids = () => {
     const rest = kids.filter((k) => !picked.includes(k.id)).map((k) => k.id);
     setPicked([...picked, ...rest].slice(0, max));
+    requestAnimationFrame(() => countRef.current?.focus());
   };
   return (
     <section className="space-y-4">
@@ -157,7 +163,7 @@ export function CastPicker({
         <p className="body-s text-ink-muted">
           {step ? `${heroName} is the star. ` : ""}
           {heroGrandparent
-            ? `Add the grandkids, their parents and the other grandparent: up to ${max} people. Every grandkid you pick is in the pictures, even on pages whose words don't name them, and we never make up family members.`
+            ? `Add the grandkids, their parents and the other grandparent: up to ${max} people. We plan every grandkid you pick into the pictures, even on pages whose words don't name them, and we never make up family members.`
             : partLabels.length
             ? `Optional. This story has a part for ${listWords(partLabels)} if you add them. It works just as well without, and we never make up family members.`
             : heroPet
@@ -172,7 +178,9 @@ export function CastPicker({
       </div>
       {people.length === 0 ? (
         <p className="ss-card ss-card--sunk text-sm">
-          {FAMILY_EXTRAS_LIVE
+          {heroGrandparent
+            ? `No one else yet. Add the grandkids (and their parents if you like) to make a story about them and ${heroName} together.`
+            : FAMILY_EXTRAS_LIVE
             ? `No one else yet. Add a grown-up (like Mom or Grandpa) or a pet to make a story about them and ${heroName} together.`
             : `No one else yet. Add a grown-up (like Mom or Grandpa) to make a story about them and ${heroName} together.`}
         </p>
@@ -180,7 +188,7 @@ export function CastPicker({
         <>
         {big && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="body-s text-ink-muted" aria-live="polite" data-testid="cast-count">
+            <p ref={countRef} tabIndex={-1} className="body-s text-ink-muted" aria-live="polite" data-testid="cast-count">
               {picked.length} of up to {max} picked
             </p>
             {heroGrandparent && kids.length > 1 && !allKidsPicked && picked.length < max && (

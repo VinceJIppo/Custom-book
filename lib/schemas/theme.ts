@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { VOICE_IDS } from "./voices";
-import { isGrandparentWord } from "./child";
+import { isGrandparent } from "./child";
 
 export const ART_STYLES = [
   "watercolor-storybook",
@@ -188,7 +188,7 @@ export function familyPartFor(
   // A grandparent star: the other grandparent is the partner, other grown-ups the grown-up kids, and the
   // grandkids are little (under five) or big by their own age.
   if (heroGrandparent) {
-    if (person.kind === "grownup") return isGrandparentWord(person.relationship) || isGrandparentWord(person.nickname) ? (parts.partner ?? parts.grownUp) : parts.grownUp;
+    if (person.kind === "grownup") return isGrandparent(person) ? (parts.partner ?? parts.grownUp) : parts.grownUp;
     return person.age != null && person.age < 5 ? (parts.youngerChild ?? parts.olderChild) : (parts.olderChild ?? parts.youngerChild);
   }
   if (person.kind === "grownup") return parts.grownUp;

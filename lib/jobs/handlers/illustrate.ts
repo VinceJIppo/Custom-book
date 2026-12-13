@@ -38,12 +38,12 @@ import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
 import type { CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { WithUsage } from "../../providers/types";
-import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparentWord } from "../../schemas/child";
+import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparent } from "../../schemas/child";
 import { keepText, plateOf, sceneSet, setCheckText, setOf } from "../../books/set";
 import { blockedWaySketch } from "../../books/sketch";
 import { queuePictures } from "../../books/pictures";
 import { freshScene, skyOn, spotOrderText } from "../../books/state";
-import { heroCallName } from "../../books/familyNames";
+import { hasName, heroCallName } from "../../books/familyNames";
 import { CONSISTENCY_THRESHOLD } from "../../providers/anthropic/vision";
 
 function extFor(mime: string) {
@@ -94,7 +94,7 @@ export async function castRefsFor(
   if (!people.length) return [];
   // A grandparent's book: the other grandparents star too, and the grandkids are many.
   const grand = heroIsGrownUp(ctx.child);
-  const coStar = (m: (typeof people)[number]) => grand && m.kind === "grownup" && (isGrandparentWord(m.relationship) || isGrandparentWord(m.nickname));
+  const coStar = (m: (typeof people)[number]) => grand && m.kind === "grownup" && isGrandparent(m);
   const lower = (...xs: Array<string | undefined>) => xs.filter(Boolean).join(" ").toLowerCase();
   const inScene = lower(scene.action, ...(scene.mustShow ?? []));
   const listed = lower(...scene.characters);
@@ -102,8 +102,9 @@ export async function castRefsFor(
   // The parent's note or a check's fix ("add the dog") names people the picture must now show.
   const asked = lower(extra.asked);
   const found: Array<{ m: (typeof people)[number]; rank: number; order: number }> = [];
-  // "All the grandkids", "the whole family" or "everyone" names every grandkid (and, for the whole
-  // family or everyone, every grown-up too).
+  // "All the grandkids", "the whole family" or "everyone" in the scene's characters names every grandkid
+  // (and, for the whole family or everyone, every grown-up too). Only the characters list counts: an
+  // action that mentions the grandkids ("packs the grandkids' lunches") never puts them in the picture.
   const groupOf = (text: string) => (!grand || !text ? null : /\b(whole family|everyone|everybody|all of them)\b/.test(text) ? "all" : /\b(grandkids|grandchildren|cousins)\b/.test(text) ? "kids" : null);
   const inGroup = (m: (typeof people)[number], text: string) => {
     const g = groupOf(text);
@@ -111,8 +112,11 @@ export async function castRefsFor(
   };
   people.forEach((m, order) => {
     // A pet is found by its name only: "a dog" in a scene may be any dog, not the family's. In a
-    // grandparent's book a relationship two people share ("Mom" for two cousins' moms) names neither.
-    const sharedRel = grand && !!m.relationship && people.some((o) => o.id !== m.id && o.relationship?.trim().toLowerCase() === m.relationship?.trim().toLowerCase());
+    // grandparent's book a relationship two people share ("Mom" for two cousins' moms, or "Grandma"
+    // for the hero and the other grandma) names neither.
+    const sameRel = (r: string | null | undefined) => !!r && r.trim().toLowerCase() === m.relationship?.trim().toLowerCase();
+    const sharedRel =
+      grand && !!m.relationship && (people.some((o) => o.id !== m.id && sameRel(o.relationship)) || sameRel(ctx.child.relationship) || hasName(heroName, m.relationship.split("(")[0].trim()));
     const names = (m.kind === "pet" ? [m.nickname, m.name] : [m.nickname, m.name, sharedRel ? undefined : m.relationship]).filter(
       (x): x is string => !!x,
     );
@@ -128,7 +132,7 @@ export async function castRefsFor(
     const species = m.kind === "pet" && m.species ? m.species.toLowerCase().trim() : "";
     const onlyOne = !!species && people.filter((o) => o.kind === "pet" && o.species?.toLowerCase().trim() === species).length === 1;
     const askedFor = named(asked) || (onlyOne && [species, species.split(/\s+/).pop() ?? ""].some((w) => !!w && new RegExp(`(^|[^\\p{L}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}])`, "u").test(asked)));
-    const rank = askedFor ? 3 : named(words) ? 2 : named(inScene) || inGroup(m, inScene) ? 1 : named(listed) || inGroup(m, listed) ? 0 : -1;
+    const rank = askedFor ? 3 : named(words) ? 2 : named(inScene) ? 1 : named(listed) || inGroup(m, listed) ? 0 : -1;
     // The other grandparent who stars is drawn from their sheet before anyone the words name as often.
     if (rank >= 0) found.push({ m, rank: rank + (coStar(m) ? 0.5 : 0), order });
   });
@@ -373,10 +377,11 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
     let qaIssues: string[] = [];
     let flagged = false;
 
-    const heroInScene = args.scene.characters.some(
-      (c) =>
-        c.toLowerCase().includes(childName.toLowerCase()) ||
-        c.toLowerCase().includes(ctx.child.firstName.toLowerCase()),
+    // A grandparent's short name ("Gran", "Oma") must match as a whole word: "Grandpa Joe" or "a woman" is not her.
+    const heroInScene = args.scene.characters.some((c) =>
+      heroIsGrownUp(ctx.child)
+        ? hasName(c, childName) || hasName(c, ctx.child.firstName)
+        : c.toLowerCase().includes(childName.toLowerCase()) || c.toLowerCase().includes(ctx.child.firstName.toLowerCase()),
     );
     const canCheck =
       getConfig().CONSISTENCY_QA && working.mimeType !== "image/svg+xml";

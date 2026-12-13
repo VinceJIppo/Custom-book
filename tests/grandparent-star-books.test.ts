@@ -31,6 +31,7 @@ import {
 } from "@/lib/providers/anthropic/storyPrompts";
 import { buildEditPrompt, buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { castRefsFor } from "@/lib/jobs/handlers/illustrate";
+import { withEveryGrandkid } from "@/lib/books/state";
 import { HOUSE_STYLE, houseStories, maxCastFor } from "@/lib/schemas/theme";
 import { canStarInGrandparentStory, ChildSnapshotSchema, heroIsGrownUp, isGrandparentWord, notAGrandparent, type CastMemberSnapshot, type ChildSnapshot } from "@/lib/schemas/child";
 import type { StoryContext } from "@/lib/providers/story/types";
@@ -89,15 +90,22 @@ const bible: CharacterBible = {
 
 describe("who can star in a grandparent's book", () => {
   it("knows the words families use for a grandparent, and nobody else's", () => {
-    for (const w of ["Grandma", "grandpa", "Granny", "Nana", "Nonna", "Opa", "Abuela", "Gramps", "Pop", "Meemaw", "Great-grandma", "great grandpa", "Step-grandpa", "Grandma (Dad's mom)", "Papa (Mom's dad)", "Grandparents"])
+    for (const w of ["Grandma", "grandpa", "Grandad", "Grandmum", "Granny", "Nana", "Nonna", "Opa", "Abuela", "Gramps", "Pop", "Meemaw", "Great-grandma", "Great-great-grandma", "great grandpa", "Step-grandpa", "Grandma (Dad's mom)", "Papa (Mom's dad)", "Mom's mom", "Grandparents"])
       expect(isGrandparentWord(w), w).toBe(true);
-    for (const w of ["Mom", "Dad", "Papa", "Aunt", "Uncle", "Godmother", "Granddaughter", "Grandson", "Neighbor", "", null]) expect(isGrandparentWord(w), String(w)).toBe(false);
+    // Never a parent or aunt, a bare "Grand", a possessive or a word whose note says otherwise.
+    for (const w of ["Mom", "Dad", "Papa", "Aunt", "Uncle", "Godmother", "Granddaughter", "Grandson", "Neighbor", "Grand", "Grand aunt", "Nana's sister", "Grandma's friend", "Pop (step-dad)", "Nanny", "", null])
+      expect(isGrandparentWord(w), String(w)).toBe(false);
   });
 
   it("is a grown-up whose relationship or nickname is a grandparent word", () => {
     expect(canStarInGrandparentStory({ kind: "grownup", relationship: "Grandma" })).toBe(true);
     expect(canStarInGrandparentStory({ kind: "grownup", relationship: "Mom's mom", nickname: null })).toBe(true);
-    expect(canStarInGrandparentStory({ kind: "grownup", relationship: "Family friend", nickname: "Nana" })).toBe(true);
+    expect(canStarInGrandparentStory({ kind: "grownup", relationship: "", nickname: "Nana" })).toBe(true);
+    // A nickname never outranks a relationship that says otherwise, and "Baba" or "Pop" alone is often Dad.
+    expect(canStarInGrandparentStory({ kind: "grownup", relationship: "Dad", nickname: "Baba" })).toBe(false);
+    expect(canStarInGrandparentStory({ kind: "grownup", relationship: "Aunt", nickname: "Lola" })).toBe(false);
+    expect(canStarInGrandparentStory({ kind: "grownup", relationship: "Family friend", nickname: "Nana" })).toBe(false);
+    expect(canStarInGrandparentStory({ kind: "grownup", relationship: "Grown-up", nickname: "Pop" })).toBe(false);
     expect(canStarInGrandparentStory({ kind: "grownup", relationship: "Mom" })).toBe(false);
     expect(canStarInGrandparentStory({ kind: "child", relationship: "Grandma" })).toBe(false);
     expect(notAGrandparent("Bina")).toBe("The stories made for grandparents star a grandma or grandpa. Bina can join a child's book instead, or say on Bina's page that they are a grandparent.");
@@ -115,6 +123,8 @@ describe("who can star in a grandparent's book", () => {
     expect(heroCallName({ ...linda, nickname: "Nana" })).toBe("Nana");
     expect(heroCallName({ ...linda, relationship: "Gramps", firstName: "Joe" })).toBe("Gramps");
     expect(heroCallName({ ...linda, relationship: "Papa (Mom's dad)", firstName: "Joe" })).toBe("Papa");
+    expect(heroCallName({ ...linda, relationship: "Grandad", firstName: "Ted" })).toBe("Grandad Ted");
+    expect(heroCallName({ ...linda, relationship: "Mom's mom" })).toBe("Grandma Linda");
     // A child or pet keeps their nickname or name.
     expect(heroCallName({ firstName: "Theo", nickname: "T" })).toBe("T");
     expect(heroCallName({ firstName: "Theo" })).toBe("Theo");
@@ -126,6 +136,12 @@ describe("who can star in a grandparent's book", () => {
     expect(coStarsOf({ ...ctx, child: { ...linda, kind: "child" } })).toEqual([]);
     expect(spotlightName(ctx)).toBe("Grandma Linda and Grandpa Joe");
     expect(spotlightName(alone)).toBe("Grandma Linda");
+    // Dad nicknamed Baba is one of the grown-up kids, never a co-star.
+    const baba: CastMemberSnapshot = { id: "dad_1", kind: "grownup", name: "Wei", nickname: "Baba", relationship: "Dad", pronouns: "he" };
+    expect(coStarsOf({ ...ctx, cast: [joe, baba] }).map((m) => m.name)).toEqual(["Joe"]);
+    // A grandparent word the family table doesn't hold is what the grandkids call them.
+    const pop: CastMemberSnapshot = { id: "pop_1", kind: "grownup", name: "Bill", relationship: "Pop", pronouns: "he" };
+    expect(starsOf({ ...ctx, cast: [pop] })).toBe("Grandma Linda and Pop");
   });
 });
 
@@ -166,6 +182,22 @@ describe("the writer's view of a grandparent's book", () => {
     // A child's or a pet's book never gets the block.
     expect(grandparentHeroBlock({ ...ctx, child: { ...linda, kind: "child", age: 6 } })).toBe("");
     expect(petHeroBlock(ctx)).toBe("");
+  });
+
+  it("names both grandparents in the title, or the hero alone when more grandparents star (a title stays short)", () => {
+    const rose: CastMemberSnapshot = { id: "gma_2", kind: "grownup", name: "Rose", relationship: "Grandma", pronouns: "she" };
+    const bill: CastMemberSnapshot = { id: "gpa_2", kind: "grownup", name: "Bill", relationship: "Grandpa", pronouns: "he" };
+    const crowd = { ...ctx, cast: [joe, rose, bill, ...grandkids] };
+    expect(outlinePrompt(crowd)).toContain('- title: short, includes "Grandma Linda" exactly');
+    expect(grandparentHeroBlock(crowd)).toContain('Name Grandma Linda in the title ("Grandma Linda") and all of them in kidSummary ("Grandma Linda and Grandpa Joe and Grandma Rose and Grandpa Bill want ...")');
+    // The other grandma is never cut to a bare "Grandma", the hero's own title.
+    expect(namingRule(crowd) ?? "").not.toContain('"Grandma Rose" may be just "Grandma"');
+  });
+
+  it("tells the writer how to show the grown-up kids when only grandparents and grandkids are added", () => {
+    const noKidsParents = JSON.parse(describeContext({ ...ctx, cast: [joe, ...grandkids] }));
+    expect(noKidsParents.family.ifNoGrownUp).toBe(lane.familyParts!.withoutGrownUp);
+    expect(JSON.parse(describeContext(ctx)).family.ifNoGrownUp).toBeNull();
   });
 
   it("reads the voice's 'the child' as the hero, and the editor judges the grandparents by the same rules", () => {
@@ -243,9 +275,30 @@ describe("pictures of a grandparent's book", () => {
   it("lock both grandparents as grown-ups and every grandkid's look in the character guide", () => {
     const guide = completeGuide([{ name: "Grandma Linda", species: "a woman", look: "red cardigan" }], { ...ctx, appearance: { hero: "silver curls", people: { Ava: "two puffs and a yellow raincoat" } } });
     expect(guide.find((c) => c.name === "Grandma Linda")?.species).toBe("a grandmother (a grown-up woman)");
-    expect(guide.find((c) => c.name === "Joe")?.species).toBe("a grandfather (a grown-up man)");
+    // The other grandparent goes by what the words call him.
+    expect(guide.find((c) => c.name === "Grandpa Joe")?.species).toBe("a grandfather (a grown-up man)");
+    // A grandkid named after a grandparent is never merged into the grandparent's entry.
+    const rose: CastMemberSnapshot = { id: "gma_2", kind: "grownup", name: "Rose", relationship: "Grandma", pronouns: "she" };
+    const kidRose: CastMemberSnapshot = { id: "kid_rose", kind: "child", name: "Rose", pronouns: "she", age: 5 };
+    const both = completeGuide([{ name: "Grandma Rose", species: "a woman", look: "a blue shawl" }], { ...ctx, cast: [rose, kidRose] });
+    expect(both.find((c) => c.name === "Grandma Rose")?.species).toBe("a grandmother (a grown-up woman)");
+    expect(both.find((c) => c.name === "Rose")?.species).toBe("a child aged 5");
+    // With only the child listed by the plan, the grandma gets her own entry and the child keeps hers.
+    const kidOnly = completeGuide([{ name: "Rose", species: "a girl", look: "red wellies" }], { ...ctx, cast: [rose, kidRose] });
+    expect(kidOnly.find((c) => c.name === "Rose")).toMatchObject({ species: "a girl", look: "red wellies" });
+    expect(kidOnly.find((c) => c.name === "Grandma Rose")?.species).toBe("a grandmother (a grown-up woman)");
     expect(guide.find((c) => c.name === "Ava")).toMatchObject({ species: "a child aged 2", look: "two puffs and a yellow raincoat" });
     for (const k of KIDS) expect(guide.some((c) => c.name === k), k).toBe(true);
+  });
+
+  it("plan every grandkid into a picture: anyone the plans leave out joins the last page", () => {
+    const scene = (characters: string[]) => ({ action: "x", characters, setting: "home", mood: "warm", framing: "wide", mustShow: [], continuity: "" });
+    const art = { pages: [1, 2, 3].map((n) => ({ pageNumber: n, scene: scene(n === 1 ? ["Grandma Linda", "Ava", "Ben"] : ["Grandma Linda", "Cleo"]) })) };
+    const out = withEveryGrandkid(art, ctx);
+    expect(out.pages[0].scene.characters).toEqual(["Grandma Linda", "Ava", "Ben"]);
+    expect(out.pages[2].scene.characters).toEqual(["Grandma Linda", "Cleo", ...KIDS.filter((k) => !["Ava", "Ben", "Cleo"].includes(k))]);
+    // A child's book is left as it is.
+    expect(withEveryGrandkid(art, { ...ctx, child: { ...linda, kind: "child", age: 6 } })).toBe(art);
   });
 
   it("send the other grandparent's sheet first, everyone for the whole family, and rotate the grandkids by page", async () => {
@@ -261,6 +314,12 @@ describe("pictures of a grandparent's book", () => {
     expect(new Set(p5)).toEqual(new Set(KIDS));
     // The first three (the ones drawn from their sheets) move along with the page.
     expect(p5.slice(0, 3)).not.toEqual(p6.slice(0, 3));
+    // Grandkids mentioned only in the action ("packs the grandkids' lunches") are not in the picture.
+    expect(await castRefsFor(ctx, scene("Before dawn Grandma Linda packs the grandkids' lunches", ["Grandma Linda"]), "Grandma Linda", { page: 4 })).toEqual([]);
+    // The other grandma shares the hero's title: "Grandma Linda" in the words never brings her in.
+    const rose: CastMemberSnapshot = { id: "gma_2", kind: "grownup", name: "Rose", relationship: "Grandma", pronouns: "she" };
+    const twoGrandmas = await castRefsFor({ ...ctx, cast: [rose, ...grandkids] }, scene("Grandma Linda finds Ava's lamb", ["Grandma Linda", "Ava"]), "Grandma Linda", { words: "Grandma Linda found the lamb.", page: 3 });
+    expect(twoGrandmas.map((r) => r.name)).toEqual(["Ava"]);
   });
 });
 
@@ -362,6 +421,21 @@ describe("making a grandparent's book", () => {
     if (!twin.ok) throw new Error("setup");
     const res = await createAndStartBook(userId, { childId: lindaId, themeId: laneId, options: { ...opts, cast: [{ profileId: kidIds[0] }, { profileId: twin.id }] } });
     expect(res).toMatchObject({ ok: false, message: "Two people in this book go by Ava. Give one of them a nickname on their page so every page can tell them apart." });
+  });
+
+  it("refuses a grandparent and a co-star the grandkids call by the same name, never a child's book", async () => {
+    const nana1 = await createGrownUp(userId, { firstName: "Ruth", nickname: "Nana", relationship: "Grandma", pronouns: "she" });
+    const nana2 = await createGrownUp(userId, { firstName: "Joan", nickname: "Nana", relationship: "Grandma", pronouns: "she" });
+    if (!nana1.ok || !nana2.ok) throw new Error("setup");
+    expect(await createAndStartBook(userId, { childId: nana1.id, themeId: laneId, options: { ...opts, cast: [{ profileId: nana2.id }] } })).toMatchObject({
+      ok: false,
+      message: "Two people in this book go by Nana. Give one of them a nickname on their page so every page can tell them apart.",
+    });
+    // A child's book is as it was: a cousin with the hero's own name is fine.
+    const superhero = (await listThemesForUser(userId)).find((t) => t.slug === "superhero-squad")!.id;
+    const cousin = await createChild(userId, { firstName: "Ava", age: 9, pronouns: "she", favorites: none, friends: [] });
+    if (!cousin.ok) throw new Error("setup");
+    expect(await createAndStartBook(userId, { childId: kidIds[0], themeId: superhero, options: { ...opts, length: 12, readingLevel: "4-6", starterId: undefined, voice: undefined, cast: [{ profileId: cousin.id }] } })).toMatchObject({ ok: true });
   });
 
   it("makes the whole book: the grandparents star, every grandkid is in it, read at 6 to 8", async () => {

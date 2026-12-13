@@ -16,7 +16,7 @@ import { SceneSchema, StoryLayoutSchema, TextZoneSchema } from "../schemas/story
 import { storyContextFor, outlineFor } from "./context";
 import { storyContextWithLooks } from "./appearance";
 import { checkNote, restoreVersion, snapshotPage, underBudget } from "./pages";
-import { applyPlans, newBookCheckKey, planNames } from "./state";
+import { applyPlans, newBookCheckKey, planNames, withEveryGrandkid } from "./state";
 import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
 import { bookSpentSoFar } from "../credits/hold";
 
@@ -213,7 +213,7 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
   // If saving fails (the book was deleted meanwhile), the error still carries the paid call's cost.
   await afterPaid(res.usage, () => {
     // Every provider's continuity plan is cleaned and each page's lines frozen into its scene (lib/books/state.ts).
-    const art = applyPlans(res.value, story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })), planNames(ctx, outline.characters, res.value.set));
+    const art = applyPlans(withEveryGrandkid(res.value, ctx), story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })), planNames(ctx, outline.characters, res.value.set));
     return db.$transaction(async (tx) => {
       // Every provider's plans get the layouts this book can print (the vignette looks use one layout). A
       // whole-book redraw keeps the layouts and text positions the pages have, and takes only the scenes.

@@ -189,8 +189,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expectNoSideScroll(page);
       await page.getByRole("link", { name: "← My books and characters" }).click();
 
-      // Home again, with both of them in Family & friends.
-      await expect(page).toHaveURL(/\/$/);
+      // Home again, with both of them in Family & friends (the shared test account's home page is long, so it may take a while).
+      await expect(page).toHaveURL(/\/$/, { timeout: 20_000 });
       const family = page.getByTestId("grownups");
       await expect(family.getByRole("link", { name: new RegExp(`${gran}\\s+Grandma`) })).toBeVisible();
       await expect(family.getByRole("link", { name: new RegExp(`${pet}\\s+beagle`) })).toBeVisible();

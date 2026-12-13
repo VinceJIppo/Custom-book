@@ -133,7 +133,8 @@ function castLines(req: IllustrationRequest): string[] {
       n++;
       return line;
     }
-    const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : c.kind === "child" ? ": a friendly child" : ": a friendly grown-up";
+    // A grandkid with no sheet notes is a child (other books keep their words as they were).
+    const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : c.kind === "child" && req.heroGrownUp ? ": a friendly child" : ": a friendly grown-up";
     return `${c.name}, ${c.label}, looks like this${traits || fallback}. Keep them looking the same on every page.${rule}`;
   });
 }

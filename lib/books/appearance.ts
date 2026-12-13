@@ -2,9 +2,9 @@ import type { Book } from "@prisma/client";
 import { db } from "../db";
 import { CharacterBibleSchema, petBibleText, type CharacterBible, type CharacterGuide, type Outline } from "../schemas/story";
 import type { StoryContext } from "../providers/story/types";
-import { hairLengthText, heroIsGrownUp, heroIsPet, heroSpecies, isGrandparentWord } from "../schemas/child";
+import { hairLengthText, heroIsGrownUp, heroIsPet, heroSpecies, isGrandparent } from "../schemas/child";
 import { babyGrows } from "../schemas/theme";
-import { heroCallName } from "./familyNames";
+import { coStarCall, heroCallName } from "./familyNames";
 
 /** A character sheet's fixed traits in one plain line, saying "no glasses" when there are none. */
 export function appearanceText(b: CharacterBible): string {
@@ -115,14 +115,20 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
       return mentions(c.name, name, others) || mentions(name, c.name, others);
     });
   const has = (name: string) => find(name) >= 0;
+  const grand = heroIsGrownUp(ctx.child);
   /**
    * Sets the kind of the entry for this person (keeping the plan's look), or adds the entry. The plan
    * may list them by their nickname or by their first name ("Rosie" or "Rosalind"), so both are tried.
    */
-  const lock = (names: Array<string | null | undefined>, species: string, look: string) => {
+  const kidNames = grand ? (ctx.cast ?? []).filter((k) => k.kind === "child").flatMap((k) => [k.name, k.nickname]).filter((n): n is string => !!n?.trim()) : [];
+  const lock = (names: Array<string | null | undefined>, species: string, look: string, grownUpLock = false) => {
     const known = names.filter((n): n is string => !!n?.trim());
     if (!known.length) return;
-    const i = known.map(find).find((x) => x >= 0) ?? -1;
+    // A grandparent's book may hold a grandkid named after a grandparent (Rose and Grandma Rose): an exact
+    // name wins there, and a grown-up never takes a grandkid's own entry.
+    const kidEntry = (i: number) => grownUpLock && i >= 0 && kidNames.some((n) => same(out[i].name, n));
+    const exact = grand ? known.map((n) => out.findIndex((c, i) => same(c.name, n) && !kidEntry(i))).find((x) => x >= 0) : undefined;
+    const i = exact ?? known.map(find).find((x) => x >= 0 && !kidEntry(x)) ?? -1;
     if (i >= 0) out[i] = { ...out[i], species };
     else out.push({ name: known[0], species, look: clip(look, 300) });
   };
@@ -130,16 +136,17 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
   // A pet star is locked to its kind of animal on every page, as a pet in the cast is.
   else if (heroIsPet(ctx.child)) lock([ctx.child.nickname, ctx.child.firstName], `a ${heroSpecies(ctx.child)} (always this same kind of animal)`.slice(0, 120), ctx.appearance?.hero ?? "the same colors, size and markings on every page");
   // A grandparent star (and each grandparent who stars with them) is a grown-up on every page.
-  const grand = heroIsGrownUp(ctx.child);
-  if (grand) lock([heroCallName(ctx.child), ctx.child.nickname, ctx.child.firstName], grownUpKind(ctx.child.pronouns), ctx.appearance?.hero ?? "as on the character sheet");
+  if (grand) lock([heroCallName(ctx.child), ctx.child.nickname, ctx.child.firstName], grownUpKind(ctx.child.pronouns), ctx.appearance?.hero ?? "as on the character sheet", true);
   for (const m of ctx.cast ?? []) {
     const look = ctx.appearance?.people?.[m.nickname || m.name] ?? m.look;
     // A cast pet comes before the child's typed pet below, so the same animal is never listed twice.
     if (m.kind === "pet") lock([m.nickname, m.name], `a ${m.species || "pet"} (always this same kind of animal)`.slice(0, 120), look ?? "the same colors, size and markings on every page");
     else if (m.kind === "child" && m.newborn) lock([m.nickname, m.name], NEWBORN_SPECIES, look ?? "a tiny newborn baby in a soft sleepsuit");
-    else if (grand && m.kind === "grownup" && (isGrandparentWord(m.relationship) || isGrandparentWord(m.nickname))) lock([m.nickname, m.name], grownUpKind(m.pronouns), look ?? "as on the character sheet");
+    else if (grand && m.kind === "grownup" && isGrandparent(m)) lock([coStarCall(m, ctx.cast ?? []), m.nickname, m.name], grownUpKind(m.pronouns), look ?? "as on the character sheet", true);
     // Every grandkid keeps their own look and age on every page they are drawn, named in the words or not.
-    else if (grand && m.kind === "child" && !has(m.nickname || m.name)) out.push({ name: m.nickname || m.name, species: `a child${m.age ? ` aged ${m.age}` : ""}`, look: clip(look ?? "as on the character sheet", 300) });
+    // The plan may list them by nickname or name; a grown-up's entry ("Grandma Rose") is never theirs.
+    else if (grand && m.kind === "child" && !out.some((c) => !/grown-up/.test(c.species) && [m.nickname, m.name].some((n) => !!n && (same(c.name, n) || mentions(c.name, n, everyone)))))
+      out.push({ name: m.nickname || m.name, species: `a child${m.age ? ` aged ${m.age}` : ""}`, look: clip(look ?? "as on the character sheet", 300) });
   }
   for (const c of ctx.theme.supportingCast) {
     if (has(c.name)) continue;

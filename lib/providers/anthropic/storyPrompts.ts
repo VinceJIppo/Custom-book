@@ -10,7 +10,7 @@ import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "
 import { ART_STYLES, VIGNETTE_STYLES, babyGrows, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
-import { callThemFor, coStarNames, coStarsOf, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide, starsOf } from "../../books/familyNames";
+import { callThemFor, coStarCall, coStarNames, coStarsOf, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide, starsOf } from "../../books/familyNames";
 
 /**
  * Prompt text for the Claude story adapter. Stories are made in steps, like a
@@ -247,6 +247,11 @@ export function petHeroBlock(ctx: StoryContext): string {
   ].join(" ");
 }
 
+/** Who a grandparent's book names in its title: both grandparents when there are two, else the hero alone (a title stays short). */
+function titleStars(ctx: StoryContext): string {
+  return coStarsOf(ctx).length === 1 ? starsOf(ctx) : heroCallName(ctx.child);
+}
+
 /** "a grandmother (a grown-up woman)", for the characters list. */
 function grandWord(pronouns: string) {
   return pronouns === "she" ? "a grandmother (a grown-up woman)" : pronouns === "he" ? "a grandfather (a grown-up man)" : "a grandparent (a grown-up)";
@@ -278,9 +283,9 @@ export function grandparentHeroBlock(ctx: StoryContext): string {
       ? `Every grandchild in otherPeopleInTheStory (all ${grandkids.length} of them) is in the story: each by name in at least one page's moment, and all of them together at the ending. Only the story budget's number of real people have a real part; the rest appear in warm small moments (a hug, a drawing on the fridge, a wave from the school gate), and no page names more than three grandchildren except the ending.`
       : "",
     co.length
-      ? `${stars} are all the stars: they share every secret and every plan and take turns leading (one has the idea, the other the fix). The opening, the turning point and the last page belong to all of them. ${coText} ${co.length === 1 ? "has" : "have"} a real part on more pages than anyone else in otherPeopleInTheStory and ${co.length === 1 ? "is" : "are"} never only a helper who hands ${name} things or watches. Name them in the title ("${stars}") and in kidSummary ("${stars} want ..."), use "they" for them together, and use a name wherever "she" or "he" could mean either.`
+      ? `${stars} are all the stars: they share every secret and every plan and take turns leading (one has the idea, the other the fix). The opening, the turning point and the last page belong to all of them. ${coText} ${co.length === 1 ? "has" : "have"} a real part on more pages than anyone else in otherPeopleInTheStory and ${co.length === 1 ? "is" : "are"} never only a helper who hands ${name} things or watches. Name ${titleStars(ctx) === stars ? "them" : name} in the title ("${titleStars(ctx)}") and all of them in kidSummary ("${stars} want ..."), use "they" for them together, and use a name wherever "she" or "he" could mean either.`
       : "",
-    `List ${name} in characters with species "${grandWord(ctx.child.pronouns)}"${coStars.length ? `, and ${coStars.map((m) => `${callThemFor(m, cast) ?? m.name} as "${grandWord(m.pronouns)}"`).join(", ")}` : ""}.`,
+    `List ${name} in characters with species "${grandWord(ctx.child.pronouns)}"${coStars.length ? `, and ${coStars.map((m) => `${coStarCall(m, cast)} as "${grandWord(m.pronouns)}"`).join(", ")}` : ""}.`,
   ]
     .filter(Boolean)
     .join(" ");
@@ -409,7 +414,7 @@ export function describeContext(ctx: StoryContext): string {
     otherPeopleInTheStory: cast.length
       ? cast.map((m) => ({
           // What every printed word calls them; firstName only says who the parent's notes mean.
-          callThem: callThemFor(m, cast),
+          callThem: grand?.coStarIds.has(m.id) ? coStarCall(m, cast) : callThemFor(m, cast),
           firstName: m.name,
           whoTheyAre: whoTheyAre(m, heroName, pet, grand),
           pronouns: m.pronouns,
@@ -426,8 +431,15 @@ export function describeContext(ctx: StoryContext): string {
         : pet
         ? `The hero (${heroName}) and otherPeopleInTheStory are the whole family in this book. Never invent a parent, child, sibling or other relative.`
         : "The child and otherPeopleInTheStory are the whole family in this book. Never invent a parent, sibling or other relative.",
-      // A grandparent star is a grown-up: the story's own words say what happens when no grown-up kids are added.
-      ifNoGrownUp: cast.some((m) => m.kind === "grownup") ? null : grand ? (theme.familyParts?.withoutGrownUp ?? null) : (theme.familyParts?.withoutGrownUp ?? NO_GROWN_UP),
+      // A grandparent star is a grown-up, and so are the grandparents who star with them: the story's own
+      // words say what happens when none of the grown-up kids are added.
+      ifNoGrownUp: grand
+        ? cast.some((m) => m.kind === "grownup" && !grand.coStarIds.has(m.id))
+          ? null
+          : (theme.familyParts?.withoutGrownUp ?? null)
+        : cast.some((m) => m.kind === "grownup")
+          ? null
+          : (theme.familyParts?.withoutGrownUp ?? NO_GROWN_UP),
       namesInTheWords: namingRule(ctx),
     },
     storyCentersOn: spotlightName(ctx),
@@ -481,7 +493,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
       " in order, using \"wants\", \"but\", \"because\" and \"so\". The shape, not the words: \"[Hero] loves [something]. But one day [problem], because [reason], so [hero] wants [goal]. [Hero] tries [a try], but [why it fails]. So [hero] [uses the thing set up earlier], and [ending].\" Write one \"tries ..., but ...\" sentence for each failed try in attempts. If you can't say it this simply, the story is too complicated: simplify it before planning the pages.",
     // A child's book keeps its wording exactly; a pet's book names its own star.
     heroIsGrownUp(ctx.child)
-      ? `- title: short, includes ${JSON.stringify(starsOf(ctx))} exactly, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only. premise: one line.`
+      ? `- title: short, includes ${JSON.stringify(titleStars(ctx))} exactly, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only. premise: one line.`
       : heroIsPet(ctx.child)
       ? "- title: short, includes the hero's name or nickname (child.callThem), suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line."
       : "- title: short, includes the child's name or nickname, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line.",

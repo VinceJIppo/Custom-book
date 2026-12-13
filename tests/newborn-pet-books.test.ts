@@ -19,7 +19,7 @@ import { artDirectionPrompt, blindReadPrompt, describeContext, editorPrompt, man
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { castRefsFor } from "@/lib/jobs/handlers/illustrate";
 import { familyPartFor, familyPartLabels, HOUSE_STYLE, NEWBORN_PART } from "@/lib/schemas/theme";
-import type { CastMemberSnapshot } from "@/lib/schemas/child";
+import { notAGrandparent, type CastMemberSnapshot } from "@/lib/schemas/child";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
 import type { PageCheckInput, VisionProvider } from "@/lib/providers/vision/types";
@@ -80,8 +80,8 @@ describe("pets and newborns in books", () => {
     const sagaOptions = { ...options, length: 24, readingLevel: "6-8", style: "painted-whimsy", starterId: "long-way-home" };
     expect(await createAndStartBook(userId, { childId: pet.id, themeId, options })).toMatchObject({ ok: false, message: "Biscuit is a pet, so Biscuit's book needs a story made for pets. Please pick one of those." });
     expect(await createAndStartBook(userId, { childId: oliverId, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: "That story is made for a pet to star in. Please pick another story for Oliver." });
-    expect(await createAndStartBook(userId, { childId: mom.id, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: "That story is made for a pet to star in. Please pick another story for Bina." });
-    expect(await createAndStartBook(userId, { childId: mom.id, themeId, options })).toMatchObject({ ok: false, message: "Bina is a grown-up, so Bina's book needs a story made for grandparents. Please pick one of those." });
+    // A grown-up who is not a grandparent is told so first, whatever the story.
+    for (const id of [saga, themeId]) expect(await createAndStartBook(userId, { childId: mom.id, themeId: id, options: id === saga ? sagaOptions : options })).toMatchObject({ ok: false, message: notAGrandparent("Bina") });
 
     // The pet's own book: the star's frozen details say what kind of animal it is.
     const made = await createAndStartBook(userId, { childId: pet.id, themeId: saga, options: { ...sagaOptions, cast: [{ profileId: oliverId }] } });
