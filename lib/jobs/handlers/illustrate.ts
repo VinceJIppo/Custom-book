@@ -44,6 +44,7 @@ import { blockedWaySketch } from "../../books/sketch";
 import { queuePictures } from "../../books/pictures";
 import { freshScene, skyOn, spotOrderText } from "../../books/state";
 import { hasName, heroCallName } from "../../books/familyNames";
+import { bookLooks } from "../../books/realLooks";
 import { CONSISTENCY_THRESHOLD } from "../../providers/anthropic/vision";
 
 function extFor(mime: string) {
@@ -160,7 +161,7 @@ export async function castRefsFor(
   ctx: ReturnType<typeof storyContextFor>,
   scene: Scene,
   heroName: string,
-  extra: { words?: string; asked?: string; page?: number } = {},
+  extra: { words?: string; asked?: string; page?: number; retired?: Record<string, string> } = {},
 ): Promise<CastRef[]> {
   const people = ctx.cast ?? [];
   if (!people.length) return [];
@@ -230,6 +231,7 @@ export async function castRefsFor(
       bible,
       look: m.look,
       hairLength: hairLengthText(m.hairLength) || undefined,
+      ...(extra.retired?.[m.id] ? { retiredLook: extra.retired[m.id] } : {}),
     });
   }
   return refs;
@@ -312,7 +314,9 @@ export async function prepareIllustration(args: ArtArgs) {
   // The set picture is drawn from words only: no character sheet and nobody from the cast.
   const character = args.kind === "set" ? null : await characterFor(book);
   const childName = heroCallName(ctx.child);
-  const cast = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" "), page: args.pageNumber ?? undefined });
+  // Someone drawn again since the book was made: what their earlier drawing had is left out (lib/books/realLooks.ts).
+  const looks = args.kind === "set" ? null : await bookLooks(book);
+  const cast = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" "), page: args.pageNumber ?? undefined, retired: looks?.retired });
   const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
   // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go.
   const sketch = args.kind === "set" && !found.sketch ? await blockedWaySketch(found, aspect) : null;
@@ -320,6 +324,7 @@ export async function prepareIllustration(args: ArtArgs) {
   const request = (note?: string): IllustrationRequest => ({
     characterRef: character?.image ?? null,
     bible: character?.bible ?? null,
+    ...(looks?.retired[book.childId] ? { heroRetiredLook: looks.retired[book.childId] } : {}),
     childName,
     scene: args.scene,
     style: book.style as ArtStyle,
@@ -594,7 +599,8 @@ async function storyFor(
     return parsed.success ? parsed.data : null;
   };
   const scene = sceneOf(page ? page.scene : (book.outline as { coverScene?: unknown } | null)?.coverScene);
-  const guide = bookGuide(book, outline);
+  // Anyone drawn again since the book was made is described from their current drawing (lib/books/realLooks.ts).
+  const guide = (await bookLooks(book)).fixGuide(bookGuide(book, outline));
   const characters = scene
     ? guideLines(guideFor({ characters: guide }, scene.characters, [scene.action, ...(scene.mustShow ?? []), page?.text ?? ""].join(" ")))
     : [];

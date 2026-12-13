@@ -112,6 +112,14 @@ const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows
 /** True when this page has plan lines (lib/books/state.ts). Pages without them keep today's prompt word for word. */
 const hasPlan = (req: IllustrationRequest) => !!req.scene.plan?.lines.length;
 
+/**
+ * Someone drawn again since the book was made: what their earlier drawing had (pregnant, long red
+ * curls) is left out, even where the scene, plan, story or words, all written from that drawing, say it.
+ */
+export function retiredLine(name: string, retired: string | undefined): string {
+  return retired ? `${name} was drawn differently when this book was made, with ${retired}. That is no longer how ${name} looks: draw ${name} only as the current character sheet shows, and leave all of that out, even where this page's scene, plan, story or words mention it.` : "";
+}
+
 /** One line per other real person (or the family's pet): which attached sheet is theirs, or how they look. */
 function castLines(req: IllustrationRequest): string[] {
   let n = req.characterRef ? 1 : 0;
@@ -128,14 +136,15 @@ function castLines(req: IllustrationRequest): string[] {
       : c.kind === "pet"
         ? ` ${c.name} is always a real ${species} with natural animal anatomy, the same size next to ${req.childName}, no clothes unless the scene says so.`
         : "";
+    const was = c.retiredLook ? ` ${retiredLine(c.name, c.retiredLook)}` : "";
     if (c.image) {
-      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style, changing clothes only when this page's ${hasPlan(req) ? "plan or scene" : "scene"} says so.${rule}`;
+      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style, changing clothes only when this page's ${hasPlan(req) ? "plan or scene" : "scene"} says so.${rule}${was}`;
       n++;
       return line;
     }
     // A grandkid with no sheet notes is a child (other books keep their words as they were).
     const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : c.kind === "child" && req.heroGrownUp ? ": a friendly child" : ": a friendly grown-up";
-    return `${c.name}, ${c.label}, looks like this${traits || fallback}. Keep them looking the same on every page.${rule}`;
+    return `${c.name}, ${c.label}, looks like this${traits || fallback}. Keep them looking the same on every page.${rule}${was}`;
   });
 }
 
@@ -215,6 +224,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
             ? describeBible(req.childName, req.bible, "the hero, a grown-up grandparent")
             : describeBible(req.childName, req.bible)
       : "",
+    retiredLine(req.childName, req.heroRetiredLook),
     heroBabyRule(req),
     ...castLines(req),
     req.story?.characters?.length

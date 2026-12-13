@@ -21,6 +21,8 @@ import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
 import type { CharacterBible } from "@/lib/schemas/story";
 import { newerDrawingText } from "@/components/NewerDrawing";
+import { bookLooks, retiredDetails } from "@/lib/books/realLooks";
+import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { getBookProgress } from "@/lib/books/progress";
 import { orderableExports } from "@/lib/orders/service";
 import { restoreVersion } from "@/lib/books/pages";
@@ -231,6 +233,63 @@ describe("using someone's current drawing in a book", () => {
     expect((await getBookProgress(bookId, 12)).steps.find((s) => s.id === "art")?.detail).not.toMatch(/current drawing/);
   });
 
+  it("an earlier drawing's details never come back: a book made while Karla was pregnant draws her as she is now", async () => {
+    // Karla's first drawing was of her pregnant, and the book's words and character list were written from it.
+    await db.characterSheet.updateMany({ where: { childId: karlaId, status: "approved" }, data: { bible: { ...OLD, otherDetails: "visibly pregnant with a round belly" } as unknown as Prisma.InputJsonValue } });
+    const bookId = await finishedBook();
+    const outline = (await db.book.findUniqueOrThrow({ where: { id: bookId } })).outline as Record<string, unknown>;
+    const pregnant = { name: "Aunt Karla", species: "a grown-up woman", look: "long red curls; visibly pregnant with a round belly" };
+    await db.page.updateMany({ where: { bookId, storyNumber: 2 }, data: { text: "Aunt Karla, round with the new baby, laughed." } });
+    await drawKarlaAgain();
+    expect((await switchToCurrentDrawing(userId, bookId, karlaId)).ok).toBe(true);
+    // Even if the book's character list still had her old look (as a book switched before this fix may).
+    const now = (await db.book.findUniqueOrThrow({ where: { id: bookId } })).outline as Record<string, unknown>;
+    await db.book.update({ where: { id: bookId }, data: { outline: { ...now, characters: [outline.characters ? (outline.characters as unknown[])[0] : {}, pregnant] } as Prisma.InputJsonValue } });
+    await drainQueue();
+    const page2 = reqs.find((r) => r.story?.pageText?.includes("round with the new baby"))!;
+    const prompt = buildIllustrationPrompt(page2);
+    // She is drawn from her current drawing, and told her earlier one is gone, words or not.
+    expect(prompt).toContain("Karla was drawn differently when this book was made, with hair: long red curls; visibly pregnant with a round belly. That is no longer how Karla looks");
+    expect(page2.story?.characters?.join(" ")).not.toMatch(/pregnant/);
+    expect(page2.story?.characters?.join(" ")).toMatch(/a short silver bob/);
+    // Any later redraw of the page gets the same.
+    const later = await bookLooks((await db.book.findUniqueOrThrow({ where: { id: bookId } })));
+    expect(later.retired[karlaId]).toBe("hair: long red curls; visibly pregnant with a round belly");
+  });
+
+  it("a book switched before this fix offers one refresh of Karla's pictures, and never again after it", async () => {
+    await db.characterSheet.updateMany({ where: { childId: karlaId, status: "approved" }, data: { bible: { ...OLD, otherDetails: "visibly pregnant with a round belly" } as unknown as Prisma.InputJsonValue } });
+    const bookId = await finishedBook();
+    await drawKarlaAgain();
+    expect((await switchToCurrentDrawing(userId, bookId, karlaId)).ok).toBe(true);
+    await drainQueue();
+    // A switch made now needs no refresh.
+    expect(await newerDrawings(userId, bookId)).toEqual([]);
+    // As a book switched before this fix: no record that her pictures left her earlier look out.
+    const outline = (await db.book.findUniqueOrThrow({ where: { id: bookId } })).outline as Record<string, unknown>;
+    await db.book.update({ where: { id: bookId }, data: { outline: { ...outline, lookRedrawn: undefined } as Prisma.InputJsonValue } });
+    const [offer, ...rest] = await newerDrawings(userId, bookId);
+    expect(rest).toEqual([]);
+    expect(offer).toMatchObject({ kind: "refresh", personId: karlaId, retired: "hair: long red curls; visibly pregnant with a round belly", pages: [2, 5], cover: true, old: "drawing" });
+    expect(offer.oldImageKey).toBeTruthy();
+    expect(newerDrawingText({ ...offer, finished: true })).toMatch(/^Some pictures in this book may still show Karla as the earlier drawing did \(hair: long red curls; visibly pregnant with a round belly\)\. We'll redraw pages 2 and 5, where Karla appears, and the cover with the current drawing, leaving that out\./);
+    reqs.length = 0;
+    expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: true, pictures: 3 });
+    await drainQueue();
+    expect(reqs).toHaveLength(3);
+    for (const r of reqs) expect(buildIllustrationPrompt(r)).toContain("That is no longer how Karla looks");
+    expect(await newerDrawings(userId, bookId)).toEqual([]);
+  });
+
+  it("people still drawn as the book was made are left exactly as they were", async () => {
+    const bookId = await finishedBook();
+    const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+    const looks = await bookLooks(book);
+    expect(looks.retired).toEqual({});
+    const guide = [{ name: "Aunt Karla", species: "a grown-up woman", look: "the plan's own words" }];
+    expect(looks.fixGuide(guide)).toBe(guide);
+  });
+
   it("never starts while a page of the book is still waiting for a picture", async () => {
     const bookId = await finishedBook();
     await drawKarlaAgain();
@@ -345,5 +404,16 @@ describe("rewriting one person's look in the character guide", () => {
     // Not listed: unchanged.
     expect(guideWithLook(guide, ["Karla"], [], "new", false)).toBe(guide);
     expect(guideWithLook(undefined, ["Karla"], [], "new", false)).toBeUndefined();
+  });
+});
+
+describe("what an earlier drawing had that the current one doesn't", () => {
+  const b = (over: Partial<CharacterBible>): CharacterBible => ({ hair: "short brown hair", eyes: "brown", skinTone: "warm tan", faceShape: "oval", glasses: "none", freckles: "none", signatureOutfit: "a green cardigan", otherDetails: "", ...over });
+  it("lists each changed detail as it was, never blanks or none", () => {
+    expect(retiredDetails(b({ otherDetails: "visibly pregnant with a round belly." }), b({}))).toBe("visibly pregnant with a round belly");
+    expect(retiredDetails(b({ hair: "long red curls", signatureOutfit: "a maternity dress" }), b({}))).toBe("hair: long red curls; outfit: a maternity dress");
+    expect(retiredDetails(b({ glasses: "round gold glasses" }), b({ glasses: "none" }))).toBe("glasses: round gold glasses");
+    expect(retiredDetails(b({ glasses: "None." }), b({ glasses: "thin black glasses" }))).toBe("");
+    expect(retiredDetails(b({}), b({}))).toBe("");
   });
 });

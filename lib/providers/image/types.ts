@@ -34,6 +34,8 @@ export interface IllustrationRequest {
   heroSpecies?: string;
   /** The hero is a grandparent (a story made for grandparents): always drawn as the grown-up on their sheet. */
   heroGrownUp?: boolean;
+  /** What the hero's earlier drawing had that the current one doesn't, when the book was made with it (lib/books/realLooks.ts). */
+  heroRetiredLook?: string;
   /** "set": the book's set picture (one place drawn once with nobody in it); otherwise a page or the cover. */
   kind?: "page" | "set";
   /** The book's land, this page's place and props, and the set picture to match (lib/books/set.ts). Older requests have none. */
@@ -82,6 +84,8 @@ export interface CastRef {
   look?: string;
   /** e.g. "hair length: long hair that falls well past the shoulders"; overrides the sheet and photos. */
   hairLength?: string;
+  /** What their earlier drawing had that the current one doesn't, when the book was made with it (lib/books/realLooks.ts). */
+  retiredLook?: string;
 }
 
 /** Reference images in the order adapters attach them: the hero's sheet, then each cast member's, then the set picture last. */

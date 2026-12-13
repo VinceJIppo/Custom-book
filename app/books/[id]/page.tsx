@@ -23,7 +23,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   // Someone in the book drawn again since it was made: offer their current drawing (lib/books/currentDrawing.ts).
   const newer = await newerDrawingsToShow(user.id, book.id);
   const newerCards = newer.map((d) => (
-    <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} estimateUsd={d.estimateUsd} credits={creditsEnabled()} old={d.old} oldUrl={d.oldUrl} newUrl={d.newUrl} />
+    <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} estimateUsd={d.estimateUsd} credits={creditsEnabled()} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
   ));
   if (book.status === "story_review") {
     const pages = book.pages.filter((p) => p.kind === "story").map((p) => ({ id: p.id, storyNumber: p.storyNumber ?? p.index, text: p.text }));

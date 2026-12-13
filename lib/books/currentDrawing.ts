@@ -19,12 +19,12 @@ import { getStorage } from "../storage";
 import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { bookSpentSoFar, jobEstimate } from "../credits/hold";
 import { freeBudgetProblem } from "../cost/siteBudget";
-import { CharacterBibleSchema, SceneSchema, petBibleText, type CharacterBible, type Scene } from "../schemas/story";
-import { hairLengthText, heroIsGrownUp, heroIsPet, isGrandparent, type CastMemberSnapshot } from "../schemas/child";
+import { CharacterBibleSchema, SceneSchema, type CharacterBible, type Scene } from "../schemas/story";
+import { heroIsGrownUp, heroIsPet, type CastMemberSnapshot } from "../schemas/child";
 import { castInScene, heroInPicture } from "../jobs/handlers/illustrate";
 import { storyContextFor } from "./context";
-import { appearanceText, clip, mentions } from "./appearance";
-import { callThemFor, coStarCall, hasName, heroCallName } from "./familyNames";
+import { hasName, heroCallName } from "./familyNames";
+import { bookLooks, guideNames, guideWithLook, lookFor } from "./realLooks";
 import { freshScene } from "./state";
 import { underBudget } from "./pages";
 
@@ -38,6 +38,14 @@ const PICTURE_JOBS = ["page.illustrate", "page.edit", "page.revise", "book.cover
 export type OldDrawing = "drawing" | "deleted" | "words";
 
 export interface NewerDrawing {
+  /**
+   * newer: a newer drawing than the one the book uses. refresh: the book already uses their current
+   * drawing, but pictures of them were redrawn before earlier-drawing details were left out (a switch
+   * made before that fix), so some may still show their earlier look (retired).
+   */
+  kind: "newer" | "refresh";
+  /** refresh: what their earlier drawing had. */
+  retired?: string;
   /** The person's profile id. */
   personId: string;
   /** Their name on their own page ("Karla"). */
@@ -174,6 +182,9 @@ async function newerFor(userId: string, book: BookRow): Promise<NewerDrawing[]> 
   const { ctx, people } = peopleOf(book);
   const old = await db.characterSheet.findMany({ where: { id: { in: people.map((p) => p.sheetId).filter((x): x is string => !!x) } } });
   const out: NewerDrawing[] = [];
+  // A finished book switched before earlier-drawing details were left out: offer to redraw those pictures once.
+  const looks = book.status === "ready" ? await bookLooks(book) : null;
+  const redrawn = ((book.outline as { lookRedrawn?: Record<string, string> } | null)?.lookRedrawn ?? {}) as Record<string, string>;
   for (const p of people) {
     const was = old.find((s) => s.id === p.sheetId) ?? null;
     // A drawing of who they were in this book: a newborn's own drawings, or the ones from photos.
@@ -182,12 +193,38 @@ async function newerFor(userId: string, book: BookRow): Promise<NewerDrawing[]> 
       orderBy: { approvedAt: "desc" },
     });
     const imageKey = selectedKey(current);
-    if (!current || !imageKey || current.id === p.sheetId) continue;
+    if (!current || !imageKey) continue;
     const others = people.filter((o) => o.personId !== p.personId).flatMap((o) => guideNames(o, ctx));
+    if (current.id === p.sheetId) {
+      const retired = looks?.retired[p.personId];
+      if (!retired || redrawn[p.personId] === current.id) continue;
+      const drawn = await whereDrawn(book, ctx, p, others);
+      const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
+      if (!pictures) continue;
+      const earlier = looks?.earlier[p.personId] ? await db.characterSheet.findUnique({ where: { id: looks.earlier[p.personId] } }) : null;
+      out.push({
+        kind: "refresh",
+        retired,
+        personId: p.personId,
+        name: p.name,
+        star: p.star,
+        oldSheetId: earlier?.id ?? null,
+        oldImageKey: selectedKey(earlier),
+        old: selectedKey(earlier) ? "drawing" : "deleted",
+        sheetId: current.id,
+        imageKey,
+        ready: current.bibleStatus !== "pending",
+        pages: drawn.pages.map((x) => x.storyNumber),
+        cover: drawn.cover,
+        estimateUsd: Math.round(pictures * jobEstimate("page.illustrate") * 100) / 100,
+      });
+      continue;
+    }
     const drawn = book.status === "ready" ? await whereDrawn(book, ctx, p, others) : { pages: [], cover: false };
     const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
     const oldImageKey = selectedKey(was);
     out.push({
+      kind: "newer",
       personId: p.personId,
       name: p.name,
       star: p.star,
@@ -220,55 +257,7 @@ export async function newerDrawingsToShow(userId: string, bookId: string) {
   return Promise.all(found.map(async (d) => ({ ...d, oldUrl: await link(d.oldImageKey), newUrl: await link(d.imageKey) })));
 }
 
-/** Their look for the book's character guide, from their drawing's details, as a new book writes it (lib/books/appearance.ts). */
-function lookFor(who: Who, ctx: ReturnType<typeof storyContextFor>, bible: CharacterBible | null): string {
-  const pet = who.star ? heroIsPet(ctx.child) : who.member?.kind === "pet";
-  const hair = who.star ? (heroIsGrownUp(ctx.child) ? hairLengthText(ctx.child.hairLength) : "") : pet ? "" : hairLengthText(who.member?.hairLength);
-  const text = bible ? (pet ? petBibleText(bible) : appearanceText(bible)) : "as on the character sheet";
-  return clip([text, hair].filter(Boolean).join("; "), 300);
-}
-
-/** The names the book may list this person under in its character guide, the one the words use first. */
-function guideNames(who: Who, ctx: ReturnType<typeof storyContextFor>): string[] {
-  const cast = ctx.cast ?? [];
-  const m = who.member;
-  const names = who.star
-    ? [heroCallName(ctx.child), ctx.child.nickname, ctx.child.firstName]
-    : m
-      ? [m.kind === "grownup" ? (heroIsGrownUp(ctx.child) && isGrandparent(m) ? coStarCall(m, cast) : callThemFor(m, cast)) : null, m.nickname, m.name]
-      : [];
-  return [...new Set(names.filter((n): n is string => !!n?.trim()))];
-}
-
-/**
- * The book's raw character guide with this person's look rewritten. Their entry is the one listed under
- * exactly one of their names (a name nobody else goes by first, so Dad's entry is "Dad" even when his
- * son is named after him), else the one that mentions one of them; never an entry that is exactly
- * someone else's name (Grandma Rose's entry is never her granddaughter Rose's) and never a grown-up's
- * entry for a child. Unchanged when the guide doesn't list them.
- */
-export function guideWithLook(characters: unknown, names: string[], othersNames: string[], look: string, child: boolean): unknown {
-  if (!Array.isArray(characters)) return characters;
-  const list = characters as Array<{ name?: unknown; species?: unknown; look?: unknown }>;
-  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  const nameOf = (c: { name?: unknown }) => (typeof c.name === "string" ? c.name : "");
-  const everyone = list.map(nameOf);
-  const shared = (n: string) => othersNames.some((o) => same(n, o));
-  const kidBlocked = (c: { species?: unknown }) => child && typeof c.species === "string" && /grown-up/.test(c.species);
-  const someoneElses = (c: { name?: unknown }) => othersNames.some((o) => same(nameOf(c), o));
-  // Exactly a name only they go by; else exactly the name the words call them, even when someone else
-  // shares it (a son "Sam" is "Sam", while Dad, also Sam, is "Dad").
-  const exact = [...names.filter((n) => !shared(n)), ...(names[0] && shared(names[0]) ? [names[0]] : [])];
-  let i = -1;
-  for (const n of exact) {
-    i = list.findIndex((c) => same(nameOf(c), n) && !kidBlocked(c));
-    if (i >= 0) break;
-  }
-  // Else an entry that mentions a name of theirs ("Little Sam"): one only they go by, or the one the words call them.
-  if (i < 0) i = list.findIndex((c) => !someoneElses(c) && !kidBlocked(c) && names.some((n, k) => (k === 0 || !shared(n)) && mentions(nameOf(c), n, everyone)));
-  if (i < 0) return characters;
-  return list.map((c, j) => (j === i ? { ...c, look } : c));
-}
+export { guideWithLook } from "./realLooks";
 
 /** Switches this book to the person's current drawing (see the top of this file). */
 export async function switchToCurrentDrawing(userId: string, bookId: string, personId: string): Promise<SwitchResult> {
@@ -310,6 +299,8 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
     // The book waits for a new cover only while it still shows the one it had (lib/jobs/handlers/finalize.ts),
     // and the progress says whose drawing the new pictures use (lib/books/progress.ts).
     ...(pictures > 0 ? { drawingSwitch: { at: new Date().toISOString(), personId, sheetId: sheet.id, name: offer.name, oldCover: drawn.cover ? book.coverImageKey : null } } : {}),
+    // Their pictures are drawn from this drawing now, leaving out what an earlier one had: no refresh to offer.
+    lookRedrawn: { ...((outline.lookRedrawn as Record<string, string> | undefined) ?? {}), [personId]: sheet.id },
   };
   const cast = (Array.isArray(book.castSnapshot) ? book.castSnapshot : []) as Array<Record<string, unknown>>;
   // The picture calls the star what the words do ("Grandma Rose"), and anyone else by their name.

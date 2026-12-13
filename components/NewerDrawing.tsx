@@ -19,6 +19,12 @@ export interface NewerDrawingProps {
   credits?: boolean;
   /** What the book uses now: a drawing, one since deleted, or words (no drawing). */
   old?: "drawing" | "deleted" | "words";
+  /**
+   * refresh: the book already uses this drawing, but some pictures may still show what the earlier one
+   * had (retired), so they are offered for one more redraw (lib/books/currentDrawing.ts).
+   */
+  kind?: "newer" | "refresh";
+  retired?: string;
   oldUrl: string | null;
   newUrl: string | null;
 }
@@ -31,8 +37,13 @@ function pagesText(pages: number[], name: string): string {
 }
 
 /** What switching does in this book, in plain words. */
-export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" | "ready" | "pages" | "cover" | "estimateUsd" | "credits" | "old">): string {
+export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" | "ready" | "pages" | "cover" | "estimateUsd" | "credits" | "old" | "kind" | "retired">): string {
   if (!p.ready) return `${p.name}'s new drawing is still being finished. Refresh this page in a minute to use it in this book.`;
+  if (p.kind === "refresh") {
+    const cost = p.credits === false ? "" : ` About $${p.estimateUsd.toFixed(2)} of credits.`;
+    const where = p.pages.length ? `${pagesText(p.pages, p.name)}${p.cover ? " and the cover" : ""}` : "the cover";
+    return `Some pictures in this book may still show ${p.name} as the earlier drawing did (${p.retired ?? "an earlier look"}). We'll redraw ${where} with the current drawing, leaving that out. The words stay the same, and each page's earlier picture stays in its history so you can bring it back.${cost}`;
+  }
   // A person the book had no drawing of was drawn from the family's description.
   const words = p.old === "words";
   if (!p.finished)
@@ -54,7 +65,7 @@ export function NewerDrawing(p: NewerDrawingProps) {
   const [state, act, pending] = useActionState(currentDrawingAction, null);
   return (
     <section className="ss-card ss-card--piped space-y-3" data-testid="newer-drawing" data-person={p.personId}>
-      <h2 className="title">A newer drawing of {p.name}</h2>
+      <h2 className="title">{p.kind === "refresh" ? `Refresh the pictures of ${p.name}` : `A newer drawing of ${p.name}`}</h2>
       <div className="flex items-start gap-4">
         <figure className="w-24 shrink-0 text-center">
           {p.oldUrl ? (
@@ -64,7 +75,7 @@ export function NewerDrawing(p: NewerDrawingProps) {
               {p.old === "words" ? "Described in words" : "Earlier drawing (deleted)"}
             </div>
           )}
-          <figcaption className="body-s mt-1 text-ink-muted">In this book</figcaption>
+          <figcaption className="body-s mt-1 text-ink-muted">{p.kind === "refresh" ? "Earlier" : "In this book"}</figcaption>
         </figure>
         <span className="mt-9 shrink-0 text-ink-muted" aria-hidden>
           →
@@ -88,7 +99,7 @@ export function NewerDrawing(p: NewerDrawingProps) {
           <input type="hidden" name="personId" value={p.personId} />
           {/* Secondary: "Order a printed copy" (or "Draw the pictures") stays the one primary action on the book page. */}
           <button disabled={pending} className="ss-btn ss-btn--secondary ss-btn--sm" data-testid="newer-drawing-use">
-            {pending ? "Starting..." : `Use ${p.name}'s current drawing`}
+            {pending ? "Starting..." : p.kind === "refresh" ? `Redraw ${p.name}'s pictures` : `Use ${p.name}'s current drawing`}
           </button>
         </form>
       )}
