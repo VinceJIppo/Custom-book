@@ -143,7 +143,8 @@ describe("a crowded page gets everyone's likeness", () => {
     expect(images).toHaveLength(4);
     expect(images[3]).toBe(lineup!.image);
     const prompt = buildIllustrationPrompt(req);
-    expect(prompt).toContain(`The fourth attached image is the family lineup: the approved character drawings of 4 people in this picture, in one row, numbered left to right, each with the person's name printed under it: 1 ${lineup!.names[0]}, 2 ${lineup!.names[1]}`);
+    expect(prompt).toContain(`The fourth attached image is the family lineup: the approved character drawings of 4 people in this picture, in one row, numbered left to right, each with their name printed under it: 1 ${lineup!.names[0]}, 2 ${lineup!.names[1]}`);
+    expect(prompt).not.toContain("real animal");
     expect(prompt).toContain(`${lineup!.names[0]}, Grandma Linda's grandchild, is number 1 in the family lineup (the fourth attached image). Draw ${lineup!.names[0]} exactly like that drawing`);
     expect(prompt).toContain("never write any name, number or label in the picture");
     // Nobody is left to a written description only.
@@ -161,6 +162,53 @@ describe("a crowded page gets everyone's likeness", () => {
     // Someone in the lineup who is a grown-up gets their role beside their name.
     const lined = refs.filter((r) => r.lineupSlot);
     expect(lined.every((r) => r.lineupName === r.name || /\(/.test(r.lineupName ?? ""))).toBe(true);
+  });
+
+  it("keeps out of the lineup anyone this page's plan leaves out of the picture", async () => {
+    const ctx = await family();
+    const planned = { ...everyone, plan: { lines: [], away: ["Eli is at school"], changed: [] } } as unknown as typeof everyone;
+    const refs = await castRefsFor(ctx, planned, "Grandma Linda", { page: 24 });
+    expect(refs.find((r) => r.name === "Eli")?.lineupSlot).toBeUndefined();
+    expect(refs.filter((r) => r.lineupSlot)).toHaveLength(3);
+  });
+
+  it("describes in words anyone whose drawing can't be read, instead of failing the picture", async () => {
+    const ctx = await family();
+    const eli = await db.characterSheet.findFirstOrThrow({ where: { child: { firstName: "Eli", userId } } });
+    await getStorage().delete((eli.imageKeys as string[])[0]);
+    const refs = await castRefsFor(ctx, everyone, "Grandma Linda", { page: 24 });
+    const e = refs.find((r) => r.name === "Eli")!;
+    expect(e.lineupSlot).toBeUndefined();
+    expect(e.image).toBeNull();
+    const { lineup } = await withLineup(refs);
+    expect(lineup!.names).not.toContain("Eli");
+  });
+
+  it("treats two grandpas told apart by a note as sharing their word: Pop names neither", async () => {
+    const ctx = await family();
+    const cast = (ctx as unknown as { cast: Array<Record<string, unknown>> }).cast;
+    cast[0] = { ...cast[0], relationship: "Pop (Mom's dad)" };
+    cast.push({ ...cast[0], id: "pop2", name: "Sam", relationship: "Pop (Dad's dad)", characterSheetId: null });
+    const scene = { ...everyone, characters: ["Grandma Linda", "Ben"], action: "Pop reads to Ben" };
+    const refs = await castRefsFor(ctx, scene, "Grandma Linda", { page: 5, words: "Pop read Ben a story." });
+    expect(refs.map((r) => r.name)).toEqual(["Ben"]);
+  });
+
+  it("tells the model a pet in the lineup is a real animal", () => {
+    const pic: ImageData = { data: Buffer.from("x"), mimeType: "image/png", width: 10, height: 10 };
+    const req: IllustrationRequest = {
+      characterRef: pic, bible: null, childName: "Teddy", scene: everyone, aspect: 1.5, textZone: "top", palette: [], label: "Page 4", style: "painted-whimsy",
+      cast: [
+        { name: "Mom", label: "Teddy's mom", kind: "grownup", image: pic, bible: null },
+        { name: "Dad", label: "Teddy's dad", kind: "grownup", image: pic, bible: null },
+        { name: "Gran", label: "Teddy's gran", kind: "grownup", image: null, bible: null, lineupSlot: 1 },
+        { name: "Biscuit", label: "Teddy's dog", kind: "pet", species: "dog", image: null, bible: null, lineupSlot: 2 },
+      ],
+      lineup: { image: pic, names: ["Gran", "Biscuit"], columns: 2, rows: 1 },
+    };
+    const prompt = buildIllustrationPrompt(req);
+    expect(prompt).toContain("the approved character drawings of 2 family members (people and a pet)");
+    expect(prompt).toContain("Biscuit is a real animal: match the coat, markings, size and eyes, never people's hair, skin, clothes or glasses.");
   });
 
   it("changes nothing on a page with room for everyone's own drawing", async () => {

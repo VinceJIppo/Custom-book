@@ -122,7 +122,9 @@ export function castInScene(
     // A pet is found by its name only: "a dog" in a scene may be any dog, not the family's. In a
     // grandparent's book a relationship two people share ("Mom" for two cousins' moms, or "Grandma"
     // for the hero and the other grandma) names neither.
-    const sameRel = (r: string | null | undefined) => !!r && r.trim().toLowerCase() === m.relationship?.trim().toLowerCase();
+    // Two relationships told apart only by a note ("Pop (Mom's dad)" and "Pop (Dad's dad)") share the word "Pop".
+    const callWord = (r: string | null | undefined) => r?.split("(")[0].trim().toLowerCase() ?? "";
+    const sameRel = (r: string | null | undefined) => !!callWord(r) && callWord(r) === callWord(m.relationship);
     const sharedRel =
       grand && !!m.relationship && (people.some((o) => o.id !== m.id && sameRel(o.relationship)) || sameRel(ctx.child.relationship) || hasName(heroName, m.relationship.split("(")[0].trim()));
     // A relationship with a note in brackets ("Pop (Mom's dad)") is called by the word before it.
@@ -183,10 +185,14 @@ export async function castRefsFor(
   // The image model takes the hero's drawing and 3 more. On a crowded page (more people with a drawing
   // than that) the first 2 keep their own and the last place holds the family lineup: one picture of
   // everyone else's drawings, so nobody is drawn from words alone (lib/images/lineup.ts).
+  // Someone this page's plan keeps out of the picture never goes in the lineup (it says everyone in it is here).
+  const away = scene.plan?.away ?? [];
+  const isAway = (m: (typeof people)[number]) => away.some((a) => [m.nickname, m.name].some((n) => !!n && hasName(a, n)));
   const drawn = found.filter((f) => drawings.get(f.order)?.key);
+  const lineable = drawn.filter((f) => !isAway(f.m));
   const crowd = drawn.length > 3;
   const own = new Set(drawn.slice(0, crowd ? 2 : 3).map((f) => f.order));
-  const slots = new Map((crowd ? drawn.slice(2, 2 + MAX_LINEUP) : []).map((f, i) => [f.order, i + 1]));
+  const slots = new Map((crowd ? lineable.filter((f) => !own.has(f.order)).slice(0, MAX_LINEUP) : []).map((f, i) => [f.order, i + 1]));
   const described = found.filter((f) => !own.has(f.order) && !slots.has(f.order));
   if (described.length) log.info("More people than character drawings fit: described in words instead", { described: described.map((f) => f.m.nickname || f.m.name) });
   const refs: CastRef[] = [];
@@ -200,7 +206,13 @@ export async function castRefsFor(
     // A grown-up the words may call by their role ("Mom") is labeled with both.
     const called = m.relationship?.split("(")[0].trim();
     const role = m.kind === "grownup" && called && !name.toLowerCase().includes(called.toLowerCase()) ? ` (${called})` : "";
-    const lineup = slot ? { lineupSlot: slot, lineupSheet: await loadImage(key!), lineupName: `${name}${role}` } : {};
+    const sheetImage = slot
+      ? await loadImage(key!).catch((err) => {
+          log.warn("A lineup drawing couldn't be read: described in words instead", { name, err: errorMessage(err) });
+          return null;
+        })
+      : null;
+    const lineup = slot && sheetImage ? { lineupSlot: slot, lineupSheet: sheetImage, lineupName: `${name}${role}` } : {};
     // "Teddy's new baby" would read as Teddy's own child, so a baby with no he or she says whose family.
     const baby = m.pronouns === "he" ? `${heroName}'s baby brother` : m.pronouns === "she" ? `${heroName}'s baby sister` : `the new baby in ${heroName}'s family`;
     // A grandparent star's people are the grandkids' family, never "Grandma Linda's mom" or "Grandma Linda's friend".
