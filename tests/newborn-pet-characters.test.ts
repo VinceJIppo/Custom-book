@@ -340,7 +340,7 @@ describe("a pet is drawn from its photos", () => {
     if (!momStart.ok) throw new Error(momStart.message);
     await drainQueue();
     expect(image.sheets[1]).toMatchObject({ subject: "grownup", pronouns: "she" });
-    expect(image.sheets[1].prompt).toMatch(/dress in a warm, cheerful color/);
+    expect(image.sheets[1].prompt).toMatch(/slim-cut blue jeans and a plain crew-neck t-shirt/);
   });
 
   it("pet photo tips ask for just the pet with no people", () => {
