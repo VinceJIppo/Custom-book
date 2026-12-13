@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { createGrownUp, updateGrownUp, type SaveResult } from "@/lib/children/service";
-import { familyFromForm, saveFamily } from "@/lib/children/family";
-import { PETS_NOT_YET, type FamilyState } from "@/lib/family";
+import { familyFromForm, keepFamilyPhoto, saveFamily, startFamilyDrawings } from "@/lib/children/family";
+import { PETS_NOT_YET, type FamilySaved, type FamilyState } from "@/lib/family";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 export async function saveGrownUpAction(_prev: SaveResult | null, fd: FormData): Promise<SaveResult> {
@@ -32,4 +32,23 @@ export async function saveFamilyAction(_prev: FamilyState | null, fd: FormData):
   const res = await saveFamily(user.id, input);
   if (res.ok) revalidatePath("/");
   return res;
+}
+
+/** One family member's photo, after the save, in a request of its own (so each waits for one photo check only). */
+export async function familyPhotoAction(fd: FormData): Promise<Pick<FamilySaved, "photo" | "note">> {
+  const user = await getCurrentUser();
+  const photo = fd.get("photo");
+  if (!(photo instanceof File) || !photo.size) return { photo: "none" };
+  return keepFamilyPhoto(user.id, String(fd.get("childId") ?? ""), photo, fd.get("consent") === "on");
+}
+
+/** Starts the drawings once every family photo is checked (lib/children/family.ts startFamilyDrawings). */
+export async function familyDrawingsAction(people: Array<{ id: string; kept: "added" | "fix" | "none"; note?: string }>): Promise<Array<Pick<FamilySaved, "id" | "photo" | "note">>> {
+  const user = await getCurrentUser();
+  const list = (Array.isArray(people) ? people : [])
+    .slice(0, 20)
+    .map((p) => ({ id: String(p?.id ?? ""), kept: p?.kept === "added" || p?.kept === "fix" ? p.kept : ("none" as const), note: typeof p?.note === "string" ? p.note.slice(0, 300) : undefined }));
+  const out = await startFamilyDrawings(user.id, list);
+  revalidatePath("/");
+  return out;
 }

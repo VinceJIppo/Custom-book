@@ -2,8 +2,8 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { unstable_isUnrecognizedActionError } from "next/navigation";
-import { saveFamilyAction } from "@/app/people/actions";
+import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
+import { familyDrawingsAction, familyPhotoAction, saveFamilyAction } from "@/app/people/actions";
 import { FAMILY_MAX_ROWS, photoPermissionText, RELATIONSHIP_SUGGESTIONS, WHO, whoGroups, type FamilyKind, type FamilySaved, type FamilyState, type Who } from "@/lib/family";
 import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type ChosenPhoto } from "./CharacterForms";
 import { PhotoCropper, type Box } from "./PhotoCropper";
@@ -51,17 +51,98 @@ const AGES = Array.from({ length: 12 }, (_, i) => i + 1);
 export const SAVE_UNSURE =
   "We couldn\u2019t hear back from StoryStar, so we can\u2019t tell whether this saved. Everything you entered is still here. Check the home page before you save again, so no one is added twice.";
 
+/** Said for a person whose photo got no answer: it may or may not have been kept. */
+export const PHOTO_UNSURE = "We couldn\u2019t hear back about this photo. If it isn\u2019t on their page, add it there.";
+/** Said for a person whose drawing got no answer: it may or may not have started. */
+export const DRAW_UNSURE = "We couldn\u2019t hear back about the drawing. If it hasn\u2019t started on their page, start it there.";
+
+/** The photo being checked now, for the Save button ("Checking Papa's photo, 1 of 3..."). */
+export type FamilyStep = { name: string; n: number; of: number } | null;
+
+type FamilySteps = {
+  save: (fd: FormData) => Promise<FamilyState>;
+  photo: (fd: FormData) => Promise<Pick<FamilySaved, "photo" | "note">>;
+  drawings: (people: Array<{ id: string; kept: "added" | "fix" | "none"; note?: string }>) => Promise<Array<Pick<FamilySaved, "id" | "photo" | "note">>>;
+};
+
+/**
+ * Saves the family in steps, each its own request, so none waits for more than one photo check (the
+ * site's front door gives up on a request after about 100 seconds): first everyone, with each photo
+ * marked as coming next; then each photo, in turn; then the drawings, once every photo is checked
+ * (so one person's drawing never uses up what the next photo check needs). A photo or the drawings
+ * getting no answer is said on that person's line; the save itself getting none throws, as before.
+ */
+export async function saveFamilyInSteps(fd: FormData, steps: FamilySteps, onStep?: (step: FamilyStep) => void): Promise<FamilyState> {
+  const photos = new Map<string, File>();
+  const first = new FormData();
+  for (const [k, v] of fd.entries()) {
+    if (k.startsWith("photo_") && v instanceof File && v.size > 0) {
+      photos.set(k.slice(6), v);
+      first.set(`photoComing_${k.slice(6)}`, "on");
+    } else first.append(k, v);
+  }
+  const res = await steps.save(first);
+  if (!res.ok) return res;
+  const waiting = res.saved.filter((s) => s.photo === "pending");
+  if (!waiting.length) return res;
+  const kept = new Map<string, { kept: "added" | "fix" | "none"; note?: string }>();
+  for (const [i, s] of waiting.entries()) {
+    const file = photos.get(s.key);
+    if (!file) {
+      kept.set(s.id, { kept: "none" });
+      continue;
+    }
+    onStep?.({ name: s.name, n: i + 1, of: waiting.length });
+    const one = new FormData();
+    one.set("childId", s.id);
+    if (fd.get("consent") === "on") one.set("consent", "on");
+    one.set("photo", file, file.name);
+    try {
+      const r = await steps.photo(one);
+      kept.set(s.id, { kept: r.photo === "added" ? "added" : r.photo === "fix" ? "fix" : "none", ...(r.note ? { note: r.note } : {}) });
+    } catch (e) {
+      unstable_rethrow(e);
+      if (unstable_isUnrecognizedActionError(e)) throw e;
+      kept.set(s.id, { kept: "fix", note: PHOTO_UNSURE });
+    }
+  }
+  onStep?.(null);
+  const people = waiting.map((s) => ({ id: s.id, ...kept.get(s.id)! }));
+  let drawn: Array<Pick<FamilySaved, "id" | "photo" | "note">>;
+  try {
+    drawn = await steps.drawings(people);
+  } catch (e) {
+    unstable_rethrow(e);
+    if (unstable_isUnrecognizedActionError(e)) throw e;
+    drawn = people.map((p) => ({ id: p.id, photo: p.kept, note: p.kept === "added" ? DRAW_UNSURE : p.note }));
+  }
+  return {
+    ok: true,
+    saved: res.saved.map((s) => {
+      if (s.photo !== "pending") return s;
+      const d = drawn.find((x) => x.id === s.id);
+      const k = kept.get(s.id);
+      const out: FamilySaved = d ? { ...s, ...d } : { ...s, photo: k?.kept ?? "none", ...(k?.note ? { note: k.note } : {}) };
+      if (!out.note) delete out.note;
+      return out;
+    }),
+  };
+}
+
 /**
  * The save, with a failed request kept on this screen (the rows stay) instead of the error page.
  * A page opened before StoryStar was updated can never save; it goes to the error page, which says
  * so and offers to reload.
  */
-async function save(prev: FamilyState | null, fd: FormData): Promise<FamilyState | null> {
+async function save(prev: FamilyState | null, fd: FormData, onStep?: (step: FamilyStep) => void): Promise<FamilyState | null> {
   try {
-    return await saveFamilyAction(prev, fd);
+    return await saveFamilyInSteps(fd, { save: (f) => saveFamilyAction(prev, f), photo: familyPhotoAction, drawings: familyDrawingsAction }, onStep);
   } catch (e) {
+    unstable_rethrow(e);
     if (unstable_isUnrecognizedActionError(e)) throw e;
     return { ok: false, message: SAVE_UNSURE, rows: {} };
+  } finally {
+    onStep?.(null);
   }
 }
 
@@ -118,7 +199,8 @@ export function SavedLine({ s }: { s: FamilySaved }) {
  * choice and no newborn box.
  */
 export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; returnTo: string; pets: boolean }) {
-  const [state, action, pending] = useActionState<FamilyState | null, FormData>(save, null);
+  const [step, setStep] = useState<FamilyStep>(null);
+  const [state, action, pending] = useActionState<FamilyState | null, FormData>((prev, fd) => save(prev, fd, setStep), null);
   const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, who: null, age: null, photo: null, box: null, newborn: false }]);
   // Rows Save found without a "Who is this?" answer.
   const [noWho, setNoWho] = useState<Set<string>>(new Set());
@@ -282,16 +364,17 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
     setNote(null);
     setPreparing(true);
     try {
-      let bytes = 0;
+      // Each photo goes up in its own request after the save (saveFamilyInSteps), so only one photo at a time must fit.
+      let biggest = 0;
       for (const r of rows) {
         if (!r.photo || isNewborn(r)) continue;
         // Shrunk to a JPEG in the browser when it can read the photo; HEIC on some browsers goes as is.
         const f = await photoToSend({ ...r.photo, box: r.box }, `${r.key}-${r.photo.file.name}`);
-        bytes += f.size;
+        biggest = Math.max(biggest, f.size);
         fd.set(`photo_${r.key}`, f, f.name);
       }
-      if (bytes > MAX_UPLOAD_BYTES) {
-        setNote(`These photos add up to ${megabytes(bytes)}, more than we can take at once (${megabytes(MAX_UPLOAD_BYTES)}). Remove a photo here, then add it on that person’s page once you’ve saved.`);
+      if (biggest > MAX_UPLOAD_BYTES) {
+        setNote(`One of these photos is ${megabytes(biggest)}, more than we can take (${megabytes(MAX_UPLOAD_BYTES)}). Remove it here, then add a smaller one on that person’s page once you’ve saved.`);
         return;
       }
     } catch {
@@ -645,7 +728,7 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
 
       {/* Until the code runs, Save waits: sent without it, the names would go into the web address. */}
       <button disabled={!ready || busy || reading} className="ss-btn ss-btn--primary" data-testid="save-family">
-        {busy ? "Saving and checking photos..." : reading ? "Reading photos..." : "Save family members"}
+        {busy ? (step ? `Checking ${step.name}\u2019s photo, ${step.n} of ${step.of}...` : "Saving and checking photos...") : reading ? "Reading photos..." : "Save family members"}
       </button>
     </form>
   );

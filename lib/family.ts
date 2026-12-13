@@ -98,9 +98,10 @@ export interface FamilySaved {
    * none: no photo was added. drawing: the photo passed its check (or, for a newborn, the
    * description was enough) and the drawing started. added: the photo passed but the drawing
    * didn't start (note says why). notStarted: a newborn whose drawing didn't start (note says
-   * why). fix: the photo wasn't kept (note says what to fix).
+   * why). fix: the photo wasn't kept (note says what to fix). pending: the photo comes next, in
+   * its own request (lib/children/family.ts keepFamilyPhoto), and the drawing after it.
    */
-  photo: "none" | "drawing" | "added" | "notStarted" | "fix";
+  photo: "none" | "drawing" | "added" | "notStarted" | "fix" | "pending";
   note?: string;
 }
 

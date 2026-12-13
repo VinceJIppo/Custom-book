@@ -28,6 +28,11 @@ export interface FamilyRow {
   petLook?: Record<string, string | undefined>;
   /** The row's one optional photo (shrunk in the browser). */
   photo?: File | null;
+  /**
+   * The row's photo comes next, in a request of its own (components/FamilyForm.tsx): one request
+   * holding everyone's photo checks could run past what the site's front door waits for.
+   */
+  photoComing?: boolean;
 }
 
 export interface FamilyInput {
@@ -77,6 +82,7 @@ export function familyFromForm(fd: FormData): FamilyInput {
       ...(describe ? { describe: true, petLook: dogLookFromForm(fd, `_${key}`) } : {}),
       // A newborn is drawn from how they look: a photo sent anyway is dropped. A described dog keeps its photo.
       photo: !newborn && photo instanceof File && photo.size > 0 ? photo : null,
+      ...(!newborn && !(photo instanceof File && photo.size > 0) && fd.get(`photoComing_${key}`) === "on" ? { photoComing: true } : {}),
     };
   });
   return { rows, consent: fd.get("consent") === "on" };
@@ -100,7 +106,7 @@ function rowProblem(row: FamilyRow, v: { errors: Record<string, string>; message
 }
 
 /** A needs-photo row: a child or a grown-up with a photo (a newborn never has one). */
-const needsPermission = (r: FamilyRow) => !!r.photo && (r.kind === "grownup" || (r.kind === "child" && !r.newborn));
+const needsPermission = (r: FamilyRow) => (!!r.photo || !!r.photoComing) && (r.kind === "grownup" || (r.kind === "child" && !r.newborn));
 
 /**
  * Saves several children, grown-ups and pets at once. Every row is checked first with the same checks as
@@ -159,6 +165,12 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
   const saved: FamilySaved[] = [];
   for (const { c, id, name } of people) {
     const base = { key: c.row.key, id, name, kind: c.row.kind, ...(c.child?.newborn ? { newborn: true } : {}) };
+    // A photo coming in its own request: it is checked next, and the drawing starts after every photo
+    // is checked (a described dog's too, so its drawing can use the photo), as below.
+    if (c.row.photoComing && !c.child?.newborn) {
+      saved.push({ ...base, photo: "pending" });
+      continue;
+    }
     // A newborn or a described dog needs no photo, so the drawing starts straight away (as on their own forms).
     // A described dog's photo was checked above (the gentler check): kept, it goes along; refused, the
     // drawing still starts from the description and the note says what to fix.
@@ -186,6 +198,33 @@ async function describedDrawing(userId: string, id: string): Promise<Pick<Family
     log.error("Starting a drawing from a description failed", { childId: id, err: String(err) });
     return { photo: "notStarted", note: "We couldn't start the drawing just now. Please try again in a few minutes." };
   }
+}
+
+/** One family member's photo, sent after the save in its own request: kept ("added") or not ("fix", with why). Never throws. */
+export async function keepFamilyPhoto(userId: string, id: string, photo: File, consent: boolean): Promise<Pick<FamilySaved, "photo" | "note">> {
+  return keepPhoto(userId, id, photo, consent);
+}
+
+/**
+ * The drawings of the family members whose photos came in their own requests, started once every
+ * photo is checked (as saveFamily does for photos sent with the save). kept: what each photo's check
+ * said ("none" when it never arrived). A described dog is drawn either way, from its description,
+ * with its photo when that was kept. Only this account's own people.
+ */
+export async function startFamilyDrawings(userId: string, people: Array<{ id: string; kept: "added" | "fix" | "none"; note?: string }>): Promise<Array<Pick<FamilySaved, "id" | "photo" | "note">>> {
+  const profiles = await db.childProfile.findMany({ where: { userId, id: { in: people.map((p) => p.id) } }, select: { id: true, kind: true, petLook: true } });
+  const out: Array<Pick<FamilySaved, "id" | "photo" | "note">> = [];
+  for (const p of people) {
+    const profile = profiles.find((x) => x.id === p.id);
+    if (!profile) continue;
+    if (profile.kind === "pet" && profile.petLook) {
+      const drawn = await describedDrawing(userId, p.id);
+      const photoNote = p.kept === "fix" ? `The photo wasn't used: ${p.note ?? "please try another photo."}` : undefined;
+      out.push({ id: p.id, ...drawn, ...(photoNote ? { note: [drawn.note, photoNote].filter(Boolean).join(" ") } : {}) });
+    } else if (p.kept === "added") out.push({ id: p.id, ...(await drawing(userId, p.id)) });
+    else out.push({ id: p.id, photo: p.kept, ...(p.note ? { note: p.note } : {}) });
+  }
+  return out;
 }
 
 /** One person's photo through the photo upload's check: "added" when it was kept, else "fix" with why. Never throws. */
