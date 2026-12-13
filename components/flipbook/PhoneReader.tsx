@@ -3,7 +3,7 @@
 import { fitTextIn } from "@/lib/print/fitText";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BookPage, CoverBack, CoverFront } from "@/components/book/BookPage";
-import type { BookView, PageView } from "@/lib/books/viewTypes";
+import { coverWords, type BookView, type PageView } from "@/lib/books/viewTypes";
 
 const noopSubscribe = () => () => {};
 
@@ -47,7 +47,7 @@ function slidesFor(book: BookView): Slide[] {
 }
 
 function textOf(book: BookView, s: Slide) {
-  if (s.kind === "front") return `${book.title}. Starring ${book.childName}.`;
+  if (s.kind === "front") return coverWords(book);
   if (s.kind === "back") return book.backBlurb;
   return s.pages
     .map((p) => (p.kind === "story" && p.half !== "right" ? p.text : p.kind === "belongsTo" ? (p.text ? `This book belongs to ${p.text}` : "This book belongs to") : p.kind === "title" ? book.title : p.kind === "theEnd" ? "The End" : p.kind === "dedication" ? p.text : ""))

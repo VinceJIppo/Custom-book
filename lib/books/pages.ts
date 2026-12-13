@@ -54,8 +54,8 @@ export async function snapshotPage(pageId: string, note?: string, tx: Prisma.Tra
   return next;
 }
 
-export async function checkNote(note: string, userId?: string): Promise<string | null> {
-  const hit = checkFieldsForProtectedNames({ note });
+export async function checkNote(note: string, userId?: string, allow?: string[]): Promise<string | null> {
+  const hit = checkFieldsForProtectedNames({ note }, { allow });
   if (hit) return hit.match.message;
   const mod = await moderate(note, userId ? { userId } : undefined);
   return mod.ok ? null : (mod.message ?? "Please rephrase that note.");

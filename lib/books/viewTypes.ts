@@ -42,3 +42,9 @@ export interface BookView {
   /** Changes only when visible content changes (not when signed URLs rotate). */
   contentKey: string;
 }
+
+/** What read-aloud says for the front cover: the title, then the line under it. */
+export function coverWords(book: Pick<BookView, "title" | "coverLine">): string {
+  const line = book.coverLine.trim().replace(/[.!?]+$/, "");
+  return line ? `${book.title}. ${line}.` : `${book.title}.`;
+}

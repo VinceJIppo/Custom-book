@@ -4,7 +4,7 @@ import { fitTextIn } from "@/lib/print/fitText";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PageFlip } from "page-flip";
 import { BookPage, CoverBack, CoverFront, InsideCover } from "@/components/book/BookPage";
-import type { BookView } from "@/lib/books/viewTypes";
+import { coverWords, type BookView } from "@/lib/books/viewTypes";
 import { PhoneReader, ReaderIcon } from "./PhoneReader";
 
 /**
@@ -52,7 +52,7 @@ function PageTurner({ book }: { book: BookView }) {
 
   // Text for read-aloud, indexed like the flipbook: front cover, inside cover, interior pages, inside cover, back cover.
   const texts = [
-    `${book.title}. Starring ${book.childName}.`,
+    coverWords(book),
     "",
     ...book.pages.map((p) => (p.kind === "story" && p.half !== "right" ? p.text : p.kind === "belongsTo" ? (p.text ? `This book belongs to ${p.text}` : "This book belongs to") : p.kind === "title" ? book.title : p.kind === "theEnd" ? "The End" : p.kind === "dedication" ? p.text : "")),
     "",

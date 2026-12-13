@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
-import { BookPage, CoverFront } from "@/components/book/BookPage";
+import { BookPage } from "@/components/book/BookPage";
+import { CoverPreview } from "@/components/CoverPreview";
 import { TitleCoverForm } from "@/components/TitleCoverForm";
 import { BLURB_MAX, COVER_LINE_MAX, TITLE_MAX } from "@/lib/books/cover";
 import { movePageAction, redrawWholeBookAction } from "@/app/actions";
@@ -81,9 +82,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
             limits={{ title: TITLE_MAX, coverLine: COVER_LINE_MAX, backBlurb: BLURB_MAX }}
           />
           <div className="mx-auto w-full max-w-72 overflow-hidden rounded-[var(--radius-book)] ring-1 ring-line md:mx-0" role="img" aria-label={`The front cover now: ${view.title}. ${view.coverLine}`} data-testid="cover-preview">
-            <div aria-hidden="true">
-              <CoverFront book={view} mode="screen" />
-            </div>
+            <CoverPreview book={{ ...view, pages: [] }} />
           </div>
         </div>
       </section>

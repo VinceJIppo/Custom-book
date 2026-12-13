@@ -37,6 +37,48 @@ describe("changing a book's title and cover words", () => {
     expect(cleanTitle("Ava, the Brave")).toMatchObject({ problem: expect.stringMatching(/comma/) });
     expect(cleanTitle("A")).toMatchObject({ problem: expect.stringMatching(/title/) });
     expect(cleanTitle("x".repeat(81))).toMatchObject({ problem: expect.stringMatching(/under 80/) });
+    // Commas from any keyboard, and a capital even after an opening quote.
+    for (const t of ["Ava\uFF0C the brave", "Ava\u3001 the brave", "Ava\u201A the brave"]) expect(cleanTitle(t)).toMatchObject({ problem: expect.stringMatching(/comma/) });
+    expect(cleanTitle("'twas the night before Ava's birthday")).toEqual({ title: "'Twas the night before Ava's birthday" });
+    expect(cleanTitle('"the night garden"')).toEqual({ title: '"The night garden"' });
+  });
+
+  it("never refuses the book's own people for their names, and still refuses anyone else's character", async () => {
+    // A real child can be called Moana.
+    const b = await bookNow();
+    await db.book.update({ where: { id: bookId }, data: { childSnapshot: { ...(b.childSnapshot as object), firstName: "Moana" } } });
+    const ok = await updateTitleAndCover(userId, bookId, { title: "Moana and the lighthouse keeper", coverLine: "starring Moana", backBlurb: b.backBlurb! });
+    expect(ok).toMatchObject({ ok: true, changed: true });
+    await db.book.update({ where: { id: bookId }, data: { childSnapshot: b.childSnapshot as object } });
+    const no = await updateTitleAndCover(userId, bookId, { title: "Ava meets Moana", coverLine: "", backBlurb: b.backBlurb! });
+    expect(no).toMatchObject({ ok: false, field: "title" });
+  });
+
+  it("waits while the story is being written, since writing it sets the title and back cover", async () => {
+    const b = await bookNow();
+    await db.generationJob.create({ data: { type: "book.pages", status: "queued", userId, bookId, payload: {} } });
+    const res = await updateTitleAndCover(userId, bookId, { title: "A new name", coverLine: "", backBlurb: b.backBlurb! });
+    expect(res).toMatchObject({ ok: false, message: expect.stringMatching(/still being written/) });
+    expect((await bookNow()).title).toBe(b.title);
+  });
+
+  it("keeps what a picture job saved to the plan while the words were being checked", async () => {
+    const b = await bookNow();
+    // The word check takes a moment; the cover job finishes during it.
+    resetProviders({
+      moderation: {
+        name: "slow",
+        check: async () => {
+          const now = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+          await db.book.update({ where: { id: bookId }, data: { outline: { ...(now.outline as object), coverFit: "below-title", coverVersion: 7 } } });
+          return { ok: true, flagged: false, categories: [], usage: { provider: "slow", costUsd: 0 } };
+        },
+      },
+    });
+    const res = await updateTitleAndCover(userId, bookId, { title: "Ava and the lantern", coverLine: "", backBlurb: b.backBlurb! });
+    expect(res).toMatchObject({ ok: true, changed: true });
+    const outline = (await bookNow()).outline as Record<string, unknown>;
+    expect(outline).toMatchObject({ title: "Ava and the lantern", coverFit: "below-title", coverVersion: 7 });
   });
 
   it("changes the title, the line under it and the back cover, everywhere they print", async () => {
