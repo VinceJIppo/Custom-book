@@ -38,7 +38,7 @@ import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
 import type { CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { WithUsage } from "../../providers/types";
-import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparent } from "../../schemas/child";
+import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparent, type CastMemberSnapshot } from "../../schemas/child";
 import { keepText, plateOf, sceneSet, setCheckText, setOf } from "../../books/set";
 import { blockedWaySketch } from "../../books/sketch";
 import { queuePictures } from "../../books/pictures";
@@ -79,19 +79,29 @@ export async function characterFor(book: Book): Promise<CharacterRef | null> {
   };
 }
 
+/** True when the scene's characters list the hero (by what the book calls them, or their first name). */
+export function heroInPicture(ctx: Pick<ReturnType<typeof storyContextFor>, "child">, scene: Pick<Scene, "characters">, heroName: string): boolean {
+  // A grandparent's short name ("Gran", "Oma") must match as a whole word: "Grandpa Joe" or "a woman" is not her.
+  return scene.characters.some((c) =>
+    heroIsGrownUp(ctx.child)
+      ? hasName(c, heroName) || hasName(c, ctx.child.firstName)
+      : c.toLowerCase().includes(heroName.toLowerCase()) || c.toLowerCase().includes(ctx.child.firstName.toLowerCase()),
+  );
+}
+
 /**
- * Character references for the other real people who appear in this scene
- * (matched by name in the scene's characters or action). Their sheets go to
- * the image model after the hero's; people without one are described in words.
+ * The real people from the cast a picture of this scene shows, most wanted first: named in the request
+ * (a parent's note or a check's fix), in the page's words, in the scene's action, or only listed among
+ * its characters (or in a group like "all the grandkids"). castRefsFor gives the first 3 their sheets.
+ * Pure: it draws nothing and loads nothing.
  */
-export async function castRefsFor(
-  ctx: ReturnType<typeof storyContextFor>,
-  scene: Scene,
+export function castInScene(
+  ctx: Pick<ReturnType<typeof storyContextFor>, "cast" | "child">,
+  scene: Pick<Scene, "action" | "mustShow" | "characters">,
   heroName: string,
   extra: { words?: string; asked?: string; page?: number } = {},
-): Promise<CastRef[]> {
+): Array<{ m: CastMemberSnapshot; rank: number; order: number }> {
   const people = ctx.cast ?? [];
-  if (!people.length) return [];
   // A grandparent's book: the other grandparents star too, and the grandkids are many.
   const grand = heroIsGrownUp(ctx.child);
   const coStar = (m: (typeof people)[number]) => grand && m.kind === "grownup" && isGrandparent(m);
@@ -142,6 +152,25 @@ export async function castRefsFor(
   // crowd of grandkids is drawn from different sheets on different pages.
   const turn = (order: number) => (grand && extra.page ? (order - extra.page + people.length * 100) % people.length : order);
   found.sort((a, b) => b.rank - a.rank || turn(a.order) - turn(b.order));
+  return found;
+}
+
+/**
+ * Character references for the other real people who appear in this scene
+ * (matched by name in the scene's characters or action). Their sheets go to
+ * the image model after the hero's; people without one are described in words.
+ */
+export async function castRefsFor(
+  ctx: ReturnType<typeof storyContextFor>,
+  scene: Scene,
+  heroName: string,
+  extra: { words?: string; asked?: string; page?: number } = {},
+): Promise<CastRef[]> {
+  const people = ctx.cast ?? [];
+  if (!people.length) return [];
+  const grand = heroIsGrownUp(ctx.child);
+  const coStar = (m: (typeof people)[number]) => grand && m.kind === "grownup" && isGrandparent(m);
+  const found = castInScene(ctx, scene, heroName, extra);
   const withSheet = new Set(found.slice(0, 3).map((f) => f.order));
   if (found.length > 3) log.info("More people than character sheets fit: described in words instead", { described: found.slice(3).map((f) => f.m.nickname || f.m.name) });
   const refs: CastRef[] = [];
@@ -377,12 +406,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
     let qaIssues: string[] = [];
     let flagged = false;
 
-    // A grandparent's short name ("Gran", "Oma") must match as a whole word: "Grandpa Joe" or "a woman" is not her.
-    const heroInScene = args.scene.characters.some((c) =>
-      heroIsGrownUp(ctx.child)
-        ? hasName(c, childName) || hasName(c, ctx.child.firstName)
-        : c.toLowerCase().includes(childName.toLowerCase()) || c.toLowerCase().includes(ctx.child.firstName.toLowerCase()),
-    );
+    const heroInScene = heroInPicture(ctx, args.scene, childName);
     const canCheck =
       getConfig().CONSISTENCY_QA && working.mimeType !== "image/svg+xml";
     // This page's plan (lib/books/state.ts): each line, and each "not in this picture" line, is answered yes, no or hidden.
@@ -700,9 +724,11 @@ export async function illustrateHandler(
   // fix: a whole-book check's correction (lib/jobs/handlers/bookCheck.ts). It is drawn once, and the
   // parent's note stays empty, so the picture's own check still holds it to the page's plan.
   // whole: an admin's whole-book redraw (lib/books/redraw.ts), named as such in the page's history.
-  const { note, redraw, fix, whole } = job.payload as { note?: string; redraw?: boolean; fix?: string; whole?: boolean };
+  // history: what the page's history calls this redraw, when the note is not the parent's own words
+  // (a switch to someone's current drawing, lib/books/currentDrawing.ts).
+  const { note, redraw, fix, whole, history } = job.payload as { note?: string; redraw?: boolean; fix?: string; whole?: boolean; history?: string };
   const version = redraw
-    ? await snapshotPage(page.id, fix ? `Continuity fix: ${fix.slice(0, 120)}` : note ? `Redraw: ${note}` : whole ? "Whole book redraw" : "Redraw")
+    ? await snapshotPage(page.id, fix ? `Continuity fix: ${fix.slice(0, 120)}` : history ? history : note ? `Redraw: ${note}` : whole ? "Whole book redraw" : "Redraw")
     : page.version;
   const r = await renderArt({
     ...(await pageArtArgs(page, note)),

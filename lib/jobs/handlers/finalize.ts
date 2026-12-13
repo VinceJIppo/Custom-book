@@ -78,14 +78,15 @@ async function startBookCheck(book: { id: string; userId: string; outline: unkno
 }
 
 /**
- * True while a whole-book redraw (lib/books/redraw.ts) still shows the cover it started with: its new
- * cover has not been saved yet. The cover job saves its new key before it calls maybeFinalizeBook, so
- * whichever of the cover and the last page finishes second always sees both done (a job's own status
- * only turns "succeeded" after it returns, so it can't be the signal).
+ * True while a whole-book redraw (lib/books/redraw.ts) or a switch to someone's current drawing
+ * (lib/books/currentDrawing.ts) still shows the cover it started with: its new cover has not been saved
+ * yet. The cover job saves its new key before it calls maybeFinalizeBook, so whichever of the cover and
+ * the last page finishes second always sees both done (a job's own status only turns "succeeded" after
+ * it returns, so it can't be the signal).
  */
-function wholeRedrawCoverDue(outline: unknown, coverImageKey: string | null): boolean {
-  const old = (outline as { wholeRedraw?: { oldCover?: unknown } | null } | null)?.wholeRedraw?.oldCover;
-  return typeof old === "string" && !!coverImageKey && old === coverImageKey;
+function newCoverDue(outline: unknown, coverImageKey: string | null): boolean {
+  const o = outline as { wholeRedraw?: { oldCover?: unknown } | null; drawingSwitch?: { oldCover?: unknown } | null } | null;
+  return !!coverImageKey && [o?.wholeRedraw?.oldCover, o?.drawingSwitch?.oldCover].some((old) => typeof old === "string" && old === coverImageKey);
 }
 
 /**
@@ -99,10 +100,10 @@ export async function maybeFinalizeBook(bookId: string, opts: { coverJobId?: str
   if (!book || book.status !== "generating") return false;
   const pending = await db.page.count({ where: { bookId, kind: "story", imageStatus: "pending" } });
   if (pending > 0) return false;
-  // Wait for a cover job only while the cover it makes is still missing: no cover yet, or a whole-book
-  // redraw's new cover. Never for a cover job that has already saved its picture (it is still "running"
-  // while it calls this, and the last page's call could otherwise see it and wait for ever).
-  if (!book.coverImageKey || wholeRedrawCoverDue(book.outline, book.coverImageKey)) {
+  // Wait for a cover job only while the cover it makes is still missing: no cover yet, or the new cover
+  // of a whole-book redraw or a drawing switch. Never for a cover job that has already saved its picture
+  // (it is still "running" while it calls this, and the last page's call could otherwise see it and wait for ever).
+  if (!book.coverImageKey || newCoverDue(book.outline, book.coverImageKey)) {
     const coverActive = await db.generationJob.count({ where: { bookId, type: "book.cover", status: { in: ["queued", "running"] }, ...(opts.coverJobId ? { id: { not: opts.coverJobId } } : {}) } });
     if (coverActive > 0) return false;
   }

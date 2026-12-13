@@ -10,6 +10,7 @@ import { createChild, deleteChildEverything, getChild, updateChild, type SaveRes
 import { createAndStartBook, retryBook, type CreateBookResult } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
 import { ADMIN_ONLY, redrawWholeBook } from "@/lib/books/redraw";
+import { switchToCurrentDrawing } from "@/lib/books/currentDrawing";
 import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
@@ -167,6 +168,17 @@ export async function redrawCoverAction(_prev: EditState | null, fd: FormData): 
   const bookId = String(fd.get("bookId") ?? "");
   const res = await requestNewCover(user.id, bookId, String(fd.get("note") ?? ""));
   if (!res.ok) return { message: res.message };
+  redirect(`/books/${bookId}`);
+}
+
+/** Switch a book to someone's current drawing, redrawing the pictures they are in (lib/books/currentDrawing.ts). */
+export async function currentDrawingAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const res = await switchToCurrentDrawing(user.id, bookId, String(fd.get("personId") ?? ""));
+  if (!res.ok) return { message: res.message };
+  revalidatePath(`/books/${bookId}`);
+  // The book's page shows the new pictures' progress (or, while the story is read, the story again).
   redirect(`/books/${bookId}`);
 }
 

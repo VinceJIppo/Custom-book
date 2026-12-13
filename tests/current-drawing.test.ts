@@ -1,0 +1,258 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import sharp from "sharp";
+import type { Prisma } from "@prisma/client";
+import { db } from "@/lib/db";
+import { createChild, createGrownUp } from "@/lib/children/service";
+import { createAndStartBook } from "@/lib/books/service";
+import { approveStory } from "@/lib/books/pictures";
+import { guideWithLook, newerDrawings, switchToCurrentDrawing } from "@/lib/books/currentDrawing";
+import { appearanceText } from "@/lib/books/appearance";
+import { maybeFinalizeBook } from "@/lib/jobs/handlers/finalize";
+import { enqueue } from "@/lib/jobs/queue";
+import { drainQueue } from "@/lib/jobs/runner";
+import { resetProviders } from "@/lib/providers/registry";
+import { resetConfigCache } from "@/lib/config";
+import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
+import { getStorage } from "@/lib/storage";
+import { MockImageProvider } from "@/lib/providers/image/mock";
+import { MockUpscaler } from "@/lib/providers/upscale/mock";
+import { MockStoryProvider } from "@/lib/providers/story/mock";
+import { MockModerationProvider } from "@/lib/providers/moderation/mock";
+import type { IllustrationRequest } from "@/lib/providers/image/types";
+import type { CharacterBible } from "@/lib/schemas/story";
+import { newerDrawingText } from "@/components/NewerDrawing";
+import { makeUser, resetDb } from "./helpers";
+
+const STYLE = "crayon";
+const options = { length: 12, readingLevel: "4-6", style: STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false };
+const bible = (hair: string): CharacterBible => ({ hair, eyes: "brown", skinTone: "warm tan", faceShape: "oval", glasses: "none", freckles: "none", signatureOutfit: "a green cardigan", otherDetails: "" });
+const OLD = bible("long red curls");
+const NEW = bible("a short silver bob");
+
+describe("using someone's current drawing in a book", () => {
+  let userId: string;
+  let oliverId: string;
+  let karlaId: string;
+  let themeId: string;
+  let reqs: IllustrationRequest[];
+
+  async function sheet(childId: string, b: CharacterBible, opts: { approvedAt: Date; status?: string; bibleStatus?: string; newborn?: boolean }) {
+    const key = `users/${userId}/children/${childId}/sheets/${b.hair.replace(/\W+/g, "-")}-${opts.newborn ? "baby" : "photo"}.png`;
+    await getStorage().put(key, await sharp({ create: { width: 48, height: 48, channels: 3, background: { r: 200, g: 180, b: 160 } } }).png().toBuffer(), "image/png");
+    return db.characterSheet.create({
+      data: { childId, style: STYLE, status: opts.status ?? "approved", round: 1, imageKeys: [key], selectedIndex: 0, approvedAt: opts.approvedAt, bible: b as unknown as Prisma.InputJsonValue, bibleStatus: opts.bibleStatus ?? "ready", newborn: !!opts.newborn },
+    });
+  }
+
+  /** Karla drawn again: the new drawing is approved and the old one retired, as approveSheetOption does. */
+  async function drawKarlaAgain(extra: { bibleStatus?: string } = {}) {
+    await db.characterSheet.updateMany({ where: { childId: karlaId, status: "approved" }, data: { status: "rejected" } });
+    const s = await sheet(karlaId, NEW, { approvedAt: new Date(Date.now() + 60_000), ...extra });
+    await db.childProfile.update({ where: { id: karlaId }, data: { activeCharacterSheetId: s.id } });
+    return s;
+  }
+
+  /** A finished book with Karla in it, her old drawing frozen in, and her on pages 2 and 5 and the cover. */
+  async function finishedBook(cover = true) {
+    const res = await createAndStartBook(userId, { childId: oliverId, themeId, options: { ...options, cast: [{ profileId: karlaId }] } });
+    if (!res.ok) throw new Error(res.message);
+    await drainQueue();
+    const book = await db.book.findUniqueOrThrow({ where: { id: res.bookId }, include: { pages: { where: { kind: "story" }, orderBy: { index: "asc" } } } });
+    expect(book.status).toBe("ready");
+    for (const p of book.pages) {
+      const scene = p.scene as { characters: string[]; action: string };
+      const withKarla = p.storyNumber === 2 || p.storyNumber === 5;
+      await db.page.update({ where: { id: p.id }, data: { scene: { ...scene, characters: withKarla ? ["Oliver", "Aunt Karla"] : ["Oliver"], action: "Oliver looks up at the sky", mustShow: [] } as Prisma.InputJsonValue, text: withKarla ? p.text : "Oliver looked up at the stars." } });
+    }
+    const outline = book.outline as Record<string, unknown> & { coverScene: { characters: string[] } };
+    await db.book.update({
+      where: { id: book.id },
+      data: {
+        outline: {
+          ...outline,
+          coverScene: { ...outline.coverScene, characters: cover ? ["Oliver", "Aunt Karla"] : ["Oliver"], action: "Oliver waves", mustShow: [] },
+          characters: [
+            { name: "Oliver", species: "a boy", look: "as on the character sheet" },
+            { name: "Aunt Karla", species: "a grown-up woman", look: appearanceText(OLD) },
+          ],
+        } as Prisma.InputJsonValue,
+      },
+    });
+    reqs.length = 0;
+    return book.id;
+  }
+
+  beforeEach(async () => {
+    await resetDb();
+    await syncBuiltInThemes(true);
+    userId = (await makeUser()).id;
+    themeId = (await listThemesForUser(userId)).find((t) => t.slug === "superhero-squad")!.id;
+    const img = new MockImageProvider();
+    reqs = [];
+    const draw = img.generateIllustration.bind(img);
+    img.generateIllustration = async (req) => {
+      reqs.push(req);
+      return draw(req);
+    };
+    resetProviders({ image: img, upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
+    const oliver = await createChild(userId, { firstName: "Oliver", age: 5, pronouns: "he", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] });
+    const karla = await createGrownUp(userId, { firstName: "Karla", relationship: "Aunt", pronouns: "she" });
+    if (!oliver.ok || !karla.ok) throw new Error("setup");
+    oliverId = oliver.id;
+    karlaId = karla.id;
+    await sheet(karlaId, OLD, { approvedAt: new Date() });
+  });
+  afterEach(() => {
+    process.env.STORY_REVIEW = "false";
+    resetConfigCache();
+    resetProviders();
+  });
+
+  it("offers nothing while the book uses everyone's current drawing", async () => {
+    const bookId = await finishedBook();
+    expect(await newerDrawings(userId, bookId)).toEqual([]);
+    // Someone else's book is never offered, whatever its drawings.
+    const other = await makeUser("other@example.com");
+    await drawKarlaAgain();
+    expect(await newerDrawings(other.id, bookId)).toEqual([]);
+    expect(await switchToCurrentDrawing(other.id, bookId, karlaId)).toEqual({ ok: false, message: "Book not found." });
+  });
+
+  it("switches a finished book to Karla's current drawing and redraws only the pages she is on and the cover", async () => {
+    const bookId = await finishedBook();
+    const now = await drawKarlaAgain();
+    const [offer, ...rest] = await newerDrawings(userId, bookId);
+    expect(rest).toEqual([]);
+    expect(offer).toMatchObject({ personId: karlaId, name: "Karla", star: false, sheetId: now.id, ready: true, pages: [2, 5], cover: true });
+    expect(offer.estimateUsd).toBeGreaterThan(0);
+    expect(newerDrawingText({ ...offer, finished: true })).toMatch(/^This book still shows Karla's earlier drawing\. We'll redraw pages 2 and 5, where Karla appears, and the cover with the current drawing\./);
+
+    const before = await db.page.findMany({ where: { bookId, kind: "story" }, orderBy: { index: "asc" } });
+    expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: true, pictures: 3 });
+    const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+    expect(book.status).toBe("generating");
+    expect((book.castSnapshot as Array<{ id: string; characterSheetId: string }>).find((m) => m.id === karlaId)?.characterSheetId).toBe(now.id);
+    // Her look in the book's character guide is the new drawing's; everyone else's is untouched.
+    const guide = (book.outline as { characters: Array<{ name: string; look: string }> }).characters;
+    expect(guide.find((c) => c.name === "Aunt Karla")?.look).toBe(appearanceText(NEW));
+    expect(guide.find((c) => c.name === "Oliver")?.look).toBe("as on the character sheet");
+    const jobs = await db.generationJob.findMany({ where: { bookId, status: "queued" } });
+    expect(jobs.map((j) => j.type).sort()).toEqual(["book.cover", "page.illustrate", "page.illustrate"]);
+    // A second press does nothing more.
+    expect((await switchToCurrentDrawing(userId, bookId, karlaId)).ok).toBe(false);
+
+    await drainQueue();
+    const after = await db.page.findMany({ where: { bookId, kind: "story" }, orderBy: { index: "asc" }, include: { versions: true } });
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    for (const p of after) {
+      const old = before.find((b) => b.id === p.id)!;
+      if (p.storyNumber === 2 || p.storyNumber === 5) {
+        expect(p.imageKey).not.toBe(old.imageKey);
+        expect(p.text).toBe(old.text);
+        // The old picture is in the page's history and can be restored.
+        expect(p.versions.map((v) => v.note)).toContain("Redraw with Karla's current drawing");
+        expect(p.versions.find((v) => v.note === "Redraw with Karla's current drawing")?.imageKey).toBe(old.imageKey);
+      } else {
+        expect(p.imageKey).toBe(old.imageKey);
+        expect(p.versions).toHaveLength(0);
+      }
+    }
+    // Every new picture was drawn from her new drawing, and told to follow it.
+    expect(reqs).toHaveLength(3);
+    for (const r of reqs) {
+      expect(r.cast?.find((c) => c.name === "Karla")?.bible?.hair).toBe("a short silver bob");
+      expect(r.cast?.find((c) => c.name === "Karla")?.image).not.toBeNull();
+      expect(r.note).toContain("Draw Karla exactly as Karla's character sheet shows");
+    }
+    expect(await newerDrawings(userId, bookId)).toEqual([]);
+  });
+
+  it("someone in no picture is switched for free, with nothing redrawn", async () => {
+    const bookId = await finishedBook(false);
+    await db.page.updateMany({ where: { bookId, kind: "story" }, data: { scene: { characters: ["Oliver"], action: "Oliver looks up at the sky", mustShow: [], setting: "a backyard", mood: "calm", framing: "wide", timeOfDay: "night" } as Prisma.InputJsonValue, text: "Oliver looked up at the stars." } });
+    await drawKarlaAgain();
+    const [offer] = await newerDrawings(userId, bookId);
+    expect(offer).toMatchObject({ pages: [], cover: false, estimateUsd: 0 });
+    expect(newerDrawingText({ ...offer, finished: true })).toBe("Karla isn't in any picture of this book yet. Switch now and any picture you redraw later will show Karla as drawn now. It costs nothing.");
+    expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: true, pictures: 0 });
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    expect(await db.generationJob.count({ where: { bookId, status: "queued" } })).toBe(0);
+  });
+
+  it("waits while the new drawing's details are written, and while a picture of the book is being drawn", async () => {
+    const bookId = await finishedBook();
+    const now = await drawKarlaAgain({ bibleStatus: "pending" });
+    const [offer] = await newerDrawings(userId, bookId);
+    expect(offer.ready).toBe(false);
+    expect(newerDrawingText({ ...offer, finished: true })).toBe("Karla's new drawing is still being finished. Refresh this page in a minute to use it in this book.");
+    expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: false, message: "Karla's new drawing is still being finished. Try again in a minute." });
+    await db.characterSheet.update({ where: { id: now.id }, data: { bibleStatus: "ready" } });
+    const page = await db.page.findFirstOrThrow({ where: { bookId, kind: "story", storyNumber: 7 } });
+    await enqueue("page.edit", { pageId: page.id, note: "make him smile" }, { userId, bookId, pageId: page.id });
+    expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: false, message: "A picture in this book is being drawn right now. Try again when it's done." });
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+  });
+
+  it("a newborn's drawing never stands in for a drawing from photos, nor one in another style", async () => {
+    const bookId = await finishedBook();
+    await sheet(karlaId, NEW, { approvedAt: new Date(Date.now() + 60_000), newborn: true });
+    const other = await sheet(karlaId, bible("braids"), { approvedAt: new Date(Date.now() + 120_000) });
+    await db.characterSheet.update({ where: { id: other.id }, data: { style: "painted-whimsy" } });
+    expect(await newerDrawings(userId, bookId)).toEqual([]);
+  });
+
+  it("while the story is read, the star switches to their current drawing for free and the pictures will use it", async () => {
+    process.env.STORY_REVIEW = "true";
+    resetConfigCache();
+    await sheet(oliverId, bible("short brown hair"), { approvedAt: new Date() });
+    const res = await createAndStartBook(userId, { childId: oliverId, themeId, options });
+    if (!res.ok) throw new Error(res.message);
+    await drainQueue();
+    expect((await db.book.findUniqueOrThrow({ where: { id: res.bookId } })).status).toBe("story_review");
+    await db.characterSheet.updateMany({ where: { childId: oliverId, status: "approved" }, data: { status: "rejected" } });
+    const now = await sheet(oliverId, bible("a curly brown mop"), { approvedAt: new Date(Date.now() + 60_000) });
+    const [offer] = await newerDrawings(userId, res.bookId);
+    expect(offer).toMatchObject({ personId: oliverId, name: "Oliver", star: true, pages: [], cover: false, estimateUsd: 0 });
+    expect(newerDrawingText({ ...offer, finished: false })).toBe("This story still uses Oliver's earlier drawing. Switch now and every picture will show Oliver as drawn now. Nothing is drawn yet, so it costs nothing.");
+    expect(await switchToCurrentDrawing(userId, res.bookId, oliverId)).toEqual({ ok: true, pictures: 0 });
+    const book = await db.book.findUniqueOrThrow({ where: { id: res.bookId } });
+    expect(book).toMatchObject({ status: "story_review", characterSheetId: now.id });
+    expect(await db.generationJob.count({ where: { bookId: res.bookId, status: "queued" } })).toBe(0);
+    // The pictures are drawn from the new drawing.
+    expect((await approveStory(userId, res.bookId)).ok).toBe(true);
+    await drainQueue();
+    expect(reqs.length).toBeGreaterThan(0);
+    expect(reqs.every((r) => r.bible?.hair === "a curly brown mop")).toBe(true);
+  });
+
+  it("a finished book waits for the switch's new cover even when its pages are done first", async () => {
+    const bookId = await finishedBook();
+    await drawKarlaAgain();
+    expect((await switchToCurrentDrawing(userId, bookId, karlaId)).ok).toBe(true);
+    // The pages are drawn; the cover job is still waiting.
+    await db.page.updateMany({ where: { bookId, kind: "story" }, data: { imageStatus: "done" } });
+    await db.generationJob.updateMany({ where: { bookId, type: "page.illustrate" }, data: { status: "succeeded" } });
+    expect(await maybeFinalizeBook(bookId)).toBe(false);
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("generating");
+    // Once the new cover is saved, the book is ready.
+    await db.book.update({ where: { id: bookId }, data: { coverImageKey: "users/x/new-cover.png" } });
+    expect(await maybeFinalizeBook(bookId)).toBe(true);
+  });
+});
+
+describe("rewriting one person's look in the character guide", () => {
+  const guide = [
+    { name: "Grandma Rose", species: "a grandmother (a grown-up woman)", look: "old" },
+    { name: "Rose", species: "a child aged 6", look: "old kid" },
+    { name: "Mr. Puddle", species: "a duck", look: "yellow" },
+  ];
+  it("finds their entry by exact name first, never another person's, and never a grown-up's for a child", () => {
+    expect(guideWithLook(guide, ["Rose"], ["Grandma Rose"], "new", true)).toEqual([guide[0], { ...guide[1], look: "new" }, guide[2]]);
+    expect(guideWithLook(guide, ["Grandma Rose", "Rose"], ["Rose"], "new", false)).toEqual([{ ...guide[0], look: "new" }, guide[1], guide[2]]);
+    // A child named only in a grown-up's entry is not given it.
+    expect(guideWithLook([guide[0]], ["Rose"], [], "new", true)).toEqual([guide[0]]);
+    // Not listed: unchanged.
+    expect(guideWithLook(guide, ["Karla"], [], "new", false)).toBe(guide);
+    expect(guideWithLook(undefined, ["Karla"], [], "new", false)).toBeUndefined();
+  });
+});
