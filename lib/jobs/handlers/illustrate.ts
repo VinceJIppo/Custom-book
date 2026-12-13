@@ -29,6 +29,7 @@ import {
   type Usage,
 } from "../../providers/types";
 import { toReference } from "../../images/process";
+import { deleteWithScreenCopy, storeScreenCopy } from "../../images/screen";
 import { checkCeilingUsd, withCostCeiling } from "../../cost/ceiling";
 import { VISION_CHECK_USD } from "../../cost/prices";
 import { maybeFinalizeBook } from "./finalize";
@@ -812,6 +813,8 @@ async function storeRender(
     extFor(r.print.mimeType),
   );
   await storage.put(printKey, r.print.data, r.print.mimeType);
+  // A light copy for browsers; the print file stays as it is (lib/images/screen.ts).
+  await storeScreenCopy(printKey, r.print.data);
   let workingKey = printKey;
   if (r.working.data !== r.print.data) {
     workingKey = keys.pageWorking(
@@ -1033,7 +1036,7 @@ async function savePicture(pageId: string, r: RenderResult, stored: { printKey: 
 
 /** Best effort: removes files a job stored for something that no longer exists. */
 async function removeStored(keysToRemove: string[]) {
-  for (const key of new Set(keysToRemove)) await getStorage().delete(key).catch(() => undefined);
+  for (const key of new Set(keysToRemove)) await deleteWithScreenCopy(key);
 }
 
 /** Edit the current picture with a note ("make him smile"), keeping the composition. */
@@ -1091,6 +1094,7 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
     const coverVersion = (outline.coverVersion ?? book.version) + (redraw ? 1 : 0);
     const key = keys.coverImage(book.userId, book.childId, book.id, coverVersion, ext);
     await getStorage().put(key, r.print.data, r.print.mimeType);
+    await storeScreenCopy(key, r.print.data);
     const fresh = await db.book.findUnique({ where: { id: book.id }, select: { outline: true, coverImageKey: true } });
     const saved = fresh
       ? await db.book.updateMany({
@@ -1106,7 +1110,7 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
       await removeStored([key]);
       return { usage: r.usage, result: { gone: true } };
     }
-    if (fresh.coverImageKey && fresh.coverImageKey !== key) await getStorage().delete(fresh.coverImageKey).catch(() => undefined);
+    if (fresh.coverImageKey && fresh.coverImageKey !== key) await deleteWithScreenCopy(fresh.coverImageKey);
     // This job is still "running" here: it tells the book not to wait for itself.
     await maybeFinalizeBook(book.id, { coverJobId: job.id });
     return { usage: r.usage, result: { key, qaScore: r.qaScore } };

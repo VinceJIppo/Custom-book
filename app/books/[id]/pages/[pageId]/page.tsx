@@ -35,7 +35,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   const book = await getBookForUser(user.id, id);
   const page = book?.pages.find((p) => p.id === pageId);
   if (!book || !page) notFound();
-  const view = await buildBookView(book);
+  const view = await buildBookView(book, { screen: true });
   const physical = view.pages.filter((p) => p.pageId === page.id);
   const versions = await listVersions(user.id, page.id);
   const story = book.pages.filter((p) => p.kind === "story").sort((a, b) => a.index - b.index);

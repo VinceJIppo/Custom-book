@@ -1,4 +1,5 @@
 import type { Book, Page } from "@prisma/client";
+import { screenUrl } from "../images/screen";
 import { getStorage } from "../storage";
 import { getPrintRouter } from "../providers/registry";
 import { paginate } from "./paginate";
@@ -29,6 +30,11 @@ export interface BookViewOptions {
    * the web service and the worker are set up differently.
    */
   siteAddress?: string;
+  /**
+   * For a browser: pictures link to their light screen copies (lib/images/screen.ts) instead of the
+   * print files. Print files, PDFs and the print layout never set this.
+   */
+  screen?: boolean;
 }
 
 /** Builds the flipbook / print view: paginated, padded, with short-lived image URLs. */
@@ -46,10 +52,12 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
   const urlCache = new Map<string, string>();
   const urlFor = async (key: string | null) => {
     if (!key) return null;
-    if (!urlCache.has(key)) urlCache.set(key, opts.resolveUrl ? await opts.resolveUrl(key) : await storage.signedUrl(key));
+    if (!urlCache.has(key)) urlCache.set(key, opts.resolveUrl ? await opts.resolveUrl(key) : opts.screen ? await screenUrl(key) : await storage.signedUrl(key));
     return urlCache.get(key)!;
   };
 
+  // Every picture's link at once: a screen copy lookup can be a storage round trip.
+  await Promise.all([...new Set([...pages.map((p) => p.imageKey), book.coverImageKey].filter((k): k is string => !!k))].map((k) => urlFor(k)));
   const views: PageView[] = [];
   for (const pp of physical) {
     const p = pp.pageId ? byId.get(pp.pageId) : undefined;

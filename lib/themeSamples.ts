@@ -1,7 +1,7 @@
+import { screenUrl } from "./images/screen";
 import fs from "node:fs";
 import path from "node:path";
 import { db } from "./db";
-import { getStorage } from "./storage";
 import type { ThemeConfig } from "./schemas/theme";
 
 const SAMPLE_DIR = path.join(process.cwd(), "public", "theme-samples");
@@ -33,10 +33,9 @@ export async function themeSamples(userId: string, themes: Array<{ id: string; s
       select: { imageKey: true, book: { select: { themeId: true } } },
       take: 200,
     });
-    const storage = getStorage();
     for (const p of pages) {
       const list = (out[p.book.themeId] ??= []);
-      if (list.length < 3 && p.imageKey && !p.imageKey.endsWith(".svg")) list.push(await storage.signedUrl(p.imageKey, 3600));
+      if (list.length < 3 && p.imageKey && !p.imageKey.endsWith(".svg")) list.push(await screenUrl(p.imageKey, 3600));
     }
   }
   return out;

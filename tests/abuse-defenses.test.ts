@@ -614,8 +614,8 @@ describe("approving a character drawing", () => {
       lockDuringDelete.push((await db.user.findUniqueOrThrow({ where: { id: user.id } })).moneyLockUntil);
     });
     expect(await approveSheetOption(user.id, sheet.id, 1)).toEqual({ ok: true, deletedPhotos: 1 });
-    // One delete for the unused option, one for the photo, both after the lock was released.
-    expect(lockDuringDelete).toEqual([null, null]);
+    // The unused option and its screen copy, then the photo, all after the lock was released.
+    expect(lockDuringDelete).toEqual([null, null, null]);
     expect(await db.childPhoto.count({ where: { childId: sheet.childId } })).toBe(0);
   });
 

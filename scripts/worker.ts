@@ -44,6 +44,19 @@ async function main() {
   const { repairStuckBooks } = await import("../lib/jobs/aiJobs");
   const { recordWorkerHeartbeat } = await import("../lib/jobs/heartbeat");
   backfillSignupEvents().catch((err) => log.error("Sign-up log backfill failed", { err }));
+  // Light screen copies of pictures drawn before copies existed (lib/images/screenBackfill.ts): a
+  // minute after start, then every 6 hours, one pass at a time, here at the worker's low priority.
+  const { fillMissingScreenCopies } = await import("../lib/images/screenBackfill");
+  let copying = false;
+  const fillCopies = () => {
+    if (copying || stopping) return;
+    copying = true;
+    fillMissingScreenCopies({ stopping: () => stopping })
+      .catch((err) => log.error("Screen copy catch-up failed", { err }))
+      .finally(() => (copying = false));
+  };
+  const firstCopies = setTimeout(fillCopies, 60_000);
+  const copyTimer = setInterval(fillCopies, 6 * 3600_000);
   // The check-in comes from this timer and never at start-up, so a worker that crashes on every
   // start doesn't look alive. The website warns the admins when check-ins stop (lib/jobs/heartbeat.ts).
   const guardTimer = setInterval(() => {
@@ -79,6 +92,8 @@ async function main() {
   await Promise.all(Array.from({ length: config.WORKER_CONCURRENCY }, slot));
   clearInterval(pollTimer);
   clearInterval(guardTimer);
+  clearTimeout(firstCopies);
+  clearInterval(copyTimer);
   process.exit(0);
 }
 

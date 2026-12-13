@@ -1,3 +1,4 @@
+import { deleteWithScreenCopy } from "../images/screen";
 import { creditProblem } from "../credits";
 import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { jobEstimate } from "../credits/hold";
@@ -311,8 +312,8 @@ export async function approveSheetOption(userId: string, sheetId: string, index:
   if (!c) return { ok: true, deletedPhotos: 0 };
   // The clean-up is slow storage work with no money decision in it, so it runs after the lock is released.
   // Unchosen options and the earlier tries' drawings are no longer needed (they still count as tries).
-  for (const key of c.unchosenKeys) await getStorage().delete(key);
-  for (const key of c.passedOverKeys) await getStorage().delete(key).catch(() => undefined);
+  for (const key of c.unchosenKeys) await deleteWithScreenCopy(key);
+  for (const key of c.passedOverKeys) await deleteWithScreenCopy(key);
   return { ok: true, deletedPhotos: c.deleteOriginals ? await deleteAllPhotos(c.childId) : 0 };
 }
 
@@ -371,8 +372,7 @@ export async function deleteCharacterSheet(userId: string, sheetId: string): Pro
   const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId } }, include: { child: true } });
   if (!sheet || sheet.status === "deleted") return { ok: false, message: "That character was not found." };
   if (sheet.status === "generating") return { ok: false, message: "This character is still being drawn. Delete it once it's done." };
-  const storage = getStorage();
-  for (const key of sheet.imageKeys as string[]) await storage.delete(key).catch(() => undefined);
+  for (const key of sheet.imageKeys as string[]) await deleteWithScreenCopy(key);
   await db.$transaction(async (tx) => {
     await tx.characterSheet.update({
       where: { id: sheet.id },

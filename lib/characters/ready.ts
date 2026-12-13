@@ -1,5 +1,5 @@
+import { screenUrl } from "../images/screen";
 import { db } from "../db";
-import { getStorage } from "../storage";
 import { HOUSE_STYLE } from "../schemas/theme";
 import { parseBabyLook, petDescription, profileSubject, type ProfileSubject } from "../schemas/child";
 import { approveSheetOption } from "./service";
@@ -47,7 +47,6 @@ export async function charactersWaiting(userId: string, opts: { only?: string[];
       _count: { select: { photos: true } },
     },
   });
-  const storage = getStorage();
   const tops = profiles
     .map((p) => {
       const subject = profileSubject(p);
@@ -71,7 +70,7 @@ export async function charactersWaiting(userId: string, opts: { only?: string[];
       sheetId: top.id,
       status: top.status as ReadyCard["status"],
       started: running.has(top.id),
-      urls: top.status === "draft" ? await Promise.all((top.imageKeys as string[]).map((k) => storage.signedUrl(k))) : [],
+      urls: top.status === "draft" ? await Promise.all((top.imageKeys as string[]).map((k) => screenUrl(k))) : [],
       note: top.note,
       error: top.status === "failed" ? top.error : null,
       canDraw: subject === "newborn" ? !!parseBabyLook(p.babyLook) : p._count.photos > 0 || !!petDescription(p),
@@ -134,15 +133,15 @@ export async function chosenPortraits(userId: string, childIds: string[]): Promi
     where: { id: { in: childIds.slice(0, 12) }, userId },
     include: { characterSheets: { where: { style: HOUSE_STYLE, status: "approved" }, orderBy: { approvedAt: "desc" }, take: 1 } },
   });
-  const storage = getStorage();
-  const out: Array<{ childId: string; name: string; url: string }> = [];
-  for (const id of childIds) {
-    const p = people.find((x) => x.id === id);
-    const s = p?.characterSheets[0];
-    const key = s && s.selectedIndex != null ? (s.imageKeys as string[])[s.selectedIndex] : undefined;
-    if (p && key) out.push({ childId: p.id, name: p.nickname || p.firstName, url: await storage.signedUrl(key) });
-  }
-  return out;
+  const found = await Promise.all(
+    childIds.map(async (id) => {
+      const p = people.find((x) => x.id === id);
+      const s = p?.characterSheets[0];
+      const key = s && s.selectedIndex != null ? (s.imageKeys as string[])[s.selectedIndex] : undefined;
+      return p && key ? { childId: p.id, name: p.nickname || p.firstName, url: await screenUrl(key) } : null;
+    }),
+  );
+  return found.filter((x): x is { childId: string; name: string; url: string } => !!x);
 }
 
 /** Someone the family screen saved who still has no drawing on its way: photos to add, or a drawing to start. */

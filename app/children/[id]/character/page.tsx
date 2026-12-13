@@ -1,3 +1,4 @@
+import { screenUrl } from "@/lib/images/screen";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -89,7 +90,7 @@ export default async function CharacterPage({
       .filter((s) => s.status !== "rejected" && s.status !== "deleted")
       .map(async (s) => {
         const keys = s.imageKeys as string[];
-        const urls = await Promise.all(keys.map((k) => storage.signedUrl(k)));
+        const urls = await Promise.all(keys.map((k) => screenUrl(k)));
         // A drawing someone can see (waiting to be picked, or the character) must have its file: if
         // it is gone, the page says so (and how to fix it) instead of showing a broken picture.
         const shown = s.status === "draft" ? keys : s.status === "approved" && s.selectedIndex != null ? [keys[s.selectedIndex]] : [];

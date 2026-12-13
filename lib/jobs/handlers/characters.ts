@@ -1,3 +1,4 @@
+import { deleteWithScreenCopy, storeScreenCopy } from "../../images/screen";
 import type { GenerationJob, Prisma } from "@prisma/client";
 import { db } from "../../db";
 import { getStorage, keys } from "../../storage";
@@ -95,6 +96,8 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     for (const [i, img] of value.entries()) {
       const key = keys.sheetImage(sheet.child.userId, sheet.childId, sheet.id, i, extFor(img.mimeType));
       await getStorage().put(key, img.data, img.mimeType);
+      // A light copy for the character pages and portraits (lib/images/screen.ts).
+      await storeScreenCopy(key, img.data);
       imageKeys.push(key);
     }
     const saved = await db.characterSheet.updateMany({
@@ -104,7 +107,7 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     if (saved.count === 0) {
       // The person (or the whole account) was deleted while this was drawn: remove what was just
       // stored, and still report the cost so it's charged.
-      for (const key of imageKeys) await getStorage().delete(key).catch(() => undefined);
+      for (const key of imageKeys) await deleteWithScreenCopy(key);
       return { usage, result: { options: 0, gone: true } };
     }
     return { usage, result: { options: imageKeys.length } };

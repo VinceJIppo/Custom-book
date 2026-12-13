@@ -39,7 +39,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   }
   const error = (await searchParams).error;
   const creditUse = await bookCreditUse(user.id, book.id);
-  const [view, progress] = await Promise.all([book.pages.length ? buildBookView(book) : null, getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email) })]);
+  const [view, progress] = await Promise.all([book.pages.length ? buildBookView(book, { screen: true }) : null, getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email) })]);
   return (
     <div className="space-y-4">
       <Link href={`/children/${book.childId}/character`} className="ss-link body-s inline-flex min-h-11 items-center">

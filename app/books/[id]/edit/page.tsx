@@ -42,7 +42,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
       </p>
     );
   }
-  const view = await buildBookView(book);
+  const view = await buildBookView(book, { screen: true });
   const story = book.pages.filter((p) => p.kind === "story").sort((a, b) => a.index - b.index);
   const busy = story.some((p) => p.imageStatus === "pending");
   // Admins only (lib/books/redraw.ts): plan and draw every picture again.

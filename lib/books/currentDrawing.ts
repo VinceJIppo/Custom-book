@@ -12,10 +12,10 @@
  * into its history and can be restored, the words never change, and the book shows the normal picture
  * progress until the new pictures are done (lib/jobs/handlers/finalize.ts).
  */
+import { screenUrl } from "../images/screen";
 import type { CharacterSheet, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
-import { getStorage } from "../storage";
 import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { bookSpentSoFar, jobEstimate } from "../credits/hold";
 import { freeBudgetProblem } from "../cost/siteBudget";
@@ -252,8 +252,7 @@ export async function newerDrawings(userId: string, bookId: string): Promise<New
 /** The same, with a viewable link to each drawing (the old one may be gone if it was deleted). */
 export async function newerDrawingsToShow(userId: string, bookId: string) {
   const found = await newerDrawings(userId, bookId);
-  const storage = getStorage();
-  const link = (key: string | null) => (key ? storage.signedUrl(key).catch(() => null) : Promise.resolve(null));
+  const link = (key: string | null) => (key ? screenUrl(key).catch(() => null) : Promise.resolve(null));
   return Promise.all(found.map(async (d) => ({ ...d, oldUrl: await link(d.oldImageKey), newUrl: await link(d.imageKey) })));
 }
 
