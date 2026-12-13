@@ -10,6 +10,9 @@
  *
  *   IMAGE_PROVIDER=gemini GEMINI_API_KEY=... STORY_REVIEW=true AUTO_PRINT_FILES=false \
  *     npx tsx scripts/draw-sample-book.ts --json story-lab/giant.json --family giant --out story-lab/giant-book
+ *   ... --json story-lab/grand.json --family grand --story kettle-lane:superpower-called-helping --out story-lab/grand-book
+ *
+ * --family grand is a grandparent's book: Grandma Linda stars with Grandpa Joe, Mom, Dad and ten grandkids.
  *
  * In a cloud session whose network proxy holds the Gemini key, also set NODE_USE_ENV_PROXY=1 and pass any
  * GEMINI_API_KEY: Node's fetch skips the proxy without it, so the proxy never swaps in the real key.
@@ -27,8 +30,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-/** Made-up families for the samples: who they are and how each one looks. */
-const FAMILIES: Record<string, { hero: { name: string; age: number; pronouns: "he" | "she"; look: string }; grownups: Array<{ name: string; relationship: string; pronouns: "he" | "she"; look: string }>; pet?: { name: string; species: string; pronouns: "he" | "she"; look: string } }> = {
+type Person = { name: string; pronouns: "he" | "she"; look: string };
+/**
+ * Made-up families for the samples: who they are and how each one looks. A hero with a relationship
+ * is a grandparent (a grown-up who stars); kids are the other children in the book.
+ */
+const FAMILIES: Record<string, { hero: Person & { age: number; relationship?: string; about?: string }; grownups: Array<Person & { relationship: string }>; kids?: Array<Person & { age: number }>; pet?: Person & { species: string } }> = {
   giant: {
     hero: { name: "Leo", age: 5, pronouns: "he", look: "a five-year-old boy with short wavy dark brown hair, warm light-brown skin, big brown eyes and a few freckles across his nose; he wears a navy and green striped sweater, brown corduroy trousers and red sneakers" },
     grownups: [
@@ -36,6 +43,27 @@ const FAMILIES: Record<string, { hero: { name: string; age: number; pronouns: "h
       { name: "Sam", relationship: "Dad", pronouns: "he", look: "a man in his thirties with short brown hair and a short neat brown beard, fair skin and hazel eyes; he wears a grey hoodie under a dark charcoal jacket, dark jeans and brown boots" },
     ],
     pet: { name: "Biscuit", species: "dog", pronouns: "he", look: "a small scruffy tan and white terrier mix with floppy ears, a short wagging tail and a red collar" },
+  },
+  // The family of the grandparents' sample ("Grandma Linda and Grandpa Joe and the Teacup Notes").
+  grand: {
+    hero: { name: "Linda", age: 0, relationship: "Grandma", about: "bakes on Sundays, fixes every bike in town and always has a peppermint in her cardigan pocket", pronouns: "she", look: "a warm, lively grandmother in her late sixties with short curly silver hair, fair skin with rosy cheeks and laugh lines, hazel eyes and round red-framed reading glasses; she wears a long red knitted cardigan over a teal blouse, a dark green skirt and brown walking shoes" },
+    grownups: [
+      { name: "Joe", relationship: "Grandpa", pronouns: "he", look: "a cheerful, tall grandfather around seventy with short white hair, a neat short white beard, fair skin and blue eyes, no glasses and no hat; he wears a mustard-yellow sweater over a blue checked collared shirt, brown corduroy trousers and brown shoes" },
+      { name: "Bina", relationship: "Mom", pronouns: "she", look: "a woman in her late thirties with long straight black hair in a low ponytail, warm brown skin and dark brown eyes; she wears a plum cardigan over a white top, blue jeans and grey sneakers" },
+      { name: "Sam", relationship: "Dad", pronouns: "he", look: "a man around forty with short sandy-brown hair, a short sandy beard, fair skin and blue eyes; he wears a navy hoodie, khaki trousers and brown boots" },
+    ],
+    kids: [
+      { name: "Ava", age: 4, pronouns: "she", look: "a four-year-old girl with a short black bob and a fringe, light brown skin and big dark eyes; she wears a pink sweater with a white collar, a grey pinafore dress and red shoes" },
+      { name: "Ben", age: 7, pronouns: "he", look: "a seven-year-old boy with short sandy-brown hair sticking up at the front, light skin, blue eyes and freckles; he wears a sky-blue sweatshirt, navy trousers and grey sneakers" },
+      { name: "Cleo", age: 2, pronouns: "she", look: "a two-year-old toddler girl with short wispy dark curls, light brown skin and big brown eyes; she wears a mint-green romper, white socks and soft white shoes" },
+      { name: "Dev", age: 9, pronouns: "he", look: "a nine-year-old boy with straight black hair in a short bowl cut, light brown skin, dark eyes and round blue glasses; he wears a teal T-shirt, grey shorts and blue sneakers" },
+      { name: "Eli", age: 5, pronouns: "he", look: "a five-year-old boy with wavy brown hair, light brown skin and brown eyes; he wears an orange raincoat over a white T-shirt, navy trousers and green rain boots" },
+      { name: "Fern", age: 11, pronouns: "she", look: "an eleven-year-old girl, the tallest of the children, with long wavy dark brown hair in a single braid, light brown skin, brown eyes and freckles; she wears a forest-green hoodie, black leggings and white sneakers" },
+      { name: "Gus", age: 3, pronouns: "he", look: "a three-year-old boy with fluffy light-brown hair, light brown skin, round cheeks and brown eyes; he wears blue dungarees over a yellow striped T-shirt and small brown boots" },
+      { name: "Hana", age: 8, pronouns: "she", look: "an eight-year-old girl with shoulder-length straight black hair and a yellow headband, light brown skin and dark eyes; she wears a yellow dress with white dots, white socks and yellow shoes" },
+      { name: "Ivy", age: 6, pronouns: "she", look: "a six-year-old girl with curly light-brown hair in two puffs, light brown skin and hazel eyes; she wears a lavender sweater, a denim skirt, striped tights and purple shoes" },
+      { name: "Jude", age: 10, pronouns: "he", look: "a ten-year-old boy with short curly black hair, light brown skin and brown eyes; he wears a red-and-white striped T-shirt, blue jeans and red sneakers" },
+    ],
   },
 };
 
@@ -84,11 +112,16 @@ async function main() {
     if (!r.ok || !r.id) throw new Error(`Couldn't save a family member: ${JSON.stringify(r)}`);
     return r.id;
   };
-  const hero = await made(await createChild(user.id, { firstName: family.hero.name, age: family.hero.age, pronouns: family.hero.pronouns, favorites: empty, friends: [] }));
-  const people = [];
-  for (const g of family.grownups) people.push({ id: await made(await createGrownUp(user.id, { kind: "grownup", firstName: g.name, relationship: g.relationship, pronouns: g.pronouns })), look: g.look, kind: "grown-up" as const });
-  if (family.pet) people.push({ id: await made(await createPet(user.id, { kind: "pet", firstName: family.pet.name, species: family.pet.species, pronouns: family.pet.pronouns })), look: family.pet.look, kind: "pet" as const });
-  const everyone = [{ id: hero, look: family.hero.look, kind: "child" as const }, ...people];
+  // A hero with a relationship is a grandparent who stars (a grown-up); otherwise a child.
+  const grandHero = !!family.hero.relationship;
+  const hero = grandHero
+    ? await made(await createGrownUp(user.id, { kind: "grownup", firstName: family.hero.name, relationship: family.hero.relationship, about: family.hero.about, pronouns: family.hero.pronouns }))
+    : await made(await createChild(user.id, { firstName: family.hero.name, age: family.hero.age, pronouns: family.hero.pronouns, favorites: empty, friends: [] }));
+  const people: Array<{ id: string; look: string; kind: "child" | "grown-up" | "pet"; name: string }> = [];
+  for (const g of family.grownups) people.push({ id: await made(await createGrownUp(user.id, { kind: "grownup", firstName: g.name, relationship: g.relationship, pronouns: g.pronouns })), look: g.look, kind: "grown-up", name: g.name });
+  for (const k of family.kids ?? []) people.push({ id: await made(await createChild(user.id, { firstName: k.name, age: k.age, pronouns: k.pronouns, favorites: empty, friends: [] })), look: k.look, kind: "child", name: k.name });
+  if (family.pet) people.push({ id: await made(await createPet(user.id, { kind: "pet", firstName: family.pet.name, species: family.pet.species, pronouns: family.pet.pronouns })), look: family.pet.look, kind: "pet", name: family.pet.name });
+  const everyone = [{ id: hero, look: family.hero.look, kind: grandHero ? ("grown-up" as const) : ("child" as const), name: family.hero.name }, ...people];
   let sheetsUsd = 0;
   for (const p of everyone) {
     const views = p.kind === "pet"
@@ -103,8 +136,8 @@ async function main() {
     await db.characterSheet.update({ where: { id: sheet.id }, data: { imageKeys: [key], status: "draft", costUsd: img.usage.costUsd } });
     const ok = await approveSheetOption(user.id, sheet.id, 0);
     if (!ok.ok) throw new Error(`Couldn't approve a drawing: ${ok.message}`);
-    fs.writeFileSync(path.join(out, `character-${p.kind}-${p.id.slice(-4)}.jpg`), await sharp(img.value.data).resize({ width: 1400, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer());
-    log(`drew the ${p.kind} character`);
+    fs.writeFileSync(path.join(out, `character-${p.name.toLowerCase()}.jpg`), await sharp(img.value.data).resize({ width: 1400, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer());
+    log(`drew ${p.name} (${p.kind})`);
   }
   await drainQueue();
   log("character details written");
@@ -115,7 +148,7 @@ async function main() {
   const started = await createAndStartBook(user.id, {
     childId: hero,
     themeId: theme.id,
-    options: { length: sample.pages.length, readingLevel: family.hero.age < 4 ? "2-4" : family.hero.age < 6 ? "4-6" : "6-8", style: HOUSE_STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false, starterId, cast: people.map((p) => ({ profileId: p.id })), pictureSpeed: "now" },
+    options: { length: sample.pages.length, readingLevel: grandHero || family.hero.age >= 6 ? "6-8" : family.hero.age < 4 ? "2-4" : "4-6", style: HOUSE_STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false, starterId, voice: theme.config.starters?.find((s) => s.id === starterId)?.voice, cast: people.map((p) => ({ profileId: p.id })), pictureSpeed: "now" },
   });
   if (!started.ok) throw new Error(`Couldn't start the book: ${started.message}`);
   const bookId = started.bookId;
