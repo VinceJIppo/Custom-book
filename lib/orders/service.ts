@@ -46,6 +46,7 @@ function pricingConfig(givesCredits: boolean) {
 export async function orderableExports(userId: string, bookId: string) {
   const book = await db.book.findFirst({ where: { id: bookId, userId }, include: { pages: true } });
   if (!book) return { book: null, exports: [] };
+  if (book.status !== "ready") return { book, exports: [] };
   const currentKey = book.pages.length ? (await buildBookView(book)).contentKey : "";
   const exports = await db.bookExport.findMany({ where: { bookId, userId, status: "ready", preflightOk: true }, orderBy: { createdAt: "desc" } });
   const router = getPrintRouter();

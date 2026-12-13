@@ -15,6 +15,10 @@ export interface NewerDrawingProps {
   pages: number[];
   cover: boolean;
   estimateUsd: number;
+  /** Credits are on: the new pictures are paid with them. */
+  credits?: boolean;
+  /** What the book uses now: a drawing, one since deleted, or words (no drawing). */
+  old?: "drawing" | "deleted" | "words";
   oldUrl: string | null;
   newUrl: string | null;
 }
@@ -27,13 +31,18 @@ function pagesText(pages: number[], name: string): string {
 }
 
 /** What switching does in this book, in plain words. */
-export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" | "ready" | "pages" | "cover" | "estimateUsd">): string {
+export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" | "ready" | "pages" | "cover" | "estimateUsd" | "credits" | "old">): string {
   if (!p.ready) return `${p.name}'s new drawing is still being finished. Refresh this page in a minute to use it in this book.`;
-  if (!p.finished) return `This story still uses ${p.name}'s earlier drawing. Switch now and every picture will show ${p.name} as drawn now. Nothing is drawn yet, so it costs nothing.`;
-  const cost = `About $${p.estimateUsd.toFixed(2)} of credits.`;
+  // A person the book had no drawing of was drawn from the family's description.
+  const words = p.old === "words";
+  if (!p.finished)
+    return `${words ? `This story describes ${p.name} in words.` : `This story still uses ${p.name}'s earlier drawing.`} Switch now and every picture will show ${p.name} as drawn now. Nothing is drawn yet, so it costs nothing.`;
+  const cost = p.credits === false ? "" : ` About $${p.estimateUsd.toFixed(2)} of credits.`;
+  const now = words ? `This book draws ${p.name} from your description.` : `This book still shows ${p.name}'s earlier drawing.`;
+  const drawing = words ? `${p.name}'s drawing` : "the current drawing";
   if (p.pages.length)
-    return `This book still shows ${p.name}'s earlier drawing. We'll redraw ${pagesText(p.pages, p.name)}${p.cover ? " and the cover" : ""} with the current drawing. The words stay the same, and each page's earlier picture stays in its history so you can bring it back. ${cost}`;
-  if (p.cover) return `This book still shows ${p.name}'s earlier drawing on the cover. We'll redraw the cover with the current drawing. ${cost}`;
+    return `${now} We'll redraw ${pagesText(p.pages, p.name)}${p.cover ? " and the cover" : ""} with ${drawing}. The words stay the same, and each page's earlier picture stays in its history so you can bring it back.${cost}`;
+  if (p.cover) return `${words ? `This book's cover draws ${p.name} from your description.` : `This book still shows ${p.name}'s earlier drawing on the cover.`} We'll redraw the cover with ${drawing}.${cost}`;
   return `${p.name} isn't in any picture of this book yet. Switch now and any picture you redraw later will show ${p.name} as drawn now. It costs nothing.`;
 }
 
@@ -52,7 +61,7 @@ export function NewerDrawing(p: NewerDrawingProps) {
             <img src={p.oldUrl} alt={`${p.name} as drawn in this book`} className="h-24 w-24 rounded-[var(--radius-sm)] bg-paper object-contain ring-1 ring-line" data-testid="newer-drawing-old" />
           ) : (
             <div className="body-s flex h-24 w-24 items-center justify-center rounded-[var(--radius-sm)] bg-paper-sunk p-2 text-ink-muted ring-1 ring-line" data-testid="newer-drawing-old">
-              Described in words
+              {p.old === "words" ? "Described in words" : "Earlier drawing (deleted)"}
             </div>
           )}
           <figcaption className="body-s mt-1 text-ink-muted">In this book</figcaption>

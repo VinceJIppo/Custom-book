@@ -1,4 +1,4 @@
-import { bookCreditUse } from "@/lib/credits";
+import { bookCreditUse, creditsEnabled } from "@/lib/credits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
@@ -23,7 +23,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   // Someone in the book drawn again since it was made: offer their current drawing (lib/books/currentDrawing.ts).
   const newer = await newerDrawingsToShow(user.id, book.id);
   const newerCards = newer.map((d) => (
-    <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} estimateUsd={d.estimateUsd} oldUrl={d.oldUrl} newUrl={d.newUrl} />
+    <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} estimateUsd={d.estimateUsd} credits={creditsEnabled()} old={d.old} oldUrl={d.oldUrl} newUrl={d.newUrl} />
   ));
   if (book.status === "story_review") {
     const pages = book.pages.filter((p) => p.kind === "story").map((p) => ({ id: p.id, storyNumber: p.storyNumber ?? p.index, text: p.text }));
@@ -51,7 +51,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         </p>
       )}
       {newerCards}
-      <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} />
+      <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} />
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}
         <Link href={`/contact?topic=changes&book=${book.id}#help`} className="ss-link" data-testid="report-book-problem">

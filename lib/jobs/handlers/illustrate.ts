@@ -81,12 +81,8 @@ export async function characterFor(book: Book): Promise<CharacterRef | null> {
 
 /** True when the scene's characters list the hero (by what the book calls them, or their first name). */
 export function heroInPicture(ctx: Pick<ReturnType<typeof storyContextFor>, "child">, scene: Pick<Scene, "characters">, heroName: string): boolean {
-  // A grandparent's short name ("Gran", "Oma") must match as a whole word: "Grandpa Joe" or "a woman" is not her.
-  return scene.characters.some((c) =>
-    heroIsGrownUp(ctx.child)
-      ? hasName(c, heroName) || hasName(c, ctx.child.firstName)
-      : c.toLowerCase().includes(heroName.toLowerCase()) || c.toLowerCase().includes(ctx.child.firstName.toLowerCase()),
-  );
+  // Whole words only: "Ian" is never in "Brian", and a grandparent's "Gran" is never "Grandpa Joe" or "a woman".
+  return scene.characters.some((c) => hasName(c, heroName) || hasName(c, ctx.child.firstName));
 }
 
 /**

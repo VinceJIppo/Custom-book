@@ -16,14 +16,15 @@ import type { CharacterSheet, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
 import { getStorage } from "../storage";
-import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
-import { jobEstimate } from "../credits/hold";
+import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { bookSpentSoFar, jobEstimate } from "../credits/hold";
+import { freeBudgetProblem } from "../cost/siteBudget";
 import { CharacterBibleSchema, SceneSchema, petBibleText, type CharacterBible, type Scene } from "../schemas/story";
 import { hairLengthText, heroIsGrownUp, heroIsPet, isGrandparent, type CastMemberSnapshot } from "../schemas/child";
 import { castInScene, heroInPicture } from "../jobs/handlers/illustrate";
 import { storyContextFor } from "./context";
 import { appearanceText, clip, mentions } from "./appearance";
-import { callThemFor, coStarCall, heroCallName } from "./familyNames";
+import { callThemFor, coStarCall, hasName, heroCallName } from "./familyNames";
 import { freshScene } from "./state";
 import { underBudget } from "./pages";
 
@@ -32,6 +33,9 @@ const SWITCHABLE = new Set(["story_review", "ready"]);
 
 /** Jobs that mean a picture of the book is being drawn (or planned) right now. */
 const PICTURE_JOBS = ["page.illustrate", "page.edit", "page.revise", "book.cover", "book.set", "book.artdirect", "book.check", "book.batch", "book.batch.poll", "book.finalize"];
+
+/** What the book uses for this person now: a drawing, a drawing since deleted, or words (no drawing). */
+export type OldDrawing = "drawing" | "deleted" | "words";
 
 export interface NewerDrawing {
   /** The person's profile id. */
@@ -43,6 +47,7 @@ export interface NewerDrawing {
   /** The drawing the book uses now, or null when they were described in words. */
   oldSheetId: string | null;
   oldImageKey: string | null;
+  old: OldDrawing;
   /** Their current approved drawing. */
   sheetId: string;
   imageKey: string;
@@ -52,13 +57,14 @@ export interface NewerDrawing {
   pages: number[];
   /** They are on the cover of a finished book (it is redrawn too). */
   cover: boolean;
-  /** About what the new pictures cost in credits (0 when nothing needs drawing). */
+  /** About what the new pictures cost (0 when nothing needs drawing). */
   estimateUsd: number;
 }
 
 export type SwitchResult = { ok: true; pictures: number } | { ok: false; message: string };
 
 type BookRow = Prisma.BookGetPayload<{ include: { pages: true } }>;
+type Who = { personId: string; name: string; star: boolean; sheetId: string | null; newborn: boolean; member: CastMemberSnapshot | null };
 
 const selectedKey = (s: Pick<CharacterSheet, "imageKeys" | "selectedIndex"> | null | undefined) =>
   s && s.selectedIndex != null ? ((s.imageKeys as string[])[s.selectedIndex] ?? null) : null;
@@ -71,8 +77,8 @@ const bibleOf = (s: Pick<CharacterSheet, "bible"> | null | undefined): Character
 /** Everyone in the book who is drawn from a character: the star, then the cast. */
 function peopleOf(book: BookRow) {
   const ctx = storyContextFor(book);
-  const star = { personId: book.childId, name: ctx.child.nickname || ctx.child.firstName, star: true, sheetId: book.characterSheetId, newborn: !!ctx.child.newborn, member: null as CastMemberSnapshot | null };
-  const cast = (ctx.cast ?? []).map((m) => ({ personId: m.id, name: m.nickname || m.name, star: false, sheetId: m.characterSheetId ?? null, newborn: !!m.newborn, member: m as CastMemberSnapshot | null }));
+  const star: Who = { personId: book.childId, name: ctx.child.nickname || ctx.child.firstName, star: true, sheetId: book.characterSheetId, newborn: !!ctx.child.newborn, member: null };
+  const cast: Who[] = (ctx.cast ?? []).map((m) => ({ personId: m.id, name: m.nickname || m.name, star: false, sheetId: m.characterSheetId ?? null, newborn: !!m.newborn, member: m }));
   return { ctx, people: [star, ...cast] };
 }
 
@@ -81,20 +87,64 @@ function sceneOf(raw: unknown): Scene | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** The pages (by story number) and whether the cover show this person, as their pictures are drawn. */
-function whereDrawn(book: BookRow, ctx: ReturnType<typeof storyContextFor>, who: { star: boolean; personId: string }) {
+/**
+ * What a page's picture was last asked to show beyond its scene: the notes of the edits since its last
+ * full redraw, and that redraw's own note (a parent's "add Aunt Karla waving"). Each history entry is
+ * the page as it was before a change, named after that change, so the newest entry names the change
+ * that made the picture shown now.
+ */
+async function pictureNotes(pageIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!pageIds.length) return out;
+  const versions = await db.pageVersion.findMany({ where: { pageId: { in: pageIds } }, select: { pageId: true, version: true, note: true }, orderBy: { version: "desc" } });
+  const done = new Set<string>();
+  for (const v of versions) {
+    if (done.has(v.pageId)) continue;
+    const note = v.note ?? "";
+    const add = (text: string) => out.set(v.pageId, [out.get(v.pageId), text].filter(Boolean).join(" "));
+    if (note.startsWith("Edit: ")) add(note.slice(6));
+    else if (note.startsWith("Redraw: ")) {
+      add(note.slice(8));
+      done.add(v.pageId);
+    } else if (note.startsWith("Continuity fix: ")) {
+      add(note.slice(16));
+      done.add(v.pageId);
+    } else if (/^(Redraw|Whole book redraw|Restored version)/.test(note)) done.add(v.pageId);
+    // Anything else (new words, a new layout) leaves the picture as it was.
+  }
+  return out;
+}
+
+/**
+ * The story pages (by number) and whether the cover show this person, the way their pictures are
+ * drawn: the star when the scene lists them (or lists nobody, or the whole family in a grandparent's
+ * book); anyone else when castInScene finds them, never on a page whose plan puts them away. On a page
+ * with a plan only the scene counts (its characters are everyone present), elsewhere the words too.
+ */
+async function whereDrawn(book: BookRow, ctx: ReturnType<typeof storyContextFor>, who: Who) {
   const heroName = heroCallName(ctx.child);
-  const shows = (scene: Scene, words?: string) => (who.star ? heroInPicture(ctx, scene, heroName) : castInScene(ctx, scene, heroName, { words }).some((f) => f.m.id === who.personId));
+  const names = guideNames(who, ctx);
+  const grand = heroIsGrownUp(ctx.child);
+  const shows = (scene: Scene, words?: string, asked?: string) => {
+    if (who.star) {
+      const listed = heroInPicture(ctx, scene, heroName) || scene.characters.length === 0 || (grand && scene.characters.some((c) => /\b(whole family|everyone|everybody|all of them)\b/i.test(c)));
+      return listed || (!!asked && [heroName, ctx.child.firstName].some((n) => hasName(asked, n)));
+    }
+    if ((scene.plan?.away ?? []).some((a) => names.some((n) => hasName(a, n)))) return false;
+    const withPlan = (scene.plan?.lines.length ?? 0) > 0;
+    return castInScene(ctx, scene, heroName, { words: withPlan ? undefined : words, asked }).some((f) => f.m.id === who.personId);
+  };
+  const story = book.pages.filter((p) => p.kind === "story" && p.storyNumber != null);
+  const notes = await pictureNotes(story.map((p) => p.id));
   const pages: Array<{ id: string; storyNumber: number }> = [];
-  for (const p of book.pages) {
-    if (p.kind !== "story" || p.storyNumber == null) continue;
+  for (const p of story) {
     let scene: Scene | null = null;
     try {
       scene = freshScene(p, book);
     } catch {
       scene = null;
     }
-    if (scene && shows(scene, p.text)) pages.push({ id: p.id, storyNumber: p.storyNumber });
+    if (scene && shows(scene, p.text, notes.get(p.id))) pages.push({ id: p.id, storyNumber: p.storyNumber! });
   }
   const coverScene = sceneOf((book.outline as { coverScene?: unknown } | null)?.coverScene);
   const cover = !!book.coverImageKey && !!coverScene && shows(coverScene);
@@ -119,14 +169,16 @@ async function newerFor(userId: string, book: BookRow): Promise<NewerDrawing[]> 
     });
     const imageKey = selectedKey(current);
     if (!current || !imageKey || current.id === p.sheetId) continue;
-    const drawn = book.status === "ready" ? whereDrawn(book, ctx, p) : { pages: [], cover: false };
+    const drawn = book.status === "ready" ? await whereDrawn(book, ctx, p) : { pages: [], cover: false };
     const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
+    const oldImageKey = selectedKey(was);
     out.push({
       personId: p.personId,
       name: p.name,
       star: p.star,
       oldSheetId: p.sheetId,
-      oldImageKey: selectedKey(was),
+      oldImageKey,
+      old: !p.sheetId ? "words" : was?.status === "deleted" || !oldImageKey ? "deleted" : "drawing",
       sheetId: current.id,
       imageKey,
       // A failed description still lets the drawing be used: the picture follows the drawing itself.
@@ -154,15 +206,15 @@ export async function newerDrawingsToShow(userId: string, bookId: string) {
 }
 
 /** Their look for the book's character guide, from their drawing's details, as a new book writes it (lib/books/appearance.ts). */
-function lookFor(who: { star: boolean; member: CastMemberSnapshot | null }, ctx: ReturnType<typeof storyContextFor>, bible: CharacterBible | null): string {
+function lookFor(who: Who, ctx: ReturnType<typeof storyContextFor>, bible: CharacterBible | null): string {
   const pet = who.star ? heroIsPet(ctx.child) : who.member?.kind === "pet";
   const hair = who.star ? (heroIsGrownUp(ctx.child) ? hairLengthText(ctx.child.hairLength) : "") : pet ? "" : hairLengthText(who.member?.hairLength);
   const text = bible ? (pet ? petBibleText(bible) : appearanceText(bible)) : "as on the character sheet";
   return clip([text, hair].filter(Boolean).join("; "), 300);
 }
 
-/** The names the book may list this person under in its character guide. */
-function guideNames(who: { star: boolean; member: CastMemberSnapshot | null }, ctx: ReturnType<typeof storyContextFor>): string[] {
+/** The names the book may list this person under in its character guide, the one the words use first. */
+function guideNames(who: Who, ctx: ReturnType<typeof storyContextFor>): string[] {
   const cast = ctx.cast ?? [];
   const m = who.member;
   const names = who.star
@@ -175,7 +227,8 @@ function guideNames(who: { star: boolean; member: CastMemberSnapshot | null }, c
 
 /**
  * The book's raw character guide with this person's look rewritten. Their entry is the one listed under
- * exactly one of their names, else the one that mentions one of them, never an entry that is exactly
+ * exactly one of their names (a name nobody else goes by first, so Dad's entry is "Dad" even when his
+ * son is named after him), else the one that mentions one of them; never an entry that is exactly
  * someone else's name (Grandma Rose's entry is never her granddaughter Rose's) and never a grown-up's
  * entry for a child. Unchanged when the guide doesn't list them.
  */
@@ -185,10 +238,18 @@ export function guideWithLook(characters: unknown, names: string[], othersNames:
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const nameOf = (c: { name?: unknown }) => (typeof c.name === "string" ? c.name : "");
   const everyone = list.map(nameOf);
-  const notTheirs = (c: { name?: unknown; species?: unknown }) =>
-    othersNames.some((o) => same(nameOf(c), o) && !names.some((n) => same(n, o))) || (child && typeof c.species === "string" && /grown-up/.test(c.species));
-  let i = list.findIndex((c) => !notTheirs(c) && names.some((n) => same(nameOf(c), n)));
-  if (i < 0) i = list.findIndex((c) => !notTheirs(c) && names.some((n) => mentions(nameOf(c), n, everyone)));
+  const shared = (n: string) => othersNames.some((o) => same(n, o));
+  const kidBlocked = (c: { species?: unknown }) => child && typeof c.species === "string" && /grown-up/.test(c.species);
+  const someoneElses = (c: { name?: unknown }) => othersNames.some((o) => same(nameOf(c), o));
+  // Exactly a name only they go by; else exactly the name the words call them, even when someone else
+  // shares it (a son "Sam" is "Sam", while Dad, also Sam, is "Dad").
+  const exact = [...names.filter((n) => !shared(n)), ...(names[0] && shared(names[0]) ? [names[0]] : [])];
+  let i = -1;
+  for (const n of exact) {
+    i = list.findIndex((c) => same(nameOf(c), n) && !kidBlocked(c));
+    if (i >= 0) break;
+  }
+  if (i < 0) i = list.findIndex((c) => !someoneElses(c) && !kidBlocked(c) && names.some((n) => !shared(n) && mentions(nameOf(c), n, everyone)));
   if (i < 0) return characters;
   return list.map((c, j) => (j === i ? { ...c, look } : c));
 }
@@ -203,18 +264,24 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   const book = await loadBook(userId, bookId);
   if (!book) return { ok: false, message: "Book not found." };
   if (!SWITCHABLE.has(book.status)) return { ok: false, message: "You can switch drawings once the pictures are finished." };
+  const finished = book.status === "ready";
+  // A picture being drawn (or a page still waiting for one) would finish with the old drawing, or keep
+  // the book from ever being ready again.
+  if (finished) {
+    const busy = await db.generationJob.count({ where: { bookId, type: { in: PICTURE_JOBS }, status: { in: ["queued", "running"] } } });
+    const waiting = book.pages.some((p) => p.kind === "story" && p.imageStatus === "pending");
+    if (busy || waiting) return { ok: false, message: "A picture in this book is being drawn right now. Try again when it's done." };
+  }
   const offer = (await newerFor(userId, book)).find((d) => d.personId === personId);
   if (!offer) return { ok: false, message: "This book already uses that drawing. Refresh the page to see it." };
   if (!offer.ready) return { ok: false, message: `${offer.name}'s new drawing is still being finished. Try again in a minute.` };
-  const finished = book.status === "ready";
   const { ctx, people } = peopleOf(book);
   const who = people.find((p) => p.personId === personId)!;
-  const drawn = finished ? whereDrawn(book, ctx, who) : { pages: [], cover: false };
+  const drawn = finished ? await whereDrawn(book, ctx, who) : { pages: [], cover: false };
   const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
+  const usd = pictures * jobEstimate("page.illustrate");
   if (pictures > 0) {
-    const busy = await db.generationJob.count({ where: { bookId, type: { in: PICTURE_JOBS }, status: { in: ["queued", "running"] } } });
-    if (busy) return { ok: false, message: "A picture in this book is being drawn right now. Try again when it's done." };
-    const money = await underBudget(userId, pictures * jobEstimate("page.illustrate"));
+    const money = await underBudget(userId, usd);
     if (money) return { ok: false, message: money };
   }
   const sheet = await db.characterSheet.findUniqueOrThrow({ where: { id: offer.sheetId } });
@@ -224,31 +291,46 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   const nextOutline: Record<string, unknown> = {
     ...outline,
     characters: guideWithLook(outline.characters, guideNames(who, ctx), others, look, !who.star ? who.member?.kind === "child" : !heroIsGrownUp(ctx.child) && !heroIsPet(ctx.child)),
-    // The book waits for a new cover only while it still shows the one it had (lib/jobs/handlers/finalize.ts).
-    ...(pictures > 0 ? { drawingSwitch: { at: new Date().toISOString(), personId, sheetId: sheet.id, oldCover: drawn.cover ? book.coverImageKey : null } } : {}),
+    // The book waits for a new cover only while it still shows the one it had (lib/jobs/handlers/finalize.ts),
+    // and the progress says whose drawing the new pictures use (lib/books/progress.ts).
+    ...(pictures > 0 ? { drawingSwitch: { at: new Date().toISOString(), personId, sheetId: sheet.id, name: offer.name, oldCover: drawn.cover ? book.coverImageKey : null } } : {}),
   };
   const cast = (Array.isArray(book.castSnapshot) ? book.castSnapshot : []) as Array<Record<string, unknown>>;
-  const note = `Draw ${offer.name} exactly as ${offer.name}'s character sheet shows: the same face, ${who.member?.kind === "pet" || (who.star && heroIsPet(ctx.child)) ? "coat, colors and markings" : "hair and skin tone"}.`;
+  // The picture calls the star what the words do ("Grandma Rose"), and anyone else by their name.
+  const callName = who.star ? heroCallName(ctx.child) : offer.name;
+  const pet = who.member?.kind === "pet" || (who.star && heroIsPet(ctx.child));
+  const note = `${callName} in this picture must look exactly as ${callName}'s character sheet shows: the same face, ${pet ? "coat, colors and markings" : "hair and skin tone"}.`;
   const history = `Redraw with ${offer.name}'s current drawing`;
 
-  const done = await db.$transaction(async (tx) => {
-    // Only from the book as it was read above: a second press, or a change made meanwhile, does nothing.
-    const saved = await tx.book.updateMany({
-      where: { id: book.id, status: book.status, updatedAt: book.updatedAt },
-      data: {
-        ...(who.star ? { characterSheetId: sheet.id } : { castSnapshot: cast.map((m) => (m.id === personId ? { ...m, characterSheetId: sheet.id } : m)) as unknown as Prisma.InputJsonValue }),
-        outline: nextOutline as Prisma.InputJsonValue,
-        // "generating" shows the pictures' progress; the last new picture sets the book back to ready.
-        ...(pictures > 0 ? { status: "generating" } : {}),
-      },
+  const save = async (): Promise<SwitchResult> => {
+    // What the book may still cost from here: what it has spent plus the new pictures (the hold, lib/credits/hold.ts).
+    const estimatedCostUsd = pictures > 0 ? (await bookSpentSoFar(book.id)) + usd : undefined;
+    const done = await db.$transaction(async (tx) => {
+      // Only from the book as it was read above: a second press, or a change made meanwhile, does nothing.
+      const saved = await tx.book.updateMany({
+        where: { id: book.id, status: book.status, updatedAt: book.updatedAt },
+        data: {
+          ...(who.star ? { characterSheetId: sheet.id } : { castSnapshot: cast.map((m) => (m.id === personId ? { ...m, characterSheetId: sheet.id } : m)) as unknown as Prisma.InputJsonValue }),
+          outline: nextOutline as Prisma.InputJsonValue,
+          // "generating" shows the pictures' progress; the last new picture sets the book back to ready.
+          ...(pictures > 0 ? { status: "generating", estimatedCostUsd } : {}),
+        },
+      });
+      if (saved.count !== 1) return false;
+      if (!pictures) return true;
+      if (drawn.pages.length) await tx.page.updateMany({ where: { id: { in: drawn.pages.map((p) => p.id) } }, data: { imageStatus: "pending" } });
+      for (const p of drawn.pages) await enqueue("page.illustrate", { pageId: p.id, note, redraw: true, history }, { userId, bookId: book.id, pageId: p.id }, tx);
+      if (drawn.cover) await enqueue("book.cover", { note, redraw: true }, { userId, bookId: book.id }, tx);
+      return true;
     });
-    if (saved.count !== 1) return false;
-    if (!pictures) return true;
-    if (drawn.pages.length) await tx.page.updateMany({ where: { id: { in: drawn.pages.map((p) => p.id) } }, data: { imageStatus: "pending" } });
-    for (const p of drawn.pages) await enqueue("page.illustrate", { pageId: p.id, note, redraw: true, history }, { userId, bookId: book.id, pageId: p.id }, tx);
-    if (drawn.cover) await enqueue("book.cover", { note, redraw: true }, { userId, bookId: book.id }, tx);
-    return true;
+    return done ? { ok: true, pictures } : { ok: false, message: "This book just changed. Refresh the page and try again." };
+  };
+  if (!pictures) return save();
+  // The free accounts' budget again, together with the save that sets the money aside (see withSiteLock).
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true } });
+  return withSiteLock(async (): Promise<SwitchResult> => {
+    const free = await freeBudgetProblem(user, usd);
+    if (free) return { ok: false, message: free };
+    return save();
   });
-  if (!done) return { ok: false, message: "This book just changed. Refresh the page and try again." };
-  return { ok: true, pictures };
 }

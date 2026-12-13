@@ -252,6 +252,8 @@ export async function restoreVersion(userId: string, pageId: string, versionId: 
   if (!page) return { ok: false, message: "Page not found." };
   const v = await db.pageVersion.findFirst({ where: { id: versionId, pageId } });
   if (!v) return { ok: false, message: "Version not found." };
+  const drawing = await db.generationJob.count({ where: { pageId, type: { in: ["page.illustrate", "page.edit"] }, status: { in: ["queued", "running"] } } });
+  if (drawing) return { ok: false, message: "This page's picture is being drawn. Restore it once it's done." };
   await db.$transaction(async (tx) => {
     await snapshotPage(page.id, `Restored version ${v.version}`, tx);
     await tx.page.update({

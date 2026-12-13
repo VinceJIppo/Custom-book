@@ -34,7 +34,7 @@ export async function notifyBookReady(bookId: string) {
       subject: `Ready to read: ${title}`,
       text: `${line}\n\n${link}`,
       html: `<p>${esc(line)}</p><p><a href="${link}">Open your book</a></p>`,
-      idempotencyKey: `book-ready-${book.id}-${book.version}`,
+      idempotencyKey: `book-ready-${book.id}-${book.version}-${book.updatedAt.getTime()}`,
     });
   } catch (err) {
     log.warn("Book ready email failed", { bookId, err: errorMessage(err) });

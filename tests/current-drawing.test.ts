@@ -21,6 +21,9 @@ import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
 import type { CharacterBible } from "@/lib/schemas/story";
 import { newerDrawingText } from "@/components/NewerDrawing";
+import { getBookProgress } from "@/lib/books/progress";
+import { orderableExports } from "@/lib/orders/service";
+import { restoreVersion } from "@/lib/books/pages";
 import { makeUser, resetDb } from "./helpers";
 
 const STYLE = "crayon";
@@ -162,9 +165,56 @@ describe("using someone's current drawing in a book", () => {
     for (const r of reqs) {
       expect(r.cast?.find((c) => c.name === "Karla")?.bible?.hair).toBe("a short silver bob");
       expect(r.cast?.find((c) => c.name === "Karla")?.image).not.toBeNull();
-      expect(r.note).toContain("Draw Karla exactly as Karla's character sheet shows");
+      // It never asks for Karla where the page doesn't have her: only that she looks like her sheet.
+      expect(r.note).toBe("Karla in this picture must look exactly as Karla's character sheet shows: the same face, hair and skin tone.");
     }
     expect(await newerDrawings(userId, bookId)).toEqual([]);
+  });
+
+  it("holds only the new pictures' cost, shows whose drawing they use, and can't be ordered or restored over meanwhile", async () => {
+    const bookId = await finishedBook();
+    await db.book.update({ where: { id: bookId }, data: { estimatedCostUsd: 40 } });
+    await drawKarlaAgain();
+    const page2 = await db.page.findFirstOrThrow({ where: { bookId, storyNumber: 2 } });
+    await db.pageVersion.create({ data: { pageId: page2.id, version: 0, text: page2.text, imageKey: page2.imageKey, layout: page2.layout, textZone: page2.textZone, note: "Layout: imageTop" } });
+    expect((await switchToCurrentDrawing(userId, bookId, karlaId)).ok).toBe(true);
+    const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+    // What it has spent plus the three new pictures, never the old $40 estimate.
+    expect(book.estimatedCostUsd).toBeLessThan(5);
+    expect((await getBookProgress(bookId, 12)).steps.find((s) => s.id === "art")?.detail).toBe("Redrawing the pictures with Karla's current drawing");
+    expect((await orderableExports(userId, bookId)).exports).toEqual([]);
+    const version = await db.pageVersion.findFirstOrThrow({ where: { pageId: page2.id } });
+    expect(await restoreVersion(userId, page2.id, version.id)).toEqual({ ok: false, message: "This page's picture is being drawn. Restore it once it's done." });
+  });
+
+  it("finds a page a parent's picture change put Karla on, and never a page whose plan sends her away", async () => {
+    const bookId = await finishedBook(false);
+    const page7 = await db.page.findFirstOrThrow({ where: { bookId, storyNumber: 7 } });
+    // Page 7 lists only Oliver, but the parent asked for Karla there with Change this picture.
+    await db.pageVersion.create({ data: { pageId: page7.id, version: 1, text: page7.text, imageKey: page7.imageKey, layout: page7.layout, textZone: page7.textZone, note: "Edit: add Aunt Karla waving from the porch" } });
+    // Page 5 names her, but its plan says she isn't in the picture.
+    const page5 = await db.page.findFirstOrThrow({ where: { bookId, storyNumber: 5 } });
+    const scene5 = page5.scene as Record<string, unknown>;
+    await db.page.update({ where: { id: page5.id }, data: { scene: { ...scene5, plan: { lines: ["Oliver is at the window."], away: ["Aunt Karla"] } } as Prisma.InputJsonValue } });
+    await drawKarlaAgain();
+    const [offer] = await newerDrawings(userId, bookId);
+    expect(offer.pages).toEqual([2, 7]);
+  });
+
+  it("never starts while a page of the book is still waiting for a picture", async () => {
+    const bookId = await finishedBook();
+    await drawKarlaAgain();
+    await db.page.updateMany({ where: { bookId, storyNumber: 9 }, data: { imageStatus: "pending" } });
+    expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: false, message: "A picture in this book is being drawn right now. Try again when it's done." });
+  });
+
+  it("says it plainly when the book drew someone from words, and leaves out credits when they're off", () => {
+    const base = { name: "Karla", finished: true, ready: true, pages: [2, 5], cover: false, estimateUsd: 0.2 };
+    expect(newerDrawingText({ ...base, old: "words" })).toBe(
+      "This book draws Karla from your description. We'll redraw pages 2 and 5, where Karla appears, with Karla's drawing. The words stay the same, and each page's earlier picture stays in its history so you can bring it back. About $0.20 of credits.",
+    );
+    expect(newerDrawingText({ ...base, old: "drawing", credits: false })).toMatch(/bring it back\.$/);
+    expect(newerDrawingText({ ...base, old: "words", finished: false })).toBe("This story describes Karla in words. Switch now and every picture will show Karla as drawn now. Nothing is drawn yet, so it costs nothing.");
   });
 
   it("someone in no picture is switched for free, with nothing redrawn", async () => {
@@ -251,6 +301,14 @@ describe("rewriting one person's look in the character guide", () => {
     expect(guideWithLook(guide, ["Grandma Rose", "Rose"], ["Rose"], "new", false)).toEqual([{ ...guide[0], look: "new" }, guide[1], guide[2]]);
     // A child named only in a grown-up's entry is not given it.
     expect(guideWithLook([guide[0]], ["Rose"], [], "new", true)).toEqual([guide[0]]);
+    // Dad is also Sam, like his son: Dad's entry is "Dad", and the son keeps "Sam".
+    const family = [
+      { name: "Sam", species: "a boy", look: "son" },
+      { name: "Dad", species: "a grown-up man", look: "dad" },
+    ];
+    expect(guideWithLook(family, ["Dad", "Sam"], ["Sam"], "new", false)).toEqual([family[0], { ...family[1], look: "new" }]);
+    expect(guideWithLook(family, ["Sam"], ["Dad", "Sam"], "new", true)).toEqual([{ ...family[0], look: "new" }, family[1]]);
+    expect(guideWithLook([family[0]], ["Dad", "Sam"], ["Sam"], "new", false)).toEqual([family[0]]);
     // Not listed: unchanged.
     expect(guideWithLook(guide, ["Karla"], [], "new", false)).toBe(guide);
     expect(guideWithLook(undefined, ["Karla"], [], "new", false)).toBeUndefined();

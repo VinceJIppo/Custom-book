@@ -43,7 +43,7 @@ function stateOf(jobs: Array<{ status: string }>): StepState {
 export async function getBookProgress(bookId: string, expectedStoryPages: number, opts: { withProblems?: boolean } = {}): Promise<BookProgress> {
   const [book, jobs, pages] = await Promise.all([
     db.book.findUnique({ where: { id: bookId }, select: { status: true, outline: true } }),
-    db.generationJob.findMany({ where: { bookId }, orderBy: { createdAt: "asc" }, select: { type: true, status: true, costUsd: true, error: true, attempts: true, maxAttempts: true } }),
+    db.generationJob.findMany({ where: { bookId }, orderBy: { createdAt: "asc" }, select: { type: true, status: true, costUsd: true, error: true, attempts: true, maxAttempts: true, createdAt: true } }),
     db.page.findMany({ where: { bookId, kind: "story" }, select: { imageStatus: true } }),
   ]);
   const of = (t: string) => jobs.filter((j) => j.type === t);
@@ -100,9 +100,15 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   // The look at the whole book after the last picture (lib/jobs/handlers/bookCheck.ts), and the few redraws it asks for.
   const check = (book?.outline ?? null) as { bookCheckKey?: unknown; bookCheck?: { redrawn?: unknown } | null } | null;
   const checking = jobs.some((j) => j.type === "book.check" && (j.status === "queued" || j.status === "running"));
+  // A switch to someone's current drawing (lib/books/currentDrawing.ts): its pictures, not the check's.
+  const swap = (book?.outline as { drawingSwitch?: { at?: unknown; name?: unknown } | null } | null)?.drawingSwitch;
+  const swapAt = typeof swap?.at === "string" ? new Date(swap.at) : null;
+  const swapping = !!swapAt && jobs.some((j) => (j.type === "page.illustrate" || j.type === "book.cover") && (j.status === "queued" || j.status === "running") && j.createdAt >= swapAt);
   if (checking) {
     steps[2].state = "working";
     steps[2].detail = "Looking at all the pictures together so each page follows the one before";
+  } else if (swapping) {
+    steps[2].detail = typeof swap?.name === "string" ? `Redrawing the pictures with ${swap.name}'s current drawing` : "Redrawing the pictures with the current drawing";
   } else if (Array.isArray(check?.bookCheck?.redrawn) && check.bookCheck.redrawn.length && pages.some((p) => p.imageStatus === "pending")) {
     steps[2].detail = "Redrawing a few pictures so they match the pages around them";
   }
