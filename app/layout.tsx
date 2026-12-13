@@ -18,6 +18,8 @@ import { StarSymbol } from "@/components/brand/Star";
 import { SiteHeader } from "@/components/brand/SiteHeader";
 import { SiteFooter } from "@/components/brand/SiteFooter";
 import { STYLE_GUARD_SCRIPT, THEME_SCRIPT } from "@/components/brand/theme";
+import { CODE_GUARD_SCRIPT } from "@/components/brand/codeGuard";
+import { CodeReady } from "@/components/brand/CodeReady";
 import { authMode, getOptionalUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
 import { signOutAction } from "./signin/actions";
@@ -42,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: STYLE_GUARD_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: CODE_GUARD_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
         <StarSymbol />
@@ -70,6 +73,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-10 sm:py-12">{children}</main>
         <SiteFooter signedIn={!!user} />
+        <CodeReady />
+        {/* Shown only when the page's code never started (components/brand/codeGuard.ts), so its buttons would stay greyed out. */}
+        <div className="ss-code-note ss-note ss-note--warn fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md items-center justify-between gap-3 shadow-lift" role="alert" data-testid="code-note">
+          <span>This page didn&apos;t finish loading.</span>
+          <button type="button" id="ss-code-reload" className="ss-link min-h-11 shrink-0">
+            Reload
+          </button>
+        </div>
       </body>
     </html>
   );

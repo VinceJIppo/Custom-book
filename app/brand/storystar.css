@@ -217,6 +217,9 @@
   .ss-note--warn { background: var(--persimmon-wash); border-color: color-mix(in oklab, var(--persimmon) 35%, transparent); }
   .ss-note--error { background: var(--persimmon-wash); border-color: var(--persimmon); border-left-width: 4px; }
   .ss-note--success { background: color-mix(in oklab, var(--sage) 24%, var(--paper-raised)); border-color: color-mix(in oklab, var(--sage) 60%, transparent); }
+  /* The "didn't finish loading" note (app/layout.tsx): hidden unless the page's code never started. */
+  .ss-code-note { display: none; }
+  html[data-code="stuck"] .ss-code-note { display: flex; }
   /* Form controls: inputs, selects and textareas share the brand field look. */
   .ss-input { display: block; width: 100%; min-height: 48px; padding: 10px var(--space-4); border-radius: var(--radius-sm); border: 1.5px solid var(--ink-muted); background: var(--paper-raised); color: var(--ink); font-size: 16px; line-height: 24px; }
   .ss-input::placeholder { color: var(--ink-muted); }
