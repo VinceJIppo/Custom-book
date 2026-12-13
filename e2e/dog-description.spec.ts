@@ -69,8 +69,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expectNoSideScroll(page);
       await page.getByTestId("save-family").click();
 
-      await expect(page.getByTestId("family-summary")).toContainText(`Drawing ${name} now.`);
-      await page.getByRole("link", { name: `See ${name}’s page` }).click();
+      await expect(page.getByTestId("family-summary")).toContainText(`Started drawing ${name}.`);
+      await page.getByTestId("family-summary").getByRole("link", { name: `Open ${name}’s page` }).click();
 
       await expect(page.getByRole("heading", { level: 2, name: "1. Photos or a description" })).toBeVisible();
       await expect(page.getByTestId("dog-description")).toContainText(`How ${name} looks`);
@@ -94,8 +94,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await page.locator("input[name=firstName_1]").fill(name);
       await page.locator("input[name=species_1]").fill("Beagle");
       await page.getByTestId("save-family").click();
-      await expect(page.getByTestId("family-summary")).toContainText(`${name}: no photo yet.`);
-      await page.getByRole("link", { name: "Add photos" }).click();
+      await expect(page.getByTestId("family-summary")).toContainText(`${name}: saved with no photo.`);
+      await page.getByTestId("family-summary").getByRole("link", { name: `Open ${name}’s page` }).click();
 
       // No photo and no description: the Draw button says what's missing, and describing is offered.
       await expect(page.getByTestId("dog-description")).toContainText(`No photo of ${name}? Describe ${name} instead`);

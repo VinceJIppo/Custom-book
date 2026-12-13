@@ -12,7 +12,7 @@ import { PhotoUpload, StartSheetForm } from "./CharacterForms";
 /** What one person still needs, in a line. */
 function needsText(n: NeedsCharacter): string {
   if (n.subject === "newborn") return `${n.name}'s drawing hasn't started yet.`;
-  if (n.photos > 0) return `${n.photos} photo${n.photos > 1 ? "s" : ""} saved. ${n.photos < MAX_PHOTOS ? "Add another if you like, then draw" : "Draw"} ${n.name}.`;
+  if (n.photos > 0) return `${n.photos} photo${n.photos > 1 ? "s" : ""} saved. ${n.photos < MAX_PHOTOS ? `Add another and we start drawing, or draw ${n.name} now.` : `Draw ${n.name} now.`}`;
   if (n.canDraw) return `We can draw ${n.name} from your description, or add photos first.`;
   return n.subject === "pet" ? `Add photos of ${n.name} (just the pet) and we start drawing straight away.` : `Add photos of ${n.name} and we start drawing straight away.`;
 }
@@ -43,7 +43,9 @@ export async function FamilyCharacters({ userId, people, approved, returnTo }: {
               ? "Look at each drawing. Untick any you'd like to redo, then use the rest in one go."
               : drawing.length
                 ? "Each drawing shows up here when it's done. You can stay on this page."
-                : "Add photos for each person below and we draw them here."}
+                : needs.some((n) => n.subject !== "newborn" && n.photos === 0)
+                  ? "Add photos for each person below and we draw them here."
+                  : "Draw again any that didn't work, or start the drawings below."}
         </p>
       </div>
       {drawing.length > 0 && <DrawingStatus title={copy.title} detail={copy.detail} startedAt={firstStarted.toISOString()} slowAfterSeconds={null} />}
@@ -51,11 +53,12 @@ export async function FamilyCharacters({ userId, people, approved, returnTo }: {
       {needs.length > 0 && (
         <ul className="grid gap-5 sm:grid-cols-2" data-testid="family-needs">
           {needs.map((n) => (
-            <li key={n.childId} className="ss-card min-w-0 space-y-3" data-testid={`needs-${n.childId}`}>
+            <li key={n.childId} id={`needs-${n.childId}`} className="ss-card min-w-0 scroll-mt-4 space-y-3" data-testid={`needs-${n.childId}`}>
               <h3 className="title min-w-0 break-words">{n.name}</h3>
               <p className="body-s text-ink-muted">{needsText(n)}</p>
-              {n.subject !== "newborn" && n.photos < MAX_PHOTOS && (
-                <PhotoUpload childId={n.childId} consentGiven={n.consent} remaining={MAX_PHOTOS - n.photos} subject={n.subject} name={n.name} primary={false} onFamilyPage />
+              {/* Kept on the card even once it has 3 photos, so what the last upload said stays on screen. */}
+              {n.subject !== "newborn" && (
+                <PhotoUpload childId={n.childId} consentGiven={n.consent} remaining={Math.max(0, MAX_PHOTOS - n.photos)} subject={n.subject} name={n.name} primary={false} onFamilyPage />
               )}
               {n.canDraw && (
                 <StartSheetForm

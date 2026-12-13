@@ -186,12 +186,12 @@ describe("small newborn and family page pieces", () => {
     expect(form({})).not.toContain('type="hidden" name="glasses"');
   });
 
-  it("the summary says what happened to each person, with a link to their page", () => {
+  it("the summary says what happened to each person at the save (a record that never goes out of date), with a link to their page", () => {
     const line = (s: Parameters<typeof SavedLine>[0]["s"]) => renderToStaticMarkup(createElement(SavedLine, { s }));
     const base = { key: "1", id: "p1", name: "Grandpa", kind: "grownup" as const };
-    expect(line({ ...base, photo: "drawing" })).toMatch(/Drawing Grandpa now\. <a [^>]*href="\/children\/p1\/character"[^>]*>See Grandpa’s page<\/a>/);
-    expect(line({ ...base, photo: "fix", note: "We found 2 people in this photo." })).toMatch(/Grandpa: this photo needs a fix: We found 2 people in this photo\. <a [^>]*href="\/children\/p1\/character"[^>]*>Fix it on Grandpa’s page<\/a>/);
-    expect(line({ ...base, photo: "none" })).toMatch(/Grandpa: no photo yet\. <a [^>]*href="\/children\/p1\/character"[^>]*>Add photos<\/a>/);
+    expect(line({ ...base, photo: "drawing" })).toMatch(/Started drawing Grandpa\. <a [^>]*href="\/children\/p1\/character"[^>]*>Open Grandpa’s page<\/a>/);
+    expect(line({ ...base, photo: "fix", note: "We found 2 people in this photo." })).toMatch(/Grandpa: the photo wasn’t used: We found 2 people in this photo\. <a [^>]*href="\/children\/p1\/character"[^>]*>Open Grandpa’s page<\/a>/);
+    expect(line({ ...base, photo: "none" })).toMatch(/Grandpa: saved with no photo\. <a [^>]*href="\/children\/p1\/character"[^>]*>Open Grandpa’s page<\/a>/);
     expect(line({ ...base, photo: "added", note: "You've used your character tries." })).toContain("Grandpa: photo added. You&#x27;ve used your character tries.");
   });
 });

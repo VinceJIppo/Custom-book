@@ -65,7 +65,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     const characters = page.getByTestId("family-characters");
     await expect(characters).toBeVisible({ timeout: 60_000 });
     await expect(page).toHaveURL(/\/people\/new\?people=/);
-    await expect(page.getByTestId("family-summary")).toContainText(`Drawing ${papa} now.`);
+    await expect(page.getByTestId("family-summary")).toContainText(`Started drawing ${papa}.`);
     const needs = characters.getByTestId("family-needs").getByRole("listitem").filter({ hasText: nana });
     await expect(needs).toContainText(`Add photos of ${nana} and we start drawing straight away.`);
     await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
@@ -93,5 +93,13 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await page.reload();
     await expect(page.getByRole("heading", { level: 2, name: "Your family is ready" })).toBeVisible();
     await expect(page.getByTestId("family-row")).toHaveCount(0);
+
+    // The menu's "Add family members" opens an empty form again, not this view.
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("link", { name: "Add family members" }).click();
+    await expect(page).toHaveURL(/\/people\/new$/);
+    await expect(page.getByTestId("family-row")).toHaveCount(1);
+    await expect(page.getByTestId("family-summary")).toHaveCount(0);
+    await expect(page.getByTestId("family-characters")).toHaveCount(0);
   });
 }

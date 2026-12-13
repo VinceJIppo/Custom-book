@@ -7,7 +7,7 @@ import { familyDrawingsAction, familyPhotoAction, saveFamilyAction } from "@/app
 import { FAMILY_MAX_ROWS, photoPermissionText, RELATIONSHIP_SUGGESTIONS, WHO, whoGroups, type FamilyKind, type FamilySaved, type FamilyState, type Who } from "@/lib/family";
 import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type ChosenPhoto } from "./CharacterForms";
 import { PhotoCropper, type Box } from "./PhotoCropper";
-import { PhotoDropZone } from "./PhotoDrop";
+import { PhotoDropZone, usePhotoDrop } from "./PhotoDrop";
 import { BabyLookFields } from "./BabyLookFields";
 import { DogLookFields } from "./DogLookFields";
 import { isDogSpecies } from "@/lib/schemas/child";
@@ -183,19 +183,23 @@ function FieldError({ text }: { text?: string }) {
   return text ? <span className="body-s mt-1 block text-persimmon">{text}</span> : null;
 }
 
-/** One line of the summary: what happened to this person, and where to go next. */
+/**
+ * One line of the summary: what happened to this person when they were saved. It is a record of the
+ * save, said in the past, so it never contradicts their card below it as their character moves on.
+ */
 export function SavedLine({ s }: { s: FamilySaved }) {
   const page = `/children/${s.id}/character`;
-  const [text, link] =
+  const link = `Open ${s.name}’s page`;
+  const text =
     s.photo === "drawing"
-      ? [`Drawing ${s.name} now.${s.note ? ` ${s.note}` : ""}`, `See ${s.name}’s page`]
+      ? `Started drawing ${s.name}.${s.note ? ` ${s.note}` : ""}`
       : s.photo === "notStarted"
-        ? [`${s.name}: saved, but the drawing didn’t start. ${s.note ?? ""}`, `Go to ${s.name}’s page`]
+        ? `${s.name}: saved, but the drawing didn’t start. ${s.note ?? ""}`
         : s.photo === "fix"
-        ? [`${s.name}: this photo needs a fix: ${s.note ?? "please try another photo."}`, `Fix it on ${s.name}’s page`]
-        : s.photo === "added"
-          ? [`${s.name}: photo added. ${s.note ?? ""}`, `Go to ${s.name}’s page`]
-          : [`${s.name}: no photo yet.`, "Add photos"];
+          ? `${s.name}: the photo wasn’t used: ${s.note ?? "please try another photo."}`
+          : s.photo === "added"
+            ? `${s.name}: photo added. ${s.note ?? ""}`
+            : `${s.name}: saved with no photo.`;
   return (
     <li className="break-words" data-testid={`saved-${s.photo}`}>
       {text}{" "}
@@ -213,11 +217,30 @@ export function SavedLine({ s }: { s: FamilySaved }) {
  * Continue. Without `pets` (until pets and newborns are live, lib/features.ts) there is no Pet
  * choice and no newborn box.
  */
-export function FamilyForm({ firstKind, returnTo, pets, saved = false }: { firstKind: Kind; returnTo: string; pets: boolean; saved?: boolean }) {
+type FamilyFormProps = { firstKind: Kind; returnTo: string; pets: boolean; saved?: boolean };
+
+/**
+ * The form, started afresh when the page is opened again without a save (the menu's "Add family
+ * members" after a save keeps this component mounted, since only the address changes). The move to
+ * the saved view after a save keeps it, with its summary.
+ */
+export function FamilyForm(props: FamilyFormProps) {
+  const saved = props.saved ?? false;
+  const [round, setRound] = useState(0);
+  const [wasSaved, setWasSaved] = useState(saved);
+  if (wasSaved !== saved) {
+    setWasSaved(saved);
+    if (wasSaved && !saved) setRound((n) => n + 1);
+  }
+  return <FamilyFormRound key={round} {...props} />;
+}
+
+function FamilyFormRound({ firstKind, returnTo, pets, saved = false }: FamilyFormProps) {
   const [step, setStep] = useState<FamilyStep>(null);
   const [state, action, pending] = useActionState<FamilyState | null, FormData>((prev, fd) => save(prev, fd, setStep), null);
   const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, who: null, age: null, photos: [], newborn: false }]);
   const router = useRouter();
+  usePhotoDrop(() => {}, false);
   // Saved: the page takes everyone the rest of the way to their characters (components/FamilyCharacters.tsx),
   // below this form's summary (the form stays on the page, so the summary does too).
   useEffect(() => {
@@ -417,6 +440,8 @@ export function FamilyForm({ firstKind, returnTo, pets, saved = false }: { first
         ))}
       </datalist>
 
+      {/* While saving, nothing here changes: the save sends the rows and photos as they were. */}
+      <fieldset disabled={busy} className="contents">
       {rows.map((r, i) => {
         const w = r.who ? WHO[r.who] : null;
         const pet = r.kind === "pet";
@@ -678,7 +703,7 @@ export function FamilyForm({ firstKind, returnTo, pets, saved = false }: { first
                               onClick={() => {
                                 // A full-size photo holds a lot of a phone's memory: let it go at once.
                                 p.photo.bitmap?.close();
-                                update(r.key, { photos: r.photos.filter((x) => x.id !== p.id) });
+                                setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, photos: x.photos.filter((y) => y.id !== p.id) } : x)));
                               }}
                             >
                               Remove
@@ -764,6 +789,7 @@ export function FamilyForm({ firstKind, returnTo, pets, saved = false }: { first
           {state && !state.ok && <FieldError text={state.consent} />}
         </div>
       )}
+      </fieldset>
 
       {/* Next to the button, so a phone shows what went wrong without scrolling back up. */}
       {state && !state.ok && (

@@ -143,14 +143,14 @@ export function ReadyCharacters({
                 </Link>
               </div>
 
-              {c.status === "draft" && c.canDraw && (
+              {(c.status === "draft" || c.status === "failed") && c.canDraw && (
                 <Disclosure summary="Draw again" summaryClassName="ss-summary body-s font-semibold" testId={`draw-again-${c.childId}`}>
                   <div className="mt-3">
                     <StartSheetForm
                       childId={c.childId}
                       style={style}
                       disabled={false}
-                      again
+                      again={c.status === "draft"}
                       primary={false}
                       {...(c.subject === "newborn"
                         ? { outfitLabel: "A sleepsuit or swaddle (optional)", outfitExample: "e.g. a pale yellow sleepsuit with little stars", noteExample: "e.g. less hair, chubbier cheeks" }

@@ -269,7 +269,9 @@ export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: For
   let drawNote: string | undefined;
   const more = fd.get("more") === "on";
   const savedBefore = fd.get("savedBefore") === "on";
-  if (!more && (results.some((r) => r.ok) || savedBefore) && !(await hasHouseCharacter(childId))) {
+  // The family page holds the drawing when a photo is refused, so the parent can fix it first (or tap Draw).
+  const hold = fd.get("holdIfRefused") === "on" && results.some((r) => !r.ok);
+  if (!more && !hold && (results.some((r) => r.ok) || savedBefore) && !(await hasHouseCharacter(childId))) {
     const started = await startCharacterSheet(user.id, childId, { style: HOUSE_STYLE });
     drawing = started.ok;
     if (!started.ok) drawNote = started.message;

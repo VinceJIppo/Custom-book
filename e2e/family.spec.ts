@@ -19,8 +19,8 @@ test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-paint
   await row.getByRole("button", { name: "Mom" }).click();
   await row.locator("input[name^=firstName_]").fill("Bina");
   await page.getByTestId("save-family").click();
-  await expect(page.getByTestId("family-summary").getByText("Bina: no photo yet.")).toBeVisible({ timeout: 30_000 });
-  const momId = (await page.getByTestId("family-summary").getByRole("link", { name: "Add photos" }).getAttribute("href"))!.split("/")[2];
+  await expect(page.getByTestId("family-summary").getByText("Bina: saved with no photo.")).toBeVisible({ timeout: 30_000 });
+  const momId = (await page.getByTestId("family-summary").getByRole("link", { name: "Open Bina’s page" }).getAttribute("href"))!.split("/")[2];
   // ...then a description instead of a photo character, and what the children call her, on her own page.
   await page.goto(`/people/${momId}/edit`);
   await page.locator("input[name=nickname]").fill(momName);

@@ -52,7 +52,7 @@ test.describe("adding several family members at once", () => {
     await page.getByTestId("save-family").click();
     const summary = page.getByTestId("family-summary");
     await expect(summary).toBeVisible({ timeout: 30_000 });
-    for (const name of [pet, mom, kid]) await expect(summary.getByText(`${name}: no photo yet.`)).toBeVisible();
+    for (const name of [pet, mom, kid]) await expect(summary.getByText(`${name}: saved with no photo.`)).toBeVisible();
   });
 
   test("a save that gets no answer keeps everything on the screen and says so", async ({ page }) => {

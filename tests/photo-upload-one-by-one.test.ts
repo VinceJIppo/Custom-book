@@ -50,6 +50,22 @@ describe("photos go up one request each", () => {
   });
 });
 
+describe("on the family page, a refused photo holds the drawing", () => {
+  it("after a refusal the last request says more are coming too, and every request asks to hold on a refusal", async () => {
+    const sent: Array<{ more: boolean; hold: boolean }> = [];
+    const send = async (fd: FormData): Promise<PhotoUploadState> => {
+      sent.push({ more: fd.get("more") === "on", hold: fd.get("holdIfRefused") === "on" });
+      const name = (fd.getAll("photos")[0] as File).name;
+      return { results: [{ name, ok: name !== "a.jpg" }] };
+    };
+    await uploadOneByOne(send, { childId: "c1", consent: true, files: [await file("a.jpg"), await file("b.jpg")], holdIfRefused: true });
+    expect(sent).toEqual([
+      { more: true, hold: true },
+      { more: true, hold: true },
+    ]);
+  });
+});
+
 describe("the upload action draws the character once, after the last photo", () => {
   let verdicts: PhotoCheck[] = [];
   const vision: VisionProvider = {
@@ -96,6 +112,14 @@ describe("the upload action draws the character once, after the last photo", () 
     expect(last.results[0].ok).toBe(false);
     expect(last.drawing).toBe(true);
     expect(await sheets()).toBe(1);
+  });
+
+  it("asked to hold on a refusal, a refused last photo never starts the drawing", async () => {
+    await uploadPhotosAction(null, await form("a.jpg", { more: "on", holdIfRefused: "on" }));
+    verdicts = [{ faces: 2, ok: false, problems: ["We found 2 people in this photo. Crop to just one."] }];
+    const last = await uploadPhotosAction(null, await form("b.jpg", { savedBefore: "on", holdIfRefused: "on" }));
+    expect(last.drawing).toBe(false);
+    expect(await sheets()).toBe(0);
   });
 
   it("one photo on its own (no flags, as before) is drawn straight away", async () => {

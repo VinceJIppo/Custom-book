@@ -90,23 +90,27 @@ export const uploadDroppedPartway = (n: number) => `Photo ${n} didn't go through
  */
 export async function uploadOneByOne(
   send: (fd: FormData) => Promise<PhotoUploadState>,
-  form: { childId: string; consent: boolean; files: File[] },
+  form: { childId: string; consent: boolean; files: File[]; holdIfRefused?: boolean },
   onPhoto?: (index: number) => void,
 ): Promise<{ state: PhotoUploadState; failedAt: number | null; error?: unknown }> {
   const state: PhotoUploadState = { results: [] };
   let saved = false;
+  let refused = false;
   for (let i = 0; i < form.files.length; i++) {
     onPhoto?.(i);
     const fd = new FormData();
     fd.set("childId", form.childId);
     if (form.consent) fd.set("consent", "on");
     fd.append("photos", form.files[i], form.files[i].name);
-    if (i < form.files.length - 1) fd.set("more", "on");
+    // The last request draws them, unless a photo was refused and the page asked to hold the drawing then.
+    if (i < form.files.length - 1 || (form.holdIfRefused && refused)) fd.set("more", "on");
+    if (form.holdIfRefused) fd.set("holdIfRefused", "on");
     if (saved) fd.set("savedBefore", "on");
     try {
       const r = await send(fd);
       state.results.push(...r.results);
       saved ||= r.results.some((x) => x.ok);
+      refused ||= r.results.some((x) => !x.ok);
       if (r.drawing) state.drawing = true;
       if (r.drawNote) state.drawNote = r.drawNote;
     } catch (error) {
@@ -145,8 +149,11 @@ export function PhotoUpload({
   const [checking, setChecking] = useState<{ n: number; of: number } | null>(null);
   const [state, action, pending] = useActionState(async (prev: PhotoUploadState | null, fd: FormData): Promise<PhotoUploadState | null> => {
     const files = fd.getAll("photos").filter((f): f is File => f instanceof File);
-    const { state: done, failedAt, error } = await uploadOneByOne((one) => uploadPhotosAction(prev, one), { childId: String(fd.get("childId") ?? ""), consent: fd.get("consent") === "on", files }, (i) =>
-      setChecking({ n: i + 1, of: files.length }),
+    const { state: done, failedAt, error } = await uploadOneByOne(
+      (one) => uploadPhotosAction(prev, one),
+      // On the family page a refused photo holds the drawing: its card stays, with why and how to fix it.
+      { childId: String(fd.get("childId") ?? ""), consent: fd.get("consent") === "on", files, holdIfRefused: onFamilyPage },
+      (i) => setChecking({ n: i + 1, of: files.length }),
     );
     setChecking(null);
     const items = sending.current;
@@ -227,7 +234,9 @@ export function PhotoUpload({
     startTransition(() => action(fd));
   };
 
-  if (remaining <= 0) return <p className="body-s text-ink-muted">You have 3 photos, the most we use. Remove one to add another.</p>;
+  const full = <p className="body-s text-ink-muted">You have 3 photos, the most we use. Remove one to add another.</p>;
+  // Full, with nothing from this visit to show: just say so. With results, they stay on screen below.
+  if (remaining <= 0 && !state && !picked.length) return full;
 
   const current = cropping ? (picked.find((p) => p.id === cropping.id) ?? Object.values(sent).find((p) => p.id === cropping.id)) : null;
   if (current?.bitmap && cropping) {
@@ -252,6 +261,7 @@ export function PhotoUpload({
 
   return (
     <div className="space-y-3" data-testid="photo-upload">
+      {remaining <= 0 && full}
       {picked.length < remaining && (
         <PhotoDropZone onPhotos={(files) => void choose(files)} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3" testId="photo-drop">
           {/* The real file input is hidden; the label is the brand button that opens it. */}

@@ -3,6 +3,7 @@ import { FamilyForm } from "@/components/FamilyForm";
 import { FamilyCharacters } from "@/components/FamilyCharacters";
 import { safeReturnTo } from "@/lib/family";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,9 @@ export default async function AddFamilyMembers({
   const user = await requireOnboardedUser();
   const { add, returnTo, people, approved } = await searchParams;
   const first = add === "child" ? "child" : FAMILY_EXTRAS_LIVE && add === "pet" ? "pet" : "grownup";
-  const saved = ids(people);
+  const asked = ids(people);
+  const theirs = asked.length ? new Set((await db.childProfile.findMany({ where: { userId: user.id, id: { in: asked } }, select: { id: true } })).map((p) => p.id)) : new Set<string>();
+  const saved = asked.filter((id) => theirs.has(id));
   const back = safeReturnTo(returnTo);
   return (
     <div className="space-y-6">

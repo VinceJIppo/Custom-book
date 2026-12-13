@@ -123,7 +123,7 @@ test("a photo upload that gets no answer keeps the photos and says to try again"
   await row.getByRole("button", { name: "Grandpa" }).click();
   await row.locator("input[name^=firstName_]").fill(name);
   await page.getByTestId("save-family").click();
-  const own = await page.getByTestId("saved-none").filter({ hasText: name }).getByRole("link", { name: "Add photos" }).getAttribute("href", { timeout: 30_000 });
+  const own = await page.getByTestId("saved-none").filter({ hasText: name }).getByRole("link", { name: `Open ${name}’s page` }).getAttribute("href", { timeout: 30_000 });
   await page.goto(own!);
   // The connection drops on the way up.
   const thisPage = (u: URL) => u.pathname === own;

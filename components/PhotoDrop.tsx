@@ -23,8 +23,8 @@ export function usePhotoDrop(onPhotos: (files: File[]) => void, enabled = true) 
     latest.current = onPhotos;
   });
 
+  // A photo dropped anywhere else is ignored while this screen is open, even when this zone is full or off.
   useEffect(() => {
-    if (!enabled) return;
     const block = (e: DragEvent) => {
       if (hasFiles(e)) e.preventDefault();
     };
@@ -34,7 +34,7 @@ export function usePhotoDrop(onPhotos: (files: File[]) => void, enabled = true) 
       window.removeEventListener("dragover", block);
       window.removeEventListener("drop", block);
     };
-  }, [enabled]);
+  }, []);
 
   const zone = enabled
     ? {

@@ -167,11 +167,11 @@ for (const theme of ["daytime", "bedtime"] as const) {
       // The same screen now says what happened to each one, and their drawings come in below it.
       const summary = page.getByTestId("family-summary");
       await expect(summary).toBeVisible({ timeout: 60_000 });
-      await expect(summary.getByText(`Drawing ${gran} now.`)).toBeVisible();
-      await expect(summary.getByText(`Drawing ${pet} now.`)).toBeVisible();
-      await expect(summary.getByText(`Drawing ${brother} now.`)).toBeVisible();
-      await expect(summary.getByText(`Drawing ${sister} now.`)).toBeVisible();
-      await expect(summary.getByRole("link", { name: `See ${gran}’s page` })).toHaveAttribute("href", /^\/children\/\w+\/character$/);
+      await expect(summary.getByText(`Started drawing ${gran}.`)).toBeVisible();
+      await expect(summary.getByText(`Started drawing ${pet}.`)).toBeVisible();
+      await expect(summary.getByText(`Started drawing ${brother}.`)).toBeVisible();
+      await expect(summary.getByText(`Started drawing ${sister}.`)).toBeVisible();
+      await expect(summary.getByRole("link", { name: `Open ${gran}’s page` })).toHaveAttribute("href", /^\/children\/\w+\/character$/);
       await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
       await expectNoSideScroll(page);
 

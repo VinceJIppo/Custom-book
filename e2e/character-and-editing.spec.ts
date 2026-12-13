@@ -14,7 +14,8 @@ async function onboard(page: import("@playwright/test").Page) {
 test("photo -> character options -> approve -> book -> edit one page", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "one run is enough for this flow");
   await onboard(page);
-  const name = `Wren${"abcdefghij"[Date.now() % 10]}${"abcdefghij"[Math.floor(Date.now() / 10) % 10]}`;
+  // A name no earlier run on the shared test account has used (two letters gave only 100, and the home page finds the first).
+  const name = `Wren${`${Date.now() % 10_000_000}`.replace(/\d/g, (d) => "abcdefghij"[Number(d)])}`;
   await page.goto("/children/new");
   await page.locator("input[name=firstName]").fill(name);
   await page.locator("input[name=age]").fill("5");
