@@ -10,11 +10,32 @@ import { adminEmails } from "../admin";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { formatMoney } from "./pricing";
+import { copiesIn } from "./items";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-function content(order: Order, status: string): { subject: string; lines: string[] } | null {
+function content(order: Order, status: string, books: Array<{ bookTitle: string; quantity: number }>): { subject: string; lines: string[] } | null {
   const title = order.bookTitle || "your book";
+  // Several books (or copies) in one order ship together in one parcel.
+  if (books.length > 1 || copiesIn(books) > 1) {
+    const list = books.map((b) => (b.quantity > 1 ? `"${b.bookTitle || "Your book"}" (${b.quantity} copies)` : `"${b.bookTitle || "Your book"}"`)).join(" and ");
+    switch (status) {
+      case "paid":
+        return { subject: `Order confirmed: ${title}`, lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${copiesIn(books)} books to the printer: ${list}.`, "They're printed together and shipped in one parcel. We'll email you again when it ships."] };
+      case "shipped":
+        return {
+          subject: `On their way: ${title}`,
+          lines: [`Good news: your books have been printed and shipped together: ${list}.`, order.trackingUrl ? `Track the parcel here: ${order.trackingUrl}` : order.trackingNumber ? `Tracking number: ${order.trackingNumber}` : "Tracking details will appear on your order page."],
+        };
+      case "delivered":
+        return { subject: `Delivered: ${title}`, lines: [`Your books have been delivered: ${list}. We hope they bring lots of giggles at story time!`] };
+      case "rejected":
+      case "failed":
+        return { subject: `Your order needs a quick fix: ${title}`, lines: ["The printer couldn't print your books yet. Open your order to see what to fix; sending it again doesn't cost anything extra."] };
+      default:
+        return null;
+    }
+  }
   switch (status) {
     case "paid":
       return { subject: `Order confirmed: ${title}`, lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending "${title}" to the printer.`, "We'll email you again when it ships."] };
@@ -36,7 +57,8 @@ function content(order: Order, status: string): { subject: string; lines: string
 export async function notifyOrderStatus(order: Order, status: string) {
   try {
     const user = await db.user.findUnique({ where: { id: order.userId } });
-    const c = content(order, status);
+    const books = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { position: "asc" }, select: { bookTitle: true, quantity: true } });
+    const c = content(order, status, books);
     if (!user || !c || user.deletedAt || user.email.endsWith(".local")) return;
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/orders/${order.id}`;
     // The number parents quote to us (the contact form asks for it when they aren't signed in).

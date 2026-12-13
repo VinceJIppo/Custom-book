@@ -26,16 +26,20 @@ function dateRange(min?: string, max?: string) {
 
 export function OrderForm({
   bookId,
-  files,
+  files = [],
+  cart,
   countries,
   paymentName,
   credits,
 }: {
-  bookId: string;
-  files: Array<{ exportId: string; label: string; detail: string }>;
+  /** One book from its order page, with its print files to choose from... */
+  bookId?: string;
+  files?: Array<{ exportId: string; label: string; detail: string }>;
+  /** ...or the whole cart, listed above the form. `key` names exactly that cart, so prices are for it. */
+  cart?: { key: string; copies: number };
   countries: Array<[string, string]>;
   paymentName: string;
-  /** Credits that can go toward this book (keeping the minimum in the account), and the balance. */
+  /** Credits that can go toward the order (keeping the minimum in the account), and the balance. */
   credits?: { redeemableUsd: number; balanceUsd: number; keepUsd: number; perBookUsd: number };
 }) {
   const [quote, quoteFormAction, quoting] = useActionState<OrderFormState | null, FormData>(quoteAction, null);
@@ -44,7 +48,8 @@ export function OrderForm({
   const [exportId, setExportId] = useState(files[0]?.exportId ?? "");
   // Prices belong to the address and files they were quoted for; any change asks for new prices.
   const [quotedFor, setQuotedFor] = useState<string | null>(null);
-  const key = JSON.stringify({ ...v, giftNote: "", exportId });
+  const key = JSON.stringify({ ...v, giftNote: "", exportId, cart: cart?.key });
+  const many = !!cart && cart.copies > 1;
   const fresh = !!quote?.options?.length && quotedFor === key;
   const [level, setLevel] = useState<string | null>(null);
   const selected = quote?.options?.find((o) => o.level === level) ?? quote?.options?.[0];
@@ -71,8 +76,9 @@ export function OrderForm({
 
   return (
     <form className="space-y-6" onSubmit={() => setQuotedFor(key)}>
-      <input type="hidden" name="bookId" value={bookId} />
+      {cart ? <input type="hidden" name="cart" value={cart.key} /> : <input type="hidden" name="bookId" value={bookId} />}
 
+      {!cart && (
       <section className="ss-card">
         <h2 className="title mb-4">1. The book</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -87,6 +93,7 @@ export function OrderForm({
           ))}
         </div>
       </section>
+      )}
 
       <section className="ss-card">
         <h2 className="title mb-1">2. Ship to</h2>
@@ -164,7 +171,7 @@ export function OrderForm({
       <section className="ss-card ss-card--piped">
         <h2 className="title mb-4">4. Shipping and price</h2>
         {!fresh && (
-          <button formAction={quoteFormAction} disabled={quoting || !exportId} className="ss-btn ss-btn--primary" data-testid="get-prices">
+          <button formAction={quoteFormAction} disabled={quoting || (!cart && !exportId)} className="ss-btn ss-btn--primary" data-testid="get-prices">
             {quoting ? "Asking the printer..." : quote?.options?.length ? "Update prices for this address" : "See shipping options"}
           </button>
         )}
@@ -201,8 +208,14 @@ export function OrderForm({
                 </dl>
                 <p className="body-s mt-2 text-ink-muted">
                   {selected.tax ? `Includes ${selected.tax} tax.` : "Tax included."}
-                  {credits && selected.lines.some((l) => l.key === "credit") && ` The account credit adds ${formatUsd(credits.perBookUsd)} to your account for making more books.`}
+                  {many && " Every book ships together in one parcel."}
+                  {credits && selected.lines.some((l) => l.key === "credit") && ` The account credit adds ${formatUsd(credits.perBookUsd * (cart?.copies ?? 1))} to your account for making more books.`}
                 </p>
+                {selected.atCost && (
+                  <p className="body-s mt-2 font-semibold" data-testid="at-cost">
+                    Admin price at cost: what the printer charges plus the card fee, with no margin and no account credit.
+                  </p>
+                )}
               </div>
             )}
             {credits && (
@@ -213,12 +226,12 @@ export function OrderForm({
                     <>
                       <span className="font-semibold">Use up to ${credits.redeemableUsd.toFixed(2)} of my credits</span>
                       <span className="block text-ink-muted group-has-checked:text-ink">
-                        You have ${credits.balanceUsd.toFixed(2)}; ${credits.keepUsd.toFixed(2)} stays in your account for making more books.{credits.perBookUsd > 0 ? " Buying this book also adds new credits." : ""}
+                        You have ${credits.balanceUsd.toFixed(2)}; ${credits.keepUsd.toFixed(2)} stays in your account for making more books.{credits.perBookUsd > 0 ? (many ? " Buying these books also adds new credits." : " Buying this book also adds new credits.") : ""}
                       </span>
                     </>
                   ) : (
                     <span className="text-ink-muted">
-                      Credits can pay toward a book when you have more than ${credits.keepUsd.toFixed(2)} (you have ${credits.balanceUsd.toFixed(2)}).{credits.perBookUsd > 0 ? " Buying this book adds credits." : ""}
+                      Credits can pay toward a book when you have more than ${credits.keepUsd.toFixed(2)} (you have ${credits.balanceUsd.toFixed(2)}).{credits.perBookUsd > 0 ? (many ? " Buying these books adds credits." : " Buying this book adds credits.") : ""}
                     </span>
                   )}
                 </span>

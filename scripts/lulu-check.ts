@@ -3,7 +3,7 @@
  *
  *   npm run lulu:check                 sign in + cover size for each product
  *   npm run lulu:check -- <exportId>   also run Lulu file validation on that export
- *   npm run lulu:check -- --quote 10001 NY [pages]
+ *   npm run lulu:check -- --quote 10001 NY [pages] [copies]
  *                                      real prices for every shipping speed to a US ZIP code
  *   npm run lulu:check -- --webhook https://<your-public-address>
  *                                      subscribe Lulu's status webhooks to /api/webhooks/print/lulu
@@ -34,14 +34,17 @@ async function main() {
   const args = process.argv.slice(2);
   if (args[0] === "--quote") {
     const { priceQuote, SHIPPING_LABELS, formatMoney } = await import("../lib/orders/pricing");
-    const [zip = "10001", state = "NY", pagesArg = "32"] = args.slice(1);
+    // A fourth number tries several copies in one parcel (the cart's consolidated shipping).
+    const [zip = "10001", state = "NY", pagesArg = "32", copiesArg = "1"] = args.slice(1);
     const pages = Number(pagesArg);
+    const copies = Math.max(1, Number(copiesArg) || 1);
     const address = { name: "Test Parent", street1: "1 Main St", city: "Anytown", stateCode: state, postcode: zip, countryCode: "US", phone: "555-555-0100" };
     for (const product of catalogAsProducts("lulu")) {
-      console.log(`\n${product.label} (${product.sku}), ${pages} pages, to ${zip} ${state}:`);
-      for (const opt of await lulu.shippingOptions(product, pages, address)) {
-        const q = await lulu.quote(product, pages, address, opt.level);
-        const p = priceQuote(q, { marginPercent: c.ORDER_MARGIN_PERCENT, marginFlatUsd: c.ORDER_MARGIN_FLAT_USD, coverCardFees: c.ORDER_COVER_CARD_FEES });
+      console.log(`\n${product.label} (${product.sku}), ${pages} pages${copies > 1 ? `, ${copies} copies in one parcel` : ""}, to ${zip} ${state}:`);
+      const items = [{ product, pageCount: pages, quantity: copies }];
+      for (const opt of await lulu.shippingOptions(items, address)) {
+        const q = await lulu.quote(items, address, opt.level);
+        const p = priceQuote(q, { marginPercent: c.ORDER_MARGIN_PERCENT, marginFlatUsd: c.ORDER_MARGIN_FLAT_USD, coverCardFees: c.ORDER_COVER_CARD_FEES }, {}, copies);
         const fees = (q.fulfillmentCost + q.fees).toFixed(2);
         const arrives = opt.arrivalMax ? `, arrives by ${opt.arrivalMax}` : "";
         console.log(

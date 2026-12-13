@@ -38,6 +38,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
     include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
   });
   const children = [...kids, ...starPets];
+  // A book needs someone to star in it; the new-book page picks who (and explains when nobody can yet).
+  const canStartBook = kids.length + grownUps.length + pets.length > 0;
   const providers = activeProviderNames();
   const [credits, thumbs, faces, waiting] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id)]);
 
@@ -71,8 +73,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <p className="mt-2 max-w-md text-ink-muted">Make a picture book where a child you love is the star, then order a keepsake copy to hold.</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          {/* The one primary action here; on an empty shelf the big "Add a child" below takes it over. */}
-          <Link href="/children/new" className={`ss-btn ${children.length ? "ss-btn--primary" : "ss-btn--secondary"}`}>
+          {/* The one primary action here: a new book for anyone in the family. On an empty shelf the
+              big "Add a child" below takes it over, since a book needs someone to star in it. */}
+          {canStartBook && (
+            <Link href="/books/new" className={`ss-btn ${children.length ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`} data-testid="make-new-book">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Make a new book
+            </Link>
+          )}
+          <Link href="/children/new" className="ss-btn ss-btn--secondary">
             Add a child
           </Link>
           <Link href="/examples" className="ss-link inline-flex min-h-11 items-center">

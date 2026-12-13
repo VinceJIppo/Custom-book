@@ -10,6 +10,8 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { COUNTRIES } from "@/lib/orders/address";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { OrderForm } from "@/components/OrderForm";
+import { isAdminEmail } from "@/lib/admin";
+import { addToCartAction } from "@/app/cart/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +53,19 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
           Checkout was cancelled. Nothing was charged; you can try again below.
         </p>
       )}
+      {book.status === "ready" && (
+        <section className="ss-card flex flex-wrap items-center justify-between gap-x-6 gap-y-3" data-testid="cart-offer">
+          <p className="min-w-0 flex-1 basis-64">
+            <span className="font-semibold">Ordering more than one book?</span> Add this one to your cart, then add the others. They&apos;re printed together and shipped in one parcel, so you pay for shipping once.
+          </p>
+          <form action={addToCartAction}>
+            <input type="hidden" name="bookId" value={book.id} />
+            <button className="ss-btn ss-btn--secondary ss-btn--sm" data-testid="add-to-cart">
+              Add to cart
+            </button>
+          </form>
+        </section>
+      )}
       {exports.length === 0 ? (
         <section className="ss-card" data-testid="needs-print-files">
           <AutoRefresh active={files?.state === "making"} everyMs={3000} />
@@ -78,7 +93,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
           }))}
           countries={COUNTRIES}
           paymentName={providers.payment}
-          credits={credits.enabled ? { redeemableUsd: credits.redeemableUsd, balanceUsd: credits.balanceUsd, keepUsd: getConfig().CREDIT_REDEEM_KEEP_USD, perBookUsd: paymentsGiveCredits(user.email) ? getConfig().CREDIT_PER_BOOK_USD : 0 } : undefined}
+          credits={credits.enabled ? { redeemableUsd: credits.redeemableUsd, balanceUsd: credits.balanceUsd, keepUsd: getConfig().CREDIT_REDEEM_KEEP_USD, perBookUsd: paymentsGiveCredits(user.email) && !isAdminEmail(user.email) ? getConfig().CREDIT_PER_BOOK_USD : 0 } : undefined}
         />
       )}
     </div>

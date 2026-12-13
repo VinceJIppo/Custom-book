@@ -296,8 +296,12 @@ export async function deleteChildEverything(userId: string, childId: string) {
   });
   let files = await getStorage().deletePrefix(keys.childPrefix(userId, childId));
   await db.$transaction([
-    // Unpaid orders go; paid ones stay as records (their book link and frozen PDFs are removed).
-    db.order.deleteMany({ where: { bookId: { in: bookIds }, status: { in: ["awaiting_payment", "expired", "payment_failed"] } } }),
+    // Unpaid orders with any of these books go (a cart order may hold other books too: it's
+    // checked out again without them); paid ones stay as records (their book link and frozen PDFs
+    // are removed). The books leave the cart with them.
+    db.order.deleteMany({
+      where: { OR: [{ bookId: { in: bookIds } }, { items: { some: { bookId: { in: bookIds } } } }], status: { in: ["awaiting_payment", "expired", "payment_failed"] } },
+    }),
     db.childProfile.delete({ where: { id: childId } }),
   ]);
   // Once more now the rows are gone: a picture a running job stored between the first pass and

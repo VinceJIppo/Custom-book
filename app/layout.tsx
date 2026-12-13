@@ -22,6 +22,7 @@ import { CODE_GUARD_SCRIPT } from "@/components/brand/codeGuard";
 import { CodeReady } from "@/components/brand/CodeReady";
 import { authMode, getOptionalUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
+import { cartCount } from "@/lib/orders/cart";
 import { signOutAction } from "./signin/actions";
 
 export const metadata: Metadata = {
@@ -34,6 +35,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getOptionalUser();
   const credits = user ? await getCredits(user.id).catch(() => null) : null;
+  // Books waiting in the cart: the header links to it while there are some.
+  const inCart = user ? await cartCount(user.id).catch(() => 0) : 0;
   const signIn = authMode() === "email";
   // Parents don't pick themes any more (one house theme); the Themes pages stay for admins.
   const admin = !!user && isAdminEmail(user.email);
@@ -55,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   { href: "/", label: "My books and characters" },
                   { href: "/people/new", label: "Add family members" },
                   { href: "/orders", label: "Orders" },
+                  ...(inCart > 0 ? [{ href: "/cart", label: `Cart (${inCart})` }] : []),
                   ...(admin ? [{ href: "/themes", label: "Themes" }, { href: "/admin/support", label: "Support" }] : []),
                   { href: "/account", label: "Account" },
                 ]

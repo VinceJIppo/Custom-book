@@ -55,6 +55,7 @@ model User {
   themes   Theme[]
   jobs     GenerationJob[]
   orders   Order[]
+  cartItems CartItem[]
   sessions Session[]
   creditLots      CreditLot[]
   creditEntries   CreditEntry[]
@@ -317,6 +318,8 @@ model Book {
   pages   Page[]
   jobs    GenerationJob[]
   orders  Order[]
+  orderItems OrderItem[]
+  cartItems CartItem[]
   supportRequests SupportRequest[]
   exports BookExport[]
 
@@ -493,10 +496,56 @@ model Order {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   supportRequests   SupportRequest[]
+  /// The books in the order, all printed in one print job and shipped together. Orders placed
+  /// before the cart have none: their one book is the fields above (see lib/orders/items.ts).
+  items             OrderItem[]
+  /// Placed from the cart: once paid, its books leave the cart.
+  fromCart          Boolean   @default(false)
 
   @@index([userId])
   @@index([bookId])
   @@index([status])
+}
+
+/// One book in an order (one print job line item), with how many copies.
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Null once the book is deleted; the item stays for the order's history.
+  bookId         String?
+  book           Book?    @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  bookTitle      String   @default("")
+  /// The print files this book was ordered from (BookExport id).
+  exportId       String?
+  productId      String   @default("")
+  productSku     String?
+  pageCount      Int      @default(0)
+  quantity       Int      @default(1)
+  /// Order of the books in the order (0 first).
+  position       Int      @default(0)
+  /// Storage keys of the exact PDFs sent to the printer (copied when the order is sent).
+  interiorPdfKey String?
+  coverPdfKey    String?
+  createdAt      DateTime @default(now())
+
+  @@index([orderId])
+  @@index([bookId])
+}
+
+/// A book waiting in the account's cart, to be ordered with others in one checkout.
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, bookId])
+  @@index([bookId])
 }
 
 /// A message from the contact page. Every request is saved here (with a short reference the

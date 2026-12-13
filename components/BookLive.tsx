@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Flipbook } from "@/components/flipbook/Flipbook";
 import { retryBookAction } from "@/app/actions";
+import { addToCartAction } from "@/app/cart/actions";
 import { RedrawCover } from "@/components/RedrawCover";
 import { Star } from "@/components/brand/Star";
 import type { BookView } from "@/lib/books/viewTypes";
@@ -85,6 +86,20 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
               </svg>
               Order a printed copy
             </Link>
+            {/* Several books in one order ship together in one parcel. */}
+            {state.status === "ready" && (
+              <form action={addToCartAction}>
+                <input type="hidden" name="bookId" value={bookId} />
+                <button className="ss-btn ss-btn--secondary" data-testid="add-to-cart">
+                  <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2" />
+                    <circle cx="9.5" cy="19.5" r="1.25" />
+                    <circle cx="17" cy="19.5" r="1.25" />
+                  </svg>
+                  Add to cart
+                </button>
+              </form>
+            )}
           </div>
         )}
       </div>

@@ -122,9 +122,10 @@ describe("print orders (mock printer and mock checkout)", () => {
     expect(start.url).toMatch(/^\/checkout\/mock\/mock_cs_/);
     let order = await db.order.findUniqueOrThrow({ where: { id: start.orderId } });
     expect(order).toMatchObject({ status: "awaiting_payment", shippingLevel: "GROUND", giftNote: "Happy birthday!", pageCount: 24, provider: "mock" });
+    // The book is the order's one item; its files are copied for the printer once it's paid.
+    const [item] = await db.orderItem.findMany({ where: { orderId: order.id } });
+    expect(item).toMatchObject({ bookId, exportId, quantity: 1, pageCount: 24, interiorPdfKey: null });
     const storage = getStorage();
-    expect((await storage.get(order.interiorPdfKey!))?.data.toString()).toBe("%PDF-interior");
-    expect(order.interiorPdfKey).toContain(`/orders/${order.id}-1-interior.pdf`);
 
     // Not paid yet: nothing happens.
     expect((await fulfillCheckout(order.checkoutSessionId!))?.status).toBe("awaiting_payment");
@@ -140,6 +141,11 @@ describe("print orders (mock printer and mock checkout)", () => {
     order = await db.order.findUniqueOrThrow({ where: { id: order.id } });
     expect(order.status).toBe("created");
     expect(order.providerOrderId).toMatch(/^mock-o-/);
+    // The exact files the printer got are kept with the order.
+    const sent = await db.orderItem.findUniqueOrThrow({ where: { id: item.id } });
+    expect(sent.interiorPdfKey).toContain(`/orders/${order.id}-1-interior.pdf`);
+    expect((await storage.get(sent.interiorPdfKey!))?.data.toString()).toBe("%PDF-interior");
+    expect((await storage.get(sent.coverPdfKey!))?.data.toString()).toBe("%PDF-cover");
     expect(order.providerStatus).toBe("PRODUCTION_DELAYED");
     expect((order.statusHistory as Array<{ status: string }>).map((h) => h.status)).toEqual(["awaiting_payment", "paid", "created"]);
     // The parent gets an order confirmation.
@@ -203,7 +209,8 @@ describe("print orders (mock printer and mock checkout)", () => {
     expect((await db.order.findUniqueOrThrow({ where: { id: ob.id } })).status).toBe("awaiting_payment");
     await handlePaymentWebhook(expiredBody, { "x-mock-signature": sign(expiredBody, MOCK_PAYMENT_WEBHOOK_SECRET) });
     expect((await db.order.findUniqueOrThrow({ where: { id: ob.id } })).status).toBe("expired");
-    expect(await getStorage().exists(ob.interiorPdfKey!)).toBe(false);
+    // Nothing was copied for an order never paid.
+    expect(await db.orderItem.count({ where: { orderId: ob.id, interiorPdfKey: { not: null } } })).toBe(0);
   });
 
   it("records whether each payment was live (only the provider's own answer makes it live)", async () => {
@@ -389,16 +396,22 @@ describe("print orders (mock printer and mock checkout)", () => {
     expect(o.status).toBe("rejected");
     expect(o.statusReason).toMatch(/Make new print files/);
 
+    const firstCopy = (await db.orderItem.findFirstOrThrow({ where: { orderId: o.id } })).interiorPdfKey!;
+    expect(firstCopy).toContain(`-1-interior.pdf`);
     const r = await resendOrder(userId, o.id);
     expect(r.ok).toBe(true);
     o = await db.order.findUniqueOrThrow({ where: { id: order.id } });
     expect(o).toMatchObject({ status: "paid", providerOrderId: null });
-    expect(o.interiorPdfKey).toContain(`-2-interior.pdf`);
+    // The earlier copies go; new ones are made when it's sent again.
+    expect(await getStorage().exists(firstCopy)).toBe(false);
+    expect((await db.orderItem.findFirstOrThrow({ where: { orderId: o.id } })).interiorPdfKey).toBeNull();
     expect(await db.generationJob.count({ where: { type: "order.submit", status: "queued" } })).toBe(1);
     expect(o.paidAt).not.toBeNull();
     // Someone else can't resend it.
     const stranger = await makeUser("someone@else.test");
     expect((await resendOrder(stranger.id, o.id)).ok).toBe(false);
+    await drainQueue();
+    expect((await db.orderItem.findFirstOrThrow({ where: { orderId: o.id } })).interiorPdfKey).toContain(`-2-interior.pdf`);
   });
 
   it("an order the printer never got can be refunded", async () => {
@@ -420,11 +433,14 @@ describe("print orders (mock printer and mock checkout)", () => {
     const unpaid = await startCheckout(userId, { bookId, exportId, address, shippingLevel: "MAIL" });
     if (!unpaid.ok) throw new Error(unpaid.message);
     const before = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+    const sentCopy = (await db.orderItem.findFirstOrThrow({ where: { orderId: order.id } })).interiorPdfKey!;
+    expect(await getStorage().exists(sentCopy)).toBe(true);
     const res = await deleteChildEverything(userId, childId);
     expect(res.ok).toBe(true);
     const after = await db.order.findUniqueOrThrow({ where: { id: order.id } });
     expect(after).toMatchObject({ bookId: null, status: "created", bookTitle: before.bookTitle });
-    expect(await getStorage().exists(before.interiorPdfKey!)).toBe(false);
+    expect(await db.orderItem.findFirstOrThrow({ where: { orderId: order.id } })).toMatchObject({ bookId: null, bookTitle: before.bookTitle });
+    expect(await getStorage().exists(sentCopy)).toBe(false);
     expect(await db.order.findUnique({ where: { id: unpaid.orderId } })).toBeNull();
     expect((await refreshOrderStatus(order.id))?.status).toBe("created");
   });

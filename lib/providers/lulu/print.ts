@@ -29,6 +29,7 @@ import {
   type FileCheck,
   type FileValidation,
   type PrintOrderState,
+  type PrintItem,
   type PrintOrderStatus,
   type PrintProvider,
   type PrintQuote,
@@ -179,13 +180,15 @@ export class LuluPrintProvider implements PrintProvider {
     return { ok: problems.length === 0, problems, interior, cover };
   }
 
-  private lineItems(product: ProductSpec, pageCount: number) {
-    return [{ pod_package_id: product.sku, page_count: pageCount, quantity: 1 }];
+  /** Every book in one request: Lulu prices and ships them together as one parcel. */
+  private lineItems(items: PrintItem[]) {
+    if (!items.length) throw new Error("A print job needs at least one book.");
+    return items.map((i) => ({ pod_package_id: i.product.sku, page_count: i.pageCount, quantity: i.quantity }));
   }
 
-  async shippingOptions(product: ProductSpec, pageCount: number, address: ShippingAddress): Promise<ShippingOption[]> {
+  async shippingOptions(items: PrintItem[], address: ShippingAddress): Promise<ShippingOption[]> {
     const rows = await this.api<LuluShippingOption[]>("POST", "/shipping-options/", {
-      line_items: this.lineItems(product, pageCount),
+      line_items: this.lineItems(items),
       shipping_address: {
         country: address.countryCode,
         state: address.stateCode || undefined,
@@ -215,13 +218,14 @@ export class LuluPrintProvider implements PrintProvider {
     return SHIPPING_LEVELS.filter((l) => best.has(l)).map((l) => best.get(l)!);
   }
 
-  async quote(product: ProductSpec, pageCount: number, address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote> {
+  async quote(items: PrintItem[], address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote> {
     const r = await this.api<LuluCostCalculation>("POST", "/print-job-cost-calculations/", {
-      line_items: this.lineItems(product, pageCount),
+      line_items: this.lineItems(items),
       shipping_address: luluAddress(address),
       shipping_option: level,
     });
-    const printCost = (r.line_item_costs ?? []).reduce((sum, li) => sum + money(li.total_cost_incl_tax), 0);
+    const itemCosts = (r.line_item_costs ?? []).map((li) => round2(money(li.total_cost_incl_tax)));
+    const printCost = itemCosts.reduce((sum, c) => sum + c, 0);
     const fees = (r.fees ?? []).reduce((sum, f) => sum + money(f.total_cost_incl_tax), 0);
     const warnings = r.shipping_address?.warnings;
     const list = Array.isArray(warnings) ? warnings : warnings ? [warnings] : [];
@@ -235,6 +239,8 @@ export class LuluPrintProvider implements PrintProvider {
       fees: round2(fees),
       tax: money(r.total_tax),
       total: money(r.total_cost_incl_tax),
+      // Lulu lists the books' costs in the order they were sent.
+      itemCosts: itemCosts.length === items.length ? itemCosts : undefined,
       addressWarnings: list.filter((w) => w?.message).map((w) => ({ message: String(w.message) })),
       suggestedAddress: suggested
         ? {
@@ -255,18 +261,17 @@ export class LuluPrintProvider implements PrintProvider {
       external_id: input.externalId,
       shipping_level: input.shippingLevel,
       shipping_address: luluAddress(input.address),
-      line_items: [
-        {
-          external_id: input.externalId,
-          title: input.title.slice(0, 255),
-          quantity: 1,
-          printable_normalization: {
-            pod_package_id: input.product.sku,
-            cover: { source_url: input.coverUrl },
-            interior: { source_url: input.interiorUrl },
-          },
+      // Every book in the order in one print job: printed together and shipped in one parcel.
+      line_items: input.items.map((i) => ({
+        external_id: i.externalId,
+        title: i.title.slice(0, 255),
+        quantity: i.quantity,
+        printable_normalization: {
+          pod_package_id: i.product.sku,
+          cover: { source_url: i.coverUrl },
+          interior: { source_url: i.interiorUrl },
         },
-      ],
+      })),
     });
     return mapLuluJob(job);
   }

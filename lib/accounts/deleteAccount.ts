@@ -197,6 +197,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         for (const o of await tx.order.findMany({ where: { userId }, select: { id: true, address: true } })) {
           await tx.order.update({ where: { id: o.id }, data: { giftNote: null, interiorPdfKey: null, coverPdfKey: null, address: withoutContact(o.address) } });
         }
+        // Each book's copies of the print files went with the rest of the account's files.
+        await tx.orderItem.updateMany({ where: { order: { userId } }, data: { interiorPdfKey: null, coverPdfKey: null } });
+        await tx.cartItem.deleteMany({ where: { userId } });
         // Children, grown-ups and pets: photos, characters, books, pages, versions and print files cascade.
         await tx.childProfile.deleteMany({ where: { userId } });
         await tx.book.deleteMany({ where: { userId } });

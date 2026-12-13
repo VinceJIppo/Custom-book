@@ -4,6 +4,7 @@ import {
   type CoverDimensions,
   type CreateOrderInput,
   type FileValidation,
+  type PrintItem,
   type PrintOrderState,
   type PrintOrderStatus,
   type PrintProvider,
@@ -40,6 +41,8 @@ export function catalogAsProducts(provider: string): ProductSpec[] {
 }
 
 /** Mock shipping prices and delivery days (roughly Lulu-like, for testing only). */
+const copiesOf = (items: PrintItem[]) => items.reduce((n, i) => n + i.quantity, 0);
+
 const MOCK_SHIPPING: Partial<Record<ShippingLevel, { cost: number; days: [number, number] }>> = {
   MAIL: { cost: 4.99, days: [8, 14] },
   GROUND: { cost: 7.99, days: [5, 8] },
@@ -85,11 +88,13 @@ export class MockPrintProvider implements PrintProvider {
     };
   }
 
-  async shippingOptions(_product: ProductSpec, _pageCount: number, address: ShippingAddress): Promise<ShippingOption[]> {
+  async shippingOptions(items: PrintItem[], address: ShippingAddress): Promise<ShippingOption[]> {
     const intl = address.countryCode.toUpperCase() !== "US";
+    // One parcel: each book after the first adds a little to the shipping, never a whole second charge.
+    const extra = Math.max(0, copiesOf(items) - 1) * 0.25;
     return Object.entries(MOCK_SHIPPING).map(([level, v]) => ({
       level: level as ShippingLevel,
-      costExclTax: Math.round(v!.cost * (intl ? 2 : 1) * 100) / 100,
+      costExclTax: Math.round(v!.cost * (1 + extra) * (intl ? 2 : 1) * 100) / 100,
       currency: "USD",
       arrivalMin: addDays(v!.days[0] + (intl ? 4 : 0)),
       arrivalMax: addDays(v!.days[1] + (intl ? 6 : 0)),
@@ -97,16 +102,17 @@ export class MockPrintProvider implements PrintProvider {
     }));
   }
 
-  async quote(product: ProductSpec, pageCount: number, address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote> {
-    const option = (await this.shippingOptions(product, pageCount, address)).find((o) => o.level === level);
+  async quote(items: PrintItem[], address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote> {
+    if (!items.length) throw new Error("A print job needs at least one book.");
+    const option = (await this.shippingOptions(items, address)).find((o) => o.level === level);
     if (!option) throw new Error(`Shipping level ${level} is not available for this address.`);
-    const base = product.binding === "hardcover" ? 12.5 : 6;
-    const printCost = Math.round((base + pageCount * 0.1) * 100) / 100;
+    const itemCosts = items.map((i) => Math.round((i.product.binding === "hardcover" ? 12.5 : 6) * i.quantity * 100 + i.pageCount * 10 * i.quantity) / 100);
+    const printCost = Math.round(itemCosts.reduce((s, c) => s + c, 0) * 100) / 100;
     const fulfillmentCost = 0.75;
     const taxRate = address.countryCode.toUpperCase() === "US" ? 0.08 : 0;
     const tax = Math.round((printCost + option.costExclTax + fulfillmentCost) * taxRate * 100) / 100;
     const total = Math.round((printCost + option.costExclTax + fulfillmentCost + tax) * 100) / 100;
-    return { currency: "USD", shippingLevel: level, printCost, shippingCost: option.costExclTax, fulfillmentCost, fees: 0, tax, total, addressWarnings: [] };
+    return { currency: "USD", shippingLevel: level, printCost, shippingCost: option.costExclTax, fulfillmentCost, fees: 0, tax, total, itemCosts, addressWarnings: [] };
   }
 
   /**

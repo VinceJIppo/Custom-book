@@ -211,14 +211,14 @@ export async function redeemForOrder(userId: string, orderId: string, cents: num
   await tx.creditEntry.create({ data: { userId, kind: "redeem", amountUsd: -cents / 100, orderId, note: "Used toward a printed book" } });
 }
 
-/** A paid book order: add the per-book credits (once per order). */
-export async function rewardForOrder(userId: string, orderId: string, tx: Tx) {
-  const amount = getConfig().CREDIT_PER_BOOK_USD;
+/** A paid book order: add the credit that comes with every book in it (`books` counts every copy), once per order. */
+export async function rewardForOrder(userId: string, orderId: string, tx: Tx, books = 1) {
+  const amount = Math.round(getConfig().CREDIT_PER_BOOK_USD * Math.max(1, Math.floor(books)) * 100) / 100;
   if (!creditsEnabled() || amount <= 0) return;
   // A test-card order isn't a real purchase, so it earns nothing (admins testing the shop excepted).
   const buyer = await tx.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (!buyer || !paymentsGiveCredits(buyer.email)) return;
-  await grantCredits(userId, amount, "order", { sourceKey: `order:${orderId}`, orderId, note: "Thanks for ordering a book" }, tx);
+  await grantCredits(userId, amount, "order", { sourceKey: `order:${orderId}`, orderId, note: books > 1 ? `Thanks for ordering ${Math.floor(books)} books` : "Thanks for ordering a book" }, tx);
 }
 
 /** Shown in the credit history when a chargeback on a book order takes its credits back. */

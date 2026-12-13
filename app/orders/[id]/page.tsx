@@ -2,7 +2,8 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
-import { fulfillCheckout, getOrder, isAdmin, quoteOf } from "@/lib/orders/service";
+import { fulfillCheckout, getOrder, isAdmin, orderBooks, quoteOf } from "@/lib/orders/service";
+import { booksPhrase, copiesIn, orderLines } from "@/lib/orders/items";
 import { customerLines, formatMoney, SHIPPING_LABELS } from "@/lib/orders/pricing";
 import { historyMessage, STATUS_LABELS, type OrderStatus, type StatusEvent, showsArrival } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
@@ -21,16 +22,26 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   let order = await getOrder(user.id, id, { admin });
   if (!order) notFound();
   // Coming back from checkout: confirm the payment now rather than waiting for the webhook.
-  if (sp.session_id && sp.session_id === order.checkoutSessionId) order = (await fulfillCheckout(sp.session_id)) ?? order;
+  if (sp.session_id && sp.session_id === order.checkoutSessionId && (await fulfillCheckout(sp.session_id))) order = (await getOrder(user.id, id, { admin })) ?? order;
+  const lines = orderLines(order);
+  const many = lines.length > 1;
+  const copies = copiesIn(lines);
 
   const a = order.address as unknown as ShippingAddress | null;
   const quote = quoteOf(order);
   const history = (Array.isArray(order.statusHistory) ? (order.statusHistory as unknown as StatusEvent[]) : []).slice().reverse();
   const storage = getStorage();
-  const files =
-    order.interiorPdfKey && order.coverPdfKey
-      ? { interior: await storage.signedUrl(order.interiorPdfKey, 600, { downloadName: "order-interior.pdf" }), cover: await storage.signedUrl(order.coverPdfKey, 600, { downloadName: "order-cover.pdf" }) }
-      : null;
+  // The exact files sent to the printer, for each book.
+  const files = await Promise.all(
+    lines.map(async (l, i) =>
+      l.interiorPdfKey && l.coverPdfKey
+        ? {
+            interior: await storage.signedUrl(l.interiorPdfKey, 600, { downloadName: many ? `order-book-${i + 1}-interior.pdf` : "order-interior.pdf" }),
+            cover: await storage.signedUrl(l.coverPdfKey, 600, { downloadName: many ? `order-book-${i + 1}-cover.pdf` : "order-cover.pdf" }),
+          }
+        : null,
+    ),
+  );
   const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
   const disputed = order.status === "disputed";
 
@@ -63,7 +74,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <section className="ss-card ss-card--piped space-y-4">
         <OrderSteps status={order.status} />
         {order.status === "awaiting_payment" && <p className="animate-pulse text-delft">Waiting for the payment to be confirmed...</p>}
-        {order.status === "paid" && <p className="animate-pulse text-delft">Payment received. Sending your book to the printer...</p>}
+        {order.status === "paid" && <p className="animate-pulse text-delft">Payment received. Sending {booksPhrase(lines)} to the printer...</p>}
         {disputed && (
           <p className="ss-note ss-note--warn" data-testid="disputed-note">
             Your bank has told us this payment is disputed. If that&apos;s a mistake, please use Report a problem below.
@@ -80,10 +91,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             {order.statusReason && <p className="mt-1">Reason: {order.statusReason}</p>}
             <p className="mt-2">How to fix it: correct the book if needed, make new print files on the Print files page, then send the order again. You won&apos;t be charged again.</p>
             <div className="mt-3 flex flex-wrap gap-3">
-              {order.bookId && (
-                <Link href={`/books/${order.bookId}/print`} className="ss-btn ss-btn--secondary ss-btn--sm">
-                  Make new print files
-                </Link>
+              {lines.map((l) =>
+                l.bookId ? (
+                  <Link key={l.id ?? l.bookId} href={`/books/${l.bookId}/print`} className="ss-btn ss-btn--secondary ss-btn--sm h-auto min-h-11 max-w-full py-2 text-center">
+                    {many ? `New print files for ${l.bookTitle}` : "Make new print files"}
+                  </Link>
+                ) : null,
               )}
               <form action={resendOrderAction}>
                 <input type="hidden" name="orderId" value={order.id} />
@@ -133,6 +146,45 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         )}
       </section>
 
+      {many && (
+        <section className="ss-card" data-testid="order-books">
+          <h2 className="title mb-1">Books in this order</h2>
+          <p className="body-s mb-3 text-ink-muted">Printed together and shipped in one parcel.</p>
+          <ul className="divide-y divide-line">
+            {lines.map((l, i) => (
+              <li key={l.id ?? i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0" data-testid="order-book">
+                <span className="min-w-0 break-words">
+                  {l.bookId ? (
+                    <Link href={`/books/${l.bookId}`} className="ss-link font-semibold">
+                      {l.bookTitle || "Your book"}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold">{l.bookTitle || "Your book"}</span>
+                  )}
+                  <span className="body-s block text-ink-muted">
+                    {l.pageCount} pages
+                    {files[i] && (
+                      <>
+                        {" · "}
+                        <a href={files[i]!.interior} className="ss-link">
+                          interior PDF
+                        </a>{" "}
+                        and{" "}
+                        <a href={files[i]!.cover} className="ss-link">
+                          cover PDF
+                        </a>{" "}
+                        sent to the printer
+                      </>
+                    )}
+                  </span>
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">{l.quantity === 1 ? "1 copy" : `${l.quantity} copies`}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="grid gap-6 md:grid-cols-2">
         <section className="ss-card min-w-0">
           <h2 className="title mb-3">Shipping to</h2>
@@ -162,11 +214,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             {formatMoney(order.totalCents, order.currency)}
           </p>
           <p className="body-s mt-1 text-ink-muted">
-            {quote && quote.printer.tax > 0 ? `Includes ${formatMoney(Math.round(quote.printer.tax * 100), order.currency)} tax.` : "Tax included."} {order.pageCount} pages.
+            {quote && quote.printer.tax > 0 ? `Includes ${formatMoney(Math.round(quote.printer.tax * 100), order.currency)} tax.` : "Tax included."} {many || copies > 1 ? `${copies} books in one parcel.` : `${lines[0].pageCount} pages.`}
           </p>
           {quote && (
             <dl className="body-s mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums" data-testid="price-lines">
-              {customerLines({ ...quote, totalCents: order.totalCents }, order.bookTitle).map((l) => (
+              {customerLines({ ...quote, totalCents: order.totalCents }, orderBooks(order)).map((l) => (
                 <Fragment key={l.key}>
                   <dt className="min-w-0 break-words">{l.label}</dt>
                   <dd>{formatMoney(l.cents, order.currency)}</dd>
@@ -182,6 +234,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {admin && quote && (
             <dl className="body-s mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-line pt-3 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums" data-testid="price-breakdown">
               <dt className="col-span-2 font-semibold">Full breakdown (admins only)</dt>
+              {quote.atCost && (
+                <dd className="col-span-2 text-left text-ink-muted" data-testid="at-cost-order">
+                  An admin&apos;s order at cost: no margin and no account credit.
+                </dd>
+              )}
               <dt>Printer: printing</dt>
               <dd>{formatMoney(Math.round(quote.printer.printCost * 100))}</dd>
               <dt>Printer: shipping</dt>
@@ -198,14 +255,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <dd>{formatMoney(Math.round(quote.cardFees * 100))}</dd>
             </dl>
           )}
-          {files && (
+          {!many && files[0] && (
             <p className="body-s mt-4">
               Exact files sent to the printer:{" "}
-              <a href={files.interior} className="ss-link">
+              <a href={files[0].interior} className="ss-link">
                 interior PDF
               </a>
               ,{" "}
-              <a href={files.cover} className="ss-link">
+              <a href={files[0].cover} className="ss-link">
                 cover PDF
               </a>
             </p>
