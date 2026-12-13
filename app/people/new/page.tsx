@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { requireOnboardedUser } from "@/lib/session";
+import { isAdminEmail } from "@/lib/admin";
 import { FamilyForm } from "@/components/FamilyForm";
 import { FamilyCharacters } from "@/components/FamilyCharacters";
 import { safeReturnTo } from "@/lib/family";
@@ -43,6 +45,12 @@ export default async function AddFamilyMembers({
               : "Brothers and sisters and grown-ups who can join the children in their stories, like Mom being secretly a superhero or what Grandpa does at work."}{" "}
           {saved.length ? "" : "Add up to 3 photos of each and we start drawing them straight away, then use their drawings right here."}
         </p>
+        {/* Admins only, while the photo sorter is tried out. */}
+        {isAdminEmail(user.email) && (
+          <Link href="/family/photos" className="ss-link body-s inline-flex min-h-11 items-center" data-testid="add-from-photos">
+            Add from photos (admin preview)
+          </Link>
+        )}
       </div>
       {/* The same form stays on the page after a save (it shows what happened), and the characters come in below it. */}
       <FamilyForm firstKind={first} pets={FAMILY_EXTRAS_LIVE} returnTo={back} saved={saved.length > 0} />

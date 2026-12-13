@@ -4,6 +4,7 @@ import { HOUSE_STYLE } from "../schemas/theme";
 import { parseBabyLook, petDescription, profileSubject, type ProfileSubject } from "../schemas/child";
 import { approveSheetOption } from "./service";
 import { LOCK_BUSY } from "../credits/lock";
+import { READY_MAX_PEOPLE } from "../family";
 
 /** A failed try is shown on the "Your new characters" page for this long, then only on the person's own page. */
 const FAILED_SHOWN_MS = 24 * 60 * 60 * 1000;
@@ -130,7 +131,7 @@ export async function approveMany(userId: string, picks: string[]): Promise<Appr
 export async function chosenPortraits(userId: string, childIds: string[]): Promise<Array<{ childId: string; name: string; url: string }>> {
   if (!childIds.length) return [];
   const people = await db.childProfile.findMany({
-    where: { id: { in: childIds.slice(0, 12) }, userId },
+    where: { id: { in: childIds.slice(0, READY_MAX_PEOPLE) }, userId },
     include: { characterSheets: { where: { style: HOUSE_STYLE, status: "approved" }, orderBy: { approvedAt: "desc" }, take: 1 } },
   });
   const found = await Promise.all(
@@ -163,7 +164,7 @@ export interface NeedsCharacter {
  * people whose character is chosen (portraits). Only this account's own people, in the order given.
  */
 export async function familyProgress(userId: string, people: string[]) {
-  const ids = people.slice(0, 12);
+  const ids = people.slice(0, READY_MAX_PEOPLE);
   const cards = await charactersWaiting(userId, { only: ids });
   const waiting = new Set(cards.map((c) => c.childId));
   const profiles = await db.childProfile.findMany({

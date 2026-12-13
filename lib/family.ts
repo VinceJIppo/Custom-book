@@ -8,6 +8,11 @@ export type FamilyKind = "child" | "grownup" | "pet";
 
 /** The most people the page adds at once. */
 export const FAMILY_MAX_ROWS = 6;
+/**
+ * The most people "Your new characters" shows from one visit (its people= list), and so the most
+ * the photo sorter makes in one go (it saves FAMILY_MAX_ROWS at a time, then opens that page).
+ */
+export const READY_MAX_PEOPLE = 24;
 
 /** Said when a new pet is sent while pets are switched off (lib/features.ts): the pages offer none then. */
 export const PETS_NOT_YET = "Pets can't be added just yet. Please add children and grown-ups only.";

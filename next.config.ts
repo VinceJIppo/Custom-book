@@ -13,6 +13,16 @@ const nextConfig: NextConfig = {
     // breaks the upload, so match the Server Action limit.
     proxyClientMaxBodySize: "25mb",
   },
+  // The family photo finder's model and WASM files (scripts/family-photo-assets.mjs). They never
+  // change under a version folder (a change means a new folder), so browsers keep them for a year.
+  async headers() {
+    return [
+      {
+        source: "/family-finder/v1/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

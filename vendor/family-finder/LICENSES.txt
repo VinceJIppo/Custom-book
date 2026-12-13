@@ -1,0 +1,12 @@
+Family photo finder: third-party files shipped from our own website (public/family-finder/v1/)
+
+- models/nanodet.json, models/nanodet.bin: NanoDet object detector (RangiLyu/nanodet, Apache-2.0),
+  as packaged in @vladmandic/human-models 3.0.4 (MIT). Committed here so builds need no network.
+- blazeface.json, blazeface.bin: BlazeFace face detector (Google MediaPipe, Apache-2.0), copied at
+  build time from @vladmandic/human 3.3.6 (MIT).
+- The Human library itself (@vladmandic/human 3.3.6, MIT), which bundles TensorFlow.js 4.22.0
+  (Apache-2.0), and the TensorFlow.js WASM backend files (@tensorflow/tfjs-backend-wasm 4.22.0,
+  Apache-2.0).
+
+Only face and object boxes are used: no face descriptors, landmarks, age, gender or emotion models
+are shipped (lib/familyPhotos, components/familyPhotos).

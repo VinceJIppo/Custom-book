@@ -18,6 +18,8 @@ comparisons
 exports
 story-lab
 screenshots
+# Family photo finder files, copied by scripts/family-photo-assets.mjs
+public/family-finder/
 
 # Temporary agent worktrees
 .claude/worktrees/

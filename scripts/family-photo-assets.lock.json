@@ -1,0 +1,41 @@
+{
+  "about": "Files the family photo finder downloads from our own site. scripts/family-photo-assets.mjs copies each one from its source to public/family-finder/v1/<path> and refuses any file whose sha256 differs from this list. Changing a file means a new folder (v2) because the files are served as immutable.",
+  "target": "public/family-finder/v1",
+  "files": [
+    {
+      "path": "models/blazeface.json",
+      "source": "node_modules/@vladmandic/human/models/blazeface.json",
+      "sha256": "cd7bbfc078270572beb39f9e5ae67aadbd50b5e67cff37e6d4f6b3ea39312e5f"
+    },
+    {
+      "path": "models/blazeface.bin",
+      "source": "node_modules/@vladmandic/human/models/blazeface.bin",
+      "sha256": "dc9a97fdc50bc43216554bdd69aa3e7b9361a519ee7bdd996a2f69a98a6f9b72"
+    },
+    {
+      "path": "models/nanodet.json",
+      "source": "vendor/family-finder/models/nanodet.json",
+      "sha256": "4495eb0ec74bd33ee40a79aa06ebc1ccd7e28be1bf7355d93ffb570b8d77f45d"
+    },
+    {
+      "path": "models/nanodet.bin",
+      "source": "vendor/family-finder/models/nanodet.bin",
+      "sha256": "5d0e4f8c4eded666287330be03017d494787d35f523fd77ca23f59db984a4ad9"
+    },
+    {
+      "path": "wasm/tfjs-backend-wasm.wasm",
+      "source": "node_modules/@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm.wasm",
+      "sha256": "70a5d516060464e5269f01c74bac1772d6b8ab6cb612acf16b5cdaf61f78d892"
+    },
+    {
+      "path": "wasm/tfjs-backend-wasm-simd.wasm",
+      "source": "node_modules/@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-simd.wasm",
+      "sha256": "77ebb28a6d34f371dbbf2086b7f2de8994acd8ea5a3cf1fa24d2c26c840cac7b"
+    },
+    {
+      "path": "wasm/tfjs-backend-wasm-threaded-simd.wasm",
+      "source": "node_modules/@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-threaded-simd.wasm",
+      "sha256": "c052228d4bef185c27bbe59a9e029570c78bbb9f08b3cb46b597851650373de2"
+    }
+  ]
+}

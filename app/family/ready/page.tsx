@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireOnboardedUser } from "@/lib/session";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
-import { safeReturnTo } from "@/lib/family";
+import { READY_MAX_PEOPLE, safeReturnTo } from "@/lib/family";
 import { charactersWaiting, chosenPortraits } from "@/lib/characters/ready";
 import { familyDrawing } from "@/lib/drawingCopy";
 import { AutoRefresh } from "@/components/AutoRefresh";
@@ -21,7 +21,7 @@ export default async function FamilyReady({ searchParams }: { searchParams: Prom
   const returnTo = safeReturnTo(sp.returnTo);
   const approved = (sp.approved ?? "").split(",").filter((id) => /^[a-z0-9]{8,40}$/i.test(id));
   // From the family screen: just the people it saved. From anywhere else: everyone waiting.
-  const people = sp.people ? sp.people.split(",").filter((id) => /^[a-z0-9]{8,40}$/i.test(id)).slice(0, 12) : undefined;
+  const people = sp.people ? sp.people.split(",").filter((id) => /^[a-z0-9]{8,40}$/i.test(id)).slice(0, READY_MAX_PEOPLE) : undefined;
   const cards = await charactersWaiting(user.id, { only: people });
   const drawing = cards.filter((c) => c.status === "generating");
   const ready = cards.filter((c) => c.status === "draft");

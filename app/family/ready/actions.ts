@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { approveMany } from "@/lib/characters/ready";
-import { safeReturnTo } from "@/lib/family";
+import { READY_MAX_PEOPLE, safeReturnTo } from "@/lib/family";
 
 /**
  * What happened to the drawings that weren't used, by drawing, and the people used so far on this visit.
@@ -38,7 +38,7 @@ export async function approveAllAction(_prev: ApproveAllState, fd: FormData): Pr
   const user = await getCurrentUser();
   const returnTo = safeReturnTo(fd.get("returnTo"));
   const before = ids(fd.get("approvedBefore"));
-  const people = ids(fd.get("people")).slice(0, 12);
+  const people = ids(fd.get("people")).slice(0, READY_MAX_PEOPLE);
   const base = BASES.find((b) => b === fd.get("base")) ?? "/family/ready";
   const picks = [...fd.getAll("use"), ...[...fd.keys()].filter((k) => k.startsWith("use_")).flatMap((k) => fd.getAll(k))].map(String);
   if (!picks.length) return { failed: {}, approved: before, message: "Tick the drawings you want to use first." };
