@@ -444,6 +444,89 @@ describe("AnthropicStoryProvider (no network)", () => {
     });
   });
 
+  describe("the words never say how old anyone is", () => {
+    const lucy = [{ id: "lucy", kind: "child" as const, name: "Lucy", pronouns: "she" as const, age: 3 }];
+    const withLucy = (options: Partial<typeof ctx.options> = {}) => ({ ...ctx, cast: lucy, options: { ...ctx.options, ...options } });
+
+    it("the writer is told so, and a page or back cover that says an age goes to the polish", async () => {
+      const c = withLucy();
+      const outline = await spineOutline(c);
+      const m = manuscript("Draft");
+      m.pages[2].text = "Lucy, who was three, handed Teddy a block.";
+      m.backCoverBlurb = "Six-year-old Teddy and a quiet bell.";
+      const { caller, prompts } = scripted([
+        reply(m),
+        blind(),
+        pass(),
+        reply({ pages: [{ pageNumber: 3, text: "Little Lucy handed Teddy a block." }], dedication: "", backCoverBlurb: "Teddy and a quiet bell." }),
+      ]);
+      const res = await provider(caller).writeManuscript(outline, c);
+      expect(prompts).toHaveLength(4);
+      expect(prompts[3]).toMatch(/final polish/);
+      expect(prompts[3]).toContain('Page 3 says how old someone is ("who was three").');
+      expect(prompts[3]).toContain('The back cover says how old someone is ("Six-year-old").');
+      expect(res.value.pages[2].text).toBe("Little Lucy handed Teddy a block.");
+      expect(res.value.backCoverBlurb).toBe("Teddy and a quiet bell.");
+      expect(res.value.editorNotes[0].issues.map((i) => [i.page, i.severity])).toEqual([[3, "minor"], [0, "minor"]]);
+    });
+
+    it("a polish that leaves the age in gets one more try", async () => {
+      const c = withLucy();
+      const outline = await spineOutline(c);
+      const m = manuscript("Draft");
+      m.pages[2].text = "Lucy, who was three, handed Teddy a block.";
+      const { caller, prompts } = scripted([
+        reply(m),
+        blind(),
+        pass(),
+        reply({ pages: [{ pageNumber: 3, text: "Lucy was only three, so she handed Teddy a block." }], dedication: "", backCoverBlurb: "" }),
+        reply({ pages: [{ pageNumber: 3, text: "Lucy handed Teddy a block with both hands." }], dedication: "", backCoverBlurb: "" }),
+      ]);
+      const res = await provider(caller).writeManuscript(outline, c);
+      expect(prompts).toHaveLength(5);
+      expect(prompts[4]).toContain('Page 3 says how old someone is ("Lucy was only three")');
+      expect(res.value.pages[2].text).toBe("Lucy handed Teddy a block with both hands.");
+    });
+
+    it("an age the parent asks for stays, and so does a baby's first birthday in a first-year story", async () => {
+      const asked = withLucy({ instructions: "It's Lucy's birthday: she is turning four." });
+      const outline = await spineOutline(asked);
+      const m = manuscript("Draft");
+      m.pages[2].text = "Lucy was four today!";
+      const { caller, prompts } = scripted([reply(m), blind(), pass()]);
+      const res = await provider(caller).writeManuscript(outline, asked);
+      expect(prompts).toHaveLength(3); // no polish
+      expect(res.value.pages[2].text).toBe("Lucy was four today!");
+    });
+
+    it("a parent's change to some pages, and a one-page edit, get one more try for an age", async () => {
+      const c = withLucy();
+      const outline = await spineOutline(c);
+      const draft = manuscript("Draft").pages;
+      const range = scripted([
+        reply({ pages: [{ pageNumber: 3, text: "Lucy, aged three, giggled." }], dedication: "", backCoverBlurb: "" }),
+        reply({ pages: [{ pageNumber: 3, text: "Lucy giggled." }], dedication: "", backCoverBlurb: "" }),
+      ]);
+      expect((await provider(range.caller).revisePages(outline, draft, [3], "make it sillier", c)).value.pages).toEqual([{ pageNumber: 3, text: "Lucy giggled." }]);
+      expect(range.prompts[1]).toContain('Page 3 says how old someone is ("aged three")');
+      // The parent's own note may ask for the age.
+      const asked = scripted([reply({ pages: [{ pageNumber: 3, text: "Lucy, who is three, giggled." }], dedication: "", backCoverBlurb: "" })]);
+      expect((await provider(asked.caller).revisePages(outline, draft, [3], "say that Lucy is three", c)).value.pages).toEqual([{ pageNumber: 3, text: "Lucy, who is three, giggled." }]);
+      expect(asked.prompts).toHaveLength(1);
+
+      const one = scripted([reply({ text: "\"I'm three!\" Lucy shouted." }), reply({ text: "\"Me too!\" Lucy shouted." })]);
+      expect((await provider(one.caller).reviseText({ text: "Old line.", scene: null }, "make Lucy louder", c)).value.text).toBe("\"Me too!\" Lucy shouted.");
+      expect(one.prompts[1]).toContain('The new text says how old someone is ("I\'m three")');
+    });
+
+    it("an age a page already said before the parent's change is left to the parent", async () => {
+      const c = withLucy();
+      const kept = scripted([reply({ text: "Lucy, who was three, smiled in the sun." })]);
+      expect((await provider(kept.caller).reviseText({ text: "Lucy, who was three, waved.", scene: null }, "make it sunnier", c)).value.text).toBe("Lucy, who was three, smiled in the sun.");
+      expect(kept.prompts).toHaveLength(1);
+    });
+  });
+
   it("rhyming books: written and checked in prose, then put into verse, which is read blind again", async () => {
     const rhymeCtx = { ...ctx, options: { ...ctx.options, voice: "rhyming-mischief" as const, readingLevel: "4-6" as const } };
     const outline = await spineOutline(rhymeCtx);

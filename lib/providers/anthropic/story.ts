@@ -28,7 +28,7 @@ import {
 } from "../../schemas/story";
 import { note } from "../../schemas/story";
 import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
-import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, type ThemeConfig } from "../../schemas/theme";
+import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
@@ -61,6 +61,7 @@ import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { placeId, planNames, stateProblems } from "../../books/state";
 import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
+import { ageAllowance, ageIssues, ageNotes, statedAge } from "../../books/ages";
 
 /*
  * Wire schemas sent to the API as structured-output formats. They carry the
@@ -526,6 +527,9 @@ export class AnthropicStoryProvider implements StoryProvider {
     // "Mom Jess" becomes "Mom" in every printed word, unless the parent's own notes use it.
     const notes = parentNotes(ctx);
     const fix = (t: string) => fixFamilyNames(t, ctx, notes);
+    // Nobody's age in years in the words (lib/books/ages.ts), unless the parent's own notes ask for one.
+    const ageAllow = ageAllowance(ctx, { growingBaby: babyGrows(ctx) });
+    const agesIn = (m: Pick<Manuscript, "pages" | "backCoverBlurb">) => ageIssues([...m.pages, { pageNumber: 0, text: m.backCoverBlurb, label: "The back cover" }], ageAllow);
     const run = async <T>(r: Promise<WithUsage<T>>) => {
       const out = await r;
       usages.push(out.usage);
@@ -574,8 +578,11 @@ export class AnthropicStoryProvider implements StoryProvider {
       const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(manuscript.pages, heroName, heroSpecies(ctx.child)) : [];
       const slips = [...continuityProblems(manuscript.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].map((x) => ({ ...x, severity: "major" as const }));
       const names = familyNameIssues(manuscript.pages, ctx, notes);
+      // A stated age ("Lucy, who was three") is a minor issue too: only ever a polish. It comes after the
+      // editor's own notes, so a book that says ages on many pages never pushes them out.
+      const ages = agesIn(manuscript);
       const all = [...slips, ...names];
-      return all.length ? { ...r, verdict: "revise", issues: [...all, ...r.issues].slice(0, 12) } : r;
+      return all.length || ages.length ? { ...r, verdict: "revise", issues: [...all, ...r.issues, ...ages].slice(0, 12) } : r;
     };
     /** A first-time listener retells it, then the editor compares that with the plan. */
     const check = async (c: StoryContext, round: string): Promise<EditorReport> => {
@@ -619,8 +626,9 @@ export class AnthropicStoryProvider implements StoryProvider {
           },
           // A name the net will remove anyway costs no retry: only what is left after it counts.
           softCheck: (x) => {
-            const pages = applyPatch(manuscript, x).pages;
-            return [...verse(pages, c), ...familyNameNotes(pages.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes)];
+            const patched = applyPatch(manuscript, x);
+            const pages = patched.pages;
+            return [...verse(pages, c), ...familyNameNotes(pages.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes), ...agesIn(patched).map((i) => `${i.problem} ${i.fix}`)];
           },
           maxTokens: MAX_TOKENS.patch,
           effort: this.effortFor(mode, mode === "polish" ? this.lightEffort : undefined),
@@ -814,6 +822,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     // The parent's note counts as their own words: "We call her Mom Jess" keeps that name. The current page text never does.
     const notes = parentNotes(ctx, instruction);
     const fix = (t: string) => fixFamilyNames(t, ctx, notes);
+    const ageAllow = ageAllowance(ctx, { extra: instruction, growingBaby: babyGrows(ctx) });
     const res = await this.claude.generate({
       label: "rewrite pages",
       system: STORY_SYSTEM_PROMPT,
@@ -827,7 +836,13 @@ export class AnthropicStoryProvider implements StoryProvider {
       },
       softCheck: (x) => {
         const mine = x.pages.filter((pg) => wanted.has(pg.pageNumber));
-        return [...verseProblems(mine, ctx.options.voice, ctx.options.readingLevel), ...familyNameNotes(mine.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes)];
+        return [
+          ...verseProblems(mine, ctx.options.voice, ctx.options.readingLevel),
+          ...familyNameNotes(mine.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes),
+          // The parent's note may ask for an age ("say she's turning six"); otherwise nobody's age is said,
+          // except one a page already said before this change (a parent may have asked for it earlier).
+          ...ageNotes(mine.filter((pg) => !statedAge(pages.find((o) => o.pageNumber === pg.pageNumber)?.text ?? "", ageAllow)), ageAllow),
+        ];
       },
       maxTokens: MAX_TOKENS.revisePages,
     });
@@ -837,6 +852,7 @@ export class AnthropicStoryProvider implements StoryProvider {
 
   async reviseText(page: { text: string; scene: Scene | null }, instruction: string, ctx: StoryContext, around: PageSurroundings = {}): Promise<WithUsage<{ text: string }>> {
     const notes = parentNotes(ctx, instruction);
+    const ageAllow = ageAllowance(ctx, { extra: instruction, growingBaby: babyGrows(ctx) });
     const fix = (t: string) => fixFamilyNames(t, ctx, notes);
     const res = await this.claude.generate({
       label: "revise",
@@ -844,7 +860,11 @@ export class AnthropicStoryProvider implements StoryProvider {
       build: (p) => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around) + retryNote(p),
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
-      softCheck: (r) => familyNameNotes([{ pageNumber: 0, text: fix(r.text) }], ctx, notes),
+      softCheck: (r) => [
+        ...familyNameNotes([{ pageNumber: 0, text: fix(r.text) }], ctx, notes),
+        // Nobody's age, unless the parent's note asks for it or the page already said one before this change.
+        ...(statedAge(page.text, ageAllow) ? [] : ageNotes([{ pageNumber: 0, text: r.text, label: "The new text" }], ageAllow)),
+      ],
       maxTokens: MAX_TOKENS.revise,
       effort: this.effortFor("reviseText"),
     });
