@@ -2,7 +2,8 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { saveBibleAction, startSheetAction, uploadPhotosAction } from "@/app/actions";
+import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
+import { saveBibleAction, startSheetAction, uploadPhotosAction, type PhotoUploadState } from "@/app/actions";
 import type { CharacterBible } from "@/lib/schemas/story";
 import { bibleFieldsFor } from "@/lib/characters/bibleFields";
 import { photoPermissionText } from "@/lib/family";
@@ -74,6 +75,9 @@ function toOriginal(face: Box, applied: Box | null): Box {
  * one), the cropper opens around the main face so one click fixes it. A pet's
  * photos need no permission box, and the suggested crop is the whole animal.
  */
+/** Said when an upload got no answer: the photos are back on the screen to send again. */
+export const UPLOAD_DROPPED = "The upload didn't go through, maybe because the connection dropped. Your photos are still here: tap Upload to try again.";
+
 export function PhotoUpload({
   childId,
   consentGiven,
@@ -91,11 +95,28 @@ export function PhotoUpload({
   /** False when the page already shows its main (persimmon) action. */
   primary?: boolean;
 }) {
-  const [state, action, pending] = useActionState(uploadPhotosAction, null);
   const [picked, setPicked] = useState<Picked[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  // The photos on their way up: if the connection drops before the server answers, they come back here.
+  const sending = useRef<Picked[]>([]);
+  const [state, action, pending] = useActionState(async (prev: PhotoUploadState | null, fd: FormData): Promise<PhotoUploadState | null> => {
+    try {
+      return await uploadPhotosAction(prev, fd);
+    } catch (err) {
+      // Signed out (a redirect) and a page from before an update still go to Next.js and app/error.tsx.
+      unstable_rethrow(err);
+      if (unstable_isUnrecognizedActionError(err)) throw err;
+      // The upload got no answer (a weak signal, or the server restarting): never the error page and
+      // never lost photos. They go back on the screen to send again.
+      const back = sending.current;
+      sending.current = [];
+      setPicked((p) => [...back.filter((b) => !p.some((x) => x.id === b.id)), ...p]);
+      setNote(UPLOAD_DROPPED);
+      return prev;
+    }
+  }, null);
   const [cropping, setCropping] = useState<{ id: number; initial: Box | null; reason?: string } | null>(null);
   const [consent, setConsent] = useState(consentGiven);
-  const [note, setNote] = useState<string | null>(null);
   // Uploaded photos by the name the server saw, so a "crop this" suggestion can reopen the original.
   const [sent, setSent] = useState<Record<string, Picked>>({});
   const nextId = useRef(1);
@@ -150,6 +171,7 @@ export function PhotoUpload({
     }
     setNote(null);
     setSent((m) => ({ ...m, ...added }));
+    sending.current = items;
     setPicked((p) => p.filter((x) => !items.includes(x)));
     startTransition(() => action(fd));
   };

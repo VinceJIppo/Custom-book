@@ -14,20 +14,36 @@ function isStalePage(error: unknown) {
   return e?.name === "UnrecognizedActionError" || /Server Action .* was not found on the server/.test(e?.message ?? "");
 }
 
+/**
+ * A request that got no proper answer: the phone lost its connection, or the server restarted while
+ * it was busy. Nothing went wrong with the person's data, so this is never "something went wrong on our side".
+ */
+function isConnectionError(error: unknown) {
+  const e = error as { name?: string; message?: string } | null;
+  const message = e?.message ?? "";
+  return (e?.name === "TypeError" && /load failed|failed to fetch|networkerror|network connection was lost|fetch failed/i.test(message)) || message === "An unexpected response was received from the server.";
+}
+
 /** Friendly page for unexpected errors. The technical details stay in the server log (matched by the reference). */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   const digest = error instanceof Error ? (error as Error & { digest?: string }).digest : undefined;
   const stale = isStalePage(error);
+  const offline = !stale && isConnectionError(error);
   const path = usePathname();
   const contact = `/contact?${new URLSearchParams({ topic: "other", ...(digest ? { ref: digest } : {}), ...(path ? { from: path } : {}) }).toString()}#help`;
   return (
-    <div className="ss-card mx-auto w-full max-w-md space-y-4 p-6 text-center sm:p-8" data-testid={stale ? "error-stale-page" : "error-page"}>
+    <div className="ss-card mx-auto w-full max-w-md space-y-4 p-6 text-center sm:p-8" data-testid={stale ? "error-stale-page" : offline ? "error-connection" : "error-page"}>
       <div className="flex items-end justify-center gap-2" aria-hidden="true">
         <Star className="h-4 w-4 rotate-[-18deg] text-delft" />
         <Star className="h-7 w-7 rotate-[8deg] text-buttercup" />
         <Star className="h-4 w-4 rotate-[24deg] text-persimmon" />
       </div>
-      {stale ? (
+      {offline ? (
+        <>
+          <h1 className="heading">We couldn&apos;t reach StoryStar</h1>
+          <p className="text-ink-muted">The connection dropped before we could answer, so nothing changed. Check your signal and try again. Your books and photos are safe.</p>
+        </>
+      ) : stale ? (
         <>
           <h1 className="heading">StoryStar was just updated</h1>
           <p className="text-ink-muted">We made an update while this page was open, so it needs a fresh start. Reload the page and try again. Your books and photos are safe.</p>
@@ -48,7 +64,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         </Link>
       </div>
       {digest && <p className="break-words text-xs text-ink-muted">Reference: {digest}</p>}
-      {!stale && (
+      {!stale && !offline && (
         <p className="body-s text-ink-muted">
           Still stuck?{" "}
           <Link href={contact} className="ss-link" data-testid="error-contact">

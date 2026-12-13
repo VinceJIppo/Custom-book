@@ -107,3 +107,36 @@ test("Save on a page opened before an update says to reload", async ({ page }, i
   await expect(page.getByTestId("error-stale-page")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Reload page" })).toBeVisible();
 });
+
+/**
+ * An upload that gets no answer (a weak phone signal, or the server restarting mid-request) used to
+ * throw away the chosen photos and show "Something went wrong on our side". The photos stay on the
+ * screen with a plain note, and Upload sends them again.
+ */
+test("a photo upload that gets no answer keeps the photos and says to try again", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "one run is enough");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  const name = unique("Pap");
+  await page.goto("/people/new");
+  const row = page.getByTestId("family-row").first();
+  await row.getByRole("button", { name: "Grandpa" }).click();
+  await row.locator("input[name^=firstName_]").fill(name);
+  await page.getByTestId("save-family").click();
+  const own = await page.getByTestId("saved-none").filter({ hasText: name }).getByRole("link", { name: "Add photos" }).getAttribute("href", { timeout: 30_000 });
+  await page.goto(own!);
+  // The connection drops on the way up.
+  const thisPage = (u: URL) => u.pathname === own;
+  await page.route(thisPage, (route) => (route.request().method() === "POST" ? route.abort("connectionreset") : route.fallback()));
+  const upload = page.getByTestId("photo-upload");
+  const consent = upload.getByRole("checkbox");
+  if (await consent.count()) await consent.check();
+  await upload.locator("input[name=photos]").setInputFiles({ name: "pap.jpg", mimeType: "image/jpeg", buffer: await jpeg("#b08060") });
+  await upload.getByRole("button", { name: "Upload 1 photo" }).click();
+  await expect(upload.getByText("The upload didn't go through, maybe because the connection dropped. Your photos are still here: tap Upload to try again.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Something went wrong on our side")).toHaveCount(0);
+  // The signal is back: the same photo goes up and the drawing starts.
+  await page.unroute(thisPage);
+  await upload.getByRole("button", { name: "Upload 1 photo" }).click();
+  await expect(upload.getByTestId("drawing-started")).toBeVisible({ timeout: 30_000 });
+});
