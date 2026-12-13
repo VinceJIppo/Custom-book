@@ -489,6 +489,9 @@ model Order {
   trackingUrl       String?
   trackingNumber    String?
   carrier           String?
+  /// Every parcel's tracking when the printer ships the order's books in more than one:
+  /// [{ number, url?, carrier? }] (trackingNumber and trackingUrl hold the first).
+  trackings         Json?
   /// Storage keys of the exact PDFs sent to the provider (frozen copies)
   interiorPdfKey    String?
   coverPdfKey       String?

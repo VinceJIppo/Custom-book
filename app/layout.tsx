@@ -73,7 +73,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           signInHref={!user && signIn ? "/signin" : undefined}
           email={user?.email}
           showCta={!user}
-          longNav={admin}
+          // The Cart link makes the nav longer: an admin's (with Themes and Support) longer still.
+          longNav={admin && inCart > 0 ? "longer" : admin || inCart > 0}
         />
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-10 sm:py-12">{children}</main>
         <SiteFooter signedIn={!!user} />

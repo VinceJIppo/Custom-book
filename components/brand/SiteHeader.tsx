@@ -83,7 +83,8 @@ export function SiteHeader({
   email?: string;
   showCta: boolean;
   /** Too many links to fit beside the wordmark below desktop width (the admin's): they fold into the menu button there too. */
-  longNav?: boolean;
+  /** A nav too long for tablet widths opens from the menu button there; "longer" up to a wider screen. */
+  longNav?: boolean | "longer";
 }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
@@ -101,7 +102,7 @@ export function SiteHeader({
   }, [open]);
 
   return (
-    <header className={`ss-header ss-scallop-hem${longNav ? " ss-header--long-nav" : ""}${open ? " is-open" : ""}`} id="top">
+    <header className={`ss-header ss-scallop-hem${longNav ? " ss-header--long-nav" : ""}${longNav === "longer" ? " ss-header--longer-nav" : ""}${open ? " is-open" : ""}`} id="top">
       <div className="ss-container ss-header__bar">
         <Link className="ss-header__logo" href="/" aria-label="StoryStar home">
           {/* eslint-disable-next-line @next/next/no-img-element */}

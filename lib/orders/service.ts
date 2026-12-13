@@ -132,7 +132,7 @@ const linesFrom = (input: LinesOrBook): OrderLineInput[] => ("lines" in input ? 
 
 /**
  * One price per shipping speed for these books to this address (what the customer sees). Every
- * book goes in one print job, so they ship together in one parcel with one shipping charge.
+ * book goes in one print job, so they ship together with one shipping charge.
  */
 export async function shippingQuotes(
   userId: string,
@@ -405,7 +405,8 @@ async function markPaid(orderId: string, paymentRef: string | undefined, live = 
       },
     });
     if (r.count !== 1) return false;
-    await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, bookId: order.bookId ?? undefined, maxAttempts: 5 }, tx);
+    // Not tied to a book: deleting one book's child must not cancel sending the whole order.
+    await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, maxAttempts: 5 }, tx);
     await redeemForOrder(order.userId, order.id, order.creditCents, tx);
     // The account credit comes with every book; an admin's order at cost paid for none.
     if (!quoteOf(order)?.atCost) await rewardForOrder(order.userId, order.id, tx, copiesIn(lines));
@@ -546,7 +547,7 @@ export async function closeDispute(orderId: string, won: boolean, by: string): P
       if (status === "paid" && !order.providerOrderId) {
         const queued = await tx.generationJob.findMany({ where: { type: "order.submit", status: "queued" }, select: { payload: true } });
         if (!queued.some((j) => (j.payload as { orderId?: string }).orderId === order.id)) {
-          await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, bookId: order.bookId ?? undefined, maxAttempts: 5 }, tx);
+          await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, maxAttempts: 5 }, tx);
         }
       }
     }
@@ -598,6 +599,7 @@ export async function applyPrintState(order: Order, state: PrintOrderState, sour
   if (state.trackingNumber && state.trackingNumber !== order.trackingNumber) tracking.trackingNumber = state.trackingNumber;
   if (state.trackingUrl && state.trackingUrl !== order.trackingUrl) tracking.trackingUrl = state.trackingUrl;
   if (state.carrier && state.carrier !== order.carrier) tracking.carrier = state.carrier;
+  if (state.trackings && JSON.stringify(state.trackings) !== JSON.stringify(order.trackings ?? null)) tracking.trackings = state.trackings as unknown as Prisma.InputJsonValue;
   if (state.estimatedArrival && state.estimatedArrival !== order.estimatedArrival) tracking.estimatedArrival = state.estimatedArrival;
   if (state.providerStatus && state.providerStatus !== order.providerStatus) {
     tracking.providerStatus = state.providerStatus;
@@ -642,19 +644,23 @@ export async function submitOrder(orderId: string, attempt: number) {
   if (!order || order.status !== "paid") return { skipped: true };
   const router = getPrintRouter();
   const provider = router.provider(order.provider);
+  // Each sending (the first, and each "send again" with new files) has its own id at the printer,
+  // so a retry finds this sending's print job and never the earlier, rejected one.
+  const copyNumber = sentAgainCount(order.statusHistory) + 1;
+  const externalId = copyNumber > 1 ? `${order.id}-${copyNumber}` : order.id;
   // A retry after a crash must not create a second print job.
   if (attempt > 1) {
-    const existing = await provider.findOrderByExternalId(order.id);
+    const existing = await provider.findOrderByExternalId(externalId);
     if (existing) {
       await db.order.update({ where: { id: order.id }, data: { providerOrderId: existing.providerOrderId, submittedAt: new Date() } });
       await applyPrintState({ ...order, providerOrderId: existing.providerOrderId }, existing, "found existing print job");
       return { providerOrderId: existing.providerOrderId, reused: true };
     }
   }
-  // Each book's files are copied once per sending (a retry reuses the copies already made).
-  const copyNumber = sentAgainCount(order.statusHistory) + 1;
+  // Each book's files are copied once per sending; a retry reuses them while the book is still
+  // there (a deleted book's copies went with it, so the order fails instead of sending dead links).
   const lines: OrderLine[] = [];
-  for (const line of orderLines(order)) lines.push(line.interiorPdfKey && line.coverPdfKey ? line : await freezeLine(order, line, copyNumber));
+  for (const line of orderLines(order)) lines.push(line.interiorPdfKey && line.coverPdfKey && line.bookId ? line : await freezeLine(order, line, copyNumber));
   const cfg = getConfig();
   const storage = getStorage();
   // The printer may download the files a while after the job is created.
@@ -676,7 +682,7 @@ export async function submitOrder(orderId: string, attempt: number) {
     items,
     address: order.address as unknown as ShippingAddress,
     shippingLevel: order.shippingLevel as ShippingLevel,
-    externalId: order.id,
+    externalId,
     contactEmail: cfg.ORDER_CONTACT_EMAIL ?? order.user.email,
   });
   const updated = await db.order.update({ where: { id: order.id }, data: { providerOrderId: state.providerOrderId, submittedAt: new Date() } });
@@ -796,7 +802,7 @@ export async function resendOrder(userId: string, orderId: string, opts: { admin
         statusHistory: pushHistory(order.statusHistory, { status: "paid", message: "Sent again with new print files" }) as unknown as Prisma.InputJsonValue,
       },
     });
-    await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, bookId: order.bookId ?? undefined, maxAttempts: 5 }, tx);
+    await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, maxAttempts: 5 }, tx);
   });
   return { ok: true, orderId: order.id };
 }

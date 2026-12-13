@@ -29,6 +29,7 @@ import {
   type FileCheck,
   type FileValidation,
   type PrintOrderState,
+  type ParcelTracking,
   type PrintItem,
   type PrintOrderStatus,
   type PrintProvider,
@@ -180,7 +181,7 @@ export class LuluPrintProvider implements PrintProvider {
     return { ok: problems.length === 0, problems, interior, cover };
   }
 
-  /** Every book in one request: Lulu prices and ships them together as one parcel. */
+  /** Every book in one request: Lulu prices and ships them together. */
   private lineItems(items: PrintItem[]) {
     if (!items.length) throw new Error("A print job needs at least one book.");
     return items.map((i) => ({ pod_package_id: i.product.sku, page_count: i.pageCount, quantity: i.quantity }));
@@ -261,7 +262,7 @@ export class LuluPrintProvider implements PrintProvider {
       external_id: input.externalId,
       shipping_level: input.shippingLevel,
       shipping_address: luluAddress(input.address),
-      // Every book in the order in one print job: printed together and shipped in one parcel.
+      // Every book in the order in one print job: printed and shipped together.
       line_items: input.items.map((i) => ({
         external_id: i.externalId,
         title: i.title.slice(0, 255),
@@ -414,6 +415,12 @@ export function mapLuluJob(job: LuluPrintJob): PrintOrderState {
     ...(job.line_items ?? []).map((l) => ({ ...(l.status?.messages ?? {}), ...(l.tracking_id ? { tracking_id: l.tracking_id } : {}), ...(l.tracking_urls ? { tracking_urls: l.tracking_urls } : {}), ...(l.carrier_name ? { carrier_name: l.carrier_name } : {}) })),
   ];
   const tracking = messages.find((m) => m.tracking_id || m.tracking_urls?.length);
+  // Lulu reports tracking per book (line item): books that went in separate parcels have their own.
+  const parcels = new Map<string, ParcelTracking>();
+  for (const m of messages) {
+    const number = m.tracking_id ?? m.tracking_urls?.[0];
+    if (number && !parcels.has(number)) parcels.set(number, { number, url: m.tracking_urls?.[0], carrier: m.carrier_name });
+  }
   let reason: string | undefined = WAITING_REASON[name];
   if (status === "rejected" || status === "cancelled") {
     const details = messages
@@ -429,6 +436,7 @@ export function mapLuluJob(job: LuluPrintJob): PrintOrderState {
     trackingNumber: tracking?.tracking_id,
     trackingUrl: tracking?.tracking_urls?.[0],
     carrier: tracking?.carrier_name,
+    ...(parcels.size > 1 ? { trackings: [...parcels.values()] } : {}),
     estimatedArrival: day(job.estimated_shipping_dates?.arrival_max),
   };
 }

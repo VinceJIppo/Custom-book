@@ -1,6 +1,6 @@
 /**
  * The cart: books waiting to be ordered together. Checking out sends every book in it to the
- * printer in one print job, so they ship together in one parcel with one shipping charge.
+ * printer in one print job, so they ship together with one shipping charge.
  *
  * The cart keeps only which books and how many copies. The print files are chosen when the cart
  * is shown (always the book as it is now), and made automatically when a book has none yet.
@@ -60,6 +60,18 @@ export async function addToCart(userId: string, bookId: string): Promise<Result<
   // Two clicks at once both find it missing: the second simply finds it there.
   await db.cartItem.upsert({ where: { userId_bookId: { userId, bookId } }, create: { userId, bookId, quantity: 1 }, update: {} });
   return { ok: true, title, already: false };
+}
+
+/**
+ * One more copy (step 1) or one fewer (step -1), as one update, so quick taps each count and the
+ * number stays from 1 to MAX_COPIES.
+ */
+export async function stepCartQuantity(userId: string, bookId: string, step: number): Promise<Result<{ changed: boolean }>> {
+  if (step !== 1 && step !== -1) return { ok: false, message: "Choose how many copies." };
+  const r = await db.cartItem.updateMany({ where: { userId, bookId, quantity: step > 0 ? { lt: MAX_COPIES } : { gt: 1 } }, data: { quantity: { increment: step } } });
+  if (r.count) return { ok: true, changed: true };
+  // At the limit already (nothing to change), or not in the cart any more.
+  return (await db.cartItem.count({ where: { userId, bookId } })) ? { ok: true, changed: false } : { ok: false, message: "That book isn't in your cart any more." };
 }
 
 export async function setCartQuantity(userId: string, bookId: string, quantity: number): Promise<Result<{ quantity: number }>> {
@@ -135,16 +147,16 @@ async function cartLines(userId: string, key: string): Promise<{ error: string }
   return { lines: orderLinesOf(cart.lines) };
 }
 
-/** Shipping prices for everything in the cart, sent together. */
+/** Shipping prices for everything in the cart, sent together. `stale`: the cart page needs showing again. */
 export async function cartQuotes(userId: string, input: { key: string; address: unknown }) {
   const c = await cartLines(userId, input.key);
-  if ("error" in c) return { ok: false as const, message: c.error };
+  if ("error" in c) return { ok: false as const, message: c.error, stale: true };
   return shippingQuotes(userId, { lines: c.lines, address: input.address });
 }
 
-/** Checks out the whole cart as one order: one payment, one print job, one parcel. */
+/** Checks out the whole cart as one order: one payment, one print job, one shipping charge. */
 export async function startCartCheckout(userId: string, input: { key: string; address: unknown; giftNote?: string; shippingLevel: string; useCredits?: boolean }) {
   const c = await cartLines(userId, input.key);
-  if ("error" in c) return { ok: false as const, message: c.error };
+  if ("error" in c) return { ok: false as const, message: c.error, stale: true };
   return startCheckout(userId, { lines: c.lines, address: input.address, giftNote: input.giftNote, shippingLevel: input.shippingLevel, useCredits: input.useCredits }, { fromCart: true });
 }

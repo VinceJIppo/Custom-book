@@ -113,7 +113,8 @@ export function brandedHtml(e: BrandedEmail): string {
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light only">
 <title>${esc(e.heading)}</title>
-<link href="${FONTS_URL}" rel="stylesheet">
+<!--[if !mso]><!--><link href="${FONTS_URL}" rel="stylesheet"><!--<![endif]-->
+<!--[if mso]><style>h1, p, td, a { font-family: Georgia, 'Times New Roman', serif !important; } p, td, a { font-family: Arial, Helvetica, sans-serif !important; }</style><![endif]-->
 <style>
   :root { color-scheme: light only; }
   body { margin:0; padding:0; background:${C.paper}; }
@@ -125,9 +126,10 @@ export function brandedHtml(e: BrandedEmail): string {
 ${pre}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.paper}">
 <tr><td align="center" style="padding:0 0 32px">
+<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
-<tr><td style="background:${C.delft};padding:0;line-height:0;font-size:0">
-<a href="${esc(app)}" style="text-decoration:none"><img src="${esc(header)}" width="600" height="136" alt="StoryStar" style="display:block;width:100%;max-width:600px;height:auto;border:0;background:${C.delft};color:${C["on-delft"]};font-family:${FONT_DISPLAY};font-size:30px;line-height:136px;text-align:center"></a>
+<tr><td style="padding:0;line-height:0;font-size:0">
+<a href="${esc(app)}" style="text-decoration:none"><img src="${esc(header)}" width="600" height="136" alt="StoryStar" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${C.ink};font-family:${FONT_DISPLAY};font-size:30px;line-height:60px;text-align:center"></a>
 </td></tr>
 <tr><td style="padding:28px 16px 0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -145,6 +147,7 @@ ${e.footnote ? `${esc(e.footnote)}<br>` : ""}StoryStar · Picture books where yo
 <a href="${esc(app)}" style="color:${C["ink-muted"]};text-decoration:underline">${esc(site)}</a>
 </td></tr>
 </table>
+<!--[if mso]></td></tr></table><![endif]-->
 </td></tr>
 </table>
 </body>

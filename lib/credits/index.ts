@@ -229,10 +229,12 @@ export const CHARGEBACK_REWARD_NOTE = "Order charged back: book credits removed"
  * per refund or chargeback, inside the transaction that marks the order: the lot is emptied.
  */
 export async function takeBackOrderReward(userId: string, orderId: string, note: string, tx: Tx) {
-  const reward = await tx.creditLot.findUnique({ where: { sourceKey: `order:${orderId}` } });
-  if (!reward || reward.remainingUsd <= 0) return;
-  await tx.creditLot.update({ where: { id: reward.id }, data: { remainingUsd: 0 } });
-  await tx.creditEntry.create({ data: { userId, kind: "refund", amountUsd: -reward.remainingUsd, orderId, note } });
+  // The book credits, and the ones given back when a chargeback on the order was won.
+  const lots = await tx.creditLot.findMany({ where: { sourceKey: { in: [`order:${orderId}`, `order-restored:${orderId}`] }, remainingUsd: { gt: 0 } } });
+  for (const lot of lots) {
+    await tx.creditLot.update({ where: { id: lot.id }, data: { remainingUsd: 0 } });
+    await tx.creditEntry.create({ data: { userId, kind: "refund", amountUsd: -lot.remainingUsd, orderId, note } });
+  }
 }
 
 /**

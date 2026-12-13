@@ -1,6 +1,6 @@
 /**
  * The books in an order. An order holds one or more books, all printed in one print job and
- * shipped together in one parcel. Orders placed before the cart have no item rows: their one book
+ * shipped together. Orders placed before the cart have no item rows: their one book
  * is described by the order's own fields, and `orderLines` reads it from there.
  */
 import type { Order, OrderItem } from "@prisma/client";

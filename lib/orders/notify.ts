@@ -12,21 +12,29 @@ import { errorMessage, log } from "../log";
 import { formatMoney } from "./pricing";
 import { copiesIn } from "./items";
 import { brandedHtml, type EmailLine } from "../email/layout";
+import type { ParcelTracking } from "../providers/print/types";
+
+/** How to follow the parcel, or each parcel when the printer sent the books in more than one. */
+function trackingLines(order: Order): string[] {
+  const parcels = Array.isArray(order.trackings) ? (order.trackings as unknown as ParcelTracking[]).filter((p) => p?.number) : [];
+  if (parcels.length > 1) return [`Your books went in ${parcels.length} parcels.`, ...parcels.map((p, i) => (p.url ? `Track parcel ${i + 1} here: ${p.url}` : `Parcel ${i + 1} tracking number: ${p.number}`))];
+  return [order.trackingUrl ? `Track the parcel here: ${order.trackingUrl}` : order.trackingNumber ? `Tracking number: ${order.trackingNumber}` : "Tracking details will appear on your order page."];
+}
 
 /** The email for a status: its subject, its heading (no comma: it's a heading) and its words. */
 function content(order: Order, status: string, books: Array<{ bookTitle: string; quantity: number }>): { subject: string; heading: string; lines: string[] } | null {
   const title = order.bookTitle || "your book";
-  // Several books (or copies) in one order ship together in one parcel.
+  // Several books (or copies) in one order are printed and shipped together.
   if (books.length > 1 || copiesIn(books) > 1) {
     const list = books.map((b) => (b.quantity > 1 ? `"${b.bookTitle || "Your book"}" (${b.quantity} copies)` : `"${b.bookTitle || "Your book"}"`)).join(" and ");
     switch (status) {
       case "paid":
-        return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${copiesIn(books)} books to the printer: ${list}.`, "They're printed together and shipped in one parcel. We'll email you again when it ships."] };
+        return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${copiesIn(books)} books to the printer: ${list}.`, "They're printed together and shipped together. We'll email you again when they ship."] };
       case "shipped":
         return {
           subject: `On their way: ${title}`,
           heading: "Your books are on their way",
-          lines: [`Good news: your books have been printed and shipped together: ${list}.`, order.trackingUrl ? `Track the parcel here: ${order.trackingUrl}` : order.trackingNumber ? `Tracking number: ${order.trackingNumber}` : "Tracking details will appear on your order page."],
+          lines: [`Good news: your books have been printed and shipped: ${list}.`, ...trackingLines(order)],
         };
       case "delivered":
         return { subject: `Delivered: ${title}`, heading: "Your books have arrived", lines: [`Your books have been delivered: ${list}. We hope they bring lots of giggles at story time!`] };

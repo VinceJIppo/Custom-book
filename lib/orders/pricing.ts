@@ -102,7 +102,7 @@ export function customerLines(quote: Pick<CustomerQuote, "printer" | "creditChar
     const copies = b.quantity > 1 ? ` (${b.quantity} copies)` : "";
     return { key: list.length === 1 ? "book" : `book-${i}`, label: `Book: ${b.title}${copies}`, cents };
   });
-  lines.push({ key: "shipping", label: list.length > 1 || list[0].quantity > 1 ? "Shipping (all in one parcel)" : "Shipping", cents: shipping });
+  lines.push({ key: "shipping", label: list.length > 1 || list[0].quantity > 1 ? "Shipping (all books together)" : "Shipping", cents: shipping });
   if (credit > 0) lines.push({ key: "credit", label: "Account credit", cents: credit });
   return lines;
 }

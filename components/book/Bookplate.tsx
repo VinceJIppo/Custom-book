@@ -13,14 +13,26 @@ const NAME_ROOM_IN = 4.6;
 const NAME_MAX_IN = 1.05;
 const NAME_MIN_IN = 0.42;
 
+/**
+ * The name as the bookplate writes it. One typed all in capitals is written as a name (OLIVER as
+ * Oliver): the script's capitals are wide swashes, never for whole words (the brand never sets it
+ * in capitals).
+ */
+export function bookplateName(name: string): string {
+  const raw = name.trim().replace(/\s+/g, " ");
+  return /\p{Ll}/u.test(raw) ? raw : raw.replace(/\p{L}+/gu, (w) => w[0] + w.slice(1).toLocaleLowerCase());
+}
+
 /** How big the name is written, in inches: as big as it fits on one line, within bounds. */
 export function bookplateNameSize(name: string): number {
-  const letters = Math.max(1, name.trim().length);
+  // Capitals are about twice as wide as small letters in this script.
+  const trimmed = name.trim();
+  const letters = Math.max(1, trimmed.length + (trimmed.match(/\p{Lu}/gu)?.length ?? 0));
   return Math.max(NAME_MIN_IN, Math.min(NAME_MAX_IN, NAME_ROOM_IN / (SCRIPT_EM_PER_LETTER * letters)));
 }
 
 export function BookplateContent({ name }: { name: string }) {
-  const written = name.trim();
+  const written = bookplateName(name);
   return (
     <div className="bk-plate" data-testid="bookplate">
       <div className="bk-plate-frame">

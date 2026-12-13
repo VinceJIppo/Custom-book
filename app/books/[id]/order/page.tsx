@@ -56,7 +56,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
       {book.status === "ready" && (
         <section className="ss-card flex flex-wrap items-center justify-between gap-x-6 gap-y-3" data-testid="cart-offer">
           <p className="min-w-0 flex-1 basis-64">
-            <span className="font-semibold">Ordering more than one book?</span> Add this one to your cart, then add the others. They&apos;re printed together and shipped in one parcel, so you pay for shipping once.
+            <span className="font-semibold">Ordering more than one book?</span> Add this one to your cart, then add the others. They&apos;re printed together and shipped together, so you pay for shipping once.
           </p>
           <form action={addToCartAction}>
             <input type="hidden" name="bookId" value={book.id} />

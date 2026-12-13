@@ -44,8 +44,8 @@ const starSvg = stars
   .join("");
 const dotSvg = dots.map(([cls, left, top, size]) => `<circle cx="${(left / 100) * WIDTH + size / 2}" cy="${top * scale + size / 2}" r="${size / 2}" fill="${fill[cls]}"/>`).join("");
 
-const html = `<!doctype html><html><body style="margin:0">
-<div id="h" style="position:relative;width:${WIDTH}px;height:${BAR + BAND + HEM}px;background:${token("paper")}">
+const html = `<!doctype html><html><body style="margin:0;background:transparent">
+<div id="h" style="position:relative;width:${WIDTH}px;height:${BAR + BAND + HEM}px;background:transparent">
   <div style="position:absolute;left:0;right:0;top:0;height:${BAR + BAND}px;background:${token("delft")}"></div>
   <div style="position:absolute;left:0;right:0;top:0;height:${BAR}px;display:flex;align-items:flex-end;justify-content:center">
     <img src="${wordmark}" style="height:40px;width:auto;display:block">
@@ -59,6 +59,7 @@ const page = await browser.newPage({ viewport: { width: WIDTH, height: BAR + BAN
 await page.setContent(html);
 const out = path.join(root, "public/brand/email/header.png");
 fs.mkdirSync(path.dirname(out), { recursive: true });
-await page.locator("#h").screenshot({ path: out });
+// See-through around the scallops, so the hem sits on whatever the email's page is (a dark mode too).
+await page.locator("#h").screenshot({ path: out, omitBackground: true });
 await browser.close();
 console.log(`Wrote ${path.relative(root, out)} (${WIDTH} x ${BAR + BAND + HEM}, drawn at 2x)`);

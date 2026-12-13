@@ -21,6 +21,8 @@ export interface QuoteOption {
   tax: string | null;
   /** An admin's own order, priced at cost (no margin, no account credit). */
   atCost?: boolean;
+  /** The price covers the card fee. */
+  cardFee?: boolean;
   arrivalMin?: string;
   arrivalMax?: string;
 }
@@ -49,7 +51,11 @@ export async function quoteAction(_prev: OrderFormState | null, fd: FormData): P
     cart != null
       ? await cartQuotes(user.id, { key: String(cart), address: addressFrom(fd) })
       : await shippingQuotes(user.id, { bookId: String(fd.get("bookId") ?? ""), exportId: String(fd.get("exportId") ?? ""), address: addressFrom(fd) });
-  if (!res.ok) return { message: res.message, errors: "errors" in res ? res.errors : undefined };
+  if (!res.ok) {
+    // The cart changed (or a book in it isn't ready): show the cart as it is now, keeping the address.
+    if ("stale" in res && res.stale) revalidatePath("/cart");
+    return { message: res.message, errors: "errors" in res ? res.errors : undefined };
+  }
   return {
     options: res.quotes.map((q) => ({
       level: q.shippingLevel,
@@ -58,6 +64,7 @@ export async function quoteAction(_prev: OrderFormState | null, fd: FormData): P
       lines: customerLines(q, res.books).map((l) => ({ key: l.key, label: l.label, amount: formatMoney(l.cents, q.currency) })),
       tax: q.printer.tax > 0 ? formatMoney(Math.round(q.printer.tax * 100), q.currency) : null,
       atCost: q.atCost,
+      cardFee: q.cardFees > 0,
       arrivalMin: q.arrivalMin,
       arrivalMax: q.arrivalMax,
     })),
@@ -80,7 +87,10 @@ export async function checkoutAction(_prev: OrderFormState | null, fd: FormData)
     cart != null
       ? await startCartCheckout(user.id, { key: String(cart), ...common })
       : await startCheckout(user.id, { bookId: String(fd.get("bookId") ?? ""), exportId: String(fd.get("exportId") ?? ""), ...common });
-  if (!res.ok) return { message: res.message, errors: "errors" in res ? res.errors : undefined };
+  if (!res.ok) {
+    if ("stale" in res && res.stale) revalidatePath("/cart");
+    return { message: res.message, errors: "errors" in res ? res.errors : undefined };
+  }
   redirect(res.url);
 }
 

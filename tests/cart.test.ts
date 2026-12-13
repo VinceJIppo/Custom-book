@@ -13,7 +13,8 @@ import { MockPaymentProvider } from "@/lib/providers/payment/mock";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import type { CreateOrderInput, PrintQuote } from "@/lib/providers/print/types";
 import { fulfillCheckout, pricingConfig, resendOrder, shippingQuotes, startCheckout } from "@/lib/orders/service";
-import { addToCart, cartCount, cartQuotes, getCart, removeFromCart, setCartQuantity, startCartCheckout } from "@/lib/orders/cart";
+import { addToCart, cartCount, cartQuotes, getCart, removeFromCart, setCartQuantity, startCartCheckout, stepCartQuantity } from "@/lib/orders/cart";
+import { restoreOrderReward, takeBackOrderReward, grantCredits } from "@/lib/credits";
 import { customerLines, priceQuote } from "@/lib/orders/pricing";
 import { MAX_COPIES, MAX_ORDER_BOOKS, orderTitle } from "@/lib/orders/items";
 import { resetConfigCache } from "@/lib/config";
@@ -56,7 +57,7 @@ describe("pricing several books, and an admin's order at cost", () => {
       { title: "Moon Book", quantity: 1 },
       { title: "Sea Book", quantity: 2 },
     ]);
-    expect(lines.map((l) => l.label)).toEqual(["Book: Moon Book", "Book: Sea Book (2 copies)", "Shipping (all in one parcel)", "Account credit"]);
+    expect(lines.map((l) => l.label)).toEqual(["Book: Moon Book", "Book: Sea Book (2 copies)", "Shipping (all books together)", "Account credit"]);
     expect(lines.reduce((s, l) => s + l.cents, 0)).toBe(q.totalCents);
     // Sea Book costs the printer twice as much (two copies), so it carries about twice the share.
     expect(Math.abs(lines[1].cents - 2 * lines[0].cents)).toBeLessThanOrEqual(2);
@@ -304,5 +305,83 @@ describe("the cart: several books in one order, one print job and one parcel", (
     await deleteChildEverything(userId, childId);
     expect(await db.order.findUnique({ where: { id: start.orderId } })).toBeNull();
     expect(await cartCount(userId)).toBe(0);
+  });
+
+  it("counts every tap of the copy buttons, from 1 to the most", async () => {
+    await addToCart(userId, books[0].id);
+    await Promise.all([stepCartQuantity(userId, books[0].id, 1), stepCartQuantity(userId, books[0].id, 1), stepCartQuantity(userId, books[0].id, 1)]);
+    expect(await cartCount(userId)).toBe(4);
+    for (let i = 0; i < 20; i++) await stepCartQuantity(userId, books[0].id, 1);
+    expect(await cartCount(userId)).toBe(MAX_COPIES);
+    for (let i = 0; i < 20; i++) await stepCartQuantity(userId, books[0].id, -1);
+    expect(await cartCount(userId)).toBe(1);
+    expect((await stepCartQuantity(userId, books[0].id, 5)).ok).toBe(false);
+    expect((await stepCartQuantity(userId, books[1].id, 1)).ok).toBe(false);
+  });
+
+  it("closes the payment page of a cart order before deleting it with a child's books", async () => {
+    await addToCart(userId, books[0].id);
+    const start = await startCartCheckout(userId, { key: (await getCart(userId)).key, address, shippingLevel: "MAIL" });
+    if (!start.ok) throw new Error(start.message);
+    const session = (await db.order.findUniqueOrThrow({ where: { id: start.orderId } })).checkoutSessionId!;
+    await deleteChildEverything(userId, childId);
+    expect((await getPaymentProvider().getCheckout(session)).status).toBe("expired");
+  });
+
+  it("sends the other books' order to a person, never leaves it stuck, when the first book's child is deleted after payment", async () => {
+    const other = await createChild(userId, { firstName: "Maya", age: 6, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] });
+    if (!other.ok) throw new Error("child");
+    // The second book moves to the other child, so deleting the first child leaves it.
+    await db.book.update({ where: { id: books[1].id }, data: { childId: other.id } });
+    await addToCart(userId, books[0].id);
+    await addToCart(userId, books[1].id);
+    const start = await startCartCheckout(userId, { key: (await getCart(userId)).key, address, shippingLevel: "MAIL" });
+    if (!start.ok) throw new Error(start.message);
+    const order = await db.order.findUniqueOrThrow({ where: { id: start.orderId } });
+    (getPaymentProvider() as MockPaymentProvider).pay(order.checkoutSessionId!);
+    await fulfillCheckout(order.checkoutSessionId!);
+    await deleteChildEverything(userId, childId);
+    await drainQueue();
+    const after = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(after.status).toBe("failed");
+    expect(after.statusReason).toMatch(/was deleted/);
+  });
+
+  it("gives each sending its own id at the printer, so a retry never picks up the rejected one", async () => {
+    await addToCart(userId, books[0].id);
+    const start = await startCartCheckout(userId, { key: (await getCart(userId)).key, address: { ...address, name: "Reject Test" }, shippingLevel: "MAIL" });
+    if (!start.ok) throw new Error(start.message);
+    const order = await db.order.findUniqueOrThrow({ where: { id: start.orderId } });
+    const ids: string[] = [];
+    const printer = getPrintRouter().provider("mock");
+    const create = printer.createOrder.bind(printer);
+    vi.spyOn(printer, "createOrder").mockImplementation(async (input) => {
+      ids.push(input.externalId);
+      return create(input);
+    });
+    (getPaymentProvider() as MockPaymentProvider).pay(order.checkoutSessionId!);
+    await fulfillCheckout(order.checkoutSessionId!);
+    await drainQueue();
+    expect((await resendOrder(userId, order.id)).ok).toBe(true);
+    await drainQueue();
+    expect(ids).toEqual([order.id, `${order.id}-2`]);
+  });
+
+  it("a refund after a won chargeback takes back the book credits given back too", async () => {
+    setEnv({ CREDITS_ENABLED: "true" });
+    try {
+      const orderId = "order-for-credits";
+      await db.$transaction(async (tx) => {
+        await grantCredits(userId, 10, "order", { sourceKey: `order:${orderId}`, orderId }, tx);
+        await takeBackOrderReward(userId, orderId, "Order charged back: book credits removed", tx);
+        await restoreOrderReward(userId, orderId, tx);
+      });
+      expect((await db.creditLot.findUniqueOrThrow({ where: { sourceKey: `order-restored:${orderId}` } })).remainingUsd).toBe(10);
+      await db.$transaction((tx) => takeBackOrderReward(userId, orderId, "Refunded", tx));
+      const lots = await db.creditLot.findMany({ where: { sourceKey: { in: [`order:${orderId}`, `order-restored:${orderId}`] } } });
+      expect(lots.map((l) => l.remainingUsd)).toEqual([0, 0]);
+    } finally {
+      setEnv({ CREDITS_ENABLED: undefined });
+    }
   });
 });

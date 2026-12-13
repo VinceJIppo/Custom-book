@@ -208,12 +208,14 @@ export function OrderForm({
                 </dl>
                 <p className="body-s mt-2 text-ink-muted">
                   {selected.tax ? `Includes ${selected.tax} tax.` : "Tax included."}
-                  {many && " Every book ships together in one parcel."}
+                  {many && " Every book ships together."}
                   {credits && selected.lines.some((l) => l.key === "credit") && ` The account credit adds ${formatUsd(credits.perBookUsd * (cart?.copies ?? 1))} to your account for making more books.`}
                 </p>
                 {selected.atCost && (
                   <p className="body-s mt-2 font-semibold" data-testid="at-cost">
-                    Admin price at cost: what the printer charges plus the card fee, with no margin and no account credit.
+                    {selected.cardFee
+                      ? "Admin price at cost: what the printer charges plus the card fee, with no margin and no account credit."
+                      : "Admin price at cost: what the printer charges, with no margin and no account credit."}
                   </p>
                 )}
               </div>

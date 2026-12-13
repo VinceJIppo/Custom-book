@@ -284,6 +284,14 @@
     .ss-header--long-nav.is-open .ss-nav { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 0; right: 0; top: 80px; z-index: 5; margin: 0; padding: 12px 40px 20px; background: var(--ceiling); font-size: 16px; }
     .ss-header--long-nav.is-open .ss-nav a { padding: 10px 0; }
   }
+  /* An admin's nav with the Cart link is longer still. */
+  @media (min-width: 1141px) and (max-width: 1360px) {
+    .ss-header--longer-nav .ss-header__logo { margin-right: auto; }
+    .ss-header--longer-nav .ss-nav { display: none; }
+    .ss-header--longer-nav .ss-menu-btn { display: inline-flex; }
+    .ss-header--longer-nav.is-open .ss-nav { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 0; right: 0; top: 80px; z-index: 5; margin: 0; padding: 12px 40px 20px; background: var(--ceiling); font-size: 16px; }
+    .ss-header--longer-nav.is-open .ss-nav a { padding: 10px 0; }
+  }
 
   /* Phones ------------------------------------------------------------------------------------------ */
   @media (max-width: 760px) {

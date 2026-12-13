@@ -190,6 +190,18 @@ describe("Lulu ordering adapter (no network)", () => {
     expect(api(calls)[0].url).toBe(`${LULU_SANDBOX}/print-jobs/?search=order_123`);
   });
 
+  it("keeps every parcel's tracking when the books ship in more than one", () => {
+    const one = mapLuluJob({ id: 1, status: { name: "SHIPPED" }, line_items: [{ tracking_id: "T1", tracking_urls: ["https://track.example/T1"], carrier_name: "UPS" }, { tracking_id: "T1", tracking_urls: ["https://track.example/T1"] }] });
+    expect(one).toMatchObject({ trackingNumber: "T1", trackingUrl: "https://track.example/T1" });
+    expect(one.trackings).toBeUndefined();
+    const two = mapLuluJob({ id: 1, status: { name: "SHIPPED" }, line_items: [{ tracking_id: "T1", tracking_urls: ["https://track.example/T1"], carrier_name: "UPS" }, { tracking_id: "T2", tracking_urls: ["https://track.example/T2"], carrier_name: "UPS" }] });
+    expect(two.trackingNumber).toBe("T1");
+    expect(two.trackings).toEqual([
+      { number: "T1", url: "https://track.example/T1", carrier: "UPS" },
+      { number: "T2", url: "https://track.example/T2", carrier: "UPS" },
+    ]);
+  });
+
   it("maps every Lulu status to ours, with a plain-English reason", () => {
     expect(mapLuluJob({ id: 1, status: { name: "UNPAID" } })).toMatchObject({ status: "created", providerStatus: "UNPAID", reason: expect.stringMatching(/Add a card in your Lulu developer account/) });
     expect(mapLuluJob({ id: 1, status: { name: "PRODUCTION_DELAYED" } }).status).toBe("created");

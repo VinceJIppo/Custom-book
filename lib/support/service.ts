@@ -336,7 +336,8 @@ export async function sendSupportInboxEmail(r: SupportRequest): Promise<boolean>
         html: brandedHtml({
           eyebrow: `Support ${r.priority}`,
           heading: `${info?.label ?? "Support request"} ${r.reference}`.replace(/,/g, ""),
-          lines: lines.filter((l) => !l.startsWith("Admin page: ")).map((l) => (/^\S[^:]*: https?:\/\/\S+$/.test(l) ? { text: l, href: l.slice(l.indexOf("http")) } : l)),
+          // Only the app's own order address is a link; nothing the sender typed ever is.
+          lines: lines.filter((l) => !l.startsWith("Admin page: ")).map((l) => (r.orderId && l === `Order: ${app}/orders/${r.orderId}` ? { text: l, href: `${app}/orders/${r.orderId}` } : l)),
           button: { label: "Open it in the admin page", href: `${app}/admin/support/${r.id}` },
         }),
         replyTo: r.email,

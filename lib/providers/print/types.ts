@@ -102,6 +102,12 @@ export interface ValidateFilesInput {
 
 export type PrintOrderStatus = "created" | "in_production" | "shipped" | "delivered" | "rejected" | "cancelled";
 
+export interface ParcelTracking {
+  number: string;
+  url?: string;
+  carrier?: string;
+}
+
 export interface PrintOrderState {
   providerOrderId: string;
   status: PrintOrderStatus;
@@ -112,6 +118,8 @@ export interface PrintOrderState {
   trackingNumber?: string;
   trackingUrl?: string;
   carrier?: string;
+  /** Every parcel's tracking, when the books went in more than one (the first is also above). */
+  trackings?: ParcelTracking[];
   /** Estimated delivery (YYYY-MM-DD). */
   estimatedArrival?: string;
 }
@@ -132,7 +140,7 @@ export interface PrintJobItem extends PrintItem {
   externalId: string;
 }
 
-/** A print job: every book in it is printed together and shipped in one parcel to one address. */
+/** A print job: every book in it is printed together and shipped together to one address. */
 export interface CreateOrderInput {
   items: PrintJobItem[];
   address: ShippingAddress;
@@ -147,7 +155,7 @@ export interface PrintProvider {
   getProducts(): Promise<ProductSpec[]>;
   getCoverDimensions(product: ProductSpec, pageCount: number): Promise<CoverDimensions>;
   validateFiles(input: ValidateFilesInput): Promise<FileValidation>;
-  /** Shipping speeds available for these books to this address (one parcel), with delivery estimates. */
+  /** Shipping speeds available for these books to this address (shipped together), with delivery estimates. */
   shippingOptions(items: PrintItem[], address: ShippingAddress): Promise<ShippingOption[]>;
   /** The full charge for printing these books and shipping them together. */
   quote(items: PrintItem[], address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote>;

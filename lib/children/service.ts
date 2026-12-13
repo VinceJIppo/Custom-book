@@ -274,6 +274,26 @@ export function childSnapshot(child: NonNullable<Awaited<ReturnType<typeof getCh
   });
 }
 
+/** Closes the payment pages of orders about to be deleted; one already paid is confirmed instead. */
+async function closeOrderCheckouts(orders: Array<{ id: string; checkoutSessionId: string | null; paymentProvider: string }>) {
+  if (!orders.length) return;
+  const { getPaymentProvider } = await import("../providers/registry");
+  const payment = getPaymentProvider();
+  for (const o of orders) {
+    if (!o.checkoutSessionId || o.paymentProvider !== payment.name) continue;
+    try {
+      let state = await payment.getCheckout(o.checkoutSessionId);
+      if (state.status === "open" && !state.paid) {
+        await payment.expireCheckout(o.checkoutSessionId);
+        state = await payment.getCheckout(o.checkoutSessionId);
+      }
+      if (state.paid) await (await import("../orders/service")).fulfillCheckout(o.checkoutSessionId);
+    } catch (err) {
+      log.error("Couldn't close a checkout before deleting its order: check the payment dashboard", { orderId: o.id, err: err instanceof Error ? err.message : String(err) });
+    }
+  }
+}
+
 /**
  * "Delete this child and everything about them": stops their jobs, removes
  * every stored file under the child's prefix, then removes the DB rows
@@ -294,14 +314,17 @@ export async function deleteChildEverything(userId: string, childId: string) {
     where: { OR: [{ bookId: { in: bookIds } }, { childId }], status: { in: ["queued", "running"] } },
     data: { status: "cancelled" },
   });
+  // Unpaid orders with these books are deleted below. Their checkouts close first, so a payment
+  // page left open can't take money for an order that's gone; one paid meanwhile becomes a paid
+  // order (the status check below then keeps it).
+  const unpaidWhere = { OR: [{ bookId: { in: bookIds } }, { items: { some: { bookId: { in: bookIds } } } }], status: { in: ["awaiting_payment", "expired", "payment_failed"] } };
+  await closeOrderCheckouts(await db.order.findMany({ where: { ...unpaidWhere, checkoutSessionId: { not: null } }, select: { id: true, checkoutSessionId: true, paymentProvider: true } }));
   let files = await getStorage().deletePrefix(keys.childPrefix(userId, childId));
   await db.$transaction([
     // Unpaid orders with any of these books go (a cart order may hold other books too: it's
     // checked out again without them); paid ones stay as records (their book link and frozen PDFs
     // are removed). The books leave the cart with them.
-    db.order.deleteMany({
-      where: { OR: [{ bookId: { in: bookIds } }, { items: { some: { bookId: { in: bookIds } } } }], status: { in: ["awaiting_payment", "expired", "payment_failed"] } },
-    }),
+    db.order.deleteMany({ where: unpaidWhere }),
     db.childProfile.delete({ where: { id: childId } }),
   ]);
   // Once more now the rows are gone: a picture a running job stored between the first pass and

@@ -10,7 +10,7 @@ import { getStorage } from "@/lib/storage";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { OrderStatusBadge, OrderSteps } from "@/components/OrderStatus";
 import { checkStatusAction, resendOrderAction } from "@/app/orders/actions";
-import type { ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
+import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const lines = orderLines(order);
   const many = lines.length > 1;
   const copies = copiesIn(lines);
+  // The printer sent the books in more than one parcel: each has its own tracking.
+  const parcels = Array.isArray(order.trackings) ? (order.trackings as unknown as ParcelTracking[]).filter((p) => p?.number) : [];
 
   const a = order.address as unknown as ShippingAddress | null;
   const quote = quoteOf(order);
@@ -107,7 +109,25 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </div>
           </div>
         )}
-        {(order.trackingUrl || order.trackingNumber) && (
+        {parcels.length > 1 ? (
+          <div className="break-words" data-testid="tracking">
+            <p>Your books went in {parcels.length} parcels:</p>
+            <ul className="mt-1 space-y-1">
+              {parcels.map((p, i) => (
+                <li key={p.number}>
+                  Parcel {i + 1}: {p.carrier ? `${p.carrier} ` : ""}
+                  {p.url && /^https?:\/\//.test(p.url) ? (
+                    <a href={p.url} className="ss-link" target="_blank" rel="noreferrer">
+                      {p.number}
+                    </a>
+                  ) : (
+                    p.number
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (order.trackingUrl || order.trackingNumber) && (
           <p className="break-words" data-testid="tracking">
             Tracking: {order.carrier ? `${order.carrier} ` : ""}
             {order.trackingUrl ? (
@@ -149,7 +169,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {many && (
         <section className="ss-card" data-testid="order-books">
           <h2 className="title mb-1">Books in this order</h2>
-          <p className="body-s mb-3 text-ink-muted">Printed together and shipped in one parcel.</p>
+          <p className="body-s mb-3 text-ink-muted">Printed together and shipped together.</p>
           <ul className="divide-y divide-line">
             {lines.map((l, i) => (
               <li key={l.id ?? i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0" data-testid="order-book">
@@ -214,7 +234,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             {formatMoney(order.totalCents, order.currency)}
           </p>
           <p className="body-s mt-1 text-ink-muted">
-            {quote && quote.printer.tax > 0 ? `Includes ${formatMoney(Math.round(quote.printer.tax * 100), order.currency)} tax.` : "Tax included."} {many || copies > 1 ? `${copies} books in one parcel.` : `${lines[0].pageCount} pages.`}
+            {quote && quote.printer.tax > 0 ? `Includes ${formatMoney(Math.round(quote.printer.tax * 100), order.currency)} tax.` : "Tax included."} {many || copies > 1 ? `${copies} books shipped together.` : `${lines[0].pageCount} pages.`}
           </p>
           {quote && (
             <dl className="body-s mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums" data-testid="price-lines">

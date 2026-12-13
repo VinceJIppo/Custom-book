@@ -16,7 +16,7 @@ import { cartQuantityAction, removeFromCartAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 /**
- * The cart: every book in it is printed in one print job and shipped together in one parcel,
+ * The cart: every book in it is printed in one print job and shipped together,
  * with one shipping charge and one payment.
  */
 export default async function CartPage({ searchParams }: { searchParams: Promise<{ added?: string; already?: string; error?: string; cancelled?: string }> }) {
@@ -26,6 +26,8 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
   const providers = activeProviderNames();
   const added = cart.lines.find((l) => l.bookId === (sp.added ?? sp.already));
   const making = cart.lines.some((l) => l.print.state === "making");
+  const failed = cart.lines.some((l) => l.print.state === "failed");
+  const one = cart.lines.length === 1;
   // An admin buys at cost, so no account credit comes with the books.
   const perBookUsd = paymentsGiveCredits(user.email) && !isAdminEmail(user.email) ? getConfig().CREDIT_PER_BOOK_USD : 0;
 
@@ -34,7 +36,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
       <AutoRefresh active={making} everyMs={3000} />
       <div className="min-w-0">
         <h1 className="heading">Your cart</h1>
-        <p className="mt-2 max-w-2xl text-ink-muted">Every book in your cart is printed together and shipped in one parcel, so you pay for shipping once.</p>
+        <p className="mt-2 max-w-2xl text-ink-muted">Every book in your cart is printed together and shipped together, so you pay for shipping once.</p>
       </div>
 
       {added && (
@@ -107,15 +109,17 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
                   <div className="flex items-center gap-3">
                     <form action={cartQuantityAction} className="flex items-center gap-1" aria-label={`Copies of ${l.title}`}>
                       <input type="hidden" name="bookId" value={l.bookId} />
-                      <button name="quantity" value={l.quantity - 1} disabled={l.quantity <= 1} className="ss-iconbtn text-delft disabled:cursor-not-allowed disabled:opacity-40" aria-label={`One fewer copy of ${l.title}`} data-testid="cart-fewer">
+                      {/* Each tap is one copy more or fewer (the server keeps it from 1 to the most). Still focusable at
+                          the limit, so a screen reader doesn't lose its place. */}
+                      <button name="step" value="-1" aria-disabled={l.quantity <= 1} className="ss-iconbtn text-delft aria-disabled:cursor-not-allowed aria-disabled:opacity-40" aria-label={`One fewer copy of ${l.title}`} data-testid="cart-fewer">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                           <path d="M6 12h12" />
                         </svg>
                       </button>
-                      <span className="min-w-16 text-center font-semibold tabular-nums" data-testid="cart-quantity">
+                      <span className="min-w-16 text-center font-semibold tabular-nums" role="status" data-testid="cart-quantity">
                         {l.quantity} {l.quantity === 1 ? "copy" : "copies"}
                       </span>
-                      <button name="quantity" value={l.quantity + 1} disabled={l.quantity >= MAX_COPIES} className="ss-iconbtn text-delft disabled:cursor-not-allowed disabled:opacity-40" aria-label={`One more copy of ${l.title}`} data-testid="cart-more">
+                      <button name="step" value="1" aria-disabled={l.quantity >= MAX_COPIES} className="ss-iconbtn text-delft aria-disabled:cursor-not-allowed aria-disabled:opacity-40" aria-label={`One more copy of ${l.title}`} data-testid="cart-more">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                           <path d="M12 6v12M6 12h12" />
                         </svg>
@@ -132,7 +136,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
               ))}
             </ul>
             <p className="body-s mt-4 border-t border-line pt-3 text-ink-muted" data-testid="cart-count">
-              {cart.copies === 1 ? "1 book" : `${cart.copies} books`} in one parcel.
+              {cart.copies === 1 ? "1 book" : `${cart.copies} books, shipped together`}.
             </p>
           </section>
 
@@ -146,11 +150,21 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
             />
           ) : (
             <section className="ss-card" data-testid="cart-waiting">
-              <p className="font-semibold">{making ? "Getting your books ready for the printer..." : "A book in your cart can't be ordered yet."}</p>
+              <p className="font-semibold">
+                {failed
+                  ? one
+                    ? "Your book can't be ordered yet."
+                    : "A book in your cart can't be ordered yet."
+                  : one
+                    ? "Getting your book ready for the printer..."
+                    : "Getting your books ready for the printer..."}
+              </p>
               <p className="mt-1 text-ink-muted">
-                {making
-                  ? "This usually takes a few minutes. The page updates on its own, and you can leave it: we keep going."
-                  : "Fix it or take it out of your cart, and you can check out the rest."}
+                {failed
+                  ? one
+                    ? "Fix it, or take it out of your cart."
+                    : "Fix it or take it out of your cart, and you can check out the rest."
+                  : "This usually takes a few minutes. The page updates on its own, and you can leave it: we keep going."}
               </p>
             </section>
           )}

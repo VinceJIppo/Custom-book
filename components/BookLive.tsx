@@ -86,7 +86,7 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
               </svg>
               Order a printed copy
             </Link>
-            {/* Several books in one order ship together in one parcel. */}
+            {/* Several books in one order are printed and shipped together. */}
             {state.status === "ready" && (
               <form action={addToCartAction}>
                 <input type="hidden" name="bookId" value={bookId} />

@@ -35,7 +35,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
 
     // The menu goes to the family page.
     await page.getByRole("button", { name: "Open menu" }).click();
-    await page.getByRole("link", { name: "Add family members" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Add family members" }).click();
     await expect(page).toHaveURL(/\/people\/new$/);
 
     const papa = unique(theme === "daytime" ? "Papa" : "Papb");
