@@ -303,6 +303,8 @@ model Book {
   title            String?
   dedication       String?
   backBlurb        String?
+  /// The line under the title on the front cover, when the parent wrote their own (otherwise "starring ...").
+  coverLine        String?
   /// Outline
   outline          Json?
   coverImageKey    String?

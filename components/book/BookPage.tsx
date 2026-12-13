@@ -255,7 +255,7 @@ export function CoverFront({ book, mode }: { book: BookView; mode: PageMode }) {
         <h1 className="bk-display" style={{ fontSize: inch(0.62) }}>
           {book.title}
         </h1>
-        <p style={{ fontSize: inch(0.24) }}>starring {book.starring}</p>
+        <p style={{ fontSize: inch(0.24) }}>{book.coverLine}</p>
       </div>
     </PageFrame>
   );

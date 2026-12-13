@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
-import { BookPage } from "@/components/book/BookPage";
+import { BookPage, CoverFront } from "@/components/book/BookPage";
+import { TitleCoverForm } from "@/components/TitleCoverForm";
+import { BLURB_MAX, COVER_LINE_MAX, TITLE_MAX } from "@/lib/books/cover";
 import { movePageAction, redrawWholeBookAction } from "@/app/actions";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -64,9 +66,27 @@ export default async function EditBook({ params, searchParams }: { params: Promi
             ← Back to the flipbook
           </Link>
           <h1 className="heading mt-1 min-w-0 break-words">Edit {book.title}</h1>
-          <p className="mt-2 text-ink-muted">Tap a page to change its words, picture or layout. Use the arrows to reorder.</p>
+          <p className="mt-2 text-ink-muted">Change the title and cover words, or tap a page to change its words, picture or layout. Use the arrows to reorder.</p>
         </div>
       </div>
+      <section className="ss-card min-w-0" id="title-and-cover" data-testid="title-and-cover">
+        <h2 className="title mb-4">Title and cover</h2>
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+          <TitleCoverForm
+            bookId={book.id}
+            title={book.title ?? ""}
+            coverLine={book.coverLine ?? ""}
+            defaultLine={`starring ${view.starring}`}
+            backBlurb={book.backBlurb ?? ""}
+            limits={{ title: TITLE_MAX, coverLine: COVER_LINE_MAX, backBlurb: BLURB_MAX }}
+          />
+          <div className="mx-auto w-full max-w-72 overflow-hidden rounded-[var(--radius-book)] ring-1 ring-line md:mx-0" role="img" aria-label={`The front cover now: ${view.title}. ${view.coverLine}`} data-testid="cover-preview">
+            <div aria-hidden="true">
+              <CoverFront book={view} mode="screen" />
+            </div>
+          </div>
+        </div>
+      </section>
       {view.warnings.length > 0 && (
         <ul className="ss-note ss-note--warn space-y-1">
           {view.warnings.map((w) => (

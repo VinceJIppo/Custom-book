@@ -11,6 +11,7 @@ import { createAndStartBook, retryBook, type CreateBookResult } from "@/lib/book
 import { approveStory } from "@/lib/books/pictures";
 import { ADMIN_ONLY, redrawWholeBook } from "@/lib/books/redraw";
 import { switchToCurrentDrawing } from "@/lib/books/currentDrawing";
+import { updateTitleAndCover } from "@/lib/books/cover";
 import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
@@ -375,6 +376,32 @@ export async function layoutAction(_prev: EditState | null, fd: FormData): Promi
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
   return { ok: true, message: "Layout changed. If the picture is cropped awkwardly, redraw it for this layout." };
+}
+
+export interface CoverTextState {
+  ok?: boolean;
+  message?: string;
+  field?: "title" | "coverLine" | "backBlurb";
+  /** What was saved, as stored (a title gets its capital letter). */
+  saved?: { title: string; coverLine: string; backBlurb: string };
+}
+
+/** The edit page's "Title and cover" form: the title, the line under it and the back cover words. */
+export async function saveTitleAndCoverAction(_prev: CoverTextState | null, fd: FormData): Promise<CoverTextState> {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const res = await updateTitleAndCover(user.id, bookId, {
+    title: String(fd.get("title") ?? ""),
+    coverLine: String(fd.get("coverLine") ?? ""),
+    backBlurb: String(fd.get("backBlurb") ?? ""),
+  });
+  if (!res.ok) return { ok: false, message: res.message, field: res.field };
+  if (res.changed) {
+    revalidatePath(`/books/${bookId}`);
+    revalidatePath(`/books/${bookId}/edit`);
+    revalidatePath("/");
+  }
+  return { ok: true, saved: res.saved, message: res.changed ? "Saved. The cover, the spine and the title page show the new words." : "Nothing changed." };
 }
 
 export async function movePageAction(fd: FormData) {

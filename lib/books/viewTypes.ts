@@ -22,6 +22,8 @@ export interface BookView {
   childName: string;
   /** "Oliver and Mama": the hero plus the other real people in the book. */
   starring: string;
+  /** The line under the title on the front cover. */
+  coverLine: string;
   themeName: string;
   /** Story voice label, e.g. "Rhyming and mischievous". */
   voiceLabel: string;

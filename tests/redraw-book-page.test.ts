@@ -102,8 +102,10 @@ describe("the Redraw the whole book card and action", () => {
     }
     expect(c).toContain('name="seen" value="0"');
     expect(c).toMatch(/<button[^>]*class="ss-btn ss-btn--secondary ss-btn--sm w-full sm:w-auto"[^>]*data-testid="redraw-book-submit"[^>]*>Redraw the whole book<\/button>/);
-    // Never a persimmon button: the page keeps its one primary (it has none of its own).
-    expect(html).not.toContain("ss-btn--primary");
+    // Never a persimmon button: the page keeps its one primary, Save title and cover.
+    expect(c).not.toContain("ss-btn--primary");
+    expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
+    expect(html).toMatch(/<button[^>]*class="ss-btn ss-btn--primary[^"]*"[^>]*data-testid="save-title-cover"/);
     expect(c).not.toMatch(/[—–]/);
 
     session.user = parent;

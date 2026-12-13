@@ -82,6 +82,8 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
     title: book.title ?? "Your story",
     childName,
     starring,
+    // The line under the title on the front cover: the parent's own, or "starring ..." (lib/books/cover.ts).
+    coverLine: book.coverLine?.trim() || `starring ${starring}`,
     themeName: ctx.theme.name,
     voiceLabel: voiceFor(ctx.options).label,
     style: book.style,

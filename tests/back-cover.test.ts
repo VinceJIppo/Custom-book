@@ -19,6 +19,7 @@ const view = (over: Partial<BookView> = {}): BookView => ({
   title: "Luma's Lost Glow",
   childName: "Isla",
   starring: "Isla",
+  coverLine: "starring Isla",
   themeName: "The Wishing Garden",
   voiceLabel: "Quiet wisdom",
   style: "painted-whimsy",

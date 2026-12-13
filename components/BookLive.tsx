@@ -65,6 +65,10 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
               <Link href={`/print/${bookId}`} className="ss-link" target="_blank">
                 print layout preview
               </Link>
+              {" · "}
+              <Link href={`/books/${bookId}/edit#title-and-cover`} className="ss-link" data-testid="change-title">
+                change the title and cover
+              </Link>
             </p>
           )}
         </div>
