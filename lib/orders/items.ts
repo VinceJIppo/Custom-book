@@ -6,8 +6,12 @@
 import type { Order, OrderItem } from "@prisma/client";
 import type { BookLine } from "./pricing";
 
-/** Most different books one order (and the cart) can hold. */
-export const MAX_ORDER_BOOKS = 10;
+/**
+ * Most different books one order (and the cart) can hold. Neither Lulu (no limit on a print job's line
+ * items) nor Stripe (one rolled-up line per order) needs a cap; this one only keeps an order's print
+ * files and its one print job to a sensible size.
+ */
+export const MAX_ORDER_BOOKS = 25;
 /** Most copies of one book in one order. */
 export const MAX_COPIES = 10;
 
