@@ -164,7 +164,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expectNoSideScroll(page);
       await page.getByRole("button", { name: "Save family members" }).click();
 
-      // The same screen now says what happened to each one, and seeing the drawings is the main button.
+      // The same screen now says what happened to each one, and their drawings come in below it.
       const summary = page.getByTestId("family-summary");
       await expect(summary).toBeVisible({ timeout: 60_000 });
       await expect(summary.getByText(`Drawing ${gran} now.`)).toBeVisible();
@@ -174,20 +174,19 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expect(summary.getByRole("link", { name: `See ${gran}’s page` })).toHaveAttribute("href", /^\/children\/\w+\/character$/);
       await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
       await expectNoSideScroll(page);
-      await page.getByTestId("see-drawings").click();
 
-      // All four drawings on one page, ticked, used with one tap.
-      await expect(page.getByRole("heading", { level: 1, name: "Your new characters" })).toBeVisible();
+      // All four drawings on the same page, ticked, used with one tap.
+      await expect(page.getByTestId("family-characters")).toBeVisible();
       await expect(page.getByTestId("use-all")).toHaveText("Use these 4", { timeout: 90_000 });
       await expect(page.getByTestId("ready-draft")).toHaveCount(4);
       await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
       await expectNoSideScroll(page);
       await page.getByTestId("use-all").click();
-      await expect(page.getByRole("heading", { level: 1, name: "Your family is ready" })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("heading", { level: 2, name: "Your family is ready" })).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("family-portraits").getByRole("listitem")).toHaveCount(4);
       await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
       await expectNoSideScroll(page);
-      await page.getByRole("link", { name: "← My books and characters" }).click();
+      await page.goto("/");
 
       // Home again, with both of them in Family & friends (the shared test account's home page is long, so it may take a while).
       await expect(page).toHaveURL(/\/$/, { timeout: 20_000 });

@@ -45,10 +45,10 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await expect(row.getByRole("button", { name: "Remove photo" })).toBeVisible();
     await page.getByTestId("save-family").click();
     const own = await page.getByRole("link", { name: `See ${dog}’s page` }).getAttribute("href", { timeout: 30_000 });
-    await page.getByTestId("see-drawings").click();
+    // The drawing comes in on the same page, and is used there.
     await expect(page.getByTestId("use-all")).toHaveText("Use this drawing", { timeout: 90_000 });
     await page.getByTestId("use-all").click();
-    await expect(page.getByRole("heading", { level: 1, name: "Your family is ready" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { level: 2, name: "Your family is ready" })).toBeVisible({ timeout: 30_000 });
 
     // The dog's page offers a book starring the dog, as well as joining a child's book.
     await page.goto(own!);

@@ -177,3 +177,82 @@ describe("the server's side of the steps", () => {
     expect(await db.childPhoto.count({ where: { childId: theirs.id } })).toBe(0);
   });
 });
+
+describe("several photos per person, and the whole character flow on the family page", () => {
+  let verdicts: PhotoCheck[] = [];
+  const vision = {
+    name: "fake",
+    model: "fake-vision",
+    async checkPhoto() {
+      return { value: verdicts.shift() ?? { faces: 1, ok: true, problems: [] }, usage: { provider: "fake", costUsd: 0.01 } };
+    },
+    async checkPage() {
+      throw new Error("not used");
+    },
+  } as unknown as VisionProvider;
+  beforeEach(async () => {
+    await resetDb();
+    session.user = await makeUser();
+    verdicts = [];
+    resetProviders({ vision, image: new MockImageProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider() });
+  });
+  afterEach(() => resetProviders());
+
+  it("each of a person's photos goes up in its own request; one kept is enough to draw them", async () => {
+    const fd = await familyForm([{ key: "1", kind: "grownup", firstName: "Papa", relationship: "Grandpa", pronouns: "he", photo: true }]);
+    fd.append("photo_1", await file("1b.jpg"));
+    fd.append("photo_1", await file("1c.jpg"));
+    // The first photo shows two people; the other two are fine.
+    verdicts = [{ faces: 2, ok: false, problems: ["We found 2 people in this photo. Crop to just one."] }];
+    const steps: string[] = [];
+    const out = await saveFamilyInSteps(fd, { save: (f) => saveFamilyAction(null, f), photo: familyPhotoAction, drawings: familyDrawingsAction }, (s) => s && steps.push(`${s.name} ${s.n}/${s.of}`));
+    expect(steps).toEqual(["Papa 1/3", "Papa 2/3", "Papa 3/3"]);
+    expect(out.ok && out.saved.map((s) => s.photo)).toEqual(["drawing"]);
+    expect(await db.childPhoto.count({ where: { child: { userId: session.user!.id } } })).toBe(2);
+  });
+
+  it("the family page after a save: who needs photos, whose drawing is on its way or ready, and who is done", async () => {
+    const { familyProgress } = await import("@/lib/characters/ready");
+    const res = await saveFamilyAction(
+      null,
+      await familyForm([
+        { key: "1", kind: "grownup", firstName: "Papa", relationship: "Grandpa", pronouns: "he", photo: true },
+        { key: "2", kind: "grownup", firstName: "Nana", relationship: "Grandma", pronouns: "she" },
+      ]),
+    );
+    if (!res.ok) throw new Error(res.message);
+    const [papa, nana] = res.saved.map((s) => s.id);
+    const before = await familyProgress(session.user!.id, [papa, nana]);
+    expect(before.cards.map((c) => [c.name, c.status])).toEqual([["Papa", "generating"]]);
+    expect(before.needs).toEqual([{ childId: nana, name: "Nana", subject: "grownup", photos: 0, consent: false, canDraw: false }]);
+    expect(before.portraits).toEqual([]);
+  });
+
+  it("using the drawings on the family page comes back to the family page, which then shows the family", async () => {
+    const { approveAllAction } = await import("@/app/family/ready/actions");
+    const { familyProgress } = await import("@/lib/characters/ready");
+    const { drainQueue } = await import("@/lib/jobs/runner");
+    const res = await saveFamilyAction(null, await familyForm([{ key: "1", kind: "grownup", firstName: "Papa", relationship: "Grandpa", pronouns: "he", photo: true }]));
+    if (!res.ok) throw new Error(res.message);
+    const papa = res.saved[0].id;
+    await drainQueue();
+    const [card] = (await familyProgress(session.user!.id, [papa])).cards;
+    expect(card.status).toBe("draft");
+    const fd = new FormData();
+    fd.set("base", "/people/new");
+    fd.set("people", papa);
+    fd.append("use", `${card.sheetId}:0`);
+    expect(await approveAllAction(null, fd)).toEqual({ failed: {}, approved: [papa], done: `/people/new?approved=${papa}&people=${papa}` });
+    const after = await familyProgress(session.user!.id, [papa]);
+    expect(after.cards).toEqual([]);
+    expect(after.needs).toEqual([]);
+    expect(after.portraits.map((p) => p.name)).toEqual(["Papa"]);
+  });
+
+  it("the menu says Add family members and goes to the family page", async () => {
+    const fs = await import("node:fs");
+    const layout = fs.readFileSync("app/layout.tsx", "utf8");
+    expect(layout).toContain('{ href: "/people/new", label: "Add family members" }');
+    expect(layout).not.toContain('label: "Add a child"');
+  });
+});

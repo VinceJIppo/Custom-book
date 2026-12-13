@@ -48,7 +48,7 @@ test.describe("before a screen's code has loaded", () => {
     await expect(page.getByTestId("save-family")).toBeDisabled();
 
     const chooser = page.waitForEvent("filechooser");
-    await first.getByText("Add a photo").tap();
+    await first.getByText("Add photos").tap();
     await (await chooser).setFiles({ name: "early.jpg", mimeType: "image/jpeg", buffer: await jpeg("#c9a27e") });
 
     release();

@@ -42,8 +42,10 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await expect(rows.nth(1).getByRole("button", { name: "Remove photo" })).toBeVisible();
     await page.locator("input[name=consent]").check();
     await page.getByTestId("save-family").click();
-    await page.getByTestId("see-drawings").click();
 
+    // The drawings come in on the same page, below what was saved.
+    await expect(page.getByTestId("family-characters")).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(/\/people\/new\?people=/);
     await expect(page.getByTestId("use-all")).toHaveText("Use these 2", { timeout: 90_000 });
     await expect(page.getByText(`Uses the drawing of ${kid} and ${dad}.`)).toBeVisible();
     // Leave Dad out for now: only Ivy's drawing is used.

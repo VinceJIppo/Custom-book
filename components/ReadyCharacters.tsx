@@ -23,6 +23,7 @@ export function ReadyCharacters({
   returnTo,
   approvedBefore,
   people = [],
+  base,
 }: {
   cards: ReadyCardView[];
   style: string;
@@ -30,6 +31,8 @@ export function ReadyCharacters({
   approvedBefore: string[];
   /** The people the page is showing, when it shows just some (from the family screen). */
   people?: string[];
+  /** The page to come back to once the drawings are used (the family screen, or "Your new characters" by default). */
+  base?: "/people/new";
 }) {
   const [state, action, pending] = useActionState<ApproveAllState, FormData>(approveAllAction, null);
   const router = useRouter();
@@ -168,6 +171,7 @@ export function ReadyCharacters({
           <input type="hidden" name="returnTo" value={returnTo} />
           <input type="hidden" name="approvedBefore" value={(state?.approved ?? approvedBefore).join(",")} />
           {people.length > 0 && <input type="hidden" name="people" value={people.join(",")} />}
+          {base && <input type="hidden" name="base" value={base} />}
           {state?.message && (
             <p className={Object.keys(failed).length ? "ss-note ss-note--warn" : "ss-note ss-note--error"} role="alert">
               {state.message}

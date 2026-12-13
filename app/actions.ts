@@ -275,6 +275,8 @@ export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: For
     if (!started.ok) drawNote = started.message;
   }
   revalidatePath(`/children/${childId}/character`);
+  // Photos added on the family screen after a save: it shows the drawing on its way.
+  revalidatePath("/people/new");
   return { results, drawing, drawNote };
 }
 
@@ -297,8 +299,9 @@ export async function startSheetAction(_prev: { message?: string } | null, fd: F
   const res = await startCharacterSheet(user.id, childId, { style: String(fd.get("style") ?? ""), outfit: opt(fd.get("outfit")), note: opt(fd.get("note")) });
   if (!res.ok) return { message: res.message };
   revalidatePath(`/children/${childId}/character`);
-  // Drawn again from the "Your new characters" page: it shows the new try straight away.
+  // Drawn again from the "Your new characters" page or the family screen: it shows the new try straight away.
   revalidatePath("/family/ready");
+  revalidatePath("/people/new");
   return {};
 }
 

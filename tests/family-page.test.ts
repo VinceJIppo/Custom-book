@@ -21,6 +21,11 @@ const session = vi.hoisted(() => ({ user: null as User | null }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => session.user }));
 vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+// The form moves on to the characters after a save; outside Next.js the router is a stand-in.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ refresh: () => {}, replace: () => {} }),
+}));
 // The switch for pets on this page (lib/features.ts), on unless a test turns it off.
 const features = vi.hoisted(() => ({ live: true }));
 vi.mock("@/lib/features", () => ({

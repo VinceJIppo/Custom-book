@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
+import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { saveBibleAction, startSheetAction, uploadPhotosAction, type PhotoUploadState } from "@/app/actions";
 import type { CharacterBible } from "@/lib/schemas/story";
 import { bibleFieldsFor } from "@/lib/characters/bibleFields";
@@ -123,6 +123,7 @@ export function PhotoUpload({
   subject = "child",
   name,
   primary = true,
+  onFamilyPage = false,
 }: {
   childId: string;
   consentGiven: boolean;
@@ -132,8 +133,11 @@ export function PhotoUpload({
   name?: string;
   /** False when the page already shows its main (persimmon) action. */
   primary?: boolean;
+  /** On the family screen after a save: a drawing that starts shows up there (the page refreshes), not in a "step 2". */
+  onFamilyPage?: boolean;
 }) {
   const [picked, setPicked] = useState<Picked[]>([]);
+  const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
   // The photos on their way up, in order: any that get no answer come back here.
   const sending = useRef<Picked[]>([]);
@@ -158,6 +162,10 @@ export function PhotoUpload({
     setNote(failedAt === 0 ? UPLOAD_DROPPED : uploadDroppedPartway(failedAt + 1));
     return failedAt === 0 ? prev : done;
   }, null);
+  // On the family screen the person's card becomes their drawing on its way: the page shows it now.
+  useEffect(() => {
+    if (onFamilyPage && state?.drawing) router.refresh();
+  }, [onFamilyPage, state, router]);
   const [cropping, setCropping] = useState<{ id: number; initial: Box | null; reason?: string } | null>(null);
   const [consent, setConsent] = useState(consentGiven);
   // Uploaded photos by the name the server saw, so a "crop this" suggestion can reopen the original.
@@ -316,11 +324,16 @@ export function PhotoUpload({
       )}
       {state?.drawing && (
         <p role="status" className="ss-note ss-note--success" data-testid="drawing-started">
-          Photos added. We&apos;re drawing the character now.{" "}
-          <a href="#draw" className="ss-link">
-            Watch it in step 2
-          </a>
-          .
+          Photos added. We&apos;re drawing the character now.
+          {!onFamilyPage && (
+            <>
+              {" "}
+              <a href="#draw" className="ss-link">
+                Watch it in step 2
+              </a>
+              .
+            </>
+          )}
         </p>
       )}
       {state?.drawNote && (

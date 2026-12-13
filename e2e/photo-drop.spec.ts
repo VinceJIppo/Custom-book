@@ -32,7 +32,7 @@ test.describe("drag and drop photos", () => {
     await signIn(page);
     await page.goto("/people/new?add=child");
     const row = page.getByTestId("family-row").first();
-    await expect(row.getByText("Or drag it here.")).toBeVisible();
+    await expect(row.getByText("Or drag them here.")).toBeVisible();
     await dropPhotos(page, row.getByTestId("photo-drop-0"), [{ name: "kid.jpg", type: "image/jpeg", data: await jpeg("#a07050") }]);
     await expect(row.getByRole("button", { name: "Remove photo" })).toBeVisible();
     await expect(row.getByTestId("crop-0")).toBeVisible();

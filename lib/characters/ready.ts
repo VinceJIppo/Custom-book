@@ -144,3 +144,51 @@ export async function chosenPortraits(userId: string, childIds: string[]): Promi
   }
   return out;
 }
+
+/** Someone the family screen saved who still has no drawing on its way: photos to add, or a drawing to start. */
+export interface NeedsCharacter {
+  childId: string;
+  name: string;
+  subject: ProfileSubject;
+  /** Photos already kept (up to MAX_PHOTOS). */
+  photos: number;
+  /** The permission box for their photos was ticked before. */
+  consent: boolean;
+  /** A drawing can start now (photos, a dog's description, or a newborn's look). */
+  canDraw: boolean;
+}
+
+/**
+ * Where each person the family screen saved has got to: drawings on their way, waiting to be used or
+ * failed (cards, as on "Your new characters"); anyone with nothing on its way yet (needs); and the
+ * people whose character is chosen (portraits). Only this account's own people, in the order given.
+ */
+export async function familyProgress(userId: string, people: string[]) {
+  const ids = people.slice(0, 12);
+  const cards = await charactersWaiting(userId, { only: ids });
+  const waiting = new Set(cards.map((c) => c.childId));
+  const profiles = await db.childProfile.findMany({
+    where: { userId, id: { in: ids } },
+    include: { characterSheets: { where: { style: HOUSE_STYLE, status: "approved" }, select: { newborn: true } }, _count: { select: { photos: true } } },
+  });
+  const needs: NeedsCharacter[] = [];
+  const done: string[] = [];
+  for (const id of ids) {
+    const p = profiles.find((x) => x.id === id);
+    if (!p || waiting.has(id)) continue;
+    const subject = profileSubject(p);
+    if (p.characterSheets.some((s) => s.newborn === (subject === "newborn"))) {
+      done.push(id);
+      continue;
+    }
+    needs.push({
+      childId: id,
+      name: p.nickname || p.firstName,
+      subject,
+      photos: p._count.photos,
+      consent: !!p.guardianConsentAt,
+      canDraw: subject === "newborn" ? !!parseBabyLook(p.babyLook) : p._count.photos > 0 || !!petDescription(p),
+    });
+  }
+  return { cards, needs, portraits: await chosenPortraits(userId, done) };
+}

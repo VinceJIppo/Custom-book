@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
+import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { familyDrawingsAction, familyPhotoAction, saveFamilyAction } from "@/app/people/actions";
 import { FAMILY_MAX_ROWS, photoPermissionText, RELATIONSHIP_SUGGESTIONS, WHO, whoGroups, type FamilyKind, type FamilySaved, type FamilyState, type Who } from "@/lib/family";
 import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type ChosenPhoto } from "./CharacterForms";
@@ -16,12 +16,18 @@ import { Star } from "./brand/Star";
 
 /** How long opening a photo may take before the row uses the file as it is (no preview), so it never sticks on "Reading photo...". */
 const READ_LIMIT_MS = 15_000;
+/** Photos per person, as on their own page (lib/characters/service.ts MAX_PHOTOS). */
+const ROW_PHOTOS = 3;
+
+/** One chosen photo in a row: id (for its buttons), the photo, and the part of it to keep. */
+type RowPhoto = { id: number; photo: ChosenPhoto; box: Box | null };
 
 type Kind = FamilyKind;
 /** newborn: a child row ticked as a newborn baby (described, never photographed). describe: a dog described instead of photographed. */
 /**
- * box: the part of the photo to keep (null for the whole photo), as on the photo upload.
- * reading: a chosen photo is still being opened (Save waits for it, so the photo is never left out).
+ * photos: up to ROW_PHOTOS chosen photos, each with the part of it to keep (box, null for the whole
+ * photo), as on the photo upload. reading: how many chosen photos are still being opened (Save waits
+ * for them, so a photo is never left out).
  */
 /** who: the "Who is this?" button tapped (it sets the kind, and for most the pronouns and relationship or animal). changing: its buttons are open again. */
 type Row = {
@@ -31,10 +37,9 @@ type Row = {
   changing?: boolean;
   /** A child's age, from its buttons. */
   age: number | null;
-  photo: ChosenPhoto | null;
-  box: Box | null;
+  photos: RowPhoto[];
   newborn: boolean;
-  reading?: boolean;
+  reading?: number;
   species?: string;
   describe?: boolean;
 };
@@ -73,11 +78,12 @@ type FamilySteps = {
  * getting no answer is said on that person's line; the save itself getting none throws, as before.
  */
 export async function saveFamilyInSteps(fd: FormData, steps: FamilySteps, onStep?: (step: FamilyStep) => void): Promise<FamilyState> {
-  const photos = new Map<string, File>();
+  // Each person's photos (up to ROW_PHOTOS), sent after the save, one request each.
+  const photos = new Map<string, File[]>();
   const first = new FormData();
   for (const [k, v] of fd.entries()) {
     if (k.startsWith("photo_") && v instanceof File && v.size > 0) {
-      photos.set(k.slice(6), v);
+      photos.set(k.slice(6), [...(photos.get(k.slice(6)) ?? []), v].slice(0, ROW_PHOTOS));
       first.set(`photoComing_${k.slice(6)}`, "on");
     } else first.append(k, v);
   }
@@ -86,25 +92,34 @@ export async function saveFamilyInSteps(fd: FormData, steps: FamilySteps, onStep
   const waiting = res.saved.filter((s) => s.photo === "pending");
   if (!waiting.length) return res;
   const kept = new Map<string, { kept: "added" | "fix" | "none"; note?: string }>();
-  for (const [i, s] of waiting.entries()) {
-    const file = photos.get(s.key);
-    if (!file) {
+  const total = waiting.reduce((n, s) => n + (photos.get(s.key)?.length ?? 0), 0);
+  let n = 0;
+  for (const s of waiting) {
+    const files = photos.get(s.key) ?? [];
+    if (!files.length) {
       kept.set(s.id, { kept: "none" });
       continue;
     }
-    onStep?.({ name: s.name, n: i + 1, of: waiting.length });
-    const one = new FormData();
-    one.set("childId", s.id);
-    if (fd.get("consent") === "on") one.set("consent", "on");
-    one.set("photo", file, file.name);
-    try {
-      const r = await steps.photo(one);
-      kept.set(s.id, { kept: r.photo === "added" ? "added" : r.photo === "fix" ? "fix" : "none", ...(r.note ? { note: r.note } : {}) });
-    } catch (e) {
-      unstable_rethrow(e);
-      if (unstable_isUnrecognizedActionError(e)) throw e;
-      kept.set(s.id, { kept: "fix", note: PHOTO_UNSURE });
+    // A person is "added" once any of their photos is kept; with none kept, the first reason is said.
+    let added = false;
+    let note: string | undefined;
+    for (const file of files) {
+      onStep?.({ name: s.name, n: ++n, of: total });
+      const one = new FormData();
+      one.set("childId", s.id);
+      if (fd.get("consent") === "on") one.set("consent", "on");
+      one.set("photo", file, file.name);
+      try {
+        const r = await steps.photo(one);
+        if (r.photo === "added") added = true;
+        else note ??= r.note;
+      } catch (e) {
+        unstable_rethrow(e);
+        if (unstable_isUnrecognizedActionError(e)) throw e;
+        note ??= PHOTO_UNSURE;
+      }
     }
+    kept.set(s.id, added ? { kept: "added" } : { kept: "fix", ...(note ? { note } : {}) });
   }
   onStep?.(null);
   const people = waiting.map((s) => ({ id: s.id, ...kept.get(s.id)! }));
@@ -198,10 +213,19 @@ export function SavedLine({ s }: { s: FamilySaved }) {
  * Continue. Without `pets` (until pets and newborns are live, lib/features.ts) there is no Pet
  * choice and no newborn box.
  */
-export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; returnTo: string; pets: boolean }) {
+export function FamilyForm({ firstKind, returnTo, pets, saved = false }: { firstKind: Kind; returnTo: string; pets: boolean; saved?: boolean }) {
   const [step, setStep] = useState<FamilyStep>(null);
   const [state, action, pending] = useActionState<FamilyState | null, FormData>((prev, fd) => save(prev, fd, setStep), null);
-  const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, who: null, age: null, photo: null, box: null, newborn: false }]);
+  const [rows, setRows] = useState<Row[]>([{ key: "1", kind: firstKind, who: null, age: null, photos: [], newborn: false }]);
+  const router = useRouter();
+  // Saved: the page takes everyone the rest of the way to their characters (components/FamilyCharacters.tsx),
+  // below this form's summary (the form stays on the page, so the summary does too).
+  useEffect(() => {
+    if (!state?.ok || saved) return;
+    const q = new URLSearchParams({ people: state.saved.map((s) => s.id).join(",") });
+    if (returnTo !== "/") q.set("returnTo", returnTo);
+    router.replace(`/people/new?${q.toString()}`, { scroll: false });
+  }, [state, saved, returnTo, router]);
   // Rows Save found without a "Who is this?" answer.
   const [noWho, setNoWho] = useState<Set<string>>(new Set());
   // Children Save found without an age.
@@ -222,78 +246,75 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
         : formRef.current?.querySelector<HTMLElement>(`[data-who-chosen="${f.key}"]`);
     el?.focus();
   });
-  // The row whose photo is being cropped (the cropper shows in that row, so nothing typed is lost).
-  const [cropping, setCropping] = useState<string | null>(null);
+  // The photo being cropped (the cropper shows in its row, so nothing typed is lost).
+  const [cropping, setCropping] = useState<{ key: string; id: number } | null>(null);
   const nextKey = useRef(2);
+  const nextPhoto = useRef(1);
   // The permission box's words change with the photos on the page (lib/family.ts photoPermissionText):
   // a tick counts only for the words that were on screen when it was given.
   const [consentFor, setConsentFor] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
-  const reading = rows.some((r) => r.reading);
+  const reading = rows.some((r) => (r.reading ?? 0) > 0);
   const busy = pending || preparing;
   const ready = useReady();
   const formRef = useRef<HTMLFormElement>(null);
 
   const update = (key: string, change: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
-  // A chosen or dropped photo: opened for its preview and crop. If this browser can't open it, or
-  // takes too long, the file goes as it is (as a HEIC photo does where the browser can't read it).
-  const pickPhoto = (key: string, file: File) => {
-    update(key, { reading: true });
-    const asIs: ChosenPhoto = { file, bitmap: null, thumb: null };
-    const late = new Promise<ChosenPhoto>((done) => setTimeout(() => done(asIs), READ_LIMIT_MS));
-    Promise.race([choosePhoto(file), late])
-      .then((photo) => update(key, { photo, box: null, reading: false }))
-      .catch(() => update(key, { photo: asIs, box: null, reading: false }));
+  const updatePhoto = (key: string, id: number, change: Partial<RowPhoto>) =>
+    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, photos: r.photos.map((p) => (p.id === id ? { ...p, ...change } : p)) } : r)));
+  // Chosen or dropped photos (as many as the row has room for): each opened for its preview and crop.
+  // If this browser can't open one, or takes too long, the file goes as it is (as a HEIC photo does
+  // where the browser can't read it).
+  const pickPhotos = (key: string, files: File[]) => {
+    const row = rows.find((r) => r.key === key);
+    const take = files.slice(0, Math.max(0, ROW_PHOTOS - (row?.photos.length ?? 0) - (row?.reading ?? 0)));
+    if (!take.length) return;
+    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, reading: (r.reading ?? 0) + take.length } : r)));
+    for (const file of take) {
+      const asIs: ChosenPhoto = { file, bitmap: null, thumb: null };
+      const late = new Promise<ChosenPhoto>((done) => setTimeout(() => done(asIs), READ_LIMIT_MS));
+      void Promise.race([choosePhoto(file), late])
+        .catch(() => asIs)
+        .then((photo) => {
+          const id = nextPhoto.current++;
+          setRows((rs) => rs.map((r) => (r.key === key ? { ...r, reading: Math.max(0, (r.reading ?? 1) - 1), photos: [...r.photos, { id, photo, box: null }].slice(0, ROW_PHOTOS) } : r)));
+        });
+    }
   };
 
   // "Add a photo" opens the photo picker even before this screen's code runs. A photo chosen in
   // that moment waits in its file box: pick it up now instead of losing it.
   useEffect(() => {
     formRef.current?.querySelectorAll<HTMLInputElement>("input[type=file][data-row]").forEach((el) => {
-      const file = el.files?.[0];
-      if (!file) return;
+      const files = Array.from(el.files ?? []);
+      if (!files.length) return;
       el.value = "";
-      pickPhoto(el.dataset.row!, file);
+      pickPhotos(el.dataset.row!, files);
     });
     // Once, when the code starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (state?.ok) {
-    // Drawings started: the next step is to look at them all on one page and use them in one go.
-    const drawn = state.saved.filter((s) => s.photo === "drawing").length;
-    // The new page shows just the people saved here (other drawings waiting are on the home page's note).
-    const q = new URLSearchParams({ people: state.saved.map((s) => s.id).join(",") });
-    if (returnTo !== "/") q.set("returnTo", returnTo);
-    const ready = `/family/ready?${q.toString()}`;
+    // What happened to each person; their photos, drawings and characters come in below (the page's FamilyCharacters).
     return (
-      <div className="space-y-6">
-        <section className="ss-card ss-card--piped space-y-3" role="status" data-testid="family-summary">
-          <h2 className="title">Family members saved</h2>
-          <ul className="list-disc space-y-2 pl-5">
-            {state.saved.map((s) => (
-              <SavedLine key={s.id} s={s} />
-            ))}
-          </ul>
-        </section>
-        <div className="flex flex-wrap items-center gap-3">
-          {drawn > 0 && (
-            <Link href={ready} className="ss-btn ss-btn--primary" data-testid="see-drawings">
-              {drawn === 1 ? "See the drawing" : `See all ${drawn} drawings`}
-            </Link>
-          )}
-          <Link href={returnTo} className={`ss-btn ${drawn > 0 ? "ss-btn--secondary" : "ss-btn--primary"}`}>
-            Continue
-          </Link>
-        </div>
-      </div>
+      <section className="ss-card ss-card--piped space-y-3" role="status" data-testid="family-summary">
+        <h2 className="title">Family members saved</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          {state.saved.map((s) => (
+            <SavedLine key={s.id} s={s} />
+          ))}
+        </ul>
+      </section>
     );
   }
+  // The page was opened again after a save (a reload): just the characters, below.
+  if (saved) return null;
 
   const problems = state && !state.ok ? state.rows : {};
   const add = () => {
-    setRows((rs) => (rs.length >= FAMILY_MAX_ROWS ? rs : [...rs, { key: String(nextKey.current++), kind: "child", who: null, age: null, photo: null, box: null, newborn: false }]));
+    setRows((rs) => (rs.length >= FAMILY_MAX_ROWS ? rs : [...rs, { key: String(nextKey.current++), kind: "child", who: null, age: null, photos: [], newborn: false }]));
   };
   // One tap says who the row is; the name box comes next, so it opens for typing when it's empty.
   const chooseWho = (key: string, w: Who) => {
@@ -329,8 +350,8 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
   // A dog described instead of photographed (only offered once the species names a dog).
   const isDescribedDog = (r: Row) => pets && r.kind === "pet" && !!r.describe && isDogSpecies(r.species);
   // Only rows that say who they are count: an unanswered row's kind is just a guess.
-  const childPhotos = rows.filter((r) => r.who && r.kind === "child" && !r.newborn && r.photo).length;
-  const grownUpPhotos = rows.filter((r) => r.who && r.kind === "grownup" && r.photo).length;
+  const childPhotos = rows.filter((r) => r.who && r.kind === "child" && !r.newborn && r.photos.length > 0).length;
+  const grownUpPhotos = rows.filter((r) => r.who && r.kind === "grownup" && r.photos.length > 0).length;
   const grownUpPhoto = childPhotos + grownUpPhotos > 0;
   const permissionText = photoPermissionText(childPhotos, grownUpPhotos);
   const consent = grownUpPhoto && consentFor === permissionText;
@@ -367,11 +388,13 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
       // Each photo goes up in its own request after the save (saveFamilyInSteps), so only one photo at a time must fit.
       let biggest = 0;
       for (const r of rows) {
-        if (!r.photo || isNewborn(r)) continue;
-        // Shrunk to a JPEG in the browser when it can read the photo; HEIC on some browsers goes as is.
-        const f = await photoToSend({ ...r.photo, box: r.box }, `${r.key}-${r.photo.file.name}`);
-        biggest = Math.max(biggest, f.size);
-        fd.set(`photo_${r.key}`, f, f.name);
+        if (isNewborn(r)) continue;
+        for (const p of r.photos) {
+          // Shrunk to a JPEG in the browser when it can read the photo; HEIC on some browsers goes as is.
+          const f = await photoToSend({ ...p.photo, box: p.box }, `${r.key}-${p.id}-${p.photo.file.name}`);
+          biggest = Math.max(biggest, f.size);
+          fd.append(`photo_${r.key}`, f, f.name);
+        }
       }
       if (biggest > MAX_UPLOAD_BYTES) {
         setNote(`One of these photos is ${megabytes(biggest)}, more than we can take (${megabytes(MAX_UPLOAD_BYTES)}). Remove it here, then add a smaller one on that person’s page once you’ve saved.`);
@@ -593,95 +616,123 @@ export function FamilyForm({ firstKind, returnTo, pets }: { firstKind: Kind; ret
                 <FieldError text={errors.relationship ?? errors.pronouns ?? errors.age} />
               )}
             </div>
-            {!noPhoto && r.photo?.bitmap && cropping === r.key ? (
-              <PhotoCropper
-                bitmap={r.photo.bitmap}
-                initial={r.box}
-                title={`Crop to just this ${!w ? "one" : pet ? "pet" : child ? "child" : "person"}`}
-                hint={
-                  !w
-                    ? "Drag the box over just this one, or drag a corner to resize it. Leave everyone else out."
-                    : pet
-                      ? "Drag the box over your pet, or drag a corner to resize it. Leave people out."
-                      : `Drag the box over ${child ? "the child" : "this person"}\u2019s face and shoulders, or drag a corner to resize it. Leave other people out.`
-                }
-                // The page's one persimmon button stays "Save family members".
-                primary={false}
-                onCancel={() => setCropping(null)}
-                onDone={(box) => {
-                  const photo = r.photo!;
-                  update(r.key, { box, photo: { ...photo, thumb: thumbOf(photo.bitmap!, box) } });
-                  setCropping(null);
-                }}
-              />
-            ) : !noPhoto && (
-              <PhotoDropZone onPhotos={(files) => pickPhoto(r.key, files[0])} enabled={!r.photo && !r.reading} className="flex flex-wrap items-center gap-3 p-2" testId={`photo-drop-${i}`}>
-                {r.photo ? (
-                  <>
-                    {r.photo.thumb ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={r.photo.thumb} alt={`Photo for family member ${i + 1}`} className="h-20 w-20 rounded-[var(--radius-sm)] object-cover ring-1 ring-line" />
-                    ) : (
-                      <span className="flex h-20 w-20 items-center justify-center break-all rounded-[var(--radius-sm)] bg-paper-sunk p-2 text-xs ring-1 ring-line">{r.photo.file.name}</span>
-                    )}
-                    {r.photo.bitmap ? (
-                      <button type="button" className={quiet} onClick={() => setCropping(r.key)} aria-label={`${r.box ? "Re-crop" : "Crop"} the photo of family member ${i + 1}`} data-testid={`crop-${i}`}>
-                        {r.box ? "Re-crop" : "Crop"}
-                      </button>
-                    ) : (
-                      <span className="body-s text-ink-muted" title="This browser can't show this photo type, so it can't be cropped here.">
-                        No preview
+            {(() => {
+              if (noPhoto) return null;
+              const croppingThis = cropping?.key === r.key ? r.photos.find((p) => p.id === cropping.id) : undefined;
+              if (croppingThis?.photo.bitmap)
+                return (
+                  <PhotoCropper
+                    bitmap={croppingThis.photo.bitmap}
+                    initial={croppingThis.box}
+                    title={`Crop to just this ${!w ? "one" : pet ? "pet" : child ? "child" : "person"}`}
+                    hint={
+                      !w
+                        ? "Drag the box over just this one, or drag a corner to resize it. Leave everyone else out."
+                        : pet
+                          ? "Drag the box over your pet, or drag a corner to resize it. Leave people out."
+                          : `Drag the box over ${child ? "the child" : "this person"}\u2019s face and shoulders, or drag a corner to resize it. Leave other people out.`
+                    }
+                    // The page's one persimmon button stays "Save family members".
+                    primary={false}
+                    onCancel={() => setCropping(null)}
+                    onDone={(box) => {
+                      const photo = croppingThis.photo;
+                      updatePhoto(r.key, croppingThis.id, { box, photo: { ...photo, thumb: thumbOf(photo.bitmap!, box) } });
+                      setCropping(null);
+                    }}
+                  />
+                );
+              const room = ROW_PHOTOS - r.photos.length - (r.reading ?? 0);
+              return (
+                <PhotoDropZone onPhotos={(files) => pickPhotos(r.key, files)} enabled={room > 0} className="space-y-3 p-2" testId={`photo-drop-${i}`}>
+                  {r.photos.length > 0 && (
+                    <ul className="flex flex-wrap gap-4">
+                      {r.photos.map((p, j) => (
+                        <li key={p.id} className="flex min-w-0 flex-col items-start gap-1">
+                          {p.photo.thumb ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={p.photo.thumb} alt={`Photo ${j + 1} for family member ${i + 1}`} className="h-20 w-20 rounded-[var(--radius-sm)] object-cover ring-1 ring-line" />
+                          ) : (
+                            <span className="flex h-20 w-20 items-center justify-center break-all rounded-[var(--radius-sm)] bg-paper-sunk p-2 text-xs ring-1 ring-line">{p.photo.file.name}</span>
+                          )}
+                          <div className="flex flex-wrap items-center gap-x-3">
+                            {p.photo.bitmap ? (
+                              <button
+                                type="button"
+                                className={quiet}
+                                onClick={() => setCropping({ key: r.key, id: p.id })}
+                                aria-label={`${p.box ? "Re-crop" : "Crop"} photo ${j + 1} of family member ${i + 1}`}
+                                data-testid={j === 0 ? `crop-${i}` : `crop-${i}-${j}`}
+                              >
+                                {p.box ? "Re-crop" : "Crop"}
+                              </button>
+                            ) : (
+                              <span className="body-s text-ink-muted" title="This browser can't show this photo type, so it can't be cropped here.">
+                                No preview
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              className={quiet}
+                              aria-label={r.photos.length > 1 ? `Remove photo ${j + 1}` : "Remove photo"}
+                              onClick={() => {
+                                // A full-size photo holds a lot of a phone's memory: let it go at once.
+                                p.photo.bitmap?.close();
+                                update(r.key, { photos: r.photos.filter((x) => x.id !== p.id) });
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {room > 0 || (r.reading ?? 0) > 0 ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      {room > 0 && (
+                        // The real file input is hidden; the label is the button that opens it.
+                        <label className="ss-btn ss-btn--secondary ss-btn--sm cursor-pointer focus-within:shadow-[0_0_0_3px_var(--paper),0_0_0_5px_var(--focus-ring)]">
+                          {r.photos.length ? "Add another photo" : "Add photos"}
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
+                            className="sr-only"
+                            aria-label={`Add photos of family member ${i + 1}`}
+                            data-testid={`photo-${i}`}
+                            data-row={r.key}
+                            onChange={(e) => {
+                              const files = Array.from(e.currentTarget.files ?? []);
+                              e.currentTarget.value = "";
+                              if (files.length) pickPhotos(r.key, files);
+                            }}
+                          />
+                        </label>
+                      )}
+                      <span className="body-s min-w-0 text-ink-muted" role={(r.reading ?? 0) > 0 ? "status" : undefined}>
+                        {(r.reading ?? 0) > 0
+                          ? "Reading photo..."
+                          : r.photos.length
+                            ? `Up to ${ROW_PHOTOS} photos. More angles help the drawing look like them.`
+                            : !r.who
+                              ? `Optional, up to ${ROW_PHOTOS}. Just this one ${pets ? "person or pet" : "person"}, facing the camera. JPG, PNG or HEIC`
+                              : describedDog
+                                ? `Optional, up to ${ROW_PHOTOS}. Any photo of your dog helps, even a blurry one. No people. JPG, PNG or HEIC`
+                                : pet
+                                  ? `Optional, up to ${ROW_PHOTOS}. Just your pet, with no people. JPG, PNG or HEIC`
+                                  : child
+                                    ? `Optional, up to ${ROW_PHOTOS}. Just this child, facing the camera. JPG, PNG or HEIC`
+                                    : `Optional, up to ${ROW_PHOTOS}. Just this person, facing the camera. JPG, PNG or HEIC`}
+                        {(r.reading ?? 0) === 0 && <span className="hidden pointer-fine:inline">. Or drag them here.</span>}
                       </span>
-                    )}
-                    <button
-                      type="button"
-                      className={quiet}
-                      onClick={() => {
-                        // A full-size photo holds a lot of a phone's memory: let it go at once.
-                        r.photo?.bitmap?.close();
-                        update(r.key, { photo: null, box: null });
-                      }}
-                    >
-                      Remove photo
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {/* The real file input is hidden; the label is the button that opens it. */}
-                    <label className="ss-btn ss-btn--secondary ss-btn--sm cursor-pointer focus-within:shadow-[0_0_0_3px_var(--paper),0_0_0_5px_var(--focus-ring)]">
-                      Add a photo
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
-                        className="sr-only"
-                        aria-label={`Add a photo of family member ${i + 1}`}
-                        data-testid={`photo-${i}`}
-                        data-row={r.key}
-                        onChange={(e) => {
-                          const file = e.currentTarget.files?.[0];
-                          e.currentTarget.value = "";
-                          if (file) pickPhoto(r.key, file);
-                        }}
-                      />
-                    </label>
-                    <span className="body-s min-w-0 text-ink-muted" role={r.reading ? "status" : undefined}>
-                      {r.reading
-                        ? "Reading photo..."
-                        : !r.who
-                          ? `Optional. Just this one ${pets ? "person or pet" : "person"}, facing the camera. JPG, PNG or HEIC`
-                          : describedDog
-                          ? "Optional. Any photo of your dog helps, even a blurry one. No people. JPG, PNG or HEIC"
-                          : pet
-                          ? "Optional. Just your pet, with no people. JPG, PNG or HEIC"
-                          : child
-                            ? "Optional. Just this child, facing the camera. JPG, PNG or HEIC"
-                            : "Optional. Just this person, facing the camera. JPG, PNG or HEIC"}
-                      {!r.reading && <span className="hidden pointer-fine:inline">. Or drag it here.</span>}
-                    </span>
-                  </>
-                )}
-              </PhotoDropZone>
-            )}
+                    </div>
+                  ) : (
+                    <p className="body-s text-ink-muted">That&apos;s {ROW_PHOTOS} photos, the most we use.</p>
+                  )}
+                </PhotoDropZone>
+              );
+            })()}
           </fieldset>
         );
       })}
