@@ -21,23 +21,39 @@ function trackingLines(order: Order): string[] {
   return [order.trackingUrl ? `Track the parcel here: ${order.trackingUrl}` : order.trackingNumber ? `Tracking number: ${order.trackingNumber}` : "Tracking details will appear on your order page."];
 }
 
-/** The email for a status: its subject, its heading (no comma: it's a heading) and its words. */
-function content(order: Order, status: string, books: Array<{ bookTitle: string; quantity: number }>): { subject: string; heading: string; lines: string[] } | null {
+type EmailBook = { bookTitle: string; quantity: number; pageCount: number };
+type Content = { subject: string; heading: string; lines: string[]; list?: Array<{ text: string; note?: string; right?: string }>; afterList?: string[] };
+
+/** The books as the order page lists them: the title, its pages, and how many copies. */
+const bookRows = (books: EmailBook[]) =>
+  books.map((b) => ({ text: b.bookTitle || "Your book", ...(b.pageCount ? { note: `${b.pageCount} pages` } : {}), right: b.quantity === 1 ? "1 copy" : `${b.quantity} copies` }));
+
+/** The email for a status: its subject, its heading (no comma: it's a heading), its words and (several books) the list of them. */
+function content(order: Order, status: string, books: EmailBook[]): Content | null {
   const title = order.bookTitle || "your book";
-  // Several books (or copies) in one order are printed and shipped together.
+  // Several books (or copies) in one order are printed and shipped together, and listed one per row.
   if (books.length > 1 || copiesIn(books) > 1) {
-    const list = books.map((b) => (b.quantity > 1 ? `"${b.bookTitle || "Your book"}" (${b.quantity} copies)` : `"${b.bookTitle || "Your book"}"`)).join(" and ");
+    const list = bookRows(books);
+    const n = copiesIn(books);
     switch (status) {
       case "paid":
-        return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${copiesIn(books)} books to the printer: ${list}.`, "They're printed together and shipped together. We'll email you again when they ship."] };
+        return {
+          subject: `Order confirmed: ${title}`,
+          heading: "Thank you for your order",
+          lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${n} books to the printer:`],
+          list,
+          afterList: ["They're printed together and shipped together. We'll email you again when they ship."],
+        };
       case "shipped":
         return {
           subject: `On their way: ${title}`,
           heading: "Your books are on their way",
-          lines: [`Good news: your books have been printed and shipped: ${list}.`, ...trackingLines(order)],
+          lines: ["Good news: your books have been printed and shipped:"],
+          list,
+          afterList: trackingLines(order),
         };
       case "delivered":
-        return { subject: `Delivered: ${title}`, heading: "Your books have arrived", lines: [`Your books have been delivered: ${list}. We hope they bring lots of giggles at story time!`] };
+        return { subject: `Delivered: ${title}`, heading: "Your books have arrived", lines: ["Your books have been delivered:"], list, afterList: ["We hope they bring lots of giggles at story time!"] };
       case "rejected":
       case "failed":
         return { subject: `Your order needs a quick fix: ${title}`, heading: "Your order needs a quick fix", lines: ["The printer couldn't print your books yet. Open your order to see what to fix; sending it again doesn't cost anything extra."] };
@@ -64,10 +80,16 @@ function content(order: Order, status: string, books: Array<{ bookTitle: string;
   }
 }
 
+/** A line ending in a web address (a tracking page) is a link the parent can tap. */
+const linkLine = (l: string): string | EmailLine => {
+  const url = /https?:\/\/\S+$/.exec(l)?.[0];
+  return url ? { text: l, href: url } : l;
+};
+
 export async function notifyOrderStatus(order: Order, status: string) {
   try {
     const user = await db.user.findUnique({ where: { id: order.userId } });
-    const books = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { position: "asc" }, select: { bookTitle: true, quantity: true } });
+    const books = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { position: "asc" }, select: { bookTitle: true, quantity: true, pageCount: true } });
     const c = content(order, status, books);
     if (!user || !c || user.deletedAt || user.email.endsWith(".local")) return;
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/orders/${order.id}`;
@@ -77,16 +99,20 @@ export async function notifyOrderStatus(order: Order, status: string) {
     await email.send({
       to: user.email,
       subject: c.subject,
-      text: `${c.lines.join("\n\n")}\n\nOrder number: ${ref}\nYour order: ${link}`,
+      text: [
+        c.lines.join("\n\n"),
+        ...(c.list ? [c.list.map((r) => `- ${r.text}${r.note ? ` (${r.note})` : ""}: ${r.right ?? ""}`).join("\n")] : []),
+        ...(c.afterList ?? []),
+        `Order number: ${ref}\nYour order: ${link}`,
+      ].join("\n\n"),
       html: brandedHtml({
         preheader: c.lines[0],
         eyebrow: `Order ${ref}`,
         heading: c.heading,
         // A tracking address is a link the parent can tap.
-        lines: c.lines.map((l): string | EmailLine => {
-          const url = /https?:\/\/\S+$/.exec(l)?.[0];
-          return url ? { text: l, href: url } : l;
-        }),
+        lines: c.lines.map(linkLine),
+        ...(c.list ? { list: c.list } : {}),
+        ...(c.afterList ? { afterList: c.afterList.map(linkLine) } : {}),
         button: { label: "View your order", href: link },
         after: [`Order number: ${ref}`],
         signoff: true,

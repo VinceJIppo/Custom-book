@@ -61,6 +61,13 @@ export interface BrandedEmail {
   heading: string;
   /** The words, one paragraph each, as plain text. */
   lines: Array<string | EmailLine>;
+  /**
+   * A list under the words, one row each, like the site's lists (the books in an order): a bold
+   * name, a smaller grey note under it, and a figure on the right ("2 copies").
+   */
+  list?: Array<{ text: string; note?: string; right?: string }>;
+  /** More words under the list. */
+  afterList?: Array<string | EmailLine>;
   /** The one call to action, a persimmon pill like the site's primary button. */
   button?: { label: string; href: string };
   /** Fine print under the button (order numbers, how long a link works). */
@@ -80,6 +87,21 @@ const line = (l: string | EmailLine, size = 16): string => {
   const body = esc(x.text).replace(/\n/g, "<br>");
   return `<p style="${style}">${href ? `<a href="${href}" style="color:${C.delft};text-decoration:underline;word-break:break-word">${body}</a>` : body}</p>`;
 };
+
+/** Rows divided by thin lines, as the site's order page lists its books. */
+function list(rows: NonNullable<BrandedEmail["list"]>) {
+  const cells = rows
+    .map((r, i) => {
+      const top = i === 0 ? "" : `border-top:1px solid ${C.line};`;
+      const note = r.note ? `<br><span style="font-size:14px;line-height:20px;font-weight:400;color:${C["ink-muted"]}">${esc(r.note)}</span>` : "";
+      return `<tr>
+<td style="${top}padding:10px 12px 10px 0;font-family:${FONT_SANS};font-size:16px;line-height:22px;font-weight:600;color:${C.ink};word-break:break-word">${esc(r.text)}${note}</td>
+<td align="right" valign="top" style="${top}padding:10px 0;font-family:${FONT_SANS};font-size:15px;line-height:22px;font-weight:600;color:${C.ink};white-space:nowrap">${r.right ? esc(r.right) : ""}</td>
+</tr>`;
+    })
+    .join("\n");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px">\n${cells}\n</table>`;
+}
 
 function button(b: { label: string; href: string }) {
   const href = safeHref(b.href);
@@ -136,6 +158,8 @@ ${pre}
 <tr><td class="ss-card" style="background:${C["paper-raised"]};border:1.5px solid ${C.line};border-radius:16px;padding:34px 36px">
 ${eyebrow}<h1 class="ss-heading" style="margin:0 0 16px;font-family:${FONT_DISPLAY};font-size:30px;line-height:36px;font-weight:400;color:${C.ink}">${esc(e.heading)}</h1>
 ${e.lines.map((l) => line(l)).join("\n")}
+${e.list?.length ? list(e.list) : ""}
+${(e.afterList ?? []).map((l) => line(l)).join("\n")}
 ${e.button ? button(e.button) : ""}
 ${(e.after ?? []).map((l) => line(typeof l === "string" ? { text: l, muted: true } : { muted: true, ...l })).join("\n")}
 ${signoff}
