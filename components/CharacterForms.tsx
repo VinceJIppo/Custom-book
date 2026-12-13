@@ -78,6 +78,44 @@ function toOriginal(face: Box, applied: Box | null): Box {
 /** Said when an upload got no answer: the photos are back on the screen to send again. */
 export const UPLOAD_DROPPED = "The upload didn't go through, maybe because the connection dropped. Your photos are still here: tap Upload to try again.";
 
+/** Said when a later photo got no answer: the ones before it were saved, the rest are back on the screen. */
+export const uploadDroppedPartway = (n: number) => `Photo ${n} didn't go through, maybe because the connection dropped. The photos before it were saved. The rest are still here: tap Upload to try again.`;
+
+/**
+ * Sends photos one request each, in order, and puts the answers together. Each request waits only for
+ * its own photo check (the site's front door gives up on a request after about 100 seconds, and two
+ * or three checks in a row could take longer). The character is drawn once, after the last photo:
+ * every request but the last says more are coming, and the last says whether an earlier one was saved.
+ * failedAt is the photo (from 0) that got no answer, with the error, or null when all were answered.
+ */
+export async function uploadOneByOne(
+  send: (fd: FormData) => Promise<PhotoUploadState>,
+  form: { childId: string; consent: boolean; files: File[] },
+  onPhoto?: (index: number) => void,
+): Promise<{ state: PhotoUploadState; failedAt: number | null; error?: unknown }> {
+  const state: PhotoUploadState = { results: [] };
+  let saved = false;
+  for (let i = 0; i < form.files.length; i++) {
+    onPhoto?.(i);
+    const fd = new FormData();
+    fd.set("childId", form.childId);
+    if (form.consent) fd.set("consent", "on");
+    fd.append("photos", form.files[i], form.files[i].name);
+    if (i < form.files.length - 1) fd.set("more", "on");
+    if (saved) fd.set("savedBefore", "on");
+    try {
+      const r = await send(fd);
+      state.results.push(...r.results);
+      saved ||= r.results.some((x) => x.ok);
+      if (r.drawing) state.drawing = true;
+      if (r.drawNote) state.drawNote = r.drawNote;
+    } catch (error) {
+      return { state, failedAt: i, error };
+    }
+  }
+  return { state, failedAt: null };
+}
+
 export function PhotoUpload({
   childId,
   consentGiven,
@@ -97,23 +135,28 @@ export function PhotoUpload({
 }) {
   const [picked, setPicked] = useState<Picked[]>([]);
   const [note, setNote] = useState<string | null>(null);
-  // The photos on their way up: if the connection drops before the server answers, they come back here.
+  // The photos on their way up, in order: any that get no answer come back here.
   const sending = useRef<Picked[]>([]);
+  // Which photo is being checked now ("Checking photo 2 of 3...").
+  const [checking, setChecking] = useState<{ n: number; of: number } | null>(null);
   const [state, action, pending] = useActionState(async (prev: PhotoUploadState | null, fd: FormData): Promise<PhotoUploadState | null> => {
-    try {
-      return await uploadPhotosAction(prev, fd);
-    } catch (err) {
-      // Signed out (a redirect) and a page from before an update still go to Next.js and app/error.tsx.
-      unstable_rethrow(err);
-      if (unstable_isUnrecognizedActionError(err)) throw err;
-      // The upload got no answer (a weak signal, or the server restarting): never the error page and
-      // never lost photos. They go back on the screen to send again.
-      const back = sending.current;
-      sending.current = [];
-      setPicked((p) => [...back.filter((b) => !p.some((x) => x.id === b.id)), ...p]);
-      setNote(UPLOAD_DROPPED);
-      return prev;
-    }
+    const files = fd.getAll("photos").filter((f): f is File => f instanceof File);
+    const { state: done, failedAt, error } = await uploadOneByOne((one) => uploadPhotosAction(prev, one), { childId: String(fd.get("childId") ?? ""), consent: fd.get("consent") === "on", files }, (i) =>
+      setChecking({ n: i + 1, of: files.length }),
+    );
+    setChecking(null);
+    const items = sending.current;
+    sending.current = [];
+    if (failedAt == null) return done;
+    // Signed out (a redirect) and a page from before an update still go to Next.js and app/error.tsx.
+    unstable_rethrow(error);
+    if (unstable_isUnrecognizedActionError(error)) throw error;
+    // A photo got no answer (a weak signal, or the server restarting): never the error page and never
+    // lost photos. That one and the ones after it go back on the screen to send again.
+    const back = items.slice(failedAt);
+    setPicked((p) => [...back.filter((b) => !p.some((x) => x.id === b.id)), ...p]);
+    setNote(failedAt === 0 ? UPLOAD_DROPPED : uploadDroppedPartway(failedAt + 1));
+    return failedAt === 0 ? prev : done;
   }, null);
   const [cropping, setCropping] = useState<{ id: number; initial: Box | null; reason?: string } | null>(null);
   const [consent, setConsent] = useState(consentGiven);
@@ -263,7 +306,7 @@ export function PhotoUpload({
       )}
       {(picked.length > 0 || pending) && (
         <button type="button" disabled={pending} className={primary ? "ss-btn ss-btn--primary" : "ss-btn ss-btn--secondary"} onClick={() => void upload(picked)}>
-          {pending ? "Checking photos..." : `Upload ${picked.length} photo${picked.length > 1 ? "s" : ""}`}
+          {pending ? (checking && checking.of > 1 ? `Checking photo ${checking.n} of ${checking.of}...` : "Checking photos...") : `Upload ${picked.length} photo${picked.length > 1 ? "s" : ""}`}
         </button>
       )}
       {note && (

@@ -263,10 +263,13 @@ export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: For
       results.push({ name: f.name, ok: false, message: "Something went wrong saving this photo. Please try again in a few minutes.", problems: admin ? [`(Admin only) ${String(err).slice(0, 300)}`] : [] });
     }
   }
-  // The character is drawn as soon as there's a photo: no extra step.
+  // The character is drawn as soon as there's a photo: no extra step. Photos sent one request each
+  // (components/CharacterForms.tsx uploadOneByOne) wait for the last one, so the drawing sees them all.
   let drawing = false;
   let drawNote: string | undefined;
-  if (results.some((r) => r.ok) && !(await hasHouseCharacter(childId))) {
+  const more = fd.get("more") === "on";
+  const savedBefore = fd.get("savedBefore") === "on";
+  if (!more && (results.some((r) => r.ok) || savedBefore) && !(await hasHouseCharacter(childId))) {
     const started = await startCharacterSheet(user.id, childId, { style: HOUSE_STYLE });
     drawing = started.ok;
     if (!started.ok) drawNote = started.message;
