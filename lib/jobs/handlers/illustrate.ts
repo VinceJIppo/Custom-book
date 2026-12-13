@@ -36,7 +36,8 @@ import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
-import type { CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
+import type { CastLineup, CastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
+import { buildLineup, MAX_LINEUP } from "../../images/lineup";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparent, type CastMemberSnapshot } from "../../schemas/child";
 import { keepText, plateOf, sceneSet, setCheckText, setOf } from "../../books/set";
@@ -124,7 +125,9 @@ export function castInScene(
     const sameRel = (r: string | null | undefined) => !!r && r.trim().toLowerCase() === m.relationship?.trim().toLowerCase();
     const sharedRel =
       grand && !!m.relationship && (people.some((o) => o.id !== m.id && sameRel(o.relationship)) || sameRel(ctx.child.relationship) || hasName(heroName, m.relationship.split("(")[0].trim()));
-    const names = (m.kind === "pet" ? [m.nickname, m.name] : [m.nickname, m.name, sharedRel ? undefined : m.relationship]).filter(
+    // A relationship with a note in brackets ("Pop (Mom's dad)") is called by the word before it.
+    const rel = m.relationship?.split("(")[0].trim() || undefined;
+    const names = (m.kind === "pet" ? [m.nickname, m.name] : [m.nickname, m.name, sharedRel ? undefined : rel]).filter(
       (x): x is string => !!x,
     );
     const named = (text: string) =>
@@ -168,26 +171,36 @@ export async function castRefsFor(
   const grand = heroIsGrownUp(ctx.child);
   const coStar = (m: (typeof people)[number]) => grand && m.kind === "grownup" && isGrandparent(m);
   const found = castInScene(ctx, scene, heroName, extra);
-  const withSheet = new Set(found.slice(0, 3).map((f) => f.order));
-  if (found.length > 3) log.info("More people than character sheets fit: described in words instead", { described: found.slice(3).map((f) => f.m.nickname || f.m.name) });
+  // Each person's approved drawing and notes.
+  const drawings = new Map<number, { key: string | null; bible: CharacterBible | null }>();
+  for (const { m, order } of found) {
+    if (!m.characterSheetId) continue;
+    const sheet = await db.characterSheet.findUnique({ where: { id: m.characterSheetId } });
+    const key = sheet && sheet.selectedIndex != null ? ((sheet.imageKeys as string[])[sheet.selectedIndex] ?? null) : null;
+    const parsed = sheet?.bible ? CharacterBibleSchema.safeParse(sheet.bible) : null;
+    drawings.set(order, { key, bible: parsed?.success ? parsed.data : null });
+  }
+  // The image model takes the hero's drawing and 3 more. On a crowded page (more people with a drawing
+  // than that) the first 2 keep their own and the last place holds the family lineup: one picture of
+  // everyone else's drawings, so nobody is drawn from words alone (lib/images/lineup.ts).
+  const drawn = found.filter((f) => drawings.get(f.order)?.key);
+  const crowd = drawn.length > 3;
+  const own = new Set(drawn.slice(0, crowd ? 2 : 3).map((f) => f.order));
+  const slots = new Map((crowd ? drawn.slice(2, 2 + MAX_LINEUP) : []).map((f, i) => [f.order, i + 1]));
+  const described = found.filter((f) => !own.has(f.order) && !slots.has(f.order));
+  if (described.length) log.info("More people than character drawings fit: described in words instead", { described: described.map((f) => f.m.nickname || f.m.name) });
   const refs: CastRef[] = [];
   for (const { m, order } of found) {
-    let image: ImageData | null = null;
-    let bible: CharacterBible | null = null;
-    if (m.characterSheetId) {
-      const sheet = await db.characterSheet.findUnique({
-        where: { id: m.characterSheetId },
-      });
-      const key =
-        sheet && sheet.selectedIndex != null
-          ? (sheet.imageKeys as string[])[sheet.selectedIndex]
-          : null;
-      if (key && withSheet.has(order)) image = await toReference(await loadImage(key));
-      const parsed = sheet?.bible
-        ? CharacterBibleSchema.safeParse(sheet.bible)
-        : null;
-      bible = parsed?.success ? parsed.data : null;
-    }
+    const drawing = drawings.get(order);
+    const key = drawing?.key ?? null;
+    const bible = drawing?.bible ?? null;
+    const image = key && own.has(order) ? await toReference(await loadImage(key)) : null;
+    const slot = key ? slots.get(order) : undefined;
+    const name = m.nickname || m.name;
+    // A grown-up the words may call by their role ("Mom") is labeled with both.
+    const called = m.relationship?.split("(")[0].trim();
+    const role = m.kind === "grownup" && called && !name.toLowerCase().includes(called.toLowerCase()) ? ` (${called})` : "";
+    const lineup = slot ? { lineupSlot: slot, lineupSheet: await loadImage(key!), lineupName: `${name}${role}` } : {};
     // "Teddy's new baby" would read as Teddy's own child, so a baby with no he or she says whose family.
     const baby = m.pronouns === "he" ? `${heroName}'s baby brother` : m.pronouns === "she" ? `${heroName}'s baby sister` : `the new baby in ${heroName}'s family`;
     // A grandparent star's people are the grandkids' family, never "Grandma Linda's mom" or "Grandma Linda's friend".
@@ -232,9 +245,33 @@ export async function castRefsFor(
       look: m.look,
       hairLength: hairLengthText(m.hairLength) || undefined,
       ...(extra.retired?.[m.id] ? { retiredLook: extra.retired[m.id] } : {}),
+      ...lineup,
     });
   }
   return refs;
+}
+
+/**
+ * Builds the family lineup picture for the people castRefsFor put in it. If it can't be made, they
+ * are described in words instead, as before. The drawings themselves never go into the request.
+ */
+export async function withLineup(cast: CastRef[]): Promise<{ cast: CastRef[]; lineup?: CastLineup }> {
+  const plain = (c: CastRef): CastRef => {
+    const { lineupSheet: _sheet, lineupSlot: _slot, lineupName: _name, ...rest } = c;
+    return rest;
+  };
+  const members = cast.filter((c) => c.lineupSlot && c.lineupSheet).sort((a, b) => a.lineupSlot! - b.lineupSlot!);
+  if (!members.length) return { cast: cast.map(plain) };
+  try {
+    const lineup = await buildLineup(members.map((c) => ({ name: c.lineupName ?? c.name, sheet: c.lineupSheet! })));
+    if (!lineup) return { cast: cast.map(plain) };
+    // Numbered in the order the lineup shows them.
+    const slot = new Map(lineup.names.map((n, i) => [members[i], i + 1] as const));
+    return { cast: cast.map((c) => (slot.has(c) ? { ...plain(c), lineupSlot: slot.get(c)! } : plain(c))), lineup };
+  } catch (err) {
+    log.warn("Couldn't make the family lineup picture: those people are described in words", { err: errorMessage(err) });
+    return { cast: cast.map(plain) };
+  }
 }
 
 export interface RenderResult {
@@ -316,7 +353,7 @@ export async function prepareIllustration(args: ArtArgs) {
   const childName = heroCallName(ctx.child);
   // Someone drawn again since the book was made: what their earlier drawing had is left out (lib/books/realLooks.ts).
   const looks = args.kind === "set" ? null : await bookLooks(book);
-  const cast = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" "), page: args.pageNumber ?? undefined, retired: looks?.retired });
+  const { cast, lineup } = args.kind === "set" ? { cast: [] as CastRef[], lineup: undefined } : await withLineup(await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" "), page: args.pageNumber ?? undefined, retired: looks?.retired }));
   const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
   // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go.
   const sketch = args.kind === "set" && !found.sketch ? await blockedWaySketch(found, aspect) : null;
@@ -337,6 +374,7 @@ export async function prepareIllustration(args: ArtArgs) {
     note,
     story: args.story,
     cast,
+    ...(lineup ? { lineup } : {}),
     heroNewborn: ctx.child.newborn || undefined,
     heroGrows: babyGrows(ctx) || undefined,
     heroSpecies: heroSpecies(ctx.child),

@@ -26,6 +26,8 @@ export interface IllustrationRequest {
   story?: StoryContextForArt;
   /** Other real people in this picture, each drawn from their own character sheet (sent after the hero's) or description. */
   cast?: CastRef[];
+  /** On a page with more people than character drawings fit: everyone else's drawings in one picture. */
+  lineup?: CastLineup;
   /** The hero is a newborn baby: always held or lying down, never standing, walking or sitting up alone. */
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
@@ -86,11 +88,29 @@ export interface CastRef {
   hairLength?: string;
   /** What their earlier drawing had that the current one doesn't, when the book was made with it (lib/books/realLooks.ts). */
   retiredLook?: string;
+  /** Drawn from the family lineup (one picture of several people's drawings): their number in it, from 1. */
+  lineupSlot?: number;
+  /** Their approved drawing, for building the lineup (never sent on its own). */
+  lineupSheet?: ImageData;
+  /** The name under their drawing in the lineup: a grown-up's role too ("Bina (Mom)"), as the page may call them by it. */
+  lineupName?: string;
 }
 
-/** Reference images in the order adapters attach them: the hero's sheet, then each cast member's, then the set picture last. */
-export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "cast" | "set">): ImageData[] {
-  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.set?.plate?.image, req.set?.sketch?.image].filter((x): x is ImageData => !!x);
+/** One picture holding the drawings of everyone on a crowded page past the drawings sent one by one (lib/images/lineup.ts). */
+export interface CastLineup {
+  image: ImageData;
+  /** In tile order: left to right, then top to bottom. */
+  names: string[];
+  columns: number;
+  rows: number;
+}
+
+/**
+ * Reference images in the order adapters attach them: the hero's sheet, then each cast member's, then
+ * the family lineup, then the set picture last.
+ */
+export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "cast" | "set" | "lineup">): ImageData[] {
+  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.lineup?.image, req.set?.plate?.image, req.set?.sketch?.image].filter((x): x is ImageData => !!x);
 }
 
 export interface StoryContextForArt {

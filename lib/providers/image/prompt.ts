@@ -120,11 +120,23 @@ export function retiredLine(name: string, retired: string | undefined): string {
   return retired ? `${name} was drawn differently when this book was made, with ${retired}. That is no longer how ${name} looks: draw ${name} only as the current character sheet shows, and leave all of that out, even where this page's scene, plan, story or words mention it.` : "";
 }
 
+/** The family lineup's place among the attached images: after the hero's sheet and the cast's own sheets. */
+const lineupIndex = (req: IllustrationRequest) => (req.characterRef ? 1 : 0) + (req.cast ?? []).filter((c) => c.image).length;
+const ordinal = (i: number) => ["first", "second", "third", "fourth", "fifth", "sixth"][i] ?? `#${i + 1}`;
+
+/** What the family lineup picture is and how to read it (lib/images/lineup.ts). */
+export function lineupLine(req: IllustrationRequest): string {
+  const l = req.lineup;
+  if (!l?.names.length) return "";
+  const grid = l.rows > 1 ? `in ${l.rows} rows of up to ${l.columns}, numbered left to right and then top to bottom` : "in one row, numbered left to right";
+  return `The ${ordinal(lineupIndex(req))} attached image is the family lineup: the approved character drawings of ${l.names.length} ${l.names.length === 1 ? "person" : "people"} in this picture, ${grid}, each with the person's name printed under it: ${l.names.map((n, i) => `${i + 1} ${n}`).join(", ")}. Each drawing shows the person's whole body from the front and a close-up of their face. All ${l.names.length} of them are in this picture: before you finish, check that each one appears exactly once, nobody left out and nobody drawn twice. Draw every one of them exactly like their own drawing in the lineup: the same face, hair color and style, skin tone, eye color, glasses and age, in this book's art style, with clothes only as this page's plan or scene says. The names are labels for you only: never write any name, number or label in the picture, and never copy the lineup's white background, rows or standing poses.`;
+}
+
 /** One line per other real person (or the family's pet): which attached sheet is theirs, or how they look. */
 function castLines(req: IllustrationRequest): string[] {
   let n = req.characterRef ? 1 : 0;
-  const ordinal = (i: number) => ["first", "second", "third", "fourth", "fifth"][i] ?? `#${i + 1}`;
-  return (req.cast ?? []).map((c) => {
+  const lineupAt = lineupIndex(req);
+  const lines = (req.cast ?? []).map((c) => {
     // A pet's sheet notes are read as an animal's (coat, nose, markings, collar), never as hair, glasses or freckles.
     const base = c.bible ? (c.kind === "pet" ? petBibleText(c.bible) : describeBible(c.name, c.bible).replace(/^.*?: /, "").replace(/\.$/, "")) : (c.look ?? "");
     const all = [base, c.hairLength].filter(Boolean).join("; ");
@@ -142,10 +154,14 @@ function castLines(req: IllustrationRequest): string[] {
       n++;
       return line;
     }
+    if (c.lineupSlot && req.lineup) {
+      return `${c.name}, ${c.label}, is number ${c.lineupSlot} in the family lineup (the ${ordinal(lineupAt)} attached image). Draw ${c.name} exactly like that drawing${traits}, in the same art style, changing clothes only when this page's ${hasPlan(req) ? "plan or scene" : "scene"} says so.${rule}${was}`;
+    }
     // A grandkid with no sheet notes is a child (other books keep their words as they were).
     const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : c.kind === "child" && req.heroGrownUp ? ": a friendly child" : ": a friendly grown-up";
     return `${c.name}, ${c.label}, looks like this${traits || fallback}. Keep them looking the same on every page.${rule}${was}`;
   });
+  return [...lines, lineupLine(req)].filter(Boolean);
 }
 
 /** A name at the start of a sentence ("the narrow bend" reads "The narrow bend"). */
