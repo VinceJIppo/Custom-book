@@ -315,14 +315,14 @@ function sheetChanges(opts: CharacterSheetPromptOptions): string {
 const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
 
 /**
- * A grown-up woman's outfit when the parent names none, one per try so each try looks different:
- * warm, relaxed storybook clothes, never the slim-cut jeans and plain knit sweater "everyday outfit"
- * the image service otherwise reaches for.
+ * A grown-up woman's outfit when the parent names none: slim-cut jeans and a t-shirt, with the
+ * t-shirt, the wash of the jeans and the shoes different on each try so each try looks different.
+ * Only the t-shirt is on top (the image service otherwise adds a knit sweater or a cardigan).
  */
 export const WOMAN_OUTFITS = [
-  "a knee-length dress in a warm, cheerful color such as rust, mustard or teal, with a soft open cardigan and comfortable flat shoes; a relaxed, comfortable fit (no jeans, no plain knit sweater)",
-  "a softly patterned blouse with relaxed wide-leg trousers in a warm color and comfortable flat shoes; a loose, comfortable fit (no jeans, no plain knit sweater)",
-  "a sage green pinafore dress over a soft striped top, with comfortable flat shoes; a relaxed, comfortable fit (no jeans, no plain knit sweater)",
+  "slim-cut blue jeans and a plain crew-neck t-shirt in a warm, cheerful color such as coral, mustard or teal, with clean white sneakers; just the t-shirt on top (no sweater, cardigan or jacket)",
+  "slim-cut dark-wash jeans and a soft striped t-shirt, with comfortable flat shoes; just the t-shirt on top (no sweater, cardigan or jacket)",
+  "slim-cut light-wash jeans and a soft sage green t-shirt, with simple sneakers; just the t-shirt on top (no sweater, cardigan or jacket)",
 ] as const;
 
 export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): string {

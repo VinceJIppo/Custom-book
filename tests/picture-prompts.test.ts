@@ -351,15 +351,17 @@ describe("character drawing tries", () => {
     expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0 })).not.toMatch(/sage green/);
   });
 
-  it("a woman with no outfit chosen gets a different warm storybook outfit on each try, never jeans and a plain sweater", () => {
+  it("a woman with no outfit chosen wears slim-cut jeans and a t-shirt, a little different on each try", () => {
     const tries = [0, 1, 2].map((variant) => buildCharacterSheetPrompt({ style: "painted-whimsy", variant, subject: "grownup", pronouns: "she" }));
     tries.forEach((t, i) => expect(t).toContain(`Outfit: ${WOMAN_OUTFITS[i]}.`));
     expect(new Set(WOMAN_OUTFITS).size).toBe(3);
     for (const t of tries) {
       expect(t).not.toMatch(/neutral everyday outfit/);
-      expect(t).toMatch(/no jeans, no plain knit sweater/);
+      expect(t).toMatch(/slim-cut [a-z -]*jeans and a [a-z -]*t-shirt/);
+      // Only the t-shirt on top: never a dress, or a sweater or cardigan over it.
+      expect(t).toMatch(/no sweater, cardigan or jacket/);
+      expect(t).not.toMatch(/dress|blouse/);
     }
-    expect(WOMAN_OUTFITS[0]).toMatch(/dress/);
     // The parent's own outfit always wins, and anyone else keeps the plain everyday outfit.
     expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0, subject: "grownup", pronouns: "she", outfit: "a yellow raincoat" })).toContain("Outfit: a yellow raincoat.");
     expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0, subject: "grownup", pronouns: "he" })).toMatch(/neutral everyday outfit/);
