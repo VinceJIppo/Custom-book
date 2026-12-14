@@ -73,6 +73,12 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
    `/api/health?worker=1&token=<HEALTH_TOKEN>`. It answers `{"ok":true,"worker":"ok"}`, or 503
    while the worker is late. Without the right token it answers 403, so visitors can't see whether
    the worker (and with it every warning email) is running.
+   `/admin/health` (linked as Site health on `/admin/users`) also lists every page that showed
+   "This page didn't finish loading" or reloaded itself, with its likely cause: a deploy (the page's
+   code came from the previous build) or a restart of the website. Below that, each start of the
+   website and the worker is marked Deploy or Restart; a Restart with no clean stop before it
+   usually means a crash or running out of memory. It reads the build from `RENDER_GIT_COMMIT`,
+   which Render sets on its own.
 
 ## 4. Your domain
 
@@ -119,8 +125,10 @@ No tunnel is needed any more: Lulu downloads the PDFs straight from R2 with sign
   and change them together: live keys with `ALLOW_LIVE_ORDERS` off (or sandbox keys against
   production) stop shipping prices and checkout. Customers then see "We can't take orders right
   now", admins see the exact setting to fix, and you get one email a day until it's fixed.
-- Before opening to people outside your family: privacy policy and terms (the app stores photos of
-  children), the friendly-error work in `BACKLOG.md`, and error alerts (Sentry).
+- Before opening to people outside your family: a lawyer's review of the privacy policy (`/privacy`,
+  `app/privacy/page.tsx`) and the terms (`/terms`, `lib/legal/terms.ts`), with their bracketed facts
+  filled in (the app stores photos of children; `SUPPORT_EMAIL` fills `[CONTACT EMAIL]` on both), the
+  friendly-error work in `BACKLOG.md`, and error alerts (Sentry).
 - Check that your Render Postgres plan includes backups, and how to restore one.
 
 ## Opening sign-ups (no approval for most new accounts)

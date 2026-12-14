@@ -148,7 +148,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
               Delete your whole account from your <Link href="/account" className="ss-link">Account page</Link>.
             </li>
             <li>
-              Read where photos go and how long they stay on the <Link href="/photo-privacy" className="ss-link">Photo privacy page</Link>.
+              Read what we collect, where photos go and how long we keep things in our <Link href="/privacy" className="ss-link">privacy policy</Link>.
             </li>
           </ul>
           <p className="body-s text-ink-muted">Anything else, or a copy of your data, ask below. We handle privacy requests before almost anything else.</p>

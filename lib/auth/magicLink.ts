@@ -171,6 +171,20 @@ async function createAccount(email: string, ip: string | null) {
   }
 }
 
+/** Sign-in links are kept this long: past their expiry, and long enough to count toward the links-an-hour limit above. */
+export const KEEP_LINKS_MS = Math.max(HOUR, LINK_MINUTES * 60_000);
+
+/**
+ * The worker's clean-up (every few minutes): sign-in links older than KEEP_LINKS_MS, used or not, and
+ * signed-in browsers whose time is up. Without it, the address of anyone who asked for a link and never
+ * used it (or mistyped theirs) would be kept for good. The privacy policy promises "about an hour".
+ */
+export async function pruneSignInRecords(now = new Date()) {
+  const links = await db.loginToken.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - KEEP_LINKS_MS) } } });
+  const sessions = await db.session.deleteMany({ where: { expiresAt: { lt: now } } });
+  return { links: links.count, sessions: sessions.count };
+}
+
 export async function userForSession(sessionToken: string | undefined | null) {
   if (!sessionToken) return null;
   const s = await db.session.findUnique({ where: { tokenHash: hashToken(sessionToken) }, include: { user: true } });

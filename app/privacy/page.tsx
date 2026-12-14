@@ -1,0 +1,581 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Star } from "@/components/brand/Star";
+import { ContactEmail, contactEmail } from "@/components/ContactEmail";
+import { getConfig } from "@/lib/config";
+import { LINK_MINUTES } from "@/lib/auth/magicLink";
+
+// The contact email and the sign-in length come from the site's settings when the page is shown.
+export const dynamic = "force-dynamic";
+export const metadata = {
+  title: "Privacy policy | StoryStar",
+  description: "What StoryStar collects, why, who receives it, how long we keep it and your choices, with every step your photos take.",
+};
+
+/**
+ * The privacy policy. A DRAFT FOR LEGAL REVIEW: have a lawyer read it before StoryStar opens to the public.
+ *
+ * It grew out of the Photo privacy page (/photo-privacy now redirects here, and its section ids are kept, so
+ * old links with #anchors still land in the right place). Every statement about StoryStar was checked against
+ * the code (lib/, app/, scripts/, prisma/schema.prisma, render.yaml, next.config.ts, PROVIDERS.md); the photo
+ * sections were also checked against Google's and Anthropic's published terms (November 2026). What Render
+ * itself keeps (logs and database recovery copies) is from Render's own documentation (December 2026).
+ * Error reports (page address, timings, browser and device type, the signed-in account, kept 30 days) are
+ * described as the error report work defines them.
+ *
+ * Bracketed text is a fact only the business can supply. [CONTACT EMAIL] is filled from the SUPPORT_EMAIL
+ * setting when the page is shown. [SUPPORT INBOX PROVIDER] is the mailbox that SUPPORT_EMAIL forwards to through
+ * Cloudflare Email Routing (DEPLOY.md), which also receives every Contact us message (sendSupportInboxEmail). Update this page, its "Last updated" date and the change notes below if the
+ * providers, their settings or the code change.
+ *
+ * Change notes:
+ * - December 14, 2026: the Photo privacy page became this full privacy policy at /privacy.
+ * - December 5, 2026: newborn babies (drawn from a description, no photo) and family pets added.
+ * - November 27, 2026: first published as the Photo privacy page.
+ */
+
+const LAST_UPDATED = "December 14, 2026";
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-6 space-y-3">
+      <h2 className="title">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Sub({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <div id={id} className="scroll-mt-6 space-y-3 pt-2">
+      <h3 className="font-semibold">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+function Ext({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a className="ss-link" href={href} target="_blank" rel="noreferrer">
+      {children}
+    </a>
+  );
+}
+
+function Label({ children }: { children: ReactNode }) {
+  return <strong className="font-semibold">{children}</strong>;
+}
+
+const SHORT = [
+  "We collect what it takes to make and deliver your books and to keep StoryStar safe: your email address, what you tell us about your family, your photos, your books, where to send the books you order, and a few records that stop misuse.",
+  "We ask for 1 to 3 photos only to draw the child's illustrated character. The book's pages are drawn from that character, never from the photos.",
+  "Location and other hidden data are removed from every photo before it is checked or stored.",
+  "Two services see the photos: Anthropic's Claude checks each one (for a clear face, or for a pet, one animal and no people), and Google's Gemini API draws the character. Under the business terms we use, neither may use them to train its models or improve its products.",
+  "A newborn baby needs no photo at all. We draw them from the words you choose to describe them, and no photo of the baby is sent anywhere.",
+  "Photos are kept in private storage that only your account can reach, encrypted at rest.",
+  "By default, the original photos are deleted as soon as you approve a character. You can delete photos, characters or everything about a child at any time, and your whole account once any printed book you ordered has arrived.",
+  "We never use your photos or your books for marketing, examples or training.",
+  "We never sell your information and we show no ads. StoryStar has no analytics or advertising trackers, and the only cookie we set keeps you signed in.",
+  "StoryStar is for grown-ups 18 and older. Children never use it themselves: what we know about a child comes from their parent or guardian.",
+];
+
+/** The contents list: every main section, in order. */
+const CONTENTS: Array<[id: string, title: string]> = [
+  ["who-we-are", "Who we are"],
+  ["what-we-collect", "What we collect"],
+  ["how-we-use-it", "How we use it"],
+  ["photos", "Your photos step by step"],
+  ["others", "Who receives your information"],
+  ["no-selling", "No selling and no ads"],
+  ["cookies", "Cookies and browser storage"],
+  ["deleting", "How long we keep things and how to delete them"],
+  ["your-choices", "Your choices and rights"],
+  ["children", "Children's privacy"],
+  ["security", "Keeping it safe"],
+  ["where", "Where your information is kept"],
+  ["changes", "Changes to this policy"],
+  ["questions", "Questions"],
+];
+const title = (id: string) => CONTENTS.find((c) => c[0] === id)![1];
+
+/** The privacy policy, linked from the footer, the Terms, the homepage questions and the account page. */
+export default function PrivacyPage() {
+  const cfg = getConfig();
+  const email = contactEmail();
+  const mail = <ContactEmail email={email} />;
+  const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+  return (
+    <article className="mx-auto max-w-3xl space-y-10 text-[17px] leading-[26px]" data-testid="privacy-page">
+      <header className="space-y-3">
+        <p className="eyebrow">Privacy</p>
+        <h1 className="display-l break-words">Privacy policy</h1>
+        <p className="text-ink-muted">
+          Last updated {LAST_UPDATED}. This policy explains what StoryStar collects, why, who receives it, how long we keep it and the choices you have. The photos you upload get the most care, so we
+          explain step by step where they go, who can see them and how to delete them.
+        </p>
+      </header>
+
+      <section className="ss-card ss-card--piped space-y-3" aria-labelledby="short-version">
+        <h2 id="short-version" className="title">
+          The short version
+        </h2>
+        <ul className="m-0 list-none space-y-2 p-0">
+          {SHORT.map((s) => (
+            <li key={s} className="flex gap-3">
+              <Star className="mt-1.5 !h-3 !w-3 shrink-0 text-persimmon" />
+              <span>{s}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <nav aria-label="On this page" className="body-s">
+        <p className="label">On this page</p>
+        <ol className="mt-2 grid list-none gap-x-6 gap-y-1 p-0 sm:grid-cols-2">
+          {CONTENTS.map(([id, t]) => (
+            <li key={id}>
+              <a href={`#${id}`} className="ss-link">
+                {t}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <Section id="who-we-are" title={title("who-we-are")}>
+        <p>
+          StoryStar is run by LCI Ventures, LLC, an Arizona limited liability company at 4224 E Sells Dr, Phoenix, AZ 85018 (&ldquo;StoryStar&rdquo;, &ldquo;we&rdquo; or &ldquo;us&rdquo;). We decide how
+          the information in this policy is used. This policy covers the StoryStar website and app, the books you make with it and the printed books you order. Our{" "}
+          <Link className="ss-link" href="/terms">
+            Terms
+          </Link>{" "}
+          explain the rest of how StoryStar works.
+        </p>
+        <p>
+          You can reach us at {mail}, through our{" "}
+          <Link className="ss-link" href="/contact?topic=privacy#help">
+            Contact us page
+          </Link>
+          , or by post at the address above.
+        </p>
+      </Section>
+
+      <Section id="what-we-collect" title={title("what-we-collect")}>
+        <p>Most of what we hold is what you give us. A little comes from using the site. This is all of it.</p>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <Label>Your account:</Label> your email address, which is how you sign in; the date you confirmed you are 18 or older; whether your account is approved and, if a new account is held for
+            review, the automatic reasons why (such as a throwaway email service or several accounts from one network); and a record of each browser you are signed in on, with roughly when you last used it.
+          </li>
+          <li>
+            <Label>Sign-in links:</Label> when you ask for one, we keep the email address you typed and when the link was sent, even if you never use the link or make an account, so the link works only for
+            that address and no address gets too many. We delete it about an hour later.
+          </li>
+          <li>
+            <Label>Your family:</Label> for each child, grown-up and pet you add, their first name and any nickname; a child&apos;s age and pronouns; a grown-up&apos;s relationship to the children (such as Mom or
+            Grandpa) and a few words about them; the details you choose to describe how someone looks (such as hair length, a newborn&apos;s hair, eyes and skin, or a pet&apos;s kind, coat and markings); a
+            child&apos;s favorite colors, animals, foods and activities, their friends&apos; and pet&apos;s names and the lesson you would like the story to share; the date you confirmed you may upload their
+            photos; their photos; and the characters drawn for them.
+          </li>
+          <li>
+            <Label>Your books:</Label> the story and options you choose, the story&apos;s words and every change you make, the title, dedication and cover words, the notes you write when you ask for a
+            character or picture to change, the pictures, and the print files; and any custom themes you make and the words you used for them.
+          </li>
+          <li>
+            <Label>Orders:</Label> the recipient&apos;s name, shipping address and phone number (the carrier needs it), an email address for delivery updates if you give one, any gift note, the books and copies
+            you ordered, the shipping option, prices and amounts paid, and the order&apos;s progress and tracking.
+          </li>
+          <li>
+            <Label>Payments:</Label> you pay on Stripe&apos;s own secure page and enter your card there, never with us. We keep the amount, whether it was paid or refunded, and Stripe&apos;s reference numbers for
+            the checkout and the payment, so we can confirm it and give refunds. We never see or store your full card number.
+          </li>
+          <li>
+            <Label>Credits:</Label> your balance, each batch of credits with its expiry date, what each step of your books used, and any credit packs you bought.
+          </li>
+          <li>
+            <Label>Messages to us:</Label> what you write on our Contact us page, your email address and any name you give, the order or book you choose, your answers to its questions, photos you attach of a
+            damaged or misprinted book, the page you came from, any error reference and which version of StoryStar you were using. We refuse a message that holds a card number, and we remove the code from
+            any sign-in link pasted into one. Each message is also emailed to our support inbox, without its photos.
+          </li>
+          <li>
+            <Label>Your network address:</Label> we never store it as it is. To limit how many sign-in links, new accounts and messages one network can send, we keep a scrambled one-way code made from it
+            (for a message, only when you aren&apos;t signed in). When the check that you aren&apos;t a robot is turned on, we send your address to Cloudflare along with the check.
+          </li>
+          <li>
+            <Label>Server logs:</Label> what our server did and when, such as an account, book or order number, a page address and any error. They never contain image data.
+          </li>
+          <li>
+            <Label>Error reports:</Label> when a page fails to load, your browser sends us a short report with the page address, how long each step took, the type of browser and device, and the account that
+            was signed in, if any.
+          </li>
+          <li>
+            <Label>Cookies and browser storage:</Label> one cookie that keeps you signed in, and a few small notes your browser keeps for itself, all listed{" "}
+            <a href="#cookies" className="ss-link">
+              below
+            </a>
+            .
+          </li>
+        </ul>
+      </Section>
+
+      <Section id="how-we-use-it" title={title("how-we-use-it")}>
+        <p>We use your information only to run StoryStar for you:</p>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>to sign you in and run your account;</li>
+          <li>to write each story and draw its characters, pictures and cover, and to check photos, the words you type and the pictures for safety and quality;</li>
+          <li>to make print files, take payment through Stripe and have your books printed and shipped by Lulu;</li>
+          <li>
+            to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, order confirmations and shipping updates, our replies, and confirmation that
+            an account was deleted;
+          </li>
+          <li>to answer your messages and take printing and delivery claims to Lulu for you;</li>
+          <li>to keep StoryStar safe and fair: stopping bots and misuse, keeping the welcome credits to one per person, and limiting how much free AI work can be used each day;</li>
+          <li>to keep the records our accounts and the law require.</li>
+        </ul>
+        <p>We never use your photos, characters or books for marketing, for the examples on this site, or to train anything.</p>
+      </Section>
+
+      <Section id="photos" title={title("photos")}>
+        <p>Photos of the people and pets you love deserve extra care. This is every step they take.</p>
+
+        <Sub id="why" title="What we ask for and why">
+          <p>
+            To make the child the star of their book, we draw an illustrated character that looks like them. For that we ask for 1 to 3 photos of the child (or of a grown-up or pet you add to the story). You
+            confirm that you are the child&apos;s parent or legal guardian, or that you have permission from the child&apos;s parent or legal guardian to upload the photos, and every account holder confirms they
+            are 18 or older.
+          </p>
+        </Sub>
+
+        <Sub id="newborns-and-pets" title="Newborn babies and pets">
+          <ul className="list-disc space-y-2 pl-6">
+            <li>
+              <Label>Newborn babies:</Label> we never ask for a photo of a newborn, and we don&apos;t accept one. You describe the baby by choosing their hair, eye color and skin tone (and a few optional words),
+              and Google&apos;s Gemini API draws the baby from that description alone. No photo of the baby is sent to Anthropic or Google. Your optional words are checked like everything else you type.
+            </li>
+            <li>
+              <Label>Pets:</Label> photos of the family pet follow exactly the same path as a child&apos;s photos: hidden data removed, checked by Claude, drawn by Gemini, stored encrypted and deleted the same ways.
+              For a pet, Claude checks that one animal is clearly visible and that no person is in the photo, so a photo with anyone in it is turned away. Pet photos need no permission box.
+            </li>
+          </ul>
+        </Sub>
+
+        <Sub id="upload" title="When you upload a photo">
+          <ul className="list-disc space-y-2 pl-6">
+            <li>Your browser turns the photo upright, applies any crop you choose and shrinks it before it leaves your device.</li>
+            <li>
+              Our server accepts only JPG, PNG and HEIC photos, removes all hidden data (including GPS location), and saves a fresh copy no larger than 2048 pixels. The original file name is not kept.
+            </li>
+            <li>
+              The photo is then sent to Anthropic&apos;s Claude, which checks that one face is clearly visible and, if there are several people, where the main face is so you can crop to it. For a pet&apos;s
+              photo, Claude checks instead that one animal is clearly visible and that no person is in it. Claude is instructed never to identify anyone.
+            </li>
+            <li>A photo that fails the check is not stored by us. It has already been sent to Anthropic for the check, as described below.</li>
+          </ul>
+        </Sub>
+
+        <Sub id="drawing" title="Drawing the character with Google">
+          <p>
+            Once a photo is accepted, we send your stored photos to Google&apos;s Gemini API to draw the character for you to approve, and again each time you choose Draw again. These are the only times the
+            photos themselves are sent to Google, and the only times they are used for drawing. Every page and the cover are drawn from the character you approved, never from the photos.
+          </p>
+          <p>
+            We use the paid Gemini API. Google&apos;s <Ext href="https://ai.google.dev/gemini-api/terms">Gemini API Additional Terms of Service</Ext> (effective March 23, 2026) say that for paid services Google
+            &ldquo;doesn&apos;t use your prompts (including &hellip; files such as images &hellip;) or responses to improve our products&rdquo;, and processes them as a data processor under its Data Processing
+            Addendum.
+          </p>
+          <ul className="list-disc space-y-2 pl-6">
+            <li>We ask Google not to store these drawing requests for later use (the &ldquo;store: false&rdquo; setting).</li>
+            <li>
+              Google still keeps API requests and responses for a limited time to detect misuse and for legal reasons. Its{" "}
+              <Ext href="https://ai.google.dev/gemini-api/docs/usage-policies">abuse monitoring policy</Ext> gives 55 days. If Google&apos;s safety systems flag something, authorized Google staff may review it.
+            </li>
+            <li>Pictures drawn by Gemini carry an invisible SynthID watermark that identifies them as made with Google&apos;s AI.</li>
+            <li>If you choose to have pictures drawn overnight, the page requests go through Google&apos;s Batch Mode. Those requests carry the approved character and the story text, not your photos.</li>
+          </ul>
+        </Sub>
+
+        <Sub id="anthropic" title="The photo check with Anthropic">
+          <p>
+            Anthropic&apos;s <Ext href="https://www.anthropic.com/legal/commercial-terms">Commercial Terms</Ext> say Anthropic may not train models on what its business customers send, and its{" "}
+            <Ext href="https://platform.claude.com/docs/en/build-with-claude/vision">vision documentation</Ext> says uploaded images are not used to train models.
+          </p>
+          <ul className="list-disc space-y-2 pl-6">
+            <li>
+              Anthropic keeps API data only for a limited period under its <Ext href="https://platform.claude.com/docs/en/manage-claude/api-and-data-retention">data retention policy</Ext>. Content its automated
+              safety systems flag can be kept for up to 2 years, and data can be kept longer where the law requires it.
+            </li>
+            <li>Anthropic checks every image it receives against a database of known child sexual abuse material and reports matches as the law requires.</li>
+            <li>Claude also looks at your approved character (not the photos) to note details like hair and glasses, and checks each drawn page against it.</li>
+          </ul>
+        </Sub>
+
+        <Sub id="storage" title="Where photos are kept and who can see them">
+          <ul className="list-disc space-y-2 pl-6">
+            <li>Photos and character pictures are kept in private cloud storage (Cloudflare R2), encrypted at rest by the storage provider. Nothing is public.</li>
+            <li>The photos you upload to make a book are shown only to your signed-in account, through links that stop working after about five minutes.</li>
+            <li>Our team has no screen for viewing those photos, and our logs never contain image data.</li>
+            <li>
+              Photos you attach when you report a damaged or misprinted book are kept in the same private storage. Our support team sees them, we share them with Lulu for your claim, and they are deleted when
+              you delete your account.
+            </li>
+            <li>We never use your photos, characters or books for marketing, for the examples on this site, or to train anything.</li>
+          </ul>
+        </Sub>
+      </Section>
+
+      <Section id="others" title={title("others")}>
+        <p>
+          We work with a small number of companies to run StoryStar and to make and deliver your books. Each one gets only what it needs for its job and uses it under its own terms and privacy policy.
+        </p>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <Label>Render</Label> runs our website, our database and the background work that writes and draws your books, so it holds everything in our database (your account, your family&apos;s details,
+            books, orders, credits and messages) and our server logs.
+          </li>
+          <li>
+            <Label>Cloudflare</Label> keeps our files in its private R2 storage: photos, characters, pictures, print files and photos attached to messages. When it is turned on, Cloudflare&apos;s check that
+            you aren&apos;t a robot (Turnstile) runs on the sign-in page and, for visitors who aren&apos;t signed in, on the contact form, and we send Cloudflare its answer with your network address.
+            Cloudflare&apos;s Email Routing also forwards the email you send to our contact address, and the copy of each Contact us message, to our support inbox.
+          </li>
+          <li>
+            <Label>Anthropic (Claude)</Label> writes and checks the story and checks what goes into it. It receives your photos for the photo check, the details you give about your family and the story you
+            choose, the words you type (checked for safety), your approved characters and the drawn pages. It never receives your email address, a shipping address or payment details.
+          </li>
+          <li>
+            <Label>Google (Gemini API)</Label> draws the characters, pages and cover. It receives your photos to draw a character (and again each time you choose Draw again), the description of a newborn or of
+            anyone drawn from your words, the notes you write about what to change, and then the approved characters with each page&apos;s scene, its words and the names in it. It never receives your email
+            address, a shipping address or payment details.
+          </li>
+          <li>
+            Our printer, <Label>Lulu</Label>, receives the finished book files (the drawn pages and the words) and the shipping details, never the photos you upload to make a book. For an order that means the
+            book titles, our order number, an email address Lulu can contact about the order (ours or yours), and the recipient&apos;s name, address, phone number and any delivery email. If you report a
+            damaged or misprinted book, we send Lulu your description of the problem, the order and tracking details and the photos you attached, through links that stop working after 7 days, so they can
+            approve a replacement.
+          </li>
+          <li>
+            <Label>Stripe</Label> handles payment on its own page. It receives the order amount, the book title, the recipient&apos;s name, your email and our order number (or, for a credit pack, its amount
+            and your email), never photos. The card details you enter go to Stripe, not to us.
+          </li>
+          <li>
+            Our email provider, <Label>Resend</Label>, sends sign-in links and notices about your books and orders, never images. It receives your email address and the emails we send you, and delivers the
+            messages you send from our Contact us page to our support inbox.
+          </li>
+          <li>
+            Our support inbox is hosted by <Label>[SUPPORT INBOX PROVIDER]</Label>. It receives the emails you send to our contact address and a copy of each message you send from our Contact us page:
+            what you wrote and your answers, your email address and any name you give, the order or book you chose, the page you came from, any error reference or order number you typed, and how many
+            photos you attached. The photos themselves stay in our private storage.
+          </li>
+          <li>If you delete your account, Stripe and Lulu keep their own records of past payments and orders under their own policies.</li>
+        </ul>
+        <p>
+          We may also share information when the law requires it, to protect a child or anyone else from harm, or with a company that takes over StoryStar, which would have to keep the promises in this policy.
+          We will tell you before any change in who receives your photos.
+        </p>
+      </Section>
+
+      <Section id="no-selling" title={title("no-selling")}>
+        <p>
+          We don&apos;t sell or rent your information, and we don&apos;t share it for advertising. StoryStar shows no ads and has no analytics, advertising or social media trackers, and its fonts, on the site
+          and in our emails, come from our own site. We never use your photos, characters or books for marketing, for the examples on this site, or to train anything.
+        </p>
+      </Section>
+
+      <Section id="cookies" title={title("cookies")}>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <Label>storystar_session</Label> (a cookie) keeps you signed in. It holds a random code (we store only a scrambled copy of it), the page&apos;s own scripts can&apos;t read it, and it lasts{" "}
+            {days(cfg.SESSION_DAYS)} or until you sign out.
+          </li>
+          <li>
+            <Label>ss-theme</Label> (saved in your browser) remembers whether you chose Daytime or Bedtime. It never leaves your browser.
+          </li>
+          <li>
+            <Label>ss-code-retry</Label> and <Label>ss-style-retry</Label> (kept until you close the tab) note the time of one automatic reload when a page arrives without its code or its styles, so it never
+            reloads over and over.
+          </li>
+        </ul>
+        <p>
+          That is all: no advertising or analytics cookies. Stripe&apos;s payment page and Cloudflare&apos;s check that you aren&apos;t a robot are run by those companies, under their own cookie and privacy
+          policies.
+        </p>
+      </Section>
+
+      <Section id="deleting" title={title("deleting")}>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <Label>Original photos:</Label> by default they are deleted as soon as you approve a character. You can turn this off on the character page, and remove any photo with its &times; button.
+          </li>
+          <li>
+            <Label>Characters:</Label> you can delete a character at any time; its pictures are erased straight away. If you approve a new character to replace one, the old one&apos;s pictures stay in
+            storage, hidden, until you use &ldquo;Delete everything&rdquo;.
+          </li>
+          <li>
+            <Label>Delete everything:</Label> on the page of each child, grown-up or pet, this erases all their photos, characters, books, pages and print files, and checkouts for their books you didn&apos;t pay for. Records of paid orders (title, address,
+            status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book.
+          </li>
+          <li>
+            <Label>Your account:</Label> on your{" "}
+            <Link className="ss-link" href="/account#delete">
+              Account page
+            </Link>
+            , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, credits, checkouts you didn&apos;t pay for, the messages you sent us, sign-in
+            details and email address, straight away. The email copies of your messages in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) and of credits you bought, for our accounts; and a scrambled
+            one-way copy of your email address, so a new account with the same address doesn&apos;t get the welcome offer again; a sign-up record linked to the closed account, holding a scrambled one-way code
+            made from your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
+            limits; and a log of what the AI work cost (amounts, dates and the kind of work, never what was made), no longer linked to you. An account can&apos;t be deleted while a print order is unfinished
+            or a payment is still clearing. We email you to confirm when we can.
+          </li>
+          <li>
+            <Label>Backups:</Label> our database backups may keep deleted records for [BACKUP RETENTION] before they roll off. Photo files themselves are not in those backups. Render, which hosts our
+            database, keeps its own recovery copies of it for up to 7 days under Render&apos;s rules.
+          </li>
+        </ul>
+        <p>How long we keep everything else:</p>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>Your account, your family&apos;s details, characters, books and credits: until you delete them or your account.</li>
+          <li>
+            Sign-in links: each works once, for {LINK_MINUTES} minutes, and the email address it was sent to is deleted with it about an hour after it was sent. A signed-in browser stays signed in for{" "}
+            {days(cfg.SESSION_DAYS)}, or until you sign out, and its record is deleted soon after that.
+          </li>
+          <li>Records of paid orders and credit packs: [ORDER RECORD RETENTION], for our accounts and taxes.</li>
+          <li>
+            Checkouts you started but didn&apos;t pay for, with their address, phone number, delivery email and any gift note: until you delete your account, or use Delete everything for the child,
+            grown-up or pet the book is about.
+          </li>
+          <li>
+            Messages you send us, with their photos: [SUPPORT RETENTION]. They are deleted from our database when you delete your account, along with any you sent from the same email address without
+            signing in. Each message also reaches our support inbox as an email, as do the emails you send to our contact address. We delete those copies when you ask, and otherwise after
+            [SUPPORT RETENTION].
+          </li>
+          <li>
+            The scrambled codes made from network addresses: 2 days in our limit counters, about a week in the sign-up record, and for a message sent without signing in, as long as the message.
+          </li>
+          <li>
+            The records we keep after an account is deleted to stop misuse (the scrambled copy of the email address, the sign-up record and the log of what the AI work cost): [ABUSE RECORD RETENTION].
+          </li>
+          <li>Error reports: 30 days.</li>
+          <li>Server logs: Render, which runs our website, keeps them for up to 30 days, depending on our plan with Render.</li>
+        </ul>
+      </Section>
+
+      <Section id="your-choices" title={title("your-choices")}>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <Label>See and correct:</Label> everything you told us about a child, grown-up or pet is on their page, where you can change it, and you can change a book&apos;s words and pictures before you order.
+            Your orders and credits are on your{" "}
+            <Link className="ss-link" href="/orders">
+              Orders
+            </Link>{" "}
+            and{" "}
+            <Link className="ss-link" href="/credits">
+              Credits
+            </Link>{" "}
+            pages. To change the email address on your account, write to us.
+          </li>
+          <li>
+            <Label>Delete:</Label> photos, characters, everything about one person, or your whole account, as described{" "}
+            <a href="#deleting" className="ss-link">
+              above
+            </a>
+            . To delete a single book or anything else, ask us.
+          </li>
+          <li>
+            <Label>Get a copy:</Label> ask us for a copy of the information we hold about you, and we will send it.
+          </li>
+          <li>
+            <Label>Emails:</Label> we send only the emails that come with using StoryStar, listed above. We send no newsletters or marketing emails, so there is nothing to opt out of. If that ever changes,
+            we will update this policy first, and every such email will have a way to stop them.
+          </li>
+        </ul>
+        <p>
+          Depending on where you live, the law may give you more rights over your information, such as to know what we hold, to correct it, to delete it, to get a copy or to object to how we use it. You can
+          ask for any of these wherever you live, and we won&apos;t treat you differently for asking. To ask, choose{" "}
+          <Link className="ss-link" href="/contact?topic=privacy#help">
+            Privacy or deleting my data
+          </Link>{" "}
+          on our Contact us page, or write to {mail}. We handle privacy requests before almost anything else, and we may ask you to confirm a request from the email address on your account. If we can&apos;t
+          do what you ask, we will tell you why. You can also complain to your local data protection authority.
+        </p>
+      </Section>
+
+      <Section id="children" title={title("children")}>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            StoryStar is a service for grown-ups 18 and older. Every account holder confirms they are 18 or older before making anything, and children can&apos;t have accounts. If we learn that an account
+            belongs to someone under 18, we will close it.
+          </li>
+          <li>
+            Everything we know about a child is given to us by their parent or legal guardian, or by a grown-up with their permission, who confirms that before uploading the child&apos;s photos. We don&apos;t
+            knowingly collect information from children themselves, and we never contact them.
+          </li>
+          <li>
+            We use a child&apos;s details and photos only to write and draw their books and to print the ones you order. We never use them for marketing, never sell them and never use them to train anything.
+          </li>
+          <li>
+            A child&apos;s photos go only to Anthropic for the photo check and to Google to draw their character, as described above, and by default they are deleted as soon as you approve the character. A
+            newborn baby is drawn from your description, with no photo at all.
+          </li>
+          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all.</li>
+          <li>Please share only what the story needs, and leave out private details such as addresses and school names.</li>
+          <li>If you think a child has given us information, write to us and we will delete it.</li>
+        </ul>
+      </Section>
+
+      <Section id="security" title={title("security")}>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>You sign in with a link we email you, which works once. There is no password to steal, and we store only scrambled copies of sign-in links and of the codes that keep browsers signed in.</li>
+          <li>Photos, pictures and print files are kept in private, encrypted storage, and are only ever shown or shared through links that stop working after a set time.</li>
+          <li>Our database accepts connections only from our own services at Render.</li>
+          <li>Our logs never contain image data, and the contact form refuses card numbers.</li>
+          <li>
+            No system is perfectly secure. If something goes wrong that puts your information at risk, we will tell you as the law requires. Please keep your email account secure, since anyone who can open
+            your email can sign in to StoryStar.
+          </li>
+        </ul>
+      </Section>
+
+      <Section id="where" title={title("where")}>
+        <p>
+          StoryStar is run from the United States. Our website and database run in Render&apos;s Oregon region in the United States, and our files are kept in Cloudflare R2 storage. Anthropic, Google, Stripe,
+          Resend, Cloudflare, our support inbox provider and Lulu may handle information in the United States and in other countries where they work, and Lulu prints each book at the print site it chooses. If you use StoryStar from outside the
+          United States, your information goes to the United States, where the law may protect it differently than where you live.
+        </p>
+      </Section>
+
+      <Section id="changes" title={title("changes")}>
+        <p>
+          We will update this policy as StoryStar, the law or the companies we work with change, and post the new version here with its date. If a change matters, such as a new company receiving your photos,
+          we will tell you by email or in the app before it takes effect.
+        </p>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <Label>{LAST_UPDATED}:</Label> our Photo privacy page became this full privacy policy. Everything it said about photos still applies. We added who we are, everything else we collect, who receives
+            it, cookies, how long we keep things, your choices, children&apos;s privacy, how we keep it safe and where it is kept.
+          </li>
+          <li>
+            <Label>December 5, 2026:</Label> added newborn babies, drawn from your description with no photo, and family pets.
+          </li>
+          <li>
+            <Label>November 27, 2026:</Label> first published as our Photo privacy page.
+          </li>
+        </ul>
+      </Section>
+
+      <Section id="questions" title={title("questions")}>
+        <p>
+          Write to us at {mail} with any question about your privacy or your photos, or to ask us to delete something. You can also use our{" "}
+          <Link className="ss-link" href="/contact?topic=privacy#help">
+            Contact us page
+          </Link>{" "}
+          or write to LCI Ventures, LLC, 4224 E Sells Dr, Phoenix, AZ 85018. You can also read Google&apos;s <Ext href="https://policies.google.com/privacy">Privacy Policy</Ext> and Anthropic&apos;s{" "}
+          <Ext href="https://www.anthropic.com/legal/privacy">Privacy Policy</Ext>.
+        </p>
+        <p>
+          <Link className="ss-link" href="/">
+            Back to StoryStar
+          </Link>
+        </p>
+      </Section>
+    </article>
+  );
+}

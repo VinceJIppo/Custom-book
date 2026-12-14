@@ -319,16 +319,19 @@ export function Landing({
                 data is removed, photos are stored encrypted, and by default the
                 original photos are deleted as soon as you approve the
                 character.{" "}
-                <Link className="ss-link" href="/photo-privacy">
-                  Read our photo privacy page
+                <Link className="ss-link" href="/privacy#photos">
+                  Read how we handle photos
                 </Link>
               </p>
             </div>
             <div className="ss-faq__item">
               <h3>When will it arrive?</h3>
               <p>
-                [YOUR SHIPPING WINDOW]. Gift orders can ship straight to the
-                lucky reader.
+                Lulu, our print partner, usually prints each book in 3 to 5
+                business days. Then it ships at the speed you choose at
+                checkout, from standard mail to overnight, and checkout shows
+                the estimated arrival dates for each option. Gift orders can
+                ship straight to the lucky reader.
               </p>
             </div>
           </div>

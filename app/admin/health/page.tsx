@@ -6,6 +6,12 @@ import { getStorage } from "@/lib/storage";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { S3Storage } from "@/lib/storage/s3";
 import { formatUtc, oldestWaitingJob, workerStatus } from "@/lib/jobs/heartbeat";
+import { instanceName, serverBuild, shortBuild } from "@/lib/siteHealth/build";
+import { latestReports, reportCounts, type ReportCounts, type ReportView } from "@/lib/siteHealth/reports";
+import { latestBoots, type BootView } from "@/lib/siteHealth/boots";
+import { deviceSummary, shortWait, whatHappened } from "@/lib/siteHealth/describe";
+import { Disclosure } from "@/components/Disclosure";
+import { LocalTime } from "@/components/LocalTime";
 import { moveMisplacedAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -84,7 +90,103 @@ async function workerCheck(): Promise<Check> {
   }
 }
 
-/** Admin-only: checks the background worker, storage (R2) and which AI providers are switched on. */
+const LIST = "divide-y divide-line overflow-hidden rounded-[var(--radius-md)] border border-line bg-paper-raised";
+const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
+
+/** The website process answering this page: its build, how long it has run, and its memory. */
+function ThisServer() {
+  const build = serverBuild();
+  const mem = process.memoryUsage();
+  const rows: Array<[string, string]> = [
+    ["Build", build ? shortBuild(build) : "local (not a Render deploy)"],
+    ["Up for", duration(process.uptime() * 1000)],
+    ["Memory", `${mb(mem.rss)} in all (RSS), with ${mb(mem.heapUsed)} of a ${mb(mem.heapTotal)} heap in use`],
+    ["Instance", instanceName() ?? "unknown"],
+  ];
+  return (
+    <section className="ss-card space-y-3" data-testid="health-server">
+      <h2 className="title">This server</h2>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 body-s">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-ink-muted">{k}</dt>
+            <dd className="break-words">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="body-s text-ink-muted">These are the website&apos;s own numbers. With one service (render.yaml) the background worker runs beside it on the same machine and uses memory of its own.</p>
+    </section>
+  );
+}
+
+function Counts({ label, c }: { label: string; c: ReportCounts }) {
+  return (
+    <div className="ss-card space-y-1">
+      <p className="body-s font-semibold">{label}</p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.notes}</span> <span className="body-s">note{c.notes === 1 ? "" : "s"} shown</span>
+      </p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.healed}</span> <span className="body-s">healed with a reload</span>
+      </p>
+      {c.reloads > c.healed && <p className="body-s text-ink-muted">{c.reloads - c.healed} reload{c.reloads - c.healed === 1 ? "" : "s"} didn&apos;t help (a note followed)</p>}
+    </div>
+  );
+}
+
+function ReportItem({ r }: { r: ReportView }) {
+  const details = [deviceSummary(r.ua), r.conn ? `${r.conn} connection` : "", r.email ?? ""].filter(Boolean).join(" · ");
+  const files = [...r.failed.map((f) => ({ f, state: "didn't load" })), ...r.pending.map((f) => ({ f, state: "still downloading" }))];
+  return (
+    <li className="space-y-1 px-4 py-3" data-testid="health-report">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="min-w-0 break-all font-semibold">{r.path || "/"}</span>
+        <LocalTime iso={r.createdAt.toISOString()} className="body-s text-ink-muted" />
+      </div>
+      <p className="body-s">
+        {whatHappened(r.kind, r.why)}
+        {r.kind === "stuck" && ` (the note showed after ${shortWait(Math.max(0, r.ms - r.hiddenMs))} on screen)`}
+      </p>
+      {r.cause && (
+        <p className="body-s">
+          <span className="font-semibold">Likely cause:</span> {r.cause}
+        </p>
+      )}
+      <p className="body-s break-words text-ink-muted">{details}</p>
+      {files.length > 0 && (
+        <Disclosure summary={`Code files (${files.length})`} summaryClassName="ss-summary body-s font-semibold">
+          <ul className="body-s space-y-1 pb-1">
+            {files.map(({ f, state }, i) => (
+              <li key={i} className="break-all">
+                {f} <span className="text-ink-muted">({state})</span>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
+    </li>
+  );
+}
+
+function BootItem({ b }: { b: BootView }) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3" data-testid="health-boot">
+      <span className={`ss-pill ${b.label === "Deploy" ? "ss-pill--working" : "ss-pill--attention"}`}>{b.label}</span>
+      <span className="font-semibold">{b.process === "web" ? "Website" : "Worker"}</span>
+      <LocalTime iso={b.startedAt.toISOString()} className="body-s" />
+      <span className="body-s text-ink-muted">Build {shortBuild(b.build)}</span>
+      {b.stoppedAt && <span className="ss-pill ss-pill--ready">Stopped cleanly</span>}
+      {b.afterUncleanStop && <span className="body-s w-full">The start before it never stopped cleanly: likely a crash or running out of memory.</span>}
+    </li>
+  );
+}
+
+/**
+ * Admin-only: checks the background worker, storage (R2) and which AI providers are switched on.
+ * Below: this website process (build, time up, memory), the pages that didn't finish loading with
+ * the likely cause of each (a deploy switchover, a restart of the website, or neither: often a slow
+ * connection), and the website's and worker's starts labelled Deploy or Restart (lib/siteHealth).
+ */
 export default async function AdminHealth({ searchParams }: { searchParams: Promise<{ moved?: string; skipped?: string; error?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
@@ -96,6 +198,16 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
     if (s instanceof S3Storage) misplaced = await s.countMisplaced();
   } catch (err) {
     misplacedError = String(err).slice(0, 300);
+  }
+  // Pages that didn't finish loading, and the website's and worker's starts (lib/siteHealth).
+  let counts: { day: ReportCounts; week: ReportCounts } | null = null;
+  let reports: ReportView[] = [];
+  let boots: BootView[] = [];
+  let healthError = "";
+  try {
+    [counts, reports, boots] = await Promise.all([reportCounts(), latestReports(50), latestBoots(30)]);
+  } catch (err) {
+    healthError = String(err).slice(0, 300);
   }
   const c = getConfig();
   const p = activeProviderNames();
@@ -153,6 +265,48 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
           </li>
         ))}
       </ul>
+
+      <ThisServer />
+
+      {healthError && <p className="ss-note ss-note--warn break-words">Couldn&apos;t read the reports and starts: {healthError}</p>}
+
+      <section className="space-y-3" data-testid="health-reports">
+        <h2 className="title">Pages that didn&apos;t finish loading</h2>
+        <p className="body-s text-ink-muted">
+          Each time a page showed the &ldquo;This page didn&apos;t finish loading&rdquo; note, or reloaded itself because one of its code files didn&apos;t load. Times are in your time zone.
+        </p>
+        {counts && (
+          <div className="grid grid-cols-2 gap-3">
+            <Counts label="Last 24 hours" c={counts.day} />
+            <Counts label="Last 7 days" c={counts.week} />
+          </div>
+        )}
+        {reports.length === 0 ? (
+          <p className="text-ink-muted">No reports in the last 30 days.</p>
+        ) : (
+          <ul className={LIST} data-testid="health-report-list">
+            {reports.map((r) => (
+              <ReportItem key={r.id} r={r} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3" data-testid="health-boots">
+        <h2 className="title">Website starts and deploys</h2>
+        <p className="body-s text-ink-muted">
+          Each start of the website and the background worker, newest first. Deploy is the first start of a new build; Restart is another start of a build that already ran. Stopped cleanly means it was asked to stop (by a deploy or a restart from Render) and noted it. A Restart with no clean stop before it usually means the process crashed or ran out of memory. A note shown within 3 minutes of the website starting names that start as its likely cause.
+        </p>
+        {boots.length === 0 ? (
+          <p className="text-ink-muted">No starts recorded yet.</p>
+        ) : (
+          <ul className={LIST} data-testid="health-boot-list">
+            {boots.map((b) => (
+              <BootItem key={b.id} b={b} />
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

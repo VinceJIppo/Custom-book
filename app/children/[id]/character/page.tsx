@@ -296,7 +296,7 @@ export default async function CharacterPage({
               </ul>
               <p className="mt-3 text-sm text-ink-muted">
                 Photos are stored encrypted, location data is removed, and they are only used to draw the character, never the book pages.{" "}
-                <Link href="/photo-privacy" className="ss-link">
+                <Link href="/privacy#photos" className="ss-link">
                   How we handle photos
                 </Link>
               </p>

@@ -58,6 +58,9 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           <Link href="/admin/spend" className="ss-link body-s inline-flex min-h-11 items-center">
             AI spend
           </Link>
+          <Link href="/admin/health" className="ss-link body-s inline-flex min-h-11 items-center">
+            Site health
+          </Link>
           <Link href={bySpend ? "/admin/users" : "/admin/users?sort=spend"} className="ss-link body-s inline-flex min-h-11 items-center">
             {bySpend ? "Newest first" : "Top spenders today"}
           </Link>

@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
     // breaks the upload, so match the Server Action limit.
     proxyClientMaxBodySize: "25mb",
   },
+  // The Photo privacy page grew into the privacy policy. The destination has no #fragment, so a link to
+  // /photo-privacy#deleting keeps its #deleting and lands on the same section (the section ids were kept).
+  async redirects() {
+    return [{ source: "/photo-privacy", destination: "/privacy", permanent: true }];
+  },
   // The family photo finder's model and WASM files (scripts/family-photo-assets.mjs). They never
   // change under a version folder (a change means a new folder), so browsers keep them for a year.
   async headers() {
@@ -20,6 +25,12 @@ const nextConfig: NextConfig = {
       {
         source: "/family-finder/v1/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      // The brand fonts are also loaded by our emails (lib/email/layout.ts), from inside mail apps, which
+      // count as another site: fonts from another site need this header to be used.
+      {
+        source: "/brand/fonts/:path*",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
       },
     ];
   },

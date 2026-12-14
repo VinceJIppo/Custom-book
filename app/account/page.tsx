@@ -1,10 +1,12 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getOptionalUser, authMode } from "@/lib/auth";
 import { getCredits } from "@/lib/credits";
 import { db } from "@/lib/db";
 import { deletionBlockers, type DeletionBlocker } from "@/lib/accounts/deleteAccount";
 import { isApproved } from "@/lib/accounts/approval";
+import { ContactEmail, contactEmail } from "@/components/ContactEmail";
 import { deleteAccountAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +22,15 @@ const ERRORS: Record<string, string> = {
 };
 const MISMATCH = "The email address didn't match, so nothing was deleted.";
 
-/** Why an unfinished order holds up the delete, in plain words. */
-function blockerNote(b: DeletionBlocker) {
+/** Why an unfinished order holds up the delete, in plain words. `email` fills [CONTACT EMAIL] (SUPPORT_EMAIL). */
+function blockerNote(b: DeletionBlocker, email: string | null): ReactNode {
   if (b.status === "shipped") return "on its way; you can delete your account once it's delivered";
-  if (b.status === "rejected" || b.status === "failed") return "needs a fix first: open it to send it to the printer again, or write to us at [CONTACT EMAIL] for a refund";
+  if (b.status === "rejected" || b.status === "failed")
+    return (
+      <>
+        needs a fix first: open it to send it to the printer again, or write to us at <ContactEmail email={email} /> for a refund
+      </>
+    );
   if (b.status === "disputed") return "its payment is disputed with your bank; you can delete your account once the bank closes the dispute";
   return "with the printer";
 }
@@ -45,6 +52,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   ]);
   const balance = credits?.enabled ? credits.balanceUsd : 0;
   const emailLinks = authMode() === "email";
+  const email = contactEmail();
   // Only known codes are shown (a made-up ?error= value shows nothing).
   const topError = typeof error === "string" && Object.hasOwn(ERRORS, error) ? ERRORS[error] : null;
   const mismatch = error === "mismatch";
@@ -73,8 +81,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               Credits
             </Link>
           )}
-          <Link href="/photo-privacy" className="ss-link inline-flex min-h-11 items-center">
-            How we handle photos
+          <Link href="/privacy" className="ss-link inline-flex min-h-11 items-center">
+            Privacy
           </Link>
         </p>
       </section>
@@ -123,7 +131,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </div>
           <p className="text-ink-muted">
             Our printer and payment provider keep their own records of past orders and payments under their own policies.{" "}
-            <Link href="/photo-privacy#deleting" className="ss-link">
+            <Link href="/privacy#deleting" className="ss-link">
               More about deleting
             </Link>
           </p>
@@ -138,7 +146,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   <Link href={`/orders/${b.orderId}`} className="ss-link">
                     {b.title}
                   </Link>
-                  : {blockerNote(b)}.
+                  : {blockerNote(b, email)}.
                 </li>
               ))}
             </ul>

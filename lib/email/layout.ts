@@ -7,7 +7,9 @@
  * (tests/email-layout.test.ts checks they still match storystar-brand/tokens/tokens.css). Bedtime
  * isn't used here: an email can't follow the site's theme switch, so it is always Daytime, and
  * asks mail apps not to repaint it dark. Web fonts load where the mail app allows them (Apple Mail,
- * iOS); everywhere else the same sizes fall back to Georgia and Helvetica.
+ * iOS); everywhere else the same sizes fall back to Georgia and Helvetica. They come from our own
+ * site (APP_URL/brand/fonts, like the website), never a font service, so no font service learns when
+ * an email is opened (the privacy policy says so).
  *
  * Only the html part comes from here. Each email keeps its own plain-text part.
  */
@@ -35,7 +37,14 @@ const FONT_DISPLAY = "'Young Serif', 'Iowan Old Style', Georgia, 'Times New Roma
 // The brand's script is for names and sign-offs only (BRAND.md); these are the nearest hands a
 // mail app already has when it won't load Sacramento.
 const FONT_SCRIPT = "Sacramento, 'Snell Roundhand', 'Apple Chancery', 'Brush Script MT', cursive";
-const FONTS_URL = "https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Sacramento&family=Young+Serif&display=swap";
+/** The brand's font files, from our own site (public/brand/fonts, as app/brand/tokens.css loads them). */
+const EMAIL_FONTS: Array<[family: string, file: string, weight: string]> = [
+  ["Young Serif", "YoungSerif-Regular.woff2", "400"],
+  ["Figtree", "Figtree-Variable.woff2", "300 900"],
+  ["Sacramento", "Sacramento-Regular.woff2", "400"],
+];
+const fontFaces = (app: string) =>
+  EMAIL_FONTS.map(([family, file, weight]) => `@font-face { font-family: '${family}'; src: url('${app}/brand/fonts/${file}') format('woff2'); font-weight: ${weight}; font-style: normal; font-display: swap; }`).join("\n");
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -135,7 +144,9 @@ export function brandedHtml(e: BrandedEmail): string {
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light only">
 <title>${esc(e.heading)}</title>
-<!--[if !mso]><!--><link href="${FONTS_URL}" rel="stylesheet"><!--<![endif]-->
+<!--[if !mso]><!--><style>
+${fontFaces(esc(app))}
+</style><!--<![endif]-->
 <!--[if mso]><style>h1, p, td, a { font-family: Georgia, 'Times New Roman', serif !important; } p, td, a { font-family: Arial, Helvetica, sans-serif !important; }</style><![endif]-->
 <style>
   :root { color-scheme: light only; }

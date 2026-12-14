@@ -12,8 +12,9 @@
  * what the account made, so a new account with the same address doesn't get the
  * welcome credits or free trial again; the sign-up log row (one-way codes of the
  * inbox and, for about a week, of the network address, and whether the account was
- * approved), so many accounts can't be made to get around the free limits; and the
- * spend log's amounts and dates, no longer linked to the account.
+ * approved), so many accounts can't be made to get around the free limits; the
+ * spend log's amounts and dates, and the reports of pages that didn't finish loading
+ * (kept 30 days for /admin/health), no longer linked to the account.
  *
  * An account can't be deleted while one of its print orders is unfinished (the
  * printer and the order emails still need it), or while a payment is still
@@ -215,6 +216,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         // The abuse-defense logs stay, without anything that points back to the person.
         await tx.signupEvent.updateMany({ where: { userId }, data: { reasons: [] } });
         await tx.spendLog.updateMany({ where: { userId }, data: { userId: null } });
+        // Pages that didn't finish loading (/admin/health) stay, no longer linked to the account:
+        // they describe the site (deploys and restarts), hold no names, and go after 30 days anyway.
+        await tx.clientReport.updateMany({ where: { userId }, data: { userId: null } });
         await tx.creditPurchase.deleteMany({ where: { userId, paidAt: null } });
         // Messages sent from the contact page, signed in or with this email (their photos go with the files below).
         await tx.supportRequest.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } });
@@ -265,6 +269,7 @@ export async function sweepDeletedAccount(userId: string, jobId: string) {
     db.creditEntry.deleteMany({ where: { userId } }),
     db.creditLot.deleteMany({ where: { userId } }),
     db.spendLog.updateMany({ where: { userId }, data: { userId: null } }),
+    db.clientReport.updateMany({ where: { userId }, data: { userId: null } }),
     db.session.deleteMany({ where: { userId } }),
     db.supportRequest.deleteMany({ where: { userId } }),
     db.generationJob.deleteMany({ where: { userId, id: { not: jobId }, type: { not: "account.sweep" } } }),

@@ -737,3 +737,58 @@ model SpendLog {
   @@index([createdAt])
   @@index([userId, createdAt])
 }
+
+/// A browser's note that a page's code didn't start (components/brand/codeGuard.ts, sent to
+/// app/api/client-report). Read on /admin/health next to ServerBoot, to tell a deploy switchover
+/// from a website restart or a slow connection. No names or page content: paths, timings, short
+/// code file names and the browser. Not linked to the account (no relation), so deleting an
+/// account only clears userId. The worker keeps 30 days, at most the newest 5000.
+model ClientReport {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  /// "stuck" (the note was shown) | "retry" (the page reloaded itself after a code file failed)
+  kind        String
+  /// "failed" | "not-running" | "slow"
+  why         String
+  path        String
+  /// Time since the page started, and how much of it the page spent in the background.
+  ms          Int
+  hiddenMs    Int
+  /// navigate | reload | back_forward | prerender
+  nav         String?
+  /// The browser's guess at the connection: slow-2g | 2g | 3g | 4g
+  conn        String?
+  readyState  String
+  /// Short code file names still downloading, and ones that failed (at most 10 each).
+  pending     Json     @default("[]")
+  failed      Json     @default("[]")
+  /// The build the page's code files belong to (their dpl= value), or null.
+  pageBuild   String?
+  /// The tab's retry marker (set by its automatic reload, cleared once its code runs), or null. A
+  /// note with the same tab as a reload means that reload didn't help.
+  tab         String?
+  /// The build of the server that received the report (RENDER_GIT_COMMIT), or null.
+  serverBuild String?
+  /// The signed-in account, or null. Cleared when the account is deleted.
+  userId      String?
+  ua          String
+
+  @@index([createdAt])
+}
+
+/// One row each time the website or the worker starts (instrumentation.ts, scripts/worker.ts),
+/// with stoppedAt set when it is asked to stop (SIGTERM or SIGINT). A start without a clean stop
+/// before it usually means the process crashed or ran out of memory. Kept 90 days.
+model ServerBoot {
+  id        String    @id @default(cuid())
+  /// "web" | "worker"
+  process   String
+  /// The commit it was built from (RENDER_GIT_COMMIT), or "local".
+  build     String
+  /// Render's instance id or the host name.
+  instance  String?
+  startedAt DateTime  @default(now())
+  stoppedAt DateTime?
+
+  @@index([startedAt])
+}

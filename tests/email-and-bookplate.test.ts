@@ -33,9 +33,21 @@ describe("emails in the website's look", () => {
     expect(html).toContain(`border:1.5px solid ${EMAIL_COLORS.ballet}`);
     expect(html).toMatch(/font-family:Sacramento[^"]*">StoryStar<\/p>/);
     expect(html).toContain('<meta name="color-scheme" content="light only">');
+    // The brand fonts come from our own site, like the website's, never from a font service.
+    expect(html).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
+    for (const file of ["YoungSerif-Regular.woff2", "Figtree-Variable.woff2", "Sacramento-Regular.woff2"]) {
+      expect(html).toMatch(new RegExp(`src: url\\('https?://[^']+/brand/fonts/${file}'\\)`));
+      expect(fs.existsSync(path.join("public/brand/fonts", file)), file).toBe(true);
+    }
     // The brand's script only for the sign-off; never an em dash.
     expect(html.match(/font-family:Sacramento/g)).toHaveLength(1);
     expect(html).not.toContain("—");
+  });
+
+  it("lets mail apps use the site's font files (fonts from another site need the cross-site header)", async () => {
+    const { default: nextConfig } = await import("@/next.config");
+    const rule = (await nextConfig.headers!()).find((h) => h.source === "/brand/fonts/:path*");
+    expect(rule?.headers).toContainEqual({ key: "Access-Control-Allow-Origin", value: "*" });
   });
 
   it("never makes a link of anything a support message's sender typed", async () => {

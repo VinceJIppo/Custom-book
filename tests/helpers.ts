@@ -35,6 +35,9 @@ export async function resetDb() {
   await db.signupEvent.deleteMany();
   await db.rateEvent.deleteMany();
   await db.spendLog.deleteMany();
+  // So are the site health records (/admin/health).
+  await db.clientReport.deleteMany();
+  await db.serverBoot.deleteMany();
   resetSignupBackfill();
   resetPayerCache();
   await db.loginToken.deleteMany();
