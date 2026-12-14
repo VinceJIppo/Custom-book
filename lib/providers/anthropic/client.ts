@@ -30,6 +30,8 @@ export type ModelCaller = (args: {
   maxTokens: number;
   /** Overrides the default reasoning effort for this call. */
   effort?: Effort;
+  /** Overrides ClaudeOptions.fallbacks for this call (photo checks pass false). */
+  fallbacks?: boolean;
 }) => Promise<ModelCallResult>;
 
 export interface JsonFormat {
@@ -60,7 +62,7 @@ export interface ClaudeOptions {
 
 export function realCaller(opts: ClaudeOptions): ModelCaller {
   const client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 2 });
-  return async ({ system, content, format, maxTokens, effort }) => {
+  return async ({ system, content, format, maxTokens, effort, fallbacks }) => {
     // Streaming avoids HTTP timeouts on long outputs. Server-side fallbacks
     // re-run a refused request on a fallback model inside the same call.
     const stream = client.beta.messages.stream({
@@ -69,7 +71,7 @@ export function realCaller(opts: ClaudeOptions): ModelCaller {
       system,
       messages: [{ role: "user", content }],
       output_config: { format, effort: effort ?? opts.effort },
-      ...(opts.fallbacks ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+      ...((fallbacks ?? opts.fallbacks) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     });
     const msg = await stream.finalMessage();
     const text = msg.content
@@ -136,6 +138,8 @@ export class ClaudeJson {
      * room to answer instead.
      */
     lowerEffortOnCutOff?: boolean;
+    /** Overrides ClaudeOptions.fallbacks for this call (photo checks pass false). */
+    fallbacks?: boolean;
   }): Promise<WithUsage<T>> {
     const usages: Usage[] = [];
     let problems: string[] | undefined;
@@ -150,7 +154,14 @@ export class ClaudeJson {
       }
       let res: ModelCallResult;
       try {
-        res = await this.call({ system: opts.system, content: opts.build(problems), format: jsonFormat(opts.wire), maxTokens: opts.maxTokens, effort });
+        res = await this.call({
+          system: opts.system,
+          content: opts.build(problems),
+          format: jsonFormat(opts.wire),
+          maxTokens: opts.maxTokens,
+          effort,
+          ...(opts.fallbacks === undefined ? {} : { fallbacks: opts.fallbacks }),
+        });
       } catch (err) {
         // A try that fails to connect after paid tries still owes those tries.
         throw addCost(err, usages);

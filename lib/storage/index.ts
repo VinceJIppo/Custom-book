@@ -44,6 +44,9 @@ export const keys = {
     `users/${userId}/children/${childId}/books/${bookId}/orders/${orderId}-${n}-${name}.pdf`,
   coverImage: (userId: string, childId: string, bookId: string, version: number, ext: string) =>
     `users/${userId}/children/${childId}/books/${bookId}/cover-v${version}.${ext}`,
+  /** Everything one "Add your family from photos" run keeps until Make (under the user's prefix, so account deletion removes it). */
+  familyRun: (userId: string, runId: string) => `users/${userId}/family/${runId}/`,
+  familyCrop: (userId: string, runId: string, cropId: string) => `users/${userId}/family/${runId}/${cropId}.jpg`,
 };
 
 export type { Storage } from "./types";

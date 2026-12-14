@@ -41,6 +41,8 @@ async function loadSheet(job: GenerationJob) {
  */
 export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
   const sheet = await loadSheet(job);
+  // The newest photo this drawing is made from: approving it later deletes only photos up to this one.
+  const photosAt = sheet.child.photos.length ? new Date(Math.max(...sheet.child.photos.map((p) => p.createdAt.getTime()))) : null;
   const subject = profileSubject(sheet.child);
   // Newborn was ticked or unticked while this waited: it would be drawn as the wrong one, so it stops before anything is paid.
   if ((subject === "newborn") !== sheet.newborn) throw new PermanentProviderError("Newborn was changed while this waited to be drawn. Please draw again.");
@@ -102,7 +104,7 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     }
     const saved = await db.characterSheet.updateMany({
       where: { id: sheet.id },
-      data: { imageKeys: imageKeys as unknown as Prisma.InputJsonValue, status: "draft", costUsd: usage.costUsd, error: null },
+      data: { imageKeys: imageKeys as unknown as Prisma.InputJsonValue, status: "draft", costUsd: usage.costUsd, error: null, photosAt },
     });
     if (saved.count === 0) {
       // The person (or the whole account) was deleted while this was drawn: remove what was just

@@ -1,12 +1,13 @@
 /**
- * The family photo sorter (admin-only first phase): a parent picks a set of family photos, the
- * browser finds the faces and dogs in them (nothing leaves the device while it looks), and the parent
- * taps who is who. Only the photos cut out for the people and dogs they add are sent, through the
- * same path as the "Add family members" page (lib/children/family.ts saveFamily), so every photo
- * check, permission box and money limit stays as it is.
+ * The family photo sorter (admin preview): a parent picks a set of family photos, the browser finds
+ * the faces and dogs in them (nothing leaves the device while it looks), and the parent taps who is
+ * who. Only the photos cut out for the people and dogs they add are sent: each crop is checked as the
+ * parent goes (lib/familyPhotos/service.ts checkFamilyCrop, through components/familyPhotos/checkQueue.ts),
+ * and the people are made from the checked crops (lib/familyPhotos/service.ts makeFamilyFromPhotos).
  *
  * This file is the contract between the finder (components/familyPhotos/engine.ts, which runs the
- * detector) and the screen (components/familyPhotos/FamilyPhotos.tsx). Plain types only.
+ * detector) and the screen (components/familyPhotos/FamilyPhotos.tsx). Plain types only. The sorter's
+ * own state, the server's answers and the draft are in lib/familyPhotos/contract.ts.
  */
 
 /** A rectangle in the photo's own pixels, after its EXIF rotation is applied (x, y: top left). */
@@ -23,6 +24,8 @@ export interface FoundFace {
   id: string;
   /** Which photo it is in (the index of the File the parent picked). */
   photo: number;
+  /** The photo's key (lib/familyPhotos/photoKey.ts), so a photo chosen again after a reload is recognised; "" when unknown. */
+  photoKey: string;
   box: Box;
   /** The detector's own confidence, 0 to 1. */
   score: number;
@@ -33,7 +36,8 @@ export interface FoundFace {
   /**
    * The head-and-shoulders photo that would be cut for this face (lib/familyPhotos/crops.ts): at least
    * CROP_MIN pixels on its short side at the photo's own resolution, with no other face in it. Null
-   * when no such cut exists: the face is too small to draw from (hidden from the grid).
+   * when no such cut exists: the face is too small to draw from, or too close to someone else's head
+   * (hidden from the grid, and counted in PhotoResult.tooSmall or tooClose).
    */
   crop: Box | null;
   /** A small square picture of the face for the grid (an object URL the screen revokes when done). */
@@ -44,6 +48,8 @@ export interface FoundFace {
 export interface FoundDog {
   id: string;
   photo: number;
+  /** As FoundFace.photoKey. */
+  photoKey: string;
   box: Box;
   score: number;
   /** The dog's photo, with no person or face in it, at least CROP_MIN on its short side; null when none fits. */
@@ -54,13 +60,24 @@ export interface FoundDog {
 /** What the finder found in one photo. */
 export interface PhotoResult {
   photo: number;
+  /** The photo's key (lib/familyPhotos/photoKey.ts); "" when this browser couldn't make one. */
+  photoKey: string;
   /** The photo's size after rotation, in its own pixels. */
   width: number;
   height: number;
   faces: FoundFace[];
   dogs: FoundDog[];
-  /** Faces found but too small to draw from (no crop): counted for the "too small" note, never shown. */
+  /**
+   * Every face the detector found in the photo, drawable or not, in photo pixels (a re-cut keeps
+   * them all out: lib/familyPhotos/recut.ts nearFor). Kept in page memory only; [] on error.
+   */
+  faceBoxes: Box[];
+  /** Every person box the detector found, in photo pixels. Page memory only; [] on error. */
+  persons: Box[];
+  /** Faces with no crop even on their own (lib/familyPhotos/crops.ts hiddenReason "small"): counted for the "too small" note, never shown. */
   tooSmall: number;
+  /** Faces with no crop only because other people's heads are too close ("close"): counted for the "too close" note, never shown. */
+  tooClose: number;
   /** The photo couldn't be opened in this browser (a HEIC it can't read, a broken file) or is too big (over 50 megapixels). */
   error?: "unreadable" | "too-big";
 }

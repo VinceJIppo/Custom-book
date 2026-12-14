@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { createChild, createPet } from "@/lib/children/service";
 import sharp from "sharp";
-import { addPhoto, approveSheetOption, startCharacterSheet } from "@/lib/characters/service";
+import { addPhoto, approveSheetOption, newPhotoId, startCharacterSheet } from "@/lib/characters/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
-import { getStorage } from "@/lib/storage";
+import { getStorage, keys } from "@/lib/storage";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getPaymentProvider, resetProviders } from "@/lib/providers/registry";
 import { PrintRouter } from "@/lib/providers/print/router";
@@ -22,6 +22,8 @@ import { hashToken, normalizeEmail, redeemSignInLink, userForSession } from "@/l
 import { deleteAccount, deletionBlockers, sweepDeletedAccount, userPrefix } from "@/lib/accounts/deleteAccount";
 import { deletedEmailFor, deletedEmailHash, isDeletedEmail } from "@/lib/accounts/deleted";
 import { resetConfigCache } from "@/lib/config";
+import { FAMILY_CONSENT_SCOPE, FAMILY_CONSENT_VERSION, FAMILY_CONSENT_WORDS } from "@/lib/familyPhotos/contract";
+import { consentHash } from "@/lib/familyPhotos/service";
 import { makeUser, resetDb } from "./helpers";
 
 const EMAIL = "parent@example.com";
@@ -293,5 +295,31 @@ describe("deleting an account", () => {
     expect(await getStorage().exists(late)).toBe(false);
     // The sweep jobs themselves stay until they've run.
     expect(await db.generationJob.count({ where: { userId, type: "account.sweep" } })).toBe(2);
+  });
+
+  /** A photo sort with one checked crop (its object under the account's prefix) and the permission it was opened with. */
+  async function photoSort() {
+    const consent = await db.consentRecord.create({ data: { userId, scope: FAMILY_CONSENT_SCOPE, version: FAMILY_CONSENT_VERSION, textHash: consentHash(), wording: FAMILY_CONSENT_WORDS } });
+    const run = await db.familyPhotoRun.create({ data: { userId, consentId: consent.id, expiresAt: new Date(Date.now() + 3600_000) } });
+    const cropId = newPhotoId();
+    const key = keys.familyCrop(userId, run.id, cropId);
+    await getStorage().put(key, Buffer.from("jpg"), "image/jpeg");
+    await db.familyPhotoCrop.create({ data: { id: cropId, runId: run.id, storageKey: key, subject: "person", width: 512, height: 512 } });
+    return key;
+  }
+  const sortRows = async () => [await db.familyPhotoRun.count({ where: { userId } }), await db.familyPhotoCrop.count({ where: { run: { userId } } }), await db.consentRecord.count({ where: { userId } })];
+
+  it("removes the photo sorts, their checked photos and the permissions given, and so does the sweep", async () => {
+    const key = await photoSort();
+    expect(await sortRows()).toEqual([1, 1, 1]);
+    expect((await deleteAccount(userId)).ok).toBe(true);
+    expect(await sortRows()).toEqual([0, 0, 0]);
+    expect(await getStorage().exists(key)).toBe(false);
+    // One written after the delete (a request still running) goes with the sweep.
+    const late = await photoSort();
+    const job = await db.generationJob.findFirstOrThrow({ where: { userId, type: "account.sweep" } });
+    await sweepDeletedAccount(userId, job.id);
+    expect(await sortRows()).toEqual([0, 0, 0]);
+    expect(await getStorage().exists(late)).toBe(false);
   });
 });

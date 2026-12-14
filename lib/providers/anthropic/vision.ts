@@ -184,6 +184,8 @@ mainFace: the face of the main subject (the largest, sharpest, most central face
       schema: PhotoSchema,
       maxTokens: CHECK_MAX_TOKENS,
       lowerEffortOnCutOff: false,
+      // A photo check is refused for good when the AI service won't look at it: never re-run on a fallback model.
+      fallbacks: false,
     });
     const v = res.value;
     const problems = [...v.problems];
@@ -212,6 +214,7 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
       schema: PetPhotoSchema,
       maxTokens: CHECK_MAX_TOKENS,
       lowerEffortOnCutOff: false,
+      fallbacks: false,
     });
     const v = res.value;
     const problems = [...v.problems];

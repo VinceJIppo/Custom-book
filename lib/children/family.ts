@@ -99,7 +99,7 @@ const EMPTY: Record<string, string> = {
   age: "Add their age, 1 to 12.",
 };
 
-function rowProblem(row: FamilyRow, v: { errors: Record<string, string>; message?: string }): FamilyRowProblem {
+export function rowProblem(row: FamilyRow, v: { errors: Record<string, string>; message?: string }): FamilyRowProblem {
   const errors = Object.fromEntries(Object.entries(v.errors).map(([k, m]) => [k, !row[k as keyof FamilyRow] && EMPTY[k] ? EMPTY[k] : m]));
   // A message about the whole row (a word check) shows when no one field is at fault.
   return { errors, message: Object.keys(errors).length ? undefined : v.message };

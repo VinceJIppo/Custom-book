@@ -137,8 +137,8 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
                     <td className="hidden whitespace-nowrap px-4 py-3 align-top text-ink-muted sm:table-cell">{date(h.createdAt)}</td>
                     <td className="px-4 py-3 align-top sm:min-w-[10rem]">
                       <span className="block text-ink-muted sm:hidden">{date(h.createdAt)}</span>
-                      {h.kind === "usage" ? NOTE[(h.note ?? "").replace(" (failed try)", "")] ?? h.note : h.note}
-                      {h.note?.endsWith("(failed try)") && <span className="text-ink-muted"> (a try that didn&apos;t finish)</span>}
+                      {h.kind === "usage" ? NOTE[(h.note ?? "").replace(/ \(failed( try)?\)$/, "")] ?? h.note : h.note}
+                      {(h.note?.endsWith("(failed try)") || h.note?.endsWith(" (failed)")) && <span className="text-ink-muted"> (a try that didn&apos;t finish)</span>}
                       {h.bookId && titles.get(h.bookId) && (
                         <>
                           {" "}

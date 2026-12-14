@@ -43,6 +43,9 @@ export async function resetDb() {
   await db.order.deleteMany();
   await db.page.deleteMany();
   await db.book.deleteMany();
+  await db.familyPhotoCrop.deleteMany();
+  await db.familyPhotoRun.deleteMany();
+  await db.consentRecord.deleteMany();
   await db.childProfile.deleteMany();
   await db.theme.deleteMany({ where: { isBuiltIn: false } });
   await db.user.deleteMany();

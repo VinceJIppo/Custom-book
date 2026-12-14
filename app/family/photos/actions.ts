@@ -1,0 +1,114 @@
+"use server";
+
+/**
+ * The server actions of "Add your family from photos" (admin preview, lib/familyPhotos/service.ts).
+ * Each one checks for an admin itself: the page's gate alone could be skipped by calling an action.
+ */
+import { revalidatePath } from "next/cache";
+import { getCurrentUser } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin";
+import { MAX_PHOTO_BYTES } from "@/lib/images/process";
+import type { FamilyState } from "@/lib/family";
+import { RUN_ID, type CheckCropResult, type CheckPlan, type FamilyDraft, type MakeInput, type SaveDraftResult, type StartRunResult } from "@/lib/familyPhotos/contract";
+import {
+  BAD_INPUT,
+  NOT_OPEN,
+  RUN_GONE,
+  checkFamilyCrop,
+  deleteFamilyRun,
+  dropFamilyCrop,
+  familyCropUrls,
+  familyPhotoPlan,
+  makeFamilyFromPhotos,
+  resumeFamilyRun,
+  saveFamilyDraft,
+  startFamilyPhotoRun,
+  type PickUpResult,
+} from "@/lib/familyPhotos/service";
+
+const UNREADABLE = "We couldn't read that file as a photo. Please try a JPG, PNG or HEIC.";
+
+/** The signed-in admin, or null for anyone else. */
+async function admin() {
+  const user = await getCurrentUser();
+  return isAdminEmail(user.email) ? user : null;
+}
+
+const runIdOk = (runId: unknown): runId is string => typeof runId === "string" && RUN_ID.test(runId);
+
+/** Ticking the permission box: records it and opens a run. */
+export async function startRunAction(version: string): Promise<StartRunResult> {
+  const user = await admin();
+  if (!user) return { ok: false, message: NOT_OPEN };
+  return startFamilyPhotoRun(user.id, String(version));
+}
+
+/** Photo checks left this hour, and the drawings the credits cover. */
+export async function planAction(): Promise<CheckPlan> {
+  const user = await admin();
+  if (!user) return { checksLeft: 0, nextCheckAt: null, drawingsCovered: null };
+  return familyPhotoPlan(user.id);
+}
+
+/** One tapped face's photo check (fields runId, subject and photo). */
+export async function checkCropAction(fd: FormData): Promise<CheckCropResult> {
+  const user = await admin();
+  if (!user) return { ok: false, reason: "run", message: NOT_OPEN, problems: [], plan: null };
+  const runId = fd.get("runId");
+  const subject = fd.get("subject");
+  const photo = fd.get("photo");
+  if (subject !== "child" && subject !== "grownup" && subject !== "pet") return { ok: false, reason: "failed", message: BAD_INPUT, problems: [], plan: null };
+  if (!(photo instanceof File) || photo.size <= 0 || photo.size > MAX_PHOTO_BYTES) return { ok: false, reason: "unreadable", message: UNREADABLE, problems: [], plan: null };
+  if (!runIdOk(runId)) return { ok: false, reason: "run", message: RUN_GONE, problems: [], plan: null };
+  return checkFamilyCrop(user.id, runId, subject, Buffer.from(await photo.arrayBuffer()));
+}
+
+/** A checked crop that left its card. */
+export async function dropCropAction(runId: string, cropId: string): Promise<{ ok: true }> {
+  const user = await admin();
+  if (user && runIdOk(runId)) await dropFamilyCrop(user.id, runId, String(cropId));
+  return { ok: true };
+}
+
+export async function saveDraftAction(runId: string, draft: FamilyDraft): Promise<SaveDraftResult> {
+  const user = await admin();
+  if (!user) return { ok: false, message: NOT_OPEN, gone: true };
+  if (!runIdOk(runId)) return { ok: false, message: RUN_GONE, gone: true };
+  return saveFamilyDraft(user.id, runId, draft);
+}
+
+/** Pick up (madeIds: the final round of Make closed the sort meanwhile). */
+export async function resumeRunAction(runId: string): Promise<PickUpResult> {
+  const user = await admin();
+  if (!user) return { ok: false, message: NOT_OPEN };
+  if (!runIdOk(runId)) return { ok: false, message: RUN_GONE };
+  return resumeFamilyRun(user.id, runId);
+}
+
+/** Fresh links for checked photos. */
+export async function cropUrlsAction(runId: string, cropIds: string[]): Promise<Record<string, string>> {
+  const user = await admin();
+  if (!user || !runIdOk(runId) || !Array.isArray(cropIds)) return {};
+  return familyCropUrls(user.id, runId, cropIds);
+}
+
+/**
+ * One round of Make. Only the final round revalidates: any revalidation makes Next re-render this page
+ * in the same response, and the screen moves on to "Your new characters" itself.
+ */
+export async function makeAction(runId: string, input: MakeInput): Promise<FamilyState> {
+  const user = await admin();
+  if (!user) return { ok: false, message: NOT_OPEN, rows: {} };
+  if (!runIdOk(runId)) return { ok: false, message: RUN_GONE, rows: {} };
+  const res = await makeFamilyFromPhotos(user.id, runId, input);
+  if (res.ok && (input as { final?: unknown } | null)?.final === true) revalidatePath("/");
+  return res;
+}
+
+/** Start over (madeIds: the final round of Make closed the sort first, so nothing was deleted). */
+export async function deleteRunAction(runId: string): Promise<{ ok: true; madeIds?: string[] }> {
+  const user = await admin();
+  if (!user || !runIdOk(runId)) return { ok: true };
+  const { madeIds } = await deleteFamilyRun(user.id, runId);
+  return madeIds.length ? { ok: true, madeIds } : { ok: true };
+}

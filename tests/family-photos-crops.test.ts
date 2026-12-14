@@ -5,17 +5,21 @@ import {
   containsBox,
   cutShortSide,
   dogCrop,
+  FACE_SIDE_WIDE,
   faceCrop,
   forbiddenFor,
   fromDetector,
   headZone,
+  hiddenReason,
   intersects,
+  iou,
   keepBest,
   overlapArea,
   overlapRatio,
   padBox,
   scaleBox,
   squareAround,
+  tightFaceCrop,
   type NearbyPeople,
   type PhotoSize,
 } from "@/lib/familyPhotos/crops";
@@ -129,21 +133,45 @@ describe("person crops", () => {
     expectGoodFaceCrop(widened, box(1000, 600, 182, 182), photo, nobody);
   });
 
-  it("widens a face of 143 px (3.6 x 143 = 515) but not one of 142 px (511): too small gives null", () => {
-    const f143 = box(1000, 600, 143, 143);
-    expectGoodFaceCrop(faceCrop(f143, photo, nobody), f143, photo, nobody);
-    expect(faceCrop(box(1000, 600, 142, 142), photo, nobody)).toBeNull();
+  it("widens a face of 86 px (6 x 86 = 516) to exactly a 512 square, but not one of 85 px (510): too small gives null", () => {
+    expect(FACE_SIDE_WIDE).toBe(6);
+    const f86 = box(1000, 600, 86, 86);
+    const widened = faceCrop(f86, photo, nobody);
+    expectGoodFaceCrop(widened, f86, photo, nobody);
+    expect(widened).toMatchObject({ w: CROP_MIN, h: CROP_MIN });
+    expect(faceCrop(box(1000, 600, 85, 85), photo, nobody)).toBeNull();
     expect(faceCrop(box(1000, 600, 40, 40), photo, nobody)).toBeNull();
+    // The 2.8 rule is unchanged for a face big enough: 2.8 x 300 = 840.
+    expect(faceCrop(box(1000, 400, 300, 300), photo, nobody)?.w).toBe(840);
   });
 
   it("widens a small face only when nothing forbidden is near", () => {
-    const face = box(1000, 600, 150, 150);
+    const face = box(1000, 600, 100, 100);
     // Faces 250 px away on both sides: no 512 square around this face can leave them out.
-    const near = { faces: [box(750, 600, 150, 150), box(1250, 600, 150, 150)], persons: [] };
+    const near = { faces: [box(750, 600, 100, 100), box(1250, 600, 100, 100)], persons: [] };
     expect(faceCrop(face, photo, near)).toBeNull();
     // Far away, it doesn't matter.
-    const far = { faces: [box(2000, 600, 150, 150)], persons: [] };
+    const far = { faces: [box(2000, 600, 100, 100)], persons: [] };
     expectGoodFaceCrop(faceCrop(face, photo, far), face, photo, far);
+    // Another person's head zone (their face not found) counts too.
+    const stranger = { faces: [], persons: [box(1150, 450, 300, 1000)] };
+    const crop = faceCrop(face, photo, stranger);
+    expectGoodFaceCrop(crop, face, photo, stranger);
+    expect(intersects(crop!, headZone(stranger.persons[0]))).toBe(false);
+  });
+
+  it("says why a face is hidden: too small on its own, or too close to someone else's head", () => {
+    expect(hiddenReason(box(1000, 600, 85, 85), photo, nobody)).toBe("small");
+    const face = box(1000, 600, 120, 120);
+    expect(hiddenReason(face, photo, nobody)).toBeNull();
+    const boxedIn = { faces: [box(800, 600, 120, 120), box(1200, 600, 120, 120)], persons: [] };
+    expect(faceCrop(face, photo, boxedIn)).toBeNull();
+    expect(hiddenReason(face, photo, boxedIn)).toBe("close");
+    // Neighbours' head zones (faces not found) box it in the same way.
+    const heads = { faces: [], persons: [box(780, 560, 160, 800), box(1180, 560, 160, 800)] };
+    expect(hiddenReason(face, photo, heads)).toBe("close");
+    // Too small is too small, whoever is near.
+    expect(hiddenReason(box(1000, 600, 85, 85), photo, boxedIn)).toBe("small");
   });
 
   it("slides away from another face before shrinking", () => {
@@ -246,6 +274,76 @@ describe("person crops", () => {
     // The scenes exercise both outcomes.
     expect(found).toBeGreaterThan(100);
     expect(none).toBeGreaterThan(50);
+  });
+});
+
+describe("tight crops and overlap", () => {
+  it("measures intersection over union", () => {
+    expect(iou(box(0, 0, 10, 10), box(5, 0, 10, 10))).toBeCloseTo(50 / 150);
+    expect(iou(box(0, 0, 100, 100), box(0, 0, 100, 50))).toBe(0.5);
+    expect(iou(box(0, 0, 100, 100), box(0, 0, 100, 40))).toBeCloseTo(0.4);
+    expect(iou(box(0, 0, 10, 10), box(10, 0, 10, 10))).toBe(0);
+    expect(iou(box(3, 4, 10, 10), box(3, 4, 10, 10))).toBe(1);
+  });
+
+  it("cuts the tightest square: 2.0 face heights, or CROP_MIN for a small face", () => {
+    const face = box(1000, 400, 300, 300);
+    const tight = tightFaceCrop(face, photo, nobody);
+    expectGoodFaceCrop(tight, face, photo, nobody);
+    expect(tight!.w).toBe(600);
+    const small = box(1000, 600, 120, 120);
+    expect(tightFaceCrop(small, photo, nobody)).toMatchObject({ w: CROP_MIN, h: CROP_MIN });
+    expect(tightFaceCrop(box(1000, 600, 85, 85), photo, nobody)).toBeNull();
+    // Something forbidden right against the face: none.
+    expect(tightFaceCrop(face, photo, { faces: [box(1310, 420, 300, 300)], persons: [] })).toBeNull();
+  });
+
+  it("is never bigger than faceCrop and never holds anything forbidden (random group photos)", () => {
+    const rand = random(1213);
+    let both = 0;
+    for (let scene = 0; scene < 300; scene++) {
+      const size = { width: 800 + Math.floor(rand() * 4000), height: 600 + Math.floor(rand() * 3000) };
+      const faces: Box[] = [];
+      const persons: Box[] = [];
+      for (let p = 1 + Math.floor(rand() * 6); p > 0; p--) {
+        const h = 60 + rand() * 600;
+        const x = rand() * (size.width - h * 0.9);
+        const y = rand() * (size.height - h);
+        if (rand() < 0.8) faces.push({ x, y, w: h * (0.75 + rand() * 0.25), h });
+        if (rand() < 0.7) persons.push(clampBox({ x: x - h / 2, y: y - h * 0.3, w: h * 2, h: h * 4 }, size));
+      }
+      for (const face of faces) {
+        const near = { faces: faces.filter((f) => f !== face), persons };
+        const wide = faceCrop(face, size, near);
+        const tight = tightFaceCrop(face, size, near);
+        if (tight) expectGoodFaceCrop(tight, face, size, near);
+        if (wide && tight) {
+          both++;
+          expect(boxArea(tight)).toBeLessThanOrEqual(boxArea(wide));
+        }
+      }
+    }
+    expect(both).toBeGreaterThan(100);
+  });
+
+  it("never puts another face of the photo in a face's crop, so a face marked Baby later is in no crop (3 faces)", () => {
+    const rand = random(99);
+    let crops = 0;
+    for (let scene = 0; scene < 300; scene++) {
+      const size = { width: 1500 + Math.floor(rand() * 3000), height: 1200 + Math.floor(rand() * 2500) };
+      const faces: Box[] = [];
+      for (let i = 0; i < 3; i++) {
+        const h = 90 + rand() * 400;
+        faces.push({ x: rand() * (size.width - h), y: rand() * (size.height - h), w: h * 0.85, h });
+      }
+      for (const face of faces) {
+        const crop = faceCrop(face, size, { faces: faces.filter((f) => f !== face), persons: [] });
+        if (!crop) continue;
+        crops++;
+        for (const other of faces) if (other !== face) expect(intersects(crop, other)).toBe(false);
+      }
+    }
+    expect(crops).toBeGreaterThan(200);
   });
 });
 

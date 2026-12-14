@@ -39,6 +39,7 @@ async function main() {
   // Spend and sign-up alerts for the admins, and tidying old rate-limit counters.
   const { checkSpendAlerts } = await import("../lib/cost/alerts");
   const { pruneRateEvents } = await import("../lib/rateLimit");
+  const { pruneFamilyPhotoRuns } = await import("../lib/familyPhotos/service");
   const { backfillSignupEvents, thinSignupLog } = await import("../lib/accounts/signupLog");
   const { sendApprovalDigest } = await import("../lib/accounts/approval");
   const { repairStuckBooks } = await import("../lib/jobs/aiJobs");
@@ -57,6 +58,8 @@ async function main() {
   };
   const firstCopies = setTimeout(fillCopies, 60_000);
   const copyTimer = setInterval(fillCopies, 6 * 3600_000);
+  // "Add your family from photos": runs nobody came back to, and their checked crops. One pass at a time.
+  let pruningRuns = false;
   // The check-in comes from this timer and never at start-up, so a worker that crashes on every
   // start doesn't look alive. The website warns the admins when check-ins stop (lib/jobs/heartbeat.ts).
   const guardTimer = setInterval(() => {
@@ -65,6 +68,12 @@ async function main() {
     checkSpendAlerts().catch((err) => log.error("Spend alert check failed", { err }));
     sendApprovalDigest().catch((err) => log.error("Approval digest failed", { err }));
     pruneRateEvents().catch((err) => log.error("Rate counter cleanup failed", { err }));
+    if (!pruningRuns) {
+      pruningRuns = true;
+      pruneFamilyPhotoRuns()
+        .catch((err) => log.error("Family photo clean-up failed", { err }))
+        .finally(() => (pruningRuns = false));
+    }
     thinSignupLog().catch((err) => log.error("Sign-up log thinning failed", { err }));
     repairStuckBooks().catch((err) => log.error("Stuck book repair failed", { err }));
   }, 5 * 60_000);

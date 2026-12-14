@@ -202,6 +202,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         await tx.cartItem.deleteMany({ where: { userId } });
         // Children, grown-ups and pets: photos, characters, books, pages, versions and print files cascade.
         await tx.childProfile.deleteMany({ where: { userId } });
+        // Add your family from photos: its runs (their checked crops cascade) and the permissions given.
+        await tx.familyPhotoRun.deleteMany({ where: { userId } });
+        await tx.consentRecord.deleteMany({ where: { userId } });
         await tx.book.deleteMany({ where: { userId } });
         // Custom themes. One still used by a book elsewhere (shouldn't happen) is kept but no longer linked to the account.
         await tx.theme.deleteMany({ where: { ownerId: userId, isBuiltIn: false, books: { none: {} } } });
@@ -253,6 +256,8 @@ export async function sweepDeletedAccount(userId: string, jobId: string) {
   const files = await getStorage().deletePrefix(userPrefix(userId));
   await db.$transaction([
     db.childProfile.deleteMany({ where: { userId } }),
+    db.familyPhotoRun.deleteMany({ where: { userId } }),
+    db.consentRecord.deleteMany({ where: { userId } }),
     db.book.deleteMany({ where: { userId } }),
     db.theme.deleteMany({ where: { ownerId: userId, isBuiltIn: false, books: { none: {} } } }),
     db.order.deleteMany({ where: { userId, paidAt: null, status: { in: UNPAID_ORDER_STATUSES } } }),

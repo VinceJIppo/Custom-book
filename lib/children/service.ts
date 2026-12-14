@@ -78,8 +78,16 @@ function toRow(d: ChildProfileInput) {
 }
 
 /** The write for a checked child, so several people can be saved together (lib/children/family.ts). */
-export function insertChild(userId: string, d: ChildProfileInput) {
-  return db.childProfile.create({ data: { userId, ...toRow(d) } });
+/** Ties a profile made from "Add your family from photos" to its permission, run and card. */
+export interface ProfileLink {
+  consentRecordId: string;
+  familyRunId: string;
+  familySlot: string;
+  guardianConsentAt: Date | null;
+}
+
+export function insertChild(userId: string, d: ChildProfileInput, link?: ProfileLink) {
+  return db.childProfile.create({ data: { userId, ...toRow(d), ...(link ?? {}) } });
 }
 
 export async function createChild(userId: string, raw: unknown): Promise<SaveResult> {
@@ -142,8 +150,8 @@ function grownUpRow(d: GrownUpInput) {
 }
 
 /** Saves a grown-up that validateGrownUpInput has already passed (so their words are checked once). */
-export function insertGrownUp(userId: string, d: GrownUpInput) {
-  return db.childProfile.create({ data: { userId, ...grownUpRow(d) } });
+export function insertGrownUp(userId: string, d: GrownUpInput, link?: ProfileLink) {
+  return db.childProfile.create({ data: { userId, ...grownUpRow(d), ...(link ?? {}) } });
 }
 
 export async function createGrownUp(userId: string, raw: unknown): Promise<SaveResult> {
@@ -210,8 +218,8 @@ function petRow(d: PetInput) {
 }
 
 /** Saves a pet that validatePetInput has already passed (so its words are checked once). */
-export function insertPet(userId: string, d: PetInput) {
-  return db.childProfile.create({ data: { userId, ...petRow(d) } });
+export function insertPet(userId: string, d: PetInput, link?: ProfileLink) {
+  return db.childProfile.create({ data: { userId, ...petRow(d), ...(link ?? {}) } });
 }
 
 export async function createPet(userId: string, raw: unknown): Promise<SaveResult> {

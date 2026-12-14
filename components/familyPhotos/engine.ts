@@ -16,10 +16,12 @@ import {
   dogCrop,
   faceCrop,
   fromDetector,
+  hiddenReason,
   keepBest,
   squareAround,
   type PhotoSize,
 } from "@/lib/familyPhotos/crops";
+import { photoKey } from "@/lib/familyPhotos/photoKey";
 import { faceQuality, SHARP_PATCH, sharpness, toGrey } from "@/lib/familyPhotos/quality";
 import {
   CROP_MIN,
@@ -335,7 +337,9 @@ export function createFaceEngine(): FaceEngine {
     if (stopped) throw new FinderStopped();
     if (!human) await load();
     const h = human!;
-    const result: PhotoResult = { photo, width: 0, height: 0, faces: [], dogs: [], tooSmall: 0 };
+    // The photo's key (no file name), so a photo chosen again after a reload is recognised.
+    const key = await photoKey(file).catch(() => "");
+    const result: PhotoResult = { photo, photoKey: key, width: 0, height: 0, faces: [], dogs: [], faceBoxes: [], persons: [], tooSmall: 0, tooClose: 0 };
     const decoded = await decode(file);
     if (decoded === "unreadable" || decoded === "too-big") return { ...result, error: decoded };
     const size: PhotoSize = { width: decoded.width, height: decoded.height };
@@ -367,19 +371,26 @@ export function createFaceEngine(): FaceEngine {
         objects.filter((o) => o.label === "dog" && o.box.w > 0 && o.box.h > 0),
         DOG_OVERLAP,
       );
+      // Every face and person box stays in page memory, so a re-cut keeps them all out (lib/familyPhotos/recut.ts).
+      result.faceBoxes = faces.map((f) => f.box);
+      result.persons = persons;
 
       const drawable: Omit<FoundFace, "id" | "thumb">[] = [];
       for (const face of faces) {
         const others = faces.filter((f) => f !== face).map((f) => f.box);
-        const crop = faceCrop(face.box, size, { faces: others, persons });
+        const near = { faces: others, persons };
+        const crop = faceCrop(face.box, size, near);
         if (!crop) {
-          result.tooSmall++;
+          // Hidden from the grid: too small even on its own, or too close to someone else's head.
+          if (hiddenReason(face.box, size, near) === "close") result.tooClose++;
+          else result.tooSmall++;
           continue;
         }
         const onCopy = { x: face.box.x * sx, y: face.box.y * sy, w: face.box.w * sx, h: face.box.h * sy };
         const sharp = faceSharpness(copy, onCopy);
         drawable.push({
           photo,
+          photoKey: key,
           box: face.box,
           score: face.score,
           sharpness: sharp,
@@ -401,6 +412,7 @@ export function createFaceEngine(): FaceEngine {
         const entry: FoundDog = {
           id: `${photo}-d${n}`,
           photo,
+          photoKey: key,
           box: dog.box,
           score: dog.score,
           crop: dogCrop(dog.box, size, avoid),
@@ -428,7 +440,19 @@ export function createFaceEngine(): FaceEngine {
         URL.revokeObjectURL(found.thumb);
         thumbs.delete(found.thumb);
       }
-      return { photo, width: size.width, height: size.height, faces: [], dogs: [], tooSmall: 0, error: "unreadable" };
+      return {
+        photo,
+        photoKey: key,
+        width: size.width,
+        height: size.height,
+        faces: [],
+        dogs: [],
+        faceBoxes: [],
+        persons: [],
+        tooSmall: 0,
+        tooClose: 0,
+        error: "unreadable",
+      };
     } finally {
       if (copy) freeCanvas(copy);
       decoded.close();

@@ -1,10 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 
-// The family photo sorter (admin preview) on a phone-sized window, in both themes. The desktop
-// project runs it once at 390 by 844. The local single-user account is an admin (lib/admin.ts:
-// with ADMIN_EMAILS empty, the single user is the admin), so it can open /family/photos.
+// The family photo sorter (admin preview) on a phone-sized window. The desktop project runs it once
+// at 390 by 844. The local single-user account is an admin (lib/admin.ts: with ADMIN_EMAILS empty,
+// the single user is the admin), so it can open /family/photos. Checks go to the mock checker, which
+// passes every photo except one that is partly pure magenta (lib/providers/vision/mock.ts).
 test.use({ viewport: { width: 390, height: 844 } });
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "family-photos");
@@ -26,6 +29,61 @@ async function onboard(page: Page, theme: "daytime" | "bedtime") {
     await page.waitForURL((u) => !u.pathname.startsWith("/welcome"));
   }
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+}
+
+/**
+ * Opens /family/photos on its start screen. The local admin account and the dev database are
+ * shared by every test (and by anyone using the dev server), so a sort left open with a draft (a
+ * test that stopped part way, a retry, manual use) shows "Pick up" first: Start over ends it (one
+ * run at a time, newest first) until the start screen shows.
+ */
+async function startFresh(page: Page) {
+  await page.goto("/family/photos");
+  const screen = page.getByTestId("family-photos");
+  for (let i = 0; i < 5; i++) {
+    await expect(screen).toHaveAttribute("data-state", /^(start|resume)$/);
+    if ((await screen.getAttribute("data-state")) !== "resume") break;
+    const over = page.getByTestId("start-over");
+    await expect(over).toBeEnabled({ timeout: 30_000 });
+    await over.click();
+    await expect(screen).toHaveAttribute("data-state", "start");
+    await page.reload();
+  }
+  await expect(screen).toHaveAttribute("data-state", "start");
+}
+
+/**
+ * Counts the photo checks sent: POST requests whose body carries a JPEG (each check sends one cut-out
+ * photo). Chromium leaves file parts out of the body Playwright sees, so a multipart body counts too:
+ * on this page only the photo check sends one (every other action's arguments go as plain text).
+ */
+function checkRequests(page: Page) {
+  const seen = { count: 0 };
+  page.on("request", (r) => {
+    if (r.method() !== "POST") return;
+    const body = r.postDataBuffer();
+    const multipart = (r.headers()["content-type"] ?? "").startsWith("multipart/form-data");
+    if (multipart || (body && body.includes("Content-Type: image/jpeg"))) seen.count++;
+  });
+  return seen;
+}
+
+/**
+ * family-3.jpg with a pure magenta patch over the shirt and paper below the chin: inside the face's
+ * head-and-shoulders crop (about 36% of it) and never over the face, so the finder still finds the
+ * face and the mock checker refuses its crop.
+ */
+async function magentaPhoto(info: TestInfo): Promise<string> {
+  const out = info.outputPath("family-3-magenta.jpg");
+  await mkdir(path.dirname(out), { recursive: true });
+  const patch = await sharp({ create: { width: 1200, height: 380, channels: 3, background: "#ff00ff" } })
+    .png()
+    .toBuffer();
+  await sharp(path.join(FIXTURES, "family-3.jpg"))
+    .composite([{ input: patch, left: 600, top: 1050 }])
+    .jpeg({ quality: 90 })
+    .toFile(out);
+  return out;
 }
 
 async function expectNoSideScroll(page: Page) {
@@ -73,45 +131,24 @@ async function watchPrimaries(page: Page) {
 
 const primaryCounts = (page: Page) => page.evaluate(() => (window as unknown as { __primaries: { looking: number; making: number; lookingMax: number; makingMax: number } }).__primaries);
 
-/**
- * Of the face tiles labelled `fromLabel`, the one whose thumbnail looks most like the thumbnail of
- * `like` (family-3's only face is the same painted person as one face in family-1).
- */
-async function mostAlike(page: Page, fromLabel: string, like: string): Promise<number> {
-  return page.evaluate(
-    ({ fromLabel, like }) => {
-      const pixels = (img: HTMLImageElement) => {
-        const c = document.createElement("canvas");
-        c.width = c.height = 24;
-        const ctx = c.getContext("2d")!;
-        ctx.drawImage(img, 0, 0, 24, 24);
-        return ctx.getImageData(0, 0, 24, 24).data;
-      };
-      const tiles = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-testid=face-tile]"));
-      const target = tiles.find((t) => t.getAttribute("aria-label") === like)!;
-      const want = pixels(target.querySelector("img")!);
-      const options = tiles.filter((t) => t.getAttribute("aria-label") === fromLabel);
-      let best = 0;
-      let bestDiff = Infinity;
-      options.forEach((t, i) => {
-        const got = pixels(t.querySelector("img")!);
-        let diff = 0;
-        for (let j = 0; j < got.length; j++) diff += Math.abs(got[j] - want[j]);
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          best = i;
-        }
-      });
-      return best;
-    },
-    { fromLabel, like },
-  );
+/** Ticks the permission box and chooses these photos, then waits until every one has been looked at. */
+async function choosePhotos(page: Page, files: string[]) {
+  const consent = page.getByTestId("family-photos-consent");
+  await expect(consent).toBeEnabled({ timeout: 30_000 });
+  await consent.check();
+  await expect(page.getByTestId("choose-photos")).toBeEnabled();
+  await page.getByTestId("choose-photos").setInputFiles(files);
+  await expect(page.getByTestId("family-photos")).toHaveAttribute("data-state", "sorting");
+  await expect(page.getByTestId("looking")).toHaveCount(0, { timeout: 90_000 });
 }
 
+const READY_URL = /\/family\/ready\?people=[a-z0-9]+$/i;
+const READY_URL_2 = /\/family\/ready\?people=[a-z0-9]+,[a-z0-9]+$/i;
+
 for (const theme of ["daytime", "bedtime"] as const) {
-  test(`${theme}: an admin sorts three family photos into two characters, all on this device`, async ({ page }, info) => {
+  test(`${theme}: sorts three photos into two characters, checks each as it goes, and fixes a face with Undo`, async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
 
     // Nothing may go to another site: not the photos, not the finder's files.
     const offSite: string[] = [];
@@ -132,14 +169,15 @@ for (const theme of ["daytime", "bedtime"] as const) {
 
     await watchPrimaries(page);
     await onboard(page, theme);
+    await startFresh(page);
     const kid = unique("Robin");
     const mom = unique("Rosa");
 
     // Start: one primary (Choose photos), which waits for the permission box.
-    await page.goto("/family/photos");
     const screen = page.getByTestId("family-photos");
-    await expect(screen).toHaveAttribute("data-state", "start");
     await expect(page.getByRole("heading", { level: 1, name: "Add your family from photos" })).toBeVisible();
+    await expect(page.getByText("Please add photos of your own family")).toBeVisible();
+    await expect(screen.getByRole("link", { name: "Photo privacy" })).toHaveAttribute("href", "/photo-privacy");
     const consent = page.getByTestId("family-photos-consent");
     await expect(consent).toBeEnabled({ timeout: 30_000 });
     await expect(consent).not.toBeChecked();
@@ -148,28 +186,21 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await expectCleanHeadings(page);
     await expectNoSideScroll(page);
 
-    await consent.check();
-    await expect(page.getByTestId("choose-photos")).toBeEnabled();
-    await page.getByTestId("choose-photos").setInputFiles(photos);
-
     // The browser looks at each photo and shows the faces: 2, 2 and 1.
-    await expect(screen).toHaveAttribute("data-state", "sorting");
+    await choosePhotos(page, photos);
     const faces = page.getByTestId("face-tile");
-    await expect(faces).toHaveCount(5, { timeout: 90_000 });
-    await expect(page.getByTestId("looking")).toHaveCount(0);
+    await expect(faces).toHaveCount(5);
     await expect(page.getByRole("button", { name: "Face from photo 1" })).toHaveCount(2);
     await expect(page.getByRole("button", { name: "Face from photo 2" })).toHaveCount(2);
     await expect(page.getByRole("button", { name: "Face from photo 3" })).toHaveCount(1);
-    await expect(page.getByTestId("too-small-note")).toHaveCount(0);
     await expect(page.getByTestId("unreadable-note")).toHaveCount(0);
     await expect(primaries(page)).toHaveCount(0);
     await expectCleanHeadings(page);
     await expectNoSideScroll(page);
 
-    // The first person: the face in photo 1 that is the same child as photo 3's.
-    const kidIn1 = await mostAlike(page, "Face from photo 1", "Face from photo 3");
-    const kidFace = page.getByRole("button", { name: "Face from photo 1" }).nth(kidIn1);
-    const momFace = page.getByRole("button", { name: "Face from photo 1" }).nth(1 - kidIn1);
+    // The first person: the first face in photo 1.
+    const kidFace = page.getByRole("button", { name: "Face from photo 1" }).nth(0);
+    const momFace = page.getByRole("button", { name: "Face from photo 1" }).nth(1);
     await kidFace.click();
     const cards = page.getByTestId("photo-card");
     await expect(cards).toHaveCount(1);
@@ -182,6 +213,10 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await first.getByRole("button", { name: "Girl" }).click();
     await first.getByRole("button", { name: "6 years old" }).click();
     await expect(first.getByRole("button", { name: "6 years old" })).toHaveAttribute("aria-pressed", "true");
+    // With Girl and an age, the photo is checked by itself.
+    const kidPill = first.getByTestId("card-pill");
+    await expect(kidPill).toHaveText(/^(Checking photos|Photos ready)$/);
+    await expect(kidPill).toHaveText("Photos ready", { timeout: 20_000 });
     // Complete now: one primary.
     await expect(page.getByTestId("make-characters")).toHaveText("Make 1 character");
     await expect(primaries(page)).toHaveCount(1);
@@ -202,7 +237,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     // Faces in photo 2 are still free.
     for (const f of await page.getByRole("button", { name: "Face from photo 2" }).all()) await expect(f).not.toHaveAttribute("aria-disabled", "true");
 
-    // The second person.
+    // The second person, with a second photo from photo 2.
     await page.getByTestId("add-someone-else").click();
     await expect(page.getByTestId("add-someone-else")).toHaveCount(0);
     await expect(momFace).not.toHaveAttribute("aria-disabled", "true");
@@ -213,19 +248,50 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await page.keyboard.type(mom);
     await second.getByRole("button", { name: "Mom" }).click();
     await expect(second.getByRole("button", { name: "Mom (chosen)" })).toBeVisible();
+    await page.getByRole("button", { name: "Face from photo 2" }).nth(0).click();
+    await expect(second.getByRole("img")).toHaveCount(2);
     // Each face shows whose it is.
     await expect(kidFace).toContainText(kid);
     await expect(momFace).toContainText(mom);
 
+    // Fixing a face: Mom's second photo moves to the kid in two taps, and Undo puts it back.
+    await second.getByRole("button", { name: `Photo 2 of ${mom}` }).click();
+    const menu = page.getByTestId("face-menu");
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("heading", { level: 2, name: "Fix this photo" })).toBeVisible();
+    await expect(primaries(page)).toHaveCount(1);
+    await expectCleanHeadings(page);
+    await expectNoSideScroll(page);
+    await menu.getByRole("button", { name: `Move to ${kid}` }).click();
+    await expect(menu).toHaveCount(0);
+    await expect(page.getByTestId("undo-status")).toContainText(`Moved to ${kid}.`);
+    await expect(first.getByRole("img")).toHaveCount(3);
+    await expect(second.getByRole("img")).toHaveCount(1);
+    await page.getByTestId("undo").click();
+    await expect(second.getByRole("img")).toHaveCount(2);
+    await expect(first.getByRole("img")).toHaveCount(2);
+    await expect(page.getByTestId("undo")).toHaveCount(0);
+    // The Undo button went: the card the photo came back to has the focus, not the page.
+    await expect(second).toBeFocused();
+
+    // Join with… makes way for Cancel: the focus moves on to Join here, and comes back after Cancel.
+    await second.getByTestId("join-with").click();
+    await expect(first.getByTestId("join-here")).toBeFocused();
+    await second.getByTestId("join-cancel").click();
+    await expect(second.getByTestId("join-with")).toBeFocused();
+
+    // Both cards' photos passed their checks.
+    await expect(first.getByTestId("card-pill")).toHaveText("Photos ready", { timeout: 20_000 });
+    await expect(second.getByTestId("card-pill")).toHaveText("Photos ready", { timeout: 20_000 });
     const makeButton = page.getByTestId("make-characters");
     await expect(makeButton).toHaveText("Make 2 characters");
     await expect(primaries(page)).toHaveCount(1);
     await expectCleanHeadings(page);
     await expectNoSideScroll(page);
 
-    // Make: the photos are cut here and saved through the family save, then on to "Your new characters".
+    // Make: everyone is made from the checked photos, then on to "Your new characters".
     await makeButton.click();
-    await page.waitForURL(/\/family\/ready\?people=[a-z0-9]+,[a-z0-9]+$/i, { timeout: 90_000 });
+    await page.waitForURL(READY_URL_2, { timeout: 90_000 });
     for (const name of [kid, mom]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible({ timeout: 30_000 });
     await expectCleanHeadings(page);
     await expectNoSideScroll(page);
@@ -238,8 +304,166 @@ for (const theme of ["daytime", "bedtime"] as const) {
     expect(seen.making, "the making state was seen").toBeGreaterThan(0);
     expect(seen.makingMax, "primary buttons while making").toBe(0);
     expect(offSite, "requests to other sites").toEqual([]);
+    await expect(screen).toHaveCount(0);
   });
 }
+
+test("a photo that fails its check asks for another", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
+  test.setTimeout(180_000);
+  const magenta = await magentaPhoto(info);
+  await onboard(page, "daytime");
+  await startFresh(page);
+  const kid = unique("Ivy");
+
+  await choosePhotos(page, [photos[0], magenta]);
+  const bad = page.getByRole("button", { name: "Face from photo 2" });
+  await expect(bad).toHaveCount(1);
+  await bad.click();
+  const card = page.getByTestId("photo-card");
+  await expect(card).toHaveCount(1);
+  await expect(card.getByTestId("card-name")).toBeFocused();
+  await page.keyboard.type(kid);
+  await card.getByRole("button", { name: "Girl" }).click();
+  await card.getByRole("button", { name: "6 years old" }).click();
+
+  // The check says no: the card asks for another photo, says why, and is open for one.
+  const pill = card.getByTestId("card-pill");
+  await expect(pill).toHaveText("Pick another photo", { timeout: 20_000 });
+  await expect(card.getByTestId("card-check-note")).toContainText("1 photo didn’t pass: We found 2 faces.");
+  await expect(page.getByTestId("helper")).toHaveText(`Adding photos of ${kid} (0 of 3)`);
+  await expect(card.getByTestId("card-photo")).toHaveCount(0);
+  // The refused face is greyed out, so it is never paid for twice.
+  await expect(bad).toHaveAttribute("aria-disabled", "true");
+  await expect(bad).toContainText("Didn’t pass");
+  await expect(primaries(page)).toHaveCount(0);
+  await expectCleanHeadings(page);
+  await expectNoSideScroll(page);
+
+  await page.getByRole("button", { name: "Face from photo 1" }).nth(0).click();
+  await expect(pill).toHaveText("Photos ready", { timeout: 20_000 });
+  const makeButton = page.getByTestId("make-characters");
+  await expect(makeButton).toHaveText("Make 1 character");
+  await expect(primaries(page)).toHaveCount(1);
+  await makeButton.click();
+  await page.waitForURL(READY_URL, { timeout: 90_000 });
+  await expect(page.getByRole("heading", { level: 2, name: kid })).toBeVisible({ timeout: 30_000 });
+});
+
+test("a reload keeps the names and checked photos, and Pick up brings them back", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
+  test.setTimeout(240_000);
+  await onboard(page, "daytime");
+  await startFresh(page);
+  const kid = unique("Juno");
+  const screen = page.getByTestId("family-photos");
+
+  await choosePhotos(page, photos);
+  await expect(page.getByTestId("face-tile")).toHaveCount(5);
+  await page.getByRole("button", { name: "Face from photo 1" }).nth(0).click();
+  const card = page.getByTestId("photo-card");
+  await expect(card.getByTestId("card-name")).toBeFocused();
+  await page.keyboard.type(kid);
+  await card.getByRole("button", { name: "Girl" }).click();
+  await card.getByRole("button", { name: "6 years old" }).click();
+  await expect(card.getByTestId("card-pill")).toHaveText("Photos ready", { timeout: 20_000 });
+  // The draft that holds the passed photo is saved (the same render that shows "Photos ready" says it isn't yet).
+  await expect(screen).toHaveAttribute("data-draft", "saved", { timeout: 10_000 });
+
+  await page.reload();
+  await expect(screen).toHaveAttribute("data-state", "resume");
+  await expect(page.getByTestId("resume-note")).toHaveText(`You were part way through: ${kid}.`);
+  await expect(primaries(page)).toHaveCount(1);
+  await expect(page.getByTestId("family-photos-consent")).toHaveCount(0);
+  await expectCleanHeadings(page);
+  await expectNoSideScroll(page);
+  const pickUp = page.getByTestId("pick-up");
+  await expect(pickUp).toBeEnabled({ timeout: 30_000 });
+  await pickUp.click();
+
+  // Back: the name, the chips and the checked photo (from the server, since the photos are not chosen yet).
+  await expect(screen).toHaveAttribute("data-state", "sorting");
+  await expect(card.getByTestId("card-name")).toHaveValue(kid);
+  await expect(card.getByRole("button", { name: "Girl (chosen)" })).toBeVisible();
+  const restored = card.getByRole("img", { name: `Photo 1 of ${kid}` });
+  await expect(restored).toBeVisible();
+  await expect.poll(() => restored.evaluate((img: HTMLImageElement) => img.naturalWidth), { timeout: 20_000 }).toBeGreaterThan(0);
+  await expect(card.getByTestId("card-pill")).toHaveText("Photos ready");
+  await expect(page.getByTestId("face-tile")).toHaveCount(0);
+  await expect(page.getByTestId("choose-again-note")).toBeVisible();
+  await expect(page.getByTestId("choose-again")).toBeEnabled();
+  await expectCleanHeadings(page);
+  await expectNoSideScroll(page);
+
+  // The same photos again: they are looked at, and the picked face shows as the kid's.
+  await page.getByTestId("choose-again").setInputFiles(photos);
+  const tiles = page.getByTestId("face-tile");
+  await expect(tiles).toHaveCount(5, { timeout: 90_000 });
+  await expect(page.getByTestId("looking")).toHaveCount(0, { timeout: 90_000 });
+  const mine = tiles.filter({ hasText: kid });
+  await expect(mine).toHaveCount(1);
+  await expect(mine).toHaveAttribute("aria-label", "Face from photo 1");
+  await expect(page.getByTestId("add-more-photos")).toBeEnabled();
+
+  const makeButton = page.getByTestId("make-characters");
+  await expect(makeButton).toHaveText("Make 1 character");
+  await expect(primaries(page)).toHaveCount(1);
+  await makeButton.click();
+  await page.waitForURL(READY_URL, { timeout: 90_000 });
+  await expect(page.getByRole("heading", { level: 2, name: kid })).toBeVisible({ timeout: 30_000 });
+});
+
+test("a baby is drawn from words and her photo is never sent", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
+  test.setTimeout(240_000);
+  const checks = checkRequests(page);
+  await onboard(page, "daytime");
+  await startFresh(page);
+  const ada = unique("Ada");
+  const bea = unique("Bea");
+
+  await choosePhotos(page, [photos[0], photos[1]]);
+  await expect(page.getByTestId("face-tile")).toHaveCount(4);
+  await page.getByRole("button", { name: "Face from photo 1" }).nth(0).click();
+  const cards = page.getByTestId("photo-card");
+  const first = cards.nth(0);
+  await expect(first.getByTestId("card-name")).toBeFocused();
+  await page.keyboard.type(ada);
+  await first.getByRole("button", { name: "Mom" }).click();
+  await expect(first.getByTestId("card-pill")).toHaveText("Photos ready", { timeout: 20_000 });
+
+  // The baby: her face is tapped, then Baby. The face stays hers, greyed out, and is never cut or sent.
+  await page.getByTestId("add-someone-else").click();
+  const beaFace = page.getByRole("button", { name: "Face from photo 2" }).nth(0);
+  await beaFace.click();
+  await expect(cards).toHaveCount(2);
+  const second = cards.nth(1);
+  await expect(second.getByTestId("card-name")).toBeFocused();
+  await page.keyboard.type(bea);
+  await second.getByTestId("baby-chip").click();
+  await expect(second.getByTestId("baby-note")).toBeVisible();
+  await expect(second.getByTestId("card-photo")).toHaveCount(0);
+  await expect(second.getByTestId("card-pill")).toHaveCount(0);
+  await expect(beaFace).toHaveAttribute("aria-disabled", "true");
+  await expect(beaFace).toContainText(bea);
+
+  await second.getByRole("group", { name: "Girl or boy" }).getByRole("button", { name: "Girl" }).click();
+  await second.getByLabel("A little fuzz").check();
+  await second.getByLabel(`${bea}: hair color`).selectOption("dark-brown");
+  await second.getByLabel(`${bea}: eye color`).selectOption("brown");
+  await second.getByLabel(`${bea}: skin tone`).selectOption("light-olive");
+  const makeButton = page.getByTestId("make-characters");
+  await expect(makeButton).toHaveText("Make 2 characters");
+  await expect(primaries(page)).toHaveCount(1);
+  await expectCleanHeadings(page);
+  await expectNoSideScroll(page);
+
+  await makeButton.click();
+  await page.waitForURL(READY_URL_2, { timeout: 90_000 });
+  for (const name of [ada, bea]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible({ timeout: 30_000 });
+  // Only Ada's photo was ever sent.
+  expect(checks.count).toBe(1);
+});
 
 test("a finder model file that doesn't download says so instead of looking forever", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
@@ -248,7 +472,7 @@ test("a finder model file that doesn't download says so instead of looking forev
   // notice, not wait on it.
   await page.route("**/family-finder/v1/models/blazeface.bin", (r) => r.fulfill({ status: 404, body: "" }));
   await onboard(page, "daytime");
-  await page.goto("/family/photos");
+  await startFresh(page);
   await page.getByTestId("family-photos-consent").check();
   await expect(page.getByText("This browser can't look through photos here.")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("choose-photos")).toHaveCount(0);

@@ -20,8 +20,11 @@ export interface PhotoSize {
 export const FACE_SIDE = 2.8;
 /** ...shrunk step by step down to this many when someone is close by... */
 export const FACE_SIDE_MIN = 2.0;
-/** ...or widened up to this many for a small face when nobody is close by. */
-export const FACE_SIDE_WIDE = 3.6;
+/**
+ * ...or, for a small face whose 2.8 square is under CROP_MIN, widened up to this many to reach CROP_MIN
+ * (placed with the same forbidden regions). The floor is a face 86 px tall: 6 x 86 = 516.
+ */
+export const FACE_SIDE_WIDE = 6.0;
 /** The square's centre sits this many face heights below the face centre (room for shoulders). */
 export const FACE_DROP = 0.35;
 /** Every crop keeps the whole face plus this share of its size on each side. */
@@ -67,6 +70,11 @@ export function overlapRatio(a: Box, b: Box): number {
   const shared = overlapArea(a, b);
   const either = boxArea(a) + boxArea(b) - shared;
   return either > 0 ? shared / either : 0;
+}
+
+/** Intersection over union of two boxes, 0 to 1 (the same measure as overlapRatio). */
+export function iou(a: Box, b: Box): number {
+  return overlapRatio(a, b);
 }
 
 /**
@@ -241,11 +249,34 @@ function placeSquare(
  * A square of 2.8 face heights, centred on the face and a little below it. When something forbidden
  * (another face, or the head of a person whose face was missed) is in the way, the square slides
  * away from it, then shrinks step by step down to 2.0 face heights, always keeping the whole face
- * plus an 8% margin. A small face whose 2.8 square is under CROP_MIN widens up to 3.6 face heights
- * when nothing forbidden is near. The crop stays inside the photo, and it counts only when its short
- * side is at least CROP_MIN pixels.
+ * plus an 8% margin. A small face whose 2.8 square is under CROP_MIN widens just enough to reach
+ * CROP_MIN, up to 6 face heights (FACE_SIDE_WIDE), placed with the same forbidden regions. The crop
+ * stays inside the photo, and it counts only when its short side is at least CROP_MIN pixels.
  */
 export function faceCrop(face: Box, photo: PhotoSize, near: NearbyPeople): Box | null {
+  const at = facePlacement(face, photo, near);
+  if (!at) return null;
+  const fh = face.h;
+  if (FACE_SIDE * fh < CROP_MIN) {
+    // A small face: widen just enough to reach the floor, if that stays within 6 face heights.
+    if (CROP_MIN > FACE_SIDE_WIDE * fh || !at.bigEnough(CROP_MIN)) return null;
+    return at.place(CROP_MIN);
+  }
+  for (let step = 0; step <= Math.round((FACE_SIDE - FACE_SIDE_MIN) * 10); step++) {
+    const side = Math.floor((FACE_SIDE - step / 10) * fh);
+    if (!at.bigEnough(side)) return null;
+    const crop = at.place(side);
+    if (crop) return crop;
+  }
+  return null;
+}
+
+/**
+ * What faceCrop and tightFaceCrop share: the face plus its margin (which every crop holds), the
+ * forbidden regions, and the wished-for centre. Null when no crop can exist (a bad box, or something
+ * forbidden right against the face).
+ */
+function facePlacement(face: Box, photo: PhotoSize, near: NearbyPeople) {
   const fh = face.h;
   if (!(fh > 0) || !(face.w > 0) || !(photo.width > 0) || !(photo.height > 0)) return null;
   const keep = wholePixels(scaleBox(face, 1 + 2 * FACE_MARGIN), photo);
@@ -255,20 +286,36 @@ export function faceCrop(face: Box, photo: PhotoSize, near: NearbyPeople): Box |
   if (forbidden.some((r) => intersects(r, keep))) return null;
   const c = boxCentre(face);
   const ideal = { x: c.x, y: c.y + FACE_DROP * fh };
-  const bigEnough = (side: number) => Math.min(side, photo.width, photo.height) >= CROP_MIN;
+  return {
+    bigEnough: (side: number) => Math.min(side, photo.width, photo.height) >= CROP_MIN,
+    place: (side: number) => placeSquare(side, keep, photo, forbidden, ideal),
+  };
+}
 
-  if (FACE_SIDE * fh < CROP_MIN) {
-    // A small face: widen just enough to reach the floor, if that stays within 3.6 face heights.
-    if (CROP_MIN > FACE_SIDE_WIDE * fh || !bigEnough(CROP_MIN)) return null;
-    return placeSquare(CROP_MIN, keep, photo, forbidden, ideal);
+/**
+ * The tightest head-and-shoulders crop: a square of FACE_SIDE_MIN face heights (or CROP_MIN when that is
+ * bigger and within FACE_SIDE_WIDE face heights), placed as faceCrop places its squares, with the same
+ * forbidden regions. Null when none fits.
+ */
+export function tightFaceCrop(face: Box, photo: PhotoSize, near: NearbyPeople): Box | null {
+  const at = facePlacement(face, photo, near);
+  if (!at) return null;
+  let side = Math.floor(FACE_SIDE_MIN * face.h);
+  if (side < CROP_MIN) {
+    if (CROP_MIN > FACE_SIDE_WIDE * face.h) return null;
+    side = CROP_MIN;
   }
-  for (let step = 0; step <= Math.round((FACE_SIDE - FACE_SIDE_MIN) * 10); step++) {
-    const side = Math.floor((FACE_SIDE - step / 10) * fh);
-    if (!bigEnough(side)) return null;
-    const crop = placeSquare(side, keep, photo, forbidden, ideal);
-    if (crop) return crop;
-  }
-  return null;
+  return at.bigEnough(side) ? at.place(side) : null;
+}
+
+/**
+ * Why a face has no crop (it is hidden from the grid): null when faceCrop gives one; "small" when
+ * even on its own (nobody else in the photo) it would have none; otherwise "close" (a crop exists on
+ * its own, but other people's heads block every placement).
+ */
+export function hiddenReason(face: Box, photo: PhotoSize, near: NearbyPeople): "small" | "close" | null {
+  if (faceCrop(face, photo, near)) return null;
+  return faceCrop(face, photo, { faces: [], persons: [] }) ? "close" : "small";
 }
 
 // ---------------------------------------------------------------- dogs

@@ -217,11 +217,11 @@ describe("Claude vision and moderation (no network)", () => {
 
 describe("tries, cut-off answers and the cost ceiling (no network)", () => {
   const Wire = z.object({ ok: z.boolean() });
-  /** Every answer is `reply`; records each call's effort, token limit and prompt. */
+  /** Every answer is `reply`; records each call's effort, token limit, prompt and fallbacks setting. */
   function recording(reply: (n: number) => Partial<ModelCallResult>) {
-    const calls: Array<{ effort?: string; maxTokens: number; content: string }> = [];
-    const caller: ModelCaller = async ({ effort, maxTokens, content }) => {
-      calls.push({ effort, maxTokens, content: JSON.stringify(content) });
+    const calls: Array<{ effort?: string; maxTokens: number; content: string; fallbacks?: boolean }> = [];
+    const caller: ModelCaller = async ({ effort, maxTokens, content, fallbacks }) => {
+      calls.push({ effort, maxTokens, content: JSON.stringify(content), fallbacks });
       return { text: "not json", stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 2000 }, ...reply(calls.length) };
     };
     return { caller, calls };
@@ -274,6 +274,21 @@ describe("tries, cut-off answers and the cost ceiling (no network)", () => {
     const pc = recording((n) => ({ text: n === 1 ? "{" : JSON.stringify(page) }));
     await new AnthropicVisionProvider({ ...opts, caller: pc.caller }).checkPage({ page: img, sheet: null, bible: null, childName: "Teddy", pageText: "Hi.", mustShow: [], continuity: "" });
     expect(pc.calls[1].content).toMatch(/not valid JSON/);
+  });
+
+  it("photo checks turn the fallback models off for their call, and other checks keep the default", async () => {
+    const person = { faces: 1, faceClearlyVisible: true, problems: [], mainFace: null };
+    const pet = { animals: 1, people: 0, animalClearlyVisible: true, problems: [], mainAnimal: null };
+    const page = { likenessScore: 0.9, likenessIssues: [], storyScore: 0.9, missing: [] };
+    const answers = [person, person, pet, page];
+    const { caller, calls } = recording((n) => ({ text: JSON.stringify(answers[n - 1]) }));
+    // The provider itself has fallbacks on: only the photo checks turn them off.
+    const v = new AnthropicVisionProvider({ ...opts, fallbacks: true, caller });
+    await v.checkPhoto(img, "child");
+    await v.checkPhoto(img, "grownup");
+    await v.checkPhoto(img, "pet");
+    await v.checkPage({ page: img, sheet: null, bible: null, childName: "Teddy", pageText: "Hi.", mustShow: [], continuity: "" });
+    expect(calls.map((c) => c.fallbacks)).toEqual([false, false, false, undefined]);
   });
 
   it("a word check that gets a bad answer tries again knowing what was wrong", async () => {

@@ -60,6 +60,8 @@ model User {
   creditEntries   CreditEntry[]
   creditPurchases CreditPurchase[]
   supportRequests SupportRequest[]
+  consentRecords  ConsentRecord[]
+  familyPhotoRuns FamilyPhotoRun[]
 
   @@index([deletedEmailHash])
 }
@@ -188,6 +190,12 @@ model ChildProfile {
   activeCharacterSheetId          String?
   deleteOriginalsAfterApproval    Boolean   @default(true)
   guardianConsentAt               DateTime?
+  /// Made from "Add your family from photos": the permission given, the run, and the card it came from.
+  consentRecordId String?
+  consentRecord   ConsentRecord?  @relation(fields: [consentRecordId], references: [id], onDelete: SetNull)
+  familyRunId     String?
+  familyRun       FamilyPhotoRun? @relation(fields: [familyRunId], references: [id], onDelete: SetNull)
+  familySlot      String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -198,6 +206,7 @@ model ChildProfile {
   jobs            GenerationJob[]
 
   @@index([userId])
+  @@unique([familyRunId, familySlot])
 }
 
 model ChildPhoto {
@@ -237,12 +246,88 @@ model CharacterSheet {
   costUsd       Float        @default(0)
   error         String?
   approvedAt    DateTime?
+  /// The newest createdAt of the photos this drawing was made from (null: none read, or drawn before this
+  /// was recorded). Approving it deletes only photos created at or before this; null deletes them all.
+  photosAt      DateTime?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
   books Book[]
 
   @@index([childId])
+}
+
+/// What a parent agreed to, word for word, when they ticked a permission box that keeps its own
+/// record (today only "Add your family from photos"). Deleted with the account.
+model ConsentRecord {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "family-photos"
+  scope     String
+  /// "family-photos-1" (lib/familyPhotos/contract.ts FAMILY_CONSENT_VERSION)
+  version   String
+  /// sha256 hex of `wording`, computed on the server
+  textHash  String
+  wording   String
+  createdAt DateTime @default(now())
+
+  runs     FamilyPhotoRun[]
+  profiles ChildProfile[]
+
+  @@index([userId])
+}
+
+/// One visit to "Add your family from photos": counts only, the draft (names, chips, crop ids,
+/// opaque photo keys and boxes) until the final Make, and when it is cleaned up.
+model FamilyPhotoRun {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consentId     String
+  consent       ConsentRecord @relation(fields: [consentId], references: [id], onDelete: Cascade)
+  /// "open" | "made" | "ended" (Start over) | "pruning" (the clean-up claimed it and is deleting it)
+  status        String        @default("open")
+  /// FamilyDraft (lib/familyPhotos/contract.ts), at most 32 KB; null after the final Make or Start over
+  draft         Json?
+  photosLooked  Int           @default(0)
+  facesFound    Int           @default(0)
+  facesTooSmall Int           @default(0)
+  dogsFound     Int           @default(0)
+  cropsChecked  Int           @default(0)
+  cropsRefused  Int           @default(0)
+  faceMoves     Int           @default(0)
+  peopleMade    Int           @default(0)
+  /// createdAt + FAMILY_PHOTOS_RUN_HOURS: no checks after it; the prune removes an open run past it, or an ended run, 2 hours after its last update
+  expiresAt     DateTime
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  crops    FamilyPhotoCrop[]
+  profiles ChildProfile[]
+
+  @@index([userId, status])
+  @@index([status, expiresAt])
+}
+
+/// A checked photo of one tapped person or named dog, waiting in private storage until Make.
+model FamilyPhotoCrop {
+  /// 32 hex characters, made before the photo is stored; it becomes the ChildPhoto id at Make
+  id         String         @id
+  runId      String
+  run        FamilyPhotoRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  storageKey String
+  /// "person" | "pet"
+  subject    String
+  ok         Boolean        @default(true)
+  relaxedOk  Boolean        @default(false)
+  /// Faces (or animals) the check found
+  faces      Int?
+  width      Int
+  height     Int
+  createdAt  DateTime       @default(now())
+
+  @@index([runId])
 }
 
 model License {

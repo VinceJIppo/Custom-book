@@ -261,6 +261,12 @@ const EnvSchema = z.object({
   SITE_DAILY_ALERT_USD: z.coerce.number().min(0).default(50),
   /** Photo checks one account may run per hour (each is a paid AI call). */
   PHOTO_CHECKS_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(20),
+  /** "Add your family from photos": the most photos one visit looks at. */
+  FAMILY_PHOTOS_MAX_PHOTOS: z.coerce.number().int().min(1).max(60).default(30),
+  /** Hours a photo sort keeps its checked photos and the names typed so far before it is cleaned up. */
+  FAMILY_PHOTOS_RUN_HOURS: z.coerce.number().int().min(1).max(47).default(23),
+  /** Photo sorts one account may start a day (each tick of the permission box). Admins are never limited. */
+  FAMILY_PHOTOS_RUNS_PER_DAY: z.coerce.number().int().min(1).max(1000).default(20),
   /** Paid word checks (moderation) one account may run per hour. */
   MODERATION_CHECKS_PER_HOUR: z.coerce.number().int().min(1).max(10000).default(60),
   /** "Try again" on a book's failed steps, per book per day, for accounts that have never paid. */
