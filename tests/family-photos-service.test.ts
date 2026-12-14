@@ -44,6 +44,7 @@ import {
   TOO_MANY_PEOPLE,
   TOO_MANY_PHOTOS,
   checkFamilyCrop,
+  closeFamilyRun,
   consentHash,
   deleteFamilyRun,
   drawingsCoveredFor,
@@ -64,7 +65,7 @@ const session = vi.hoisted(() => ({ user: null as User | null }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
-import { checkCropAction, cropUrlsAction, deleteRunAction, dropCropAction, makeAction, planAction, resumeRunAction, saveDraftAction, startRunAction } from "@/app/family/photos/actions";
+import { checkCropAction, closeRunAction, cropUrlsAction, deleteRunAction, dropCropAction, makeAction, planAction, resumeRunAction, saveDraftAction, startRunAction } from "@/app/family/photos/actions";
 
 const ADMIN = "owner@storystar.test";
 const FIX_FIELDS = "Nothing was saved yet. Please fix the highlighted fields.";
@@ -840,6 +841,86 @@ describe("Make and Start over of one sort", () => {
     ]);
     expect((await db.childProfile.findUniqueOrThrow({ where: { id: first.saved[0].id } })).firstName).toBe("Mia");
   });
+
+  it("a Make that holds someone back for the hourly limit: its round leaves the sort open, and a later final round makes them and closes it", async () => {
+    setEnv({ ADMIN_EMAILS: ADMIN, PHOTO_CHECKS_PER_HOUR: "2" });
+    const runId = await startRun();
+    const a = await crop(runId);
+    // Another check this hour: Leo's photo is held back, with the time the server gives.
+    await db.rateEvent.create({ data: { kind: "photo.check", key: userId, createdAt: new Date(Date.now() - 50 * 60_000) } });
+    const held = await checkFamilyCrop(userId, runId, "child", await jpeg());
+    expect(held).toMatchObject({ ok: false, reason: "hourly", plan: { checksLeft: 0 } });
+    expect(Date.parse((!held.ok && held.plan?.nextCheckAt) || "")).toBeGreaterThan(Date.now());
+
+    // Mia is made in a round that isn't final: the sort, its draft and Leo's card stay.
+    await saveFamilyDraft(userId, runId, draftOf([draftCard("c1", "Mia", [a]), draftCard("c2", "Leo")]));
+    const first = await make(runId, [girl("c1", [a])], false);
+    if (!first.ok) throw new Error(first.message);
+    expect(await db.familyPhotoRun.findUniqueOrThrow({ where: { id: runId } })).toMatchObject({ status: "open", peopleMade: 1 });
+    const draft = { ...draftOf([{ ...draftCard("c1", "Mia", [a]), savedId: first.saved[0].id }, draftCard("c2", "Leo")]), saved: first.saved };
+    expect(await saveFamilyDraft(userId, runId, draft)).toEqual({ ok: true });
+    const picked = await resumeFamilyRun(userId, runId);
+    if (!picked.ok) throw new Error(picked.message);
+    expect(picked.draft.cards.map((c) => [c.key, c.savedId ?? null])).toEqual([
+      ["c1", first.saved[0].id],
+      ["c2", null],
+    ]);
+    expect(await openRunForPage(userId)).toEqual({ resume: { runId, names: ["Mia", "Leo"] }, madeIds: [] });
+
+    // Once the hour has passed, Leo's photo is checked in the same sort, and the final round makes Leo and closes it.
+    await db.rateEvent.updateMany({ where: { kind: "photo.check", key: userId }, data: { createdAt: new Date(Date.now() - HOUR - 1000) } });
+    const b = await crop(runId);
+    const last = await make(runId, [girl("c2", [b], { firstName: "Leo", pronouns: "he" })], true);
+    if (!last.ok) throw new Error(last.message);
+    expect(last.saved.map((s) => [s.key, s.name, s.photo])).toEqual([["c2", "Leo", "drawing"]]);
+    expect(await db.familyPhotoRun.findUniqueOrThrow({ where: { id: runId } })).toMatchObject({ status: "made", draft: null, peopleMade: 2 });
+    expect(await db.familyPhotoCrop.count({ where: { runId } })).toBe(0);
+    expect(await openRunForPage(userId)).toEqual({ resume: null, madeIds: [first.saved[0].id, last.saved[0].id] });
+  });
+
+  it("the one held back left out after a Make that kept the sort open: the sort closes with who it made, and isn't offered to pick up", async () => {
+    const runId = await startRun();
+    const a = await crop(runId);
+    const first = await make(runId, [girl("c1", [a])], false);
+    if (!first.ok) throw new Error(first.message);
+    // Leo was left out: the draft holds only Mia, already made.
+    await saveFamilyDraft(userId, runId, { ...draftOf([{ ...draftCard("c1", "Mia", [a]), savedId: first.saved[0].id }]), saved: first.saved });
+    const extra = await crop(runId);
+
+    expect(await closeFamilyRun(userId, runId)).toEqual({ madeIds: [first.saved[0].id] });
+    expect(await db.familyPhotoRun.findUniqueOrThrow({ where: { id: runId } })).toMatchObject({ status: "made", draft: null, peopleMade: 1 });
+    // Its unused photo went, as after a final round; Mia's photo stays hers.
+    expect(await db.familyPhotoCrop.count({ where: { id: extra } })).toBe(0);
+    expect(await db.childPhoto.count({ where: { childId: first.saved[0].id } })).toBe(1);
+    // The next visit says who was made, and Start over or Pick up of it give them too.
+    expect(await openRunForPage(userId)).toEqual({ resume: null, madeIds: [first.saved[0].id] });
+    expect(await deleteFamilyRun(userId, runId)).toEqual({ madeIds: [first.saved[0].id] });
+    expect(await resumeFamilyRun(userId, runId)).toEqual({ ok: false, message: RUN_GONE, madeIds: [first.saved[0].id] });
+    // Again: the same answer, and nothing changes.
+    expect(await closeFamilyRun(userId, runId)).toEqual({ madeIds: [first.saved[0].id] });
+  });
+
+  it("closing never touches a sort that made nobody, one Start over ended, or another account's", async () => {
+    const empty = await startRun();
+    expect(await closeFamilyRun(userId, empty)).toEqual({ madeIds: [] });
+    expect((await db.familyPhotoRun.findUniqueOrThrow({ where: { id: empty } })).status).toBe("open");
+
+    const ended = await startRun();
+    const a = await crop(ended);
+    const res = await make(ended, [girl("c1", [a])], false);
+    if (!res.ok) throw new Error(res.message);
+    await deleteFamilyRun(userId, ended);
+    expect(await closeFamilyRun(userId, ended)).toEqual({ madeIds: [] });
+    expect((await db.familyPhotoRun.findUniqueOrThrow({ where: { id: ended } })).status).toBe("ended");
+
+    const other = await makeUser("other@example.com");
+    const theirs = await startRun(other.id);
+    const b = await crop(theirs, "child", other.id);
+    const made = await makeFamilyFromPhotos(other.id, theirs, { roundKey: roundKey(), final: false, people: [girl("c1", [b])] });
+    if (!made.ok) throw new Error(made.message);
+    expect(await closeFamilyRun(userId, theirs)).toEqual({ madeIds: [] });
+    expect((await db.familyPhotoRun.findUniqueOrThrow({ where: { id: theirs } })).status).toBe("open");
+  });
 });
 
 describe("Make: checks before anything is saved", () => {
@@ -1176,6 +1257,7 @@ describe("the actions", () => {
     expect(await cropUrlsAction(runId, [a])).toEqual({});
     expect(await makeAction(runId, { roundKey: roundKey(), final: true, people: [girl("c1", [a])] })).toEqual({ ok: false, message: NOT_OPEN, rows: {} });
     expect(await deleteRunAction(runId)).toEqual({ ok: true });
+    expect(await closeRunAction(runId)).toEqual({ ok: true });
     expect(await counts()).toEqual(before);
     expect(vision.state.calls).toHaveLength(calls);
     expect(await db.familyPhotoRun.findUniqueOrThrow({ where: { id: runId } })).toMatchObject({ status: "open", draft: null });

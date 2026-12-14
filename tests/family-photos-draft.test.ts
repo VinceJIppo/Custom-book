@@ -12,6 +12,7 @@ import {
   type Pick,
   type PickerState,
 } from "@/lib/familyPhotos/contract";
+import { CHOOSE_AGAIN_NOTE, checkablePicks } from "@/lib/familyPhotos/checks";
 import { decodeDraft, encodeDraft } from "@/lib/familyPhotos/draft";
 import { emptyPicker, pickerReducer } from "@/lib/familyPhotos/picker";
 
@@ -110,18 +111,69 @@ describe("the sorter's draft", () => {
     expect(decodeDraft({ ...d, next: 20 }).picker.next).toBe(20);
   });
 
-  it("saves passed picks only: unchecked, queued, checking, waiting and error picks are left out", () => {
+  it("saves passed picks with their crops, and only where the face is for a pick whose check hadn't answered", () => {
+    const at = { x: 10, y: 21, w: 301, h: 299 };
     const passed = pick("passed");
+    const queued = pick("queued");
+    const waiting = pick("waiting", { waitUntil: "2026-12-13T15:00:00.000Z" });
+    const checking = pick("checking");
     const s = state([
-      card("c1", {
-        who: "girl",
-        age: 4,
-        picks: [pick("unchecked"), pick("queued"), passed, pick("checking"), pick("waiting", { waitUntil: "2026-12-13T15:00:00.000Z" }), pick("error", { note: "x", retry: true })],
-      }),
+      card("c1", { who: "girl", age: 4, picks: [queued, passed, waiting] }),
+      // An error Check again is for is never sent again by a reload, and a face with no photo key can't be found again.
+      card("c2", { who: "boy", age: 5, picks: [pick("error", { note: "x", retry: true }), pick("unchecked", { photoKey: "" }), checking] }),
+      // A card already made keeps none.
+      card("c3", { who: "dad", picks: [pick("passed"), pick("waiting", { waitUntil: "2026-12-13T15:00:00.000Z" })], savedId: "profile3xx" }),
+      // At most CARD_PHOTOS in all, passed picks first.
+      card("c4", { who: "mom", picks: [pick("unchecked"), pick("queued"), pick("passed"), pick("checking"), pick("waiting", { waitUntil: "2026-12-13T15:00:00.000Z" })] }),
     ]);
     const d = encodeDraft(s, [], stats);
-    expect(d.cards[0].picks).toEqual([{ photoKey: passed.photoKey, box: { x: 10, y: 21, w: 301, h: 299 }, cropId: passed.cropId }]);
+    expect(d.cards[0].picks).toEqual([{ photoKey: passed.photoKey, box: at, cropId: passed.cropId }]);
+    expect(d.cards[0].unchecked).toEqual([
+      { photoKey: queued.photoKey, box: at },
+      { photoKey: waiting.photoKey, box: at },
+    ]);
+    expect(d.cards[1].picks).toEqual([]);
+    expect(d.cards[1].unchecked).toEqual([{ photoKey: checking.photoKey, box: at }]);
+    expect(d.cards[2]).not.toHaveProperty("unchecked");
+    expect(d.cards[3].picks).toHaveLength(1);
+    expect(d.cards[3].unchecked).toEqual(s.cards[3].picks.slice(0, 2).map((p) => ({ photoKey: p.photoKey, box: at })));
     expectFits(d);
+  });
+
+  it("Pick up after a Make that held someone back: their faces come back and are checked once their photos are chosen again", () => {
+    const leo1 = pick("waiting", { waitUntil: "2026-12-13T15:42:00.000Z" });
+    const leo2 = pick("waiting", { waitUntil: "2026-12-13T15:42:00.000Z" });
+    const s = state([
+      card("c1", { name: "Mia", who: "girl", age: 6, picks: [pick("passed")], savedId: "profile1xx" }),
+      card("c2", { name: "Leo", who: "boy", age: 4, picks: [leo1, leo2] }),
+    ]);
+    const d = encodeDraft(s, [], stats);
+    expect(d.cards[1]).toMatchObject({ picks: [], unchecked: [{ photoKey: leo1.photoKey }, { photoKey: leo2.photoKey }] });
+
+    // Through JSON, as the server stores it: off the grid as u-<cardKey>-<n>, still to be checked.
+    let p = decodeDraft(FamilyDraftSchema.parse(JSON.parse(JSON.stringify(d)))).picker;
+    expect(p.cards[1].picks.map((x) => [x.id, x.photo, x.status, x.cropId])).toEqual([
+      ["u-c2-0", -1, "unchecked", null],
+      ["u-c2-1", -1, "unchecked", null],
+    ]);
+    expect(checkablePicks(p.cards[1])).toEqual(["u-c2-0", "u-c2-1"]);
+    // Before the photos are chosen again, the queue says so on the card; a draft saved then still keeps them.
+    for (const id of ["u-c2-0", "u-c2-1"]) p = pickerReducer(p, { type: "checked", id, result: { status: "error", note: CHOOSE_AGAIN_NOTE, retry: false } });
+    expect(p.cards[1].picks.map((x) => x.status)).toEqual(["error", "error"]);
+    expect(encodeDraft(p, [], stats)).toEqual(d);
+
+    // The same photos chosen again: the faces are found by photo key and box, and checked as Leo's.
+    const faces = [leo1, leo2].map(({ id, photo, photoKey, box }) => ({ id, photo, photoKey, box }));
+    p = pickerReducer(p, { type: "bind", faces });
+    expect(p.cards[1].picks.map((x) => [x.id, x.status])).toEqual([
+      [leo1.id, "unchecked"],
+      [leo2.id, "unchecked"],
+    ]);
+    expect(checkablePicks(p.cards[1])).toEqual([leo1.id, leo2.id]);
+
+    // A draft from before this was kept decodes as it did: no faces to check.
+    const { unchecked: _unchecked, ...old } = d.cards[1];
+    expect(decodeDraft({ ...d, cards: [d.cards[0], old] }).picker.cards[1].picks).toEqual([]);
   });
 
   it("keeps only preset look values, and a look only on a baby card", () => {

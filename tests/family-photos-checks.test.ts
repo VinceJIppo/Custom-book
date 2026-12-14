@@ -10,7 +10,11 @@ import {
   checkSubject,
   coveredNote,
   formatClock,
+  heldLines,
+  heldUntil,
   makePeople,
+  makePlan,
+  makeRounds,
   nameList,
   newRoundKey,
   noMoreChecks,
@@ -19,7 +23,7 @@ import {
   unready,
   unreadyText,
 } from "@/lib/familyPhotos/checks";
-import { emptyPicker } from "@/lib/familyPhotos/picker";
+import { emptyPicker, pickerReducer, unsaved } from "@/lib/familyPhotos/picker";
 import { CROPS_FULL, RUN_TOO_OLD } from "@/lib/familyPhotos/service";
 
 const cropId = (n: number) => n.toString(16).padStart(32, "0");
@@ -241,6 +245,8 @@ describe("why a card can't be made yet", () => {
       expect(unready(leo)).toBe("error");
       expect(noMoreChecks(leo)).toBe(true);
       expect(unreadyText(leo, "error")).toBe("We can’t check more photos in this sort. Tap Leave out on Leo to make everyone else now.");
+      // The only one left to make: there is nobody else for Leave out to make.
+      expect(unreadyText(leo, "error", false)).toBe("We can’t check more photos in this sort. Tap Leave out on Leo.");
     }
     // A photo that can still be checked again, or one that passed, comes first.
     expect(noMoreChecks(person("c1", { picks: [pick("error", { note: RUN_TOO_OLD, retry: false }), pick("error", { retry: true })] }))).toBe(false);
@@ -250,6 +256,186 @@ describe("why a card can't be made yet", () => {
     expect(noMoreChecks(bea)).toBe(false);
     expect(unreadyText(bea, "error")).toBe(CHOOSE_AGAIN_NOTE);
     expect(cardCheck(bea, [])).toEqual({ pill: "attention", note: CHOOSE_AGAIN_NOTE, canRetry: false });
+  });
+});
+
+describe("who Make makes now, and who waits for the hourly check limit", () => {
+  const at350 = new Date(2026, 11, 13, 15, 50, 0).toISOString();
+  const mia = () => person("c1", { name: "Mia", who: "girl", age: 6, picks: [pick("passed")] });
+  const leo = (fields: Partial<Card> = {}) => person("c2", { name: "Leo", who: "boy", age: 4, picks: [pick("waiting", { waitUntil: at341 })], ...fields });
+  const ada = () => person("c3", { name: "Ada", who: "mom", picks: [pick("passed")] });
+  const keys = (cards: Card[]) => cards.map((c) => c.key);
+
+  it("leaves out a card whose photos wait for the hourly limit with the server's time, and makes everyone else", () => {
+    const plan = makePlan([mia(), leo(), ada()]);
+    expect(keys(plan.now)).toEqual(["c1", "c3"]);
+    expect(plan.held.map((h) => [h.card.key, h.until])).toEqual([["c2", at341]]);
+    expect(plan.blocker).toBeNull();
+  });
+
+  it("makes a card now from the photos that passed, even with others still waiting", () => {
+    const both = leo({ picks: [pick("passed"), pick("waiting", { waitUntil: at341 })] });
+    expect(heldUntil(both)).toBeNull();
+    expect(keys(makePlan([both]).now)).toEqual(["c2"]);
+  });
+
+  it("holds a card back whatever else it is missing: that is asked for when it is made", () => {
+    const plan = makePlan([mia(), leo({ name: " " }), person("c4", { name: "Sam", who: "grownup", picks: [pick("waiting", { waitUntil: at341 })] })]);
+    expect(keys(plan.held.map((h) => h.card))).toEqual(["c2", "c4"]);
+    expect(plan.blocker).toBeNull();
+  });
+
+  it("holds a card back when its other photos are in error: the queue checks the waiting one again by itself", () => {
+    const held = leo({ picks: [pick("waiting", { waitUntil: at341 }), pick("error", { note: CUT_FAILED_NOTE, retry: true })] });
+    expect(heldUntil(held)).toBe(at341);
+  });
+
+  it("takes the earliest time when two differ, and never holds back a photo without a usable time from the server", () => {
+    expect(heldUntil(leo({ picks: [pick("waiting", { waitUntil: at350 }), pick("waiting", { waitUntil: at341 })] }))).toBe(at341);
+    for (const waitUntil of [undefined, "", "not a time"]) {
+      const odd = leo({ picks: [pick("waiting", { waitUntil })] });
+      expect(heldUntil(odd)).toBeNull();
+      // It stops Make instead, saying only to leave it out (no time is ever guessed).
+      expect(makePlan([mia(), odd]).blocker).toEqual({ card: odd, unready: "waiting" });
+      expect(unreadyText(odd, "waiting")).toBe("Tap Leave out on Leo to make everyone else now.");
+      expect(unreadyText(odd, "waiting", false)).toBe("We can’t check more photos of Leo just now. Tap Leave out on Leo.");
+    }
+  });
+
+  it("still stops at a reason the parent can fix now: a missing field first, then a refused photo or a retryable error", () => {
+    const refused = person("c4", { name: "Bo", who: "boy", age: 5, picks: [] });
+    const daily = "You've reached today's generation budget of $5.00. Please try again tomorrow.";
+    const capped = person("c5", { name: "Ivy", who: "girl", age: 7, picks: [pick("error", { note: daily, retry: true })] });
+    const credits = person("c6", { name: "Max", who: "dad", picks: [pick("error", { note: "You're out of credits.", retry: true })] });
+    const unnamed = person("c7", { who: "dad", picks: [pick("passed")] });
+
+    let plan = makePlan([mia(), leo(), refused]);
+    expect(plan.blocker).toEqual({ card: refused, unready: "refused" });
+    expect(unreadyText(refused, "refused")).toBe("Pick another photo of Bo.");
+    expect(keys(plan.held.map((h) => h.card))).toEqual(["c2"]);
+
+    // The daily cap and credits give no time and the queue doesn't send again by itself: never held back.
+    for (const c of [capped, credits]) {
+      expect(heldUntil(c)).toBeNull();
+      plan = makePlan([leo(), c]);
+      expect(plan.blocker).toEqual({ card: c, unready: "error" });
+      expect(unreadyText(c, "error")).toBe(`We couldn’t check ${c.name}’s photos. Tap Check again.`);
+    }
+
+    // A missing field comes first, even on a later card.
+    plan = makePlan([leo(), capped, unnamed]);
+    expect(plan.blocker).toEqual({ card: unnamed, missing: "name" });
+  });
+
+  it("a sort that can't check more photos keeps its Leave out message", () => {
+    for (const note of [RUN_TOO_OLD, CROPS_FULL]) {
+      const bo = person("c4", { name: "Bo", who: "boy", age: 5, picks: [pick("error", { note, retry: false })] });
+      const plan = makePlan([mia(), leo(), bo]);
+      expect(plan.blocker).toEqual({ card: bo, unready: "error" });
+      expect(unreadyText(bo, "error")).toBe("We can’t check more photos in this sort. Tap Leave out on Bo to make everyone else now.");
+    }
+  });
+
+  it("with everyone left held back, there is nobody to make and nothing stops", () => {
+    const plan = makePlan([leo(), dogCard("c5", { name: "Biscuit", picks: [pick("waiting", { waitUntil: at350 })] })]);
+    expect(plan).toEqual({ now: [], held: [expect.objectContaining({ until: at341 }), expect.objectContaining({ until: at350 })], blocker: null });
+    expect(makeRounds(state([]), plan)).toEqual([]);
+  });
+
+  it("never holds back a baby: one with its words is made now, one without them stops Make", () => {
+    const look = { hairAmount: "fuzz", hairColor: "dark-brown", eyeColor: "brown", skinTone: "light-olive" };
+    const pip = person("c6", { name: "Pip", who: "baby", pronouns: "she", babyLook: look, babyFaces: [{ id: "9-f0", photo: 9, photoKey: "", box: { x: 0, y: 0, w: 9, h: 9 } }] });
+    expect(heldUntil(pip)).toBeNull();
+    let plan = makePlan([leo(), pip]);
+    expect(keys(plan.now)).toEqual(["c6"]);
+    expect(plan.blocker).toBeNull();
+    plan = makePlan([leo(), { ...pip, babyLook: {} }]);
+    expect(plan.blocker).toMatchObject({ missing: "look" });
+    plan = makePlan([leo(), { ...pip, pronouns: null }]);
+    expect(plan.blocker).toMatchObject({ missing: "pronouns" });
+  });
+
+  it("holds back a dog like a person, and stops at a dog whose photos all were refused", () => {
+    const biscuit = dogCard("c5", { name: "Biscuit", picks: [pick("waiting", { waitUntil: at341 })] });
+    const rex = dogCard("c6", { name: "Rex", picks: [] });
+    const plan = makePlan([mia(), biscuit, rex]);
+    expect(keys(plan.held.map((h) => h.card))).toEqual(["c5"]);
+    expect(plan.blocker).toEqual({ card: rex, unready: "refused" });
+    expect(unreadyText(rex, "refused")).toBe("Pick another photo of Rex.");
+    expect(keys(makePlan([mia(), biscuit, dogCard("c6", { name: "Rex", picks: [pick("passed")] })]).now)).toEqual(["c1", "c6"]);
+  });
+
+  it("skips saved cards, and gives nothing to a card made before (it is never sent again)", () => {
+    const plan = makePlan([{ ...mia(), savedId: "profile1x" }, leo({ savedId: "profile2x" }), ada()]);
+    expect(keys(plan.now)).toEqual(["c3"]);
+    expect(plan.held).toEqual([]);
+  });
+});
+
+describe("which round of Make is final", () => {
+  const at341b = at341;
+  const named = (key: string, name: string, picks: Pick[]) => person(key, { name, who: "mom", picks });
+
+  it("only the last round, and only when nobody is held back", () => {
+    const cards = Array.from({ length: 8 }, (_, i) => named(`c${i + 1}`, `P${i + 1}`, [pick("passed")]));
+    const all = makeRounds(state(cards), makePlan(cards));
+    expect(all.map((r) => [r.cards.length, r.final])).toEqual([
+      [6, false],
+      [2, true],
+    ]);
+    const withHeld = [...cards, named("c9", "Leo", [pick("waiting", { waitUntil: at341b })])];
+    const some = makeRounds(state(withHeld), makePlan(withHeld));
+    expect(some.map((r) => [r.cards.map((c) => c.key).length, r.final])).toEqual([
+      [6, false],
+      [2, false],
+    ]);
+    expect(some.flatMap((r) => r.cards).some((c) => c.key === "c9")).toBe(false);
+  });
+
+  it("a later Make after the hold sends only the cards held back, with a new key, as the final round", () => {
+    let s = state([named("c1", "Ada", [pick("passed")]), named("c2", "Leo", [pick("waiting", { waitUntil: at341b })]), named("c3", "Bea", [pick("passed")])]);
+    const first = makeRounds(s, makePlan(unsaved(s)), () => 0.1);
+    expect(first.map((r) => [r.cards.map((c) => c.key), r.final])).toEqual([[["c1", "c3"], false]]);
+    // A retry of that Make (no answer) sends the same key once it is stored.
+    for (const r of first) s = pickerReducer(s, { type: "round", roundKey: r.roundKey, slots: r.cards.map((c) => c.key) });
+    expect(makeRounds(s, makePlan(unsaved(s)))[0].roundKey).toBe(first[0].roundKey);
+
+    // The round went through: those two are saved. Leo's photo passes once the hour allows.
+    s = pickerReducer(s, { type: "saved", ids: { c1: "profile1x", c3: "profile3x" } });
+    const leoPick = s.cards[1].picks[0].id;
+    expect(makePlan(unsaved(s)).now).toEqual([]);
+    s = pickerReducer(s, { type: "checking", id: leoPick });
+    s = pickerReducer(s, { type: "checked", id: leoPick, result: { status: "passed", cropId: cropId(99) } });
+
+    const later = makeRounds(s, makePlan(unsaved(s)), () => 0.7);
+    expect(later.map((r) => [r.cards.map((c) => c.key), r.final])).toEqual([[["c2"], true]]);
+    expect(later[0].roundKey).toMatch(ROUND_KEY);
+    expect(later[0].roundKey).not.toBe(first[0].roundKey);
+    const people = makePeople(later[0].cards);
+    expect(people).toEqual([expect.objectContaining({ slot: "c2", cropIds: [cropId(99)] })]);
+    expect(MakeInputSchema.safeParse({ roundKey: later[0].roundKey, final: later[0].final, people }).success).toBe(true);
+  });
+});
+
+describe("the note by the Make button while someone is held back", () => {
+  const held = (card: Card, until = at341) => ({ card, until });
+
+  it("says how many were just made, then when each one held back can be made, with the server's time", () => {
+    expect(heldLines(2, [held(person("c2", { name: " Leo " }))])).toEqual(["We made 2 characters.", "Leo will be ready to make once their photos are checked after 3:42 pm."]);
+    expect(heldLines(1, [held(person("c2", { name: "Leo" })), held(dogCard("c5", { name: "Biscuit" }), new Date(2026, 11, 13, 16, 2, 10).toISOString())])).toEqual([
+      "We made 1 character.",
+      "Leo will be ready to make once their photos are checked after 3:42 pm.",
+      "Biscuit will be ready to make once their photos are checked after 4:03 pm.",
+    ]);
+    expect(heldLines(0, [held(person("c2")), held(dogCard("c5"))])).toEqual([
+      "This person will be ready to make once their photos are checked after 3:42 pm.",
+      "This dog will be ready to make once their photos are checked after 3:42 pm.",
+    ]);
+  });
+
+  it("says nothing when nobody is held back, and never shows a time it can't read", () => {
+    expect(heldLines(3, [])).toEqual([]);
+    expect(heldLines(3, [held(person("c2", { name: "Leo" }), "not a time")])).toEqual([]);
   });
 });
 
@@ -283,6 +469,7 @@ describe("names and credits", () => {
       unreadyText(person("c1", { picks: [pick("waiting", { waitUntil: at341 })] }), "waiting"),
       unreadyText(person("c1", { picks: [pick("error", { retry: true })] }), "error"),
       cardCheck(person("c1", { who: "mom", picks: [pick("waiting", { waitUntil: at341 })] }), [refusal("c1", "x"), refusal("c1", "y")]).note!,
+      ...heldLines(2, [{ card: person("c2", { name: "Leo" }), until: at341 }, { card: dogCard("c3"), until: at341 }]),
     ];
     for (const t of texts) expect(t).not.toMatch(/[\u2014\u2013]/);
   });

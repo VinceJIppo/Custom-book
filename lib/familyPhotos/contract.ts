@@ -158,6 +158,12 @@ export const DraftCardSchema = z.object({
   babyLook: BabyLookDraftSchema,
   /** Passed picks only, in order (the first is the main photo). */
   picks: z.array(DraftPickSchema).max(CARD_PHOTOS),
+  /**
+   * The card's other faces whose check hadn't answered yet (not sent, being checked, or waiting for
+   * the hourly check limit): no crop, only where they are, so they are checked once their photo is
+   * chosen again. Left out when there are none.
+   */
+  unchecked: z.array(FaceRefSchema).max(CARD_PHOTOS).optional(),
   babyFaces: z.array(FaceRefSchema).max(CARD_PHOTOS),
   savedId: z.string().min(8).max(40).optional(),
 });
@@ -227,7 +233,7 @@ export type PickStatus = "unchecked" | "queued" | "checking" | "passed" | "waiti
 
 /** A face (or dog) found in this visit, by its box. */
 export interface Face {
-  /** The grid id in this visit (`${photo}-f${n}`, `${photo}-d${n}`); when restored and not on the grid yet, `s-${cropId}` for a pick and `b-${cardKey}-${n}` for a baby face (unique; bind replaces both). */
+  /** The grid id in this visit (`${photo}-f${n}`, `${photo}-d${n}`); when restored and not on the grid yet, `s-${cropId}` for a pick, `u-${cardKey}-${n}` for a pick not checked yet and `b-${cardKey}-${n}` for a baby face (unique; bind replaces them). */
   id: string;
   /** The File's index in this visit; -1 when restored and not on the grid yet. */
   photo: number;

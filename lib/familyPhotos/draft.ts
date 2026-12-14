@@ -1,9 +1,10 @@
 /**
  * The sorter's draft (pure): what is saved to the run while the parent sorts (saveDraftAction), and
- * the picker rebuilt from it after Pick up (resumeRunAction). Only passed picks are kept (their crops
- * are already checked and staged on the server), with baby faces, typed names and chips, the cards
- * already made, the Make rounds sent and the visit's counts. Never a file name, a thumbnail or
- * anything about a face beyond its box in photo pixels.
+ * the picker rebuilt from it after Pick up (resumeRunAction). Passed picks are kept with their crops
+ * (already checked and staged on the server); a pick whose check hadn't answered yet (waiting for the
+ * hourly check limit, say) keeps only where its face is, and is checked once its photo is chosen
+ * again. Also baby faces, typed names and chips, the cards already made, the Make rounds sent and the
+ * visit's counts. Never a file name, a thumbnail or anything about a face beyond its box in photo pixels.
  */
 import type { FamilySaved } from "../family";
 import { BABY_EYE_COLORS, BABY_HAIR, BABY_HAIR_COLORS, BABY_HAIR_TEXTURES, BABY_SKIN_TONES } from "../schemas/child";
@@ -55,12 +56,27 @@ function presetLook(b: BabyLookDraft): BabyLookDraft {
 
 const faceRef = (f: Face) => ({ photoKey: keyOf(f.photoKey), box: wholeBox(f.box) });
 
+/**
+ * A pick whose check hadn't answered yet: not sent, being checked, waiting for the hourly check limit,
+ * or restored and not chosen again yet (its only error then is "Choose the same photos again"). Never
+ * a pick stopped by an error that Check again is for: a reload doesn't send that again by itself.
+ */
+const notAnswered = (p: Pick) =>
+  p.status === "unchecked" || p.status === "queued" || p.status === "checking" || p.status === "waiting" || (p.status === "error" && p.photo === -1);
+
 function draftCard(c: Card): DraftCard {
   const baby = c.kind === "person" && c.who === "baby";
   const picks = c.picks
     .filter((p): p is Pick & { cropId: string } => p.status === "passed" && typeof p.cropId === "string" && CROP_ID.test(p.cropId))
     .slice(0, CARD_PHOTOS)
     .map((p) => ({ ...faceRef(p), cropId: p.cropId }));
+  // Only with a photo key: a face without one can never be found again (bind).
+  const unchecked = c.savedId
+    ? []
+    : c.picks
+        .filter((p) => notAnswered(p) && keyOf(p.photoKey))
+        .slice(0, CARD_PHOTOS - picks.length)
+        .map(faceRef);
   return {
     key: c.key,
     kind: c.kind,
@@ -71,6 +87,7 @@ function draftCard(c: Card): DraftCard {
     pronouns: c.pronouns,
     babyLook: baby ? presetLook(c.babyLook) : {},
     picks,
+    ...(unchecked.length ? { unchecked } : {}),
     babyFaces: c.babyFaces.slice(0, CARD_PHOTOS).map(faceRef),
     ...(c.savedId ? { savedId: c.savedId } : {}),
   };
@@ -126,6 +143,23 @@ export function encodeDraft(s: PickerState, saved: FamilySaved[], stats: DraftSt
   return draft;
 }
 
+/**
+ * A card's picks after Pick up, none on the grid until its photo is chosen again (bind). A passed pick
+ * keeps its staged crop; one whose check hadn't answered is unchecked, so it is checked once bind finds
+ * its face (until then the check queue says to choose the same photos again).
+ */
+function restorePicks(c: DraftCard, seen: Set<string>): Pick[] {
+  const passed = c.picks.flatMap((p): Pick[] => {
+    if (seen.has(p.cropId)) return [];
+    seen.add(p.cropId);
+    return [{ id: `s-${p.cropId}`, photo: -1, photoKey: p.photoKey, box: { ...p.box }, status: "passed", cropId: p.cropId }];
+  });
+  const unchecked = (c.unchecked ?? [])
+    .slice(0, CARD_PHOTOS - passed.length)
+    .map((f, n): Pick => ({ id: `u-${c.key}-${n}`, photo: -1, photoKey: f.photoKey, box: { ...f.box }, status: "unchecked", cropId: null }));
+  return [...passed, ...unchecked];
+}
+
 /** The picker after Pick up (see the rules below). */
 export function decodeDraft(d: FamilyDraft): { picker: PickerState; saved: FamilySaved[]; stats: DraftStats } {
   const seen = new Set<string>();
@@ -138,12 +172,7 @@ export function decodeDraft(d: FamilyDraft): { picker: PickerState; saved: Famil
     relationship: c.relationship,
     pronouns: c.pronouns,
     babyLook: { ...c.babyLook },
-    // A restored pick is passed (its crop is staged) and not on the grid until its photo is chosen again (bind).
-    picks: c.picks.flatMap((p): Pick[] => {
-      if (seen.has(p.cropId)) return [];
-      seen.add(p.cropId);
-      return [{ id: `s-${p.cropId}`, photo: -1, photoKey: p.photoKey, box: { ...p.box }, status: "passed", cropId: p.cropId }];
-    }),
+    picks: restorePicks(c, seen),
     babyFaces: c.babyFaces.map((f, n) => ({ id: `b-${c.key}-${n}`, photo: -1, photoKey: f.photoKey, box: { ...f.box } })),
     ...(c.savedId ? { savedId: c.savedId } : {}),
   }));

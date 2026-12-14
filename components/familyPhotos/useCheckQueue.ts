@@ -5,7 +5,7 @@ import { checkCropAction } from "@/app/family/photos/actions";
 import { createCheckQueue } from "@/components/familyPhotos/checkQueue";
 import { CHOOSE_AGAIN_NOTE, CUT_FAILED_NOTE, checkSignature, checkSubject, checkablePicks } from "@/lib/familyPhotos/checks";
 import { CHECK_DEBOUNCE_MS, type CheckJob, type CheckPlan, type CheckQueue, type CheckSubject, type Face, type PickerAction, type PickerState } from "@/lib/familyPhotos/contract";
-import { holdsPick, unsaved } from "@/lib/familyPhotos/picker";
+import { cardOf, holdsPick, unsaved } from "@/lib/familyPhotos/picker";
 
 export interface CheckQueueOptions {
   runId: string | null;
@@ -93,8 +93,11 @@ export function useCheckQueue(o: CheckQueueOptions): CheckQueueHandle {
           return;
         }
         apply({ type: "checked", id, result, face: faces.current.get(id) });
-        // Left out, joined away or turned into a baby face while it was checked: its crop goes.
-        if (result.status === "passed" && !holdsPick(pickerRef.current, id)) onLostPass(result.cropId);
+        // Left out, joined away or turned into a baby face while it was checked, or its card was made
+        // meanwhile (a made card is never sent again, and a round leaves the sort open while someone
+        // waits for the hourly limit): its crop goes.
+        const s = pickerRef.current;
+        if (result.status === "passed" && (!holdsPick(s, id) || cardOf(s, id)?.savedId)) onLostPass(result.cropId);
       },
       plan: (p) => latest.current.onPlan(p),
     });

@@ -15,6 +15,7 @@ import {
   NOT_OPEN,
   RUN_GONE,
   checkFamilyCrop,
+  closeFamilyRun,
   deleteFamilyRun,
   dropFamilyCrop,
   familyCropUrls,
@@ -103,6 +104,19 @@ export async function makeAction(runId: string, input: MakeInput): Promise<Famil
   const res = await makeFamilyFromPhotos(user.id, runId, input);
   if (res.ok && (input as { final?: unknown } | null)?.final === true) revalidatePath("/");
   return res;
+}
+
+/**
+ * Nobody is left to make after a Make that kept the sort open (the last card still to make was left
+ * out): the sort closes as the final round closes it, and revalidates as the final round does.
+ */
+export async function closeRunAction(runId: string): Promise<{ ok: true; madeIds?: string[] }> {
+  const user = await admin();
+  if (!user || !runIdOk(runId)) return { ok: true };
+  const { madeIds } = await closeFamilyRun(user.id, runId);
+  if (!madeIds.length) return { ok: true };
+  revalidatePath("/");
+  return { ok: true, madeIds };
 }
 
 /** Start over (madeIds: the final round of Make closed the sort first, so nothing was deleted). */

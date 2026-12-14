@@ -410,9 +410,26 @@ export async function deleteFamilyRun(userId: string, runId: string): Promise<{ 
   });
 }
 
+/**
+ * The sort ends with nobody left to make: after a Make that kept it open (someone was held back for
+ * the hourly check limit, or a later round stopped), the last card still to make was left out. The
+ * run is closed as the final round closes it (closeRun), so the next visit
+ * says who was made instead of offering to pick up only people already made. Only an open run of this
+ * account that made someone is closed; a run that made nobody, or one ended or gone, is left as it is.
+ * A round of Make of this run that is running now finishes first. The profiles it made, or [].
+ */
+export async function closeFamilyRun(userId: string, runId: string): Promise<{ madeIds: string[] }> {
+  return inRunQueue(runId, async () => {
+    const run = await db.familyPhotoRun.findFirst({ where: { id: runId, userId }, select: { status: true, peopleMade: true } });
+    if (!run || run.peopleMade === 0 || (run.status !== "open" && run.status !== "made")) return { madeIds: [] };
+    if (run.status === "open") await closeRun(userId, runId);
+    return { madeIds: await madeIdsOf(userId, runId) };
+  });
+}
+
 // ---------------------------------------------------------------- Make
 
-type Checked = { person: MakePerson; child?: ChildProfileInput; grownUp?: GrownUpInput; pet?: PetInput };
+type Checked ={ person: MakePerson; child?: ChildProfileInput; grownUp?: GrownUpInput; pet?: PetInput };
 
 const isNewborn = (p: MakePerson) => p.kind === "child" && !!p.newborn;
 const isP2002 = (err: unknown) => (err as { code?: string }).code === "P2002";

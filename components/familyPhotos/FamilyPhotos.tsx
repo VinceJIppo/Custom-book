@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import Link from "next/link";
 import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
-import { cropUrlsAction, deleteRunAction, dropCropAction, makeAction, planAction, resumeRunAction, startRunAction } from "@/app/family/photos/actions";
+import { closeRunAction, cropUrlsAction, deleteRunAction, dropCropAction, makeAction, planAction, resumeRunAction, startRunAction } from "@/app/family/photos/actions";
 import { SAVE_UNSURE, SavedLine } from "@/components/FamilyForm";
 import { isPhotoFile, usePhotoDrop } from "@/components/PhotoDrop";
 import { useReady } from "@/components/useReady";
@@ -14,7 +14,7 @@ import { CANT_LOOK, StartView } from "@/components/familyPhotos/StartView";
 import { useCheckQueue } from "@/components/familyPhotos/useCheckQueue";
 import { useDraftSaver } from "@/components/familyPhotos/useDraftSaver";
 import { FAMILY_MAX_ROWS, type FamilyRowProblem, type FamilySaved, type FamilyState } from "@/lib/family";
-import { CHECK_BUSY_NOTE, cardCheck, coveredNote, makePeople, noMoreChecks, photoTarget, roundsFor, unready, unreadyText } from "@/lib/familyPhotos/checks";
+import { CHECK_BUSY_NOTE, cardCheck, coveredNote, heldLines, heldUntil, makePeople, makePlan, makeRounds, noMoreChecks, photoTarget, unready, unreadyText } from "@/lib/familyPhotos/checks";
 import {
   CARD_PHOTOS,
   FAMILY_CONSENT_VERSION,
@@ -36,6 +36,7 @@ import {
   emptyPicker,
   faceOwner,
   isBlocked,
+  isComplete,
   isRefused,
   joinTargets,
   makeLabel,
@@ -45,7 +46,6 @@ import {
   nextKey,
   openCard,
   pickerReducer,
-  readyToMake,
   rounds,
   summaryLine,
   tapOutcome,
@@ -166,7 +166,11 @@ const cardLabel = (c: Card) => c.name.trim() || (c.kind === "dog" ? "this dog" :
  * faces and dogs (nothing leaves the device while it looks). The parent taps who is who; each card's
  * photos are cut and checked as they go (useCheckQueue), and the sort is saved as a draft so a reload
  * can pick it up (useDraftSaver). "Make N characters" waits for the last checks, then makes everyone
- * from the checked photos, FAMILY_MAX_ROWS at a time, and moves on to "Your new characters".
+ * from the checked photos, FAMILY_MAX_ROWS at a time, and moves on to "Your new characters". Someone
+ * whose photos wait for the hourly check limit is left out (lib/familyPhotos/checks.ts makePlan): the
+ * others are made in rounds that keep the sort open, this screen stays with a note saying when, and
+ * the Make that makes the last of them sends the final round and moves on with everyone (leaving the
+ * last of them out instead closes the sort the same way: finishSort).
  * pets: dogs are offered (lib/features.ts). offer: a sort to pick up, or characters just made (read once).
  */
 export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPhotos: number; offer: PageOffer }) {
@@ -203,6 +207,9 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
   const [base, setBase] = useState<DraftStats>(NO_STATS);
   // The final round of Make went through: the run is closed, so the draft is no longer saved.
   const [made, setMade] = useState(false);
+  // The last Make held someone back for the hourly check limit: how many it made ("We made 2
+  // characters.", said while any of those cards is still held back) and the cards it held back.
+  const [heldMake, setHeldMake] = useState<{ made: number; held: string[] } | null>(null);
   const [resumeBusy, setResumeBusy] = useState(false);
   // State A's made note: the page's offer, or what Pick up or Start over found (the final round of Make closed the sort).
   const [madeIds, setMadeIds] = useState(initial.madeIds);
@@ -612,7 +619,11 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
     apply({ type: "tap", kind, pick: face, target });
   };
 
-  /** A card left out: its queued checks are cancelled and its checked crops dropped. */
+  /**
+   * A card left out: its queued checks are cancelled and its checked crops dropped. When it was the
+   * last card still to make after a Make that kept the sort open (someone held back for the hourly
+   * check limit, or a round that stopped), nobody is left to make: the sort ends (finishSort).
+   */
   const act = (a: PickerAction) => {
     if (makeNote && "key" in a && a.key === makeNote.key) setMakeNote(null);
     if (a.type === "leaveOut") {
@@ -624,6 +635,26 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
       }
     }
     apply(a);
+    if (a.type === "leaveOut" && savedRef.current.length > 0 && !unsaved(pickerRef.current).length) finishSort();
+  };
+
+  /**
+   * Nobody is left to make, and someone was made: the sort is closed as the final round of Make closes
+   * it (its unused photos and draft go, and the next visit says who was made instead of offering to
+   * pick up), and the screen moves on to what happened to each person.
+   */
+  const finishSort = () => {
+    const id = runIdRef.current;
+    if (!id || made || phaseRef.current !== "sorting") return;
+    setMade(true);
+    setHeldMake(null);
+    setMakeNote(null);
+    setMessage(null);
+    setMenu(null);
+    setJoining(null);
+    toPhase("done");
+    focusAfter.current = ['[data-testid="see-characters"]'];
+    closeRunAction(id).catch(() => {});
   };
 
   const chooseWho = (c: Card, w: PersonWho) => {
@@ -646,47 +677,57 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
     else focusAfter.current = [`[data-who-chosen="${c.key}"]`];
   };
 
-  /** Make with a card still missing something: that field gets the focus (inside the tap, so a phone's keyboard opens) and says what it needs. */
-  const focusMissing = (c: Card) => {
+  /**
+   * Make with a card still missing something: that field gets the focus (inside the tap, so a phone's
+   * keyboard opens) and says what it needs. later: after the next render (Make found it only once the
+   * checks were done, while the cards were still disabled).
+   */
+  const focusMissing = (c: Card, later = false) => {
     const m = missing(c);
-    const card = root.current?.querySelector<HTMLElement>(`[data-card="${c.key}"]`);
-    const el =
+    const inCard = (sel: string) => `[data-card="${c.key}"] ${sel}`;
+    const field =
       m === "name"
-        ? card?.querySelector<HTMLElement>(`#name-${c.key}`)
+        ? inCard(`#name-${c.key}`)
         : m === "who"
-          ? card?.querySelector<HTMLElement>("[data-who-list] button")
+          ? inCard("[data-who-list] button")
           : m === "age"
-            ? card?.querySelector<HTMLElement>("[data-ages] button")
+            ? inCard("[data-ages] button")
             : m === "relationship"
-              ? card?.querySelector<HTMLElement>(`#rel-${c.key}`)
+              ? inCard(`#rel-${c.key}`)
               : m === "pronouns"
-                ? card?.querySelector<HTMLElement>("[data-pronouns] button")
+                ? inCard("[data-pronouns] button")
                 : m === "look"
-                  ? card?.querySelector<HTMLElement>("[data-baby-form] input[type=radio]")
-                  : null;
-    if (m === "photo") {
-      apply({ type: "open", key: c.key });
-      root.current?.querySelector<HTMLElement>("[data-grid] button:not([aria-disabled='true'])")?.focus();
-    } else el?.focus();
+                  ? inCard("[data-baby-form] input[type=radio]")
+                  : m === "photo"
+                    ? "[data-grid] button:not([aria-disabled='true'])"
+                    : null;
+    if (m === "photo") apply({ type: "open", key: c.key });
+    if (field && later) focusAfter.current = [field];
+    else if (field) root.current?.querySelector<HTMLElement>(field)?.focus();
     setMakeNote({ key: c.key, text: missingText(c) });
   };
 
   const make = () => {
     if (phase !== "sorting" || stillLooking) return;
     const todo = unsaved(pickerRef.current);
-    const first = todo.find((c) => missing(c) !== null);
+    // A card held back for the hourly check limit is left out of this Make (makePlan), so only the
+    // others are asked for what they are missing here, inside the tap (a photo too).
+    const plan = makePlan(todo);
+    const first = plan.now.find((c) => missing(c) !== null);
     if (first) return focusMissing(first);
-    if (!todo.length) return;
+    if (!plan.now.length) return;
     const keys = todo.map((c) => c.key);
     setMakeNote(null);
     setMessage(null);
     setProblems({});
     setMenu(null);
     setJoining(null);
+    setHeldMake(null);
     toPhase("making");
-    // Every photo still to check goes now, without waiting for its card's pause.
+    // Every photo still to check goes now, without waiting for its card's pause (one held back for
+    // the hourly limit waits with the rest: the queue gives it the same time).
     checks.flush(keys);
-    setMaking({ stage: "checking", round: 1, rounds: rounds(todo).length, left: checks.pending() });
+    setMaking({ stage: "checking", round: 1, rounds: rounds(plan.now).length, left: checks.pending() });
     void makeAll(keys);
   };
 
@@ -699,16 +740,21 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
   /** The cards being made, as they are now (the queue's last result may not be rendered yet). */
   const cardsFor = (keys: string[]) => unsaved(pickerRef.current).filter((c) => keys.includes(c.key));
 
-  /** Waits for every check, then makes the cards FAMILY_MAX_ROWS at a time from their checked photos. */
+  /**
+   * Waits for every check, then makes the cards FAMILY_MAX_ROWS at a time from their checked photos.
+   * A card waiting for the hourly check limit is held back (makePlan): everyone else is made in rounds
+   * that keep the sort open, and this screen stays until a later Make makes the last of them.
+   */
   const makeAll = async (keys: string[]) => {
     const tick = setInterval(() => setMaking((m) => (m && m.stage === "checking" ? { ...m, left: checks.pending() } : m)), 250);
     let cards: Card[];
     try {
       await checks.idle();
       cards = cardsFor(keys);
-      // A pick can still be unchecked, queued or checking: check those cards again, a few times at most.
+      // A pick can still be unchecked, queued or checking: check those cards again, a few times at most
+      // (not a card held back for the hourly limit: it is out of this Make).
       for (let pass = 0; pass < 3; pass++) {
-        const again = cards.filter((c) => unready(c) === "pending").map((c) => c.key);
+        const again = cards.filter((c) => !heldUntil(c) && unready(c) === "pending").map((c) => c.key);
         if (!again.length) break;
         checks.flush(again);
         await checks.idle();
@@ -720,7 +766,7 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
     if (gone.current) return;
     // Still not checked after that: a moment's trouble, said on the card with "Check again".
     for (const c of cards) {
-      if (unready(c) !== "pending") continue;
+      if (heldUntil(c) || unready(c) !== "pending") continue;
       for (const p of c.picks) {
         if (p.status !== "unchecked" && p.status !== "queued" && p.status !== "checking") continue;
         checks.cancel([p.id]);
@@ -728,12 +774,17 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
       }
     }
     cards = cardsFor(keys);
-    // Every card needs a photo that passed (a baby needs none): the first that hasn't says why.
-    for (const c of cards) {
-      const u = unready(c);
-      if (!u) continue;
+    // Everyone made now needs a photo that passed (a baby needs none): the first that hasn't says why.
+    // A card waiting for the hourly check limit is held back instead (makePlan).
+    const plan = makePlan(cards);
+    const blocker = plan.blocker;
+    if (blocker) {
       stop(null);
-      setMakeNote({ key: c.key, text: unreadyText(c, u) });
+      // A card held back when Make was tapped whose photo passed meanwhile, still missing something.
+      if ("missing" in blocker) return focusMissing(blocker.card, true);
+      const { card: c, unready: u } = blocker;
+      // Leave out makes "everyone else" only when this Make would make someone else.
+      setMakeNote({ key: c.key, text: unreadyText(c, u, plan.now.length > 1) });
       if (u === "refused" && !pickerRef.current.open) apply({ type: "open", key: c.key });
       const retryable = u === "error" && c.picks.some((p) => p.status === "error" && p.retry === true);
       focusAfter.current = retryable
@@ -743,21 +794,24 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
           : [`[data-card="${c.key}"] [data-add-photo]`, "[data-grid] button:not([aria-disabled='true'])"];
       return;
     }
+    // Everyone left waits for the hourly check limit: nobody to make yet (the note by the button says when).
+    if (!plan.now.length) return stop(null);
 
     const id = runIdRef.current;
     if (!id) return stop(NO_RUN);
-    const groups = roundsFor(pickerRef.current, cards);
+    const groups = makeRounds(pickerRef.current, plan);
     for (const g of groups) apply({ type: "round", roundKey: g.roundKey, slots: g.cards.map((c) => c.key) });
     // The round keys are saved first, so a retry after a reload sends the same ones.
     await draft.flush(pickerRef.current);
     if (gone.current) return;
 
+    const before = savedRef.current.length;
     const done = [...savedRef.current];
     for (let r = 0; r < groups.length; r++) {
       setMaking({ stage: "making", round: r + 1, rounds: groups.length, left: 0 });
       let res: FamilyState;
       try {
-        res = await makeAction(id, { roundKey: groups[r].roundKey, final: r === groups.length - 1, people: makePeople(groups[r].cards) });
+        res = await makeAction(id, { roundKey: groups[r].roundKey, final: groups[r].final, people: makePeople(groups[r].cards) });
       } catch (e) {
         unstable_rethrow(e);
         if (unstable_isUnrecognizedActionError(e)) return setFatal(e);
@@ -768,16 +822,35 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
         setProblems(res.rows);
         return stop(res.consent ?? res.message);
       }
+      // A made card's photos still waiting or queued are never checked: they would be paid for and never used.
+      for (const s of res.saved) {
+        const c = pickerRef.current.cards.find((x) => x.key === s.key);
+        if (c) checks.cancel(c.picks.filter((p) => p.status !== "passed").map((p) => p.id));
+      }
       apply({ type: "saved", ids: Object.fromEntries(res.saved.map((s) => [s.key, s.id])) });
       done.push(...res.saved);
       savedRef.current = [...done];
       setSaved([...done]);
-      // Before the next round: the draft says who is made now, so a reload during it never shows them
-      // as unsaved (a save left to the timer would wait behind that round).
-      if (r < groups.length - 1) {
+      // After a round that keeps the sort open: the draft says who is made now, so a reload during the
+      // next round (or while someone is held back) never shows them as unsaved.
+      if (!groups[r].final) {
         await draft.flush(pickerRef.current, savedRef.current);
         if (gone.current) return;
       }
+    }
+    if (plan.held.length) {
+      // Someone waits for the hourly check limit: the sort stays open and this screen stays, with the
+      // people just made under "Saved so far" and a note by the Make area saying when the rest can be
+      // made. The queue sends their photos again by itself; the credits note counts afresh.
+      setHeldMake({ made: done.length - before, held: plan.held.map((h) => h.card.key) });
+      setMaking(null);
+      toPhase("sorting");
+      planAction().then(
+        (p) => !gone.current && setPlan(p),
+        () => {},
+      );
+      focusAfter.current = ['[data-testid="held-note"]', '[data-testid="see-characters"]'];
+      return;
     }
     setMade(true);
     // Every drawing started: on to "Your new characters". A photo not kept (or a drawing that didn't
@@ -940,13 +1013,18 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
 
   const readyHref = `/family/ready?people=${saved.map((s) => s.id).join(",")}`;
   const todo = unsaved(picker);
-  // The Make button shows once someone is complete, and counts everyone it makes: Make makes every
-  // card on the list, or stops at the first one still missing something and says what.
-  const makeable = readyToMake(picker).length;
+  // The Make button shows once someone it would make is complete, and counts everyone it makes: every
+  // card not held back for the hourly check limit (makePlan), or it stops at the first one still
+  // missing something and says what. With everyone left held back there is no Make button, only the note.
+  const nextMake = makePlan(todo);
+  const toMake = nextMake.now;
+  const makeable = toMake.filter(isComplete).length;
+  const stillHeld = !!heldMake && nextMake.held.some((h) => heldMake.held.includes(h.card.key));
+  const heldNote = heldLines(stillHeld ? heldMake.made : 0, nextMake.held);
   const open = openCard(picker);
   const busy = phase === "making";
   const target = photoTarget(plan, picker);
-  const covered = coveredNote(plan.drawingsCovered, todo.length);
+  const covered = coveredNote(plan.drawingsCovered, toMake.length);
   const joinFrom = joining ? picker.cards.find((c) => c.key === joining) : undefined;
   const joinKeys = new Set(joining ? joinTargets(picker, joining).map((c) => c.key) : []);
 
@@ -1193,7 +1271,7 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
 
       {/* While making, nothing here changes: the photos and answers go as they were. */}
       <fieldset disabled={busy} className="contents">
-        {/* After a round that stopped, the people saved before it stay reachable, each saying what happened. */}
+        {/* After a round that stopped, or a Make that held someone back for the hourly check limit, the people saved so far stay reachable, each saying what happened. */}
         {saved.length > 0 && (
           <section className="ss-card ss-card--piped space-y-3" aria-labelledby="saved-so-far" data-testid="saved-cards">
             <h2 className="title" id="saved-so-far">
@@ -1305,16 +1383,24 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
       </fieldset>
 
       <div className="space-y-3 border-t border-line pt-4">
-        {todo.length > 0 && <p className="body-s text-ink-muted">{summaryLine(todo)}</p>}
-        {todo.length > FAMILY_MAX_ROWS && (
+        {toMake.length > 0 && <p className="body-s text-ink-muted">{summaryLine(toMake)}</p>}
+        {toMake.length > FAMILY_MAX_ROWS && (
           <p className="body-s text-ink-muted">
-            We make {FAMILY_MAX_ROWS} at a time, so this takes {rounds(todo).length} rounds.
+            We make {FAMILY_MAX_ROWS} at a time, so this takes {rounds(toMake).length} rounds.
           </p>
         )}
         {covered && (
           <p className="ss-note ss-note--warn" data-testid="covered-note">
             {covered}
           </p>
+        )}
+        {/* Someone waits for the hourly check limit: who, and from when (the server's time only). */}
+        {heldNote.length > 0 && (
+          <div className="ss-note space-y-1" role="status" tabIndex={-1} data-testid="held-note">
+            {heldNote.map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
         )}
         {makeNote && (
           <p className="ss-note ss-note--warn" role="alert">
@@ -1347,11 +1433,11 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
           makeable > 0 &&
           (stillLooking ? (
             <p className="body-s text-ink-muted" data-testid="make-soon">
-              {makeLabel(todo.length)} once we&apos;ve looked at every photo.
+              {makeLabel(toMake.length)} once we&apos;ve looked at every photo.
             </p>
           ) : (
             <button type="button" className="ss-btn ss-btn--primary w-full sm:w-auto" disabled={!ready} onClick={make} data-testid="make-characters">
-              {makeLabel(todo.length)}
+              {makeLabel(toMake.length)}
             </button>
           ))
         )}

@@ -1,7 +1,8 @@
 /**
  * The photo checks on the sorter's cards (pure): when a card's faces are checked and as what, the
  * pill and note each card shows, how many photos a card takes while checks are short, why a card
- * can't be made yet, and what Make sends (lib/familyPhotos/service.ts makeFamilyFromPhotos).
+ * can't be made yet, who Make makes now and who waits for the hourly check limit (makePlan), and
+ * what Make sends, in which rounds (lib/familyPhotos/service.ts makeFamilyFromPhotos).
  * components/familyPhotos/checkQueue.ts sends the checks; lib/familyPhotos/picker.ts keeps the result.
  */
 import { FAMILY_MAX_ROWS, WHO } from "../family";
@@ -13,11 +14,13 @@ import {
   type CheckPlan,
   type CheckSubject,
   type MakePerson,
+  type Missing,
   type PickerState,
   type PillKind,
   type RefusedFace,
   type Unready,
 } from "./contract";
+import { missing } from "./picker";
 
 /** A check (or the cut before it) couldn't be done for a moment: shown on the card with "Check again". */
 export const CHECK_BUSY_NOTE = "We couldn’t check this photo just now.";
@@ -156,22 +159,30 @@ export function unready(c: Card): Unready | null {
   return "refused";
 }
 
-export function unreadyText(c: Card, u: Unready): string {
+/**
+ * Why Make stopped at this card. others: this Make would make someone else too; when the card is the
+ * only one left to make now, Leave out is never said to make "everyone else".
+ */
+export function unreadyText(c: Card, u: Unready, others = true): string {
   const name = c.name.trim() || (c.kind === "dog" ? "this dog" : "this person");
+  const leave = others ? `Tap Leave out on ${name} to make everyone else now.` : `Tap Leave out on ${name}.`;
   switch (u) {
     case "refused":
       return `Pick another photo of ${name}.`;
     case "waiting": {
+      // Make never stops for a card waiting with the server's time: makePlan holds it back and makes
+      // everyone else. This is said only for a waiting photo with no usable time (the queue always
+      // gives one, so it shouldn't happen).
       const at = c.picks.find((p) => p.status === "waiting" && p.waitUntil)?.waitUntil;
       const clock = at ? formatClock(at) : "";
-      const leave = `Tap Leave out on ${name} to make everyone else now.`;
       // The time is always the server's (the queue sets waiting only with one): never a guessed one.
-      return clock ? `We can check more photos of ${name} after ${clock}. ${leave}` : leave;
+      if (clock) return `We can check more photos of ${name} after ${clock}. ${leave}`;
+      return others ? leave : `We can’t check more photos of ${name} just now. ${leave}`;
     }
     case "error": {
       if (c.picks.some((p) => p.status === "error" && p.retry === true)) return `We couldn’t check ${name}’s photos. Tap Check again.`;
       // Never the server's "Make your characters now" as the reason Make stopped.
-      if (noMoreChecks(c)) return `We can’t check more photos in this sort. Tap Leave out on ${name} to make everyone else now.`;
+      if (noMoreChecks(c)) return `We can’t check more photos in this sort. ${leave}`;
       return c.picks.find((p) => p.status === "error")?.note ?? CHECK_BUSY_NOTE;
     }
     case "pending":
@@ -199,6 +210,119 @@ export function roundsFor(s: PickerState, cards: Card[], random?: () => number):
     out.push({ roundKey: stored?.roundKey ?? newRoundKey(random), cards: group });
   }
   return out;
+}
+
+// ---------------------------------------------------------------- who Make makes now (spec decision 7)
+
+/** A card the hourly check limit holds back from Make, with the server's time its photos can be checked again. */
+export interface HeldCard {
+  card: Card;
+  /** ISO, from the server (Pick.waitUntil, which the queue sets only from CheckPlan.nextCheckAt): never a guessed time. */
+  until: string;
+}
+
+/** Why Make stops before any round is sent: a field a card still needs (never "photo"), or why none of its photos can be made from. */
+export type MakeBlocker = { card: Card; missing: Exclude<Missing, "photo"> } | { card: Card; unready: Unready };
+
+export interface MakePlan {
+  /** The cards this Make makes, in order: every unsaved card that isn't held back. */
+  now: Card[];
+  /** Held back for the hourly check limit: left out of this Make and kept on screen, unsaved. */
+  held: HeldCard[];
+  /** The first card in `now` that stops Make (a missing field first, in card order; else the first with no photo to make from), or null. */
+  blocker: MakeBlocker | null;
+}
+
+/**
+ * When the hourly check limit is all that keeps a card from being made: none of its photos passed yet,
+ * and one waits with the server's time (the check queue sends it again by itself then). That time
+ * (the earliest, should two differ), else null. Babies and saved cards: null.
+ *
+ * The daily cap and the credits stop are not holds: the server gives no time for them (one would
+ * have to be guessed), and the queue doesn't send again by itself (only "Check again" does, once the
+ * parent has added credits or the day has turned). So they stay what they were: a retryable error
+ * that stops Make at that card, where Check again and Leave out are.
+ */
+export function heldUntil(c: Card): string | null {
+  if (isBaby(c) || c.savedId) return null;
+  if (c.picks.some((p) => p.status === "passed")) return null;
+  let until: string | null = null;
+  let at = Infinity;
+  for (const p of c.picks) {
+    if (p.status !== "waiting" || !p.waitUntil) continue;
+    const t = Date.parse(p.waitUntil);
+    if (Number.isFinite(t) && t < at) {
+      until = p.waitUntil;
+      at = t;
+    }
+  }
+  return until;
+}
+
+/**
+ * Who this Make makes (spec decision 7, the owner's rule). A card held back only by the hourly check
+ * limit (heldUntil) is left out and stays on screen, unsaved, whatever else it is missing: that is
+ * asked for when the card is made. Everyone else is made now, unless one of them stops Make before
+ * any round is sent: a missing field (name, chips, a baby's words: the first in card order, before
+ * any photo problem), else the first card with no passed photo for a reason the parent can act on
+ * now (unready: every photo refused or left out, a retryable error such as the daily cap or credits,
+ * a sort that can't check more photos). Read once the check queue is idle: before that a photo still
+ * to be checked is "pending" (the screen asks for missing fields, a photo too, before it waits).
+ */
+export function makePlan(cards: Card[]): MakePlan {
+  const now: Card[] = [];
+  const held: HeldCard[] = [];
+  for (const c of cards) {
+    if (c.savedId) continue;
+    const until = heldUntil(c);
+    if (until) held.push({ card: c, until });
+    else now.push(c);
+  }
+  // missing() gives "photo" only once every field is there: a card with no photo left is unready ("Pick another photo").
+  const field = (c: Card) => {
+    const m = missing(c);
+    return m === "photo" ? null : m;
+  };
+  let blocker: MakeBlocker | null = null;
+  const incomplete = now.find((c) => field(c) !== null);
+  if (incomplete) blocker = { card: incomplete, missing: field(incomplete)! };
+  else {
+    for (const c of now) {
+      const u = unready(c);
+      if (u) {
+        blocker = { card: c, unready: u };
+        break;
+      }
+    }
+  }
+  return { now, held, blocker };
+}
+
+/**
+ * The rounds this Make sends (roundsFor over plan.now). Only the last is final, and only when nobody
+ * is held back: the final round closes the sort and deletes its unused photos and the draft, so while
+ * someone waits for the hourly limit every round leaves it open, and the Make that makes the last of
+ * them sends the final round. Empty when there is nobody to make now.
+ */
+export function makeRounds(s: PickerState, plan: MakePlan, random?: () => number): Array<{ roundKey: string; cards: Card[]; final: boolean }> {
+  const groups = roundsFor(s, plan.now, random);
+  return groups.map((g, i) => ({ ...g, final: plan.held.length === 0 && i === groups.length - 1 }));
+}
+
+/**
+ * The note by the Make button while someone is held back: "We made 2 characters." when the Make just
+ * done made someone, then one line for each card held back, with the server's time. [] when nobody is held back.
+ */
+export function heldLines(made: number, held: HeldCard[]): string[] {
+  const lines: string[] = [];
+  for (const h of held) {
+    const clock = formatClock(h.until);
+    if (!clock) continue;
+    const name = h.card.name.trim() || (h.card.kind === "dog" ? "This dog" : "This person");
+    lines.push(`${name} will be ready to make once their photos are checked after ${clock}.`);
+  }
+  if (!lines.length) return [];
+  return made > 0 ? [`We made ${made} ${made === 1 ? "character" : "characters"}.`, ...lines] : lines;
 }
 
 /** "Mia", "Mia and Leo", "Mia, Leo and Anna"; after 5 names "Mia, Leo, Anna, Ben, Pip and 3 more". */
