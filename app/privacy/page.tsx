@@ -23,18 +23,24 @@ export const metadata = {
  * Error reports (page address, timings, browser and device type, the signed-in account, kept 30 days) are
  * described as the error report work defines them.
  *
- * Bracketed text is a fact only the business can supply. [CONTACT EMAIL] is filled from the SUPPORT_EMAIL
- * setting when the page is shown. [SUPPORT INBOX PROVIDER] is the mailbox that SUPPORT_EMAIL forwards to through
- * Cloudflare Email Routing (DEPLOY.md), which also receives every Contact us message (sendSupportInboxEmail). Update this page, its "Last updated" date and the change notes below if the
- * providers, their settings or the code change.
+ * [CONTACT EMAIL] is filled from the SUPPORT_EMAIL setting when the page is shown (the bracket shows while it is
+ * empty). The support inbox is the Apple (iCloud Mail) mailbox that SUPPORT_EMAIL forwards to through Cloudflare
+ * Email Routing (DEPLOY.md), which also receives every Contact us message (sendSupportInboxEmail). How long we keep
+ * support messages (12 months after the conversation ends), paid order records (7 years), the records kept to stop
+ * misuse (2 years) and backups (up to 7 days) is the owner's policy (December 16, 2026): no scheduled job deletes
+ * the first three yet, so until one does they are deleted by hand (the job is in BACKLOG.md). Update this page,
+ * its "Last updated" date and the change notes below if the providers, their settings, these periods or the code
+ * change.
  *
  * Change notes:
+ * - December 16, 2026: how long we keep support messages, order records, the records kept to stop misuse and
+ *   backups is now stated, and the support inbox provider (Apple iCloud Mail) is named.
  * - December 14, 2026: the Photo privacy page became this full privacy policy at /privacy.
  * - December 5, 2026: newborn babies (drawn from a description, no photo) and family pets added.
  * - November 27, 2026: first published as the Photo privacy page.
  */
 
-const LAST_UPDATED = "December 14, 2026";
+const LAST_UPDATED = "December 16, 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -361,7 +367,7 @@ export default function PrivacyPage() {
             messages you send from our Contact us page to our support inbox.
           </li>
           <li>
-            Our support inbox is hosted by <Label>[SUPPORT INBOX PROVIDER]</Label>. It receives the emails you send to our contact address and a copy of each message you send from our Contact us page:
+            Our support inbox is hosted by <Label>Apple (iCloud Mail)</Label>. It receives the emails you send to our contact address and a copy of each message you send from our Contact us page:
             what you wrote and your answers, your email address and any name you give, the order or book you chose, the page you came from, any error reference or order number you typed, and how many
             photos you attached. The photos themselves stay in our private storage.
           </li>
@@ -426,7 +432,7 @@ export default function PrivacyPage() {
             or a payment is still clearing. We email you to confirm when we can.
           </li>
           <li>
-            <Label>Backups:</Label> our database backups may keep deleted records for [BACKUP RETENTION] before they roll off. Photo files themselves are not in those backups. Render, which hosts our
+            <Label>Backups:</Label> our database backups may keep deleted records for up to 7 days before they roll off. Photo files themselves are not in those backups. Render, which hosts our
             database, keeps its own recovery copies of it for up to 7 days under Render&apos;s rules.
           </li>
         </ul>
@@ -437,21 +443,21 @@ export default function PrivacyPage() {
             Sign-in links: each works once, for {LINK_MINUTES} minutes, and the email address it was sent to is deleted with it about an hour after it was sent. A signed-in browser stays signed in for{" "}
             {days(cfg.SESSION_DAYS)}, or until you sign out, and its record is deleted soon after that.
           </li>
-          <li>Records of paid orders and credit packs: [ORDER RECORD RETENTION], for our accounts and taxes.</li>
+          <li>Records of paid orders and credit packs: 7 years, for our accounts and taxes.</li>
           <li>
             Checkouts you started but didn&apos;t pay for, with their address, phone number, delivery email and any gift note: until you delete your account, or use Delete everything for the child,
             grown-up or pet the book is about.
           </li>
           <li>
-            Messages you send us, with their photos: [SUPPORT RETENTION]. They are deleted from our database when you delete your account, along with any you sent from the same email address without
-            signing in. Each message also reaches our support inbox as an email, as do the emails you send to our contact address. We delete those copies when you ask, and otherwise after
-            [SUPPORT RETENTION].
+            Messages you send us, with their photos: 12 months after the conversation ends. They are deleted from our database sooner if you delete your account, along with any you sent from the
+            same email address without signing in. Each message also reaches our support inbox as an email, as do the emails you send to our contact address. We delete those copies when you ask,
+            and otherwise 12 months after the conversation ends.
           </li>
           <li>
             The scrambled codes made from network addresses: 2 days in our limit counters, about a week in the sign-up record, and for a message sent without signing in, as long as the message.
           </li>
           <li>
-            The records we keep after an account is deleted to stop misuse (the scrambled copy of the email address, the sign-up record and the log of what the AI work cost): [ABUSE RECORD RETENTION].
+            The records we keep after an account is deleted to stop misuse (the scrambled copy of the email address, the sign-up record and the log of what the AI work cost): 2 years.
           </li>
           <li>Error reports: 30 days.</li>
           <li>Server logs: Render, which runs our website, keeps them for up to 30 days, depending on our plan with Render.</li>
@@ -537,7 +543,7 @@ export default function PrivacyPage() {
       <Section id="where" title={title("where")}>
         <p>
           StoryStar is run from the United States. Our website and database run in Render&apos;s Oregon region in the United States, and our files are kept in Cloudflare R2 storage. Anthropic, Google, Stripe,
-          Resend, Cloudflare, our support inbox provider and Lulu may handle information in the United States and in other countries where they work, and Lulu prints each book at the print site it chooses. If you use StoryStar from outside the
+          Resend, Cloudflare, Apple (our support inbox) and Lulu may handle information in the United States and in other countries where they work, and Lulu prints each book at the print site it chooses. If you use StoryStar from outside the
           United States, your information goes to the United States, where the law may protect it differently than where you live.
         </p>
       </Section>
@@ -549,7 +555,11 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> our Photo privacy page became this full privacy policy. Everything it said about photos still applies. We added who we are, everything else we collect, who receives
+            <Label>{LAST_UPDATED}:</Label> we now say how long we keep the messages you send us, records of paid orders and the records we keep to stop misuse, and how long deleted records can stay
+            in our backups. We also name the company that hosts our support inbox.
+          </li>
+          <li>
+            <Label>December 14, 2026:</Label> our Photo privacy page became this full privacy policy. Everything it said about photos still applies. We added who we are, everything else we collect, who receives
             it, cookies, how long we keep things, your choices, children&apos;s privacy, how we keep it safe and where it is kept.
           </li>
           <li>

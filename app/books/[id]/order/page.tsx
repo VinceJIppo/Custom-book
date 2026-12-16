@@ -1,5 +1,6 @@
 import { getConfig } from "@/lib/config";
 import { paymentsGiveCredits } from "@/lib/payments/realMoney";
+import { paymentNote } from "@/lib/payments/paymentNote";
 import { getCredits } from "@/lib/credits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,6 +38,8 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
   if (files?.state === "ready") exports = (await orderableExports(user.id, bookId)).exports.filter((x) => x.product.binding === "hardcover");
   const sp = await searchParams;
   const providers = activeProviderNames();
+  // Customers never see test-mode wording; an admin is told when Stripe has a test key.
+  const payment = paymentNote(user.email);
   return (
     <div className="space-y-6">
       <Link href={`/books/${book.id}`} className="ss-link body-s inline-flex min-h-11 items-center">
@@ -45,8 +48,13 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
       <div className="min-w-0">
         <h1 className="heading break-words">Order a printed copy of {book.title}</h1>
         <p className="mt-2 text-ink-muted">
-          Printed and shipped by {providers.print === "lulu" ? "Lulu" : "the test printer (offline mock)"}. Payment: {providers.payment === "stripe" ? "Stripe (test mode)" : "test checkout (no card needed)"}.
+          Printed and shipped by {providers.print === "lulu" ? "Lulu" : "the test printer (offline mock)"}. <span data-testid="payment-line">{payment.line}</span>
         </p>
+        {payment.adminNote && (
+          <p className="body-s mt-1 text-ink-muted" data-testid="payment-test-mode">
+            Admin only: {payment.adminNote}
+          </p>
+        )}
       </div>
       {sp.cancelled && (
         <p className="ss-note" role="status">

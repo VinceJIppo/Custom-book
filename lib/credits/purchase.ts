@@ -15,8 +15,8 @@ import { ProviderAuthError } from "../providers/types";
 import { alertSetupProblem } from "../adminMail";
 import { isAdminEmail } from "../admin";
 
-/** Shown while checkout takes test payments only. */
-export const PACKS_NOT_OPEN = "Credit packs open when StoryStar starts taking real payments.";
+/** Shown to customers while checkout takes test payments only (they never see test-mode wording). */
+export const PACKS_NOT_OPEN = "Credit packs aren't on sale yet.";
 
 /** Pack statuses that a confirmed payment may still move to "paid". */
 const PAYABLE = ["awaiting_payment", "expired"];

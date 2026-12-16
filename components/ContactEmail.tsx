@@ -10,7 +10,7 @@ export function contactEmail(): string | null {
 
 /**
  * The contact address as an email link, filled from SUPPORT_EMAIL when the page is shown, the way
- * the contact page fills [RESPONSE TIME] from SUPPORT_RESPONSE_TIME. Without the setting it stays
+ * the contact page fills its reply time from SUPPORT_RESPONSE_TIME. Without the setting it stays
  * the bracketed placeholder, so the missing fact is easy to spot.
  */
 export function ContactEmail({ email }: { email?: string | null }) {

@@ -118,9 +118,9 @@ export { hashIp, turnstileEnabled };
 /** The category sets the priority; a few answers raise it (never lower it). */
 export function priorityFor(category: SupportCategory, ctx: { kind?: string; order?: { status: string; estimatedArrival: string | null } | null; today?: string }): SupportPriority {
   const base = CATEGORIES[category].priority;
-  // A double charge, or a cancel that has to reach the printer before printing starts.
+  // A double charge, or a mistake in an order just paid for ("cancel", its first name), which has to reach the printer before the book ships.
   if (category === "billing" && (ctx.kind === "twice" || ctx.kind === "cancel")) return "P1";
-  // A wrong address can only be fixed before printing starts.
+  // A wrong address can only be fixed before the book ships (and the printer can't promise even then).
   if (category === "where" && ctx.kind === "address") return "P1";
   // Late: still on its way (not delivered, cancelled or refunded) and past its arrival date.
   if (category === "where" && ctx.order?.estimatedArrival && showsArrival(ctx.order.status)) {
@@ -373,7 +373,7 @@ export async function sendSupportAck(r: SupportRequest): Promise<void> {
   const ack = [
     `Thanks for writing to StoryStar. Your reference is ${r.reference}.`,
     r.priority === "P0" ? "We look at safety reports before anything else." : "",
-    cfg.SUPPORT_RESPONSE_TIME ? `We reply ${cfg.SUPPORT_RESPONSE_TIME}.` : "We'll reply as soon as we can.",
+    `We reply ${cfg.SUPPORT_RESPONSE_TIME}.`,
     replyTo ? "If you think of anything else, just reply to this email." : "",
     ...(verified ? ["", "What you sent:", r.message] : []),
   ].filter((l, i, a) => l !== "" || (i > 0 && a[i - 1] !== ""));

@@ -182,8 +182,11 @@ const EnvSchema = z.object({
    * ADMIN_EMAILS. Every request is also saved and listed at /admin/support.
    */
   SUPPORT_EMAIL: z.string().email().optional(),
-  /** What the contact page and the acknowledgement email promise, e.g. "within 2 business days". */
-  SUPPORT_RESPONSE_TIME: z.string().trim().max(60).optional(),
+  /**
+   * How soon we reply, as the contact page, the message sent page and the acknowledgement email put it
+   * ("we reply within 2 business days"). Empty: "within 2 business days", the owner's promise.
+   */
+  SUPPORT_RESPONSE_TIME: z.string().trim().max(60).default("within 2 business days"),
   /** Contact messages per hour from accounts still waiting for approval (or blocked), all together; each still gets one a day. */
   SUPPORT_PENDING_MAX_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(30),
   /** Contact page messages allowed per hour: per account, or per network address for visitors. */

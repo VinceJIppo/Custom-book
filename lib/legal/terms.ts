@@ -1,6 +1,7 @@
 /**
  * The Terms of service, modeled on Lulu's terms as our print partner: the customer is responsible for content, Lulu for print quality.
- * A draft for legal review; bracketed text is for the owner or a lawyer to fill in. [CONTACT EMAIL] stays here as it is: the page
+ * A draft for legal review. The owner chose the claim windows, credit expiry, dispute terms and liability cap (December 16, 2026);
+ * the credit expiry must match CREDIT_EXPIRY_MONTHS (tests/legal-pages.test.ts checks). [CONTACT EMAIL] stays here as it is: the page
  * fills it from the SUPPORT_EMAIL setting when it is shown (app/terms/page.tsx), and shows the bracket while that setting is empty.
  */
 import type { LegalPage } from "./types";
@@ -13,7 +14,7 @@ export const TERMS: LegalPage = {
     "StoryStar is for grown-ups 18 and older. You make the book, and your child enjoys it with you.",
     "You are responsible for the photos, names and words you give us, and for the story and pictures you approve for print. Please check every page, name and spelling before you order.",
     "Stories and pictures are made with AI. Your child's character is drawn from your photos, but we can't promise a perfect likeness.",
-    "Lulu, our print partner, prints and ships every book and is responsible for print quality. If a book arrives damaged or misprinted, tell us within [REPORT WINDOW DAYS] days of the date it shipped. If it never arrives, tell us within [LOST BOOK WINDOW DAYS] days of that date. We take it up with Lulu for you.",
+    "Lulu, our print partner, prints and ships every book and is responsible for print quality. If a book arrives damaged or misprinted, tell us within 21 days of the date it shipped. If it never arrives, tell us within 45 days of that date. We take it up with Lulu for you.",
     "Every book is made for one child, so we can't take returns or give refunds if you change your mind. Your rights under the law still apply.",
     "Credits pay for the digital work behind your books (the AI that writes the stories and draws the pictures), not for printing or shipping, which are priced separately when you order a printed book. They have no cash value and they expire.",
     "We never use your photos or your books for marketing, examples or training."
@@ -180,9 +181,9 @@ export const TERMS: LegalPage = {
           "id": "how-to-make-a-claim",
           "heading": "How to make a claim",
           "paragraphs": [
-            "For a damaged or faulty book, write to [CONTACT EMAIL] within [REPORT WINDOW DAYS] days of the date your order shipped. Your order page shows that date. We send your claim to Lulu, which reviews it under its own quality process and compares the printed book with the print file it was printed from, not with your screen or with another copy. Lulu doesn't accept returns and reviews claims from photos, so please keep the book and its box until you hear from us.",
-            "If Lulu accepts the claim, it prints and sends a replacement copy at no charge to you. If Lulu accepts the claim but can't send a replacement, we will refund what you paid for that book. If Lulu declines a claim, we will tell you why. [DECLINED CLAIM POLICY]",
-            "If your tracking stops moving, or your book hasn't arrived by the latest estimated date, tell us no later than [LOST BOOK WINDOW DAYS] days after it shipped. Books sent by an untracked mail option can take up to 28 days, so we can treat them as lost only after that. Lulu decides on replacements for lost books, and for an untracked order it sends at most one. If tracking shows a book as delivered but you can't find it, please check with neighbors and the carrier first, then tell us.",
+            "For a damaged or faulty book, write to [CONTACT EMAIL] within 21 days of the date your order shipped. Your order page shows that date. We send your claim to Lulu, which reviews it under its own quality process and compares the printed book with the print file it was printed from, not with your screen or with another copy. Lulu doesn't accept returns and reviews claims from photos, so please keep the book and its box until you hear from us.",
+            "If Lulu accepts the claim, it prints and sends a replacement copy at no charge to you. If Lulu accepts the claim but can't send a replacement, we will refund what you paid for that book. If Lulu declines a claim, we will tell you why. If you think the decision is wrong, send us clearer photos and we will ask Lulu to look again once. If Lulu declines again, we can't replace or refund that book.",
+            "If your tracking stops moving, or your book hasn't arrived by the latest estimated date, tell us no later than 45 days after it shipped. Books sent by an untracked mail option can take up to 28 days, so we can treat them as lost only after that. Lulu decides on replacements for lost books, and for an untracked order it sends at most one. If tracking shows a book as delivered but you can't find it, please check with neighbors and the carrier first, then tell us.",
             "Please keep your StoryStar account until your book arrives and you have checked it. If you delete your account, we delete your print files and may not be able to arrange a replacement.",
             "Please include with your claim:"
           ],
@@ -203,7 +204,7 @@ export const TERMS: LegalPage = {
             "blurry or low quality pictures that come from the photos you gave us",
             "normal print variation, such as colors that look a little different on paper than on your screen or from one copy to the next, and slight shifts in where words and pictures sit on the page",
             "delivery delays outside Lulu's control, and books sent to an address you entered wrongly",
-            "damage or print claims made more than [REPORT WINDOW DAYS] days, or lost book claims made more than [LOST BOOK WINDOW DAYS] days, after the order shipped"
+            "damage or print claims made more than 21 days, or lost book claims made more than 45 days, after the order shipped"
           ]
         }
       ]
@@ -213,7 +214,7 @@ export const TERMS: LegalPage = {
       "heading": "12. Cancellations and refunds",
       "paragraphs": [
         "Every StoryStar book is made to order for one child, so we don't accept returns or give refunds if you change your mind.",
-        "A paid order goes to Lulu right away, and Lulu starts printing after a short waiting period. You can't cancel a paid order yourself. If you write to us at [CONTACT EMAIL] within [CANCELLATION WINDOW] of paying, we will try to stop it, and if we can, we will refund you in full. Once printing starts, an order can't be cancelled or changed.",
+        "A paid order goes to Lulu right away, and Lulu starts printing after a short waiting period. Once you pay, you can't cancel or change an order. The only exception to cancelling is an order that is running late, as section 10 explains. If you notice a mistake in the shipping address, write to us at [CONTACT EMAIL] straight away. Lulu can sometimes change the address before the book ships, but it can't promise to.",
         "If Lulu accepts a quality claim but can't send a replacement, we refund that book (see section 11).",
         "Refunds go back to the card you paid with, through Stripe, and your bank decides how long they take to appear. When we refund an order, any credits you used toward it go back into your account, and any unspent credits that came with it are removed.",
         "We don't give refunds or reprints for mistakes in a book you approved. You can fix the book and order a new copy.",
@@ -234,7 +235,7 @@ export const TERMS: LegalPage = {
       ],
       "bullets": [
         "Getting credits. You get welcome credits when you join, or when your account is approved if we review new accounts. Welcome credits come once per email address, even if you delete your account and join again. Once StoryStar starts taking real payments, you also get credits with every printed book you buy, and you can buy credit packs on the Credits page. When credits come with a book, your order includes an Account credit line that pays for them. The Credits page and checkout show whether a purchase adds credits and how much.",
-        "How long they last. Each batch of credits expires [CREDIT EXPIRY] after it is added, including credits you buy. We use the credits that expire soonest first. Your Credits page shows your balance and when your credits expire.",
+        "How long they last. Each batch of credits expires 6 months after it is added, including credits you buy. We use the credits that expire soonest first. Your Credits page shows your balance and when your credits expire.",
         "Using them. We charge credits as each step runs, including tries that don't finish. New work is paused when your balance can't cover it. If a step that is already running costs more than your balance, the difference comes out of your next credits. It is never charged to your card.",
         "At checkout. You can use credits toward a printed book, up to the amount shown at checkout.",
         "What credits are not. Credits have no cash value. They can't be transferred, sold or exchanged for money. Credits you buy are not refundable, except as section 14 says or where the law requires. Credits end when your account is deleted, or when we close it because you broke these terms.",
@@ -314,7 +315,7 @@ export const TERMS: LegalPage = {
             "Your email address, the emails we send you and the messages you send from our Contact us page"
           ],
           [
-            "[SUPPORT INBOX PROVIDER]",
+            "Apple (iCloud Mail)",
             "Hosts our support inbox",
             "The emails you send us and a copy of each message you send from our Contact us page, with your email address and any name you give, but not its photos"
           ]
@@ -347,7 +348,7 @@ export const TERMS: LegalPage = {
       "heading": "19. Limits on our liability",
       "paragraphs": [
         "To the fullest extent the law allows, we are not liable for indirect, incidental, special or consequential losses, such as lost profits, lost data or a late book that misses a birthday.",
-        "Our total liability for any claim about StoryStar or an order is limited to the greater of what you paid us for the order or service the claim is about and [LIABILITY CAP].",
+        "Our total liability for any claim about StoryStar or an order is limited to the greater of what you paid us for the order or service the claim is about and $100.",
         "These limits don't apply to liability that the law doesn't allow us to limit, such as liability for fraud, or for death or injury caused by our negligence."
       ],
       "bullets": []
@@ -364,11 +365,11 @@ export const TERMS: LegalPage = {
       "id": "governing-law-and-disputes",
       "heading": "21. Governing law and disputes",
       "paragraphs": [
-        "These terms are governed by the laws of [GOVERNING STATE] and of the United States, without regard to conflict of law rules. If you live outside the United States, you may also have the protection of the consumer laws of the country where you live, and you may be able to bring a claim in your local courts.",
-        "Talk to us first. Most problems can be solved quickly. Before starting a formal dispute, write to us at [CONTACT EMAIL] with your name, your order number if you have one, and what you would like us to do. We will try to resolve it within [INFORMAL RESOLUTION DAYS] days.",
-        "Arbitration. If we can't resolve it, any dispute between you and StoryStar will be decided by binding individual arbitration run by [ARBITRATION PROVIDER] under its consumer rules, in [VENUE] or by video call. That means a private arbitrator decides it instead of a judge or jury in court. Either of us may instead take a claim to small claims court if it qualifies.",
+        "These terms are governed by the laws of Arizona and of the United States, without regard to conflict of law rules. If you live outside the United States, you may also have the protection of the consumer laws of the country where you live, and you may be able to bring a claim in your local courts.",
+        "Talk to us first. Most problems can be solved quickly. Before starting a formal dispute, write to us at [CONTACT EMAIL] with your name, your order number if you have one, and what you would like us to do. We will try to resolve it within 60 days.",
+        "Arbitration. If we can't resolve it, any dispute between you and StoryStar will be decided by binding individual arbitration run by the American Arbitration Association under its Consumer Arbitration Rules, in Maricopa County, Arizona, or by video call. That means a private arbitrator decides it instead of a judge or jury in court. Either of us may instead take a claim to small claims court if it qualifies.",
         "No group claims. You and StoryStar may each bring claims only on our own behalf, not as part of a class or group action.",
-        "Opting out. You can opt out of arbitration by writing to [CONTACT EMAIL] or to LCI Ventures, LLC, 4224 E Sells Dr, Phoenix, AZ 85018 within [OPT OUT DAYS] days of first agreeing to these terms. Include your name and the email address on your account, and say that you are opting out of arbitration. If you opt out, disputes go to the state or federal courts in [VENUE]."
+        "Opting out. You can opt out of arbitration by writing to [CONTACT EMAIL] or to LCI Ventures, LLC, 4224 E Sells Dr, Phoenix, AZ 85018 within 30 days of first agreeing to these terms. Include your name and the email address on your account, and say that you are opting out of arbitration. If you opt out, disputes go to the state or federal courts in Maricopa County, Arizona."
       ],
       "bullets": []
     },
@@ -376,7 +377,7 @@ export const TERMS: LegalPage = {
       "id": "changes-to-these-terms",
       "heading": "22. Changes to these terms",
       "paragraphs": [
-        "We may update these terms as StoryStar, the law or our partners' terms change. We will post the new version here with its effective date. If a change is important, we will tell you by email or in the app at least [NOTICE PERIOD] before it takes effect.",
+        "We may update these terms as StoryStar, the law or our partners' terms change. We will post the new version here with its effective date. If a change is important, we will tell you by email or in the app at least 30 days before it takes effect.",
         "If you keep using StoryStar after a change takes effect, the new terms apply. If you don't agree, you can stop using StoryStar and delete your account. Changes never apply to an order you have already paid for."
       ],
       "bullets": []
@@ -403,19 +404,6 @@ export const TERMS: LegalPage = {
     }
   ],
   "placeholders": [
-    "[ARBITRATION PROVIDER]",
-    "[CANCELLATION WINDOW]",
-    "[CONTACT EMAIL]",
-    "[CREDIT EXPIRY]",
-    "[DECLINED CLAIM POLICY]",
-    "[GOVERNING STATE]",
-    "[INFORMAL RESOLUTION DAYS]",
-    "[LIABILITY CAP]",
-    "[LOST BOOK WINDOW DAYS]",
-    "[NOTICE PERIOD]",
-    "[OPT OUT DAYS]",
-    "[REPORT WINDOW DAYS]",
-    "[SUPPORT INBOX PROVIDER]",
-    "[VENUE]"
+    "[CONTACT EMAIL]"
   ]
 };

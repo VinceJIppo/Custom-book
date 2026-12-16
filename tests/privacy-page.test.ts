@@ -112,9 +112,28 @@ describe("the privacy policy page", () => {
     for (const p of paths) expect(fs.existsSync(pageFile(p)), p).toBe(true);
   });
 
-  it("keeps its bracketed facts to the ones the owner still has to decide", () => {
+  it("keeps no bracketed fact but the contact email, which the SUPPORT_EMAIL setting fills", () => {
+    setEnv({ SUPPORT_EMAIL: undefined });
     const shown = new Set([...privacy().matchAll(/\[([A-Z][A-Z ]+)\]/g)].map((m) => `[${m[1]}]`));
-    expect([...shown].sort()).toEqual(["[ABUSE RECORD RETENTION]", "[BACKUP RETENTION]", "[CONTACT EMAIL]", "[ORDER RECORD RETENTION]", "[SUPPORT INBOX PROVIDER]", "[SUPPORT RETENTION]"]);
+    expect([...shown]).toEqual(["[CONTACT EMAIL]"]);
+    setEnv({ SUPPORT_EMAIL: SUPPORT });
+    expect(privacy()).not.toMatch(/\[[A-Z][A-Z ]+\]/);
+  });
+
+  it("says how long we keep messages, order records, the records that stop misuse and backups, as the owner decided", () => {
+    const t = text(privacy()).replace(/\s+/g, " ");
+    for (const s of [
+      "Last updated December 16, 2026.",
+      "our database backups may keep deleted records for up to 7 days before they roll off.",
+      "Records of paid orders and credit packs: 7 years, for our accounts and taxes.",
+      "Messages you send us, with their photos: 12 months after the conversation ends.",
+      "We delete those copies when you ask, and otherwise 12 months after the conversation ends.",
+      "The records we keep after an account is deleted to stop misuse (the scrambled copy of the email address, the sign-up record and the log of what the AI work cost): 2 years.",
+      "December 16, 2026: we now say how long we keep the messages you send us",
+      "December 14, 2026: our Photo privacy page became this full privacy policy.",
+    ]) {
+      expect(t, s).toContain(s);
+    }
   });
 
   it("says what the code really does with messages, sign-in links, unpaid checkouts, themes, holds and claims", () => {
@@ -123,8 +142,7 @@ describe("the privacy policy page", () => {
       // Every Contact us message is also emailed to the support inbox (sendSupportInboxEmail), through Cloudflare Email Routing.
       "Each message is also emailed to our support inbox, without its photos.",
       "Cloudflare's Email Routing also forwards the email you send to our contact address, and the copy of each Contact us message, to our support inbox.",
-      "Our support inbox is hosted by [SUPPORT INBOX PROVIDER].",
-      "We delete those copies when you ask, and otherwise after [SUPPORT RETENTION].",
+      "Our support inbox is hosted by Apple (iCloud Mail).",
       // LoginToken keeps the address typed; the worker's pruneSignInRecords deletes it.
       "even if you never use the link or make an account",
       "the email address it was sent to is deleted with it about an hour after it was sent",
@@ -202,7 +220,8 @@ describe("the terms page", () => {
     expect(t).toContain("Lulu never receives the photos you upload to make a book (only photos you attach to a damage claim)");
     expect(t).toContain("Never the photos you upload to make a book; for a damage or misprint claim, only your description of the problem");
     expect(t).toContain("Cloudflare (R2 storage, Turnstile and Email Routing)");
-    expect(t).toContain("[SUPPORT INBOX PROVIDER]");
+    expect(t).toContain("Apple (iCloud Mail)");
+    expect(t).not.toContain("[SUPPORT INBOX PROVIDER]");
     expect(t).toContain("also arrive in our support inbox.");
   });
 

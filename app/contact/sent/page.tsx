@@ -9,7 +9,7 @@ export const metadata = { title: "Message sent | StoryStar" };
 export default async function ContactSent({ searchParams }: { searchParams: Promise<{ ref?: string }> }) {
   const ref = (await searchParams).ref;
   const valid = ref && /^SS-[A-Z0-9]{4,8}$/.test(ref) ? ref : null;
-  const reply = getConfig().SUPPORT_RESPONSE_TIME ?? "[RESPONSE TIME]";
+  const reply = getConfig().SUPPORT_RESPONSE_TIME;
   return (
     <div className="ss-card mx-auto w-full max-w-md space-y-4 p-6 text-center sm:p-8" data-testid="contact-sent">
       <div className="flex items-end justify-center gap-2" aria-hidden="true">

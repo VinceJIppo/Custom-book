@@ -53,7 +53,7 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
    | `BOOK_SITE_ADDRESS` | optional: the web address printed on the back of every book, e.g. `yourdomain.com`, when it isn't `APP_URL`'s (for example while the site still runs on its onrender.com address). With the two-service file, set the same value on both services |
    | `ADMIN_EMAILS` | your email. You get an email (at most one an hour) when new accounts are waiting; approve them at `/admin/accounts` (`NEW_ACCOUNT_APPROVAL` is on in `render.yaml`) |
    | `SUPPORT_EMAIL` | the public support address, e.g. `support@yourdomain.com`. It must receive mail: forward it to your own inbox (for example with Cloudflare Email Routing). Contact page messages arrive there with the parent as the reply-to, and parents' replies come back to it. Empty: they go to `ADMIN_EMAILS` |
-   | `SUPPORT_RESPONSE_TIME` | what the contact page promises, e.g. `within 2 business days`. Until set, the page shows `[RESPONSE TIME]` |
+   | `SUPPORT_RESPONSE_TIME` | optional: how soon you reply, as the contact page, the message sent page and the acknowledgement email put it ("we reply within 2 business days"). Empty: `within 2 business days` |
    | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | from step 1 (bucket `storystar`) |
    | `RESEND_API_KEY`, `EMAIL_FROM` | from step 2 |
    | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | your keys |

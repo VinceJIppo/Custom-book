@@ -16,7 +16,8 @@ test("make print files, check them, then order a printed copy and follow its sta
   await page.getByRole("button", { name: "Next: add photos" }).click();
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(`Photos of`) })).toBeVisible();
   await page.getByRole("link", { name: /^← / }).click();
-  await page.getByRole("link", { name: "New book" }).click();
+  // This child's own New book link (the page also has Make a new book, and other tests' children).
+  await page.getByTestId("child-shelf").filter({ hasText: name }).getByRole("link", { name: "New book" }).click();
   await page.getByTestId("create-book").click();
   await page.getByTestId("print-files").click({ timeout: 60_000 });
 
@@ -36,6 +37,8 @@ test("make print files, check them, then order a printed copy and follow its sta
 
   // Phase 4: order it (mock printer, offline test checkout).
   await page.getByTestId("order-from-print").first().click();
+  // The offline checkout says what it is (with Stripe it reads "Payment: secure checkout by Stripe.").
+  await expect(page.getByTestId("payment-line")).toHaveText("Payment: test checkout (no card needed).");
   await page.locator("input[name=name]").fill("Grandma Rose");
   await page.locator("input[name=street1]").fill("12 Elm Street");
   await page.locator("input[name=city]").fill("Springfield");
