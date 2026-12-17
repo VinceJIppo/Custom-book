@@ -191,6 +191,42 @@ describe("browsers' reports are saved for /admin/health", () => {
     expect(warn).toHaveBeenCalledWith("Couldn't save a page's code report", expect.objectContaining({ err: "database gone" }));
   });
 
+  it("stores a page that couldn't load at all: only its digest, path and builds, never the account", async () => {
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
+    setEnv({ RENDER_GIT_COMMIT: SERVER_BUILD });
+    session.user = await makeUser("parent@example.com");
+    const res = await POST(req({ kind: "error", digest: "2283764829", path: "/books/b1<script>", pageBuild: PAGE_BUILD, ua: IPHONE, extra: "dropped" }));
+    expect(res.status).toBe(204);
+    const rows = await db.clientReport.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "error", why: "2283764829", path: "/books/b1script", ms: 0, hiddenMs: 0, readyState: "", pageBuild: PAGE_BUILD, serverBuild: SERVER_BUILD, userId: null, ua: "", tab: null, nav: null, conn: null });
+    expect(warn).toHaveBeenCalledWith("A page couldn't load and showed the error page", { digest: "2283764829", path: "/books/b1script", pageBuild: PAGE_BUILD });
+    // An error in the browser has no digest; an old page may send no build.
+    expect((await POST(req({ kind: "error", path: "/" }))).status).toBe(204);
+    expect((await db.clientReport.findFirstOrThrow({ where: { path: "/" } })).why).toBe("");
+  });
+
+  it("refuses a malformed error report, and counts error reports toward the limit", async () => {
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
+    for (const body of [{ kind: "error", digest: "12 34", path: "/" }, { kind: "error", digest: "a".repeat(65), path: "/" }, { kind: "error", digest: "1", path: "x".repeat(201) }, { kind: "error", digest: "1" }, { kind: "error", digest: "1", path: "/", pageBuild: "abc-123" }]) {
+      expect((await POST(req(body))).status).toBe(204);
+    }
+    expect(warn).not.toHaveBeenCalled();
+    expect(await db.clientReport.count()).toBe(0);
+    // In a fresh minute: 30 are taken, the 31st isn't.
+    clock += 61_000;
+    vi.setSystemTime(clock);
+    for (let i = 0; i < 31; i++) await POST(req({ kind: "error", digest: String(i), path: "/" }));
+    expect(await db.clientReport.count()).toBe(30);
+  });
+
+  it("an error report still answers when the database fails", async () => {
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
+    vi.spyOn(db.clientReport, "create").mockRejectedValueOnce(new Error("database gone"));
+    expect((await POST(req({ kind: "error", digest: "77", path: "/" }))).status).toBe(204);
+    expect(warn).toHaveBeenCalledWith("Couldn't save a page's error report", expect.objectContaining({ err: "database gone" }));
+  });
+
   it("the page code guard sends its build, and a retry report before reloading itself", () => {
     expect(() => new Function(CODE_GUARD_SCRIPT)).not.toThrow();
     expect(CODE_GUARD_SCRIPT).toContain("pageBuild:build()");
@@ -442,6 +478,8 @@ describe("plain words", () => {
     expect(whatHappened("stuck", "not-running")).toBe("The code arrived but didn't start");
     expect(whatHappened("stuck", "slow")).toBe("The code was still downloading after 90 seconds");
     expect(whatHappened("retry", "failed")).toBe("A code file didn't load, so the page reloaded itself");
+    expect(whatHappened("error", "ABC123")).toBe("The page couldn't load (server error ABC123)");
+    expect(whatHappened("error", "")).toBe("The page couldn't load (an error in the browser)");
   });
 
   it("names a deploy or a restart of the website as the likely cause, and nothing otherwise", () => {
@@ -489,7 +527,7 @@ describe("plain words", () => {
     // Visitor C's reload didn't help: its note came 20 minutes later.
     await report({ kind: "retry", path: "/", ua: IPHONE, tab: "1734170000000-visitorc", ago: 30 * 60_000 });
     await report({ kind: "stuck", why: "slow", path: "/", ua: IPHONE, tab: "1734170000000-visitorc", ago: 10 * 60_000 });
-    expect((await reportCounts()).day).toEqual({ notes: 2, reloads: 2, healed: 1 });
+    expect((await reportCounts()).day).toEqual({ notes: 2, reloads: 2, healed: 1, errors: 0 });
   });
 });
 
@@ -506,6 +544,9 @@ describe("the site health page", () => {
     await report({ path: "/books/restart", why: "not-running", pageBuild: SERVER_BUILD, serverBuild: SERVER_BUILD, ua: ANDROID, ago: 10 * 60_000 });
     await report({ path: "/books/slow", why: "slow", pending: ["/_next/static/chunks/big.js"], ago: 2 * DAY });
     await report({ kind: "retry", path: "/books/healed", ago: 30 * 60_000 });
+    // A page that couldn't load at all (app/global-error.tsx): no browser, only its digest.
+    await report({ kind: "error", why: "2283764829", path: "/books/error", ua: "", ago: 5 * 60_000 });
+    await report({ kind: "error", why: "", path: "/books/browser-error", ua: "", ago: 3 * DAY });
     const html = renderToStaticMarkup(await AdminHealth({ searchParams: Promise.resolve({}) }));
     expectHouseRules(html);
     // The checks that were there before are still there.
@@ -515,11 +556,20 @@ describe("the site health page", () => {
     expect(html).toContain("This server");
     expect(html).toContain("def5678");
     expect(html).toMatch(/\d+ MB in all \(RSS\)/);
-    // Counts: 2 notes in the last 24 hours, 3 in 7 days; one page healed itself.
+    // Counts: 2 notes in the last 24 hours, 3 in 7 days; one page healed itself; one page couldn't
+    // load in the last 24 hours, two in 7 days.
     expect(html).toContain("Pages that didn&#x27;t finish loading");
     const counts = [...html.matchAll(/<span class="text-2xl tabular-nums">(\d+)<\/span>/g)].map((m) => Number(m[1]));
-    expect(counts).toEqual([2, 1, 3, 1]);
+    expect(counts).toEqual([2, 1, 1, 3, 1, 2]);
+    expect(html).toContain("couldn&#x27;t load at all");
+    expect(html).toContain("The page couldn&#x27;t load (server error 2283764829)");
+    expect(html).toContain("The page couldn&#x27;t load (an error in the browser)");
+    const errorItem = /<li [^>]*data-testid="health-report">(?:(?!<\/li>).)*\/books\/error<(?:(?!<\/li>).)*<\/li>/s.exec(html)?.[0] ?? "";
+    expect(errorItem).toContain("server error 2283764829");
+    expect(errorItem).not.toContain("Unknown browser");
+    expect(errorItem).not.toContain("the note showed after");
     // Each report in plain words, newest first.
+    expect(html.indexOf("/books/error")).toBeLessThan(html.indexOf("/books/restart"));
     expect(html.indexOf("/books/restart")).toBeLessThan(html.indexOf("/books/healed"));
     expect(html.indexOf("/books/healed")).toBeLessThan(html.indexOf("/books/deploy"));
     expect(html).toContain("A code file didn&#x27;t load");
@@ -564,6 +614,18 @@ describe("the site health page", () => {
     expect(html).toMatch(/<a [^>]*href="\/admin\/health"[^>]*>Site health<\/a>/);
   });
 
+  it("gives an error report's digest, and none for the other kinds", async () => {
+    await report({ kind: "error", why: "2283764829", path: "/e1", ago: 1000 });
+    await report({ kind: "error", why: "", path: "/e2", ago: 2000 });
+    await report({ kind: "stuck", why: "slow", path: "/s1", ago: 3000 });
+    expect((await latestReports()).map((r) => [r.path, r.digest])).toEqual([
+      ["/e1", "2283764829"],
+      ["/e2", null],
+      ["/s1", null],
+    ]);
+    expect((await reportCounts()).day).toEqual({ notes: 1, reloads: 0, healed: 0, errors: 2 });
+  });
+
   it("lists the newest 50 reports with the account's email", async () => {
     const parent = await makeUser("parent@example.com");
     for (let i = 0; i < 55; i++) await report({ path: `/p${i}`, ago: i * 1000, userId: i === 0 ? parent.id : null });
@@ -571,7 +633,7 @@ describe("the site health page", () => {
     expect(rows).toHaveLength(50);
     expect(rows[0]).toMatchObject({ path: "/p0", email: "parent@example.com" });
     expect(rows[1].email).toBeNull();
-    expect((await reportCounts()).day).toEqual({ notes: 55, reloads: 0, healed: 0 });
+    expect((await reportCounts()).day).toEqual({ notes: 55, reloads: 0, healed: 0, errors: 0 });
   });
 });
 

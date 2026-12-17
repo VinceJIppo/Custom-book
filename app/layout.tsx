@@ -20,7 +20,9 @@ import { SiteFooter } from "@/components/brand/SiteFooter";
 import { STYLE_GUARD_SCRIPT, THEME_SCRIPT } from "@/components/brand/theme";
 import { CODE_GUARD_SCRIPT } from "@/components/brand/codeGuard";
 import { CodeReady } from "@/components/brand/CodeReady";
+import { unstable_rethrow } from "next/navigation";
 import { authMode, getOptionalUser } from "@/lib/auth";
+import { errorMessage, log } from "@/lib/log";
 import { isAdminEmail } from "@/lib/admin";
 import { cartCount } from "@/lib/orders/cart";
 import { signOutAction } from "./signin/actions";
@@ -32,8 +34,25 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
+/**
+ * The signed-in account for the header, or null. A failed lookup (a database hiccup) shows the header
+ * signed out for this request instead of failing the whole page into the bare error document: the
+ * page itself still asks for its account (requireUser and friends share this request's answer), so
+ * a page that needs one shows the site's own error page (app/error.tsx) inside this layout.
+ * Next.js's own signals (a redirect, or "this page is dynamic" while building) pass through.
+ */
+async function headerUser() {
+  try {
+    return await getOptionalUser();
+  } catch (err) {
+    unstable_rethrow(err);
+    log.error("Couldn't look up the session for the header, so it shows signed out", { err: errorMessage(err) });
+    return null;
+  }
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await getOptionalUser();
+  const user = await headerUser();
   const credits = user ? await getCredits(user.id).catch(() => null) : null;
   // Books waiting in the cart: the header links to it while there are some.
   const inCart = user ? await cartCount(user.id).catch(() => 0) : 0;

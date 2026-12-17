@@ -4,6 +4,9 @@
  * copy yet gets one, one at a time. It runs in the worker, which runs at low priority, so the
  * website never does this work. New pictures get their copy when they are stored; this pass covers
  * pictures drawn before copies existed and any copy that failed.
+ *
+ * The worker shares a small machine with the website, so the pass works only while the worker has no
+ * job running, and makes its copies in small batches with a rest after each.
  */
 import { db } from "../db";
 import { getStorage } from "../storage";
@@ -11,6 +14,12 @@ import { log, errorMessage } from "../log";
 import { hasScreenCopy, storeScreenCopy } from "./screen";
 
 const BATCH = 200;
+/** Copies made in one go before the pass rests. */
+const COPIES_PER_BATCH = 5;
+/** The rest after each batch, and how often a waiting pass looks again for a moment with no job running. */
+const REST_MS = 10_000;
+
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 /** Every stored picture key that a screen shows, a batch at a time (newest first). */
 async function* pictureKeys(): AsyncGenerator<string> {
@@ -36,18 +45,38 @@ async function* pictureKeys(): AsyncGenerator<string> {
   }
 }
 
-/** Makes up to `max` missing copies; returns how many it made and how many it looked at. */
-export async function fillMissingScreenCopies(opts: { max?: number; stopping?: () => boolean } = {}): Promise<{ made: number; looked: number }> {
+/**
+ * Makes up to `max` missing copies; returns how many it made and how many it looked at. With `busy`,
+ * it waits while that is true (the worker has a job running). After each `batch` copies it rests
+ * for `restMs`.
+ */
+export async function fillMissingScreenCopies(
+  opts: { max?: number; stopping?: () => boolean; busy?: () => boolean; batch?: number; restMs?: number } = {},
+): Promise<{ made: number; looked: number }> {
   const max = opts.max ?? 500;
+  const batch = Math.max(1, opts.batch ?? COPIES_PER_BATCH);
+  const restMs = opts.restMs ?? REST_MS;
+  const stopping = () => !!opts.stopping?.();
   const seen = new Set<string>();
   let made = 0;
   let looked = 0;
+  let tried = 0;
   for await (const key of pictureKeys()) {
-    if (opts.stopping?.() || made >= max) break;
+    if (stopping() || made >= max) break;
     if (seen.has(key) || key.endsWith(".svg")) continue;
     seen.add(key);
+    // Nothing while a job runs: book pictures and print files come first.
+    while (opts.busy?.() && !stopping()) await sleep(restMs);
+    if (stopping()) break;
     looked++;
     if (await hasScreenCopy(key)) continue;
+    // A rest after each small batch, so the pass never holds the processor for long.
+    if (tried && tried % batch === 0) {
+      await sleep(restMs);
+      while (opts.busy?.() && !stopping()) await sleep(restMs);
+      if (stopping()) break;
+    }
+    tried++;
     try {
       const obj = await getStorage().get(key);
       if (obj && (await storeScreenCopy(key, obj.data))) made++;

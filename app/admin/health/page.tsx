@@ -129,13 +129,17 @@ function Counts({ label, c }: { label: string; c: ReportCounts }) {
       <p>
         <span className="text-2xl tabular-nums">{c.healed}</span> <span className="body-s">healed with a reload</span>
       </p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.errors}</span> <span className="body-s">couldn&apos;t load at all</span>
+      </p>
       {c.reloads > c.healed && <p className="body-s text-ink-muted">{c.reloads - c.healed} reload{c.reloads - c.healed === 1 ? "" : "s"} didn&apos;t help (a note followed)</p>}
     </div>
   );
 }
 
 function ReportItem({ r }: { r: ReportView }) {
-  const details = [deviceSummary(r.ua), r.conn ? `${r.conn} connection` : "", r.email ?? ""].filter(Boolean).join(" · ");
+  // A page that couldn't load reports no browser (only its error's digest, path and build).
+  const details = [r.ua ? deviceSummary(r.ua) : "", r.conn ? `${r.conn} connection` : "", r.email ?? ""].filter(Boolean).join(" · ");
   const files = [...r.failed.map((f) => ({ f, state: "didn't load" })), ...r.pending.map((f) => ({ f, state: "still downloading" }))];
   return (
     <li className="space-y-1 px-4 py-3" data-testid="health-report">
@@ -152,7 +156,7 @@ function ReportItem({ r }: { r: ReportView }) {
           <span className="font-semibold">Likely cause:</span> {r.cause}
         </p>
       )}
-      <p className="body-s break-words text-ink-muted">{details}</p>
+      {details && <p className="body-s break-words text-ink-muted">{details}</p>}
       {files.length > 0 && (
         <Disclosure summary={`Code files (${files.length})`} summaryClassName="ss-summary body-s font-semibold">
           <ul className="body-s space-y-1 pb-1">
@@ -273,7 +277,7 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
       <section className="space-y-3" data-testid="health-reports">
         <h2 className="title">Pages that didn&apos;t finish loading</h2>
         <p className="body-s text-ink-muted">
-          Each time a page showed the &ldquo;This page didn&apos;t finish loading&rdquo; note, or reloaded itself because one of its code files didn&apos;t load. Times are in your time zone.
+          Each time a page showed the &ldquo;This page didn&apos;t finish loading&rdquo; note, reloaded itself because one of its code files didn&apos;t load, or couldn&apos;t load at all and showed the &ldquo;This page couldn&apos;t load&rdquo; page. For a server error, search the Render logs for its number to find the real error. Times are in your time zone.
         </p>
         {counts && (
           <div className="grid grid-cols-2 gap-3">

@@ -232,3 +232,135 @@ export async function drainQueue(
   }
   return n;
 }
+
+/** Job kinds that open a headless browser (lib/print/render.tsx). A worker runs one of these at a time. */
+export const PRINT_RENDER_JOBS: JobType[] = ["book.export"];
+const isPrintRender = (job: Pick<GenerationJob, "type">) => PRINT_RENDER_JOBS.includes(job.type as JobType);
+
+/** How often an idle worker slot looks for work: soon after its last job, then less and less often, up to every 5 seconds. */
+export const IDLE_POLL_MS = 700;
+export const IDLE_POLL_MAX_MS = 5000;
+
+export interface WorkerLoop {
+  /** Runs the job slots until `stopping()` is true; resolves once the jobs they hold (and any look for abandoned jobs) have finished. */
+  run(): Promise<void>;
+  /** Jobs running in this process right now. */
+  running(): number;
+  /** Back to the normal polling rate, and every idle slot looks for work at once. */
+  wake(): void;
+  /** How long the next idle slot will wait before looking again. */
+  idleMs(): number;
+}
+
+/**
+ * The worker's job slots (scripts/worker.ts). Each slot claims a job, runs it, and claims the next.
+ * - A slot that finds nothing waits, longer each time the queue is found empty (up to
+ *   IDLE_POLL_MAX_MS), so an idle worker barely touches the database. A job found or finished
+ *   brings every slot back to the normal rate at once, since one job often queues the next.
+ * - Print renders (PRINT_RENDER_JOBS) run one at a time: while one runs, the other slots skip
+ *   them and keep running every other kind of job. Claims in this process are made one at a time,
+ *   so two slots can never both take a print render.
+ * - Every 30 seconds a claim also starts a look for abandoned jobs (reclaimAbandonedJobs), on its
+ *   own and one at a time. Claims never wait for it: its clean-up for a job that used up its tries
+ *   can send emails or make print files, and those may be slow.
+ */
+export function createWorkerLoop(opts: {
+  workerId: string;
+  concurrency: number;
+  leaseSeconds: number;
+  stopping: () => boolean;
+  idleMs?: number;
+  idleMaxMs?: number;
+}): WorkerLoop {
+  const minMs = opts.idleMs ?? IDLE_POLL_MS;
+  const maxMs = opts.idleMaxMs ?? IDLE_POLL_MAX_MS;
+  let idleMs = minMs;
+  let running = 0;
+  let printing = 0;
+  let lastReclaim = 0;
+  let reclaiming: Promise<void> | null = null;
+  let claims: Promise<unknown> = Promise.resolve();
+  const sleepers = new Set<() => void>();
+
+  const wake = () => {
+    idleMs = minMs;
+    for (const done of [...sleepers]) done();
+  };
+  /** An idle wait that wake() cuts short. */
+  const idle = (ms: number) =>
+    new Promise<void>((go) => {
+      const done = () => {
+        clearTimeout(timer);
+        sleepers.delete(done);
+        go();
+      };
+      const timer = setTimeout(done, ms);
+      sleepers.add(done);
+    });
+
+  /** Starts a look for abandoned jobs at most every 30 seconds, never two at once; nothing waits for it. */
+  const reclaimSoon = () => {
+    if (reclaiming || opts.stopping() || Date.now() - lastReclaim <= 30_000) return;
+    lastReclaim = Date.now();
+    reclaiming = reclaimAbandonedJobs()
+      .then(({ requeued }) => {
+        // Jobs put back in the queue are picked up at once, not after an idle slot's wait.
+        if (requeued) wake();
+      })
+      .catch((err) => log.error("Looking for abandoned jobs failed", { err: errorMessage(err) }))
+      .finally(() => {
+        reclaiming = null;
+      });
+  };
+
+  const claim = () => {
+    reclaimSoon();
+    const turn = claims.then(async () => {
+      const job = await claimNext(opts.workerId, opts.leaseSeconds, printing ? { skip: PRINT_RENDER_JOBS } : {});
+      // Counted before the next claim starts, so that claim already skips a second print render.
+      if (job) {
+        running++;
+        if (isPrintRender(job)) printing++;
+      }
+      return job;
+    });
+    claims = turn.catch(() => undefined);
+    return turn;
+  };
+
+  const slot = async () => {
+    while (!opts.stopping()) {
+      try {
+        const job = await claim();
+        if (!job) {
+          const ms = idleMs;
+          idleMs = Math.min(maxMs, idleMs * 2);
+          await idle(ms);
+          continue;
+        }
+        wake();
+        try {
+          await runJob(job);
+        } finally {
+          running--;
+          if (isPrintRender(job)) printing--;
+          wake();
+        }
+      } catch (err) {
+        log.error("Worker loop error", { err });
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
+  };
+
+  return {
+    run: async () => {
+      await Promise.all(Array.from({ length: opts.concurrency }, slot));
+      // A look for abandoned jobs still on its way finishes its clean-up before the worker exits.
+      await reclaiming;
+    },
+    running: () => running,
+    wake,
+    idleMs: () => idleMs,
+  };
+}

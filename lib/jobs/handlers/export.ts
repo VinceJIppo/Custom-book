@@ -26,7 +26,7 @@ export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
   const router = getPrintRouter();
   const { provider, product } = await router.choose(exp.productId);
 
-  const { fileUrl, launchBrowser, renderCoverPdf, renderInteriorPdf } = await import("../../print/render");
+  const { fileUrl, renderCoverPdf, renderInteriorPdf, withPrintBrowser } = await import("../../print/render");
   const siteAddress = (job.payload as { siteAddress?: string }).siteAddress;
   const view = await buildBookView(book, { pageRules: product.pageRules, resolveUrl: fileUrl, siteAddress });
   // Never store files that don't match their key (the book changed after the export was asked
@@ -44,14 +44,13 @@ export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
   const dims = await provider.getCoverDimensions(product, pageCount);
   const layout = coverLayout({ trim: getTrim(book.trimSize), widthIn: dims.widthIn, heightIn: dims.heightIn, spineIn: dims.spineIn, binding: product.binding, spineText: dims.spineTextAllowed });
 
-  const browser = await launchBrowser();
-  let interior, cover;
-  try {
-    interior = await renderInteriorPdf(browser, view);
-    cover = await renderCoverPdf(browser, view, layout);
-  } finally {
-    await browser.close();
-  }
+  // One print render at a time in this process, in a browser that is always closed afterwards and
+  // stopped after 10 minutes (the job then tries again like after any other error).
+  const { interior, cover } = await withPrintBrowser(async (browser) => {
+    const interior = await renderInteriorPdf(browser, view);
+    const cover = await renderCoverPdf(browser, view, layout);
+    return { interior, cover };
+  });
   const [interiorInspection, coverInspection] = await Promise.all([inspectPdf(interior.pdf), inspectPdf(cover.pdf)]);
   const report = runPreflight({
     view,

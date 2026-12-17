@@ -49,7 +49,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
   return (
     <div className="space-y-6">
-      <AutoRefresh active={order.status === "awaiting_payment" || order.status === "paid"} everyMs={2500} />
+      <AutoRefresh active={order.status === "awaiting_payment" || order.status === "paid"} everyMs={10_000} />
       <Link href="/orders" className="ss-link body-s inline-flex min-h-11 items-center">
         ← All orders
       </Link>

@@ -73,17 +73,25 @@ export async function reclaimExpired(now = new Date()) {
   return res.count;
 }
 
+/**
+ * Claims the next runnable job. `only` limits it to some kinds of job; `skip` leaves some kinds
+ * in the queue (the worker skips print renders while one is already running in its process).
+ */
 export async function claimNext(
   workerId: string,
   leaseSeconds: number,
-  types?: JobType[],
+  filter: { only?: JobType[]; skip?: JobType[] } = {},
 ): Promise<GenerationJob | null> {
+  const kinds: Prisma.StringFilter = {
+    ...(filter.only ? { in: filter.only } : {}),
+    ...(filter.skip?.length ? { notIn: filter.skip } : {}),
+  };
   for (let tries = 0; tries < 5; tries++) {
     const now = new Date();
     const ready: Prisma.GenerationJobWhereInput = {
       status: "queued",
       runAfter: { lte: now },
-      ...(types ? { type: { in: types } } : {}),
+      ...(Object.keys(kinds).length ? { type: kinds } : {}),
     };
     // Take turns between accounts: first choose the account (the one with the fewest jobs
     // running, then the one waiting longest), then its oldest job. Choosing the account first

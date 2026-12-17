@@ -14,7 +14,7 @@ import { blockAccount } from "@/lib/accounts/approval";
 import { creditProblem, getCredits, rewardForOrder } from "@/lib/credits";
 import { startCreditPurchase, PACKS_NOT_OPEN } from "@/lib/credits/purchase";
 import { paymentsAreReal, paymentsGiveCredits } from "@/lib/payments/realMoney";
-import { isPayer, resetPayerCache, paidCounts } from "@/lib/payments/payer";
+import { isPayer, resetPayerCache, paidCounts, paidCountsFor } from "@/lib/payments/payer";
 import { handlePaymentEvent, handlePaymentWebhook, refundOrder } from "@/lib/orders/service";
 import { dailyUsage } from "@/lib/cost/usage";
 import { inlineCallProblem } from "@/lib/cost/inlineGuard";
@@ -452,6 +452,48 @@ describe("free credits from test payments", () => {
       expect(await isPayer(other.id)).toBe(false);
       expect((await paidCounts(other.id)).orders).toBe(0);
     });
+  });
+
+  it("the customer list's grouped counts give every account the same answer as paidCounts", async () => {
+    resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
+    const order = (userId: string, data: { status?: string; live?: boolean; paymentProvider?: string; paid?: boolean }) =>
+      db.order.create({ data: { userId, provider: "mock", bookTitle: "T", status: data.status ?? "shipped", paidAt: data.paid === false ? null : new Date(), live: data.live ?? true, paymentProvider: data.paymentProvider ?? "mock" } });
+    const pack = (userId: string, live = true, status = "paid") => db.creditPurchase.create({ data: { userId, amountUsd: 10, priceCents: 1000, paymentProvider: "mock", status, paidAt: new Date(), live } });
+    const nobody = await makeUser("nobody@example.com");
+    const card = await makeUser("card@example.com");
+    await order(card.id, {});
+    await order(card.id, { paymentProvider: "credits" });
+    await order(card.id, { status: "refunded" });
+    await order(card.id, { paid: false, status: "awaiting_payment" });
+    const creditsOnly = await makeUser("credits-only@example.com");
+    await order(creditsOnly.id, { paymentProvider: "credits" });
+    const packer = await makeUser("packer@example.com");
+    await pack(packer.id);
+    await pack(packer.id, true, "refunded");
+    await order(packer.id, { paymentProvider: "credits" });
+    await order(packer.id, { paymentProvider: "credits", status: "disputed" });
+    const testCard = await makeUser("test-card@example.com");
+    await order(testCard.id, { live: false });
+    await pack(testCard.id, false);
+    const ids = [nobody.id, card.id, creditsOnly.id, packer.id, testCard.id];
+    const compare = async () => {
+      const grouped = await paidCountsFor([...ids, card.id]);
+      expect([...grouped.keys()].sort()).toEqual([...ids].sort());
+      for (const id of ids) expect(grouped.get(id), id).toEqual(await paidCounts(id));
+      return ids.map((id) => grouped.get(id));
+    };
+    // Outside production every payment counts; on the live site only live ones.
+    expect(await compare()).toEqual([
+      { payer: false, orders: 0 },
+      { payer: true, orders: 2 },
+      { payer: false, orders: 0 },
+      { payer: true, orders: 1 },
+      { payer: true, orders: 1 },
+    ]);
+    await withEnv({ ...PROD, ...LIVE }, async () => {
+      expect((await compare())[4]).toEqual({ payer: false, orders: 0 });
+    });
+    expect(await paidCountsFor([])).toEqual(new Map());
   });
 
   it("a refund ends paying status straight away, from the admin button or the payment dashboard", async () => {

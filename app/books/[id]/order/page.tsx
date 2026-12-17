@@ -76,7 +76,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
       )}
       {exports.length === 0 ? (
         <section className="ss-card" data-testid="needs-print-files">
-          <AutoRefresh active={files?.state === "making"} everyMs={3000} />
+          <AutoRefresh active={files?.state === "making"} everyMs={10_000} />
           {files?.state === "failed" ? (
             <>
               <p className="font-semibold">We couldn&apos;t get the book ready to print yet.</p>

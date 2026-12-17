@@ -22,6 +22,70 @@ const ICON: Record<StepState, string> = { waiting: "○", working: "◐", done: 
 const COLOR: Record<StepState, string> = { waiting: "text-ink-muted", working: "text-delft animate-pulse", done: "text-persimmon", failed: "text-persimmon" };
 const STATE_LABEL: Record<StepState, string> = { waiting: "Waiting", working: "Working", done: "Done", failed: "Didn't finish" };
 
+/** How often the progress is asked for, and how often once QUIET_AFTER answers in a row brought nothing new. */
+export const POLL_MS = 4000;
+export const QUIET_POLL_MS = 10_000;
+export const QUIET_AFTER = 5;
+/** How long one ask may take. A stalled request (a half-open phone connection, a starved database) is given up after this. */
+export const ASK_LIMIT_MS = 15_000;
+
+type VisibleDocument = Pick<Document, "hidden" | "addEventListener" | "removeEventListener">;
+
+/**
+ * Calls `ask` (one request for the progress; it says whether the answer brought anything new) until
+ * the returned stop function is called. The next ask goes out only once the last one has answered,
+ * POLL_MS later, or QUIET_POLL_MS once QUIET_AFTER answers in a row brought nothing new (a failed or
+ * thrown ask counts as nothing new). An ask that takes longer than ASK_LIMIT_MS is given up and
+ * counts as nothing new too, so one stalled request never stops the polling. A hidden tab asks
+ * nothing; it asks at once when shown again (or, while an ask is on its way, once that one answers
+ * or is given up). Each ask gets a signal that aborts once its answer is no longer wanted: when it is
+ * given up, or when the polling stops. Pass it to fetch, and use no answer after it aborts.
+ */
+export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) => Promise<boolean>): () => void {
+  let stopped = false;
+  let asking: AbortController | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let unchanged = 0;
+  function later() {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!stopped && !doc.hidden) timer = setTimeout(once, unchanged >= QUIET_AFTER ? QUIET_POLL_MS : POLL_MS);
+  }
+  async function once() {
+    timer = undefined;
+    if (stopped || asking || doc.hidden) return;
+    const current = new AbortController();
+    asking = current;
+    const limit = setTimeout(() => current.abort(), ASK_LIMIT_MS);
+    // Settles as soon as the ask is given up, even when `ask` itself never answers.
+    const givenUp = new Promise<boolean>((resolve) => current.signal.addEventListener("abort", () => resolve(false), { once: true }));
+    let changed = false;
+    try {
+      changed = await Promise.race([ask(current.signal), givenUp]);
+    } catch {
+      /* network blip or given up; ask again next time */
+    } finally {
+      clearTimeout(limit);
+      asking = undefined;
+    }
+    unchanged = changed ? 0 : unchanged + 1;
+    later();
+  }
+  const onVisibility = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!doc.hidden && !asking) void once();
+  };
+  doc.addEventListener("visibilitychange", onVisibility);
+  later();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    asking?.abort();
+    doc.removeEventListener("visibilitychange", onVisibility);
+  };
+}
+
 /** Polls the book's status while it is being generated, then shows the flipbook. */
 export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean }) {
   const [state, setState] = useState(initial);
@@ -32,22 +96,24 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
     if (state.status === "story_review") router.refresh();
   }, [state.status, router]);
 
+  // Asks for the book's progress while it is being made (see pollProgress). The page view comes only
+  // when it changed since the stamp of the last answer (app/api/books/[id]/status).
   useEffect(() => {
     if (!generating) return;
-    let stop = false;
-    const tick = async () => {
-      try {
-        const res = await fetch(`/api/books/${bookId}/status`, { cache: "no-store" });
-        if (res.ok && !stop) setState(await res.json());
-      } catch {
-        /* network blip; try again next tick */
-      }
-    };
-    const id = setInterval(tick, 1500);
-    return () => {
-      stop = true;
-      clearInterval(id);
-    };
+    let stamp = "";
+    let last = "";
+    return pollProgress(document, async (signal) => {
+      const res = await fetch(`/api/books/${bookId}/status${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`, { cache: "no-store", signal });
+      if (!res.ok) return false;
+      const next = (await res.json()) as Omit<LiveState, "view"> & { stamp?: string; view?: BookView | null };
+      if (signal.aborted) return false;
+      const seen = JSON.stringify([next.status, next.title, next.progress]);
+      const changed = "view" in next || seen !== last;
+      last = seen;
+      stamp = next.stamp ?? "";
+      setState((s) => ({ status: next.status, title: next.title, progress: next.progress, view: "view" in next ? (next.view ?? null) : s.view }));
+      return changed;
+    });
   }, [bookId, generating]);
 
   const p = state.progress;

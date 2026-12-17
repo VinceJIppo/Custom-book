@@ -2,11 +2,13 @@
  * Plain words for /admin/health: what a browser's report says happened, its likely cause, the
  * device and browser it came from, and whether a start of the website or worker was a deploy or a
  * restart. No database here (lib/siteHealth/reports.ts and boots.ts read the rows).
+ * Kinds: "stuck" (the "didn't finish loading" note showed), "retry" (the page reloaded itself) and
+ * "error" (the whole page couldn't load: app/global-error.tsx, with the server error's digest in `why`).
  */
 import { SLOW_CODE_MS } from "../../components/brand/codeGuard";
 import { shortBuild } from "./build";
 
-export type ReportKind = "stuck" | "retry";
+export type ReportKind = "stuck" | "retry" | "error";
 export type ReportWhy = "failed" | "not-running" | "slow";
 
 /** How soon after a start of the website a report counts as caused by it. */
@@ -18,9 +20,10 @@ const WHY: Record<ReportWhy, string> = {
   slow: `The code was still downloading after ${SLOW_CODE_MS / 1000} seconds`,
 };
 
-/** What happened, in plain words. */
+/** What happened, in plain words. For kind "error", `why` is the server error's digest (empty for an error in the browser). */
 export function whatHappened(kind: string, why: string): string {
   if (kind === "retry") return "A code file didn't load, so the page reloaded itself";
+  if (kind === "error") return why ? `The page couldn't load (server error ${why})` : "The page couldn't load (an error in the browser)";
   return WHY[why as ReportWhy] ?? "The page's code didn't start";
 }
 

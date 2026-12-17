@@ -8,7 +8,9 @@ import { saveClientReport } from "@/lib/siteHealth/reports";
 /**
  * Where a browser reports that a page's code didn't start (components/brand/codeGuard.ts): still
  * downloading, a file that failed, or files that arrived but never ran. Also when a page reloads
- * itself after a code file failed (kind "retry"). Each report goes to the server log and is saved
+ * itself after a code file failed (kind "retry"), and when the whole page couldn't load and showed
+ * app/global-error.tsx instead (kind "error": only the error's digest, the path and the page's
+ * build, see ErrorReport). Each report goes to the server log and is saved
  * for /admin/health with the build of the page's code files and of this server, so a deploy
  * switchover, a restart of the website and a slow connection can be told apart. No names or page
  * content: the path, timings, short code file names, the browser and (when signed in) the account.
@@ -33,6 +35,18 @@ const Report = z.object({
   // note to the reload before it in the same tab.
   tab: z.string().regex(/^[A-Za-z0-9-]{0,40}$/).optional(),
   ua: z.string().max(250),
+});
+
+/**
+ * The whole page couldn't load (app/global-error.tsx). The digest is the number Next.js logs next to
+ * the real error on the server (empty for an error in the browser). No account is looked up for it:
+ * these come when the server is struggling, often with its database.
+ */
+const ErrorReport = z.object({
+  kind: z.literal("error"),
+  digest: z.string().regex(/^[A-Za-z0-9@_-]{0,64}$/).default(""),
+  path: z.string().max(200),
+  pageBuild: z.string().regex(/^[A-Za-z0-9]{0,64}$/).optional(),
 });
 
 const MAX_BODY = 4_000;
@@ -84,14 +98,28 @@ export async function POST(req: NextRequest) {
   } catch {
     return quiet();
   }
+  // Paths and file names only: anything else is dropped so the log line stays clean.
+  const clean = (s: string) => s.replace(/[^\w/.\-]/g, "");
+  if ((body as { kind?: unknown } | null)?.kind === "error") {
+    if (over) return quiet();
+    const e = ErrorReport.safeParse(body);
+    if (!e.success) return quiet();
+    const path = clean(e.data.path);
+    log.warn("A page couldn't load and showed the error page", { digest: e.data.digest || undefined, path, pageBuild: e.data.pageBuild || undefined });
+    // Saved for /admin/health, best effort: a database problem never changes the answer.
+    try {
+      await saveClientReport({ kind: "error", digest: e.data.digest, path, pageBuild: e.data.pageBuild || null, serverBuild: serverBuild() });
+    } catch (err) {
+      log.warn("Couldn't save a page's error report", { err: errorMessage(err) });
+    }
+    return quiet();
+  }
   const parsed = Report.safeParse(body);
   if (!parsed.success) return quiet();
   const r = parsed.data;
   const followUp = r.kind !== "retry" && !!r.tab && takeFollowUp(r.tab, now);
   if (over && !followUp) return quiet();
   if (r.kind === "retry" && r.tab) rememberRetry(r.tab, now);
-  // Paths and file names only: anything else is dropped so the log line stays clean.
-  const clean = (s: string) => s.replace(/[^\w/.\-]/g, "");
   log.warn("A page's code didn't start in the browser", {
     why: r.why,
     path: clean(r.path),

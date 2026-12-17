@@ -159,6 +159,40 @@ describe("the admin Customers page", () => {
     void quiet;
   });
 
+  it("reads every account listed with a few grouped queries, however many there are", async () => {
+    const admin = await makeUser(ADMIN);
+    session.user = admin;
+    const parents: User[] = [];
+    for (let i = 0; i < 40; i++) parents.push(await makeUser(`parent${i}@example.com`));
+    // Two accounts reset at different times today: each counts only what it spent after its own reset.
+    // Moments in today (UTC) so far: a third and two thirds of the way from midnight to now.
+    const midnight = startOfToday().getTime();
+    const at = (part: number) => new Date(midnight + Math.max(3, Date.now() - midnight) * part);
+    const early = at(1 / 3);
+    const late = at(2 / 3);
+    await db.user.update({ where: { id: parents[0].id }, data: { dailyLimitFrom: early } });
+    await db.user.update({ where: { id: parents[1].id }, data: { dailyLimitFrom: late } });
+    await spentAt(parents[0].id, 0.3, at(1 / 2));
+    await spentAt(parents[1].id, 0.3, at(1 / 2));
+    await spentAt(parents[1].id, 0.25, at(5 / 6));
+    await db.order.create({ data: { userId: parents[2].id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), paymentProvider: "mock" } });
+    const perAccount = [vi.spyOn(db.spendLog, "aggregate"), vi.spyOn(db.order, "count"), vi.spyOn(db.creditPurchase, "count")];
+    const grouped = vi.spyOn(db.order, "groupBy");
+    let html: string;
+    try {
+      html = renderToStaticMarkup(await AdminUsers({ searchParams: Promise.resolve({}) }));
+      for (const spy of perAccount) expect(spy).not.toHaveBeenCalled();
+      expect(grouped).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(html).toMatch(/data-testid="limit-reset-parent0@example.com">Daily limit reset at [^<]+ UTC: \$0\.30 of \$1\.00 used since/);
+    expect(html).toMatch(/data-testid="limit-reset-parent1@example.com">Daily limit reset at [^<]+ UTC: \$0\.25 of \$1\.00 used since/);
+    expect(html).not.toContain('data-testid="limit-reset-parent2@example.com"');
+    expect(html.match(/Paying customer/g) ?? []).toHaveLength(1);
+    expect(html.match(/<tr class="border-t/g) ?? []).toHaveLength(41);
+  });
+
   it("only an admin can reset, and only an account that exists", async () => {
     const parent = await makeUser("parent@example.com");
     session.user = parent;

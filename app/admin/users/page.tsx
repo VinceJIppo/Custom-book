@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { isAdminEmail } from "@/lib/admin";
-import { paidCounts } from "@/lib/payments/payer";
+import { paidCountsFor } from "@/lib/payments/payer";
 import { randomUUID } from "node:crypto";
 import { creditsEnabled } from "@/lib/credits";
 import { addCreditsAction, resetDailyLimitAction } from "./actions";
@@ -27,22 +27,33 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const users = bySpend
     ? (await db.user.findMany({ where: { id: { in: topIds }, deletedAt: null } })).sort((x, y) => (spentToday.get(y.id) ?? 0) - (spentToday.get(x.id) ?? 0))
     : await db.user.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 200 });
-  // All-time spend only for the accounts shown (the whole log grows forever).
-  const total = await db.spendLog.groupBy({ by: ["userId"], where: { userId: { in: users.map((u) => u.id) } }, _sum: { costUsd: true } });
-  const spentTotal = new Map(total.map((r) => [r.userId, r._sum.costUsd ?? 0]));
-  // An account whose daily limits an admin reset today: what still counts toward the limit (spent since the reset).
+  const ids = users.map((u) => u.id);
+  // Accounts whose daily limits an admin reset today: what still counts toward the limit is what they spent since the reset.
   const midnight = startOfToday();
   const cap = getConfig().DAILY_COST_CAP_USD;
-  const sinceReset = async (u: { id: string; dailyLimitFrom: Date | null }) => {
-    const from = u.dailyLimitFrom;
-    if (!from || from <= midnight) return null;
-    const r = await db.spendLog.aggregate({ where: { userId: u.id, createdAt: { gte: from } }, _sum: { costUsd: true } });
-    return { at: from.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }), usd: r._sum.costUsd ?? 0 };
-  };
-  const rows = await Promise.all(users.map(async (u) => ({ u, paid: await paidCounts(u.id), reset: await sinceReset(u) })));
+  const resets = users.flatMap((u) => (u.dailyLimitFrom && u.dailyLimitFrom > midnight ? [{ userId: u.id, from: u.dailyLimitFrom }] : []));
   const credits = creditsEnabled();
-  // Current balances, read directly (looking doesn't change anything).
-  const lots = credits ? await db.creditLot.groupBy({ by: ["userId"], where: { userId: { in: users.map((u) => u.id) }, expiresAt: { gt: new Date() } }, _sum: { remainingUsd: true } }) : [];
+  // A few grouped queries for every account listed (never a query or more per account, which for 200
+  // accounts would hold up every visitor's page behind them).
+  const [total, paid, sinceReset, lots] = await Promise.all([
+    // All-time spend only for the accounts shown (the whole log grows forever).
+    db.spendLog.groupBy({ by: ["userId"], where: { userId: { in: ids } }, _sum: { costUsd: true } }),
+    paidCountsFor(ids),
+    resets.length ? db.spendLog.groupBy({ by: ["userId"], where: { OR: resets.map((r) => ({ userId: r.userId, createdAt: { gte: r.from } })) }, _sum: { costUsd: true } }) : Promise.resolve([]),
+    // Current balances, read directly (looking doesn't change anything).
+    credits ? db.creditLot.groupBy({ by: ["userId"], where: { userId: { in: ids }, expiresAt: { gt: new Date() } }, _sum: { remainingUsd: true } }) : Promise.resolve([]),
+  ]);
+  const spentTotal = new Map(total.map((r) => [r.userId, r._sum.costUsd ?? 0]));
+  const spentSinceReset = new Map(sinceReset.map((r) => [r.userId, r._sum.costUsd ?? 0]));
+  const resetAt = new Map(resets.map((r) => [r.userId, r.from]));
+  const rows = users.map((u) => {
+    const from = resetAt.get(u.id);
+    return {
+      u,
+      paid: paid.get(u.id) ?? { payer: false, orders: 0 },
+      reset: from ? { at: from.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }), usd: spentSinceReset.get(u.id) ?? 0 } : null,
+    };
+  });
   const balance = new Map(lots.map((l) => [l.userId, l._sum.remainingUsd ?? 0]));
   return (
     <div className="space-y-6">

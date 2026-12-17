@@ -64,7 +64,7 @@ export default async function PrintFiles({ params, searchParams }: { params: Pro
 
   return (
     <div className="space-y-6">
-      <AutoRefresh active={busy} everyMs={2500} />
+      <AutoRefresh active={busy} everyMs={10_000} />
       <Link href={`/books/${book.id}`} className="ss-link body-s inline-flex min-h-11 items-center">
         ← Back to the book
       </Link>

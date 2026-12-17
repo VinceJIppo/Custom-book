@@ -18,6 +18,7 @@ import { BLEED_IN, SAFE_IN, getTrim, pageSizeWithBleed } from "./geometry";
 import { getStorage } from "../storage";
 import { getConfig } from "../config";
 import { FIT_TEXT_SOURCE } from "./fitText";
+import { errorMessage, log } from "../log";
 
 /** Print resolution every picture is brought up to (Lulu asks for 300 ppi). */
 const TARGET_PPI = 305;
@@ -327,14 +328,89 @@ export async function renderCoverPdf(browser: Browser, view: BookView, layout: C
   });
 }
 
+/**
+ * How the print browser starts. The worker shares a small machine with the website, so Chromium
+ * runs lean: one renderer process, one raster thread and no GPU process.
+ */
+export const PRINT_BROWSER_ARGS = [
+  // In a container /dev/shm is tiny (64 MB); large print pages would crash the renderer there.
+  "--disable-dev-shm-usage",
+  "--renderer-process-limit=1",
+  "--num-raster-threads=1",
+  "--disable-gpu",
+];
+
+/** The longest one book's print files may take. Past it the browser is closed and the job tries again later. */
+export const PRINT_RENDER_LIMIT_MS = 10 * 60_000;
+
 export async function launchBrowser(): Promise<Browser> {
   const { chromium } = await import("playwright");
   try {
-    // In a container /dev/shm is tiny (64 MB); large print pages would crash the renderer there.
-    return await chromium.launch({ args: ["--disable-dev-shm-usage"] });
+    return await chromium.launch({ args: PRINT_BROWSER_ARGS });
   } catch (err) {
     throw new Error(
       `Couldn't start the PDF renderer (headless Chromium). Run "npx playwright install chromium" once, then try again. (${err instanceof Error ? err.message.split("\n")[0] : String(err)})`,
     );
+  }
+}
+
+/** A print render stopped by its time limit. Not permanent: the job tries again later, like after any other error. */
+export class PrintTimeLimitError extends Error {
+  constructor(limitMs: number) {
+    const [n, unit] = limitMs >= 60_000 ? [Math.floor(limitMs / 60_000), "minute"] : [Math.max(1, Math.floor(limitMs / 1000)), "second"];
+    super(`Making the print files took more than ${n} ${unit}${n === 1 ? "" : "s"}, so it was stopped.`);
+    this.name = "PrintTimeLimitError";
+  }
+}
+
+// Print renders in this process, one at a time: each headless browser takes about half a gigabyte,
+// and two at once could starve the website that shares the machine.
+let printBusy = false;
+const printWaiting: Array<() => void> = [];
+
+/**
+ * Runs `fn` with a fresh print browser, one render at a time in this process (a second caller
+ * waits its turn). The browser is always closed afterwards. A render that runs past its time limit
+ * has its browser closed and fails with PrintTimeLimitError, so its job tries again later.
+ */
+export async function withPrintBrowser<T>(
+  fn: (browser: Browser) => Promise<T>,
+  opts: { limitMs?: number; launch?: () => Promise<Browser> } = {},
+): Promise<T> {
+  if (printBusy) await new Promise<void>((go) => printWaiting.push(go));
+  else printBusy = true;
+  try {
+    return await renderWithin(fn, opts.limitMs ?? PRINT_RENDER_LIMIT_MS, opts.launch ?? launchBrowser);
+  } finally {
+    // Hand the turn straight to the next render waiting, so two never overlap.
+    const next = printWaiting.shift();
+    if (next) next();
+    else printBusy = false;
+  }
+}
+
+async function renderWithin<T>(fn: (browser: Browser) => Promise<T>, limitMs: number, launch: () => Promise<Browser>): Promise<T> {
+  const browser = await launch();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  const work = Promise.resolve().then(() => fn(browser));
+  try {
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        reject(new PrintTimeLimitError(limitMs));
+      }, limitMs);
+    });
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+    await browser.close().catch((err) => log.warn("Couldn't close the PDF renderer", { err: errorMessage(err) }));
+    // A render cut off by its time limit ends as soon as its browser is gone. Wait for that (at most
+    // half a minute) so the next render never runs beside what is left of it.
+    if (timedOut) {
+      let wait: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([work.then(() => undefined, () => undefined), new Promise<void>((done) => (wait = setTimeout(done, 30_000)))]);
+      clearTimeout(wait);
+    }
   }
 }
