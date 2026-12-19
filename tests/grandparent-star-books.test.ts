@@ -37,6 +37,7 @@ import { artDirectionUsd } from "@/lib/credits/hold";
 import { ceilingFor, storyTryUsd } from "@/lib/cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { HOUSE_STYLE, houseStories, maxCastFor } from "@/lib/schemas/theme";
+import { safeReturnTo } from "@/lib/family";
 import { canStarInGrandparentStory, ChildSnapshotSchema, heroIsGrownUp, isGrandparentWord, notAGrandparent, type CastMemberSnapshot, type ChildSnapshot } from "@/lib/schemas/child";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { CharacterBible } from "@/lib/schemas/story";
@@ -423,6 +424,15 @@ describe("making a grandparent's book", () => {
     }
   });
   afterEach(() => resetProviders());
+
+  it("links to Add family members from the first step, coming back here afterwards", async () => {
+    const html = await page();
+    expect(html).toContain("Whose book is it?");
+    expect(html).toContain('data-testid="add-family-link"');
+    expect(html).toContain('href="/people/new?returnTo=%2Fbooks%2Fnew"');
+    expect(html).toContain(">Add family members</a>");
+    expect(safeReturnTo(new URLSearchParams("returnTo=%2Fbooks%2Fnew").get("returnTo"))).toBe("/books/new");
+  });
 
   it("refuses every pairing but a grandparent in a story made for grandparents", async () => {
     const superhero = (await listThemesForUser(userId)).find((t) => t.slug === "superhero-squad")!.id;

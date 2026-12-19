@@ -47,6 +47,13 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
               ? "Every book stars a child. Pick one, then add family members and pets to the story in the next step."
               : "Every book stars a child. Pick one, then add grown-ups to the story in the next step."}
         </p>
+        {/* Someone not added yet: the family page brings the parent back here when they're done. */}
+        <p className="body-s text-ink-muted" data-testid="add-family-link">
+          Someone missing?{" "}
+          <Link href="/people/new?returnTo=%2Fbooks%2Fnew" className="ss-link inline-flex min-h-11 items-center">
+            Add family members
+          </Link>
+        </p>
         {kids.length === 0 ? (
           // With a grandparent ready to star, the grandkids are added in the next step instead.
           grands.length === 0 && (
