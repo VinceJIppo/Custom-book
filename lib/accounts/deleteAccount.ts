@@ -233,6 +233,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
             ageConfirmedAt: null,
             approvalRequestedAt: null,
             approvalReportedAt: null,
+            timeZone: null,
             deletedAt: claimedAt,
             deletedEmailHash: deletedEmailHash(user.email),
           },

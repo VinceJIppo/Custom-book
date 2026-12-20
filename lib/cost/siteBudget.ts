@@ -21,6 +21,15 @@ export function startOfToday(now = new Date()) {
   return d;
 }
 
+/**
+ * The day of the server's own clock a moment falls on, like "2026-12-20": the same clock as
+ * startOfToday, so a day that starts at the server's midnight is labelled with that day (in UTC on
+ * the hosting servers, and on a machine set to another zone too).
+ */
+export function serverDay(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 /** Writes one charged cost to the log (inside the caller's transaction when given). */
 export async function logSpend(userId: string | null, costUsd: number, kind: string, tx?: Prisma.TransactionClient) {
   if (!(costUsd > 0)) return;

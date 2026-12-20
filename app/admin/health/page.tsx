@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
@@ -5,19 +6,19 @@ import { getConfig } from "@/lib/config";
 import { getStorage } from "@/lib/storage";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { S3Storage } from "@/lib/storage/s3";
-import { formatUtc, oldestWaitingJob, workerStatus } from "@/lib/jobs/heartbeat";
+import { oldestWaitingJob, workerStatus } from "@/lib/jobs/heartbeat";
 import { instanceName, serverBuild, shortBuild } from "@/lib/siteHealth/build";
 import { latestReports, reportCounts, type ReportCounts, type ReportView } from "@/lib/siteHealth/reports";
 import { latestBoots, type BootView } from "@/lib/siteHealth/boots";
 import { deviceSummary, shortWait, whatHappened } from "@/lib/siteHealth/describe";
 import { Disclosure } from "@/components/Disclosure";
-import { LocalTime } from "@/components/LocalTime";
+import { viewerTimes, type ViewerTimes } from "@/lib/time";
 import { moveMisplacedAction } from "./actions";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 
-type Check = { name: string; ok: boolean; detail: string };
+type Check = { name: string; ok: boolean; detail: ReactNode };
 
 /** Explains a storage error in plain words, with the setting most likely to blame. */
 function storageHint(err: string): string {
@@ -71,20 +72,28 @@ function duration(ms: number) {
 }
 
 /** Whether the background worker has checked in lately, and how long the oldest job has waited. */
-async function workerCheck(): Promise<Check> {
+async function workerCheck(times: ViewerTimes): Promise<Check> {
   const name = "Background worker";
   const now = new Date();
   try {
     const [status, oldest] = await Promise.all([workerStatus(now), oldestWaitingJob(now)]);
     const queue = oldest ? `Oldest job waiting: ${duration(now.getTime() - oldest.getTime())}.` : "No jobs waiting.";
     if (status.ok && status.lastSeen) return { name, ok: true, detail: `Last checked in ${duration(now.getTime() - status.lastSeen.getTime())} ago. ${queue}` };
-    const since = status.lastSeen
-      ? `No check-in since ${formatUtc(status.lastSeen)} (${duration(now.getTime() - status.lastSeen.getTime())} ago).`
-      : "No check-in yet (the first one comes 5 minutes after the worker starts).";
+    const since = status.lastSeen ? (
+      <>
+        No check-in since {times.moment(status.lastSeen, "dayTime")} ({duration(now.getTime() - status.lastSeen.getTime())} ago).
+      </>
+    ) : (
+      "No check-in yet (the first one comes 5 minutes after the worker starts)."
+    );
     return {
       name,
       ok: false,
-      detail: `${since} Until it runs, books aren't being made, and alerts, the approval email and clean-ups have stopped. Look at the worker's logs in Render (storystar-web with one service, storystar-worker with two). ${queue}`,
+      detail: (
+        <>
+          {since} Until it runs, books aren&apos;t being made, and alerts, the approval email and clean-ups have stopped. Look at the worker&apos;s logs in Render (storystar-web with one service, storystar-worker with two). {queue}
+        </>
+      ),
     };
   } catch (err) {
     return { name, ok: false, detail: `Couldn't read the worker's check-in: ${String(err).slice(0, 300)}` };
@@ -138,7 +147,7 @@ function Counts({ label, c }: { label: string; c: ReportCounts }) {
   );
 }
 
-function ReportItem({ r }: { r: ReportView }) {
+function ReportItem({ r, times }: { r: ReportView; times: ViewerTimes }) {
   // A page that couldn't load reports no browser (only its error's digest, path and build).
   const details = [r.ua ? deviceSummary(r.ua) : "", r.conn ? `${r.conn} connection` : "", r.email ?? ""].filter(Boolean).join(" · ");
   const files = [...r.failed.map((f) => ({ f, state: "didn't load" })), ...r.pending.map((f) => ({ f, state: "still downloading" }))];
@@ -146,7 +155,7 @@ function ReportItem({ r }: { r: ReportView }) {
     <li className="space-y-1 px-4 py-3" data-testid="health-report">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="min-w-0 break-all font-semibold">{r.path || "/"}</span>
-        <LocalTime iso={r.createdAt.toISOString()} className="body-s text-ink-muted" />
+        {times.moment(r.createdAt, "dayTime", "body-s text-ink-muted")}
       </div>
       <p className="body-s">
         {whatHappened(r.kind, r.why)}
@@ -173,12 +182,12 @@ function ReportItem({ r }: { r: ReportView }) {
   );
 }
 
-function BootItem({ b }: { b: BootView }) {
+function BootItem({ b, times }: { b: BootView; times: ViewerTimes }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3" data-testid="health-boot">
       <span className={`ss-pill ${b.label === "Deploy" ? "ss-pill--working" : "ss-pill--attention"}`}>{b.label}</span>
       <span className="font-semibold">{b.process === "web" ? "Website" : "Worker"}</span>
-      <LocalTime iso={b.startedAt.toISOString()} className="body-s" />
+      {times.moment(b.startedAt, "dayTime", "body-s")}
       <span className="body-s text-ink-muted">Build {shortBuild(b.build)}</span>
       {b.stoppedAt && <span className="ss-pill ss-pill--ready">Stopped cleanly</span>}
       {b.afterUncleanStop && <span className="body-s w-full">The start before it never stopped cleanly: likely a crash or running out of memory.</span>}
@@ -216,8 +225,9 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
   }
   const c = getConfig();
   const p = activeProviderNames();
+  const times = await viewerTimes();
   const checks: Check[] = [
-    await workerCheck(),
+    await workerCheck(times),
     ...(await storageChecks()),
     { name: "Photo checker (vision)", ok: p.vision !== "mock", detail: `${p.vision}${p.vision === "mock" ? " (photos aren't really checked)" : ""}` },
     { name: "ANTHROPIC_API_KEY", ok: !!c.ANTHROPIC_API_KEY, detail: c.ANTHROPIC_API_KEY ? "set" : "missing" },
@@ -292,7 +302,7 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
         ) : (
           <ul className={LIST} data-testid="health-report-list">
             {reports.map((r) => (
-              <ReportItem key={r.id} r={r} />
+              <ReportItem key={r.id} r={r} times={times} />
             ))}
           </ul>
         )}
@@ -308,7 +318,7 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
         ) : (
           <ul className={LIST} data-testid="health-boot-list">
             {boots.map((b) => (
-              <BootItem key={b.id} b={b} />
+              <BootItem key={b.id} b={b} times={times} />
             ))}
           </ul>
         )}

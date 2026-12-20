@@ -19,6 +19,8 @@ import { SiteHeader } from "@/components/brand/SiteHeader";
 import { SiteFooter } from "@/components/brand/SiteFooter";
 import { STYLE_GUARD_SCRIPT, THEME_SCRIPT } from "@/components/brand/theme";
 import { CODE_GUARD_SCRIPT } from "@/components/brand/codeGuard";
+import { TIME_ZONE_SCRIPT } from "@/lib/time/format";
+import { rememberTimeZone } from "@/lib/time";
 import { CodeReady } from "@/components/brand/CodeReady";
 import { unstable_rethrow } from "next/navigation";
 import { authMode, getOptionalUser } from "@/lib/auth";
@@ -61,6 +63,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const credits = user ? await getCredits(user.id).catch(() => null) : null;
   // Books waiting in the cart: the header links to it while there are some.
   const inCart = user ? await cartCount(user.id).catch(() => 0) : 0;
+  // An admin's account keeps the browser's time zone for the admin emails that show a clock time
+  // (written only when it changed). A customer's account never keeps one (lib/time).
+  if (user) await rememberTimeZone(user).catch((err) => log.warn("Couldn't save the account's time zone", { err: errorMessage(err) }));
   const signIn = authMode() === "email";
   // Admins get one Admin link (the hub at /admin) and, in the menu, an Admin group with every admin page.
   const admin = !!user && isAdminEmail(user.email);
@@ -72,6 +77,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: STYLE_GUARD_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: CODE_GUARD_SCRIPT }} />
+        {/* The browser's time zone, for the server to show times in it (lib/time). */}
+        <script dangerouslySetInnerHTML={{ __html: TIME_ZONE_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
         <StarSymbol />

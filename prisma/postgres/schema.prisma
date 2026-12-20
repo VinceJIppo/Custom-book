@@ -39,6 +39,10 @@ model User {
   /// An admin reset this account's daily limits at this moment: today's AI spend and books started
   /// count from here, not from midnight (lib/cost/usage.ts). The spend log itself never changes.
   dailyLimitFrom   DateTime?
+  /// The time zone an admin's browser last said, like "America/Phoenix" (the ss-tz cookie,
+  /// lib/time), for the admin emails that show a clock time. Pages read the cookie itself, and a
+  /// customer's account never keeps one (no email to a customer shows a clock time).
+  timeZone         String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   /// Set when the parent deletes their account. The row then only holds paid order and

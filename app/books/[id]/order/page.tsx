@@ -13,6 +13,7 @@ import { activeProviderNames } from "@/lib/providers/registry";
 import { OrderForm } from "@/components/OrderForm";
 import { isAdminEmail } from "@/lib/admin";
 import { addToCartAction } from "@/app/cart/actions";
+import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
   const providers = activeProviderNames();
   // Customers never see test-mode wording; an admin is told when Stripe has a test key.
   const payment = paymentNote(user.email);
+  const times = await viewerTimes();
   return (
     <div className="space-y-6">
       <Link href={`/books/${book.id}`} className="ss-link body-s inline-flex min-h-11 items-center">
@@ -97,7 +99,11 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
           files={exports.map((x) => ({
             exportId: x.export.id,
             label: x.product.label,
-            detail: `${x.export.pageCount} pages · ${x.export.validationStatus === "passed" ? "checked by the printer" : "passed our print checks"} · made ${x.export.createdAt.toLocaleDateString()}`,
+            detail: (
+              <>
+                {x.export.pageCount} pages · {x.export.validationStatus === "passed" ? "checked by the printer" : "passed our print checks"} · made {times.moment(x.export.createdAt, "date")}
+              </>
+            ),
           }))}
           countries={COUNTRIES}
           paymentName={providers.payment}

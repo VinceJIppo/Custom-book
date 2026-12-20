@@ -13,6 +13,7 @@ import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getCredits } from "@/lib/credits";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 import { drawingsWaiting } from "@/lib/characters/ready";
+import { viewerTimeZone } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   // A book needs someone to star in it; the new-book page picks who (and explains when nobody can yet).
   const canStartBook = kids.length + grownUps.length + pets.length > 0;
   const providers = activeProviderNames();
-  const [credits, thumbs, faces, waiting] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id)]);
+  const [credits, thumbs, faces, waiting, zone] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id), viewerTimeZone()]);
 
   return (
     <div className="space-y-10">
@@ -92,7 +93,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </div>
       </div>
 
-      {credits.enabled && <CreditsCard c={credits} canBuy={paymentsGiveCredits(user.email)} />}
+      {credits.enabled && <CreditsCard c={credits} canBuy={paymentsGiveCredits(user.email)} zone={zone} />}
 
       {children.length === 0 ? (
         <div className="ss-card ss-card--piped px-6 py-10 text-center sm:py-12">

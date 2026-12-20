@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
-import { creditHistory, creditPacks, getCredits } from "@/lib/credits";
+import { creditHistory, creditPacks, expiredNoteFrom, getCredits } from "@/lib/credits";
 import { fulfillCreditPurchase, PACKS_NOT_OPEN } from "@/lib/credits/purchase";
 import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { buyCreditsAction } from "@/app/actions";
+import { viewerTimes, type ViewerTimes } from "@/lib/time";
+import type { ReactNode } from "react";
 
 export const dynamic = "force-dynamic";
 
-const date = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const money = (n: number) => `${n < 0 ? "-" : ""}$${Math.abs(n).toFixed(2)}`;
 const KIND: Record<string, string> = { signup: "Welcome credits", order: "From a book order", purchase: "Bought", admin: "Added by StoryStar", refund: "Refund" };
 const NOTE: Record<string, string> = {
@@ -30,6 +31,16 @@ const NOTE: Record<string, string> = {
   "book.check": "Checking all the pictures together",
 };
 
+/**
+ * A history row's words: what the credits were used for, in plain words, and for credits that ran
+ * out, the day they came in the viewer's own zone (like the dates beside it). Other notes as stored.
+ */
+function historyNote(h: { kind: string; note: string | null }, times: ViewerTimes): ReactNode {
+  if (h.kind === "usage") return NOTE[(h.note ?? "").replace(/ \(failed( try)?\)$/, "")] ?? h.note;
+  const from = h.kind === "expire" ? expiredNoteFrom(h.note) : null;
+  return from ? <>Credits from {times.moment(from, "date")} expired</> : h.note;
+}
+
 export default async function CreditsPage({ searchParams }: { searchParams: Promise<{ session_id?: string; bought?: string; cancelled?: string; error?: string }> }) {
   const user = await requireOnboardedUser();
   const sp = await searchParams;
@@ -40,7 +51,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   }
   const bought = sp.bought && Number.isFinite(Number(sp.bought)) ? Number(sp.bought) : null;
   const cfg = getConfig();
-  const [c, history] = await Promise.all([getCredits(user.id), creditHistory(user.id)]);
+  const [c, history, times] = await Promise.all([getCredits(user.id), creditHistory(user.id), viewerTimes()]);
   const bookIds = [...new Set(history.map((h) => h.bookId).filter((x): x is string => !!x))];
   const titles = new Map((await db.book.findMany({ where: { id: { in: bookIds }, userId: user.id }, select: { id: true, title: true } })).map((b) => [b.id, b.title ?? "Untitled book"]));
 
@@ -113,10 +124,14 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             {c.lots.map((l) => (
               <li key={l.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-4 py-3 text-[15px] leading-[22px]">
                 <span className="min-w-0">
-                  {KIND[l.kind] ?? l.kind} <span className="text-ink-muted">on {date(l.createdAt)}</span>
+                  {KIND[l.kind] ?? l.kind} <span className="text-ink-muted">on {times.moment(l.createdAt, "date")}</span>
                 </span>
                 <span className="min-w-0">
-                  <strong>{money(l.remainingUsd)}</strong> <span className="text-ink-muted">left, expires {date(l.expiresAt)}</span>
+                  {/* A lot runs out at a moment (months after it came): its day in the viewer's zone, like the day it came. */}
+                  <strong>{money(l.remainingUsd)}</strong>{" "}
+                  <span className="text-ink-muted" data-testid="credit-expiry">
+                    left, expires {times.moment(l.expiresAt, "date")}
+                  </span>
                 </span>
               </li>
             ))}
@@ -134,10 +149,10 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
               <tbody className="divide-y divide-line">
                 {history.map((h) => (
                   <tr key={h.id}>
-                    <td className="hidden whitespace-nowrap px-4 py-3 align-top text-ink-muted sm:table-cell">{date(h.createdAt)}</td>
+                    <td className="hidden whitespace-nowrap px-4 py-3 align-top text-ink-muted sm:table-cell">{times.moment(h.createdAt, "date")}</td>
                     <td className="px-4 py-3 align-top sm:min-w-[10rem]">
-                      <span className="block text-ink-muted sm:hidden">{date(h.createdAt)}</span>
-                      {h.kind === "usage" ? NOTE[(h.note ?? "").replace(/ \(failed( try)?\)$/, "")] ?? h.note : h.note}
+                      <span className="block text-ink-muted sm:hidden">{times.moment(h.createdAt, "date")}</span>
+                      {historyNote(h, times)}
                       {(h.note?.endsWith("(failed try)") || h.note?.endsWith(" (failed)")) && <span className="text-ink-muted"> (a try that didn&apos;t finish)</span>}
                       {h.bookId && titles.get(h.bookId) && (
                         <>

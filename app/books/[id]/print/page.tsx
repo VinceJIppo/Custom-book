@@ -12,6 +12,7 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { validateExportAction } from "@/app/actions";
 import type { FileValidation } from "@/lib/providers/print/types";
 import { Star } from "@/components/brand/Star";
+import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export default async function PrintFiles({ params, searchParams }: { params: Pro
   const sp = await searchParams;
   const products = await productsForBook(book.trimSize, { offeredOnly: !isAdminEmail(user.email) });
   const exports = await listExports(user.id, book.id);
+  const times = await viewerTimes();
   const storage = getStorage();
   const currentKey = book.pages.length ? (await buildBookView(book)).contentKey : "";
   const providerName = activeProviderNames().print;
@@ -95,7 +97,7 @@ export default async function PrintFiles({ params, searchParams }: { params: Pro
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="title min-w-0">{product?.label ?? e.productId}</h2>
             <span className="body-s min-w-0 wrap-anywhere text-ink-muted">
-              {e.createdAt.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+              {times.moment(e.createdAt)}
               {isAdminEmail(user.email) && ` · printer code ${e.sku}`}
             </span>
           </div>

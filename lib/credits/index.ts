@@ -94,12 +94,29 @@ export async function ensureSignupCredits(userId: string) {
   }
 }
 
+/**
+ * The history note for credits that ran out. It names the moment they came (not a day), so the
+ * Credits page can write that day in the viewer's own time zone, like every other date there.
+ */
+export const expiredNote = (createdAt: Date) => `Credits from ${createdAt.toISOString()} expired`;
+const EXPIRED_NOTE = /^Credits from (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z) expired$/;
+
+/**
+ * When the credits in an expiredNote came, or null. An older note names only a day ("Credits from
+ * 2026-12-14 expired", the server's UTC day): that one is shown as it was written.
+ */
+export function expiredNoteFrom(note: string | null | undefined): Date | null {
+  const m = EXPIRED_NOTE.exec(note ?? "");
+  const d = m ? new Date(m[1]) : null;
+  return d && Number.isFinite(d.getTime()) ? d : null;
+}
+
 /** Records lots that have expired since the last look (once each), so history shows them. */
 async function settleExpired(userId: string, now = new Date()) {
   const expired = await db.creditLot.findMany({ where: { userId, kind: { not: "deficit" }, expiresAt: { lte: now }, remainingUsd: { gt: 0 } } });
   for (const lot of expired) {
     const r = await db.creditLot.updateMany({ where: { id: lot.id, remainingUsd: lot.remainingUsd }, data: { remainingUsd: 0 } });
-    if (r.count) await db.creditEntry.create({ data: { userId, kind: "expire", amountUsd: -lot.remainingUsd, note: `Credits from ${lot.createdAt.toISOString().slice(0, 10)} expired` } });
+    if (r.count) await db.creditEntry.create({ data: { userId, kind: "expire", amountUsd: -lot.remainingUsd, note: expiredNote(lot.createdAt) } });
   }
 }
 

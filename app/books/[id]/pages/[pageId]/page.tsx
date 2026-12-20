@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { flaggedNote } from "@/lib/books/flagged";
 import { plainPictureError } from "@/lib/books/pictureErrors";
 import { isAdminEmail } from "@/lib/admin";
+import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   const view = await buildBookView(book, { screen: true });
   const physical = view.pages.filter((p) => p.pageId === page.id);
   const versions = await listVersions(user.id, page.id);
+  const times = await viewerTimes();
   const story = book.pages.filter((p) => p.kind === "story").sort((a, b) => a.index - b.index);
   const pos = story.findIndex((p) => p.id === page.id);
   const prev = story[pos - 1];
@@ -137,7 +139,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
                       <span className="block">
                         Version {v.version}, before: {historyLabel(v.note)}
                       </span>
-                      <span className="block text-ink-muted">{v.createdAt.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+                      <span className="block text-ink-muted">{times.moment(v.createdAt)}</span>
                     </span>
                     <form action={restoreVersionAction} className="shrink-0">
                       <input type="hidden" name="bookId" value={book.id} />

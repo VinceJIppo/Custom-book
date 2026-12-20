@@ -7,13 +7,12 @@ import { showsArrival, STATUS_LABELS, type OrderStatus } from "@/lib/orders/stat
 import { CATEGORIES, isCategory, SUPPORT_CATEGORIES, type SupportCategory } from "@/lib/support/categories";
 import { MAX_SUPPORT_PHOTOS, turnstileEnabled } from "@/lib/support/service";
 import { ContactForm } from "@/components/ContactForm";
+import { CalendarDate } from "@/components/CalendarDate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Contact us | StoryStar", description: "Questions about a book, an order, your account or your privacy: the quickest answer first, then a message straight to us." };
 
 type SP = { topic?: string; order?: string; book?: string; ref?: string; from?: string };
-
-const arrival = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
 /**
  * The answer most parents need for each choice, from their own account where we can. Shown before the form.
@@ -62,7 +61,12 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
                         </a>
                       </p>
                     )}
-                    {o.estimatedArrival && showsArrival(o.status) && <p className="m-0 text-ink-muted">Estimated arrival: {arrival(o.estimatedArrival)}</p>}
+                    {/* A calendar date from the printer: the same day wherever the parent is. */}
+                    {o.estimatedArrival && showsArrival(o.status) && (
+                      <p className="m-0 text-ink-muted">
+                        Estimated arrival: <CalendarDate day={o.estimatedArrival} style="long" />
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>

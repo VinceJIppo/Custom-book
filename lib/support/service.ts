@@ -442,7 +442,8 @@ export async function luluClaimText(r: NonNullable<Awaited<ReturnType<typeof get
     `Lulu print job: ${r.order.providerOrderId ?? "(not sent to Lulu)"}`,
     `Our order: ${r.order.id.slice(-8).toUpperCase()} (${r.order.bookTitle || "book"})`,
     `Order status: ${ORDER_STATUS_LABELS[r.order.status as OrderStatus] ?? r.order.status}`,
-    ...(shippedAt ? [`Shipped on: ${new Date(shippedAt).toISOString().slice(0, 10)}`] : []),
+    // The day in UTC, and labelled so: this text goes to Lulu, and the admin page around it shows local times.
+    ...(shippedAt ? [`Shipped on: ${new Date(shippedAt).toISOString().slice(0, 10)} (UTC)`] : []),
     ...(r.order.trackingNumber ? [`Tracking: ${[r.order.carrier, r.order.trackingNumber].filter(Boolean).join(" ")}`] : []),
     `Problem: ${kind}`,
     "",

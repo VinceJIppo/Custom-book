@@ -1,7 +1,8 @@
 "use client";
 
-import { Fragment, useActionState, useState } from "react";
+import { Fragment, useActionState, useState, type ReactNode } from "react";
 import { checkoutAction, quoteAction, type OrderFormState } from "@/app/orders/actions";
+import { formatCalendarDate } from "@/lib/time/format";
 
 const SHIPPING_LABELS: Record<string, string> = {
   MAIL: "Standard mail",
@@ -17,8 +18,9 @@ type Fields = { name: string; street1: string; street2: string; city: string; st
 
 const formatUsd = (usd: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(usd);
 
-function dateRange(min?: string, max?: string) {
-  const f = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+/** A shipping option's arrival days from the printer ("2026-12-28"): calendar dates, the same days wherever the parent is. */
+export function dateRange(min?: string, max?: string) {
+  const f = (d: string) => formatCalendarDate(d, "short");
   if (min && max) return min === max ? `Arrives ${f(max)}` : `Arrives ${f(min)} to ${f(max)}`;
   if (max) return `Arrives by ${f(max)}`;
   return "";
@@ -34,7 +36,7 @@ export function OrderForm({
 }: {
   /** One book from its order page, with its print files to choose from... */
   bookId?: string;
-  files?: Array<{ exportId: string; label: string; detail: string }>;
+  files?: Array<{ exportId: string; label: string; detail: ReactNode }>;
   /** ...or the whole cart, listed above the form. `key` names exactly that cart, so prices are for it. */
   cart?: { key: string; copies: number };
   countries: Array<[string, string]>;

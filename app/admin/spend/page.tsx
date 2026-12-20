@@ -5,8 +5,9 @@ import { isAdminEmail } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
 import { approvalMode } from "@/lib/accounts/approval";
-import { freeReservedUsd, siteSpendToday, startOfToday } from "@/lib/cost/siteBudget";
+import { freeReservedUsd, serverDay, siteSpendToday, startOfToday } from "@/lib/cost/siteBudget";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { CalendarDate } from "@/components/CalendarDate";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,8 @@ export default async function AdminSpend() {
         <ul className={LIST}>
           {days.map((d) => (
             <li key={d.start.toISOString()} className="flex flex-wrap justify-between gap-2 px-4 py-2 tabular-nums">
-              <span>{d.start.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+              {/* Each row is a day of the server's clock (UTC on the hosting servers), labelled by that same clock: the same label for every admin. */}
+              <CalendarDate day={serverDay(d.start)} style="weekday" />
               <span className="text-ink-muted">
                 free {money(d.free)} · paying {money(d.paid)}
                 {d.admin > 0 ? ` · admins ${money(d.admin)}` : ""} · <span className="text-ink">{money(d.free + d.paid + d.admin)}</span>

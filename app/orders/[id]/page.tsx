@@ -7,6 +7,8 @@ import { booksPhrase, copiesIn, orderLines } from "@/lib/orders/items";
 import { customerLines, formatMoney, SHIPPING_LABELS } from "@/lib/orders/pricing";
 import { historyMessage, STATUS_LABELS, type OrderStatus, type StatusEvent, showsArrival } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
+import { viewerTimes } from "@/lib/time";
+import { CalendarDate } from "@/components/CalendarDate";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { OrderStatusBadge, OrderSteps } from "@/components/OrderStatus";
 import { checkStatusAction, resendOrderAction } from "@/app/orders/actions";
@@ -44,6 +46,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         : null,
     ),
   );
+  const times = await viewerTimes();
   const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
   const disputed = order.status === "disputed";
 
@@ -56,8 +59,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="heading break-words">{order.bookTitle}</h1>
-          <p className="mt-1 text-ink-muted">
-            Order {order.id.slice(-8).toUpperCase()} · placed {order.createdAt.toLocaleString()}
+          <p className="mt-1 text-ink-muted" data-testid="order-placed">
+            Order {order.id.slice(-8).toUpperCase()} · placed {times.moment(order.createdAt)}
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
@@ -140,7 +143,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </p>
         )}
         {order.estimatedArrival && showsArrival(order.status) && (
-          <p>Estimated arrival: {new Date(`${order.estimatedArrival}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+          <p data-testid="estimated-arrival">
+            {/* A calendar date from the printer ("2026-12-28"): the same day wherever the parent is. */}
+            Estimated arrival: <CalendarDate day={order.estimatedArrival} style="long" />
+          </p>
         )}
         {/* A disputed order's own status isn't the printer's, so only admins see the printer job then. */}
         {order.providerOrderId && (admin || !disputed) && (
@@ -148,7 +154,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <input type="hidden" name="orderId" value={order.id} />
             <span className="min-w-0 wrap-anywhere">
               {admin ? `${order.provider === "mock" ? "Test printer" : "Lulu"} job ${order.providerOrderId}${order.providerStatus ? ` (${order.providerStatus})` : ""}` : `Printer status: ${STATUS_LABELS[order.status as OrderStatus] ?? order.status}`}
-              {order.lastCheckedAt ? ` · checked ${order.lastCheckedAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}
+              {order.lastCheckedAt && <> · checked {times.moment(order.lastCheckedAt, "dayTime")}</>}
             </span>
             {/* The one primary per view: "Send to the printer again" when the order needs a fix, otherwise this. */}
             <button className={`ss-btn ss-btn--sm ${fixable ? "ss-btn--secondary" : "ss-btn--primary"}`} data-testid="check-status">
@@ -296,7 +302,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <ul className="body-s space-y-1" data-testid="order-history">
             {history.map((h, i) => (
               <li key={i} className="break-words">
-                <span className="text-ink-muted">{new Date(h.at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</span> · {historyMessage(h)}
+                <span className="text-ink-muted">{times.moment(h.at)}</span> · {historyMessage(h)}
                 {admin && h.detail && <span className="text-ink-muted"> (admin: {h.detail})</span>}
               </li>
             ))}

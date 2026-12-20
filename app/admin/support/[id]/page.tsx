@@ -6,6 +6,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { getSupportRequest, luluClaimText, supportPhotoUrls } from "@/lib/support/service";
 import { CATEGORIES, isCategory, PRIORITY_LABELS, STATUS_LABELS, SUPPORT_STATUSES, type SupportPriority, type SupportStatus } from "@/lib/support/categories";
 import { resendSupportEmailAction, updateSupportAction } from "../actions";
+import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export default async function AdminSupportRequest({ params, searchParams }: { pa
   const kind = info?.asks.kind?.options.find((o) => o.value === details.kind)?.label;
   const photos = await supportPhotoUrls(r);
   const claim = r.category === "damaged" ? await luluClaimText(r) : null;
+  const times = await viewerTimes();
   return (
     <div className="space-y-6">
       <Link href="/admin/support" className="ss-link body-s inline-flex min-h-11 items-center">
@@ -32,7 +34,7 @@ export default async function AdminSupportRequest({ params, searchParams }: { pa
         </p>
         <h1 className="heading break-words">{info?.label ?? r.category}</h1>
         <p className="body-s mt-1 text-ink-muted">
-          {r.createdAt.toLocaleString()} · {r.name ? `${r.name} ` : ""}
+          {times.moment(r.createdAt)} · {r.name ? `${r.name} ` : ""}
           <a href={`mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(`Re: your message (${r.reference})`)}`} className="ss-link">
             {r.email}
           </a>

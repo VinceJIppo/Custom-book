@@ -153,7 +153,8 @@ describe("the admin Customers page", () => {
     await logSpend(parent.id, 0.2, "character.sheet");
     html = renderToStaticMarkup(await AdminUsers({ searchParams: Promise.resolve({ reset: "parent@example.com" }) }));
     expect(html).toContain("Reset today&#x27;s limit for parent@example.com.");
-    expect(html).toMatch(/Daily limit reset at \d{1,2}:\d{2}\s?[AP]M UTC: \$0\.20 of \$1\.00 used since/);
+    // The reset's moment (lib/time): in UTC, labelled UTC, while no browser has said its time zone (as here).
+    expect(html).toMatch(/Daily limit reset at <time dateTime="[^"]+">\d{1,2}:\d{2} [AP]M UTC<\/time>: \$0\.20 of \$1\.00 used since/);
     // The day's real spend is still shown in full.
     expect(html).toContain("AI spend $1.00 today");
     void quiet;
@@ -186,8 +187,8 @@ describe("the admin Customers page", () => {
     } finally {
       vi.restoreAllMocks();
     }
-    expect(html).toMatch(/data-testid="limit-reset-parent0@example.com">Daily limit reset at [^<]+ UTC: \$0\.30 of \$1\.00 used since/);
-    expect(html).toMatch(/data-testid="limit-reset-parent1@example.com">Daily limit reset at [^<]+ UTC: \$0\.25 of \$1\.00 used since/);
+    expect(html).toMatch(/data-testid="limit-reset-parent0@example.com">Daily limit reset at <time [^>]+>[^<]+ UTC<\/time>: \$0\.30 of \$1\.00 used since/);
+    expect(html).toMatch(/data-testid="limit-reset-parent1@example.com">Daily limit reset at <time [^>]+>[^<]+ UTC<\/time>: \$0\.25 of \$1\.00 used since/);
     expect(html).not.toContain('data-testid="limit-reset-parent2@example.com"');
     expect(html.match(/Paying customer/g) ?? []).toHaveLength(1);
     expect(html.match(/<tr class="border-t/g) ?? []).toHaveLength(41);

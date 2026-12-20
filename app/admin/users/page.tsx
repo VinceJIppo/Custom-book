@@ -12,6 +12,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { startOfToday } from "@/lib/cost/siteBudget";
 import { getConfig } from "@/lib/config";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const cap = getConfig().DAILY_COST_CAP_USD;
   const resets = users.flatMap((u) => (u.dailyLimitFrom && u.dailyLimitFrom > midnight ? [{ userId: u.id, from: u.dailyLimitFrom }] : []));
   const credits = creditsEnabled();
+  const times = await viewerTimes();
   // A few grouped queries for every account listed (never a query or more per account, which for 200
   // accounts would hold up every visitor's page behind them).
   const [total, paid, sinceReset, lots] = await Promise.all([
@@ -52,7 +54,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
     return {
       u,
       paid: paid.get(u.id) ?? { payer: false, orders: 0 },
-      reset: from ? { at: from.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }), usd: spentSinceReset.get(u.id) ?? 0 } : null,
+      reset: from ? { at: times.moment(from, "time"), usd: spentSinceReset.get(u.id) ?? 0 } : null,
     };
   });
   const balance = new Map(lots.map((l) => [l.userId, l._sum.remainingUsd ?? 0]));
@@ -115,13 +117,13 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
               <tr key={u.id} className="border-t border-line align-top">
                 <td className="p-3">
                   {u.email}
-                  <div className="text-ink-muted">joined {u.createdAt.toLocaleDateString()}</div>
+                  <div className="text-ink-muted">joined {times.moment(u.createdAt, "date")}</div>
                   <div className="text-ink-muted tabular-nums" data-testid={`spend-${u.email}`}>
                     AI spend ${(spentToday.get(u.id) ?? 0).toFixed(2)} today, ${(spentTotal.get(u.id) ?? 0).toFixed(2)} in all
                   </div>
                   {reset && (
                     <div className="text-ink-muted tabular-nums" data-testid={`limit-reset-${u.email}`}>
-                      Daily limit reset at {reset.at} UTC: ${reset.usd.toFixed(2)} of ${cap.toFixed(2)} used since
+                      Daily limit reset at {reset.at}: ${reset.usd.toFixed(2)} of ${cap.toFixed(2)} used since
                     </div>
                   )}
                   {/* Anyone who spent today can have it reset: admins too, who are still held to the daily book

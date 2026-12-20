@@ -39,6 +39,8 @@ export const metadata = {
  * Change notes:
  * - December 20, 2026: adding your family from photos opened to everyone: the "Adding your family from photos"
  *   section (#family-photos), with what the sorter sends and keeps in What we collect and How long we keep things.
+ *   Also the ss-tz cookie (lib/time), so times show in the reader's own time zone. A customer's account never
+ *   keeps the zone; only an admin's does, for the admin alert emails (lib/time's rememberTimeZone).
  * - December 16, 2026: how long we keep support messages, order records, the records kept to stop misuse and
  *   backups is now stated, and the support inbox provider (Apple iCloud Mail) is named.
  * - December 14, 2026: the Photo privacy page became this full privacy policy at /privacy.
@@ -88,7 +90,7 @@ const SHORT = [
   "Photos are kept in private storage that only your account can reach, encrypted at rest.",
   "By default, the original photos are deleted as soon as you approve a character. You can delete photos, characters or everything about a child at any time, and your whole account once any printed book you ordered has arrived.",
   "We never use your photos or your books for marketing, examples or training.",
-  "We never sell your information and we show no ads. StoryStar has no analytics or advertising trackers, and the only cookie we set keeps you signed in.",
+  "We never sell your information and we show no ads. StoryStar has no analytics or advertising trackers, and the only cookies we set keep you signed in and show times in your own time zone.",
   "StoryStar is for grown-ups 18 and older. Children never use it themselves: what we know about a child comes from their parent or guardian.",
 ];
 
@@ -230,7 +232,7 @@ export default function PrivacyPage() {
             was signed in, if any.
           </li>
           <li>
-            <Label>Cookies and browser storage:</Label> one cookie that keeps you signed in, and a few small notes your browser keeps for itself, all listed{" "}
+            <Label>Cookies and browser storage:</Label> one cookie that keeps you signed in, one that tells us your time zone, and a few small notes your browser keeps for itself, all listed{" "}
             <a href="#cookies" className="ss-link">
               below
             </a>
@@ -457,6 +459,11 @@ export default function PrivacyPage() {
             {days(cfg.SESSION_DAYS)} or until you sign out.
           </li>
           <li>
+            <Label>ss-tz</Label> (a cookie) holds your device&apos;s time zone, such as America/Phoenix, so the times on our pages (when you placed an order, for example) show in your own time. Your browser
+            writes it again on each visit, so it lasts a year after your last visit (some browsers, such as Safari, keep it for less), and it changes when your device&apos;s time zone does. It
+            isn&apos;t saved with your account.
+          </li>
+          <li>
             <Label>ss-theme</Label> (saved in your browser) remembers whether you chose Daytime or Bedtime. It never leaves your browser.
           </li>
           <li>
@@ -628,6 +635,10 @@ export default function PrivacyPage() {
             how long it is kept and the record of your permission, in{" "}
             <a href="#family-photos" className="ss-link">
               Adding your family from photos
+            </a>
+            . We also added a cookie that holds your time zone, so times show in your own time, listed in{" "}
+            <a href="#cookies" className="ss-link">
+              Cookies and browser storage
             </a>
             .
           </li>
