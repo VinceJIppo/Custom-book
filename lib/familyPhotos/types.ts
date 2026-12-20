@@ -1,5 +1,5 @@
 /**
- * The family photo sorter (admin preview): a parent picks a set of family photos, the browser finds
+ * The family photo sorter (every signed-in parent): a parent picks a set of family photos, the browser finds
  * the faces and dogs in them (nothing leaves the device while it looks), and the parent taps who is
  * who. Only the photos cut out for the people and dogs they add are sent: each crop is checked as the
  * parent goes (lib/familyPhotos/service.ts checkFamilyCrop, through components/familyPhotos/checkQueue.ts),

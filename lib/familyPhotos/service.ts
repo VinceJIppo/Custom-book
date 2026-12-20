@@ -1,12 +1,19 @@
 /**
- * "Add your family from photos" on the server (admin preview): the permission given and the run it
- * opens, each tapped face's photo check as the parent goes (lib/characters/service.ts checkPhotoBytes,
- * the same paid check and limits as a photo upload), the draft that lets a reload pick up where it
- * left off, and Make, which saves everyone with their checked photos and starts the drawings.
+ * "Add your family from photos" on the server, open to every signed-in parent: the permission given
+ * and the run it opens, each tapped face's photo check as the parent goes (lib/characters/service.ts
+ * checkPhotoBytes, the same paid check and limits as a photo upload), the draft that lets a reload
+ * pick up where it left off, and Make, which saves everyone with their checked photos and starts the
+ * drawings.
  *
  * Checked crops wait in private storage under the account's prefix until Make moves them to the
  * profiles, or the clean-up (pruneFamilyPhotoRuns) removes them. Nothing here compares faces.
- * Every function takes the signed-in userId; none checks admin (app/family/photos/actions.ts does).
+ * Every function takes the signed-in userId (app/family/photos/actions.ts reads it). The money rules
+ * are here and in what they call, never in the page: admins are never limited, and everyone else has
+ * the daily limit on sorts ("family.run", FAMILY_PHOTOS_RUNS_PER_DAY), and for each photo check the
+ * hourly limit, the daily cap, the site's free budget and credits (inlineCallRefusal); Make's word
+ * checks and drawings have their own (validate*Input, startCharacterSheet). The privacy policy's
+ * "Adding your family from photos" (app/privacy/page.tsx #family-photos) describes this: update it
+ * with any change to what is sent, kept or for how long.
  */
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";

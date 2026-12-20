@@ -4,6 +4,8 @@ import { listThemesForUser } from "@/lib/themes";
 import { themeSamples } from "@/lib/themeSamples";
 import { ThemeSamples } from "@/components/ThemeSamples";
 import { duplicateThemeAction } from "@/app/actions";
+import { isAdminEmail } from "@/lib/admin";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +38,8 @@ export default async function Themes({ searchParams }: { searchParams: Promise<{
   );
   return (
     <div className="space-y-8">
+      {/* Only admins are sent here (the Admin hub): the way back is theirs. */}
+      {isAdminEmail(user.email) && <BackToAdmin />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="heading">Themes</h1>

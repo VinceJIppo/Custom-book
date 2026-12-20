@@ -6,6 +6,7 @@ import { approvalMode, pendingAccounts } from "@/lib/accounts/approval";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
 import { decideAccountAction } from "./actions";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
   };
   return (
     <div className="space-y-6">
+      <BackToAdmin />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="heading">New accounts</h1>
         <Link href="/admin/users" className="ss-link body-s inline-flex min-h-11 items-center">

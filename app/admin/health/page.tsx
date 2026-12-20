@@ -13,6 +13,7 @@ import { deviceSummary, shortWait, whatHappened } from "@/lib/siteHealth/describ
 import { Disclosure } from "@/components/Disclosure";
 import { LocalTime } from "@/components/LocalTime";
 import { moveMisplacedAction } from "./actions";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -224,6 +225,7 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
   ];
   return (
     <div className="space-y-6">
+      <BackToAdmin />
       <div>
         <h1 className="heading">System check</h1>
         <p className="mt-1 text-ink-muted">Secrets are never shown, only whether they look right. Reload the page to run it again.</p>

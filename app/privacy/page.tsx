@@ -21,7 +21,11 @@ export const metadata = {
  * sections were also checked against Google's and Anthropic's published terms (November 2026). What Render
  * itself keeps (logs and database recovery copies) is from Render's own documentation (December 2026).
  * Error reports (page address, timings, browser and device type, the signed-in account, kept 30 days) are
- * described as the error report work defines them.
+ * described as the error report work defines them. "Adding your family from photos" (#family-photos, which the
+ * sorter's permission words link to: lib/familyPhotos/contract.ts FAMILY_CONSENT_HREF) was checked against
+ * components/familyPhotos/engine.ts (the finder and its settings), lib/familyPhotos/crops.ts, photoKey.ts and
+ * contract.ts (what the draft holds), lib/familyPhotos/service.ts (the check, the run's hours, Start over, Make
+ * and the clean-up), lib/accounts/deleteAccount.ts, scripts/worker.ts and next.config.ts (the finder's files).
  *
  * [CONTACT EMAIL] is filled from the SUPPORT_EMAIL setting when the page is shown (the bracket shows while it is
  * empty). The support inbox is the Apple (iCloud Mail) mailbox that SUPPORT_EMAIL forwards to through Cloudflare
@@ -33,6 +37,8 @@ export const metadata = {
  * change.
  *
  * Change notes:
+ * - December 20, 2026: adding your family from photos opened to everyone: the "Adding your family from photos"
+ *   section (#family-photos), with what the sorter sends and keeps in What we collect and How long we keep things.
  * - December 16, 2026: how long we keep support messages, order records, the records kept to stop misuse and
  *   backups is now stated, and the support inbox provider (Apple iCloud Mail) is named.
  * - December 14, 2026: the Photo privacy page became this full privacy policy at /privacy.
@@ -40,7 +46,7 @@ export const metadata = {
  * - November 27, 2026: first published as the Photo privacy page.
  */
 
-const LAST_UPDATED = "December 16, 2026";
+const LAST_UPDATED = "December 20, 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -77,7 +83,8 @@ const SHORT = [
   "We ask for 1 to 3 photos only to draw the child's illustrated character. The book's pages are drawn from that character, never from the photos.",
   "Location and other hidden data are removed from every photo before it is checked or stored.",
   "Two services see the photos: Anthropic's Claude checks each one (for a clear face, or for a pet, one animal and no people), and Google's Gemini API draws the character. Under the business terms we use, neither may use them to train its models or improve its products.",
-  "A newborn baby needs no photo at all. We draw them from the words you choose to describe them, and no photo of the baby is sent anywhere.",
+  "A newborn baby needs no photo at all. We draw them from the words you choose to describe them, and we never keep a photo of the baby.",
+  "When you add your family from photos, your browser looks through them on your own phone or computer, and only the photos cut out for the people and dogs you add are sent to us.",
   "Photos are kept in private storage that only your account can reach, encrypted at rest.",
   "By default, the original photos are deleted as soon as you approve a character. You can delete photos, characters or everything about a child at any time, and your whole account once any printed book you ordered has arrived.",
   "We never use your photos or your books for marketing, examples or training.",
@@ -184,6 +191,14 @@ export default function PrivacyPage() {
             photos; their photos; and the characters drawn for them.
           </li>
           <li>
+            <Label>Adding your family from photos:</Label> the photos cut out for the people and dogs you add, the names and choices you make while you sort, where each face
+            you picked is in its photo, a scrambled one-way code made from each photo file, a few counts, and a record of the permission words you agreed to and when, all described{" "}
+            <a href="#family-photos" className="ss-link">
+              below
+            </a>
+            .
+          </li>
+          <li>
             <Label>Your books:</Label> the story and options you choose, the story&apos;s words and every change you make, the title, dedication and cover words, the notes you write when you ask for a
             character or picture to change, the pictures, and the print files; and any custom themes you make and the words you used for them.
           </li>
@@ -256,7 +271,7 @@ export default function PrivacyPage() {
           <ul className="list-disc space-y-2 pl-6">
             <li>
               <Label>Newborn babies:</Label> we never ask for a photo of a newborn, and we don&apos;t accept one. You describe the baby by choosing their hair, eye color and skin tone (and a few optional words),
-              and Google&apos;s Gemini API draws the baby from that description alone. No photo of the baby is sent to Anthropic or Google. Your optional words are checked like everything else you type.
+              and Google&apos;s Gemini API draws the baby from that description alone. No photo of the baby is sent to Google, and we never keep one. The one exception is when you add your family from photos and mark a face as a baby only after its photo was checked: Anthropic&apos;s Claude has then seen that one photo, and we delete it. Your optional words are checked like everything else you type.
             </li>
             <li>
               <Label>Pets:</Label> photos of the family pet follow exactly the same path as a child&apos;s photos: hidden data removed, checked by Claude, drawn by Gemini, stored encrypted and deleted the same ways.
@@ -276,6 +291,55 @@ export default function PrivacyPage() {
               photo, Claude checks instead that one animal is clearly visible and that no person is in it. Claude is instructed never to identify anyone.
             </li>
             <li>A photo that fails the check is not stored by us. It has already been sent to Anthropic for the check, as described below.</li>
+          </ul>
+        </Sub>
+
+        <Sub id="family-photos" title="Adding your family from photos">
+          <p>
+            Instead of adding people one at a time, you can choose up to {cfg.FAMILY_PHOTOS_MAX_PHOTOS} everyday photos at once, group photos included, and tap who is who. This is what happens to
+            those photos.
+          </p>
+          <ul className="list-disc space-y-2 pl-6">
+            <li>
+              <Label>Looking through the photos:</Label> software in your browser looks through the photos you choose, on your own phone or computer. It does this right there, so the photos you
+              choose aren&apos;t sent to us or to anyone else for it.
+            </li>
+            <li>
+              It finds faces, people and dogs, and notes only where each one is in the photo, how sure it is about each one and how big and sharp each face is, so the clearest faces are shown first. It
+              doesn&apos;t map or measure the features of a face, compare one face with another or recognize who anyone is, and it doesn&apos;t guess anyone&apos;s age or sex.
+            </li>
+            <li>You tap who is who. The software never decides that two faces belong to the same person.</li>
+            <li>
+              <Label>What is sent:</Label> once you have said who someone is, the head-and-shoulders photo cut out around each face you picked for them is sent to us, cut so that no one
+              else&apos;s head is in it. For a dog, it is the photo cut out around the dog, with no person in it. The rest of each photo never leaves your device.
+            </li>
+            <li>
+              A face you mark as a newborn baby is never cut out or sent. If a photo of that face was already sent before you marked it as a baby, we delete that photo. A baby you add is
+              drawn from the words you choose, like any newborn.
+            </li>
+            <li>
+              Each photo that is sent is treated like a photo you upload: hidden data removed, checked by Anthropic&apos;s Claude and, once you make the characters, drawn by Google&apos;s
+              Gemini and kept and deleted the same ways. A photo that fails the check is not stored by us.
+            </li>
+            <li>
+              <Label>While you sort:</Label> the photos that pass wait in our private storage. The names and choices you make are saved with your account, along with where each face you
+              picked is in its photo and a scrambled one-way code made from each photo file (never the photo or its file name), so you can pick up where you left off after a reload. We also
+              keep a few counts, such as how many photos were looked at and how many faces were found.
+            </li>
+            <li>
+              <Label>How long:</Label> a sort lasts up to {cfg.FAMILY_PHOTOS_RUN_HOURS} hours. When you make the characters, the photos you used become those people&apos;s photos, like any
+              upload, and the photos you didn&apos;t use are deleted along with the names and choices saved for the sort. If you choose Start over, they are all deleted straight away. A sort
+              you leave is deleted about 2 hours after its time runs out.
+            </li>
+            <li>After characters are made, we keep the sort&apos;s counts, never its photos or names, for 90 days.</li>
+            <li>
+              <Label>Your permission:</Label> when you tick the permission box, we keep a record of the exact words you agreed to and when, with your account. It is deleted when you delete
+              your account.
+            </li>
+            <li>
+              <Label>The finder&apos;s files:</Label> the software that looks through your photos is downloaded from our own site, never from another company, and your browser keeps a copy
+              so it doesn&apos;t need to download it again.
+            </li>
           </ul>
         </Sub>
 
@@ -424,8 +488,8 @@ export default function PrivacyPage() {
             <Link className="ss-link" href="/account#delete">
               Account page
             </Link>
-            , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, credits, checkouts you didn&apos;t pay for, the messages you sent us, sign-in
-            details and email address, straight away. The email copies of your messages in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) and of credits you bought, for our accounts; and a scrambled
+            , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, credits, checkouts you didn&apos;t pay for, the messages you sent us, your photo
+            sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) and of credits you bought, for our accounts; and a scrambled
             one-way copy of your email address, so a new account with the same address doesn&apos;t get the welcome offer again; a sign-up record linked to the closed account, holding a scrambled one-way code
             made from your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
             limits; and a log of what the AI work cost (amounts, dates and the kind of work, never what was made), no longer linked to you. An account can&apos;t be deleted while a print order is unfinished
@@ -444,6 +508,11 @@ export default function PrivacyPage() {
             {days(cfg.SESSION_DAYS)}, or until you sign out, and its record is deleted soon after that.
           </li>
           <li>Records of paid orders and credit packs: 7 years, for our accounts and taxes.</li>
+          <li>
+            Adding your family from photos: the photos waiting in a sort, with the names and choices saved for it, until you make the characters or choose Start over, or about 2 hours after
+            the sort&apos;s {cfg.FAMILY_PHOTOS_RUN_HOURS} hours run out. A sort&apos;s counts: 90 days after its characters are made. The record of the permission you gave: until you delete
+            your account.
+          </li>
           <li>
             Checkouts you started but didn&apos;t pay for, with their address, phone number, delivery email and any gift note: until you delete your account, or use Delete everything for the child,
             grown-up or pet the book is about.
@@ -555,7 +624,15 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> we now say how long we keep the messages you send us, records of paid orders and the records we keep to stop misuse, and how long deleted records can stay
+            <Label>{LAST_UPDATED}:</Label> adding your family from photos is now open to everyone, so we explain what your browser does with the photos you choose, what is sent to us,
+            how long it is kept and the record of your permission, in{" "}
+            <a href="#family-photos" className="ss-link">
+              Adding your family from photos
+            </a>
+            .
+          </li>
+          <li>
+            <Label>December 16, 2026:</Label> we now say how long we keep the messages you send us, records of paid orders and the records we keep to stop misuse, and how long deleted records can stay
             in our backups. We also name the company that hosts our support inbox.
           </li>
           <li>

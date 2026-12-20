@@ -11,6 +11,7 @@ import { decideAccountAction } from "../accounts/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { startOfToday } from "@/lib/cost/siteBudget";
 import { getConfig } from "@/lib/config";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const balance = new Map(lots.map((l) => [l.userId, l._sum.remainingUsd ?? 0]));
   return (
     <div className="space-y-6">
+      <BackToAdmin />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="heading">Customers</h1>
         <span className="flex flex-wrap gap-x-4 gap-y-2">

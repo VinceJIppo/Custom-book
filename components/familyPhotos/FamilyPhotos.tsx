@@ -161,7 +161,7 @@ const holdsCrop = (s: PickerState, cropId: string) => s.cards.some((c) => c.pick
 const cardLabel = (c: Card) => c.name.trim() || (c.kind === "dog" ? "this dog" : "this person");
 
 /**
- * Add the family from photos (admin preview): tick the permission box (it opens a sort on the
+ * Add the family from photos (every signed-in parent): tick the permission box (it opens a sort on the
  * server, with the permission on record), choose up to `maxPhotos` photos, and the browser finds the
  * faces and dogs (nothing leaves the device while it looks). The parent taps who is who; each card's
  * photos are cut and checked as they go (useCheckQueue), and the sort is saved as a draft so a reload
@@ -1044,8 +1044,7 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
   const head =
     phase === "start" || phase === "resume" ? (
       <div>
-        <p className="eyebrow">Admin preview</p>
-        <h1 className="heading mt-1">Add your family from photos</h1>
+        <h1 className="heading">Add your family from photos</h1>
         <p className="mt-2 text-ink-muted">
           {pets
             ? `Choose up to ${maxPhotos} everyday photos of the children, grown-ups and dogs you want in your books. Group photos are fine. Your browser finds the faces and dogs on this phone or computer, and you tap who is who. Only the photos cut out for the people and dogs you add leave your device.`
@@ -1054,8 +1053,7 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
       </div>
     ) : (
       <div>
-        <p className="eyebrow">Admin preview</p>
-        <h1 className="heading mt-1">{phase === "done" ? "Your family is saved" : "Tap who is who"}</h1>
+        <h1 className="heading">{phase === "done" ? "Your family is saved" : "Tap who is who"}</h1>
         {phase !== "done" && (
           <p className="mt-2 text-ink-muted">
             Tap a face to add that person, then tap up to {CARD_PHOTOS - 1} more photos of them for a better likeness. Pick faces that are clear and facing the camera.

@@ -271,6 +271,13 @@
   /* Nav labels never break onto two lines, and the wordmark never shrinks. */
   .ss-header__logo { flex: none; }
   .ss-nav a, .ss-nav button { white-space: nowrap; }
+  /* The admin's pages: one Admin link in the nav beside the wordmark; in the open menu panel it gives
+     way to a labelled Admin group, set apart by a hairline, with every admin page (44px targets). */
+  .ss-nav__group { display: none; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); column-gap: 16px; margin-top: 8px; padding-top: 12px; border-top: 1px solid color-mix(in oklab, var(--on-ceiling) 45%, transparent); }
+  .ss-nav__group-label { grid-column: 1 / -1; margin: 0; padding: 4px 0; font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .ss-nav__group a { display: flex; align-items: center; min-height: 44px; }
+  /* Focus shows on the ceiling in both themes (the focus-ring token is the ceiling's own delft by day). */
+  .ss-header :focus-visible { outline-color: var(--on-ceiling); }
   @media (min-width: 761px) and (max-width: 900px) {
     .ss-header__bar { gap: 12px; }
     .ss-header__logo img { height: 34px; }
@@ -283,6 +290,8 @@
     .ss-header--long-nav .ss-menu-btn { display: inline-flex; }
     .ss-header--long-nav.is-open .ss-nav { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 0; right: 0; top: 80px; z-index: 5; margin: 0; padding: 12px 40px 20px; background: var(--ceiling); font-size: 16px; }
     .ss-header--long-nav.is-open .ss-nav a { padding: 10px 0; }
+    .ss-header--long-nav.is-open .ss-nav__group { display: grid; }
+    .ss-header--long-nav.is-open .ss-nav__inline-only { display: none; }
   }
   /* An admin's nav with the Cart link is longer still. */
   @media (min-width: 1141px) and (max-width: 1360px) {
@@ -291,6 +300,8 @@
     .ss-header--longer-nav .ss-menu-btn { display: inline-flex; }
     .ss-header--longer-nav.is-open .ss-nav { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 0; right: 0; top: 80px; z-index: 5; margin: 0; padding: 12px 40px 20px; background: var(--ceiling); font-size: 16px; }
     .ss-header--longer-nav.is-open .ss-nav a { padding: 10px 0; }
+    .ss-header--longer-nav.is-open .ss-nav__group { display: grid; }
+    .ss-header--longer-nav.is-open .ss-nav__inline-only { display: none; }
   }
 
   /* Phones ------------------------------------------------------------------------------------------ */
@@ -303,6 +314,8 @@
     .ss-menu-btn { display: inline-flex; }
     .ss-header.is-open .ss-nav { display: flex; flex-direction: column; gap: 4px; position: absolute; left: 0; right: 0; top: 72px; z-index: 5; margin: 0; padding: 12px 20px 20px; background: var(--ceiling); }
     .ss-header.is-open .ss-nav a { padding: 10px 0; font-size: 17px; }
+    .ss-header.is-open .ss-nav__group { display: grid; }
+    .ss-header.is-open .ss-nav__inline-only { display: none; }
     .ss-starband { height: 72px; --band-scale: 0.72; }
     .ss-h1 { font-size: 46px; line-height: 50px; }
     .ss-h2 { font-size: 32px; line-height: 38px; }

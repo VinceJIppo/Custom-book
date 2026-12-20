@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, type ReactElement } from "react";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { resetConfigCache } from "@/lib/config";
+import { getConfig, resetConfigCache } from "@/lib/config";
 import { makeUser, resetDb } from "./helpers";
 
 // The account page reads the signed-in person; here it's whoever the test says.
@@ -123,7 +123,7 @@ describe("the privacy policy page", () => {
   it("says how long we keep messages, order records, the records that stop misuse and backups, as the owner decided", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
-      "Last updated December 16, 2026.",
+      "Last updated December 20, 2026.",
       "our database backups may keep deleted records for up to 7 days before they roll off.",
       "Records of paid orders and credit packs: 7 years, for our accounts and taxes.",
       "Messages you send us, with their photos: 12 months after the conversation ends.",
@@ -171,9 +171,10 @@ describe("the old Photo privacy address", () => {
     expect(fs.existsSync("app/photo-privacy/page.tsx")).toBe(false);
   });
 
-  it("is linked only by the photo sorter's versioned permission words, which still reach the page through the redirect", () => {
-    expect(FAMILY_CONSENT_HREF).toBe("/photo-privacy");
-    expect(FAMILY_CONSENT_WORDS).toContain("as Photo privacy explains.");
+  it("is linked from nowhere any more: the photo sorter's permission words (family-photos-2) name the privacy policy and link to its section", () => {
+    expect(FAMILY_CONSENT_HREF).toBe("/privacy#family-photos");
+    expect(FAMILY_CONSENT_WORDS).toContain("as our privacy policy explains.");
+    expect(FAMILY_CONSENT_WORDS).not.toContain("Photo privacy");
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -183,7 +184,68 @@ describe("the old Photo privacy address", () => {
       }
     };
     for (const dir of ["app", "components", "lib"]) walk(dir);
-    expect(offenders).toEqual(["lib/familyPhotos/contract.ts"]);
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("adding your family from photos, in the privacy policy", () => {
+  const section = () => text(/<div id="family-photos"[\s\S]*?<\/div>/.exec(privacy())![0]).replace(/\s+/g, " ");
+
+  it("has the section the permission words link to, inside Your photos step by step", () => {
+    const html = privacy();
+    const [path, id] = FAMILY_CONSENT_HREF.split("#");
+    expect(path).toBe("/privacy");
+    expect(html).toContain(`<div id="${id}" class="scroll-mt-6 space-y-3 pt-2"><h3 class="font-semibold">Adding your family from photos</h3>`);
+    expect(html.indexOf('id="family-photos"')).toBeGreaterThan(html.indexOf('id="upload"'));
+    expect(html.indexOf('id="family-photos"')).toBeLessThan(html.indexOf('id="drawing"'));
+    expect(html).toContain('<a href="#family-photos" class="ss-link">');
+  });
+
+  it("says what the sorter's code does, with the photos a visit and the hours a sort lasts from the settings", () => {
+    const cfg = getConfig();
+    const t = section();
+    for (const s of [
+      `you can choose up to ${cfg.FAMILY_PHOTOS_MAX_PHOTOS} everyday photos at once, group photos included, and tap who is who.`,
+      "software in your browser looks through the photos you choose, on your own phone or computer. It does this right there, so the photos you choose aren't sent to us or to anyone else for it.",
+      "It doesn't map or measure the features of a face, compare one face with another or recognize who anyone is, and it doesn't guess anyone's age or sex.",
+      "The software never decides that two faces belong to the same person.",
+      "the head-and-shoulders photo cut out around each face you picked for them is sent to us, cut so that no one else's head is in it.",
+      "The rest of each photo never leaves your device.",
+      "A face you mark as a newborn baby is never cut out or sent. If a photo of that face was already sent before you marked it as a baby, we delete that photo.",
+      "checked by Anthropic's Claude and, once you make the characters, drawn by Google's Gemini",
+      "A photo that fails the check is not stored by us.",
+      "a scrambled one-way code made from each photo file (never the photo or its file name)",
+      `a sort lasts up to ${cfg.FAMILY_PHOTOS_RUN_HOURS} hours.`,
+      "If you choose Start over, they are all deleted straight away. A sort you leave is deleted about 2 hours after its time runs out.",
+      "we keep the sort's counts, never its photos or names, for 90 days.",
+      "we keep a record of the exact words you agreed to and when, with your account. It is deleted when you delete your account.",
+      "the software that looks through your photos is downloaded from our own site, never from another company, and your browser keeps a copy",
+    ]) {
+      expect(t, s).toContain(s);
+    }
+    expect(t).not.toMatch(/admin|preview/i);
+  });
+
+  it("also says so at the top, in what we collect, how long we keep things and the change notes", () => {
+    const t = text(privacy()).replace(/\s+/g, " ");
+    for (const s of [
+      "When you add your family from photos, your browser looks through them on your own phone or computer, and only the photos cut out for the people and dogs you add are sent to us.",
+      "Adding your family from photos: the photos cut out for the people and dogs you add, the names and choices you make while you sort",
+      "your photo sorts and the record of the permission you gave for them",
+      `or about 2 hours after the sort's ${getConfig().FAMILY_PHOTOS_RUN_HOURS} hours run out.`,
+      "December 20, 2026: adding your family from photos is now open to everyone",
+    ]) {
+      expect(t, s).toContain(s);
+    }
+  });
+
+  it("and the Terms describe it, linking to the same section", () => {
+    const html = terms();
+    expect(text(html)).toContain(
+      "When you add your family from photos, software in your browser finds the faces and dogs in the photos you choose, on your own phone or computer, and you tap who is who. It never recognizes anyone or compares one face with another. Only the photos cut out for the people and dogs you add are sent to us, and each one is checked and drawn like a photo you upload. A face you mark as a newborn baby is never cut out or sent. If a photo of that face was already sent before you marked it as a baby, we delete that photo.",
+    );
+    expect(html).toContain('<a class="ss-link" href="/privacy#family-photos">privacy policy</a>');
+    expect(text(html)).toContain("We ask you to confirm this for each person you add, or once for everyone you add when you add your family from photos.");
   });
 });
 

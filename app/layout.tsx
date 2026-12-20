@@ -24,6 +24,7 @@ import { unstable_rethrow } from "next/navigation";
 import { authMode, getOptionalUser } from "@/lib/auth";
 import { errorMessage, log } from "@/lib/log";
 import { isAdminEmail } from "@/lib/admin";
+import { ADMIN_HOME, ADMIN_MENU_LINKS } from "@/lib/adminPages";
 import { cartCount } from "@/lib/orders/cart";
 import { signOutAction } from "./signin/actions";
 
@@ -61,7 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Books waiting in the cart: the header links to it while there are some.
   const inCart = user ? await cartCount(user.id).catch(() => 0) : 0;
   const signIn = authMode() === "email";
-  // Parents don't pick themes any more (one house theme); the Themes pages stay for admins.
+  // Admins get one Admin link (the hub at /admin) and, in the menu, an Admin group with every admin page.
   const admin = !!user && isAdminEmail(user.email);
   return (
     // data-theme is set before first paint by the script below (Daytime is the CSS default without it).
@@ -82,7 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   { href: "/people/new", label: "Add family members" },
                   { href: "/orders", label: "Orders" },
                   ...(inCart > 0 ? [{ href: "/cart", label: `Cart (${inCart})` }] : []),
-                  ...(admin ? [{ href: "/themes", label: "Themes" }, { href: "/admin/support", label: "Support" }] : []),
+                  ...(admin ? [{ ...ADMIN_HOME, inlineOnly: true }] : []),
                   { href: "/account", label: "Account" },
                 ]
               : [
@@ -91,12 +92,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   { href: "/examples", label: "Peek inside" },
                 ]
           }
+          adminLinks={admin ? ADMIN_MENU_LINKS : undefined}
           credits={credits?.enabled ? credits.balanceUsd : null}
           signOut={user && signIn ? signOutAction : undefined}
           signInHref={!user && signIn ? "/signin" : undefined}
           email={user?.email}
           showCta={!user}
-          // The Cart link makes the nav longer: an admin's (with Themes and Support) longer still.
+          // The Cart link makes the nav longer, and an admin's longer still: an admin's folds into the menu
+          // button below desktop width (where the menu's Admin group is), and with the Cart up to a wider screen.
           longNav={admin && inCart > 0 ? "longer" : admin || inCart > 0}
         />
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-10 sm:py-12">{children}</main>

@@ -1,5 +1,5 @@
 /**
- * The family photo sorter, phase 2 (admin preview): the one contract between the server
+ * The family photo sorter ("Add your family from photos", open to every signed-in parent): the one contract between the server
  * (lib/familyPhotos/service.ts, app/family/photos/actions.ts), the pure client logic
  * (lib/familyPhotos/picker.ts, checks.ts, draft.ts, recut.ts, photoKey.ts,
  * components/familyPhotos/checkQueue.ts) and the screen (components/familyPhotos/*.tsx).
@@ -14,14 +14,19 @@ import type { Box } from "./types";
 // ---------------------------------------------------------------- the permission box
 
 export const FAMILY_CONSENT_SCOPE = "family-photos";
-/** A run whose ConsentRecord has another version can't be used (CONSENT_STALE: "This page has changed. Please reload it and tick the box again."). */
-export const FAMILY_CONSENT_VERSION = "family-photos-1";
+/**
+ * A run whose ConsentRecord has another version can't be used (CONSENT_STALE: "This page has changed. Please reload it and tick the box again.").
+ * family-photos-1 (to December 20, 2026) ended "as Photo privacy explains." and linked to /photo-privacy; that page is now the
+ * privacy policy, and its section on the sorter is FAMILY_CONSENT_HREF.
+ */
+export const FAMILY_CONSENT_VERSION = "family-photos-2";
 /** The exact words agreed to (design 4.1). The server hashes these, never words sent by a browser. */
 export const FAMILY_CONSENT_WORDS =
-  "I am the parent or legal guardian of each child I add from these photos, or I have permission from their parent or legal guardian, and each grown-up I add is me or has given me permission. I understand that StoryStar’s software finds the faces and dogs in the photos I choose on this device, and that only the photos cut out for the people and dogs I add are sent to StoryStar, checked by Anthropic’s Claude and drawn by Google’s Gemini, as Photo privacy explains.";
+  "I am the parent or legal guardian of each child I add from these photos, or I have permission from their parent or legal guardian, and each grown-up I add is me or has given me permission. I understand that StoryStar’s software finds the faces and dogs in the photos I choose on this device, and that only the photos cut out for the people and dogs I add are sent to StoryStar, checked by Anthropic’s Claude and drawn by Google’s Gemini, as our privacy policy explains.";
 /** The words of FAMILY_CONSENT_WORDS shown as a link to FAMILY_CONSENT_HREF. */
-export const FAMILY_CONSENT_LINK = "Photo privacy";
-export const FAMILY_CONSENT_HREF = "/photo-privacy";
+export const FAMILY_CONSENT_LINK = "privacy policy";
+/** The privacy policy's section on adding your family from photos (app/privacy/page.tsx, id "family-photos"). */
+export const FAMILY_CONSENT_HREF = "/privacy#family-photos";
 /** The line above the box (guidance, not part of what is agreed to). */
 export const FAMILY_PHOTOS_GUIDANCE = "Please add photos of your own family, and leave out photos of other people’s children where you can.";
 

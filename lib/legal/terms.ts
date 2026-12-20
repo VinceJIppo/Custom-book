@@ -36,7 +36,7 @@ export const TERMS: LegalPage = {
       "heading": "2. Who can use StoryStar",
       "paragraphs": [
         "StoryStar is for parents and family grown-ups. You must be 18 or older to create an account, and we ask you to confirm this when you join. Children don't use StoryStar or have accounts. You make the book and share it with them.",
-        "You may upload photos of a child only if you are that child's parent or legal guardian, or you have their parent's or guardian's permission. You may upload photos of a grown-up only if they are you or they have given you permission. We ask you to confirm this for each person you add. For anyone other than you and your own child, please get that permission in writing, such as a text or email, and be ready to show it if we or Lulu ask.",
+        "You may upload photos of a child only if you are that child's parent or legal guardian, or you have their parent's or guardian's permission. You may upload photos of a grown-up only if they are you or they have given you permission. We ask you to confirm this for each person you add, or once for everyone you add when you add your family from photos. For anyone other than you and your own child, please get that permission in writing, such as a text or email, and be ready to show it if we or Lulu ask.",
         "StoryStar is for making books for yourself, your family and your friends. You may not use it to make books for sale or to run a business unless we agree in writing."
       ],
       "bullets": []
@@ -89,6 +89,7 @@ export const TERMS: LegalPage = {
       "heading": "6. Stories and pictures made with AI",
       "paragraphs": [
         "StoryStar uses AI to write your story and draw the pictures. Claude, from Anthropic, writes and checks the words, and checks each photo you upload: for a person, that one face is clear, and for a family pet, that one animal is clear and no person is in it. Google's Gemini draws your child's character from your photos, then draws every page and the cover from that character. A newborn baby is drawn from the description you choose instead of a photo, and grown-ups and pets you add are drawn the same way as a child, from their photos or your description.",
+        "When you add your family from photos, software in your browser finds the faces and dogs in the photos you choose, on your own phone or computer, and you tap who is who. It never recognizes anyone or compares one face with another. Only the photos cut out for the people and dogs you add are sent to us, and each one is checked and drawn like a photo you upload. A face you mark as a newborn baby is never cut out or sent. If a photo of that face was already sent before you marked it as a baby, we delete that photo. Our [privacy policy](/privacy#family-photos) explains each step and how long the photos are kept.",
         "Because you see every page before you order, you decide what gets printed. If a page isn't right, change it before you order. AI can surprise you. Please know that:"
       ],
       "bullets": [

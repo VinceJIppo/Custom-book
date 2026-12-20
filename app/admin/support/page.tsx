@@ -4,6 +4,7 @@ import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
 import { listSupportRequests, SUPPORT_LIST_LIMIT } from "@/lib/support/service";
 import { CATEGORIES, isCategory, STATUS_LABELS, SUPPORT_STATUSES, type SupportStatus } from "@/lib/support/categories";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   const tabs: Array<[string, string]> = [["open", "Open"], ...SUPPORT_STATUSES.map((s) => [s, STATUS_LABELS[s]] as [string, string])];
   return (
     <div className="space-y-6">
+      <BackToAdmin />
       <div>
         <h1 className="heading">Support requests</h1>
         <p className="body-s mt-1 text-ink-muted">From the contact page. Every request is also emailed to the support inbox with the parent as the reply-to.</p>

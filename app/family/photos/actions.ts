@@ -1,12 +1,14 @@
 "use server";
 
 /**
- * The server actions of "Add your family from photos" (admin preview, lib/familyPhotos/service.ts).
- * Each one checks for an admin itself: the page's gate alone could be skipped by calling an action.
+ * The server actions of "Add your family from photos" (lib/familyPhotos/service.ts), open to every
+ * signed-in parent. Each one reads the parent itself, as the "Add family members" actions do
+ * (app/people/actions.ts): getCurrentUser sends a visitor who isn't signed in to sign in and an account
+ * waiting for approval to /pending, so calling an action directly gets no further than the page would.
+ * The limits and credits are the service's (admins are never limited; everyone else is).
  */
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
-import { isAdminEmail } from "@/lib/admin";
 import { MAX_PHOTO_BYTES } from "@/lib/images/process";
 import type { FamilyState } from "@/lib/family";
 import { RUN_ID, type CheckCropResult, type CheckPlan, type FamilyDraft, type MakeInput, type SaveDraftResult, type StartRunResult } from "@/lib/familyPhotos/contract";
@@ -29,31 +31,30 @@ import {
 
 const UNREADABLE = "We couldn't read that file as a photo. Please try a JPG, PNG or HEIC.";
 
-/** The signed-in admin, or null for anyone else. */
-async function admin() {
-  const user = await getCurrentUser();
-  return isAdminEmail(user.email) ? user : null;
+/** The signed-in parent (getCurrentUser redirects anyone else), or null when there is none. */
+async function parent() {
+  return (await getCurrentUser()) ?? null;
 }
 
 const runIdOk = (runId: unknown): runId is string => typeof runId === "string" && RUN_ID.test(runId);
 
 /** Ticking the permission box: records it and opens a run. */
 export async function startRunAction(version: string): Promise<StartRunResult> {
-  const user = await admin();
+  const user = await parent();
   if (!user) return { ok: false, message: NOT_OPEN };
   return startFamilyPhotoRun(user.id, String(version));
 }
 
 /** Photo checks left this hour, and the drawings the credits cover. */
 export async function planAction(): Promise<CheckPlan> {
-  const user = await admin();
+  const user = await parent();
   if (!user) return { checksLeft: 0, nextCheckAt: null, drawingsCovered: null };
   return familyPhotoPlan(user.id);
 }
 
 /** One tapped face's photo check (fields runId, subject and photo). */
 export async function checkCropAction(fd: FormData): Promise<CheckCropResult> {
-  const user = await admin();
+  const user = await parent();
   if (!user) return { ok: false, reason: "run", message: NOT_OPEN, problems: [], plan: null };
   const runId = fd.get("runId");
   const subject = fd.get("subject");
@@ -66,13 +67,13 @@ export async function checkCropAction(fd: FormData): Promise<CheckCropResult> {
 
 /** A checked crop that left its card. */
 export async function dropCropAction(runId: string, cropId: string): Promise<{ ok: true }> {
-  const user = await admin();
+  const user = await parent();
   if (user && runIdOk(runId)) await dropFamilyCrop(user.id, runId, String(cropId));
   return { ok: true };
 }
 
 export async function saveDraftAction(runId: string, draft: FamilyDraft): Promise<SaveDraftResult> {
-  const user = await admin();
+  const user = await parent();
   if (!user) return { ok: false, message: NOT_OPEN, gone: true };
   if (!runIdOk(runId)) return { ok: false, message: RUN_GONE, gone: true };
   return saveFamilyDraft(user.id, runId, draft);
@@ -80,7 +81,7 @@ export async function saveDraftAction(runId: string, draft: FamilyDraft): Promis
 
 /** Pick up (madeIds: the final round of Make closed the sort meanwhile). */
 export async function resumeRunAction(runId: string): Promise<PickUpResult> {
-  const user = await admin();
+  const user = await parent();
   if (!user) return { ok: false, message: NOT_OPEN };
   if (!runIdOk(runId)) return { ok: false, message: RUN_GONE };
   return resumeFamilyRun(user.id, runId);
@@ -88,7 +89,7 @@ export async function resumeRunAction(runId: string): Promise<PickUpResult> {
 
 /** Fresh links for checked photos. */
 export async function cropUrlsAction(runId: string, cropIds: string[]): Promise<Record<string, string>> {
-  const user = await admin();
+  const user = await parent();
   if (!user || !runIdOk(runId) || !Array.isArray(cropIds)) return {};
   return familyCropUrls(user.id, runId, cropIds);
 }
@@ -98,7 +99,7 @@ export async function cropUrlsAction(runId: string, cropIds: string[]): Promise<
  * in the same response, and the screen moves on to "Your new characters" itself.
  */
 export async function makeAction(runId: string, input: MakeInput): Promise<FamilyState> {
-  const user = await admin();
+  const user = await parent();
   if (!user) return { ok: false, message: NOT_OPEN, rows: {} };
   if (!runIdOk(runId)) return { ok: false, message: RUN_GONE, rows: {} };
   const res = await makeFamilyFromPhotos(user.id, runId, input);
@@ -111,7 +112,7 @@ export async function makeAction(runId: string, input: MakeInput): Promise<Famil
  * out): the sort closes as the final round closes it, and revalidates as the final round does.
  */
 export async function closeRunAction(runId: string): Promise<{ ok: true; madeIds?: string[] }> {
-  const user = await admin();
+  const user = await parent();
   if (!user || !runIdOk(runId)) return { ok: true };
   const { madeIds } = await closeFamilyRun(user.id, runId);
   if (!madeIds.length) return { ok: true };
@@ -121,7 +122,7 @@ export async function closeRunAction(runId: string): Promise<{ ok: true; madeIds
 
 /** Start over (madeIds: the final round of Make closed the sort first, so nothing was deleted). */
 export async function deleteRunAction(runId: string): Promise<{ ok: true; madeIds?: string[] }> {
-  const user = await admin();
+  const user = await parent();
   if (!user || !runIdOk(runId)) return { ok: true };
   const { madeIds } = await deleteFamilyRun(user.id, runId);
   return madeIds.length ? { ok: true, madeIds } : { ok: true };

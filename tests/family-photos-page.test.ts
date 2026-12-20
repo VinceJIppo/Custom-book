@@ -7,9 +7,15 @@ import { FAMILY_CONSENT_SCOPE, FAMILY_CONSENT_VERSION, FAMILY_CONSENT_WORDS, FAM
 import { makeUser, resetDb } from "./helpers";
 
 // The pages read the signed-in person; here it's whoever the test says.
-const session = vi.hoisted(() => ({ user: null as User | null }));
+// `sendTo` stands in for where the real requireOnboardedUser sends a visitor it turns away.
+const session = vi.hoisted(() => ({ user: null as User | null, sendTo: null as string | null }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => session.user }));
-vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
+vi.mock("@/lib/session", () => ({
+  requireOnboardedUser: async () => {
+    if (session.sendTo) throw Object.assign(new Error(`redirect ${session.sendTo}`), { url: session.sendTo });
+    return session.user;
+  },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 // Outside Next.js: "not found" throws as it does there, and the router is a stand-in.
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -27,7 +33,11 @@ import FamilyFromPhotos, { metadata } from "@/app/family/photos/page";
 import AddFamilyMembers from "@/app/people/new/page";
 import { consentHash } from "@/lib/familyPhotos/service";
 
+/** The words of family-photos-1, which ended "as Photo privacy explains." and linked to /photo-privacy. */
+const OLD_WORDS = FAMILY_CONSENT_WORDS.replace("as our privacy policy explains.", "as Photo privacy explains.");
+
 const ADMIN = "owner@storystar.test";
+const PARENT = "parent@example.com";
 const MINUTE = 60_000;
 const user = (email: string) => ({ id: `user_${email.split("@")[0]}`, email, ageConfirmedAt: new Date() }) as User;
 const photosPage = async () => renderToStaticMarkup(await FamilyFromPhotos());
@@ -89,7 +99,7 @@ const draftOf = (cards: DraftCard[]): FamilyDraft => ({
   stats: { photosLooked: 3, facesFound: 5, facesTooSmall: 0, dogsFound: 0, faceMoves: 0 },
 });
 
-describe("Add your family from photos (admin preview)", () => {
+describe("Add your family from photos, for every signed-in parent", () => {
   beforeEach(async () => {
     await resetDb();
     process.env.ADMIN_EMAILS = ADMIN;
@@ -99,16 +109,19 @@ describe("Add your family from photos (admin preview)", () => {
     delete process.env.ADMIN_EMAILS;
     resetConfigCache();
     session.user = null;
+    session.sendTo = null;
   });
 
-  it("an admin gets the start screen: the guidance, the permission box, then one persimmon Choose photos that waits for the tick", async () => {
-    session.user = user(ADMIN);
+  it("a parent who isn't an admin gets the start screen: the guidance, the permission box, then one persimmon Choose photos that waits for the tick", async () => {
+    session.user = user(PARENT);
     const html = await photosPage();
     expect(metadata.title).toBe("Add family from photos | StoryStar");
     expect(html).toContain('data-state="start"');
     expect(html).toContain('data-draft="idle"');
-    expect(html).toContain('<p class="eyebrow">Admin preview</p>');
-    expect(html).toContain('<h1 class="heading mt-1">Add your family from photos</h1>');
+    // No preview wording any more.
+    expect(html).not.toMatch(/admin|preview/i);
+    expect(html).not.toContain("eyebrow");
+    expect(html).toContain('<h1 class="heading">Add your family from photos</h1>');
     expect(html).toContain(
       "Choose up to 30 everyday photos of the children, grown-ups and dogs you want in your books. Group photos are fine. Your browser finds the faces and dogs on this phone or computer, and you tap who is who. Only the photos cut out for the people and dogs you add leave your device.",
     );
@@ -118,13 +131,17 @@ describe("Add your family from photos (admin preview)", () => {
     const chooser = /<label class="ss-btn ss-btn--primary[^"]*"[^>]*>[\s\S]*?<\/label>/.exec(html)?.[0] ?? "";
     expect(chooser).toContain("Choose photos");
     expect(chooser).toMatch(/<input type="file" multiple="" accept="image\/\*"[^>]*disabled=""/);
-    // The guidance comes before the box; the box holds the exact words, with "Photo privacy" as a link.
+    // The guidance comes before the box; the box holds the exact words, with "privacy policy" as a link
+    // to the privacy policy's section on this page.
     const box = /<input type="checkbox"[^>]*data-testid="family-photos-consent"[^>]*>/.exec(html)?.[0] ?? "";
     expect(html.indexOf(FAMILY_PHOTOS_GUIDANCE)).toBeGreaterThan(-1);
     expect(html.indexOf(FAMILY_PHOTOS_GUIDANCE)).toBeLessThan(html.indexOf(box));
-    const [before, , after] = consentParts();
+    const [before, link, after] = consentParts();
+    expect(link).toBe("privacy policy");
     expect(after).toBe(" explains.");
-    expect(html).toContain(`${before}<a class="ss-link" href="/photo-privacy">Photo privacy</a>${after}`);
+    expect(before.endsWith("drawn by Google\u2019s Gemini, as our ")).toBe(true);
+    expect(html).toContain(`${before}<a class="ss-link" href="/privacy#family-photos">privacy policy</a>${after}`);
+    expect(html).not.toContain("photo-privacy");
     expect(box).toContain('name="consent"');
     expect(box).not.toContain("checked");
     expect(html.indexOf(box)).toBeLessThan(html.indexOf("Choose photos"));
@@ -138,7 +155,7 @@ describe("Add your family from photos (admin preview)", () => {
   });
 
   it("says so, with a link and no second persimmon, when characters were made from photos in the last half hour", async () => {
-    const admin = await makeUser(ADMIN);
+    const admin = await makeUser(PARENT);
     session.user = admin;
     const made = await run(admin.id, { status: "made", updatedAt: new Date(Date.now() - 5 * MINUTE) });
     const t = Date.now();
@@ -164,12 +181,12 @@ describe("Add your family from photos (admin preview)", () => {
   });
 
   it("offers to pick up a sort with a draft: Pick up is the one persimmon, both buttons wait for the page's code, and there is no box", async () => {
-    const admin = await makeUser(ADMIN);
+    const admin = await makeUser(PARENT);
     session.user = admin;
     await run(admin.id, { draft: draftOf([draftCard("c1", "Mia"), draftCard("c2", "Leo")]) });
     const html = await photosPage();
     expect(html).toContain('data-state="resume"');
-    expect(html).toContain('<h1 class="heading mt-1">Add your family from photos</h1>');
+    expect(html).toContain('<h1 class="heading">Add your family from photos</h1>');
     expect(html).toContain('<p class="ss-note" role="status" data-testid="resume-note">You were part way through: Mia and Leo.</p>');
     expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
     const pickUp = /<button[^>]*data-testid="pick-up"[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] ?? "";
@@ -187,32 +204,59 @@ describe("Add your family from photos (admin preview)", () => {
 
     // A draft with no names yet still offers it, in general words.
     await resetDb();
-    const again = await makeUser(ADMIN);
+    const again = await makeUser(PARENT);
     session.user = again;
     await run(again.id, { draft: draftOf([draftCard("c1", " ")]) });
     expect(await photosPage()).toContain("You were part way through adding your family.");
   });
 
-  it("is not found for anyone who isn't an admin", async () => {
-    session.user = user("parent@example.com");
-    expect(await thrown(photosPage)).toBe("not found");
+  it("opens for every signed-in parent, admin or not, and is the same page for both", async () => {
+    session.user = user(PARENT);
+    expect(await thrown(photosPage)).toBe("rendered");
+    const parent = await photosPage();
     session.user = user(ADMIN.toUpperCase());
     expect(await thrown(photosPage)).toBe("rendered");
+    expect(await photosPage()).toBe(parent);
   });
 
-  it("the Add family members page links to it for admins only, and is otherwise unchanged", async () => {
-    session.user = user(ADMIN);
-    const admin = await familyPage();
-    expect(admin).toMatch(/<a class="ss-link body-s inline-flex min-h-11 items-center"[^>]*href="\/family\/photos"[^>]*>Add from photos \(admin preview\)<\/a>/);
-    expect(admin.match(/ss-btn--primary/g)).toHaveLength(1);
-    expect(admin).toContain('<h1 class="heading">Add family members</h1>');
+  it("is guarded as Add family members is: whoever requireOnboardedUser turns away (not signed in, waiting for approval, not yet 18) goes where it sends them", async () => {
+    session.user = user(PARENT);
+    for (const to of ["/signin", "/pending", "/welcome"]) {
+      session.sendTo = to;
+      expect(await thrown(photosPage)).toBe(`redirect ${to}`);
+      expect(await thrown(familyPage)).toBe(`redirect ${to}`);
+    }
+  });
 
-    session.user = user("parent@example.com");
+  it("asks a parent with a sort open under the old permission words to tick the box again", async () => {
+    const parent = await makeUser(PARENT);
+    session.user = parent;
+    const consent = await db.consentRecord.create({
+      data: { userId: parent.id, scope: FAMILY_CONSENT_SCOPE, version: "family-photos-1", textHash: consentHash(OLD_WORDS), wording: OLD_WORDS },
+    });
+    await db.familyPhotoRun.create({ data: { userId: parent.id, consentId: consent.id, expiresAt: new Date(Date.now() + 20 * 60 * MINUTE), draft: draftOf([draftCard("c1", "Mia")]) } });
+    expect(FAMILY_CONSENT_VERSION).toBe("family-photos-2");
+    const html = await photosPage();
+    expect(html).toContain('data-state="start"');
+    expect(html).not.toContain("resume-note");
+    expect(html).toContain('data-testid="family-photos-consent"');
+    expect(html).not.toMatch(/<input type="checkbox"[^>]*checked/);
+  });
+
+  it("the Add family members page links to it for everyone, with a quiet link near the top and one persimmon", async () => {
+    session.user = user(PARENT);
     const parent = await familyPage();
-    expect(parent).not.toContain("/family/photos");
-    expect(parent).not.toContain("admin preview");
+    const line = /<p class="body-s mt-2 text-ink-muted" data-testid="add-from-photos-line">([\s\S]*?)<\/p>/.exec(parent)?.[1] ?? "";
+    expect(line).toBe('<a class="ss-link inline-flex min-h-11 items-center" data-testid="add-from-photos" href="/family/photos">Add from photos of multiple family members at once</a>');
+    // Near the top: in the page's opening, before the form.
+    expect(parent.indexOf("add-from-photos-line")).toBeGreaterThan(parent.indexOf('<h1 class="heading">Add family members</h1>'));
+    expect(parent.indexOf("add-from-photos-line")).toBeLessThan(parent.indexOf("Save family members"));
     expect(parent.match(/ss-btn--primary/g)).toHaveLength(1);
-    // Apart from the link, the page is the same for both.
-    expect(admin.replace(/<a [^>]*href="\/family\/photos"[^>]*>[^<]*<\/a>/, "")).toBe(parent);
+    expect(parent).not.toMatch(/admin|preview/i);
+    expectHouseRules(parent);
+
+    // An admin gets exactly the same page.
+    session.user = user(ADMIN);
+    expect(await familyPage()).toBe(parent);
   });
 });

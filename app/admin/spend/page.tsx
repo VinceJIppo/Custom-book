@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
 import { approvalMode } from "@/lib/accounts/approval";
 import { freeReservedUsd, siteSpendToday, startOfToday } from "@/lib/cost/siteBudget";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,7 @@ export default async function AdminSpend() {
 
   return (
     <div className="space-y-8">
+      <BackToAdmin />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="heading">AI spend</h1>
         <span className="flex flex-wrap gap-x-4 gap-y-2">

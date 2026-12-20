@@ -4,10 +4,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-// The family photo sorter (admin preview) on a phone-sized window. The desktop project runs it once
-// at 390 by 844. The local single-user account is an admin (lib/admin.ts: with ADMIN_EMAILS empty,
-// the single user is the admin), so it can open /family/photos. Checks go to the mock checker, which
-// passes every photo except one that is partly pure magenta (lib/providers/vision/mock.ts).
+// The family photo sorter on a phone-sized window. The desktop project runs it once at 390 by 844.
+// It is open to every signed-in parent: the local single-user account is an admin while ADMIN_EMAILS
+// is empty (lib/admin.ts) and an ordinary parent when ADMIN_EMAILS names someone else, and these tests
+// pass either way (the mock checker has no hourly limit). Checks go to the mock checker, which passes
+// every photo except one that is partly pure magenta (lib/providers/vision/mock.ts).
 test.use({ viewport: { width: 390, height: 844 } });
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "family-photos");
@@ -177,7 +178,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     const screen = page.getByTestId("family-photos");
     await expect(page.getByRole("heading", { level: 1, name: "Add your family from photos" })).toBeVisible();
     await expect(page.getByText("Please add photos of your own family")).toBeVisible();
-    await expect(screen.getByRole("link", { name: "Photo privacy" })).toHaveAttribute("href", "/photo-privacy");
+    await expect(screen.getByRole("link", { name: "privacy policy" })).toHaveAttribute("href", "/privacy#family-photos");
     const consent = page.getByTestId("family-photos-consent");
     await expect(consent).toBeEnabled({ timeout: 30_000 });
     await expect(consent).not.toBeChecked();
@@ -479,3 +480,42 @@ test("a finder model file that doesn't download says so instead of looking forev
   await expect(page.getByRole("link", { name: "Add people one at a time" }).first()).toBeVisible();
   await expect(page.getByTestId("looking")).toHaveCount(0);
 });
+
+for (const theme of ["daytime", "bedtime"] as const) {
+  test(`${theme}: Add family members and Make a new book link to it, and its permission words open its part of the privacy policy`, async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
+    test.setTimeout(120_000);
+    await onboard(page, theme);
+
+    // Add family members: a quiet link near the top, so Save family members stays the one primary.
+    await page.goto("/people/new");
+    const fromPhotos = page.getByTestId("add-from-photos");
+    await expect(page.getByTestId("add-from-photos-line")).toHaveText("Add from photos of multiple family members at once");
+    await expect(fromPhotos).toHaveAttribute("href", "/family/photos");
+    await expect(page.locator("main .ss-btn--primary")).toHaveCount(1);
+    await expectCleanHeadings(page);
+    await expectNoSideScroll(page);
+
+    // Make a new book: next to "Add family members".
+    await page.goto("/books/new");
+    const line = page.getByTestId("add-family-link");
+    await expect(line).toHaveText("Someone missing? Add family members");
+    await expect(page.getByRole("link", { name: "Add from photos of multiple family members at once" })).toHaveAttribute("href", "/family/photos");
+    await expectNoSideScroll(page);
+
+    // Opens the sorter's start screen (a sort left open shows Pick up first: startFresh ends it).
+    await page.goto("/people/new");
+    await page.getByTestId("add-from-photos").click();
+    await page.waitForURL(/\/family\/photos$/);
+    await startFresh(page);
+    await expect(page.getByRole("heading", { level: 1, name: "Add your family from photos" })).toBeVisible();
+    await expect(page.getByText("Admin preview")).toHaveCount(0);
+
+    // "as our privacy policy explains": its own section of the privacy policy.
+    await page.getByTestId("family-photos").getByRole("link", { name: "privacy policy" }).click();
+    await page.waitForURL(/\/privacy#family-photos$/);
+    await expect(page.getByRole("heading", { level: 3, name: "Adding your family from photos" })).toBeInViewport();
+    await expect(page.locator("#family-photos")).toContainText("A face you mark as a newborn baby is never cut out or sent. If a photo of that face was already sent before you marked it as a baby, we delete that photo.");
+    await expectNoSideScroll(page);
+  });
+}

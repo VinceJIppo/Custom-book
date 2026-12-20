@@ -77,7 +77,7 @@ function setEnv(vars: Record<string, string | undefined>) {
   }
   resetConfigCache();
 }
-const ENV = ["ADMIN_EMAILS", "CREDITS_ENABLED", "PHOTO_CHECKS_PER_HOUR", "FAMILY_PHOTOS_RUNS_PER_DAY", "FAMILY_PHOTOS_MAX_PHOTOS", "IMAGE_PROVIDER", "FREE_DAILY_BUDGET_USD"];
+const ENV = ["ADMIN_EMAILS", "CREDITS_ENABLED", "CREDIT_SIGNUP_USD", "DAILY_COST_CAP_USD", "PHOTO_CHECKS_PER_HOUR", "FAMILY_PHOTOS_RUNS_PER_DAY", "FAMILY_PHOTOS_MAX_PHOTOS", "IMAGE_PROVIDER", "FREE_DAILY_BUDGET_USD"];
 /** As the test run set them (vitest.config.ts), to put back after each test. */
 const ORIGINAL = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 
@@ -417,6 +417,35 @@ describe("checking a crop: limits", () => {
     release();
     expect(await first).toMatchObject({ ok: true });
     expect(vision.state.calls).toHaveLength(1);
+  });
+
+  it("a parent who isn't an admin is held to today's cap: nothing is checked or kept", async () => {
+    setEnv({ ADMIN_EMAILS: ADMIN, DAILY_COST_CAP_USD: "0.02" });
+    const runId = await startRun();
+    const r = await checkFamilyCrop(userId, runId, "child", await jpeg());
+    expect(r).toMatchObject({ ok: false, reason: "daily", message: "You've reached today's generation budget of $0.02. Please try again tomorrow." });
+    expect(vision.state.calls).toEqual([]);
+    expect(await db.familyPhotoCrop.count()).toBe(0);
+    expect(await db.generationJob.count({ where: { type: "photo.check" } })).toBe(0);
+  });
+
+  it("a parent who isn't an admin needs credits for each check, and the site's free budget to have room", async () => {
+    setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "true", CREDIT_SIGNUP_USD: "0" });
+    const runId = await startRun();
+    expect(await checkFamilyCrop(userId, runId, "child", await jpeg())).toMatchObject({ ok: false, reason: "credits", message: expect.stringContaining("You're out of credits.") });
+    setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "false", FREE_DAILY_BUDGET_USD: "0" });
+    expect(await checkFamilyCrop(userId, runId, "child", await jpeg())).toMatchObject({ ok: false, reason: "credits", message: expect.stringContaining("StoryStar is very busy today") });
+    expect(vision.state.calls).toEqual([]);
+    expect(await db.familyPhotoCrop.count()).toBe(0);
+  });
+
+  it("an admin is never held to the hour, the day's cap, the free budget or credits", async () => {
+    setEnv({ ADMIN_EMAILS: ADMIN, PHOTO_CHECKS_PER_HOUR: "1", DAILY_COST_CAP_USD: "0", FREE_DAILY_BUDGET_USD: "0", CREDITS_ENABLED: "true", CREDIT_SIGNUP_USD: "0" });
+    const admin = await makeUser(ADMIN);
+    const runId = await startRun(admin.id);
+    for (let i = 0; i < 3; i++) expect(await checkFamilyCrop(admin.id, runId, "child", await jpeg())).toMatchObject({ ok: true, plan: { checksLeft: null, drawingsCovered: null } });
+    expect(vision.state.calls).toHaveLength(3);
+    expect(await db.rateEvent.count({ where: { key: admin.id } })).toBe(0);
   });
 
   it("a run holding as many crops as one sort may check is full", async () => {
@@ -1238,8 +1267,9 @@ describe("deleting the account", () => {
 });
 
 describe("the actions", () => {
-  it("refuse anyone who isn't an admin, and write nothing", async () => {
+  it("with nobody signed in, refuse and write nothing", async () => {
     const runId = await startRun();
+    session.user = null;
     const a = await crop(runId);
     const fd = new FormData();
     fd.set("runId", runId);
@@ -1261,6 +1291,100 @@ describe("the actions", () => {
     expect(await counts()).toEqual(before);
     expect(vision.state.calls).toHaveLength(calls);
     expect(await db.familyPhotoRun.findUniqueOrThrow({ where: { id: runId } })).toMatchObject({ status: "open", draft: null });
+  });
+
+  it("a parent who isn't an admin opens a sort, has a photo checked through the limits, picks up the draft and makes the characters", async () => {
+    expect(session.user?.email).toBe("parent@example.com");
+    const started = await startRunAction(FAMILY_CONSENT_VERSION);
+    if (!started.ok) throw new Error(started.message);
+    // The day's sorts are counted for a parent (never for an admin).
+    expect(await db.rateEvent.count({ where: { kind: "family.run", key: userId } })).toBe(1);
+    expect(await planAction()).toEqual({ checksLeft: 20, nextCheckAt: null, drawingsCovered: null });
+
+    const fd = new FormData();
+    fd.set("runId", started.runId);
+    fd.set("subject", "child");
+    fd.set("photo", new File([new Uint8Array(await jpeg())], "a.jpg", { type: "image/jpeg" }));
+    const checked = await checkCropAction(fd);
+    if (!checked.ok) throw new Error(checked.message);
+    // Through the hourly limit, and charged like any photo check.
+    expect(checked.plan).toEqual({ checksLeft: 19, nextCheckAt: null, drawingsCovered: null });
+    expect(await db.rateEvent.count({ where: { kind: "photo.check", key: userId } })).toBe(1);
+    expect((await db.generationJob.findFirstOrThrow({ where: { userId, type: "photo.check" } })).payload).toEqual({ runId: started.runId });
+    expect(vision.state.calls).toEqual(["child"]);
+
+    expect(await saveDraftAction(started.runId, draftOf([draftCard("c1", "Mia", [checked.cropId])]))).toEqual({ ok: true });
+    const picked = await resumeRunAction(started.runId);
+    if (!picked.ok) throw new Error(picked.message);
+    expect(picked.draft.cards.map((c) => c.picks.map((p) => p.cropId))).toEqual([[checked.cropId]]);
+    expect(Object.keys(await cropUrlsAction(started.runId, [checked.cropId]))).toEqual([checked.cropId]);
+
+    const res = await makeAction(started.runId, { roundKey: roundKey(), final: true, people: [girl("c1", [checked.cropId])] });
+    if (!res.ok) throw new Error(res.message);
+    expect(res.saved).toMatchObject([{ key: "c1", name: "Mia", kind: "child", photo: "drawing" }]);
+    expect(await db.childPhoto.count({ where: { childId: res.saved[0].id } })).toBe(1);
+    expect(await db.characterSheet.count({ where: { childId: res.saved[0].id } })).toBe(1);
+    expect((await db.familyPhotoRun.findUniqueOrThrow({ where: { id: started.runId } })).status).toBe("made");
+  });
+
+  it("hold a parent who isn't an admin to the day's sorts and the hour's checks", async () => {
+    setEnv({ ADMIN_EMAILS: ADMIN, FAMILY_PHOTOS_RUNS_PER_DAY: "1", PHOTO_CHECKS_PER_HOUR: "1" });
+    const started = await startRunAction(FAMILY_CONSENT_VERSION);
+    if (!started.ok) throw new Error(started.message);
+    expect(await startRunAction(FAMILY_CONSENT_VERSION)).toEqual({ ok: false, message: RUNS_LIMIT });
+    const form = async () => {
+      const fd = new FormData();
+      fd.set("runId", started.runId);
+      fd.set("subject", "grownup");
+      fd.set("photo", new File([new Uint8Array(await jpeg())], "a.jpg", { type: "image/jpeg" }));
+      return fd;
+    };
+    expect(await checkCropAction(await form())).toMatchObject({ ok: true, plan: { checksLeft: 0, nextCheckAt: expect.any(String) } });
+    expect(await checkCropAction(await form())).toMatchObject({ ok: false, reason: "hourly" });
+    expect(vision.state.calls).toEqual(["grownup"]);
+    expect(await db.familyPhotoRun.count()).toBe(1);
+  });
+
+  it("a parent whose credits don't cover a drawing gets everyone saved with their photos, and is told why the drawing didn't start", async () => {
+    // Enough for the photo check (about $0.03), not for a drawing (about $0.12).
+    setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "true", CREDIT_SIGNUP_USD: "0.05", IMAGE_PROVIDER: "gemini" });
+    const started = await startRunAction(FAMILY_CONSENT_VERSION);
+    if (!started.ok) throw new Error(started.message);
+    const fd = new FormData();
+    fd.set("runId", started.runId);
+    fd.set("subject", "grownup");
+    fd.set("photo", new File([new Uint8Array(await jpeg())], "a.jpg", { type: "image/jpeg" }));
+    const checked = await checkCropAction(fd);
+    if (!checked.ok) throw new Error(checked.message);
+    expect(checked.plan.drawingsCovered).toBe(0);
+    const res = await makeAction(started.runId, { roundKey: roundKey(), final: true, people: [mom("c1", [checked.cropId])] });
+    if (!res.ok) throw new Error(res.message);
+    expect(res.saved).toMatchObject([{ key: "c1", name: "Ada", photo: "added", note: expect.stringContaining("of credits") }]);
+    expect(await db.childPhoto.count({ where: { childId: res.saved[0].id } })).toBe(1);
+    expect(await db.characterSheet.count()).toBe(0);
+  });
+
+  it("an open sort under the old permission words can't be picked up, checked or made: the page asks to tick the box again", async () => {
+    const OLD = "family-photos-1";
+    expect(FAMILY_CONSENT_VERSION).toBe("family-photos-2");
+    expect(FAMILY_CONSENT_WORDS).toContain("as our privacy policy explains.");
+    const old = await makeRun({ version: OLD, draft: draftOf([draftCard("c1", "Mia")]) });
+    expect(await openRunForPage(userId)).toEqual({ resume: null, madeIds: [] });
+    expect(await resumeRunAction(old.id)).toEqual({ ok: false, message: RUN_GONE });
+    const fd = new FormData();
+    fd.set("runId", old.id);
+    fd.set("subject", "child");
+    fd.set("photo", new File([new Uint8Array(await jpeg())], "a.jpg", { type: "image/jpeg" }));
+    expect(await checkCropAction(fd)).toEqual({ ok: false, reason: "run", message: CONSENT_STALE, problems: [], plan: null });
+    expect(await makeAction(old.id, { roundKey: roundKey(), final: true, people: [mom("c1", [])] })).toEqual({ ok: false, message: CONSENT_STALE, rows: {} });
+    // A page still holding the old version is asked to reload; the new box opens a sort under the new words.
+    expect(await startRunAction(OLD)).toEqual({ ok: false, message: CONSENT_STALE });
+    const fresh = await startRunAction(FAMILY_CONSENT_VERSION);
+    if (!fresh.ok) throw new Error(fresh.message);
+    const run = await db.familyPhotoRun.findUniqueOrThrow({ where: { id: fresh.runId }, include: { consent: true } });
+    expect(run.consent).toMatchObject({ version: "family-photos-2", wording: FAMILY_CONSENT_WORDS, textHash: consentHash(FAMILY_CONSENT_WORDS) });
+    expect(vision.state.calls).toEqual([]);
+    expect(await db.childProfile.count()).toBe(0);
   });
 
   it("an admin's Pick up and Start over of a sort the final round closed give the characters it made", async () => {

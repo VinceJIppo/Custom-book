@@ -8,6 +8,7 @@ import { isReversed, STATUS_LABELS, type OrderStatus } from "@/lib/orders/status
 import { OrderStatusBadge } from "@/components/OrderStatus";
 import { checkStatusAction, closeDisputeAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
 import type { ShippingAddress } from "@/lib/providers/print/types";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
+      <BackToAdmin />
       <div>
         <h1 className="heading">All orders</h1>
         <Link href="/admin/users" className="ss-link body-s inline-flex min-h-11 items-center">

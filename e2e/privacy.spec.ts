@@ -15,6 +15,17 @@ test("a link to the old Photo privacy page lands on the same section of the priv
   await expect(page.getByRole("heading", { level: 2, name: "How long we keep things and how to delete them" })).toBeInViewport();
 });
 
+test("the photo sorter's section, which its permission words link to, opens in place", async ({ page }) => {
+  await page.goto("/privacy#family-photos");
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Adding your family from photos" })).toBeInViewport();
+  // The Terms point to the same section.
+  await page.goto("/terms#stories-and-pictures-made-with-ai");
+  await page.locator("#stories-and-pictures-made-with-ai").getByRole("link", { name: "privacy policy" }).click();
+  await expect(page).toHaveURL(/\/privacy#family-photos$/);
+  await expect(page.getByRole("heading", { level: 3, name: "Adding your family from photos" })).toBeInViewport();
+});
+
 test("the footer's Privacy link and the Terms open the privacy policy", async ({ page }) => {
   await page.goto("/terms");
   await page.getByRole("contentinfo").getByRole("link", { name: "Privacy", exact: true }).click();

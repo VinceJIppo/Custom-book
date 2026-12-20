@@ -432,6 +432,12 @@ describe("making a grandparent's book", () => {
     expect(html).toContain('href="/people/new?returnTo=%2Fbooks%2Fnew"');
     expect(html).toContain(">Add family members</a>");
     expect(safeReturnTo(new URLSearchParams("returnTo=%2Fbooks%2Fnew").get("returnTo"))).toBe("/books/new");
+    // Next to it, for everyone: the photo sorter (a text link, never a second persimmon).
+    const line = /<p class="body-s text-ink-muted" data-testid="add-family-link">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "";
+    expect(line).toMatch(/^Someone missing\? <a [^>]*href="\/people\/new\?returnTo=%2Fbooks%2Fnew"[^>]*>Add family members<\/a>$/);
+    const photos = /<p class="body-s -mt-3 text-ink-muted" data-testid="add-from-photos-line">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "";
+    expect(photos).toMatch(/^<a [^>]*href="\/family\/photos"[^>]*>Add from photos of multiple family members at once<\/a>$/);
+    expect(line + photos).not.toContain("ss-btn");
   });
 
   it("refuses every pairing but a grandparent in a story made for grandparents", async () => {
