@@ -111,7 +111,7 @@ export function Landing({
               </li>
               <li>
                 <Star />
-                Ships in 3-5 days
+                Printed in 3 to 5 business days
               </li>
             </ul>
           </div>
