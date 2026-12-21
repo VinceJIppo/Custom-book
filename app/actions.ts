@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -430,8 +430,18 @@ export interface ThemeFormState {
   ok?: boolean;
 }
 
-export async function draftThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
+/**
+ * The theme builder is for admins only (lib/adminPages.ts): anyone else gets "not found", as on its
+ * pages and the admin pages, before the form is read or anything is checked, drafted or charged.
+ */
+async function themeAdmin() {
   const user = await getCurrentUser();
+  if (!isAdminEmail(user.email)) notFound();
+  return user;
+}
+
+export async function draftThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
+  const user = await themeAdmin();
   const age = Number(fd.get("age"));
   const res = await draftCustomTheme(user.id, { description: String(fd.get("description") ?? ""), childAge: Number.isFinite(age) && age > 0 ? age : undefined });
   if (!res.ok) return { message: res.message };
@@ -445,7 +455,7 @@ const lines = (v: FormDataEntryValue | null) =>
     .filter(Boolean);
 
 export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
-  const user = await getCurrentUser();
+  const user = await themeAdmin();
   const themeId = String(fd.get("themeId") ?? "");
   const cast = [0, 1, 2, 3]
     .map((i) => ({ name: String(fd.get(`cast${i}name`) ?? "").trim(), role: String(fd.get(`cast${i}role`) ?? "").trim(), look: String(fd.get(`cast${i}look`) ?? "").trim() }))
@@ -468,17 +478,17 @@ export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData
   });
   if (!res.ok) return { message: res.message, errors: res.errors };
   revalidatePath("/themes");
-  return { ok: true, message: "Theme saved. It's ready to use in any book." };
+  return { ok: true, message: res.message };
 }
 
 export async function duplicateThemeAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await themeAdmin();
   const res = await duplicateTheme(user.id, String(fd.get("themeId") ?? ""));
   redirect(res.ok ? `/themes/${res.themeId}` : "/themes?error=duplicate");
 }
 
 export async function deleteThemeAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await themeAdmin();
   const res = await deleteCustomTheme(user.id, String(fd.get("themeId") ?? ""));
   redirect(res.ok ? "/themes?deleted=1" : `/themes/${String(fd.get("themeId") ?? "")}?deleteError=1`);
 }

@@ -17,6 +17,13 @@ describe("built-in themes", () => {
     expect(visible.map((t) => t.id)).toContain("wishing-garden");
     expect(themes.filter((t) => t.hidden).map((t) => t.id)).toEqual(expect.arrayContaining(["superhero-squad", "quiet-meadow"]));
   });
+  it("list the four original stories last when a parent picks a story, and keep the newborn list's order", async () => {
+    const { houseStories } = await import("@/lib/schemas/theme");
+    const titles = houseStories(themes, {}).map((s) => s.starter.title);
+    expect(titles[0]).toBe("One Treasure at Every Turn");
+    expect(titles.slice(-4)).toEqual(["Luma's Lost Glow", "The Little Plant at Big School", "The Last Hen Home", "The Snow House"]);
+    expect(houseStories(themes, { newborn: true }).map((s) => s.starter.title)).toEqual(["Welcome Little One", "The Best Seat in the House"]);
+  });
   it("contain no protected characters, franchises or real authors", async () => {
     const { findProtectedNames } = await import("@/lib/safety/protectedNames");
     for (const t of themes) {

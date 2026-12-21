@@ -374,7 +374,7 @@ lib/providers/payment, lib/providers/stripe   payment interface, offline test ch
 lib/storage/          local encrypted driver, S3 stub
 lib/characters/       photos, character sheets, Character Bible
 lib/images/           photo intake (HEIC, rotation, metadata stripping), references
-lib/customThemes.ts   Custom Theme Builder
+lib/customThemes.ts   Custom Theme Builder (admins only, at /themes)
 lib/safety/           protected names
 lib/cost/             prices and estimates
 prisma/               schema and seed

@@ -5,6 +5,7 @@ import { getChild, listPeople } from "@/lib/children/service";
 import { listThemesForUser } from "@/lib/themes";
 import { storyPictures, themeSamples } from "@/lib/themeSamples";
 import { isAdminEmail } from "@/lib/admin";
+import { ALL_OPTIONS_LABEL } from "@/lib/adminPages";
 import { HOUSE_STYLE, houseStories, maxCastFor } from "@/lib/schemas/theme";
 import { VOICES } from "@/lib/schemas/voices";
 import { SimpleBookForm } from "@/components/SimpleBookForm";
@@ -164,7 +165,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           <h1 className="heading">{pet || grand ? `A new book starring ${heroName}` : `A new book for ${child.nickname || child.firstName}`}</h1>
           {isAdminEmail(user.email) && !pet && !grand && (
             <Link href={`/books/new?childId=${child.id}&advanced=1`} className="ss-link text-sm">
-              All options (admin)
+              {ALL_OPTIONS_LABEL}
             </Link>
           )}
         </div>

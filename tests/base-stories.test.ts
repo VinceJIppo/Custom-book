@@ -36,10 +36,12 @@ describe("base stories", () => {
   });
 
 
-  it("each have their own world, starting with Luma's Lost Glow in the Wishing Garden", () => {
+  it("each have their own world, starting with One Treasure at Every Turn, with the four original stories (Luma's Lost Glow in the Wishing Garden first) last", () => {
     expect(stories.length).toBeGreaterThanOrEqual(6);
-    expect(stories[0].starter.id).toBe("lumas-glow");
-    expect(stories[0].theme.id).toBe(HOUSE_THEME_ID);
+    expect(stories[0].starter.id).toBe("one-treasure");
+    // The children's list (stories also holds the newborn, pet and grandparent lists after it).
+    expect(forChildren.at(-4)!.starter.id).toBe("lumas-glow");
+    expect(forChildren.at(-4)!.theme.id).toBe(HOUSE_THEME_ID);
     // One story per world, so no two stories share a setting or its characters.
     expect(new Set(themes.map((t) => t.id)).size).toBe(stories.length);
     for (const t of themes) {
@@ -208,11 +210,11 @@ describe("big-hearted base stories", () => {
   const all = loadBuiltInThemeFiles();
   const starterOf = (themeId: string) => all.find((t) => t.id === themeId)!.starters![0];
 
-  it("are offered after the quiet wisdom stories, at the book length that fills a hardcover", () => {
+  it("are offered after the quiet wisdom stories and before the four original stories, at the book length that fills a hardcover", () => {
     const ids = forChildren.map((s) => s.starter.id);
-    expect(ids.slice(-6)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree"]);
+    expect(ids.slice(-10, -4)).toEqual(["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree"]);
     // The pony story is the last of the quiet wisdom stories.
-    expect(ids[ids.length - 7]).toBe("puddle-full-of-sky");
+    expect(ids[ids.length - 11]).toBe("puddle-full-of-sky");
     // No base story sets its own length, except the long pet saga and the grandparents' story (room for
     // every grandkid): every other book is DEFAULT_STORY_LENGTH pages.
     for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBe(s.id === "long-way-home" || s.id === "superpower-called-helping" ? 24 : undefined);

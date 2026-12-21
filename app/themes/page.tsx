@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { listThemesForUser } from "@/lib/themes";
 import { themeSamples } from "@/lib/themeSamples";
@@ -6,13 +7,17 @@ import { ThemeSamples } from "@/components/ThemeSamples";
 import { duplicateThemeAction } from "@/app/actions";
 import { isAdminEmail } from "@/lib/admin";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { ALL_OPTIONS_LABEL } from "@/lib/adminPages";
 
 export const dynamic = "force-dynamic";
 
+/** The theme builder's list (admins only, like the admin pages): the admin's own themes, then the built-in ones to duplicate. */
 export default async function Themes({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const user = await requireOnboardedUser();
+  if (!isAdminEmail(user.email)) notFound();
   const { deleted } = await searchParams;
-  const themes = (await listThemesForUser(user.id)).filter((t) => !t.config.hidden);
+  // The admin's own themes are always listed (an old copy of a hidden theme too); hidden built-ins aren't.
+  const themes = (await listThemesForUser(user.id)).filter((t) => !t.isBuiltIn || !t.config.hidden);
   const mine = themes.filter((t) => !t.isBuiltIn);
   const builtIn = themes.filter((t) => t.isBuiltIn);
   const samples = await themeSamples(user.id, themes.map((t) => ({ id: t.id, slug: t.slug })));
@@ -38,12 +43,13 @@ export default async function Themes({ searchParams }: { searchParams: Promise<{
   );
   return (
     <div className="space-y-8">
-      {/* Only admins are sent here (the Admin hub): the way back is theirs. */}
-      {isAdminEmail(user.email) && <BackToAdmin />}
+      <BackToAdmin />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="heading">Themes</h1>
-          <p className="mt-1 text-ink-muted">Use any theme for any child and any book.</p>
+          <p className="mt-1 max-w-2xl text-ink-muted" data-testid="themes-intro">
+            Themes you make or duplicate here can be picked in &quot;{ALL_OPTIONS_LABEL}&quot; when you make a book for a child. They don&apos;t appear in the parents&apos; story list. Copies of the stories made for pets or grandparents can be edited but can&apos;t be used for a book yet.
+          </p>
         </div>
         <Link href="/themes/new" className="ss-btn ss-btn--primary self-start">
           Create a theme

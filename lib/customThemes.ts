@@ -16,14 +16,68 @@ import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "./cost/inlineGuard"
 import { CHECK_USD, moderateReserved } from "./safety/moderate";
 import { getConfig } from "./config";
 import { listThemesForUser } from "./themes";
+import { isAdminEmail } from "./admin";
+import { ALL_OPTIONS_LABEL } from "./adminPages";
 
 /**
- * Custom Theme Builder: a parent describes what their child loves, Claude
- * drafts a complete original theme, and the parent edits and saves it.
- * Themes are reusable across books and children, and can be duplicated.
+ * Custom Theme Builder (admins only, at /themes): an admin describes what a child loves, Claude
+ * drafts a complete original theme, and the admin edits and saves it, or duplicates a theme to
+ * start from. A custom theme can be picked in the admin's "All options" form when making a book;
+ * it never joins the parents' story list (houseStories skips custom themes). A copy of a story made
+ * for pets or grandparents can be edited but not used for a book yet: those heroes only get the
+ * parents' story list, and the book service never puts a child in one (see themeSavedMessage).
  */
 
 export type ThemeResult = { ok: true; themeId: string } | { ok: false; message: string; errors?: Record<string, string>; suggestedThemeIds?: string[] };
+
+/** Why anyone but an admin is refused (the pages and actions answer "not found" before this is reached). */
+export const THEMES_ADMIN_ONLY = "Only admins can make or change custom themes.";
+
+/** What saving a theme says: where it can be picked, and that parents don't get it. */
+export const THEME_SAVED = `Theme saved. You can pick it in "${ALL_OPTIONS_LABEL}" when you make a book for a child. It doesn't appear in the parents' story list.`;
+
+/**
+ * What saving a story made for a pet to star in says. A pet only gets the parents' story list
+ * (never "All options"), which skips custom themes, and the book service refuses a child in it.
+ */
+export const THEME_SAVED_FOR_PETS = "Theme saved as a draft you can keep editing. It's a story made for a pet to star in, and pets only get the parents' story list, so it can't be used for a book yet.";
+
+/** The same for a story made for grandparents to star in. */
+export const THEME_SAVED_FOR_GRANDPARENTS =
+  "Theme saved as a draft you can keep editing. It's a story made for grandparents to star in, and grandparents only get the parents' story list, so it can't be used for a book yet.";
+
+/** What saving this theme says: only what is true of where it can be used. */
+export function themeSavedMessage(config: Pick<ThemeConfig, "forPets" | "forGrandparents">): string {
+  if (config.forPets) return THEME_SAVED_FOR_PETS;
+  if (config.forGrandparents) return THEME_SAVED_FOR_GRANDPARENTS;
+  return THEME_SAVED;
+}
+
+/** Admins only, checked before anything is read, checked or spent. */
+async function isThemeAdmin(userId: string): Promise<boolean> {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  return !!user && isAdminEmail(user.email);
+}
+
+/**
+ * What a custom theme (a draft, a copy or a saved edit) never carries: `houseOrder`, its place in the
+ * parents' story list, and `hidden`, which would keep it out of the admin's own list of themes.
+ */
+const NEVER_ON_A_CUSTOM_THEME = ["houseOrder", "hidden"] as const;
+
+/**
+ * What the editor has no box for, kept from the theme as it was when it is saved: the ready-made
+ * story ideas (starters), the parts family members play, and the rules of who the story is written
+ * for and how it is drawn (the book service holds every account to these, admins too).
+ */
+const KEPT_ON_SAVE = ["starters", "familyParts", "journey", "maxCast", "forNewborns", "newbornGrows", "forPets", "forGrandparents"] as const;
+
+/** A config as a custom theme keeps it: under its own id and name, never licensed, and never in the parents' story list. */
+export function asCustomTheme(config: ThemeConfig, { id, name }: { id: string; name: string }): ThemeConfig {
+  const out: ThemeConfig = { ...config, id, name, licensed: false };
+  for (const k of NEVER_ON_A_CUSTOM_THEME) delete out[k];
+  return out;
+}
 
 function slugify(s: string) {
   return (
@@ -79,6 +133,8 @@ async function checkThemeText(
 }
 
 export async function draftCustomTheme(userId: string, input: { description: string; childAge?: number }): Promise<ThemeResult> {
+  // Refused before anything else happens, the money lock included.
+  if (!(await isThemeAdmin(userId))) return { ok: false, message: THEMES_ADMIN_ONLY };
   // One money decision at a time for this account (lib/credits/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ThemeResult, () => draftCustomThemeLocked(userId, input));
 }
@@ -143,7 +199,7 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   const cleaned = cleanHeading(value.name);
   const fromSlug = cleanHeading(slug.replace(/-/g, " "));
   const name = cleaned.length >= 2 ? cleaned : fromSlug.length >= 2 ? fromSlug : "My theme";
-  const config: ThemeConfig = { ...value, name, id: slug, licensed: false };
+  const config = asCustomTheme(value, { id: slug, name });
   try {
     const theme = await db.$transaction(async (tx) => {
       const t = await tx.theme.create({ data: { slug, name: config.name, config: config as unknown as Prisma.InputJsonValue, ownerId: userId, isBuiltIn: false } });
@@ -184,11 +240,19 @@ async function unfinishedDraft(userId: string, description: string, childAge?: n
   return null;
 }
 
-export async function saveCustomTheme(userId: string, themeId: string, raw: unknown): Promise<ThemeResult> {
+/** A save that worked also says what to tell the admin (themeSavedMessage). */
+export type SaveThemeResult = { ok: true; themeId: string; message: string } | Extract<ThemeResult, { ok: false }>;
+
+export async function saveCustomTheme(userId: string, themeId: string, raw: unknown): Promise<SaveThemeResult> {
+  if (!(await isThemeAdmin(userId))) return { ok: false, message: THEMES_ADMIN_ONLY };
   const theme = await db.theme.findFirst({ where: { id: themeId, ownerId: userId, isBuiltIn: false } });
   if (!theme) return { ok: false, message: "You can only edit your own themes. Duplicate a built-in theme to customize it." };
-  // The parent's own name is a heading too: cleaned the same way as a drafted one.
-  const input = { ...(raw as object), id: theme.slug, licensed: false } as Record<string, unknown>;
+  // The editor sends only the fields it shows: the rest (KEPT_ON_SAVE) stay as the theme had them.
+  const stored = ThemeConfigSchema.safeParse(theme.config);
+  const kept = stored.success ? Object.fromEntries(KEPT_ON_SAVE.filter((k) => stored.data[k] !== undefined).map((k) => [k, stored.data[k]])) : {};
+  const input = { ...kept, ...(raw as object), id: theme.slug, licensed: false } as Record<string, unknown>;
+  for (const k of NEVER_ON_A_CUSTOM_THEME) delete input[k];
+  // The admin's own name is a heading too: cleaned the same way as a drafted one.
   if (typeof input.name === "string") input.name = cleanHeading(input.name);
   const parsed = ThemeConfigSchema.safeParse(input);
   if (!parsed.success) {
@@ -199,20 +263,29 @@ export async function saveCustomTheme(userId: string, themeId: string, raw: unkn
   const problem = await checkThemeText(parsed.data, userId);
   if (problem) return { ok: false, message: problem.message, suggestedThemeIds: problem.suggestedThemeIds };
   await db.theme.update({ where: { id: theme.id }, data: { name: parsed.data.name, config: parsed.data as unknown as Prisma.InputJsonValue } });
-  return { ok: true, themeId: theme.id };
+  return { ok: true, themeId: theme.id, message: themeSavedMessage(parsed.data) };
 }
 
+/**
+ * A copy to start a new theme from. It keeps the story: the world, its characters, beats, rules and
+ * colors, the ready-made story ideas (starters), the family parts, and who the story is written for
+ * and how it is drawn (forNewborns, newbornGrows, forPets, forGrandparents, journey, maxCast). It
+ * drops its place in the parents' story list (houseOrder) and `hidden` (asCustomTheme), so a copy of
+ * a base story never shows to parents as a second card, and always shows in the admin's own list.
+ */
 export async function duplicateTheme(userId: string, themeId: string): Promise<ThemeResult> {
+  if (!(await isThemeAdmin(userId))) return { ok: false, message: THEMES_ADMIN_ONLY };
   const source = (await listThemesForUser(userId)).find((t) => t.id === themeId);
   if (!source || source.config.licensed) return { ok: false, message: "That theme can't be duplicated." };
   const name = `${source.config.name} (my version)`.slice(0, 60);
   const slug = await uniqueSlug(`${source.slug}-copy`, userId);
-  const config: ThemeConfig = { ...source.config, id: slug, name, licensed: false };
+  const config = asCustomTheme(source.config, { id: slug, name });
   const t = await db.theme.create({ data: { slug, name, config: config as unknown as Prisma.InputJsonValue, ownerId: userId, isBuiltIn: false } });
   return { ok: true, themeId: t.id };
 }
 
 export async function deleteCustomTheme(userId: string, themeId: string): Promise<{ ok: boolean; message?: string }> {
+  if (!(await isThemeAdmin(userId))) return { ok: false, message: THEMES_ADMIN_ONLY };
   const theme = await db.theme.findFirst({ where: { id: themeId, ownerId: userId, isBuiltIn: false }, include: { _count: { select: { books: true } } } });
   if (!theme) return { ok: false, message: "Theme not found." };
   if (theme._count.books > 0) return { ok: false, message: "Books use this theme, so it can't be deleted. Books keep their own copy, so editing it is safe." };

@@ -16,13 +16,23 @@ import { mockDraftTheme } from "@/lib/providers/story/mock";
 import { ThemeConfigSchema } from "@/lib/schemas/theme";
 import { makeUser, resetDb } from "./helpers";
 
+// The theme builder is for admins only (tests/themes-admin.test.ts has who is turned away): every
+// test here drafts, saves, duplicates and deletes as an admin.
+const ADMIN = "owner@storystar.test";
+
 describe("custom theme builder", () => {
   let userId: string;
   beforeEach(async () => {
+    process.env.ADMIN_EMAILS = ADMIN;
+    resetConfigCache();
     resetProviders();
     await resetDb();
     await syncBuiltInThemes(true);
-    userId = (await makeUser()).id;
+    userId = (await makeUser(ADMIN)).id;
+  });
+  afterEach(() => {
+    delete process.env.ADMIN_EMAILS;
+    resetConfigCache();
   });
 
   it("drafts a valid original theme from a description", async () => {

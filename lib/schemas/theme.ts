@@ -32,7 +32,7 @@ export const ART_STYLE_LABELS: Record<ArtStyle, string> = {
  * built-in theme with its own world and characters (a theme with a houseOrder), so stories
  * never share characters. Books made earlier keep their theme and style.
  */
-/** The first base story's world (The Wishing Garden, home of "Luma's Lost Glow"). */
+/** The first base story's world (The Wishing Garden, home of "Luma's Lost Glow"), now listed among the last four. */
 export const HOUSE_THEME_ID = "wishing-garden";
 export const HOUSE_STYLE: ArtStyle = "painted-whimsy";
 
@@ -221,20 +221,23 @@ export interface HouseStory<T = ThemeConfig> {
 }
 
 /**
- * The base stories parents pick from, in order: every starter of every visible theme with a
- * houseOrder. Works on theme configs or on DB listings (anything with a `config`). A newborn
+ * The base stories parents pick from, in order: every starter of every visible built-in theme with a
+ * houseOrder. Works on theme configs or on DB listings (anything with a `config`). A custom theme
+ * (a listing with isBuiltIn false: an admin's draft or copy) is never one of them, whatever its
+ * config says, so a copy saved before copies dropped houseOrder stays out too. A newborn
  * hero gets only the stories made for newborns; everyone else never sees those. A pet star gets
  * only the stories made for pets, and a child never sees those.
  */
-export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(
+export function houseStories<T extends ThemeConfig | { config: ThemeConfig; isBuiltIn?: boolean }>(
   themes: T[],
   { newborn = false, pet = false, grandparent = false }: { newborn?: boolean; pet?: boolean; grandparent?: boolean } = {},
 ): Array<HouseStory<T>> {
   const cfg = (t: T): ThemeConfig => ("config" in t ? t.config : t) as ThemeConfig;
+  const custom = (t: T) => "config" in t && t.isBuiltIn === false;
   const forHero = (c: ThemeConfig) =>
     grandparent ? !!c.forGrandparents : pet ? !!c.forPets : !c.forPets && !c.forGrandparents && (newborn ? !!c.forNewborns || !!c.newbornGrows : !c.forNewborns);
   return themes
-    .filter((t) => cfg(t).houseOrder !== undefined && !cfg(t).hidden && forHero(cfg(t)))
+    .filter((t) => !custom(t) && cfg(t).houseOrder !== undefined && !cfg(t).hidden && forHero(cfg(t)))
     .sort((a, b) => (cfg(a).houseOrder ?? 0) - (cfg(b).houseOrder ?? 0))
     .flatMap((t) => (cfg(t).starters ?? []).map((starter) => ({ theme: t, starter })));
 }

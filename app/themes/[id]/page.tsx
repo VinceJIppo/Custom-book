@@ -4,11 +4,14 @@ import { requireOnboardedUser } from "@/lib/session";
 import { getOwnTheme } from "@/lib/customThemes";
 import { ThemeEditor } from "@/components/ThemeForms";
 import { deleteThemeAction, duplicateThemeAction } from "@/app/actions";
+import { isAdminEmail } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
 
+/** Editing one of the admin's own themes (admins only, like the rest of the theme builder). */
 export default async function EditTheme({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ drafted?: string; deleteError?: string }> }) {
   const user = await requireOnboardedUser();
+  if (!isAdminEmail(user.email)) notFound();
   const theme = await getOwnTheme(user.id, (await params).id);
   if (!theme) notFound();
   const sp = await searchParams;

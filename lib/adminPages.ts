@@ -1,8 +1,9 @@
 /**
  * Every page for running the site, in one place: the Admin hub (/admin) lists them with their
  * purpose, and the header's menu shows them as its Admin group for admins (components/brand).
- * Each page checks for an admin itself (lib/admin.ts); Themes is the one that isn't under /admin:
- * parents don't choose themes any more, so only admins are sent there.
+ * Each page checks for an admin itself (lib/admin.ts), and anyone else gets "not found". Themes is
+ * the one that isn't under /admin: the theme builder (/themes, /themes/new, /themes/[id] and its
+ * actions) is for admins only, like the rest.
  */
 export interface AdminPage {
   href: string;
@@ -11,6 +12,12 @@ export interface AdminPage {
   /** One line on what the page is for. */
   purpose: string;
 }
+
+/**
+ * The admin's link on /books/new to the full book form, where any theme (an admin's own custom
+ * themes too) can be picked. The theme builder's words name it, so they say the same.
+ */
+export const ALL_OPTIONS_LABEL = "All options (admin)";
 
 /** The Admin hub itself. */
 export const ADMIN_HOME = { href: "/admin", label: "Admin" } as const;

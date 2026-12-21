@@ -73,5 +73,12 @@ test("custom theme: protected names are refused, a description becomes an editab
   await expect(page.getByTestId("theme-editor")).toBeVisible();
   await page.locator("input[name=name]").fill("Red Rail Railway");
   await page.getByTestId("save-theme").click();
-  await expect(page.getByRole("status").filter({ hasText: "Theme saved" })).toBeVisible();
+  // The local single user is the admin (the builder is admins only): the save says where the theme can be picked.
+  await expect(page.getByRole("status").filter({ hasText: 'Theme saved. You can pick it in "All options (admin)" when you make a book for a child.' })).toBeVisible();
+  // Back on Themes: the way back to the Admin hub, and the new theme under My themes.
+  await page.getByRole("link", { name: "← Themes" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Themes", exact: true })).toBeVisible();
+  await expect(page.getByTestId("back-to-admin")).toBeVisible();
+  await expect(page.getByTestId("themes-intro")).toContainText("They don't appear in the parents' story list. Copies of the stories made for pets or grandparents can be edited but can't be used for a book yet.");
+  await expect(page.getByText("Red Rail Railway").first()).toBeVisible();
 });

@@ -12,7 +12,7 @@ import { MockImageProvider } from "@/lib/providers/image/mock";
 import { MockVisionProvider } from "@/lib/providers/vision/mock";
 import { createChild } from "@/lib/children/service";
 import { addPhoto, startCharacterSheet } from "@/lib/characters/service";
-import { draftCustomTheme } from "@/lib/customThemes";
+import { draftCustomTheme, THEMES_ADMIN_ONLY } from "@/lib/customThemes";
 import { dailyLimitStart, dailyUsage, resetDailyLimit } from "@/lib/cost/usage";
 import { logSpend, startOfToday } from "@/lib/cost/siteBudget";
 import { makeUser, resetDb } from "./helpers";
@@ -124,13 +124,14 @@ describe("admins are charged but never held to the daily limit", () => {
     expect(theme.ok, JSON.stringify(theme)).toBe(true);
   });
 
-  it("anyone else over the limit is refused a custom story", async () => {
+  it("anyone else is refused a custom story outright, over the limit or not (custom themes are for admins only)", async () => {
     const parent = await makeUser("parent@example.com");
     await spentAt(parent.id, 1, new Date(Date.now() - 60_000));
-    expect(await draftCustomTheme(parent.id, { description: "A girl who loves trains and builds a tiny railway across the garden.", childAge: 5 })).toMatchObject({
-      ok: false,
-      message: "That would go over today's generation budget of $1.00.",
-    });
+    expect(await draftCustomTheme(parent.id, { description: "A girl who loves trains and builds a tiny railway across the garden.", childAge: 5 })).toEqual({ ok: false, message: THEMES_ADMIN_ONLY });
+    // Refused before any check or draft: only the spend the test made is on the account.
+    expect(await db.spendLog.count({ where: { userId: parent.id } })).toBe(1);
+    expect(await db.generationJob.count({ where: { userId: parent.id } })).toBe(0);
+    expect(await db.theme.count({ where: { ownerId: parent.id } })).toBe(0);
   });
 });
 

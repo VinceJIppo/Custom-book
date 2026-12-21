@@ -109,10 +109,19 @@ describe("the list of admin pages", () => {
       expect(src.indexOf("<BackToAdmin />"), p.href).toBeGreaterThan(0);
       expect(src.indexOf("<BackToAdmin />"), p.href).toBeLessThan(src.indexOf("<h1"));
     }
-    // Themes is open to any signed-in account, so only an admin gets the way back to the hub.
+    // Themes is for admins only too, so its way back to the hub always shows; its other two pages
+    // turn away non-admins the same way and keep their own way back to Themes.
     const themes = readFileSync("app/themes/page.tsx", "utf8");
-    expect(themes).toContain("{isAdminEmail(user.email) && <BackToAdmin />}");
+    expect(themes).toMatch(/if \(!isAdminEmail\(user\.email\)\) notFound\(\);/);
+    expect(themes).toMatch(/^\s*<BackToAdmin \/>$/m);
+    expect(themes).not.toMatch(/&& <BackToAdmin \/>/);
     expect(themes.indexOf("<BackToAdmin />")).toBeLessThan(themes.indexOf("<h1"));
+    for (const file of ["app/themes/new/page.tsx", "app/themes/[id]/page.tsx"]) {
+      const src = readFileSync(file, "utf8");
+      expect(src, file).toMatch(/if \(!isAdminEmail\(user\.email\)\) notFound\(\);/);
+      expect(src.indexOf('href="/themes"'), file).toBeGreaterThan(0);
+      expect(src.indexOf('href="/themes"'), file).toBeLessThan(src.indexOf("<h1"));
+    }
   });
 });
 
