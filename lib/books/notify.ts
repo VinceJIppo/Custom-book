@@ -6,6 +6,7 @@ import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { wholeRedrawOf } from "./redraw";
 import { brandedHtml } from "../email/layout";
+import { homeScreenUrl } from "../homeScreen/address";
 
 
 /** True when this account has a real email address to send to (the local single-user account has none). */
@@ -21,7 +22,37 @@ export function emailsWhenPicturesDone(book: Pick<Book, "outline">, email: strin
   return canEmail(email) && !wholeRedrawOf(book);
 }
 
-/** "Your book is ready": sent when a book's pictures finish (lib/jobs/handlers/finalize.ts), so nobody has to wait on the page. */
+/** The small line under the button in an account's first "Your book is ready" email, before the help page's address. */
+export const HOME_SCREEN_TIP = "Tip: keep StoryStar one tap away on your phone. How to add it to your home screen:";
+
+/** A switch to someone's current drawing (lib/books/currentDrawing.ts) is only ever made on a finished book. */
+const switchedDrawing = (outline: unknown) => !!(outline as { drawingSwitch?: unknown } | null)?.drawingSwitch;
+
+/**
+ * True when this is the first of the account's books to reach the parent: no other book of theirs is
+ * ready, and neither this book nor one being drawn again was finished before. Only a finished book can
+ * have its cover redrawn (a book.cover job with `redraw`, lib/books/pages.ts) or switch to someone's
+ * current drawing (outline.drawingSwitch), and either sets it back to generating, so its "ready" email
+ * comes again; a book still being made for the first time doesn't count. A book that failed doesn't
+ * count either, so the tip comes with the first book that really reached the parent. Nothing is
+ * stored for this, so books the parent deleted are not known about.
+ */
+async function firstReadyBook(book: Pick<Book, "id" | "userId" | "outline">): Promise<boolean> {
+  const others = await db.book.findMany({ where: { userId: book.userId, id: { not: book.id }, status: { in: ["ready", "generating"] } }, select: { id: true, status: true, outline: true } });
+  if (others.some((b) => b.status === "ready")) return false;
+  const books = [book, ...others];
+  if (books.some((b) => switchedDrawing(b.outline))) return false;
+  const covers = await db.generationJob.findMany({ where: { bookId: { in: books.map((b) => b.id) }, type: "book.cover" }, select: { payload: true } });
+  return !covers.some((j) => (j.payload as { redraw?: unknown } | null)?.redraw === true);
+}
+
+/**
+ * "Your book is ready": sent when a book's pictures finish (lib/jobs/handlers/finalize.ts), so nobody
+ * has to wait on the page. The account's first one also carries one small line under the button (still
+ * the only button) on putting StoryStar on the phone's home screen (the /home-screen help page), unless
+ * the account has opened the installed app already (User.homeScreenAppAt, the same rule as the tips on
+ * the pages, lib/homeScreen/tips.ts).
+ */
 export async function notifyBookReady(bookId: string) {
   try {
     const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true } });
@@ -29,11 +60,20 @@ export async function notifyBookReady(bookId: string) {
     const title = book.title || "Your book";
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
     const line = `The pictures for "${title}" are finished. Open it to read it, change any page, or order a printed copy.`;
+    const help = !book.user.homeScreenAppAt && (await firstReadyBook(book)) ? homeScreenUrl() : null;
     await getEmailProvider().send({
       to: book.user.email,
       subject: `Ready to read: ${title}`,
-      text: `${line}\n\n${link}`,
-      html: brandedHtml({ preheader: line, eyebrow: "Pictures finished", heading: "Your book is ready", lines: [line], button: { label: "Open your book", href: link }, signoff: true }),
+      text: `${line}\n\n${link}${help ? `\n\n${HOME_SCREEN_TIP}\n${help}` : ""}`,
+      html: brandedHtml({
+        preheader: line,
+        eyebrow: "Pictures finished",
+        heading: "Your book is ready",
+        lines: [line],
+        button: { label: "Open your book", href: link },
+        after: help ? [{ text: HOME_SCREEN_TIP, link: { text: help.replace(/^https?:\/\//, ""), href: help } }] : undefined,
+        signoff: true,
+      }),
       idempotencyKey: `book-ready-${book.id}-${book.version}-${book.updatedAt.getTime()}`,
     });
   } catch (err) {

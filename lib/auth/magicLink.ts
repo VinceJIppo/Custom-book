@@ -3,9 +3,9 @@
  *
  * - A link holds a random 256-bit token; the DB stores only its SHA-256 hash.
  * - The same email carries a 6-digit code (crypto.randomInt, every value from 000000 to 999999
- *   equally likely) for browsers the link can't reach: since iOS 26 a site added to an iPhone's
- *   Home Screen is its own web app, signed in apart from Safari, and email links always open in
- *   Safari. The row keeps only an HMAC of the code, keyed with the server's signing secret.
+ *   equally likely) for browsers the link can't reach: StoryStar added to an iPhone's Home Screen
+ *   is its own installed app (app/manifest.ts), signed in apart from Safari, and email links always
+ *   open in Safari. The row keeps only an HMAC of the code, keyed with the server's signing secret.
  * - The link and the code are one sign-in: they last 15 minutes and using either uses up both.
  * - The link opens a page with a "Sign in" button (a POST), because email
  *   scanners often open links automatically and would otherwise use them up.
@@ -33,6 +33,8 @@
  * - A new account's approval is decided when its first link or code is used (lib/accounts/risk.ts).
  * - Sessions: a random token in an httpOnly cookie; the DB stores its hash. A code starts
  *   exactly the session a link does (startSession).
+ * - The link carries `next`, the page the parent was going to when sign-in was asked for (lib/auth/next.ts),
+ *   so the browser it opens in lands there too. It is never stored.
  */
 import { notifyAdminsOfRequest } from "../accounts/approval";
 import { decideSignup } from "../accounts/risk";
@@ -49,6 +51,7 @@ import { errorMessage, log } from "../log";
 import { isDeletedEmail } from "../accounts/deleted";
 import { brandedHtml } from "../email/layout";
 import { emailAdminsOnce } from "../adminMail";
+import { withNext } from "./next";
 
 export const LINK_MINUTES = 15;
 const MAX_LINKS_PER_HOUR = 5;
@@ -139,6 +142,8 @@ export interface LinkContext {
   turnstileToken?: string;
   /** The hidden trap field people never see; bots fill it in. */
   honeypot?: string;
+  /** Where to land after signing in (the sign-in page's ?next=): the link carries it when it is safe (lib/auth/next.ts). */
+  next?: unknown;
 }
 
 /** Emails a sign-in link and code. Returns them only for the offline mock in development. */
@@ -184,7 +189,7 @@ export async function requestSignInLink(rawEmail: unknown, ctx: LinkContext = {}
   const code = signInCodesOn() ? newSignInCode() : null;
   await db.loginToken.create({ data: { email, tokenHash: hashToken(token), codeHash: code ? hashSignInCode(email, code) : NO_CODE, expiresAt: new Date(Date.now() + LINK_MINUTES * 60_000) } });
   const cfg = getConfig();
-  const link = `${cfg.APP_URL.replace(/\/$/, "")}/signin/verify?email=${encodeURIComponent(email)}&token=${token}`;
+  const link = withNext(`${cfg.APP_URL.replace(/\/$/, "")}/signin/verify?email=${encodeURIComponent(email)}&token=${token}`, ctx.next);
   const email$ = getEmailProvider();
   try {
     await email$.send({ to: email, ...(code ? linkAndCodeEmail(link, code) : linkOnlyEmail(link)), idempotencyKey: hashToken(token).slice(0, 40) });

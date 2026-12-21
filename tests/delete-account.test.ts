@@ -103,8 +103,8 @@ describe("deleting an account", () => {
     await db.session.create({ data: { tokenHash: hashToken("session-token"), userId, expiresAt: new Date(Date.now() + 86400_000) } });
     await db.loginToken.create({ data: { email: EMAIL, tokenHash: hashToken("link-token"), expiresAt: new Date(Date.now() + 600_000) } });
 
-    // It once waited for approval and was named in an "accounts are waiting" email.
-    await db.user.update({ where: { id: userId }, data: { approvalRequestedAt: new Date(), approvalReportedAt: new Date() } });
+    // It once waited for approval and was named in an "accounts are waiting" email, and opened the home screen app.
+    await db.user.update({ where: { id: userId }, data: { approvalRequestedAt: new Date(), approvalReportedAt: new Date(), homeScreenAppAt: new Date() } });
 
     const r = await deleteAccount(userId);
     expect(r).toMatchObject({ ok: true, emailed: true });
@@ -137,7 +137,7 @@ describe("deleting an account", () => {
     // The account row only holds those records now.
     const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
     expect(user.email).toBe(deletedEmailFor(userId));
-    expect(user).toMatchObject({ name: null, ageConfirmedAt: null, approvalRequestedAt: null, approvalReportedAt: null, deletedEmailHash: deletedEmailHash(EMAIL) });
+    expect(user).toMatchObject({ name: null, ageConfirmedAt: null, approvalRequestedAt: null, approvalReportedAt: null, homeScreenAppAt: null, deletedEmailHash: deletedEmailHash(EMAIL) });
     expect(user.deletedAt).toBeInstanceOf(Date);
     expect(JSON.stringify(user)).not.toContain(EMAIL);
     // No counts of what was made are kept any more.

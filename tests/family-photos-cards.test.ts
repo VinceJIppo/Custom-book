@@ -95,9 +95,13 @@ describe("the sorter's person card", () => {
     expect(end).toContain('data-testid="card-check-note">This photo sort has ended. Please reload the page to start again.</p>');
     expect(end).not.toContain("check-again");
     expect(end).not.toContain("Check again");
+    // A home screen app has no reload button of its own: the note that asks for one gets a small secondary Refresh.
+    expect(end).toMatch(/<button type="button" class="ss-btn ss-btn--secondary ss-btn--sm" data-testid="card-check-refresh">Refresh<\/button>/);
+    expect(html).not.toContain("card-check-refresh");
 
     const refused: CardCheck = { pill: "attention", note: "1 photo didn’t pass: We found 2 faces.", canRetry: false };
     expect(cardHtml({ check: refused })).toContain("1 photo didn’t pass: We found 2 faces.");
+    expect(cardHtml({ check: refused })).not.toContain("card-check-refresh");
   });
 
   it("counts the open card's photos against the target, not always 3", () => {

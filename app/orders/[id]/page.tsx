@@ -12,6 +12,9 @@ import { CalendarDate } from "@/components/CalendarDate";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { OrderStatusBadge, OrderSteps } from "@/components/OrderStatus";
 import { checkStatusAction, resendOrderAction } from "@/app/orders/actions";
+import { HomeScreenTip } from "@/components/HomeScreenTip";
+import { HideTips } from "@/components/homeScreen/HideTips";
+import { homeScreenTipsWanted, orderShowsTip } from "@/lib/homeScreen/tips";
 import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +49,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         : null,
     ),
   );
-  const times = await viewerTimes();
+  const [times, tips] = await Promise.all([viewerTimes(), homeScreenTipsWanted(user)]);
   const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
   const disputed = order.status === "disputed";
 
@@ -171,6 +174,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </p>
         )}
       </section>
+
+      {/* Once paid and on its way as it should be, below the status: a quiet home screen tip, unless hidden (lib/homeScreen/tips.ts).
+          Never under a problem (a failed, rejected, cancelled, refunded or disputed order). Hidden inside the home screen app (ss-home-tip). */}
+      {tips && orderShowsTip(order) && (
+        <HomeScreenTip label={null} dismiss={<HideTips />} testId="order-tip">
+          Check on this order in one tap from your phone&apos;s home screen.
+        </HomeScreenTip>
+      )}
 
       {many && (
         <section className="ss-card" data-testid="order-books">

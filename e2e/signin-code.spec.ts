@@ -2,12 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Signing in with the 6-digit code from the sign-in email (lib/auth/magicLink.ts), as a phone's
- * Home Screen app does: since iOS 26 it is its own web app with its own sign-in, and the email's
- * link always opens in Safari. The offline mock email shows the code on the screen in development.
+ * Home Screen app does: it is its own installed app (app/manifest.ts) with its own sign-in, and the
+ * email's link always opens in Safari. The offline mock email shows the code on the screen in development.
  *
  * Runs only against a server that signs people in by email (AUTH_MODE=email). The usual e2e server
  * is single-user, where /signin goes straight to the home page, so these skip there. One run asks for
- * 8 emails to new addresses from one network, under the 10 an hour SIGNIN_LINKS_PER_NETWORK_PER_HOUR
+ * 9 emails to new addresses from one network, under the 10 an hour SIGNIN_LINKS_PER_NETWORK_PER_HOUR
  * allows; to run it again within the hour, give the server a fresh database or a higher limit:
  *   AUTH_MODE=email EMAIL_PROVIDER=mock SIGNIN_LINKS_PER_NETWORK_PER_HOUR=1000 npm run dev
  *
@@ -112,4 +112,41 @@ test("the code screen at 390px, in Daytime and Bedtime", async ({ browser }) => 
     await page.screenshot({ path: `${SHOTS}/signin-code-390-${theme}.png`, fullPage: true });
     await context.close();
   }
+});
+
+test("a signed-out visit to a page that needs an account comes back to that page after the code", async ({ page, context }) => {
+  test.skip(test.info().project.name !== "phone", "One run is enough: a home screen app on a phone is where this matters.");
+  test.skip(!(await signInPage(page)), "The server is single-user; start it with AUTH_MODE=email to run this.");
+  // An account that has been through the age check, then signed out (as a home screen app is, apart from Safari).
+  const email = address("next");
+  const first = await askForEmail(page, email);
+  await page.getByLabel("6-digit code from the email").fill(first.code);
+  await page.getByTestId("code-signin").click();
+  await page.waitForURL("**/welcome");
+  await page.getByLabel("I am 18 or older.").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+  await context.clearCookies();
+
+  // The page asked for, with its query: sign-in remembers it, in the sign-in page's own address.
+  const wanted = "/people/new?add=child";
+  await page.goto(wanted);
+  await page.waitForURL("**/signin?**");
+  expect(new URL(page.url()).searchParams.get("next")).toBe(wanted);
+  const { code, link } = await askForEmail(page, email);
+  // The emailed link carries it too, for the browser the link opens in.
+  expect(new URL(link).searchParams.get("next")).toBe(wanted);
+  // A reload (an iPhone often reloads a home screen app after a trip to Mail) keeps it.
+  await page.reload();
+  expect(new URL(page.url()).searchParams.get("next")).toBe(wanted);
+  await page.getByLabel("6-digit code from the email").fill(code);
+  await page.getByTestId("code-signin").click();
+  await page.waitForURL((url) => url.pathname + url.search === wanted);
+  await expect(page.getByRole("heading", { name: "Add family members" })).toBeVisible();
+
+  // A next that leads to another site is dropped before it reaches either form.
+  await context.clearCookies();
+  await page.goto("/signin?next=" + encodeURIComponent("//evil.example"));
+  await expect(page.getByTestId("send-link")).toBeVisible();
+  await expect(page.locator('input[name="next"]')).toHaveCount(0);
 });

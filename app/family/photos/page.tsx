@@ -3,6 +3,7 @@ import { getConfig } from "@/lib/config";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 import { openRunForPage } from "@/lib/familyPhotos/service";
 import { FamilyPhotos } from "@/components/familyPhotos/FamilyPhotos";
+import { BackLink } from "@/components/BackLink";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Add family from photos | StoryStar" };
@@ -23,5 +24,11 @@ export const metadata = { title: "Add family from photos | StoryStar" };
 export default async function FamilyFromPhotos() {
   const user = await requireOnboardedUser();
   const offer = await openRunForPage(user.id);
-  return <FamilyPhotos pets={FAMILY_EXTRAS_LIVE} maxPhotos={getConfig().FAMILY_PHOTOS_MAX_PHOTOS} offer={offer} />;
+  // A way back at the top (a home screen app has no back button): the sort is saved as it goes, so leaving loses nothing.
+  return (
+    <div className="space-y-1">
+      <BackLink href="/">My books and characters</BackLink>
+      <FamilyPhotos pets={FAMILY_EXTRAS_LIVE} maxPhotos={getConfig().FAMILY_PHOTOS_MAX_PHOTOS} offer={offer} />
+    </div>
+  );
 }

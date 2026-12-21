@@ -234,6 +234,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
             approvalRequestedAt: null,
             approvalReportedAt: null,
             timeZone: null,
+            homeScreenAppAt: null,
             deletedAt: claimedAt,
             deletedEmailHash: deletedEmailHash(user.email),
           },

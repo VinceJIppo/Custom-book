@@ -42,7 +42,10 @@ export const metadata = {
  *   per address, per network and across the site are counted in RateEvent (2 days), and an account keeps the
  *   number of codes tried since it last signed in (User.signinCodeTries, set back to 0 at each sign-in). The
  *   storystar_signin cookie (lib/auth.ts) holds the address the email went to for LINK_MINUTES, so the code box
- *   knows it.
+ *   knows it. The same day StoryStar became an installable app (app/manifest.ts): the ss-tips cookie
+ *   (lib/homeScreen/tips.ts, a year) remembers "Hide this tip" for the home screen tips, and an account keeps the
+ *   date it first opened the installed app while signed in (User.homeScreenAppAt, app/api/home-screen-app), so
+ *   the tips stop in the browser too; it is erased when the account is deleted.
  * - December 20, 2026: adding your family from photos opened to everyone: the "Adding your family from photos"
  *   section (#family-photos), with what the sorter sends and keeps in What we collect and How long we keep things.
  *   Also the ss-tz cookie (lib/time), so times show in the reader's own time zone. A customer's account never
@@ -96,7 +99,7 @@ const SHORT = [
   "Photos are kept in private storage that only your account can reach, encrypted at rest.",
   "By default, the original photos are deleted as soon as you approve a character. You can delete photos, characters or everything about a child at any time, and your whole account once any printed book you ordered has arrived.",
   "We never use your photos or your books for marketing, examples or training.",
-  "We never sell your information and we show no ads. StoryStar has no analytics or advertising trackers, and the only cookies we set keep you signed in and show times in your own time zone.",
+  "We never sell your information and we show no ads. StoryStar has no analytics or advertising trackers, and the only cookies we set keep you signed in, show times in your own time zone and remember when you hide a tip.",
   "StoryStar is for grown-ups 18 and older. Children never use it themselves: what we know about a child comes from their parent or guardian.",
 ];
 
@@ -186,7 +189,8 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-6">
           <li>
             <Label>Your account:</Label> your email address, which is how you sign in; the date you confirmed you are 18 or older; whether your account is approved and, if a new account is held for
-            review, the automatic reasons why (such as a throwaway email service or several accounts from one network); and a record of each browser you are signed in on, with roughly when you last used it.
+            review, the automatic reasons why (such as a throwaway email service or several accounts from one network); a record of each browser you are signed in on, with roughly when you last used it;
+            and, if you open StoryStar from its icon on your phone&apos;s home screen while signed in, the date you first did, so we stop showing you tips about adding it there.
           </li>
           <li>
             <Label>Sign-in emails:</Label> when you ask for one, we keep the email address you typed and when the email was sent, even if you never use the link or make an account, so the link and its
@@ -240,7 +244,7 @@ export default function PrivacyPage() {
             was signed in, if any.
           </li>
           <li>
-            <Label>Cookies and browser storage:</Label> one cookie that keeps you signed in, one that tells us your time zone, and a few small notes your browser keeps for itself, all listed{" "}
+            <Label>Cookies and browser storage:</Label> one cookie that keeps you signed in, one that tells us your time zone, one that remembers when you hide a tip, and a few small notes your browser keeps for itself, all listed{" "}
             <a href="#cookies" className="ss-link">
               below
             </a>
@@ -476,6 +480,10 @@ export default function PrivacyPage() {
             isn&apos;t saved with your account.
           </li>
           <li>
+            <Label>ss-tips</Label> (a cookie) remembers that you chose &ldquo;Hide this tip&rdquo;, so our tips about putting StoryStar on your phone&apos;s home screen stay hidden in this browser. It
+            holds only the word &ldquo;hidden&rdquo;, our server sets it, the page&apos;s own scripts can&apos;t read it, and it lasts a year. It isn&apos;t saved with your account.
+          </li>
+          <li>
             <Label>ss-theme</Label> (saved in your browser) remembers whether you chose Daytime or Bedtime. It never leaves your browser.
           </li>
           <li>
@@ -659,7 +667,16 @@ export default function PrivacyPage() {
             <a href="#cookies" className="ss-link">
               Cookies and browser storage
             </a>
-            , remembers which email the code is for.
+            , remembers which email the code is for. StoryStar can now also be installed as an app on your phone: a cookie remembers when you hide our tips about it, and your account
+            keeps the date you first opened the app while signed in, so the tips stop in your browser too, as{" "}
+            <a href="#what-we-collect" className="ss-link">
+              What we collect
+            </a>{" "}
+            and{" "}
+            <a href="#cookies" className="ss-link">
+              Cookies and browser storage
+            </a>{" "}
+            explain.
           </li>
           <li>
             <Label>December 20, 2026:</Label> adding your family from photos is now open to everyone, so we explain what your browser does with the photos you choose, what is sent to us,

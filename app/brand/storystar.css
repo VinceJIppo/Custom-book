@@ -360,3 +360,10 @@
 .ss-option:has(:checked) .text-ink-muted {
   color: var(--ink);
 }
+
+/* Inside the home screen app (data-app="installed", set before first paint by
+   components/brand/installedApp.ts) the "put StoryStar on your home screen" tips never show.
+   Outside the layers on purpose, so it beats any display utility (flex, block) on a tip. */
+html[data-app="installed"] .ss-home-tip {
+  display: none;
+}

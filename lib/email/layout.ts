@@ -55,6 +55,8 @@ export interface EmailLine {
   text: string;
   /** Makes the whole line a link (an address the reader may want to tap, like a tracking page). */
   href?: string;
+  /** A link after the words, on the same line ("How to add it to your home screen: storystar.com/home-screen"). */
+  link?: { text: string; href: string };
   /** Smaller grey text, for the fine print. */
   muted?: boolean;
   /** Bold, for a line that needs to stand out (admin alerts). */
@@ -100,7 +102,11 @@ const line = (l: string | EmailLine, size = 16): string => {
   const style = `margin:0 0 14px;font-family:${FONT_SANS};font-size:${muted ? 14 : size}px;line-height:${muted ? 21 : 25}px;color:${muted ? C["ink-muted"] : C.ink};${x.strong ? "font-weight:700;" : ""}`;
   const href = x.href ? safeHref(x.href) : null;
   const body = esc(x.text).replace(/\n/g, "<br>");
-  return `<p style="${style}">${href ? `<a href="${href}" style="color:${C.delft};text-decoration:underline;word-break:break-word">${body}</a>` : body}</p>`;
+  const a = (to: string, words: string) => `<a href="${to}" style="color:${C.delft};text-decoration:underline;word-break:break-word">${words}</a>`;
+  // Never a link to anything but a web address (the words alone then).
+  const to = x.link ? safeHref(x.link.href) : null;
+  const tail = x.link ? ` ${to ? a(to, esc(x.link.text)) : esc(x.link.text)}` : "";
+  return `<p style="${style}">${href ? a(href, body) : body}${tail}</p>`;
 };
 
 /** Rows divided by thin lines, as the site's order page lists its books. */

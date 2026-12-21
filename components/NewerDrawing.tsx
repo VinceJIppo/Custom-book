@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { startTransition, useActionState } from "react";
 import { currentDrawingAction } from "@/app/actions";
+import { RefreshButton } from "@/components/RefreshButton";
 
 export interface NewerDrawingProps {
   bookId: string;
@@ -88,6 +89,8 @@ export function NewerDrawing(p: NewerDrawingProps) {
       <p className="body-s text-ink-muted" data-testid="newer-drawing-text">
         {newerDrawingText(p)}
       </p>
+      {/* "Refresh this page in a minute": the server knows when the drawing is finished, so a refresh keeps the rest of the page as it is. */}
+      {!p.ready && <RefreshButton testId="newer-drawing-refresh" />}
       {p.ready && (
         <form
           onSubmit={(e) => {

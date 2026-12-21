@@ -47,6 +47,11 @@ model User {
   /// (lib/auth/magicLink.ts redeemSignInCode). Any sign-in sets it back to 0. At
   /// MAX_CODE_TRIES_PER_ACCOUNT its codes stay off until it signs in with a link.
   signinCodeTries  Int       @default(0)
+  /// When this account first opened StoryStar as the installed home screen app while signed in
+  /// (app/api/home-screen-app/route.ts writes it once). The "put StoryStar on your home screen" tips
+  /// then stop in the browser too, where the app can't be seen (lib/homeScreen/tips.ts). Erased when
+  /// the account is deleted.
+  homeScreenAppAt  DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   /// Set when the parent deletes their account. The row then only holds paid order and

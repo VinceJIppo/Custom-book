@@ -19,9 +19,12 @@ import { SiteHeader } from "@/components/brand/SiteHeader";
 import { SiteFooter } from "@/components/brand/SiteFooter";
 import { STYLE_GUARD_SCRIPT, THEME_SCRIPT } from "@/components/brand/theme";
 import { CODE_GUARD_SCRIPT } from "@/components/brand/codeGuard";
+import { INSTALLED_APP_SCRIPT } from "@/components/brand/installedApp";
 import { TIME_ZONE_SCRIPT } from "@/lib/time/format";
 import { rememberTimeZone } from "@/lib/time";
 import { CodeReady } from "@/components/brand/CodeReady";
+import { RememberInstalledApp } from "@/components/homeScreen/RememberInstalledApp";
+import { KeepInstalledMark } from "@/components/homeScreen/KeepInstalledMark";
 import { unstable_rethrow } from "next/navigation";
 import { authMode, getOptionalUser } from "@/lib/auth";
 import { errorMessage, log } from "@/lib/log";
@@ -34,10 +37,14 @@ export const metadata: Metadata = {
   title: "StoryStar",
   description: "Personalized picture books where your child is the hero.",
   // Added to an iPhone home screen: named StoryStar (not the page's title) with the header logo
-  // (app/apple-icon.png). capable stays false so it opens in Safari, where the sign-in link from
-  // the email signs the parent in: a full-screen home screen app would keep its own sign-in. Since
-  // iOS 26 it is its own web app anyway, signed in with the email's 6-digit code instead.
-  appleWebApp: { title: "StoryStar", capable: false },
+  // (app/apple-icon.png), opening as an installed app (the manifest's display "standalone", app/manifest.ts).
+  // It keeps its own sign-in, apart from Safari, so the email's 6-digit code signs it in.
+  // Next 16 writes <meta name="mobile-web-app-capable" content="yes">, apple-mobile-web-app-title and
+  // apple-mobile-web-app-status-bar-style; iPhone takes the app's display from the manifest.
+  // "black": a solid black status bar with white text above the page. It reads in both themes and sits
+  // above the header's dark ceiling in each (delft in Daytime, the deep wash in Bedtime). The page never
+  // goes under it, as it would with "black-translucent", whose white text would sit on a light page.
+  appleWebApp: { title: "StoryStar", capable: true, statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
@@ -76,6 +83,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* data-app="installed" when this is the home screen app, so the home screen tips (ss-home-tip) stay hidden there. It also keeps
+            Chrome's install signal for the "Install StoryStar" button (components/homeScreen/InstallButton.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALLED_APP_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: STYLE_GUARD_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: CODE_GUARD_SCRIPT }} />
         {/* The browser's time zone, for the server to show times in it (lib/time). */}
@@ -113,6 +123,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-10 sm:py-12">{children}</main>
         <SiteFooter signedIn={!!user} />
         <CodeReady />
+        {/* Puts data-app="installed" back if React redraws <html>, so the tips stay hidden inside the app (components/brand/installedApp.ts). */}
+        <KeepInstalledMark />
+        {/* Inside the installed app, tells our server once that this account opened it, so the tips stop in the browser too (lib/homeScreen/tips.ts). */}
+        {user && !user.homeScreenAppAt && <RememberInstalledApp />}
         {/* Shown only when the page's code never started (components/brand/codeGuard.ts), so its buttons would stay greyed out. */}
         <div className="ss-code-note ss-note ss-note--warn fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md items-center justify-between gap-3 shadow-lift" role="alert" data-testid="code-note">
           <span>This page didn&apos;t finish loading.</span>

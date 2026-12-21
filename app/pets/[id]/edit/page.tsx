@@ -4,6 +4,7 @@ import { getChild } from "@/lib/children/service";
 import { hasHouseCharacter } from "@/lib/characters/service";
 import { parseDogLook } from "@/lib/schemas/child";
 import { PetForm } from "@/components/PetForm";
+import { BackLink } from "@/components/BackLink";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,10 @@ export default async function EditPet({ params, searchParams }: { params: Promis
   const drawsWhenDescribed = !dogLook && !(await hasHouseCharacter(p.id));
   return (
     <div className="space-y-6">
-      <h1 className="heading min-w-0 break-words">{sp.describe === "1" && !dogLook ? `Describe ${p.nickname || p.firstName}` : `Edit ${p.nickname || p.firstName}`}</h1>
+      <div>
+        <BackLink href={`/children/${p.id}/character`}>{`Back to ${p.nickname || p.firstName}'s page`}</BackLink>
+        <h1 className="heading mt-1 min-w-0 break-words">{sp.describe === "1" && !dogLook ? `Describe ${p.nickname || p.firstName}` : `Edit ${p.nickname || p.firstName}`}</h1>
+      </div>
       <PetForm
         initial={{
           id: p.id,

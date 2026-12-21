@@ -3,8 +3,10 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requestSignInLink, redeemSignInLink, redeemSignInCode, endSession, normalizeEmail, type CodeProblem, type SignInResult } from "@/lib/auth/magicLink";
-import { SESSION_COOKIE, SIGNIN_EMAIL_COOKIE, sessionCookieOptions, signinEmailCookieOptions } from "@/lib/auth";
+import { SESSION_COOKIE, SIGNIN_EMAIL_COOKIE, sessionCookieOptions, signinEmailCookieOptions, whereAfterSignIn } from "@/lib/auth";
+import { withNext } from "@/lib/auth/next";
 import { clientIpFrom } from "@/lib/support/clientIp";
+import { db } from "@/lib/db";
 
 export interface SignInState {
   sent?: boolean;
@@ -25,6 +27,8 @@ export async function requestLinkAction(_prev: SignInState | null, fd: FormData)
     ip: clientIpFrom(await headers()),
     turnstileToken: String(fd.get("cf-turnstile-response") ?? "") || undefined,
     honeypot: String(fd.get("website") ?? ""),
+    // The page the parent was going to (the sign-in page's ?next=, in a hidden field): the link carries it.
+    next: fd.get("next"),
   });
   if (!r.ok) return { message: r.message, email };
   // The code box on this browser needs to know which email its code is for, even after a reload.
@@ -33,11 +37,11 @@ export async function requestLinkAction(_prev: SignInState | null, fd: FormData)
   return { sent: true, email: sentTo ?? email, devLink: r.devLink, devCode: r.devCode };
 }
 
-/** The emailed link's "Sign in" button. */
+/** The emailed link's "Sign in" button. A used-up link goes back to the sign-in page, which keeps `next`. */
 export async function verifyLinkAction(fd: FormData) {
   const r = await redeemSignInLink(String(fd.get("email") ?? ""), String(fd.get("token") ?? ""), { ip: clientIpFrom(await headers()) });
-  if (!r.ok) redirect(`/signin?error=${encodeURIComponent(r.message)}`);
-  await signedIn(r);
+  if (!r.ok) redirect(withNext(`/signin?error=${encodeURIComponent(r.message)}`, fd.get("next")));
+  await signedIn(r, fd.get("next"));
 }
 
 /** The code box on the "Check your email" screen: the address comes from this browser's cookie, never the form. */
@@ -45,15 +49,20 @@ export async function verifyCodeAction(_prev: CodeState | null, fd: FormData): P
   const email = (await cookies()).get(SIGNIN_EMAIL_COOKIE)?.value;
   const r = await redeemSignInCode(email, fd.get("code"), { ip: clientIpFrom(await headers()) });
   if (!r.ok) return { message: r.message, problem: r.problem };
-  return signedIn(r);
+  return signedIn(r, fd.get("next"));
 }
 
-/** The same ending for a link and a code: the session cookie, then the home page (which sends waiting accounts to /pending and new ones to the age check). */
-async function signedIn(r: SignInResult): Promise<never> {
+/**
+ * The same ending for a link and a code: the session cookie, then `next` (the page the parent was
+ * going to) for an approved account that has passed the age check, and the home page for every
+ * other (which sends waiting accounts to /pending and new ones to the age check), whereAfterSignIn.
+ */
+async function signedIn(r: SignInResult, next: unknown): Promise<never> {
   const store = await cookies();
   store.set(SESSION_COOKIE, r.sessionToken, sessionCookieOptions(r.expiresAt));
   store.delete({ name: SIGNIN_EMAIL_COOKIE, path: "/signin" });
-  redirect("/");
+  const user = await db.user.findUnique({ where: { id: r.userId }, select: { email: true, approval: true, ageConfirmedAt: true, deletedAt: true } });
+  redirect(whereAfterSignIn(user, next));
 }
 
 export async function signOutAction() {

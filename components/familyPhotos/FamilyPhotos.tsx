@@ -7,6 +7,7 @@ import { closeRunAction, cropUrlsAction, deleteRunAction, dropCropAction, makeAc
 import { SAVE_UNSURE, SavedLine } from "@/components/FamilyForm";
 import { isPhotoFile, usePhotoDrop } from "@/components/PhotoDrop";
 import { useReady } from "@/components/useReady";
+import { asksForReload, RefreshButton } from "@/components/RefreshButton";
 import { Star } from "@/components/brand/Star";
 import { FaceMenu } from "@/components/familyPhotos/FaceMenu";
 import { PersonCard, plural } from "@/components/familyPhotos/PersonCard";
@@ -1410,6 +1411,8 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
             {message}
           </p>
         )}
+        {/* "Please reload the page to start again": this page's sort is over, so the whole page loads again. */}
+        {asksForReload(message) && <RefreshButton how="page" testId="make-message-refresh" />}
         {busy && making ? (
           <div className="ss-card space-y-1" role="status" data-testid="making">
             <p className="label flex items-center gap-2">

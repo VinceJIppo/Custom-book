@@ -653,8 +653,8 @@ describe("the sign-in page's code box", () => {
     expect(req.cookies.has(SIGNIN_EMAIL_COOKIE)).toBe(false);
     expect(req.deleted).toContainEqual({ name: SIGNIN_EMAIL_COOKIE, path: "/signin" });
 
-    // The link: the same cookie options and the same place to go (there is no returnTo in sign-in;
-    // the home page sends waiting accounts to /pending and new ones to the age check).
+    // The link: the same cookie options and the same place to go (with no ?next=, the home page, which
+    // sends waiting accounts to /pending and new ones to the age check; next has tests/signin-next.test.ts).
     req.cookies.clear();
     await requestLinkAction(null, form({ email: "other@example.com" }));
     const link = fromEmail("other@example.com");
@@ -693,6 +693,9 @@ describe("the sign-in page's code box", () => {
     expect(html).toMatch(/class="ss-btn ss-btn--primary ss-btn--block"[^>]*>Sign in<\/button>/);
     expect(html).toContain("ask for a new one");
     expect(html).not.toMatch(/[\u2013\u2014]/);
+    // With ?next= (tests/signin-next.test.ts) the code form carries it in a hidden field; without, there is none.
+    expect(html).not.toContain('name="next"');
+    expect(renderToStaticMarkup(createElement(SignInForm, { pendingEmail: "parent@example.com", next: "/credits" }))).toContain('<input type="hidden" name="next" value="/credits"/>');
     // The email address is never in a link or the page address.
     expect(html).not.toMatch(/href="[^"]*parent(%40|@)example\.com/);
   });

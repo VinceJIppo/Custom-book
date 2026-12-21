@@ -9,18 +9,21 @@ import { TurnstileWidget } from "@/components/TurnstileWidget";
  * `turnstileSiteKey`: Cloudflare's bot check, when it's set up. `pendingEmail`: the address this
  * browser last asked for an email for, while its code still works (app/signin reads it from a
  * cookie), so the code box is back after a reload. `codes`: false while sign-in codes are off
- * (lib/auth/magicLink.ts signInCodesOn), so the screen offers only the link.
+ * (lib/auth/magicLink.ts signInCodesOn), so the screen offers only the link. `next`: the page that
+ * sent the visitor to sign in (already checked by lib/auth/next.ts), in a hidden field of both
+ * forms, so the emailed link and the code both land there.
  */
-export function SignInForm({ turnstileSiteKey, pendingEmail, codes = true }: { turnstileSiteKey?: string; pendingEmail?: string; codes?: boolean }) {
+export function SignInForm({ turnstileSiteKey, pendingEmail, codes = true, next }: { turnstileSiteKey?: string; pendingEmail?: string; codes?: boolean; next?: string }) {
   const [state, action, pending] = useActionState<SignInState | null, FormData>(requestLinkAction, null);
   // "Ask for a new one" goes back to the email form until the next email goes out (a new state).
   const [askedAgainAt, setAskedAgainAt] = useState<SignInState | null | undefined>(undefined);
   const sentTo = state?.sent ? state.email : state === null ? pendingEmail : undefined;
   if (sentTo && askedAgainAt !== state) {
-    return <CodeScreen email={sentTo} codes={codes} devLink={state?.devLink} devCode={state?.devCode} onAskAgain={() => setAskedAgainAt(state)} />;
+    return <CodeScreen email={sentTo} codes={codes} next={next} devLink={state?.devLink} devCode={state?.devCode} onAskAgain={() => setAskedAgainAt(state)} />;
   }
   return (
     <form action={action} className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <label className="block">
         <span className="text-sm font-semibold">Your email</span>
         <input name="email" type="email" required autoComplete="email" defaultValue={state?.email ?? pendingEmail} className="ss-input mt-1" placeholder="you@example.com" />
@@ -65,7 +68,7 @@ function pasteDigits(e: ClipboardEvent<HTMLInputElement>) {
 }
 
 /** "Check your email": the link works in the browser it opens in, and the code works here, wherever "here" is. */
-function CodeScreen({ email, codes, devLink, devCode, onAskAgain }: { email: string; codes: boolean; devLink?: string; devCode?: string; onAskAgain: () => void }) {
+function CodeScreen({ email, codes, next, devLink, devCode, onAskAgain }: { email: string; codes: boolean; next?: string; devLink?: string; devCode?: string; onAskAgain: () => void }) {
   const [codeState, codeAction, checking] = useActionState<CodeState | null, FormData>(verifyCodeAction, null);
   return (
     <div className="space-y-4" data-testid="link-sent">
@@ -83,6 +86,7 @@ function CodeScreen({ email, codes, devLink, devCode, onAskAgain }: { email: str
       </p>
       {codes && (
         <form action={codeAction} className="space-y-4" data-testid="code-form">
+          {next && <input type="hidden" name="next" value={next} />}
           <label className="block">
             <span className="text-sm font-semibold">6-digit code from the email</span>
             <input

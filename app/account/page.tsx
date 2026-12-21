@@ -1,12 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { getOptionalUser, authMode } from "@/lib/auth";
+import { getOptionalUser, authMode, signInHref } from "@/lib/auth";
 import { getCredits } from "@/lib/credits";
 import { db } from "@/lib/db";
 import { deletionBlockers, type DeletionBlocker } from "@/lib/accounts/deleteAccount";
 import { isApproved } from "@/lib/accounts/approval";
 import { ContactEmail, contactEmail } from "@/components/ContactEmail";
+import { HOME_SCREEN_PATH } from "@/lib/homeScreen/device";
+import { InstallButton } from "@/components/homeScreen/InstallButton";
 import { deleteAccountAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +41,8 @@ function blockerNote(b: DeletionBlocker, email: string | null): ReactNode {
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   // Accounts still waiting for approval can see this page (and delete themselves) too.
   const user = await getOptionalUser();
-  if (!user) redirect("/signin");
+  // Signing in comes back here (lib/auth/next.ts).
+  if (!user) redirect(await signInHref());
   const { error } = await searchParams;
   const approved = isApproved(user);
   const [blockers, credits, people, books, paidOrders, paidPacks] = await Promise.all([
@@ -84,6 +87,21 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <Link href="/privacy" className="ss-link inline-flex min-h-11 items-center">
             Privacy
           </Link>
+        </p>
+      </section>
+
+      {/* Quiet, with no persimmon button; hidden inside the home screen app itself (ss-home-tip). */}
+      <section className="ss-card ss-home-tip space-y-2" aria-labelledby="phone-heading" data-testid="account-phone-card">
+        <h2 id="phone-heading" className="title">
+          StoryStar on your phone
+        </h2>
+        <p className="body-s">Add StoryStar to your phone&apos;s home screen and your books are one tap away.</p>
+        <p className="body-s flex flex-wrap items-center gap-x-5">
+          <Link href={HOME_SCREEN_PATH} className="ss-link inline-flex min-h-11 items-center">
+            Show me how
+          </Link>
+          {/* Chrome's own install sheet, on Android only and only while Chrome can install StoryStar. */}
+          <InstallButton />
         </p>
       </section>
 

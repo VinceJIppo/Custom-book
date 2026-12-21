@@ -14,6 +14,9 @@ import { getCredits } from "@/lib/credits";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 import { drawingsWaiting } from "@/lib/characters/ready";
 import { viewerTimeZone } from "@/lib/time";
+import { HomeScreenTip } from "@/components/HomeScreenTip";
+import { HideTips } from "@/components/homeScreen/HideTips";
+import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +45,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   // A book needs someone to star in it; the new-book page picks who (and explains when nobody can yet).
   const canStartBook = kids.length + grownUps.length + pets.length > 0;
   const providers = activeProviderNames();
-  const [credits, thumbs, faces, waiting, zone] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id), viewerTimeZone()]);
+  const [credits, thumbs, faces, waiting, zone, tips] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id), viewerTimeZone(), homeScreenTipsWanted(user)]);
+  // A returning parent with a book to read again: a quiet home screen tip below the shelves (lib/homeScreen/tips.ts).
+  const homeScreenTip = tips && children.some((c) => c.books.some((b) => b.status === "ready"));
 
   return (
     <div className="space-y-10">
@@ -176,6 +181,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               </ul>
             </section>
           ))}
+          {/* Hidden inside the home screen app (ss-home-tip). "Make a new book" stays the one persimmon button. */}
+          {homeScreenTip && (
+            <HomeScreenTip label={null} dismiss={<HideTips />} testId="home-tip">
+              Keep your bookshelf one tap away on your phone&apos;s home screen.
+            </HomeScreenTip>
+          )}
         </div>
       )}
 

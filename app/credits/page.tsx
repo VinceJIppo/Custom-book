@@ -7,6 +7,7 @@ import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { buyCreditsAction } from "@/app/actions";
+import { BackLink } from "@/components/BackLink";
 import { viewerTimes, type ViewerTimes } from "@/lib/time";
 import type { ReactNode } from "react";
 
@@ -56,7 +57,12 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   const titles = new Map((await db.book.findMany({ where: { id: { in: bookIds }, userId: user.id }, select: { id: true, title: true } })).map((b) => [b.id, b.title ?? "Untitled book"]));
 
   if (!c.enabled) {
-    return <p className="text-ink-muted">Credits aren&apos;t turned on for this app.</p>;
+    return (
+      <div className="space-y-1">
+        <BackLink href="/">My books and characters</BackLink>
+        <p className="text-ink-muted">Credits aren&apos;t turned on for this app.</p>
+      </div>
+    );
   }
 
   const packs = creditPacks();
@@ -66,7 +72,8 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-10">
       <section>
-        <p className="eyebrow mb-3">Your credits</p>
+        <BackLink href="/">My books and characters</BackLink>
+        <p className="eyebrow mb-3 mt-2">Your credits</p>
         <h1 className="font-display text-4xl font-normal" data-testid="credits-balance">
           {money(c.balanceUsd)}
         </h1>

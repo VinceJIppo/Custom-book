@@ -23,6 +23,7 @@ import { Landing } from "@/components/Landing";
 import { FAMILY_CONSENT_HREF, FAMILY_CONSENT_WORDS } from "@/lib/familyPhotos/contract";
 import { TERMS } from "@/lib/legal/terms";
 import nextConfig from "@/next.config";
+import { TIPS_COOKIE, TIPS_HIDDEN, tipsCookieOptions } from "@/lib/homeScreen/tips";
 
 const SUPPORT = "help@storystar.test";
 
@@ -161,6 +162,36 @@ describe("the privacy policy page", () => {
     }
     expect(t).not.toContain("We collect only what it takes");
     expect(t).not.toContain("receives only the finished book files");
+  });
+});
+
+describe("the installed app, in the privacy policy", () => {
+  const cookies = () => text(/<section id="cookies"[\s\S]*?<\/section>/.exec(privacy())![0]).replace(/\s+/g, " ");
+
+  it("lists the ss-tips cookie in Cookies and browser storage, before That is all", () => {
+    const t = cookies();
+    const tip = t.indexOf("ss-tips (a cookie) remembers that you chose \u201cHide this tip\u201d, so our tips about putting StoryStar on your phone's home screen stay hidden in this browser.");
+    expect(tip).toBeGreaterThan(0);
+    expect(t).toContain("It holds only the word \u201chidden\u201d, our server sets it, the page's own scripts can't read it, and it lasts a year. It isn't saved with your account.");
+    expect(tip).toBeLessThan(t.indexOf("That is all"));
+    // The cookie the code sets has that name, value and length, and the page's scripts can't read it.
+    expect([TIPS_COOKIE, TIPS_HIDDEN]).toEqual(["ss-tips", "hidden"]);
+    expect(tipsCookieOptions()).toMatchObject({ httpOnly: true, path: "/", maxAge: 365 * 24 * 60 * 60 });
+  });
+
+  it("says which cookies we set, at the top and in What we collect, and that the account keeps the date it first opened the app", () => {
+    const t = text(privacy()).replace(/\s+/g, " ");
+    for (const s of [
+      "the only cookies we set keep you signed in, show times in your own time zone and remember when you hide a tip.",
+      "one cookie that keeps you signed in, one that tells us your time zone, one that remembers when you hide a tip, and a few small notes your browser keeps for itself",
+      "and, if you open StoryStar from its icon on your phone's home screen while signed in, the date you first did, so we stop showing you tips about adding it there.",
+      "StoryStar can now also be installed as an app on your phone: a cookie remembers when you hide our tips about it, and your account keeps the date you first opened the app while signed in",
+    ]) {
+      expect(t, s).toContain(s);
+    }
+    expect(t).not.toContain("the only cookies we set keep you signed in and show times in your own time zone.");
+    // The page's date already is the day of this change.
+    expect(t).toContain("Last updated December 21, 2026.");
   });
 });
 

@@ -1,4 +1,5 @@
 import { BabyLookFields } from "@/components/BabyLookFields";
+import { asksForReload, RefreshButton } from "@/components/RefreshButton";
 import { Star } from "@/components/brand/Star";
 import { WHO, type FamilyRowProblem } from "@/lib/family";
 import { PILL_TEXT, type CardCheck, type PersonWho } from "@/lib/familyPhotos/contract";
@@ -150,6 +151,8 @@ export function PersonCard({
               )}
             </p>
           )}
+          {/* The sort ended or the page is out of date ("Please reload the page to start again"): no "Check again" can help, a fresh page can. */}
+          {check?.note && !check.canRetry && asksForReload(check.note) && <RefreshButton how="page" testId="card-check-refresh" />}
           {baby && (
             <p className="body-s text-ink-muted" data-testid="baby-note">
               Babies are drawn from the words you choose, so we won’t use this photo.

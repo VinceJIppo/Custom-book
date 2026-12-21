@@ -8,6 +8,8 @@ import { retryBookAction } from "@/app/actions";
 import { addToCartAction } from "@/app/cart/actions";
 import { RedrawCover } from "@/components/RedrawCover";
 import { Star } from "@/components/brand/Star";
+import { HomeScreenTip } from "@/components/HomeScreenTip";
+import { HideTips } from "@/components/homeScreen/HideTips";
 import type { BookView } from "@/lib/books/viewTypes";
 import type { BookProgress, StepState } from "@/lib/books/progress";
 
@@ -86,8 +88,12 @@ export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) =>
   };
 }
 
-/** Polls the book's status while it is being generated, then shows the flipbook. */
-export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean }) {
+/**
+ * Polls the book's status while it is being generated, then shows the flipbook. `homeScreenTips`: the
+ * page may show its "put StoryStar on your home screen" tips (lib/homeScreen/tips.ts, asked on the
+ * server): while the pictures are painted, and under the finished book with "Hide this tip".
+ */
+export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean }) {
   const [state, setState] = useState(initial);
   const generating = state.status === "generating";
   const router = useRouter();
@@ -128,7 +134,8 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
           {state.view && (
             <p className="body-s text-ink-muted">
               {state.view.themeName} · {state.view.voiceLabel} voice · {state.view.pages.length} printed pages ·{" "}
-              <Link href={`/print/${bookId}`} className="ss-link" target="_blank">
+              {/* The same window: in the installed app a new window is a browser sheet that isn't signed in. The preview has its own way back. */}
+              <Link href={`/print/${bookId}`} className="ss-link">
                 print layout preview
               </Link>
               {" · "}
@@ -229,6 +236,8 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
                   : "You can leave this page; the book keeps going in the background."}{" "}
             Spent so far: ${p.costUsd.toFixed(4)}
           </p>
+          {/* No "Hide this tip": it goes away by itself when the book is done. Hidden inside the home screen app (ss-home-tip). */}
+          {homeScreenTips && generating && p.phase === "pictures" && <HomeScreenTip className="mt-3">put StoryStar on your home screen and this book is one tap away when it&apos;s ready.</HomeScreenTip>}
         </div>
       )}
 
@@ -251,6 +260,13 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
             </ul>
           )}
           <Flipbook book={state.view} />
+          {/* Under the finished book, quiet: "Order a printed copy" stays the one persimmon button. On Android, once Chrome can install
+              StoryStar, a quiet Install StoryStar link too. Hidden inside the home screen app (ss-home-tip). */}
+          {homeScreenTips && state.status === "ready" && (
+            <HomeScreenTip label={null} install dismiss={<HideTips />} testId="book-ready-tip">
+              Read it again at bedtime in one tap.
+            </HomeScreenTip>
+          )}
         </>
       ) : (
         generating && <p className="text-center text-ink-muted">The flipbook appears as soon as the pages are written.</p>

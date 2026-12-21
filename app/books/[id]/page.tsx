@@ -13,6 +13,7 @@ import { pictureSpeedOf } from "@/lib/books/pictures";
 import { canEmail, emailsWhenPicturesDone } from "@/lib/books/notify";
 import { newerDrawingsToShow } from "@/lib/books/currentDrawing";
 import { NewerDrawing } from "@/components/NewerDrawing";
+import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,12 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   }
   const error = (await searchParams).error;
   const creditUse = await bookCreditUse(user.id, book.id);
-  const [view, progress] = await Promise.all([book.pages.length ? buildBookView(book, { screen: true }) : null, getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email) })]);
+  const [view, progress, tips] = await Promise.all([
+    book.pages.length ? buildBookView(book, { screen: true }) : null,
+    getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email) }),
+    // The home screen tips while the pictures are painted and under the finished book, unless hidden (lib/homeScreen/tips.ts).
+    homeScreenTipsWanted(user),
+  ]);
   return (
     <div className="space-y-4">
       <Link href={`/children/${book.childId}/character`} className="ss-link body-s inline-flex min-h-11 items-center">
@@ -51,7 +57,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         </p>
       )}
       {newerCards}
-      <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} />
+      <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} />
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}
         <Link href={`/contact?topic=changes&book=${book.id}#help`} className="ss-link" data-testid="report-book-problem">
