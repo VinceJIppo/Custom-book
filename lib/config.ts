@@ -240,6 +240,20 @@ const EnvSchema = z.object({
   SIGNIN_NEW_EMAIL_LINKS_PER_HOUR: z.coerce.number().int().min(1).max(100000).default(60),
   /** Of those, links per hour to new addresses whose bot check didn't run (blocked widget, Cloudflare down). */
   SIGNIN_UNCHECKED_LINKS_PER_HOUR: z.coerce.number().int().min(1).max(10000).default(10),
+  /**
+   * Sign-in codes one network may try per hour, right or wrong, for every address together
+   * (lib/auth/magicLink.ts redeemSignInCode). Room for a whole family, or a shared school or
+   * office network, with a few typos each.
+   */
+  SIGNIN_CODE_TRIES_PER_NETWORK_PER_HOUR: z.coerce.number().int().min(5).max(1000).default(30),
+  /**
+   * Sign-in codes that may be tried per hour across the whole site, right or wrong, every address
+   * and network together. It bounds guessing however many addresses and networks someone uses:
+   * at most this many in 1,000,000 chances an hour that any account's code is guessed. Past it,
+   * codes pause until the hour's count drops (links still work) and the admins are emailed. Size
+   * it to real sign-ins: each code sign-in takes one or two tries.
+   */
+  SIGNIN_CODE_TRIES_PER_HOUR: z.coerce.number().int().min(5).max(100000).default(100),
   /** Usage credits: every Claude and Gemini call is charged to the user's balance at its actual cost. */
   CREDITS_ENABLED: bool.default(true),
   /** Free credits every new account starts with (USD). */
@@ -297,6 +311,12 @@ const EnvSchema = z.object({
 export type AppConfig = z.infer<typeof EnvSchema> & {
   storageSigningSecret: string;
   storageEncryptionKey: string;
+  /**
+   * Whether sign-in emails carry a 6-digit code. Their hashes are keyed with STORAGE_SIGNING_SECRET
+   * (lib/auth/magicLink.ts), and the development value is public, so in production without the
+   * secret codes are off (an error is logged) and the emailed link still signs people in.
+   */
+  signinCodesOn: boolean;
 };
 
 let cached: AppConfig | null = null;
@@ -354,6 +374,7 @@ export function getConfig(): AppConfig {
     ...env,
     storageSigningSecret: env.STORAGE_SIGNING_SECRET || DEV_SIGNING_SECRET,
     storageEncryptionKey: env.STORAGE_ENCRYPTION_KEY || DEV_ENCRYPTION_KEY,
+    signinCodesOn: !isProd || !!env.STORAGE_SIGNING_SECRET,
   };
   return cached;
 }

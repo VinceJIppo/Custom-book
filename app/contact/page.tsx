@@ -136,7 +136,8 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
       return (
         <div className="space-y-3">
           <p>
-            StoryStar signs you in with a link we email you, and each link works once. If yours has expired or gone missing,{" "}
+            StoryStar signs you in with a link or a 6-digit code we email you, and each works once. On a phone&apos;s Home Screen app, type the code there, since the link opens in
+            your browser instead. If yours has expired or gone missing,{" "}
             <Link href="/signin" className="ss-link">ask for a new one</Link>, and check your spam folder.
           </p>
           <p>New accounts can wait for a quick approval before they can make a book. You&apos;ll get an email as soon as yours is ready.</p>

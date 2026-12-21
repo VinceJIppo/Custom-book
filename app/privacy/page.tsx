@@ -37,6 +37,12 @@ export const metadata = {
  * change.
  *
  * Change notes:
+ * - December 21, 2026: each sign-in email also carries a 6-digit code (lib/auth/magicLink.ts): only an HMAC of
+ *   it and its count of tries are kept, on the link's own row, deleted with it by pruneSignInRecords; the tries
+ *   per address, per network and across the site are counted in RateEvent (2 days), and an account keeps the
+ *   number of codes tried since it last signed in (User.signinCodeTries, set back to 0 at each sign-in). The
+ *   storystar_signin cookie (lib/auth.ts) holds the address the email went to for LINK_MINUTES, so the code box
+ *   knows it.
  * - December 20, 2026: adding your family from photos opened to everyone: the "Adding your family from photos"
  *   section (#family-photos), with what the sorter sends and keeps in What we collect and How long we keep things.
  *   Also the ss-tz cookie (lib/time), so times show in the reader's own time zone. A customer's account never
@@ -48,7 +54,7 @@ export const metadata = {
  * - November 27, 2026: first published as the Photo privacy page.
  */
 
-const LAST_UPDATED = "December 20, 2026";
+const LAST_UPDATED = "December 21, 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -183,8 +189,10 @@ export default function PrivacyPage() {
             review, the automatic reasons why (such as a throwaway email service or several accounts from one network); and a record of each browser you are signed in on, with roughly when you last used it.
           </li>
           <li>
-            <Label>Sign-in links:</Label> when you ask for one, we keep the email address you typed and when the link was sent, even if you never use the link or make an account, so the link works only for
-            that address and no address gets too many. We delete it about an hour later.
+            <Label>Sign-in emails:</Label> when you ask for one, we keep the email address you typed and when the email was sent, even if you never use the link or make an account, so the link and its
+            code work only for that address and no address gets too many. Each email has a sign-in link and a 6-digit code: we keep only scrambled copies of them, never the code itself, and how many
+            times the code was tried. We delete all of it about an hour later. To stop anyone guessing codes, we also count the codes tried for each address, under a scrambled one-way code made from
+            it, in our limit counters, and for your account how many codes were tried since you last signed in.
           </li>
           <li>
             <Label>Your family:</Label> for each child, grown-up and pet you add, their first name and any nickname; a child&apos;s age and pronouns; a grown-up&apos;s relationship to the children (such as Mom or
@@ -221,7 +229,7 @@ export default function PrivacyPage() {
             any sign-in link pasted into one. Each message is also emailed to our support inbox, without its photos.
           </li>
           <li>
-            <Label>Your network address:</Label> we never store it as it is. To limit how many sign-in links, new accounts and messages one network can send, we keep a scrambled one-way code made from it
+            <Label>Your network address:</Label> we never store it as it is. To limit how many sign-in links, new accounts and messages one network can send, and how many sign-in codes it can try, we keep a scrambled one-way code made from it
             (for a message, only when you aren&apos;t signed in). When the check that you aren&apos;t a robot is turned on, we send your address to Cloudflare along with the check.
           </li>
           <li>
@@ -459,6 +467,10 @@ export default function PrivacyPage() {
             {days(cfg.SESSION_DAYS)} or until you sign out.
           </li>
           <li>
+            <Label>storystar_signin</Label> (a cookie) holds the email address you just asked for a sign-in email for, so the sign-in page knows which email your code is for, even if the page
+            reloads. Only our sign-in pages receive it, the page&apos;s own scripts can&apos;t read it, and it lasts {LINK_MINUTES} minutes or until you sign in.
+          </li>
+          <li>
             <Label>ss-tz</Label> (a cookie) holds your device&apos;s time zone, such as America/Phoenix, so the times on our pages (when you placed an order, for example) show in your own time. Your browser
             writes it again on each visit, so it lasts a year after your last visit (some browsers, such as Safari, keep it for less), and it changes when your device&apos;s time zone does. It
             isn&apos;t saved with your account.
@@ -511,7 +523,9 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-6">
           <li>Your account, your family&apos;s details, characters, books and credits: until you delete them or your account.</li>
           <li>
-            Sign-in links: each works once, for {LINK_MINUTES} minutes, and the email address it was sent to is deleted with it about an hour after it was sent. A signed-in browser stays signed in for{" "}
+            Sign-in links and codes: an email&apos;s link and its code work once between them (using one uses up the other), for {LINK_MINUTES} minutes. The link, the scrambled copy of its code, the
+            count of tries and the email address it was sent to are deleted together about an hour after the email was sent. The counts of codes tried for each address stay in our limit counters for
+            2 days, and your account&apos;s count goes back to zero each time you sign in. A signed-in browser stays signed in for{" "}
             {days(cfg.SESSION_DAYS)}, or until you sign out, and its record is deleted soon after that.
           </li>
           <li>Records of paid orders and credit packs: 7 years, for our accounts and taxes.</li>
@@ -605,7 +619,12 @@ export default function PrivacyPage() {
 
       <Section id="security" title={title("security")}>
         <ul className="list-disc space-y-2 pl-6">
-          <li>You sign in with a link we email you, which works once. There is no password to steal, and we store only scrambled copies of sign-in links and of the codes that keep browsers signed in.</li>
+          <li>
+            You sign in with a link or a 6-digit code we email you, which work once between them. There is no password to steal, and we store only scrambled copies of sign-in links, of sign-in codes
+            and of the codes that keep browsers signed in. A sign-in code stops working after 5 tries, and only a few codes can be tried for one address each hour and each day, from one
+            network, or across the whole site. If too many are tried for your account, codes for it stay off until you next sign in with the link, and we email you to say so. Never
+            share a sign-in code: we will never call, text or email to ask for one.
+          </li>
           <li>Photos, pictures and print files are kept in private, encrypted storage, and are only ever shown or shared through links that stop working after a set time.</li>
           <li>Our database accepts connections only from our own services at Render.</li>
           <li>Our logs never contain image data, and the contact form refuses card numbers.</li>
@@ -631,7 +650,19 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> adding your family from photos is now open to everyone, so we explain what your browser does with the photos you choose, what is sent to us,
+            <Label>{LAST_UPDATED}:</Label> each sign-in email now has a 6-digit code as well as the link, so you can sign in on a browser or Home Screen app the link doesn&apos;t open in. We keep
+            only a scrambled copy of the code, deleted with the link, as{" "}
+            <a href="#what-we-collect" className="ss-link">
+              What we collect
+            </a>{" "}
+            explains, and a new cookie, listed in{" "}
+            <a href="#cookies" className="ss-link">
+              Cookies and browser storage
+            </a>
+            , remembers which email the code is for.
+          </li>
+          <li>
+            <Label>December 20, 2026:</Label> adding your family from photos is now open to everyone, so we explain what your browser does with the photos you choose, what is sent to us,
             how long it is kept and the record of your permission, in{" "}
             <a href="#family-photos" className="ss-link">
               Adding your family from photos

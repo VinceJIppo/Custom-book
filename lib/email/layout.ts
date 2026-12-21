@@ -79,6 +79,12 @@ export interface BrandedEmail {
   afterList?: Array<string | EmailLine>;
   /** The one call to action, a persimmon pill like the site's primary button. */
   button?: { label: string; href: string };
+  /**
+   * A code to type in, under the button (the sign-in code): a line saying what it's for, then the
+   * digits big in a quiet panel, in two halves ("123 456"), then an optional line right under them
+   * (the sign-in code's "never share this code").
+   */
+  code?: { intro: string; value: string; note?: string };
   /** Fine print under the button (order numbers, how long a link works). */
   after?: Array<string | EmailLine>;
   /** "With love," and a hand-written "StoryStar": for emails to parents, not admin notices. */
@@ -121,6 +127,18 @@ function button(b: { label: string; href: string }) {
 <tr><td style="border-radius:999px;background:${C.persimmon};padding:4px">
 <a href="${href}" style="display:inline-block;padding:12px 26px;border:1.5px solid ${C.ballet};border-radius:999px;background:${C.persimmon};color:${C["on-persimmon"]};font-family:${FONT_SANS};font-size:16px;line-height:20px;font-weight:600;text-decoration:none">${esc(b.label)}</a>
 </td></tr></table>`;
+}
+
+/**
+ * A code people read and type (the sign-in code): big, in a quiet panel, in two halves. The gap
+ * between the halves is spacing, not a character, so copying it gives just the digits.
+ */
+function codeBlock(c: NonNullable<BrandedEmail["code"]>) {
+  const half = Math.ceil(c.value.length / 2);
+  return `${line(c.intro)}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px">
+<tr><td style="background:${C["paper-sunk"]};border:1.5px solid ${C.line};border-radius:12px;padding:12px 24px;font-family:${FONT_SANS};font-size:34px;line-height:42px;font-weight:700;letter-spacing:.08em;color:${C.ink};white-space:nowrap">${esc(c.value.slice(0, half))}<span style="padding-left:.45em">${esc(c.value.slice(half))}</span></td></tr>
+</table>${c.note ? `\n${line({ text: c.note, strong: true })}` : ""}`;
 }
 
 /** The email's html: the site's header, a card with the message, and the footer. */
@@ -172,6 +190,7 @@ ${e.lines.map((l) => line(l)).join("\n")}
 ${e.list?.length ? list(e.list) : ""}
 ${(e.afterList ?? []).map((l) => line(l)).join("\n")}
 ${e.button ? button(e.button) : ""}
+${e.code ? codeBlock(e.code) : ""}
 ${(e.after ?? []).map((l) => line(typeof l === "string" ? { text: l, muted: true } : { muted: true, ...l })).join("\n")}
 ${signoff}
 </td></tr>

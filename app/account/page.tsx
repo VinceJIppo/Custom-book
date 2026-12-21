@@ -69,7 +69,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <p className="break-words font-semibold" data-testid="account-email">
           {user.email}
         </p>
-        {emailLinks && <p className="body-s text-ink-muted">You sign in with a link we email to this address. There&apos;s no password to remember.</p>}
+        {emailLinks && <p className="body-s text-ink-muted">You sign in with a link or a code we email to this address. There&apos;s no password to remember.</p>}
         <p className="body-s flex flex-wrap gap-x-5">
           {approved && (
             <Link href="/orders" className="ss-link inline-flex min-h-11 items-center">

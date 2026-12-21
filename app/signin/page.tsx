@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { authMode, getOptionalUser } from "@/lib/auth";
+import { authMode, getOptionalUser, SIGNIN_EMAIL_COOKIE } from "@/lib/auth";
+import { normalizeEmail, signInCodesOn } from "@/lib/auth/magicLink";
 import { SignInForm } from "@/components/SignInForm";
 import { turnstileEnabled } from "@/lib/security/turnstile";
 import { getConfig } from "@/lib/config";
@@ -10,6 +12,8 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   if (authMode() === "single") redirect("/");
   if (await getOptionalUser()) redirect("/");
   const sp = await searchParams;
+  // An email asked for in this browser in the last few minutes: open on its code box.
+  const pendingEmail = normalizeEmail((await cookies()).get(SIGNIN_EMAIL_COOKIE)?.value) ?? undefined;
   return (
     <div className="mx-auto w-full max-w-md">
       <div className="ss-card ss-card--piped space-y-5 p-6 sm:p-8">
@@ -32,7 +36,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
             {sp.error}
           </p>
         )}
-        <SignInForm turnstileSiteKey={turnstileEnabled() ? getConfig().TURNSTILE_SITE_KEY : undefined} />
+        <SignInForm turnstileSiteKey={turnstileEnabled() ? getConfig().TURNSTILE_SITE_KEY : undefined} pendingEmail={pendingEmail} codes={signInCodesOn()} />
       </div>
     </div>
   );

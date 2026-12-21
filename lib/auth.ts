@@ -3,10 +3,17 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { getConfig } from "./config";
-import { userForSession } from "./auth/magicLink";
+import { LINK_MINUTES, userForSession } from "./auth/magicLink";
 import { isApproved } from "./accounts/approval";
 
 export const SESSION_COOKIE = "storystar_session";
+/**
+ * The address a sign-in email just went to, so this browser's code box knows which email the code
+ * is for without the address in the page's address (app/signin). It is set when the email is asked
+ * for and lasts as long as the code, so it survives the page reloading while the person reads the
+ * email in another app (iPhones often reload a Home Screen app when you come back to it).
+ */
+export const SIGNIN_EMAIL_COOKIE = "storystar_signin";
 
 /** "email" (magic-link sign-in) or "single" (no sign-in; your own computer only). */
 export function authMode(): "single" | "email" {
@@ -48,5 +55,16 @@ export function sessionCookieOptions(expiresAt: Date) {
     secure: getConfig().APP_URL.startsWith("https://"),
     path: "/",
     expires: expiresAt,
+  };
+}
+
+/** Only this site's sign-in pages get it, its page's scripts can't read it, and it ends with the code. */
+export function signinEmailCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: getConfig().APP_URL.startsWith("https://"),
+    path: "/signin",
+    maxAge: LINK_MINUTES * 60,
   };
 }

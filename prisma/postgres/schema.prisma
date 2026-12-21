@@ -43,6 +43,10 @@ model User {
   /// lib/time), for the admin emails that show a clock time. Pages read the cookie itself, and a
   /// customer's account never keeps one (no email to a customer shows a clock time).
   timeZone         String?
+  /// Sign-in code tries for this account since it last signed in, right or wrong
+  /// (lib/auth/magicLink.ts redeemSignInCode). Any sign-in sets it back to 0. At
+  /// MAX_CODE_TRIES_PER_ACCOUNT its codes stay off until it signs in with a link.
+  signinCodeTries  Int       @default(0)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   /// Set when the parent deletes their account. The row then only holds paid order and
@@ -130,11 +134,17 @@ model CreditPurchase {
   @@index([paymentRef])
 }
 
-/// One-time sign-in links. Only a hash of the token is stored.
+/// One-time sign-in emails: a link and a 6-digit code, one sign-in between them (using either
+/// sets usedAt). Only a hash of the link's token and a keyed hash of the code are stored.
 model LoginToken {
   id        String    @id @default(cuid())
   email     String
   tokenHash String    @unique
+  /// HMAC of the code (lib/auth/magicLink.ts hashSignInCode), never the code. Null on links sent
+  /// before codes; "none" when the email had no code (an admin's), which no code ever matches.
+  codeHash  String?
+  /// Tries of this code so far, right or wrong; it stops working after MAX_CODE_TRIES.
+  codeTries Int       @default(0)
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())

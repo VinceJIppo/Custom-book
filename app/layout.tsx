@@ -35,7 +35,8 @@ export const metadata: Metadata = {
   description: "Personalized picture books where your child is the hero.",
   // Added to an iPhone home screen: named StoryStar (not the page's title) with the header logo
   // (app/apple-icon.png). capable stays false so it opens in Safari, where the sign-in link from
-  // the email signs the parent in: a full-screen home screen app would keep its own sign-in.
+  // the email signs the parent in: a full-screen home screen app would keep its own sign-in. Since
+  // iOS 26 it is its own web app anyway, signed in with the email's 6-digit code instead.
   appleWebApp: { title: "StoryStar", capable: false },
 };
 

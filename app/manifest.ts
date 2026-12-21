@@ -7,7 +7,9 @@ import type { MetadataRoute } from "next";
  *
  * display "browser": the home screen icon opens the site in the phone's browser, not as a separate
  * full-screen app. A separate app keeps its own sign-in, but the sign-in link from the email opens
- * in the browser, so the parent would land in the app signed out.
+ * in the browser, so the parent would land in the app signed out. Since iOS 26 an iPhone opens
+ * every site on the Home Screen as its own web app anyway; the 6-digit code in the same email
+ * (lib/auth/magicLink.ts) signs that app in.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

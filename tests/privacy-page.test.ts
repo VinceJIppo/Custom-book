@@ -123,7 +123,7 @@ describe("the privacy policy page", () => {
   it("says how long we keep messages, order records, the records that stop misuse and backups, as the owner decided", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
-      "Last updated December 20, 2026.",
+      "Last updated December 21, 2026.",
       "our database backups may keep deleted records for up to 7 days before they roll off.",
       "Records of paid orders and credit packs: 7 years, for our accounts and taxes.",
       "Messages you send us, with their photos: 12 months after the conversation ends.",
@@ -145,7 +145,9 @@ describe("the privacy policy page", () => {
       "Our support inbox is hosted by Apple (iCloud Mail).",
       // LoginToken keeps the address typed; the worker's pruneSignInRecords deletes it.
       "even if you never use the link or make an account",
-      "the email address it was sent to is deleted with it about an hour after it was sent",
+      "the email address it was sent to are deleted together about an hour after the email was sent",
+      // The code's HMAC and tries are on the same row (pruneSignInRecords), the tries per address in RateEvent.
+      "we keep only scrambled copies of them, never the code itself, and how many times the code was tried",
       // Expired unpaid orders keep the address until the account or the book's person is deleted.
       "Checkouts you started but didn't pay for, with their address, phone number, delivery email and any gift note: until you delete your account",
       "any custom themes you make and the words you used for them",
