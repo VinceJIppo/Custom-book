@@ -142,7 +142,7 @@ describe("the worker's job slots", () => {
 
   const succeeded = () => db.generationJob.count({ where: { status: "succeeded" } });
 
-  it("run print renders one at a time, while the other slots keep running other jobs", async () => {
+  it("run print renders one at a time, while the other slots keep running light jobs", async () => {
     expect(PRINT_RENDER_JOBS).toEqual(["book.export"]);
     let exporting = 0;
     let mostExports = 0;
@@ -299,7 +299,7 @@ describe("the screen copy catch-up", () => {
     await sleep(150);
     expect(await copies(keys)).toBe(0);
     busy = false;
-    expect(await pass).toEqual({ made: 3, looked: 3 });
+    expect(await pass).toEqual({ made: 3, looked: 3, done: true });
     expect(await copies(keys)).toBe(3);
   });
 
@@ -321,6 +321,7 @@ describe("the screen copy catch-up", () => {
     const pass = fillMissingScreenCopies({ busy: () => true, stopping: () => stopping, restMs: 20 });
     await sleep(60);
     stopping = true;
-    expect(await pass).toEqual({ made: 0, looked: 0 });
+    // Not done: the next start carries on.
+    expect(await pass).toEqual({ made: 0, looked: 0, done: false });
   });
 });

@@ -19,7 +19,13 @@ import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme } 
 import { startExport, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
-import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet } from "@/lib/characters/service";
+import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
+import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
+
+// Paid actions that wait on AI (a page rewrite, a photo check, a theme draft) answer within
+// ACTION_LIMIT_MS (lib/visitorWait.ts): after that the parent is told it is taking longer and the
+// work finishes on its own, saved and charged once.
+const LATE = { ok: false as const, message: TAKING_LONGER };
 
 export async function confirmAdultAction(formData: FormData) {
   if (formData.get("adult") !== "on") redirect("/welcome?error=1");
@@ -211,7 +217,7 @@ export async function changeStoryAction(_prev: StoryChangeState | null, fd: Form
     if (!res.ok) return { message: res.message };
     redirect(`/books/${bookId}`);
   }
-  const res = await rewritePageRange(user.id, bookId, Number(fd.get("from")), Number(fd.get("to")), note);
+  const res = await answerWithin("A pages rewrite", () => rewritePageRange(user.id, bookId, Number(fd.get("from")), Number(fd.get("to")), note), LATE);
   revalidatePath(`/books/${bookId}`);
   return res.ok ? { ok: true, message: res.message, undoTag: res.undoTag } : { message: res.message };
 }
@@ -227,7 +233,7 @@ export async function undoStoryChangeAction(_prev: StoryChangeState | null, fd: 
 /** Ask for a rewrite of one page while reviewing the story. */
 export async function reviewReviseAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
   const user = await getCurrentUser();
-  const res = await reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? ""));
+  const res = await answerWithin("A page rewrite", () => reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? "")), LATE);
   if (!res.ok) return { message: res.message };
   revalidatePath(`/books/${String(fd.get("bookId") ?? "")}`);
   return { ok: true, message: "Rewritten." };
@@ -253,9 +259,16 @@ export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: For
   if (!files.length) return { results: [{ name: "", ok: false, message: "Choose at least one photo." }] };
   const results: PhotoUploadState["results"] = [];
   const admin = isAdminEmail(user.email);
+  // The whole request answers within the limit; a check still running then finishes on its own.
+  const deadline = Date.now() + ACTION_LIMIT_MS;
   for (const f of files.slice(0, 3)) {
+    if (Date.now() >= deadline) {
+      results.push({ name: f.name, ok: false, message: "There wasn't time to check this photo too. Please upload it again." });
+      continue;
+    }
     try {
-      const r = await addPhoto(user.id, childId, Buffer.from(await f.arrayBuffer()), consent);
+      const bytes = Buffer.from(await f.arrayBuffer());
+      const r = await answerWithin("A photo check", () => addPhoto(user.id, childId, bytes, consent), { ...LATE, problems: [] } as PhotoResult, deadline - Date.now());
       const problems = [...(r.ok ? [] : r.problems), ...(!r.ok && admin && r.detail ? [`(Admin only) ${r.detail}`] : [])];
       results.push(r.ok ? { name: f.name, ok: true, ...(r.note ? { message: r.note } : {}) } : { name: f.name, ok: false, message: r.message, problems, crop: r.crop });
     } catch (err) {
@@ -355,7 +368,7 @@ export async function updateTextAction(_prev: EditState | null, fd: FormData): P
 
 export async function reviseTextAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
   const user = await getCurrentUser();
-  const res = await reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? ""));
+  const res = await answerWithin("A page rewrite", () => reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? "")), LATE);
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
   return { ok: true, message: "Rewritten. Not quite right? Restore the previous version below." };
@@ -443,7 +456,7 @@ async function themeAdmin() {
 export async function draftThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
   const user = await themeAdmin();
   const age = Number(fd.get("age"));
-  const res = await draftCustomTheme(user.id, { description: String(fd.get("description") ?? ""), childAge: Number.isFinite(age) && age > 0 ? age : undefined });
+  const res = await answerWithin("A theme draft", () => draftCustomTheme(user.id, { description: String(fd.get("description") ?? ""), childAge: Number.isFinite(age) && age > 0 ? age : undefined }), LATE);
   if (!res.ok) return { message: res.message };
   redirect(`/themes/${res.themeId}?drafted=1`);
 }

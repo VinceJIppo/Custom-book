@@ -3,17 +3,20 @@ import { z } from "zod";
 import { errorMessage, log } from "@/lib/log";
 import { getOptionalUser } from "@/lib/auth";
 import { serverBuild } from "@/lib/siteHealth/build";
-import { saveClientReport } from "@/lib/siteHealth/reports";
+import { saveClientReportSoon } from "@/lib/siteHealth/reports";
 
 /**
  * Where a browser reports that a page's code didn't start (components/brand/codeGuard.ts): still
  * downloading, a file that failed, or files that arrived but never ran. Also when a page reloads
- * itself after a code file failed (kind "retry"), and when the whole page couldn't load and showed
+ * itself after a code file failed (kind "retry"), when the whole page couldn't load and showed
  * app/global-error.tsx instead (kind "error": only the error's digest, the path and the page's
- * build, see ErrorReport). Each report goes to the server log and is saved
- * for /admin/health with the build of the page's code files and of this server, so a deploy
- * switchover, a restart of the website and a slow connection can be told apart. No names or page
- * content: the path, timings, short code file names, the browser and (when signed in) the account.
+ * build, see ErrorReport), when a page showed app/error.tsx (kind "page-error", see
+ * PageErrorReport) and when a page's checks for news failed several times in a row (kind "poll",
+ * see PollReport). Each report goes to the server log first, and is saved for /admin/health once
+ * the answer has gone out (a busy database never holds up the browser), with the build of the
+ * page's code files and of this server, so a deploy switchover, a restart of the website and a
+ * slow connection can be told apart. No names or page content: the path, timings, short code file
+ * names, the browser and (when signed in, for the code reports) the account.
  * Open to every visitor (signed-out pages have the guard too), so it takes small bodies and at most
  * 30 a minute, plus one note from each tab whose reload it took just before (see `retried`).
  */
@@ -42,11 +45,43 @@ const Report = z.object({
  * the real error on the server (empty for an error in the browser). No account is looked up for it:
  * these come when the server is struggling, often with its database.
  */
+const DIGEST = z.string().regex(/^[A-Za-z0-9@_-]{0,64}$/).default("");
+const PAGE_BUILD = z.string().regex(/^[A-Za-z0-9]{0,64}$/).optional();
+
 const ErrorReport = z.object({
   kind: z.literal("error"),
-  digest: z.string().regex(/^[A-Za-z0-9@_-]{0,64}$/).default(""),
+  digest: DIGEST,
   path: z.string().max(200),
-  pageBuild: z.string().regex(/^[A-Za-z0-9]{0,64}$/).optional(),
+  pageBuild: PAGE_BUILD,
+});
+
+/**
+ * A page showed app/error.tsx inside the header: which of its pages (a real error, no answer in time,
+ * a dropped connection or a page from before an update), the digest when the server sent one, the
+ * path and the page's build. No account is looked up for it, as for ErrorReport.
+ */
+const PageErrorReport = z.object({
+  kind: z.literal("page-error"),
+  sort: z.enum(["error", "no-answer", "offline", "stale"]),
+  digest: DIGEST,
+  path: z.string().max(200),
+  pageBuild: PAGE_BUILD,
+});
+
+/**
+ * A page's checks for news failed several times in a row (components/clientReport.ts
+ * reportAsksFailing): a book's progress or a page's background work, the last reason in a word
+ * ("timeout", "network", "http-503"), the path, the page's build, the connection and the browser.
+ */
+const PollReport = z.object({
+  kind: z.literal("poll"),
+  what: z.enum(["progress", "refresh"]),
+  why: z.string().regex(/^[a-z0-9-]{1,20}$/),
+  asks: z.number().int().min(1).max(1000).optional(),
+  path: z.string().max(200),
+  pageBuild: PAGE_BUILD,
+  conn: z.string().max(20).optional(),
+  ua: z.string().max(250),
 });
 
 const MAX_BODY = 4_000;
@@ -100,18 +135,43 @@ export async function POST(req: NextRequest) {
   }
   // Paths and file names only: anything else is dropped so the log line stays clean.
   const clean = (s: string) => s.replace(/[^\w/.\-]/g, "");
-  if ((body as { kind?: unknown } | null)?.kind === "error") {
+  const browser = (ua: string) => ua.replace(/[^\w ./;:()-]/g, "");
+  const kind = (body as { kind?: unknown } | null)?.kind;
+  if (kind === "error") {
     if (over) return quiet();
     const e = ErrorReport.safeParse(body);
     if (!e.success) return quiet();
     const path = clean(e.data.path);
     log.warn("A page couldn't load and showed the error page", { digest: e.data.digest || undefined, path, pageBuild: e.data.pageBuild || undefined });
     // Saved for /admin/health, best effort: a database problem never changes the answer.
-    try {
-      await saveClientReport({ kind: "error", digest: e.data.digest, path, pageBuild: e.data.pageBuild || null, serverBuild: serverBuild() });
-    } catch (err) {
-      log.warn("Couldn't save a page's error report", { err: errorMessage(err) });
-    }
+    saveClientReportSoon(
+      () => ({ kind: "error", digest: e.data.digest, path, pageBuild: e.data.pageBuild || null, serverBuild: serverBuild() }),
+      (err) => log.warn("Couldn't save a page's error report", { err: errorMessage(err) }),
+    );
+    return quiet();
+  }
+  if (kind === "page-error") {
+    if (over) return quiet();
+    const e = PageErrorReport.safeParse(body);
+    if (!e.success) return quiet();
+    const path = clean(e.data.path);
+    log.warn("A page showed the error page", { sort: e.data.sort, digest: e.data.digest || undefined, path, pageBuild: e.data.pageBuild || undefined });
+    saveClientReportSoon(
+      () => ({ kind: "page-error", sort: e.data.sort, digest: e.data.digest, path, pageBuild: e.data.pageBuild || null, serverBuild: serverBuild() }),
+      (err) => log.warn("Couldn't save a page's error report", { err: errorMessage(err) }),
+    );
+    return quiet();
+  }
+  if (kind === "poll") {
+    if (over) return quiet();
+    const p = PollReport.safeParse(body);
+    if (!p.success) return quiet();
+    const path = clean(p.data.path);
+    log.warn("A page's checks for news kept failing", { what: p.data.what, why: p.data.why, asks: p.data.asks, path, pageBuild: p.data.pageBuild || undefined, connection: p.data.conn ? clean(p.data.conn) : undefined, browser: browser(p.data.ua) });
+    saveClientReportSoon(
+      () => ({ kind: "poll", what: p.data.what, why: p.data.why, path, pageBuild: p.data.pageBuild || null, conn: p.data.conn ? clean(p.data.conn) : null, serverBuild: serverBuild(), ua: browser(p.data.ua) }),
+      (err) => log.warn("Couldn't save a page's checks report", { err: errorMessage(err) }),
+    );
     return quiet();
   }
   const parsed = Report.safeParse(body);
@@ -130,30 +190,31 @@ export async function POST(req: NextRequest) {
     failed: r.failed.map(clean),
     nav: r.nav ? clean(r.nav) : undefined,
     connection: r.conn ? clean(r.conn) : undefined,
-    browser: r.ua.replace(/[^\w ./;:()-]/g, ""),
+    browser: browser(r.ua),
   });
-  // Saved for /admin/health, best effort: a database problem never changes the answer.
-  try {
-    const user = await getOptionalUser().catch(() => null);
-    await saveClientReport({
-      kind: r.kind === "retry" ? "retry" : "stuck",
-      why: r.why,
-      path: clean(r.path),
-      ms: r.ms,
-      hiddenMs: r.hiddenMs,
-      readyState: clean(r.readyState),
-      pending: r.pending.map(clean),
-      failed: r.failed.map(clean),
-      nav: r.nav ? clean(r.nav) : null,
-      conn: r.conn ? clean(r.conn) : null,
-      pageBuild: r.pageBuild || null,
-      tab: r.tab || null,
-      serverBuild: serverBuild(),
-      userId: user?.id ?? null,
-      ua: r.ua.replace(/[^\w ./;:()-]/g, ""),
-    });
-  } catch (err) {
-    log.warn("Couldn't save a page's code report", { err: errorMessage(err) });
-  }
+  // Saved for /admin/health once the answer is out, with the account (its lookup waits too).
+  saveClientReportSoon(
+    async () => {
+      const user = await getOptionalUser().catch(() => null);
+      return {
+        kind: r.kind === "retry" ? "retry" : "stuck",
+        why: r.why,
+        path: clean(r.path),
+        ms: r.ms,
+        hiddenMs: r.hiddenMs,
+        readyState: clean(r.readyState),
+        pending: r.pending.map(clean),
+        failed: r.failed.map(clean),
+        nav: r.nav ? clean(r.nav) : null,
+        conn: r.conn ? clean(r.conn) : null,
+        pageBuild: r.pageBuild || null,
+        tab: r.tab || null,
+        serverBuild: serverBuild(),
+        userId: user?.id ?? null,
+        ua: browser(r.ua),
+      };
+    },
+    (err) => log.warn("Couldn't save a page's code report", { err: errorMessage(err) }),
+  );
   return quiet();
 }

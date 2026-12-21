@@ -5,33 +5,37 @@ import { DEFAULT_POOL_SIZE, DEFAULT_POOL_TIMEOUT_SECONDS, DEFAULT_WORKER_POOL_SI
 const PG = "postgresql://storystar:secret@db.internal:5432/storystar";
 
 describe("the database pool settings", () => {
-  it("adds a fixed pool to a Postgres URL: 5 connections, 20 seconds' wait by default", () => {
+  it("adds a fixed pool to a Postgres URL: 5 connections, 20 seconds' wait by default, named for the website", () => {
     expect(DEFAULT_POOL_SIZE).toBe(5);
     expect(DEFAULT_POOL_TIMEOUT_SECONDS).toBe(20);
     expect(poolSetup(PG, {})).toEqual({
-      url: `${PG}?connection_limit=5&pool_timeout=20`,
-      pool: { connections: 5, waitSeconds: 20, connectionsFrom: "DB_POOL_SIZE", waitFrom: "DB_POOL_TIMEOUT_SECONDS" },
+      url: `${PG}?connection_limit=5&pool_timeout=20&application_name=storystar-web`,
+      pool: { connections: 5, waitSeconds: 20, connectionsFrom: "DB_POOL_SIZE", waitFrom: "DB_POOL_TIMEOUT_SECONDS", name: "storystar-web" },
       problems: [],
     });
     // After the URL's own settings, and with blank settings (copied from .env.example) as unset.
-    expect(poolSetup(`${PG}?sslmode=require`, { DB_POOL_SIZE: " ", DB_POOL_TIMEOUT_SECONDS: "" }).url).toBe(`${PG}?sslmode=require&connection_limit=5&pool_timeout=20`);
-    expect(poolSetup(`${PG}?`, {}).url).toBe(`${PG}?connection_limit=5&pool_timeout=20`);
+    expect(poolSetup(`${PG}?sslmode=require`, { DB_POOL_SIZE: " ", DB_POOL_TIMEOUT_SECONDS: "" }).url).toBe(`${PG}?sslmode=require&connection_limit=5&pool_timeout=20&application_name=storystar-web`);
+    expect(poolSetup(`${PG}?`, {}).url).toBe(`${PG}?connection_limit=5&pool_timeout=20&application_name=storystar-web`);
   });
 
   it("takes DB_POOL_SIZE and DB_POOL_TIMEOUT_SECONDS", () => {
-    expect(poolSetup(PG, { DB_POOL_SIZE: "3", DB_POOL_TIMEOUT_SECONDS: "30" })).toMatchObject({ url: `${PG}?connection_limit=3&pool_timeout=30`, pool: { connections: 3, waitSeconds: 30 }, problems: [] });
+    expect(poolSetup(PG, { DB_POOL_SIZE: "3", DB_POOL_TIMEOUT_SECONDS: "30" })).toMatchObject({ url: `${PG}?connection_limit=3&pool_timeout=30&application_name=storystar-web`, pool: { connections: 3, waitSeconds: 30 }, problems: [] });
+  });
+
+  it("keeps a connection name the URL sets", () => {
+    expect(poolSetup(`${PG}?application_name=by%20hand`, {})).toMatchObject({ url: `${PG}?application_name=by%20hand&connection_limit=5&pool_timeout=20`, pool: { name: "by hand" } });
   });
 
   it("gives the worker's process its own size: DB_WORKER_POOL_SIZE, 3 by default, never the website's DB_POOL_SIZE", () => {
     expect(DEFAULT_WORKER_POOL_SIZE).toBe(3);
     const worker = { DB_POOL_FOR: "worker", DB_POOL_SIZE: "2" };
     expect(poolSetup(PG, worker)).toEqual({
-      url: `${PG}?connection_limit=3&pool_timeout=20`,
-      pool: { connections: 3, waitSeconds: 20, connectionsFrom: "DB_WORKER_POOL_SIZE", waitFrom: "DB_POOL_TIMEOUT_SECONDS" },
+      url: `${PG}?connection_limit=3&pool_timeout=20&application_name=storystar-worker`,
+      pool: { connections: 3, waitSeconds: 20, connectionsFrom: "DB_WORKER_POOL_SIZE", waitFrom: "DB_POOL_TIMEOUT_SECONDS", name: "storystar-worker" },
       problems: [],
     });
     // An operator lowers each process's pool on its own; the wait is shared.
-    expect(poolSetup(PG, { ...worker, DB_WORKER_POOL_SIZE: "1", DB_POOL_TIMEOUT_SECONDS: "30" })).toMatchObject({ url: `${PG}?connection_limit=1&pool_timeout=30`, pool: { connections: 1, waitSeconds: 30 } });
+    expect(poolSetup(PG, { ...worker, DB_WORKER_POOL_SIZE: "1", DB_POOL_TIMEOUT_SECONDS: "30" })).toMatchObject({ url: `${PG}?connection_limit=1&pool_timeout=30&application_name=storystar-worker`, pool: { connections: 1, waitSeconds: 30 } });
     expect(poolSetup(PG, { DB_POOL_SIZE: "2", DB_WORKER_POOL_SIZE: "1" }).pool?.connections).toBe(2);
     // A setting it can't use is named as it is, and the worker's default is used.
     expect(poolSetup(PG, { ...worker, DB_WORKER_POOL_SIZE: "lots" })).toMatchObject({
@@ -44,11 +48,11 @@ describe("the database pool settings", () => {
 
   it("never overrides a URL that sets its own pool", () => {
     expect(poolSetup(`${PG}?connection_limit=10`, { DB_POOL_SIZE: "3" })).toEqual({
-      url: `${PG}?connection_limit=10&pool_timeout=20`,
-      pool: { connections: 10, waitSeconds: 20, connectionsFrom: "connection_limit in DATABASE_URL", waitFrom: "DB_POOL_TIMEOUT_SECONDS" },
+      url: `${PG}?connection_limit=10&pool_timeout=20&application_name=storystar-web`,
+      pool: { connections: 10, waitSeconds: 20, connectionsFrom: "connection_limit in DATABASE_URL", waitFrom: "DB_POOL_TIMEOUT_SECONDS", name: "storystar-web" },
       problems: [],
     });
-    const both = `${PG}?pool_timeout=15&schema=public&connection_limit=7`;
+    const both = `${PG}?pool_timeout=15&schema=public&connection_limit=7&application_name=storystar-web`;
     expect(poolSetup(both, { DB_POOL_SIZE: "3", DB_POOL_TIMEOUT_SECONDS: "30" })).toMatchObject({ url: both, pool: { connections: 7, waitSeconds: 15 } });
   });
 

@@ -22,6 +22,7 @@ import {
   type PhotoSize,
 } from "@/lib/familyPhotos/crops";
 import { photoKey } from "@/lib/familyPhotos/photoKey";
+import { openHeic } from "@/components/PhotoCropper";
 import { faceQuality, SHARP_PATCH, sharpness, toGrey } from "@/lib/familyPhotos/quality";
 import {
   CROP_MIN,
@@ -147,7 +148,8 @@ function loadImg(file: File): Promise<{ img: HTMLImageElement; release(): void }
 /**
  * Decodes a photo at its full resolution. "too-big" when it is over MAX_PIXELS (checked from the
  * image header first, so a huge photo is never fully decoded), "unreadable" when this browser can't
- * open it.
+ * open it. A HEIC photo this browser can't show is read in a worker (openHeic), upright and no bigger
+ * than the photo forms send.
  */
 async function decode(file: File): Promise<Decoded | "unreadable" | "too-big"> {
   const probe = await loadImg(file);
@@ -169,7 +171,10 @@ async function decode(file: File): Promise<Decoded | "unreadable" | "too-big"> {
         // Fall back to the <img> decode below.
       }
     }
-    if (!probe || !(probe.img.naturalWidth > 0) || !(probe.img.naturalHeight > 0)) return "unreadable";
+    if (!probe || !(probe.img.naturalWidth > 0) || !(probe.img.naturalHeight > 0)) {
+      const heic = await openHeic(file).catch(() => null);
+      return heic ? { source: heic, width: heic.width, height: heic.height, close: () => heic.close() } : "unreadable";
+    }
     try {
       await probe.img.decode();
     } catch {

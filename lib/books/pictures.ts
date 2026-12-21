@@ -1,11 +1,11 @@
 import { underBudget } from "./pages";
-import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { bookSpentSoFar, jobEstimate } from "../credits/hold";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
 import { getVisionProvider, imageProviderChoice } from "../providers/registry";
 import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
-import { enqueue } from "../jobs/queue";
+import { enqueue, enqueueMany } from "../jobs/queue";
 import { PictureSpeedSchema, type PictureSpeed } from "../schemas/book";
 import { plansAreStale } from "./review";
 import { getConfig } from "../config";
@@ -45,8 +45,15 @@ export async function queuePictures(book: Pick<Book, "id" | "userId" | "options"
   }
   // A page that already has a picture job waiting or running isn't queued twice.
   const busy = new Set((await tx.generationJob.findMany({ where: { bookId: book.id, type: { in: ["page.illustrate", "page.edit"] }, status: { in: ["queued", "running"] } }, select: { pageId: true } })).map((j) => j.pageId));
-  for (const p of pages) if (!busy.has(p.id)) await enqueue("page.illustrate", { pageId: p.id }, { userId: book.userId, bookId: book.id, pageId: p.id }, tx);
-  if (!book.coverImageKey) await enqueue("book.cover", {}, { userId: book.userId, bookId: book.id }, tx);
+  // One insert for the whole book, in page order and then the cover: this runs inside the approval's
+  // save, which a busy database would otherwise hold open for one insert per page.
+  await enqueueMany(
+    [
+      ...pages.filter((p) => !busy.has(p.id)).map((p) => ({ type: "page.illustrate" as const, payload: { pageId: p.id }, opts: { userId: book.userId, bookId: book.id, pageId: p.id } })),
+      ...(book.coverImageKey ? [] : [{ type: "book.cover" as const, payload: {}, opts: { userId: book.userId, bookId: book.id } }]),
+    ],
+    tx,
+  );
   return { pages: pages.length, mode: "now" as const };
 }
 
@@ -98,5 +105,5 @@ async function approveStoryLocked(userId: string, bookId: string, speed?: string
     const queued = await queuePictures({ ...book, options: options as Prisma.JsonValue }, tx);
     return { ok: true as const, mode: queued.mode };
   });
-  });
+  }, { busy: { ok: false as const, message: SITE_BUSY } });
 }

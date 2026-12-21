@@ -2,13 +2,17 @@
  * Plain words for /admin/health: what a browser's report says happened, its likely cause, the
  * device and browser it came from, and whether a start of the website or worker was a deploy or a
  * restart. No database here (lib/siteHealth/reports.ts and boots.ts read the rows).
- * Kinds: "stuck" (the "didn't finish loading" note showed), "retry" (the page reloaded itself) and
- * "error" (the whole page couldn't load: app/global-error.tsx, with the server error's digest in `why`).
+ * Kinds: "stuck" (the "didn't finish loading" note showed), "retry" (the page reloaded itself),
+ * "error" (the whole page couldn't load: app/global-error.tsx, with the server error's digest in `why`),
+ * "page-error" (the page showed app/error.tsx inside the header: `why` is which of its kinds, and the
+ * digest after a colon when the server sent one) and "poll" (a page's checks for news failed several
+ * times in a row: `why` is what was checked and the last reason, as "progress:timeout").
  */
 import { SLOW_CODE_MS } from "../../components/brand/codeGuard";
+import { REPORT_AFTER_FAILURES } from "../../components/clientReport";
 import { shortBuild } from "./build";
 
-export type ReportKind = "stuck" | "retry" | "error";
+export type ReportKind = "stuck" | "retry" | "error" | "page-error" | "poll";
 export type ReportWhy = "failed" | "not-running" | "slow";
 
 /** How soon after a start of the website a report counts as caused by it. */
@@ -20,10 +24,40 @@ const WHY: Record<ReportWhy, string> = {
   slow: `The code was still downloading after ${SLOW_CODE_MS / 1000} seconds`,
 };
 
+/** Why a page's check for news failed, in plain words (components/clientReport.ts failureWord). */
+function askFailure(word: string): string {
+  if (word === "timeout") return "no answer within the time limit";
+  if (word === "network") return "the connection failed";
+  if (word === "http-503") return "the server was busy";
+  const http = /^http-(\d{3})$/.exec(word);
+  return http ? `the server answered ${http[1]}` : word || "no proper answer";
+}
+
+/**
+ * A page-error or poll report's `why` in its two parts, split at the first colon: which error page
+ * and the server error's digest ("error:2283764829", or just "no-answer"), or what was checked and
+ * the last reason ("progress:timeout").
+ */
+export function whyParts(why: string): [string, string] {
+  const at = why.indexOf(":");
+  return at < 0 ? [why, ""] : [why.slice(0, at), why.slice(at + 1)];
+}
+
 /** What happened, in plain words. For kind "error", `why` is the server error's digest (empty for an error in the browser). */
 export function whatHappened(kind: string, why: string): string {
   if (kind === "retry") return "A code file didn't load, so the page reloaded itself";
   if (kind === "error") return why ? `The page couldn't load (server error ${why})` : "The page couldn't load (an error in the browser)";
+  if (kind === "page-error") {
+    const [sort, digest] = whyParts(why);
+    if (sort === "no-answer") return 'No answer came in time, so the page showed "We didn\'t get an answer in time" (often a restart or a slow moment)';
+    if (sort === "offline") return 'The connection dropped, so the page showed "We couldn\'t reach StoryStar"';
+    if (sort === "stale") return 'The page was from before an update, so it showed "StoryStar was just updated"';
+    return digest ? `The page showed the error page (server error ${digest})` : "The page showed the error page (an error in the browser)";
+  }
+  if (kind === "poll") {
+    const [what, word] = whyParts(why);
+    return `${what === "progress" ? "A book's progress checks" : "A page's checks for news"} failed ${REPORT_AFTER_FAILURES} times in a row: ${askFailure(word)}`;
+  }
   return WHY[why as ReportWhy] ?? "The page's code didn't start";
 }
 

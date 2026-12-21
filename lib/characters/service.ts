@@ -22,6 +22,8 @@ import { BUSY_MESSAGE, inlineCallRefusal, oneAtATime } from "../cost/inlineGuard
 import { dailyUsage, heldToDailyLimit } from "../cost/usage";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
+import { isAdminEmail } from "../admin";
+import { whileVisitorWaits } from "../visitorWait";
 import type { FaceBox, PhotoCheck, PhotoSubject } from "../providers/vision/types";
 import type { ImageData } from "../providers/types";
 import { isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../schemas/child";
@@ -147,12 +149,50 @@ export type PhotoBytesResult =
   | { ok: true; photo: ImageData; check: PhotoCheck }
   | { ok: false; reason: "unreadable" | "busy" | "hourly" | "daily" | "credits" | "refused" | "failed"; message: string; detail?: string };
 
+/** Photos one account may send to be read in an hour, checked or not: three times its hourly photo checks (60 by default). Admins aren't limited, as with every photo limit. */
+export const photoReadsPerHour = () => 3 * getConfig().PHOTO_CHECKS_PER_HOUR;
+/** Said when an account has sent more photos to read than that. */
+export const TOO_MANY_PHOTOS = "You've sent a lot of photos in the last hour. Please wait a little, then try again.";
+
+// When each account's photos were read in the last hour (this website process; it is the only one).
+const reads = new Map<string, number[]>();
+
 /**
- * The check half of addPhoto, shared by every stored photo: normalizePhoto, then (vision provider not
- * "mock") inlineCallRefusal("photo.check"), then oneAtATime(withCostCeiling(checkPhoto)), then the
- * spend recorded on success or failure with `payload`.
+ * Takes one of the account's photo reads for this hour, or says there's none left. Reading a photo
+ * is free for the parent, but a big HEIC one costs the website seconds of work, and the hourly
+ * limit on photo checks only counts photos that could be read. Kept in memory, so it costs nothing.
+ */
+export function takePhotoRead(userId: string, now = Date.now()): boolean {
+  const recent = (reads.get(userId) ?? []).filter((t) => t > now - 3600_000);
+  if (recent.length >= photoReadsPerHour()) {
+    reads.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  // Bounded: an account whose hour has passed is dropped once there are many.
+  if (!reads.has(userId) && reads.size >= 10_000) for (const [k, v] of reads) if (!v.some((t) => t > now - 3600_000)) reads.delete(k);
+  reads.set(userId, recent);
+  return true;
+}
+
+async function isAdminAccount(userId: string): Promise<boolean> {
+  const u = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  return !!u && isAdminEmail(u.email);
+}
+
+/** Forgets every account's photo reads (tests). */
+export function forgetPhotoReads() {
+  reads.clear();
+}
+
+/**
+ * The check half of addPhoto, shared by every stored photo: the account's photo reads
+ * (takePhotoRead), normalizePhoto, then (vision provider not "mock") inlineCallRefusal("photo.check"),
+ * then oneAtATime(withCostCeiling(checkPhoto)), then the spend recorded on success or failure with `payload`.
  */
 export async function checkPhotoBytes(userId: string, bytes: Buffer, subject: PhotoSubject, payload: Record<string, string>): Promise<PhotoBytesResult> {
+  // The account is looked up only once it is past the limit.
+  if (!takePhotoRead(userId) && !(await isAdminAccount(userId))) return { ok: false, reason: "hourly", message: TOO_MANY_PHOTOS };
   let photo: ImageData;
   try {
     photo = await normalizePhoto(bytes);
@@ -173,7 +213,8 @@ export async function checkPhotoBytes(userId: string, bytes: Buffer, subject: Ph
   let check;
   try {
     // At most COST_CEILING_FACTOR times a check's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
-    check = await oneAtATime(userId, () => withCostCeiling("photo.check", checkCeilingUsd(vision.model, checkUsd), () => vision.checkPhoto(photo, subject)));
+    // The parent waits for this check: the shorter time limits (lib/visitorWait.ts).
+    check = await whileVisitorWaits(() => oneAtATime(userId, () => withCostCeiling("photo.check", checkCeilingUsd(vision.model, checkUsd), () => vision.checkPhoto(photo, subject))));
     if (!check) return { ok: false, reason: "busy", message: BUSY_MESSAGE };
   } catch (err) {
     // The failed check still cost money: charged like any other.

@@ -11,6 +11,7 @@
  *   balance can't cover its estimate. Admins are charged but never blocked.
  * - At checkout, credits can pay toward a book as long as CREDIT_REDEEM_KEEP_USD stays.
  */
+import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
@@ -132,7 +133,12 @@ export interface CreditSummary {
   redeemableUsd: number;
 }
 
-export async function getCredits(userId: string): Promise<CreditSummary> {
+/**
+ * The account's credits now. Shared within one page's render (React cache): the header's balance
+ * (app/layout.tsx) and the page's own look (home, cart, order, account and credits pages) are one
+ * set of lookups. Outside a render (actions, routes, the worker) each call reads afresh.
+ */
+export const getCredits = cache(async function getCredits(userId: string): Promise<CreditSummary> {
   if (!creditsEnabled()) return { enabled: false, balanceUsd: 0, lots: [], expiringSoonUsd: 0, nextExpiry: null, redeemableUsd: 0 };
   await ensureSignupCredits(userId);
   const now = new Date();
@@ -149,7 +155,7 @@ export async function getCredits(userId: string): Promise<CreditSummary> {
     nextExpiry: positive[0]?.expiresAt ?? null,
     redeemableUsd: Math.max(0, Math.floor((balanceUsd - getConfig().CREDIT_REDEEM_KEEP_USD) * 100) / 100),
   };
-}
+});
 
 /** Takes an amount from the balance, soonest-expiring credits first; anything left over becomes a deficit. */
 async function debit(t: Tx, userId: string, amountUsd: number, now = new Date()) {

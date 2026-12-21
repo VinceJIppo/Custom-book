@@ -33,7 +33,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-6">
-      <AutoRefresh active={making} everyMs={10_000} />
+      <AutoRefresh active={making} what="cart" everyMs={10_000} />
       <div className="min-w-0">
         <h1 className="heading">Your cart</h1>
         <p className="mt-2 max-w-2xl text-ink-muted">Every book in your cart is printed together and shipped together, so you pay for shipping once.</p>

@@ -24,7 +24,8 @@ const turnstile = () => (window as unknown as { turnstile?: Turnstile }).turnsti
 /**
  * Shrinks each photo the browser can read to a JPEG (most phone photos become 1 to 3 MB) and
  * checks the count and sizes, so a big send gets a clear message instead of an error page.
- * Photos the browser can't read (often HEIC) go as they are, for the server to convert.
+ * A HEIC photo the browser can't show is read by openPhoto too. Anything it still can't read
+ * goes as it is, for the server to convert.
  */
 async function preparePhotos(fd: FormData, maxPhotos: number): Promise<string | null> {
   const files = fd.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);

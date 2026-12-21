@@ -60,7 +60,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
 
   return (
     <div className="space-y-6">
-      <AutoRefresh active={busy} />
+      <AutoRefresh active={busy} what="book" id={book.id} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Link href={`/books/${book.id}`} className="ss-link body-s inline-flex min-h-11 items-center">

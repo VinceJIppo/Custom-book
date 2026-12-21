@@ -1,5 +1,5 @@
 import { creditProblem } from "../credits";
-import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { moderate } from "../safety/moderate";
 import type { Prisma } from "@prisma/client";
@@ -249,7 +249,7 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     return b;
   });
   return { ok: true, bookId: book.id };
-  });
+  }, { busy: { ok: false, message: SITE_BUSY } });
 }
 
 export async function getBookForUser(userId: string, bookId: string) {

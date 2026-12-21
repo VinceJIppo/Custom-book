@@ -12,6 +12,7 @@ import { latestReports, reportCounts, type ReportCounts, type ReportView } from 
 import { latestBoots, type BootView } from "@/lib/siteHealth/boots";
 import { deviceSummary, shortWait, whatHappened } from "@/lib/siteHealth/describe";
 import { Disclosure } from "@/components/Disclosure";
+import { REPORT_AFTER_FAILURES } from "@/components/clientReport";
 import { viewerTimes, type ViewerTimes } from "@/lib/time";
 import { moveMisplacedAction } from "./actions";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
@@ -141,6 +142,12 @@ function Counts({ label, c }: { label: string; c: ReportCounts }) {
       </p>
       <p>
         <span className="text-2xl tabular-nums">{c.errors}</span> <span className="body-s">couldn&apos;t load at all</span>
+      </p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.pageErrors}</span> <span className="body-s">showed the error page</span>
+      </p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.pollFails}</span> <span className="body-s">kept failing to check for news</span>
       </p>
       {c.reloads > c.healed && <p className="body-s text-ink-muted">{c.reloads - c.healed} reload{c.reloads - c.healed === 1 ? "" : "s"} didn&apos;t help (a note followed)</p>}
     </div>
@@ -289,7 +296,11 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
       <section className="space-y-3" data-testid="health-reports">
         <h2 className="title">Pages that didn&apos;t finish loading</h2>
         <p className="body-s text-ink-muted">
-          Each time a page showed the &ldquo;This page didn&apos;t finish loading&rdquo; note, reloaded itself because one of its code files didn&apos;t load, or couldn&apos;t load at all and showed the &ldquo;This page couldn&apos;t load&rdquo; page. For a server error, search the Render logs for its number to find the real error. Times are in your time zone.
+          Each time a page showed the &ldquo;This page didn&apos;t finish loading&rdquo; note, reloaded itself because one of its code files didn&apos;t load, couldn&apos;t load at all and showed the &ldquo;This page couldn&apos;t load&rdquo; page, showed the error page inside the site (such as &ldquo;We didn&apos;t get an answer in time&rdquo;), or
+          had its checks for news (a book&apos;s progress, or a page waiting for its pictures, drawings or print files) fail {REPORT_AFTER_FAILURES} times in a row. For a server error, search the Render logs for its number to find the real error. Times are in your time zone.
+        </p>
+        <p className="body-s text-ink-muted" data-testid="health-cloudflare">
+          Not counted here: a page that Cloudflare answered in our place with one of its own error pages (520, 521, 522, 523 or 524, when the website was down, restarting or too slow). Those never reach the website, so they only show in Cloudflare&apos;s dashboard: Analytics, HTTP traffic by status code.
         </p>
         {counts && (
           <div className="grid grid-cols-2 gap-3">

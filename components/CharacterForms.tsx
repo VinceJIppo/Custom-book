@@ -37,7 +37,7 @@ export function thumbOf(bitmap: ImageBitmap, box: Box | null) {
   return c.toDataURL("image/jpeg", 0.8);
 }
 
-/** A chosen photo: opened upright for a preview (bitmap is null when this browser can't read it, often HEIC). */
+/** A chosen photo: opened upright for a preview (bitmap is null when it can't be read here, even as a HEIC photo). */
 export interface ChosenPhoto {
   file: File;
   bitmap: ImageBitmap | null;
@@ -52,7 +52,7 @@ export async function choosePhoto(file: File): Promise<ChosenPhoto> {
 
 const WHOLE: Box = { left: 0, top: 0, width: 1, height: 1 };
 
-/** The file to upload: cropped and shrunk to a JPEG in the browser when it can read the photo; otherwise (often HEIC) the original. */
+/** The file to upload: cropped and shrunk to a JPEG in the browser when it can read the photo (HEIC too, components/PhotoCropper.tsx); otherwise the original, for the server to convert. */
 export async function photoToSend(p: Pick<ChosenPhoto, "file" | "bitmap"> & { box?: Box | null }, name: string): Promise<File> {
   return p.bitmap ? cropToJpeg(p.bitmap, p.box ?? WHOLE, name) : p.file;
 }
@@ -183,11 +183,18 @@ export function PhotoUpload({
   // Pets need no permission box (their check refuses any photo with a person in it).
   const needsConsent = !pet && !consentGiven;
 
+  // Photos being opened: a HEIC one this browser can't show takes a few seconds to read.
+  const [reading, setReading] = useState(0);
   const choose = async (files: FileList | File[] | null) => {
     setNote(null);
     const list = Array.from(files ?? []).slice(0, Math.max(0, remaining - picked.length));
     const out: Picked[] = [];
-    for (const file of list) out.push({ id: nextId.current++, ...(await choosePhoto(file)), box: null });
+    setReading((n) => n + list.length);
+    try {
+      for (const file of list) out.push({ id: nextId.current++, ...(await choosePhoto(file)), box: null });
+    } finally {
+      setReading((n) => Math.max(0, n - list.length));
+    }
     setPicked((p) => [...p, ...out]);
   };
 
@@ -217,7 +224,7 @@ export function PhotoUpload({
     let bytes = 0;
     const added: Record<string, Picked> = {};
     for (const it of items) {
-      // Shrink (and crop) in the browser when we can; HEIC on some browsers goes as is.
+      // Shrink (and crop) in the browser when we can; a photo it couldn't read at all goes as is.
       const f = await photoToSend(it, `${it.id}-${it.file.name}`);
       bytes += f.size;
       added[f.name] = it;
@@ -284,6 +291,11 @@ export function PhotoUpload({
             Up to {remaining} photo{remaining > 1 ? "s" : ""}, JPG, PNG or HEIC<span className="hidden pointer-fine:inline">. Or drag them here.</span>
           </span>
         </PhotoDropZone>
+      )}
+      {reading > 0 && (
+        <p role="status" className="body-s text-ink-muted" data-testid="reading-photos">
+          Opening {reading > 1 ? `${reading} photos` : "your photo"}...
+        </p>
       )}
       {picked.length > 0 && (
         <ul className="flex flex-wrap gap-3">

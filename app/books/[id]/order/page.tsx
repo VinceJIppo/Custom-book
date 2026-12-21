@@ -14,16 +14,9 @@ import { OrderForm } from "@/components/OrderForm";
 import { isAdminEmail } from "@/lib/admin";
 import { addToCartAction } from "@/app/cart/actions";
 import { viewerTimes } from "@/lib/time";
+import { WaitNote } from "@/components/WaitNote";
 
 export const dynamic = "force-dynamic";
-
-/** An honest wait message: how long it usually takes, and how long it has been. */
-function waitNote(since: Date | null) {
-  const minutes = since ? Math.floor((Date.now() - since.getTime()) / 60000) : 0;
-  if (minutes < 1) return "This usually takes a few minutes.";
-  if (minutes < 10) return `This usually takes a few minutes (started ${minutes} minute${minutes === 1 ? "" : "s"} ago).`;
-  return `This is taking longer than usual (started ${minutes} minutes ago).`;
-}
 
 export default async function OrderBook({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cancelled?: string }> }) {
   const user = await requireOnboardedUser();
@@ -36,6 +29,8 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
   // Hardcover only; the print files are made automatically if they aren't ready yet.
   exports = exports.filter((x) => x.product.binding === "hardcover");
   const files = exports.length ? null : await ensurePrintFiles(user.id, bookId);
+  // The wait note's first text (components/WaitNote.tsx), from the server's clock.
+  const drawnAt = new Date().getTime();
   if (files?.state === "ready") exports = (await orderableExports(user.id, bookId)).exports.filter((x) => x.product.binding === "hardcover");
   const sp = await searchParams;
   const providers = activeProviderNames();
@@ -78,7 +73,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
       )}
       {exports.length === 0 ? (
         <section className="ss-card" data-testid="needs-print-files">
-          <AutoRefresh active={files?.state === "making"} everyMs={10_000} />
+          <AutoRefresh active={files?.state === "making"} what="print" id={book.id} everyMs={10_000} />
           {files?.state === "failed" ? (
             <>
               <p className="font-semibold">We couldn&apos;t get the book ready to print yet.</p>
@@ -88,7 +83,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
             <>
               <p className="animate-pulse font-semibold">Getting your book ready for the printer...</p>
               <p className="mt-1 text-ink-muted" data-testid="print-files-wait">
-                {waitNote(files?.state === "making" ? files.since : null)} The page updates on its own, and you can leave it: we keep going.
+                <WaitNote since={files?.state === "making" ? files.since.toISOString() : null} serverNow={drawnAt} /> The page updates on its own, and you can leave it: we keep going.
               </p>
             </>
           )}

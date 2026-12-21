@@ -39,12 +39,19 @@ function stateOf(jobs: Array<{ status: string }>): StepState {
   return "working";
 }
 
-/** Plain-English progress for the live progress panel. */
-export async function getBookProgress(bookId: string, expectedStoryPages: number, opts: { withProblems?: boolean } = {}): Promise<BookProgress> {
+/** What progress needs of a book its caller has already read: then only the jobs are read here. */
+export type KnownBook = { status: string; outline: unknown; pages: Array<{ kind: string; imageStatus: string }> };
+
+/**
+ * Plain-English progress for the live progress panel. Pass `book` when the caller has just read it
+ * (the book page, the status route): the book and its pages aren't read again.
+ */
+export async function getBookProgress(bookId: string, expectedStoryPages: number, opts: { withProblems?: boolean; book?: KnownBook } = {}): Promise<BookProgress> {
+  const known = opts.book;
   const [book, jobs, pages] = await Promise.all([
-    db.book.findUnique({ where: { id: bookId }, select: { status: true, outline: true } }),
+    known ?? db.book.findUnique({ where: { id: bookId }, select: { status: true, outline: true } }),
     db.generationJob.findMany({ where: { bookId }, orderBy: { createdAt: "asc" }, select: { type: true, status: true, costUsd: true, error: true, attempts: true, maxAttempts: true, createdAt: true } }),
-    db.page.findMany({ where: { bookId, kind: "story" }, select: { imageStatus: true } }),
+    known ? known.pages.filter((p) => p.kind === "story") : db.page.findMany({ where: { bookId, kind: "story" }, select: { imageStatus: true } }),
   ]);
   const of = (t: string) => jobs.filter((j) => j.type === t);
   // A rewritten story runs these again: only the latest run counts.

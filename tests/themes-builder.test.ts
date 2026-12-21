@@ -194,13 +194,14 @@ describe("custom theme builder", () => {
       resetProviders({ story });
       const r = await draftCustomTheme(userId, { description: "He loves space, planets and little green guides" });
       expect(r).toEqual({ ok: false, message: "We couldn't draft that theme just now. Try describing it a little differently." });
-      expect(calls()).toBe(3);
+      // The admin waits for the draft, so two tries, not three (lib/visitorWait.ts).
+      expect(calls()).toBe(2);
       const rows = await db.generationJob.findMany({ where: { userId, type: "theme.draft" } });
       expect(rows).toHaveLength(1);
-      expect(rows[0].costUsd).toBeCloseTo(0.066, 6);
+      expect(rows[0].costUsd).toBeCloseTo(0.044, 6);
       expect((rows[0].payload as { failed?: string }).failed).toMatch(/Remove Star Wars/);
-      expect(await spent()).toBeCloseTo(0.066, 6);
-      expect((await getCredits(userId)).balanceUsd).toBeCloseTo(before - 0.066, 6);
+      expect(await spent()).toBeCloseTo(0.044, 6);
+      expect((await getCredits(userId)).balanceUsd).toBeCloseTo(before - 0.044, 6);
       // The AI call failed: charged, and no theme is saved.
       expect(await db.theme.count({ where: { ownerId: userId } })).toBe(0);
     });

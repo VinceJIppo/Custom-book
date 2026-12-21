@@ -18,6 +18,7 @@ import { getConfig } from "./config";
 import { listThemesForUser } from "./themes";
 import { isAdminEmail } from "./admin";
 import { ALL_OPTIONS_LABEL } from "./adminPages";
+import { whileVisitorWaits } from "./visitorWait";
 
 /**
  * Custom Theme Builder (admins only, at /themes): an admin describes what a child loves, Claude
@@ -163,14 +164,15 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   const earlier = await unfinishedDraft(userId, description, input.childAge);
   let drafted: { value: ThemeConfig; usage?: Usage; problem: Awaited<ReturnType<typeof checkThemeText>> } | null;
   try {
-    drafted = await oneAtATime(userId, async () => {
+    // The admin waits for the draft: the shorter time limits (lib/visitorWait.ts).
+    drafted = await whileVisitorWaits(() => oneAtATime(userId, async () => {
       if (earlier) return { value: earlier.config, problem: await checkThemeText(earlier.config, userId, { reserved: true }) };
       // At most COST_CEILING_FACTOR times a draft's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
       const d = await withCostCeiling("theme.draft", ceilingFor(THEME_DRAFT_USD, storyTryUsd(MAX_TOKENS.draftTheme, INPUT_TOKENS.draftTheme)), () => getStoryProvider().draftTheme({ description, childAge: input.childAge }));
       // A check that fails after a good draft still owes the draft.
       const problem = await afterPaid(d.usage, () => checkThemeText(d.value, userId, { reserved: true }));
       return { ...d, problem };
-    });
+    }));
   } catch (err) {
     // A failed draft still cost money: charged, but it doesn't use up a theme (recorded as failed).
     await recordFailedInlineSpend(userId, "theme.draft", err, { payload: { rejected: true } });

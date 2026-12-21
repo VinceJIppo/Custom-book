@@ -5,6 +5,7 @@ import { addCost, CostCeilingError, RefusalError, sumUsage, type ImageData, type
 import { tokenCostUsd } from "../../cost/prices";
 import { ceilingReached, noteSpend } from "../../cost/ceiling";
 import { log } from "../../log";
+import { visitorCallLimits } from "../../visitorWait";
 import { EFFORTS, type Effort } from "./effort";
 
 /**
@@ -65,14 +66,20 @@ export function realCaller(opts: ClaudeOptions): ModelCaller {
   return async ({ system, content, format, maxTokens, effort, fallbacks }) => {
     // Streaming avoids HTTP timeouts on long outputs. Server-side fallbacks
     // re-run a refused request on a fallback model inside the same call.
-    const stream = client.beta.messages.stream({
-      model: opts.model,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: "user", content }],
-      output_config: { format, effort: effort ?? opts.effort },
-      ...((fallbacks ?? opts.fallbacks) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
-    });
+    // A call a visitor waits for (lib/visitorWait.ts) gives up sooner when the service doesn't start
+    // answering, and tries once more instead of twice; background work keeps the SDK's 10 minutes.
+    const limits = visitorCallLimits();
+    const stream = client.beta.messages.stream(
+      {
+        model: opts.model,
+        max_tokens: maxTokens,
+        system,
+        messages: [{ role: "user", content }],
+        output_config: { format, effort: effort ?? opts.effort },
+        ...((fallbacks ?? opts.fallbacks) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+      },
+      limits ? { timeout: limits.timeoutMs, maxRetries: limits.maxRetries } : undefined,
+    );
     const msg = await stream.finalMessage();
     const text = msg.content
       .filter((b): b is Anthropic.Beta.Messages.BetaTextBlock => b.type === "text")
@@ -145,7 +152,9 @@ export class ClaudeJson {
     let problems: string[] | undefined;
     let softRetries = 0;
     let effort = opts.effort;
-    for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
+    // A visitor waiting gets fewer tries (lib/visitorWait.ts).
+    const maxAttempts = Math.min(this.maxAttempts, visitorCallLimits()?.maxAttempts ?? Infinity);
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       // The work this call belongs to may have spent its ceiling (lib/cost/ceiling.ts): no new try then.
       const stop = ceilingReached();
       if (stop) {
@@ -203,7 +212,7 @@ export class ClaudeJson {
       }
       const soft = opts.softCheck?.(parsed.data) ?? [];
       // At most one extra try for quality problems: each try costs a full call.
-      if (soft.length && attempt < this.maxAttempts && softRetries < 1) {
+      if (soft.length && attempt < maxAttempts && softRetries < 1) {
         softRetries++;
         problems = soft;
         log.warn(`${opts.label}: quality problems, trying again`, { attempt, problems: soft.slice(0, 3) });
@@ -211,7 +220,11 @@ export class ClaudeJson {
       }
       return { value: parsed.data, usage: sumUsage(this.name, usages) };
     }
-    const err = new Error(`${opts.label} failed after ${this.maxAttempts} attempts: ${(problems ?? []).join("; ")}`);
+    // Stopped early because a visitor waits: if the work's ceiling is spent too, the next try would
+    // have stopped on it, so the answer is that final one (not "try again", which would cost the same).
+    const spent = maxAttempts < this.maxAttempts ? ceilingReached() : null;
+    if (spent) throw addCost(new CostCeilingError(spent.label, spent.capUsd, spent.spentUsd), usages);
+    const err = new Error(`${opts.label} failed after ${maxAttempts} attempts: ${(problems ?? []).join("; ")}`);
     (err as Error & { usage?: Usage }).usage = sumUsage(this.name, usages);
     throw err;
   }

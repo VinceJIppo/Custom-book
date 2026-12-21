@@ -57,11 +57,23 @@ const getsAdminEmails = (email: string) => adminEmails().some((a) => a.toLowerCa
  * an admin has its zone cleared.
  */
 export async function rememberTimeZone(user: { id: string; email: string; timeZone: string | null }): Promise<void> {
-  if (!getsAdminEmails(user.email)) {
-    if (user.timeZone !== null) await db.user.updateMany({ where: { id: user.id }, data: { timeZone: null } });
-    return;
-  }
+  const zone = await timeZoneToSave(user);
+  if (zone !== undefined) await saveTimeZone(user, zone);
+}
+
+/**
+ * What rememberTimeZone would write for this account (a zone, or null to clear it), or undefined
+ * when nothing changes. It reads the browser's zone (a cookie) only for an admin, and writes nothing,
+ * so a page can ask while it renders and save afterwards (saveTimeZone, after the answer is out).
+ */
+export async function timeZoneToSave(user: { email: string; timeZone: string | null }): Promise<string | null | undefined> {
+  if (!getsAdminEmails(user.email)) return user.timeZone !== null ? null : undefined;
   const zone = await viewerTimeZone();
-  if (!zone || zone === user.timeZone) return;
-  await db.user.updateMany({ where: { id: user.id, deletedAt: null }, data: { timeZone: zone } });
+  return !zone || zone === user.timeZone ? undefined : zone;
+}
+
+/** Writes what timeZoneToSave found: an admin's zone, or null for an account that keeps none. */
+export async function saveTimeZone(user: { id: string }, zone: string | null): Promise<void> {
+  if (zone === null) await db.user.updateMany({ where: { id: user.id }, data: { timeZone: null } });
+  else await db.user.updateMany({ where: { id: user.id, deletedAt: null }, data: { timeZone: zone } });
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireOnboardedUser } from "@/lib/session";
-import { getStorage } from "@/lib/storage";
+import { existsWithin, getStorage } from "@/lib/storage";
 import { getConfig } from "@/lib/config";
 import { characterPagePrimary, MAX_PHOTOS, photoTips } from "@/lib/characters/service";
 import { ART_STYLE_LABELS, HOUSE_STYLE, houseStories, type ArtStyle } from "@/lib/schemas/theme";
@@ -94,8 +94,12 @@ export default async function CharacterPage({
         // A drawing someone can see (waiting to be picked, or the character) must have its file: if
         // it is gone, the page says so (and how to fix it) instead of showing a broken picture.
         const shown = s.status === "draft" ? keys : s.status === "approved" && s.selectedIndex != null ? [keys[s.selectedIndex]] : [];
+        // Asked all at once, and a check storage doesn't answer within 2 seconds counts as there (as a failed one does).
         const missing = new Set<string>();
-        for (const k of shown) if (k && !(await storage.exists(k).catch(() => true))) missing.add(k);
+        const there = await Promise.all(shown.map((k) => (k ? existsWithin(k) : null)));
+        shown.forEach((k, i) => {
+          if (k && there[i] === false) missing.add(k);
+        });
         if (missing.size) log.error("Character drawing's picture is missing from storage", { childId: child.id, sheetId: s.id, status: s.status, keys: [...missing] });
         const gone = keys.map((k) => missing.has(k));
         const bible = s.bible ? CharacterBibleSchema.safeParse(s.bible) : null;
@@ -189,7 +193,7 @@ export default async function CharacterPage({
 
   return (
     <div className="space-y-8">
-      <AutoRefresh active={busy} />
+      <AutoRefresh active={busy} what="drawing" id={child.id} />
       <div>
         <Link href="/" className="ss-link body-s inline-flex min-h-11 items-center">
           ← My books and characters

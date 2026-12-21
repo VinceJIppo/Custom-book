@@ -63,6 +63,28 @@ export async function enqueue(
   });
 }
 
+/**
+ * Several jobs in one insert (a book's pictures), with the same defaults as enqueue. Each is due a
+ * millisecond after the one before it, so they are taken in the order given. Returns how many.
+ */
+export async function enqueueMany(jobs: Array<{ type: JobType; payload: Prisma.InputJsonValue; opts: Omit<EnqueueOptions, "id"> }>, tx: Prisma.TransactionClient = db): Promise<number> {
+  if (!jobs.length) return 0;
+  const now = Date.now();
+  const r = await tx.generationJob.createMany({
+    data: jobs.map(({ type, payload, opts }, i) => ({
+      type,
+      payload,
+      userId: opts.userId,
+      childId: opts.childId,
+      bookId: opts.bookId,
+      pageId: opts.pageId,
+      maxAttempts: opts.maxAttempts ?? 3,
+      runAfter: opts.runAfter ?? new Date(now + i),
+    })),
+  });
+  return r.count;
+}
+
 /** Return jobs whose worker vanished to the queue. */
 export async function reclaimExpired(now = new Date()) {
   const res = await db.generationJob.updateMany({

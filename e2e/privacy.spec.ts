@@ -39,6 +39,27 @@ test("the footer's Privacy link and the Terms open the privacy policy", async ({
 });
 
 for (const theme of ["daytime", "bedtime"] as const) {
+  test(`${theme}: the footer's Open source link opens the notices, which read well on a phone`, async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await useTheme(page, theme);
+    await page.goto("/terms");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Open source", exact: true }).click();
+    await expect(page).toHaveURL(/\/licenses$/);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expect(page.getByRole("heading", { level: 1, name: "Open source notices" })).toBeVisible();
+    const notice = page.getByTestId("notice").filter({ hasText: "libheif-js" });
+    await expect(notice.getByRole("link", { name: "GNU Lesser General Public License, version 3" })).toHaveAttribute("href", "https://www.gnu.org/licenses/lgpl-3.0.html");
+    await expect(notice.getByRole("link", { name: "github.com/catdad-experiments/libheif-js" })).toBeVisible();
+    for (const h of await page.locator("main").locator("h1, h2").allInnerTexts()) {
+      expect(h, h).not.toContain(",");
+      expect(h.trim()[0], h).toMatch(/[A-Z]/);
+    }
+    await expect(page.locator("main .ss-btn--primary")).toHaveCount(0);
+    const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
+    expect(scroll, "page is wider than the window").toBeLessThanOrEqual(width);
+  });
+
   test(`${theme}: the privacy policy reads well on a phone`, async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
     await page.setViewportSize({ width: 390, height: 844 });

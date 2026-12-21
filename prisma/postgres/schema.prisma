@@ -137,6 +137,8 @@ model CreditPurchase {
 
   /// Refunds and chargebacks arrive with the payment reference.
   @@index([paymentRef])
+  /// Whether an account has paid (lib/payments/payer.ts), asked on most money decisions.
+  @@index([userId, status])
 }
 
 /// One-time sign-in emails: a link and a 6-digit code, one sign-in between them (using either
@@ -155,6 +157,8 @@ model LoginToken {
   createdAt DateTime  @default(now())
 
   @@index([email, createdAt])
+  /// The worker's clean-up of old sign-in links (lib/auth/magicLink.ts pruneSignInRecords).
+  @@index([createdAt])
 }
 
 /// Signed-in browsers. The cookie holds a random token; only its hash is stored.
@@ -168,6 +172,8 @@ model Session {
   lastSeenAt DateTime @default(now())
 
   @@index([userId])
+  /// The worker's clean-up of expired sign-ins.
+  @@index([expiresAt])
 }
 
 model ChildProfile {
@@ -431,6 +437,9 @@ model Book {
 
   @@index([userId])
   @@index([childId])
+  /// Books being made, read site-wide on every free start and AI job (lib/credits/hold.ts), and
+  /// the stuck-book repair (lib/jobs/aiJobs.ts), which also looks at updatedAt.
+  @@index([status, updatedAt])
 }
 
 model Page {
@@ -811,4 +820,13 @@ model ServerBoot {
   stoppedAt DateTime?
 
   @@index([startedAt])
+}
+
+/// Small facts the site keeps about itself, by name, outside any account. "screen-copies": how far
+/// the worker's one-time catch-up pass for screen copies has got, and that it has finished
+/// (lib/images/screenBackfill.ts).
+model SiteState {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

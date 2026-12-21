@@ -74,7 +74,7 @@ export default async function FamilyReady({ searchParams }: { searchParams: Prom
   const firstStarted = drawing.reduce((t, c) => (c.createdAt < t ? c.createdAt : t), drawing[0]?.createdAt ?? new Date());
   return (
     <div className="space-y-6">
-      <AutoRefresh active={drawing.length > 0} />
+      <AutoRefresh active={drawing.length > 0} what="family" id={people?.join(",") ?? ""} />
       <div>
         <Link href="/" className="ss-link body-s inline-flex min-h-11 items-center">
           ← My books and characters

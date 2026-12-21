@@ -50,6 +50,8 @@ test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-paint
   await page.getByTestId("create-book").click();
 
   await expect(page).toHaveURL(/\/books\/\w+$/);
+  // The address changes while the loading screen shows: wait for the book page itself first.
+  await expect(page.getByTestId("book-title")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("progress")).toBeHidden({ timeout: 90_000 });
   const book = page.getByTestId("flipbook");
   await expect(book.getByText(`starring ${childName} and ${momName}`).first()).toBeVisible();

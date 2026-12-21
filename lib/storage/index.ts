@@ -27,6 +27,22 @@ export function getStorage(): Storage {
   return instance;
 }
 
+/**
+ * Whether an object exists, asked while a page waits: null when storage hasn't answered (or failed)
+ * within `limitMs`, so the page can carry on as if it does. The question itself isn't stopped.
+ */
+export async function existsWithin(key: string, limitMs = 2000): Promise<boolean | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    getStorage()
+      .exists(key)
+      .catch(() => null),
+    new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), limitMs);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 /** Storage key helpers. Everything about a child lives under one prefix. */
 export const keys = {
   childPrefix: (userId: string, childId: string) => `users/${userId}/children/${childId}/`,

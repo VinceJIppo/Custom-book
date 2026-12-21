@@ -292,6 +292,24 @@ const EnvSchema = z.object({
   UNFUNDED_WORD_CHECKS_PER_DAY: z.coerce.number().int().min(0).max(1000).default(20),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(3),
   JOB_LEASE_SECONDS: z.coerce.number().int().min(10).default(300),
+  /**
+   * The worker's memory watch (lib/jobs/memoryWatch.ts): above this many MB in its container it closes
+   * the print browser and takes no new jobs until memory falls. Unset: 85% of the container's own
+   * limit (about 1.7 GB of 2 GB), and nothing when the container has none. 0 turns the watch off.
+   */
+  WORKER_MEMORY_LIMIT_MB: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  /**
+   * How long a look at the free accounts' spend today is reused (lib/cost/siteBudget.ts). Near the
+   * budget, the last check before work is saved always looks again.
+   */
+  FREE_BUDGET_CACHE_SECONDS: z.coerce.number().int().min(15).max(60).default(30),
+  /**
+   * What the worker's other slots take while a print render runs (lib/jobs/runner.ts): "light" (the
+   * story's words, plans, order steps; pictures and drawings wait for the render) or "all" (anything
+   * but a second render). "all" is for a worker with a machine of its own, and for the e2e tests,
+   * whose specs run side by side and would otherwise wait minutes behind each other's renders.
+   */
+  PRINT_RENDER_SIDE_JOBS: z.enum(["light", "all"]).default("light"),
   /** Most pictures one picture job may draw across all its tries (each one is billed). */
   MAX_DRAWS_PER_PICTURE: z.coerce.number().int().min(1).max(20).default(4),
   /**

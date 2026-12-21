@@ -68,9 +68,61 @@ export async function freeCommittedToday(): Promise<number> {
   return free + reserved;
 }
 
+/**
+ * freeCommittedToday reads every job and every book being made, site-wide, and it is asked on every
+ * free start and before every free AI job the worker runs. So its answer is reused for
+ * FREE_BUDGET_CACHE_SECONDS, with every estimate freeBudgetProblem let through since added on top
+ * (work this process started, or a paid check it made, that the reused answer can't know about).
+ * Within NEAR_BUDGET_SHARE of the budget every check reads it afresh: the last check before a book is
+ * saved (inside withSiteLock), so books started together near the end of the day's budget still
+ * can't all fit under it; the checks of work started without that lock (a character drawing, a
+ * photo check); and the worker's, so a stale answer never holds a book's pictures until tomorrow.
+ */
+export const NEAR_BUDGET_SHARE = 0.2;
+let committed: { usd: number; at: number; day: string; config: object } | null = null;
+let reading: Promise<number> | null = null;
+// Estimates freeBudgetProblem let through, with when. A fresh look keeps those let through after it
+// started: its reads may have been made before that work was saved.
+let setAside: Array<{ at: number; usd: number }> = [];
+const setAsideUsd = () => setAside.reduce((s, a) => s + a.usd, 0);
+
+/** A fresh look, shared by callers that ask at the same moment. */
+function readCommitted(): Promise<number> {
+  const startedAt = Date.now();
+  reading ??= freeCommittedToday()
+    .then((usd) => {
+      committed = { usd, at: Date.now(), day: serverDay(new Date()), config: getConfig() };
+      setAside = setAside.filter((a) => a.at >= startedAt);
+      return usd + setAsideUsd();
+    })
+    .finally(() => (reading = null));
+  return reading;
+}
+
+/** The reused answer while it is recent, from today and from the same settings, else a fresh one. */
+async function committedSoon(): Promise<{ usd: number; fresh: boolean }> {
+  const c = committed;
+  const cfg = getConfig();
+  if (c && c.config === cfg && Date.now() - c.at < cfg.FREE_BUDGET_CACHE_SECONDS * 1000 && c.day === serverDay(new Date())) return { usd: c.usd + setAsideUsd(), fresh: false };
+  return { usd: await readCommitted(), fresh: true };
+}
+
+/** Near the budget, an answer that wasn't just read is read again. */
+async function committedFor(estimateUsd: number): Promise<number> {
+  const soon = await committedSoon();
+  if (soon.fresh || soon.usd + estimateUsd <= getConfig().FREE_DAILY_BUDGET_USD * (1 - NEAR_BUDGET_SHARE)) return soon.usd;
+  return readCommitted();
+}
+
+/** Forgets the reused answer (tests, and anything that must see the very latest). */
+export function forgetFreeBudget() {
+  committed = null;
+  setAside = [];
+}
+
 /** True once free accounts together have spent (or set aside) today's FREE_DAILY_BUDGET_USD. */
 export async function freeBudgetUsedUp(): Promise<boolean> {
-  return (await freeCommittedToday()) >= getConfig().FREE_DAILY_BUDGET_USD;
+  return (await committedFor(0)) >= getConfig().FREE_DAILY_BUDGET_USD;
 }
 
 /**
@@ -79,6 +131,11 @@ export async function freeBudgetUsedUp(): Promise<boolean> {
  */
 export async function freeBudgetProblem(user: { id: string; email: string }, estimateUsd: number): Promise<string | null> {
   if (isAdminEmail(user.email) || (await isPayer(user.id))) return null;
-  if ((await freeCommittedToday()) + Math.max(estimateUsd, 0) <= getConfig().FREE_DAILY_BUDGET_USD) return null;
+  const estimate = Math.max(estimateUsd, 0);
+  if ((await committedFor(estimate)) + estimate <= getConfig().FREE_DAILY_BUDGET_USD) {
+    // The caller starts this work next: later reused answers count it until a fresh look that started after it.
+    if (estimate > 0) setAside.push({ at: Date.now(), usd: estimate });
+    return null;
+  }
   return "StoryStar is very busy today, so new free books and pictures are paused until tomorrow. Everything you've made is safe. Please come back tomorrow.";
 }

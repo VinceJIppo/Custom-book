@@ -20,6 +20,7 @@ import { isAdminEmail } from "../admin";
 import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
 import { imageProviderChoice } from "../providers/registry";
+import { whileVisitorWaits } from "../visitorWait";
 
 /**
  * Single-page editing. Every change that alters a page first saves the current
@@ -122,8 +123,11 @@ async function reviseTextWithAILocked(userId: string, pageId: string, instructio
   let res;
   try {
     // At most COST_CEILING_FACTOR times a rewrite's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
-    res = await oneAtATime(userId, () =>
-      withCostCeiling("page.revise", ceilingFor(REWRITE_USD, storyTryUsd(MAX_TOKENS.revise, INPUT_TOKENS.revise)), () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx, around)),
+    // The parent waits for it: the shorter time limits (lib/visitorWait.ts).
+    res = await whileVisitorWaits(() =>
+      oneAtATime(userId, () =>
+        withCostCeiling("page.revise", ceilingFor(REWRITE_USD, storyTryUsd(MAX_TOKENS.revise, INPUT_TOKENS.revise)), () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx, around)),
+      ),
     );
   } catch (err) {
     // A failed rewrite is charged for what it cost (it doesn't use up a rewrite) and the page stays as it was.

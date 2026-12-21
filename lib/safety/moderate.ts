@@ -6,6 +6,7 @@ import { ceilingFor, oneTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
 import { getConfig } from "../config";
 import { errorMessage, log } from "../log";
+import { whileVisitorWaits } from "../visitorWait";
 import type { ModerationResult } from "../providers/moderation/types";
 
 /** High-side cost of one paid word check. */
@@ -32,7 +33,8 @@ async function checkAndCharge(text: string, who: { userId: string; bookId?: stri
   try {
     // At most COST_CEILING_FACTOR times a check's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
     const oneTry = oneTryUsd(getConfig().VISION_MODEL, MAX_TOKENS.moderation, INPUT_TOKENS.moderation);
-    res = await withCostCeiling("moderation.check", ceilingFor(CHECK_USD, oneTry), () => getModeration().check(text));
+    // Every word check runs while someone waits on a save: the shorter time limits (lib/visitorWait.ts).
+    res = await whileVisitorWaits(() => withCostCeiling("moderation.check", ceilingFor(CHECK_USD, oneTry), () => getModeration().check(text)));
   } catch (err) {
     // The failed check still cost money: charge it like any other.
     await recordFailedInlineSpend(who.userId, "moderation.check", err, { bookId: who.bookId });
@@ -59,7 +61,7 @@ async function checkAndCharge(text: string, who: { userId: string; bookId?: stri
 export async function moderate(text: string, who?: { userId: string; bookId?: string }): Promise<ModerationResult & { limited?: boolean }> {
   const provider = getModeration();
   if (!who || !text.trim() || provider.name === "mock") {
-    const r = await provider.check(text);
+    const r = await whileVisitorWaits(() => provider.check(text));
     if (who && r.usage && r.usage.costUsd > 0) await recordInlineSpend(who.userId, "moderation.check", r.usage, { bookId: who.bookId });
     return r;
   }
@@ -81,6 +83,6 @@ export async function moderate(text: string, who?: { userId: string; bookId?: st
  */
 export async function moderateReserved(text: string, who: { userId: string; bookId?: string }): Promise<ModerationResult & { limited?: boolean }> {
   const provider = getModeration();
-  if (!text.trim() || provider.name === "mock") return provider.check(text);
+  if (!text.trim() || provider.name === "mock") return whileVisitorWaits(() => provider.check(text));
   return checkAndCharge(text, who);
 }

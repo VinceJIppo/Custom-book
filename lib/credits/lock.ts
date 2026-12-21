@@ -13,6 +13,19 @@ const LEASE_MS = 120_000;
 
 export const LOCK_BUSY = "We're still starting your last request. Please wait a moment, then try again.";
 
+/** The longest a request waits its turn for the site-wide budget decision. */
+export const SITE_LOCK_WAIT_MS = 10_000;
+export const SITE_BUSY = "StoryStar is very busy right now, so nothing was started. Please try again in a minute.";
+
+/** A request that waited SITE_LOCK_WAIT_MS for its turn and gave up. Nothing was started or charged. */
+export class SiteLockBusyError extends Error {
+  constructor() {
+    super(SITE_BUSY);
+    this.name = "SiteLockBusyError";
+  }
+}
+
+// Settles once every section that started before the next caller has finished. Never rejects.
 let siteQueue: Promise<unknown> = Promise.resolve();
 
 /**
@@ -21,10 +34,26 @@ let siteQueue: Promise<unknown> = Promise.resolve();
  * money, so many free accounts starting books at once can't all fit under the budget. These
  * sections are short (no AI calls). The site runs one web process, which makes this site-wide;
  * the worker's backstop (lib/jobs/runner.ts) covers anything that still slips through.
+ *
+ * A request waits at most SITE_LOCK_WAIT_MS for its turn (a slow database could otherwise queue
+ * every new book behind it with no end), then gives `busy` when the caller passed one, or throws
+ * SiteLockBusyError, whose message says nothing was started.
  */
-export function withSiteLock<T>(fn: () => Promise<T>): Promise<T> {
-  const run = siteQueue.then(fn, fn);
-  siteQueue = run.catch(() => undefined);
+export function withSiteLock<T>(fn: () => Promise<T>, opts: { busy?: T; waitMs?: number } = {}): Promise<T> {
+  const before = siteQueue;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const turn = new Promise<boolean>((go) => {
+    timer = setTimeout(() => go(false), opts.waitMs ?? SITE_LOCK_WAIT_MS);
+    void before.then(() => go(true));
+  });
+  const run = turn.then((got) => {
+    clearTimeout(timer);
+    if (got) return fn();
+    if ("busy" in opts) return opts.busy as T;
+    throw new SiteLockBusyError();
+  });
+  // The next caller waits for this section, or, when this one gave up waiting, for the ones before it.
+  siteQueue = turn.then((got) => (got ? run.then(() => undefined, () => undefined) : before));
   return run;
 }
 

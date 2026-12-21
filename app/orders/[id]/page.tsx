@@ -10,6 +10,7 @@ import { getStorage } from "@/lib/storage";
 import { viewerTimes } from "@/lib/time";
 import { CalendarDate } from "@/components/CalendarDate";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { AWAITING_PAYMENT_MS } from "@/lib/watch/stamps";
 import { OrderStatusBadge, OrderSteps } from "@/components/OrderStatus";
 import { checkStatusAction, resendOrderAction } from "@/app/orders/actions";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
@@ -55,7 +56,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
   return (
     <div className="space-y-6">
-      <AutoRefresh active={order.status === "awaiting_payment" || order.status === "paid"} everyMs={10_000} />
+      {/* An order left waiting for its payment stops asking after a few minutes (the parent may have left checkout). */}
+      <AutoRefresh active={order.status === "awaiting_payment" || order.status === "paid"} what="order" id={order.id} everyMs={10_000} stopAfterMs={order.status === "awaiting_payment" ? AWAITING_PAYMENT_MS : undefined} />
       <Link href="/orders" className="ss-link body-s inline-flex min-h-11 items-center">
         ← All orders
       </Link>

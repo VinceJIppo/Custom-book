@@ -286,9 +286,9 @@ function FamilyFormRound({ firstKind, returnTo, pets, saved = false }: FamilyFor
   const update = (key: string, change: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
   const updatePhoto = (key: string, id: number, change: Partial<RowPhoto>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, photos: r.photos.map((p) => (p.id === id ? { ...p, ...change } : p)) } : r)));
-  // Chosen or dropped photos (as many as the row has room for): each opened for its preview and crop.
-  // If this browser can't open one, or takes too long, the file goes as it is (as a HEIC photo does
-  // where the browser can't read it).
+  // Chosen or dropped photos (as many as the row has room for): each opened for its preview and crop
+  // (a HEIC photo this browser can't show is read by openPhoto). If one still can't be opened, or
+  // takes too long, the file goes as it is, for the server to convert.
   const pickPhotos = (key: string, files: File[]) => {
     const row = rows.find((r) => r.key === key);
     const take = files.slice(0, Math.max(0, ROW_PHOTOS - (row?.photos.length ?? 0) - (row?.reading ?? 0)));
@@ -413,7 +413,7 @@ function FamilyFormRound({ firstKind, returnTo, pets, saved = false }: FamilyFor
       for (const r of rows) {
         if (isNewborn(r)) continue;
         for (const p of r.photos) {
-          // Shrunk to a JPEG in the browser when it can read the photo; HEIC on some browsers goes as is.
+          // Shrunk to a JPEG in the browser when it can read the photo (HEIC too); one it couldn't read goes as is.
           const f = await photoToSend({ ...p.photo, box: p.box }, `${r.key}-${p.id}-${p.photo.file.name}`);
           biggest = Math.max(biggest, f.size);
           fd.append(`photo_${r.key}`, f, f.name);

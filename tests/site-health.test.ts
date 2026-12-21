@@ -9,7 +9,7 @@ import { resetProviders } from "@/lib/providers/registry";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { DAY, HOUR } from "@/lib/rateLimit";
 import { CODE_GUARD_SCRIPT } from "@/components/brand/codeGuard";
-import { BOOT_KEEP_DAYS, REPORT_CAP, REPORT_KEEP_DAYS, latestReports, pruneSiteHealth, reportCounts } from "@/lib/siteHealth/reports";
+import { BOOT_KEEP_DAYS, REPORT_CAP, REPORT_KEEP_DAYS, latestReports, pruneSiteHealth, reportCounts, reportsSaved } from "@/lib/siteHealth/reports";
 import { BOOTS_PER_HOUR, holdExitUntil, latestBoots, markStopped, markStoppedWithin, recordBoot, recordWebsiteStart, STOP_WAIT_MS } from "@/lib/siteHealth/boots";
 import { bootLabel, deviceSummary, healedCount, likelyCause, shortWait, whatHappened } from "@/lib/siteHealth/describe";
 import { serverBuild, shortBuild } from "@/lib/siteHealth/build";
@@ -105,6 +105,12 @@ describe("browsers' reports are saved for /admin/health", () => {
     clock += 61_000;
     vi.useFakeTimers({ toFake: ["Date"], now: clock });
   });
+  // Each report is saved once the answer is out (lib/siteHealth/reports.ts saveClientReportSoon): wait for it.
+  const post = async (r: NextRequest) => {
+    const res = await POST(r);
+    await reportsSaved();
+    return res;
+  };
   const req = (body: unknown) => new NextRequest("http://localhost/api/client-report", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "content-type": "application/json" } });
   const sample = { kind: "stuck", why: "failed", path: "/books/b1/pages/p1", ms: 26000, hiddenMs: 2000, readyState: "complete", pending: ["/_next/static/chunks/slow.js"], failed: ["/_next/static/chunks/app.js"], nav: "navigate", conn: "3g", pageBuild: PAGE_BUILD, ua: IPHONE };
 
@@ -113,7 +119,7 @@ describe("browsers' reports are saved for /admin/health", () => {
     setEnv({ RENDER_GIT_COMMIT: SERVER_BUILD });
     const parent = await makeUser("parent@example.com");
     session.user = parent;
-    const res = await POST(req({ ...sample, path: "/books/b1/pages/p1<script>" }));
+    const res = await post(req({ ...sample, path: "/books/b1/pages/p1<script>" }));
     expect(res.status).toBe(204);
     const rows = await db.clientReport.findMany();
     expect(rows).toHaveLength(1);
@@ -126,23 +132,23 @@ describe("browsers' reports are saved for /admin/health", () => {
 
   it("stores the tab's retry marker, and refuses a malformed one", async () => {
     vi.spyOn(log, "warn").mockImplementation(() => undefined);
-    for (const tab of ["1734170000000-k3j9x2ab", "", "bad tab", "a".repeat(41)]) expect((await POST(req({ ...sample, tab }))).status).toBe(204);
+    for (const tab of ["1734170000000-k3j9x2ab", "", "bad tab", "a".repeat(41)]) expect((await post(req({ ...sample, tab }))).status).toBe(204);
     expect((await db.clientReport.findMany()).map((r) => r.tab).sort()).toEqual(["1734170000000-k3j9x2ab", null]);
   });
 
   it("past the limit, still takes one note from each tab whose reload it took", async () => {
     vi.spyOn(log, "warn").mockImplementation(() => undefined);
     // A's page reloads itself, then the rush of a deploy fills the minute.
-    await POST(req({ ...sample, kind: "retry", tab: "1734170000000-visitora" }));
-    for (let i = 0; i < 29; i++) await POST(req({ ...sample, kind: "retry", tab: `1734170000000-other${i}` }));
+    await post(req({ ...sample, kind: "retry", tab: "1734170000000-visitora" }));
+    for (let i = 0; i < 29; i++) await post(req({ ...sample, kind: "retry", tab: `1734170000000-other${i}` }));
     expect(await db.clientReport.count()).toBe(30);
     // A's reloaded page shows the note: it comes in. Another one from A, a note from a tab that
     // never reloaded, and a further retry don't.
-    await POST(req({ ...sample, tab: "1734170000000-visitora" }));
-    await POST(req({ ...sample, tab: "1734170000000-visitora" }));
-    await POST(req({ ...sample, tab: "1734170000000-strangers" }));
-    await POST(req(sample));
-    await POST(req({ ...sample, kind: "retry", tab: "1734170000000-visitorb" }));
+    await post(req({ ...sample, tab: "1734170000000-visitora" }));
+    await post(req({ ...sample, tab: "1734170000000-visitora" }));
+    await post(req({ ...sample, tab: "1734170000000-strangers" }));
+    await post(req(sample));
+    await post(req({ ...sample, kind: "retry", tab: "1734170000000-visitorb" }));
     const notes = await db.clientReport.findMany({ where: { kind: "stuck" } });
     expect(notes.map((r) => r.tab)).toEqual(["1734170000000-visitora"]);
     expect(await db.clientReport.count()).toBe(31);
@@ -153,7 +159,7 @@ describe("browsers' reports are saved for /admin/health", () => {
     vi.spyOn(log, "warn").mockImplementation(() => undefined);
     const { kind: _kind, pageBuild: _build, ...bare } = sample;
     for (const body of [{ ...sample, kind: "retry" }, { ...sample, kind: "code-stuck" }, bare, { ...sample, pageBuild: "" }]) {
-      expect((await POST(req(body))).status).toBe(204);
+      expect((await post(req(body))).status).toBe(204);
     }
     const rows = await db.clientReport.findMany({ orderBy: { createdAt: "asc" } });
     expect(rows.map((r) => r.kind).sort()).toEqual(["retry", "stuck", "stuck", "stuck"]);
@@ -165,27 +171,27 @@ describe("browsers' reports are saved for /admin/health", () => {
   it("refuses anything that isn't a small, well-formed report, including a bad pageBuild", async () => {
     const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
     const bad = ["", "not json", { ...sample, kind: "other" }, { ...sample, why: "bored" }, { ...sample, ua: "x".repeat(5000) }, { ...sample, pageBuild: "abc-123" }, { ...sample, pageBuild: "a".repeat(65) }, { ...sample, pageBuild: 12 }];
-    for (const body of bad) expect((await POST(req(body))).status).toBe(204);
+    for (const body of bad) expect((await post(req(body))).status).toBe(204);
     expect(warn).not.toHaveBeenCalled();
     expect(await db.clientReport.count()).toBe(0);
   });
 
   it("keeps the rate limit: at most 30 reports a minute are logged or stored", async () => {
     const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
-    for (let i = 0; i < 31; i++) expect((await POST(req(sample))).status).toBe(204);
+    for (let i = 0; i < 31; i++) expect((await post(req(sample))).status).toBe(204);
     expect(warn).toHaveBeenCalledTimes(30);
     expect(await db.clientReport.count()).toBe(30);
     // A minute later, reports are taken again.
     vi.setSystemTime(clock + 61_000);
     clock += 61_000;
-    await POST(req(sample));
+    await post(req(sample));
     expect(await db.clientReport.count()).toBe(31);
   });
 
   it("still answers, and still logs, when the database fails", async () => {
     const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
     vi.spyOn(db.clientReport, "create").mockRejectedValueOnce(new Error("database gone"));
-    const res = await POST(req(sample));
+    const res = await post(req(sample));
     expect(res.status).toBe(204);
     expect(warn).toHaveBeenCalledWith("A page's code didn't start in the browser", expect.objectContaining({ why: "failed", connection: "3g" }));
     expect(warn).toHaveBeenCalledWith("Couldn't save a page's code report", expect.objectContaining({ err: "database gone" }));
@@ -195,36 +201,90 @@ describe("browsers' reports are saved for /admin/health", () => {
     const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
     setEnv({ RENDER_GIT_COMMIT: SERVER_BUILD });
     session.user = await makeUser("parent@example.com");
-    const res = await POST(req({ kind: "error", digest: "2283764829", path: "/books/b1<script>", pageBuild: PAGE_BUILD, ua: IPHONE, extra: "dropped" }));
+    const res = await post(req({ kind: "error", digest: "2283764829", path: "/books/b1<script>", pageBuild: PAGE_BUILD, ua: IPHONE, extra: "dropped" }));
     expect(res.status).toBe(204);
     const rows = await db.clientReport.findMany();
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ kind: "error", why: "2283764829", path: "/books/b1script", ms: 0, hiddenMs: 0, readyState: "", pageBuild: PAGE_BUILD, serverBuild: SERVER_BUILD, userId: null, ua: "", tab: null, nav: null, conn: null });
     expect(warn).toHaveBeenCalledWith("A page couldn't load and showed the error page", { digest: "2283764829", path: "/books/b1script", pageBuild: PAGE_BUILD });
     // An error in the browser has no digest; an old page may send no build.
-    expect((await POST(req({ kind: "error", path: "/" }))).status).toBe(204);
+    expect((await post(req({ kind: "error", path: "/" }))).status).toBe(204);
     expect((await db.clientReport.findFirstOrThrow({ where: { path: "/" } })).why).toBe("");
   });
 
   it("refuses a malformed error report, and counts error reports toward the limit", async () => {
     const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
     for (const body of [{ kind: "error", digest: "12 34", path: "/" }, { kind: "error", digest: "a".repeat(65), path: "/" }, { kind: "error", digest: "1", path: "x".repeat(201) }, { kind: "error", digest: "1" }, { kind: "error", digest: "1", path: "/", pageBuild: "abc-123" }]) {
-      expect((await POST(req(body))).status).toBe(204);
+      expect((await post(req(body))).status).toBe(204);
     }
     expect(warn).not.toHaveBeenCalled();
     expect(await db.clientReport.count()).toBe(0);
     // In a fresh minute: 30 are taken, the 31st isn't.
     clock += 61_000;
     vi.setSystemTime(clock);
-    for (let i = 0; i < 31; i++) await POST(req({ kind: "error", digest: String(i), path: "/" }));
+    for (let i = 0; i < 31; i++) await post(req({ kind: "error", digest: String(i), path: "/" }));
     expect(await db.clientReport.count()).toBe(30);
   });
 
   it("an error report still answers when the database fails", async () => {
     const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
     vi.spyOn(db.clientReport, "create").mockRejectedValueOnce(new Error("database gone"));
-    expect((await POST(req({ kind: "error", digest: "77", path: "/" }))).status).toBe(204);
+    expect((await post(req({ kind: "error", digest: "77", path: "/" }))).status).toBe(204);
     expect(warn).toHaveBeenCalledWith("Couldn't save a page's error report", expect.objectContaining({ err: "database gone" }));
+  });
+
+  it("stores a page that showed the error page: which one, its digest when the server sent one, the path and builds, never the account", async () => {
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
+    setEnv({ RENDER_GIT_COMMIT: SERVER_BUILD });
+    session.user = await makeUser("parent@example.com");
+    expect((await post(req({ kind: "page-error", sort: "no-answer", digest: "", path: "/books/b1<x>", pageBuild: PAGE_BUILD }))).status).toBe(204);
+    expect((await post(req({ kind: "page-error", sort: "error", digest: "2283764829", path: "/cart" }))).status).toBe(204);
+    const rows = await db.clientReport.findMany({ orderBy: { createdAt: "asc" } });
+    expect(rows.map((r) => [r.kind, r.why, r.path, r.userId, r.ua])).toEqual([
+      ["page-error", "no-answer", "/books/b1x", null, ""],
+      ["page-error", "error:2283764829", "/cart", null, ""],
+    ]);
+    expect(rows[0]).toMatchObject({ pageBuild: PAGE_BUILD, serverBuild: SERVER_BUILD, ms: 0, hiddenMs: 0 });
+    expect(warn).toHaveBeenCalledWith("A page showed the error page", { sort: "no-answer", digest: undefined, path: "/books/b1x", pageBuild: PAGE_BUILD });
+    // Anything else is refused.
+    for (const body of [{ kind: "page-error", sort: "bored", path: "/" }, { kind: "page-error", sort: "error", digest: "1 2", path: "/" }, { kind: "page-error", sort: "error", path: "x".repeat(201) }]) expect((await post(req(body))).status).toBe(204);
+    expect(await db.clientReport.count()).toBe(2);
+  });
+
+  it("stores a page whose checks for news kept failing: what it checked, the last reason, the connection and the browser", async () => {
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => undefined);
+    session.user = await makeUser("parent@example.com");
+    const body = { kind: "poll", what: "progress", why: "timeout", asks: 3, path: "/books/b1", pageBuild: PAGE_BUILD, conn: "3g", ua: ANDROID };
+    expect((await post(req(body))).status).toBe(204);
+    const [row] = await db.clientReport.findMany();
+    expect(row).toMatchObject({ kind: "poll", why: "progress:timeout", path: "/books/b1", conn: "3g", pageBuild: PAGE_BUILD, userId: null });
+    expect(row.ua).toContain("Android");
+    expect(warn).toHaveBeenCalledWith("A page's checks for news kept failing", expect.objectContaining({ what: "progress", why: "timeout", asks: 3, path: "/books/b1", connection: "3g" }));
+    for (const bad of [{ ...body, what: "everything" }, { ...body, why: "no answer!" }, { ...body, why: "" }, { ...body, ua: "x".repeat(251) }]) expect((await post(req(bad))).status).toBe(204);
+    expect(await db.clientReport.count()).toBe(1);
+  });
+
+  it("logs first and answers without waiting for the database, which saves the report afterwards", async () => {
+    const order: string[] = [];
+    vi.spyOn(log, "warn").mockImplementation((msg: string) => void order.push(`log: ${msg}`));
+    let finish: () => void = () => {};
+    const create = db.clientReport.create.bind(db.clientReport);
+    vi.spyOn(db.clientReport, "create").mockImplementation(((args: Parameters<typeof create>[0]) => {
+      order.push("save");
+      // A database that takes its time: the answer has already gone.
+      return new Promise((resolve) => (finish = () => resolve(create(args)))) as ReturnType<typeof create>;
+    }) as unknown as typeof db.clientReport.create);
+    for (const body of [sample, { kind: "error", digest: "1", path: "/" }, { kind: "page-error", sort: "no-answer", path: "/" }, { kind: "poll", what: "refresh", why: "http-503", path: "/cart", ua: IPHONE }]) {
+      order.length = 0;
+      const answered = await Promise.race([POST(req(body)).then((r) => r.status), new Promise((r) => setTimeout(() => r("waited"), 1000))]);
+      expect(answered, JSON.stringify(body)).toBe(204);
+      expect(order[0]).toMatch(/^log: /);
+      await vi.waitFor(() => expect(order).toContain("save"));
+      expect(await db.clientReport.count()).toBeLessThan(4);
+      finish();
+      await reportsSaved();
+    }
+    expect(await db.clientReport.count()).toBe(4);
   });
 
   it("the page code guard sends its build, and a retry report before reloading itself", () => {
@@ -480,6 +540,15 @@ describe("plain words", () => {
     expect(whatHappened("retry", "failed")).toBe("A code file didn't load, so the page reloaded itself");
     expect(whatHappened("error", "ABC123")).toBe("The page couldn't load (server error ABC123)");
     expect(whatHappened("error", "")).toBe("The page couldn't load (an error in the browser)");
+    expect(whatHappened("page-error", "error:2283764829")).toBe("The page showed the error page (server error 2283764829)");
+    expect(whatHappened("page-error", "error")).toBe("The page showed the error page (an error in the browser)");
+    expect(whatHappened("page-error", "no-answer")).toBe('No answer came in time, so the page showed "We didn\'t get an answer in time" (often a restart or a slow moment)');
+    expect(whatHappened("page-error", "offline")).toBe('The connection dropped, so the page showed "We couldn\'t reach StoryStar"');
+    expect(whatHappened("page-error", "stale")).toBe('The page was from before an update, so it showed "StoryStar was just updated"');
+    expect(whatHappened("poll", "progress:timeout")).toBe("A book's progress checks failed 3 times in a row: no answer within the time limit");
+    expect(whatHappened("poll", "refresh:http-503")).toBe("A page's checks for news failed 3 times in a row: the server was busy");
+    expect(whatHappened("poll", "refresh:http-502")).toBe("A page's checks for news failed 3 times in a row: the server answered 502");
+    expect(whatHappened("poll", "refresh:network")).toBe("A page's checks for news failed 3 times in a row: the connection failed");
   });
 
   it("names a deploy or a restart of the website as the likely cause, and nothing otherwise", () => {
@@ -527,7 +596,7 @@ describe("plain words", () => {
     // Visitor C's reload didn't help: its note came 20 minutes later.
     await report({ kind: "retry", path: "/", ua: IPHONE, tab: "1734170000000-visitorc", ago: 30 * 60_000 });
     await report({ kind: "stuck", why: "slow", path: "/", ua: IPHONE, tab: "1734170000000-visitorc", ago: 10 * 60_000 });
-    expect((await reportCounts()).day).toEqual({ notes: 2, reloads: 2, healed: 1, errors: 0 });
+    expect((await reportCounts()).day).toEqual({ notes: 2, reloads: 2, healed: 1, errors: 0, pageErrors: 0, pollFails: 0 });
   });
 });
 
@@ -547,6 +616,9 @@ describe("the site health page", () => {
     // A page that couldn't load at all (app/global-error.tsx): no browser, only its digest.
     await report({ kind: "error", why: "2283764829", path: "/books/error", ua: "", ago: 5 * 60_000 });
     await report({ kind: "error", why: "", path: "/books/browser-error", ua: "", ago: 3 * DAY });
+    // A page that showed the error page because no answer came, and a book page whose progress checks kept failing.
+    await report({ kind: "page-error", why: "no-answer", path: "/books/no-answer", ua: "", ago: 4 * 60_000 });
+    await report({ kind: "poll", why: "progress:timeout", path: "/books/poll", ua: ANDROID, ago: 2 * DAY });
     const html = renderToStaticMarkup(await AdminHealth({ searchParams: Promise.resolve({}) }));
     expectHouseRules(html);
     // The checks that were there before are still there.
@@ -557,11 +629,18 @@ describe("the site health page", () => {
     expect(html).toContain("def5678");
     expect(html).toMatch(/\d+ MB in all \(RSS\)/);
     // Counts: 2 notes in the last 24 hours, 3 in 7 days; one page healed itself; one page couldn't
-    // load in the last 24 hours, two in 7 days.
+    // load in the last 24 hours, two in 7 days; one showed the error page; one book's checks kept
+    // failing, two days ago.
     expect(html).toContain("Pages that didn&#x27;t finish loading");
     const counts = [...html.matchAll(/<span class="text-2xl tabular-nums">(\d+)<\/span>/g)].map((m) => Number(m[1]));
-    expect(counts).toEqual([2, 1, 1, 3, 1, 2]);
+    expect(counts).toEqual([2, 1, 1, 1, 0, 3, 1, 2, 1, 1]);
     expect(html).toContain("couldn&#x27;t load at all");
+    expect(html).toContain("showed the error page");
+    expect(html).toContain("kept failing to check for news");
+    expect(html).toContain("No answer came in time, so the page showed &quot;We didn&#x27;t get an answer in time&quot;");
+    expect(html).toContain("A book&#x27;s progress checks failed 3 times in a row: no answer within the time limit");
+    // Cloudflare's own error pages never reach the website: the page says where to look.
+    expect(html).toMatch(/data-testid="health-cloudflare">[^<]*520, 521, 522, 523 or 524[^<]*only show in Cloudflare&#x27;s dashboard/);
     expect(html).toContain("The page couldn&#x27;t load (server error 2283764829)");
     expect(html).toContain("The page couldn&#x27;t load (an error in the browser)");
     const errorItem = /<li [^>]*data-testid="health-report">(?:(?!<\/li>).)*\/books\/error<(?:(?!<\/li>).)*<\/li>/s.exec(html)?.[0] ?? "";
@@ -623,7 +702,13 @@ describe("the site health page", () => {
       ["/e2", null],
       ["/s1", null],
     ]);
-    expect((await reportCounts()).day).toEqual({ notes: 1, reloads: 0, healed: 0, errors: 2 });
+    await report({ kind: "page-error", why: "error:77aa", path: "/p1", ago: 4000 });
+    await report({ kind: "page-error", why: "no-answer", path: "/p2", ago: 5000 });
+    expect((await latestReports()).slice(3).map((r) => [r.path, r.digest])).toEqual([
+      ["/p1", "77aa"],
+      ["/p2", null],
+    ]);
+    expect((await reportCounts()).day).toEqual({ notes: 1, reloads: 0, healed: 0, errors: 2, pageErrors: 2, pollFails: 0 });
   });
 
   it("lists the newest 50 reports with the account's email", async () => {
@@ -633,7 +718,7 @@ describe("the site health page", () => {
     expect(rows).toHaveLength(50);
     expect(rows[0]).toMatchObject({ path: "/p0", email: "parent@example.com" });
     expect(rows[1].email).toBeNull();
-    expect((await reportCounts()).day).toEqual({ notes: 55, reloads: 0, healed: 0, errors: 0 });
+    expect((await reportCounts()).day).toEqual({ notes: 55, reloads: 0, healed: 0, errors: 0, pageErrors: 0, pollFails: 0 });
   });
 });
 

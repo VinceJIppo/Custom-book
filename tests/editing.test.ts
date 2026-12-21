@@ -180,13 +180,14 @@ describe("single-page editing", () => {
 
     it("charges a rewrite that gives up after its tries, with every try's cost", async () => {
       const p = await storyPage(2);
-      const calls = claudeAnswering({}); // invalid JSON three times, $0.022 each
+      const calls = claudeAnswering({}); // invalid JSON each time, $0.022 each
       const r = await reviseTextWithAI(userId, p.id, "make it rhyme");
       expect(r).toEqual({ ok: false, message: "We couldn't rewrite this page just now. Try saying it differently." });
-      expect(calls).toHaveLength(3);
+      // The parent waits for it, so two tries, not three (lib/visitorWait.ts).
+      expect(calls).toHaveLength(2);
       const row = await db.generationJob.findFirstOrThrow({ where: { userId, type: "page.revise" } });
-      expect(row.costUsd).toBeCloseTo(0.066, 6);
-      expect(await spentByUser()).toBeCloseTo(0.066, 6);
+      expect(row.costUsd).toBeCloseTo(0.044, 6);
+      expect(await spentByUser()).toBeCloseTo(0.044, 6);
     });
 
     it("charges a rewrite whose page was deleted while the AI wrote it", async () => {
@@ -214,12 +215,13 @@ describe("single-page editing", () => {
       expect((await storyPage(2)).text).toBe(p.text);
       const row = await db.generationJob.findFirstOrThrow({ where: { userId, type: "page.revise" } });
       expect(row.costUsd).toBeCloseTo(2 * 0.082, 6);
-      // A higher factor leaves room for the third try too.
+      // A higher factor leaves room for more: the parent waits, so it stops after its two tries
+      // (lib/visitorWait.ts), and with the ceiling not spent that isn't a final answer.
       process.env.COST_CEILING_FACTOR = "4";
       resetConfigCache();
       const more = claudeAnswering({ stopReason: "max_tokens", usage: { input_tokens: 1000, output_tokens: 8000 } });
       expect(await reviseTextWithAI(userId, p.id, "make it rhyme")).toEqual({ ok: false, message: "We couldn't rewrite this page just now. Try saying it differently." });
-      expect(more).toHaveLength(3);
+      expect(more).toHaveLength(2);
     });
 
     it("the usual retry still happens under the ceiling, and a cut-off answer is tried again thinking less", async () => {

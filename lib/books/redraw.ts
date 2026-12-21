@@ -16,7 +16,7 @@ import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
 import { enqueue } from "../jobs/queue";
-import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { artDirectionUsd, bookSpentSoFar } from "../credits/hold";
 import { estimateWholeRedraw, type CostEstimate } from "../cost/estimate";
 import { freeBudgetProblem } from "../cost/siteBudget";
@@ -141,7 +141,7 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
       await enqueue("book.artdirect", { whole: true }, { userId: user.id, bookId: book.id }, tx);
       return { ok: true, pictures: book.pages.length + 1, estimateUsd: usd };
     });
-  });
+  }, { busy: { ok: false, message: SITE_BUSY } });
 }
 
 /**

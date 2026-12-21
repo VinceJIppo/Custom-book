@@ -1,6 +1,6 @@
 import type { ArtStyle } from "../../schemas/theme";
 import type { CharacterBible, Layout, Scene, TextZone } from "../../schemas/story";
-import type { ImageData, WithUsage } from "../types";
+import type { ImageData, Usage, WithUsage } from "../types";
 
 export interface IllustrationRequest {
   /** Approved Character Sheet image. Never raw photos. Null when no sheet is approved yet. */
@@ -221,7 +221,22 @@ export type BatchState = "pending" | "running" | "succeeded" | "failed" | "expir
 export interface BatchResult {
   key: string;
   image?: WithUsage<ImageData>;
+  /** What the picture cost, when its image went to `onImage` (or wasn't decoded) instead of coming back here. */
+  usage?: Usage;
   error?: string;
+}
+
+/** How to read a finished batch (getIllustrationBatch). */
+export interface BatchReadOptions {
+  /**
+   * Each picture, one at a time as soon as it is decoded, instead of all of them together in the
+   * results (a book's pictures at once take hundreds of MB on a machine the website shares). Its
+   * results then carry each picture's usage, not its image. A provider may ignore this and return
+   * images in the results as before.
+   */
+  onImage?: (key: string, image: WithUsage<ImageData>) => Promise<void>;
+  /** false: no picture is decoded; the results carry only each picture's usage (for a look at the state or the cost). */
+  images?: boolean;
 }
 
 /**
@@ -230,7 +245,7 @@ export interface BatchResult {
  */
 export interface BatchImageProvider {
   submitIllustrationBatch(items: BatchItem[], label: string): Promise<string[]>;
-  getIllustrationBatch(name: string): Promise<{ state: BatchState; results?: BatchResult[] }>;
+  getIllustrationBatch(name: string, opts?: BatchReadOptions): Promise<{ state: BatchState; results?: BatchResult[] }>;
   /** Stops a batch and deletes it at the provider (used when its book or account is deleted). Best effort. */
   cancelIllustrationBatch?(name: string): Promise<void>;
 }

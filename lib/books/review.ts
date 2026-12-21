@@ -30,6 +30,7 @@ import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from ".
 import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
 import type { JobOutcome } from "../jobs/types";
+import { whileVisitorWaits } from "../visitorWait";
 
 export type ReviewResult = { ok: true; message: string; undoTag?: string } | { ok: false; message: string };
 
@@ -109,14 +110,17 @@ async function rewritePageRangeLocked(userId: string, bookId: string, from: numb
   let res;
   try {
     // At most COST_CEILING_FACTOR times a rewrite's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
-    res = await oneAtATime(userId, () =>
-      withCostCeiling("page.revise", ceilingFor(PAGES_REWRITE_USD, storyTryUsd(MAX_TOKENS.revisePages, INPUT_TOKENS.revisePages)), () =>
-        getStoryProvider().revisePages(
-          outline,
-          story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })),
-          target,
-          note,
-          ctx,
+    // The parent waits for it: the shorter time limits (lib/visitorWait.ts).
+    res = await whileVisitorWaits(() =>
+      oneAtATime(userId, () =>
+        withCostCeiling("page.revise", ceilingFor(PAGES_REWRITE_USD, storyTryUsd(MAX_TOKENS.revisePages, INPUT_TOKENS.revisePages)), () =>
+          getStoryProvider().revisePages(
+            outline,
+            story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })),
+            target,
+            note,
+            ctx,
+          ),
         ),
       ),
     );

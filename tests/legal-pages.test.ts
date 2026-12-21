@@ -137,3 +137,24 @@ describe("the claim windows and cancelling", () => {
     }
   });
 });
+
+describe("the open source notices page", () => {
+  it("names the version and license of each notice's package as installed, and links it from the footer", async () => {
+    const { NOTICES, LICENSE_TEXTS } = await import("@/lib/legal/notices");
+    const deps = JSON.parse(fs.readFileSync("package.json", "utf8")).dependencies as Record<string, string>;
+    expect(NOTICES.map((n) => n.name)).toContain("libheif-js");
+    for (const n of NOTICES) {
+      const installed = JSON.parse(fs.readFileSync(`node_modules/${n.name}/package.json`, "utf8")) as { version: string; license: string };
+      expect(deps[n.name], n.name).toBeTruthy();
+      expect(n.version, n.name).toBe(installed.version);
+      expect(n.license, n.name).toBe(installed.license);
+      expect(LICENSE_TEXTS[n.license], n.license).toBeTruthy();
+      expect(n.title).toMatch(/^[A-Z]/);
+      expect(n.title).not.toContain(",");
+      for (const url of [n.source, ...n.contains.map((c) => c.source)]) expect(url).toMatch(/^https:\/\//);
+    }
+    expect(JSON.stringify(NOTICES)).not.toMatch(/[–—]/);
+    expect(fs.existsSync("app/licenses/page.tsx")).toBe(true);
+    expect(fs.readFileSync("components/brand/SiteFooter.tsx", "utf8")).toContain('href: "/licenses"');
+  });
+});

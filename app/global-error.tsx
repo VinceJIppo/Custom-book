@@ -4,18 +4,7 @@ import "./globals.css";
 import { useEffect } from "react";
 import { Star, StarSymbol } from "@/components/brand/Star";
 import { preferredTheme, THEME_SCRIPT } from "@/components/brand/theme";
-
-/** Errors this tab already reported, so drawing the page again never sends one twice. */
-const reported = new WeakSet<object>();
-
-/** The build the page's code files belong to (their ?dpl= value, as components/brand/codeGuard.ts reads it), or "". */
-function pageBuild(): string {
-  for (const s of Array.from(document.querySelectorAll<HTMLScriptElement>("script[src]"))) {
-    const m = /[?&]dpl=([A-Za-z0-9]{1,64})(?:&|$)/.exec(s.src);
-    if (m && /\/_next\/static\//.test(s.src)) return m[1];
-  }
-  return "";
-}
+import { pageBuild, reportErrorOnce } from "@/components/clientReport";
 
 /**
  * Shown in place of the whole page when even the root layout (header and footer) couldn't be built,
@@ -35,14 +24,7 @@ export default function GlobalError({ error, reset, retry }: { error: unknown; r
     } catch {}
   }, []);
   useEffect(() => {
-    if (error && typeof error === "object") {
-      if (reported.has(error)) return;
-      reported.add(error);
-    }
-    try {
-      const body = JSON.stringify({ kind: "error", digest: digest.slice(0, 64), path: location.pathname.slice(0, 200), pageBuild: pageBuild() });
-      if (navigator.sendBeacon) navigator.sendBeacon("/api/client-report", new Blob([body], { type: "application/json" }));
-    } catch {}
+    reportErrorOnce(error, () => ({ kind: "error", digest: digest.slice(0, 64), path: location.pathname.slice(0, 200), pageBuild: pageBuild() }));
   }, [error, digest]);
   // retry (Next.js 16) fetches the page again before drawing it; reset only draws it again.
   const tryAgain = retry ?? reset;

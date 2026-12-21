@@ -76,6 +76,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
 
     // The book stars both grandparents, and the cover line names the whole family.
     await expect(page).toHaveURL(/\/books\/\w+$/, { timeout: 30_000 });
+    // The address changes while the loading screen shows: wait for the book page itself first.
+    await expect(page.getByTestId("book-title")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("progress")).toBeHidden({ timeout: 240_000 });
     await expect(page.getByText(`Grandma ${gma} and Grandpa ${gpa} and the whole family`).first()).toBeVisible();
     await expectNoSideScroll(page);

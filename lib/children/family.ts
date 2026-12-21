@@ -6,6 +6,10 @@ import { FAMILY_MAX_ROWS, type FamilyKind, type FamilyRowProblem, type FamilySav
 import { insertChild, insertGrownUp, insertPet, validateChildInput, validateGrownUpInput, validatePetInput } from "./service";
 import { isDogSpecies, type ChildProfileInput, type GrownUpInput, type PetInput } from "../schemas/child";
 import { dogLookFromForm } from "./dogLook";
+import { answerWithin } from "../visitorWait";
+
+/** A family photo whose check outlasted the wait (lib/visitorWait.ts): said after "the photo wasn't used:". */
+export const FAMILY_PHOTO_LATE = "checking it is taking longer than usual. It may still be added, so open their page in a minute before you add it again.";
 
 /** One row of the "Add family members" form. */
 export interface FamilyRow {
@@ -202,7 +206,8 @@ async function describedDrawing(userId: string, id: string): Promise<Pick<Family
 
 /** One family member's photo, sent after the save in its own request: kept ("added") or not ("fix", with why). Never throws. */
 export async function keepFamilyPhoto(userId: string, id: string, photo: File, consent: boolean): Promise<Pick<FamilySaved, "photo" | "note">> {
-  return keepPhoto(userId, id, photo, consent);
+  // A paid check the parent waits for: answered within the limit, and a late one finishes on its own.
+  return answerWithin("A family photo check", () => keepPhoto(userId, id, photo, consent), { photo: "fix", note: FAMILY_PHOTO_LATE });
 }
 
 /**

@@ -21,7 +21,8 @@ import { STYLE_GUARD_SCRIPT, THEME_SCRIPT } from "@/components/brand/theme";
 import { CODE_GUARD_SCRIPT } from "@/components/brand/codeGuard";
 import { INSTALLED_APP_SCRIPT } from "@/components/brand/installedApp";
 import { TIME_ZONE_SCRIPT } from "@/lib/time/format";
-import { rememberTimeZone } from "@/lib/time";
+import { saveTimeZone, timeZoneToSave } from "@/lib/time";
+import { afterAnswer } from "@/lib/afterAnswer";
 import { CodeReady } from "@/components/brand/CodeReady";
 import { RememberInstalledApp } from "@/components/homeScreen/RememberInstalledApp";
 import { KeepInstalledMark } from "@/components/homeScreen/KeepInstalledMark";
@@ -68,12 +69,23 @@ async function headerUser() {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await headerUser();
-  const credits = user ? await getCredits(user.id).catch(() => null) : null;
-  // Books waiting in the cart: the header links to it while there are some.
-  const inCart = user ? await cartCount(user.id).catch(() => 0) : 0;
+  // The header's lookups all at once: the credit balance (getCredits is shared with the page for
+  // this request, lib/credits), the books waiting in the cart (the header links to it while there
+  // are some), and whether the account's time zone needs saving.
+  const [credits, inCart, zone] = user
+    ? await Promise.all([
+        getCredits(user.id).catch(() => null),
+        cartCount(user.id).catch(() => 0),
+        timeZoneToSave(user).catch((err) => {
+          log.warn("Couldn't read the account's time zone", { err: errorMessage(err) });
+          return undefined;
+        }),
+      ])
+    : [null, 0, undefined];
   // An admin's account keeps the browser's time zone for the admin emails that show a clock time
-  // (written only when it changed). A customer's account never keeps one (lib/time).
-  if (user) await rememberTimeZone(user).catch((err) => log.warn("Couldn't save the account's time zone", { err: errorMessage(err) }));
+  // (written only when it changed). A customer's account never keeps one (lib/time). The write
+  // waits until the page has gone out, so no page waits for it.
+  if (user && zone !== undefined) afterAnswer(() => saveTimeZone(user, zone).catch((err) => log.warn("Couldn't save the account's time zone", { err: errorMessage(err) })));
   const signIn = authMode() === "email";
   // Admins get one Admin link (the hub at /admin) and, in the menu, an Admin group with every admin page.
   const admin = !!user && isAdminEmail(user.email);

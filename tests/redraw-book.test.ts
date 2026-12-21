@@ -27,8 +27,8 @@ import type { ArtInputPage, StoryContext } from "@/lib/providers/story/types";
 import type { BookCheckInput, VisionProvider } from "@/lib/providers/vision/types";
 import type { Outline, Scene } from "@/lib/schemas/story";
 import { PermanentProviderError, type ImageData } from "@/lib/providers/types";
-import { LOCK_BUSY } from "@/lib/credits/lock";
-import { makeUser, resetDb } from "./helpers";
+import { LOCK_BUSY, SITE_BUSY } from "@/lib/credits/lock";
+import { holdSiteLock, makeUser, resetDb } from "./helpers";
 
 const ADMIN = "owner@storystar.test";
 const childInput = { firstName: "Theodore", nickname: "Teddy", age: 5, pronouns: "he", favorites: { colors: ["green"], animals: [], foods: [], activities: ["biking"] }, friends: [] };
@@ -158,6 +158,23 @@ describe("an admin redraws the whole book", () => {
     // An admin can't redraw a book that isn't theirs.
     expect(await redrawWholeBook(adminId, bookId, 0)).toEqual({ ok: false, message: "Book not found." });
     expect(await jobsOf(bookId)).toHaveLength(jobs);
+  });
+
+  it("says the site is busy and starts nothing when it waited too long for its turn at the free budget", async () => {
+    const bookId = await finishedBook();
+    const jobs = (await jobsOf(bookId)).length;
+    const lock = await holdSiteLock();
+    try {
+      expect(await redrawWholeBook(adminId, bookId, 0)).toEqual({ ok: false, message: SITE_BUSY });
+    } finally {
+      await lock.release();
+    }
+    expect((await bookOf(bookId)).status).toBe("ready");
+    expect(await jobsOf(bookId)).toHaveLength(jobs);
+    expect(wholeRedrawOf(await bookOf(bookId))).toBeNull();
+    expect((await db.user.findUniqueOrThrow({ where: { id: adminId } })).moneyLockUntil).toBeNull();
+    // Once the site is free again, the same press works.
+    expect((await redrawWholeBook(adminId, bookId, 0)).ok).toBe(true);
   });
 
   it("is refused while the book is being made or any picture of it is being drawn", async () => {

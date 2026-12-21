@@ -22,27 +22,30 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   const book = await getBookForUser(user.id, (await params).id);
   if (!book) notFound();
   // Someone in the book drawn again since it was made: offer their current drawing (lib/books/currentDrawing.ts).
-  const newer = await newerDrawingsToShow(user.id, book.id);
-  const newerCards = newer.map((d) => (
-    <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} estimateUsd={d.estimateUsd} credits={creditsEnabled()} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
-  ));
+  // Each lookup below reuses the book read above instead of reading it again.
+  const cards = (newer: Awaited<ReturnType<typeof newerDrawingsToShow>>) =>
+    newer.map((d) => (
+      <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} estimateUsd={d.estimateUsd} credits={creditsEnabled()} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
+    ));
   if (book.status === "story_review") {
+    const [newer, sp] = await Promise.all([newerDrawingsToShow(user.id, book), searchParams]);
     const pages = book.pages.filter((p) => p.kind === "story").map((p) => ({ id: p.id, storyNumber: p.storyNumber ?? p.index, text: p.text }));
     return (
       <div className="space-y-4">
         <Link href={`/children/${book.childId}/character`} className="ss-link body-s inline-flex min-h-11 items-center">
           ← {book.child.nickname || book.child.firstName}
         </Link>
-        {newerCards}
-        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={pages} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={(await searchParams).error} />
+        {cards(newer)}
+        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={pages} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} />
       </div>
     );
   }
   const error = (await searchParams).error;
-  const creditUse = await bookCreditUse(user.id, book.id);
-  const [view, progress, tips] = await Promise.all([
+  const [newer, creditUse, view, progress, tips] = await Promise.all([
+    newerDrawingsToShow(user.id, book),
+    bookCreditUse(user.id, book.id),
     book.pages.length ? buildBookView(book, { screen: true }) : null,
-    getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email) }),
+    getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email), book }),
     // The home screen tips while the pictures are painted and under the finished book, unless hidden (lib/homeScreen/tips.ts).
     homeScreenTipsWanted(user),
   ]);
@@ -56,7 +59,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
           {error.slice(0, 300)}
         </p>
       )}
-      {newerCards}
+      {cards(newer)}
       <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} />
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}

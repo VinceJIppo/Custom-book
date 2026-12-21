@@ -12,7 +12,6 @@ process.env.DB_POOL_FOR = "worker";
 // Its background thread pool (UV_THREADPOOL_SIZE=2) is set on its command line (package.json,
 // start:all): set here it would come too late, after tsx's loader has already started the pool.
 
-import crypto from "node:crypto";
 import fs from "node:fs";
 
 // If the machine runs out of memory, the kernel stops the worker first and the website survives.
@@ -27,7 +26,7 @@ try {
 async function main() {
   const { getConfig } = await import("../lib/config");
   const { tuneSqlite } = await import("../lib/db");
-  const { createWorkerLoop } = await import("../lib/jobs/runner");
+  const { createWorkerLoop, reclaimEarlierWorkersJobs, workerIdFor } = await import("../lib/jobs/runner");
   const { activeProviderNames } = await import("../lib/providers/registry");
   const { log } = await import("../lib/log");
   const { scheduleOrderChecks } = await import("../lib/orders/service");
@@ -37,7 +36,8 @@ async function main() {
 
   const config = getConfig();
   await tuneSqlite();
-  const workerId = `worker-${process.pid}-${crypto.randomUUID().slice(0, 6)}`;
+  // The host name in the id lets the next worker in this container take back this one's jobs at once if it stops.
+  const workerId = workerIdFor();
   log.info(`StoryStar worker ${workerId} started`, { concurrency: config.WORKER_CONCURRENCY, providers: activeProviderNames() });
   // This start (and below, its stop) for /admin/health, to tell deploys from restarts. Not awaited
   // and never throws: a database problem never stops the worker from starting.
@@ -46,9 +46,15 @@ async function main() {
   let stopNoted: Promise<void> | null = null;
 
   let stopping = false;
+  // Non-zero when the worker stops itself to be started again (the memory watch below).
+  let exitCode = 0;
+  // The container's memory (lib/jobs/memoryWatch.ts): above its limit no slot takes a new job, and
+  // while memory stays high but isn't the worker's, no slot starts a print render.
+  const { closePrintBrowsers, startMemoryWatch } = await import("../lib/jobs/memoryWatch");
+  let memory: ReturnType<typeof startMemoryWatch> = null;
   // The job slots (lib/jobs/runner.ts): an idle slot looks for work less often, up to every 5
-  // seconds, and print renders run one at a time while the other slots carry on.
-  const loop = createWorkerLoop({ workerId, concurrency: config.WORKER_CONCURRENCY, leaseSeconds: config.JOB_LEASE_SECONDS, stopping: () => stopping });
+  // seconds, and print renders run one at a time with only light jobs beside them.
+  const loop = createWorkerLoop({ workerId, concurrency: config.WORKER_CONCURRENCY, leaseSeconds: config.JOB_LEASE_SECONDS, stopping: () => stopping, paused: () => !!memory?.high(), holdPrints: () => !!memory?.holdPrints() });
   const stop = () => {
     // A second signal stops at once, once the stop note is written (it waits at most a second).
     if (stopping) {
@@ -62,6 +68,29 @@ async function main() {
   };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
+  memory = startMemoryWatch({
+    limitMb: config.WORKER_MEMORY_LIMIT_MB,
+    running: () => loop.running(),
+    // Only near the container's own limit: a render often peaks above the watch's limit and then finishes.
+    onCritical: () => closePrintBrowsers(),
+    onLow: () => loop.wake(),
+    // Exits with 1, so start:all (or the host, for a worker of its own) starts it again.
+    onStuck: () => {
+      exitCode = 1;
+      stop();
+    },
+  });
+  // Jobs an earlier worker in this container was running when it stopped, back in the queue now (or,
+  // for an earlier worker with this one's process id, once their leases show nothing is renewing them).
+  const reclaimed = await reclaimEarlierWorkersJobs(workerId).catch((err) => {
+    log.error("Taking back an earlier worker's jobs failed", { err });
+    return null;
+  });
+  reclaimed?.later
+    ?.then((r) => {
+      if (r.requeued) loop.wake();
+    })
+    .catch((err) => log.error("Taking back an earlier worker's jobs failed", { err }));
 
   // Polling fallback for print orders (webhooks usually arrive first): now, then with the housekeeping below.
   scheduleOrderChecks().catch((err) => log.error("Order status scheduling failed", { err }));
@@ -76,23 +105,38 @@ async function main() {
   const { repairStuckBooks } = await import("../lib/jobs/aiJobs");
   const { recordWorkerHeartbeat } = await import("../lib/jobs/heartbeat");
   const { pruneSiteHealth } = await import("../lib/siteHealth/reports");
+  const { emptyOldJobsIfDue, emptyOldJobs } = await import("../lib/jobs/housekeeping");
   backfillSignupEvents().catch((err) => log.error("Sign-up log backfill failed", { err }));
-  // Light screen copies of pictures drawn before copies existed (lib/images/screenBackfill.ts): a
-  // minute after start, then every 6 hours, one pass at a time, here at the worker's low priority.
-  // The pass works only while no job is running, a few copies at a time with a rest between.
+  // Light screen copies of pictures drawn before copies existed (lib/images/screenBackfill.ts): once,
+  // until it has been through every picture, here at the worker's low priority. It starts a minute
+  // after start, carries on from where it stopped, and once it has finished it only reads that it has.
+  // It works only while no job is running, a few copies at a time with a rest between. A pass that
+  // fails (the database was busy) tries again an hour later.
   const { fillMissingScreenCopies } = await import("../lib/images/screenBackfill");
   let copying = false;
+  let copyTimer: ReturnType<typeof setTimeout> | null = null;
   const fillCopies = () => {
+    copyTimer = null;
     if (copying || stopping) return;
     copying = true;
-    fillMissingScreenCopies({ stopping: () => stopping, busy: () => loop.running() > 0 })
-      .catch((err) => log.error("Screen copy catch-up failed", { err }))
+    const again = () => {
+      if (!stopping) copyTimer = setTimeout(fillCopies, 3600_000);
+    };
+    fillMissingScreenCopies({ stopping: () => stopping, busy: () => loop.running() > 0 || !!memory?.high() })
+      .then((r) => {
+        if (!r.done) again();
+      })
+      .catch((err) => {
+        log.error("Screen copy catch-up failed", { err });
+        again();
+      })
       .finally(() => (copying = false));
   };
-  const firstCopies = setTimeout(fillCopies, 60_000);
-  const copyTimer = setInterval(fillCopies, 6 * 3600_000);
+  copyTimer = setTimeout(fillCopies, 60_000);
   // "Add your family from photos": runs nobody came back to, and their checked crops. One pass at a time.
   let pruningRuns = false;
+  // Finished jobs older than 90 days, emptied once a day at a quiet hour (lib/jobs/housekeeping.ts).
+  let emptyingJobs = false;
   // Housekeeping every 5 minutes. Its tasks start a few seconds apart, so they never all reach the
   // database (or the processor) in the same second as each other.
   // The check-in comes from this timer and never at start-up, so a worker that crashes on every
@@ -116,6 +160,13 @@ async function main() {
     () => repairStuckBooks().catch((err) => log.error("Stuck book repair failed", { err })),
     // Browsers' "didn't finish loading" reports (30 days, newest 5000) and starts (90 days) for /admin/health.
     () => pruneSiteHealth().catch((err) => log.error("Site health clean-up failed", { err })),
+    () => {
+      if (emptyingJobs) return;
+      const run = emptyOldJobsIfDue(new Date(), () => emptyOldJobs({ stopping: () => stopping }));
+      if (!run) return;
+      emptyingJobs = true;
+      run.catch((err) => log.error("Old job clean-up failed", { err })).finally(() => (emptyingJobs = false));
+    },
   ];
   const HOUSEKEEPING_GAP_MS = 3000;
   const housekeepingSoon = new Set<ReturnType<typeof setTimeout>>();
@@ -132,11 +183,11 @@ async function main() {
   await loop.run();
   clearInterval(guardTimer);
   for (const t of housekeepingSoon) clearTimeout(t);
-  clearTimeout(firstCopies);
-  clearInterval(copyTimer);
+  if (copyTimer) clearTimeout(copyTimer);
+  memory?.stop();
   // The stop note was started when the signal came; it waits at most a second.
   await stopNoted;
-  process.exit(0);
+  process.exit(exitCode);
 }
 
 main().catch((err) => {

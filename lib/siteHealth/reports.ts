@@ -2,19 +2,22 @@
  * Browsers' reports that a page's code didn't start (components/brand/codeGuard.ts, through
  * app/api/client-report), kept so /admin/health can say for each one whether a deploy, a restart
  * of the website or a slow connection was behind it. Also the pages that couldn't load at all and
- * showed app/global-error.tsx (kind "error"). The worker keeps 30 days of reports (at most the
- * newest 5000) and 90 days of starts (pruneSiteHealth, from its 5-minute guard timer).
+ * showed app/global-error.tsx (kind "error"), the pages that showed app/error.tsx (kind
+ * "page-error") and the pages whose checks for news kept failing (kind "poll"). The worker keeps
+ * 30 days of reports (at most the newest 5000) and 90 days of starts (pruneSiteHealth, from its
+ * 5-minute guard timer).
  */
 import { db } from "../db";
 import { DAY } from "../rateLimit";
-import { healedCount, likelyCause, RESTART_WINDOW_MS, type ReportKind, type ReportWhy } from "./describe";
+import { afterAnswer } from "../afterAnswer";
+import { healedCount, likelyCause, RESTART_WINDOW_MS, whyParts, type ReportKind, type ReportWhy } from "./describe";
 
 export const REPORT_KEEP_DAYS = 30;
 export const REPORT_CAP = 5000;
 export const BOOT_KEEP_DAYS = 90;
 
 export type ClientReportInput = {
-  kind: Exclude<ReportKind, "error">;
+  kind: "stuck" | "retry";
   why: ReportWhy;
   path: string;
   ms: number;
@@ -44,15 +47,52 @@ export type ErrorReportInput = {
   serverBuild: string | null;
 };
 
+/** Which of app/error.tsx's pages showed (see its isNoAnswer, isConnectionError and isStalePage). */
+export type PageErrorSort = "error" | "no-answer" | "offline" | "stale";
+
+/** A page showed app/error.tsx inside the header: which kind, the server error's digest (often empty), the path and the builds. */
+export type PageErrorReportInput = {
+  kind: "page-error";
+  sort: PageErrorSort;
+  digest: string;
+  path: string;
+  pageBuild?: string | null;
+  serverBuild: string | null;
+};
+
+/** A page's checks for news failed several times in a row: what was checked (a book's progress, or a page's work) and the last reason. */
+export type PollReportInput = {
+  kind: "poll";
+  what: "progress" | "refresh";
+  why: string;
+  path: string;
+  pageBuild?: string | null;
+  conn?: string | null;
+  serverBuild: string | null;
+  ua: string;
+};
+
+export type AnyReportInput = ClientReportInput | ErrorReportInput | PageErrorReportInput | PollReportInput;
+
 /**
- * Saves a report. An error report has no columns of its own: its digest is kept in `why` (which
- * says why for the other kinds), and the timings, files and browser are left empty.
+ * Saves a report. The error, page-error and poll reports have no columns of their own: their few
+ * words go in `why` (which says why for the other kinds: the digest; which error page, with the
+ * digest after a colon; what was checked and why it failed, as "progress:timeout"), and the timings
+ * and files are left empty. None of them names the account: they come when the server is
+ * struggling, often with its database.
  */
-export async function saveClientReport(r: ClientReportInput | ErrorReportInput) {
+export async function saveClientReport(r: AnyReportInput) {
+  const bare = { ms: 0, hiddenMs: 0, readyState: "", pageBuild: r.pageBuild || null, serverBuild: r.serverBuild || null, userId: null };
   if (r.kind === "error") {
-    await db.clientReport.create({
-      data: { kind: "error", why: r.digest.slice(0, 64), path: r.path, ms: 0, hiddenMs: 0, readyState: "", pageBuild: r.pageBuild || null, serverBuild: r.serverBuild || null, userId: null, ua: "" },
-    });
+    await db.clientReport.create({ data: { ...bare, kind: "error", why: r.digest.slice(0, 64), path: r.path, ua: "" } });
+    return;
+  }
+  if (r.kind === "page-error") {
+    await db.clientReport.create({ data: { ...bare, kind: "page-error", why: r.digest ? `${r.sort}:${r.digest.slice(0, 64)}` : r.sort, path: r.path, ua: "" } });
+    return;
+  }
+  if (r.kind === "poll") {
+    await db.clientReport.create({ data: { ...bare, kind: "poll", why: `${r.what}:${r.why.slice(0, 20)}`, path: r.path, conn: r.conn || null, ua: r.ua } });
     return;
   }
   await db.clientReport.create({
@@ -76,6 +116,29 @@ export async function saveClientReport(r: ClientReportInput | ErrorReportInput) 
   });
 }
 
+/** Reports on their way to the database (saveClientReportSoon). */
+const saving = new Set<Promise<void>>();
+
+/**
+ * Saves a report once the browser has its answer (lib/afterAnswer.ts), so a busy database never
+ * holds up the answer. `make` builds the report then (a lookup of the account, say); a failure is
+ * passed to `failed`, never thrown.
+ */
+export function saveClientReportSoon(make: () => Promise<AnyReportInput> | AnyReportInput, failed: (err: unknown) => void): void {
+  afterAnswer(() => {
+    const p: Promise<void> = (async () => saveClientReport(await make()))()
+      .catch(failed)
+      .finally(() => saving.delete(p));
+    saving.add(p);
+    return p;
+  });
+}
+
+/** Resolves once every report saveClientReportSoon started is saved or has failed. */
+export async function reportsSaved(): Promise<void> {
+  while (saving.size) await Promise.allSettled([...saving]);
+}
+
 /** Removes reports older than 30 days or beyond the newest 5000, and starts older than 90 days. */
 export async function pruneSiteHealth(now = new Date()) {
   await db.clientReport.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - REPORT_KEEP_DAYS * DAY) } } });
@@ -85,14 +148,18 @@ export async function pruneSiteHealth(now = new Date()) {
   await db.serverBoot.deleteMany({ where: { startedAt: { lt: new Date(now.getTime() - BOOT_KEEP_DAYS * DAY) } } });
 }
 
-export type ReportCounts = { notes: number; reloads: number; healed: number; errors: number };
+export type ReportCounts = { notes: number; reloads: number; healed: number; errors: number; pageErrors: number; pollFails: number };
 
-/** Notes shown, pages that healed themselves with a reload and pages that couldn't load, in the last 24 hours and 7 days. */
+/**
+ * Notes shown, pages that healed themselves with a reload, pages that couldn't load, pages that
+ * showed the error page and pages whose checks for news kept failing, in the last 24 hours and 7 days.
+ */
 export async function reportCounts(now = new Date()): Promise<{ day: ReportCounts; week: ReportCounts }> {
   const rows = await db.clientReport.findMany({ where: { createdAt: { gte: new Date(now.getTime() - 7 * DAY) } }, select: { kind: true, tab: true, createdAt: true } });
   const count = (since: number): ReportCounts => {
     const inside = rows.filter((r) => r.createdAt.getTime() >= since);
-    return { notes: inside.filter((r) => r.kind === "stuck").length, reloads: inside.filter((r) => r.kind === "retry").length, healed: healedCount(inside), errors: inside.filter((r) => r.kind === "error").length };
+    const of = (kind: ReportKind) => inside.filter((r) => r.kind === kind).length;
+    return { notes: of("stuck"), reloads: of("retry"), healed: healedCount(inside), errors: of("error"), pageErrors: of("page-error"), pollFails: of("poll") };
   };
   return { day: count(now.getTime() - DAY), week: count(now.getTime() - 7 * DAY) };
 }
@@ -109,7 +176,7 @@ export type ReportView = {
   ua: string;
   email: string | null;
   cause: string | null;
-  /** A page that couldn't load (kind "error"): the server error's digest, or null (an error in the browser). */
+  /** A page that couldn't load (kind "error") or showed the error page (kind "page-error"): the server error's digest, or null. */
   digest: string | null;
   pending: string[];
   failed: string[];
@@ -141,7 +208,7 @@ export async function latestReports(limit = 50): Promise<ReportView[]> {
     ua: r.ua,
     email: r.userId ? (email.get(r.userId) ?? null) : null,
     cause: likelyCause(r, startedAt),
-    digest: r.kind === "error" ? r.why || null : null,
+    digest: r.kind === "error" ? r.why || null : r.kind === "page-error" ? whyParts(r.why)[1] || null : null,
     pending: names(r.pending),
     failed: names(r.failed),
   }));

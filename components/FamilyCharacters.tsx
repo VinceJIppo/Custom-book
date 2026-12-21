@@ -33,7 +33,7 @@ export async function FamilyCharacters({ userId, people, approved, returnTo }: {
   const firstStarted = drawing.reduce((t, c) => (c.createdAt < t ? c.createdAt : t), drawing[0]?.createdAt ?? new Date());
   return (
     <section className="space-y-5" data-testid="family-characters">
-      <AutoRefresh active={drawing.length > 0} />
+      <AutoRefresh active={drawing.length > 0} what="family" id={people.join(",")} />
       <div>
         <h2 className="heading">{done ? "Your family is ready" : "Their characters"}</h2>
         <p className="mt-2 text-ink-muted">

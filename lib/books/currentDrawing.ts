@@ -16,7 +16,7 @@ import { screenUrl } from "../images/screen";
 import type { CharacterSheet, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
-import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { bookSpentSoFar, jobEstimate } from "../credits/hold";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { CharacterBibleSchema, SceneSchema, type CharacterBible, type Scene } from "../schemas/story";
@@ -180,18 +180,21 @@ async function loadBook(userId: string, bookId: string): Promise<BookRow | null>
 async function newerFor(userId: string, book: BookRow): Promise<NewerDrawing[]> {
   if (!SWITCHABLE.has(book.status)) return [];
   const { ctx, people } = peopleOf(book);
-  const old = await db.characterSheet.findMany({ where: { id: { in: people.map((p) => p.sheetId).filter((x): x is string => !!x) } } });
+  const [old, approved, looks] = await Promise.all([
+    db.characterSheet.findMany({ where: { id: { in: people.map((p) => p.sheetId).filter((x): x is string => !!x) } } }),
+    // Everyone's approved drawings in the book's style, newest first, in one query: each person's own
+    // filter (the kind of drawing they had in this book) is applied below.
+    db.characterSheet.findMany({ where: { childId: { in: people.map((p) => p.personId) }, child: { userId }, style: book.style, status: "approved", selectedIndex: { not: null } }, orderBy: { approvedAt: "desc" } }),
+    // A finished book switched before earlier-drawing details were left out: offer to redraw those pictures once.
+    book.status === "ready" ? bookLooks(book) : null,
+  ]);
   const out: NewerDrawing[] = [];
-  // A finished book switched before earlier-drawing details were left out: offer to redraw those pictures once.
-  const looks = book.status === "ready" ? await bookLooks(book) : null;
   const redrawn = ((book.outline as { lookRedrawn?: Record<string, string> } | null)?.lookRedrawn ?? {}) as Record<string, string>;
   for (const p of people) {
     const was = old.find((s) => s.id === p.sheetId) ?? null;
     // A drawing of who they were in this book: a newborn's own drawings, or the ones from photos.
-    const current = await db.characterSheet.findFirst({
-      where: { childId: p.personId, child: { userId }, style: book.style, status: "approved", newborn: was?.newborn ?? p.newborn, selectedIndex: { not: null } },
-      orderBy: { approvedAt: "desc" },
-    });
+    const newborn = was?.newborn ?? p.newborn;
+    const current = approved.find((s) => s.childId === p.personId && s.newborn === newborn) ?? null;
     const imageKey = selectedKey(current);
     if (!current || !imageKey) continue;
     const others = people.filter((o) => o.personId !== p.personId).flatMap((o) => guideNames(o, ctx));
@@ -249,9 +252,13 @@ export async function newerDrawings(userId: string, bookId: string): Promise<New
   return book ? newerFor(userId, book) : [];
 }
 
-/** The same, with a viewable link to each drawing (the old one may be gone if it was deleted). */
-export async function newerDrawingsToShow(userId: string, bookId: string) {
-  const found = await newerDrawings(userId, bookId);
+/**
+ * The same, with a viewable link to each drawing (the old one may be gone if it was deleted). Pass
+ * the book itself when the page has just read it for this account (getBookForUser), so it isn't
+ * read again.
+ */
+export async function newerDrawingsToShow(userId: string, book: string | BookRow) {
+  const found = typeof book === "string" ? await newerDrawings(userId, book) : await newerFor(userId, book);
   const link = (key: string | null) => (key ? screenUrl(key).catch(() => null) : Promise.resolve(null));
   return Promise.all(found.map(async (d) => ({ ...d, oldUrl: await link(d.oldImageKey), newUrl: await link(d.imageKey) })));
 }
@@ -338,5 +345,5 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
     const free = await freeBudgetProblem(user, usd);
     if (free) return { ok: false, message: free };
     return save();
-  });
+  }, { busy: { ok: false, message: SITE_BUSY } });
 }

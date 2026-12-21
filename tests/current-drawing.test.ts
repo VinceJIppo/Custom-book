@@ -1,11 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { createChild, createGrownUp } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
-import { guideWithLook, newerDrawings, switchToCurrentDrawing } from "@/lib/books/currentDrawing";
+import { guideWithLook, newerDrawings, newerDrawingsToShow, switchToCurrentDrawing } from "@/lib/books/currentDrawing";
+import { getBookForUser } from "@/lib/books/service";
 import { appearanceText } from "@/lib/books/appearance";
 import { maybeFinalizeBook } from "@/lib/jobs/handlers/finalize";
 import { enqueue } from "@/lib/jobs/queue";
@@ -26,7 +27,8 @@ import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { getBookProgress } from "@/lib/books/progress";
 import { orderableExports } from "@/lib/orders/service";
 import { restoreVersion } from "@/lib/books/pages";
-import { makeUser, resetDb } from "./helpers";
+import { SITE_BUSY } from "@/lib/credits/lock";
+import { holdSiteLock, makeUser, resetDb } from "./helpers";
 
 const STYLE = "crayon";
 const options = { length: 12, readingLevel: "4-6", style: STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false };
@@ -108,9 +110,35 @@ describe("using someone's current drawing in a book", () => {
     await sheet(karlaId, OLD, { approvedAt: new Date() });
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     process.env.STORY_REVIEW = "false";
     resetConfigCache();
     resetProviders();
+  });
+
+  it("the book page's offer reuses the book the page read, and reads everyone's drawings in one query (not one per person)", async () => {
+    const bookId = await finishedBook();
+    await drawKarlaAgain();
+    const withoutLinks = (list: Awaited<ReturnType<typeof newerDrawingsToShow>>) => list.map(({ oldUrl, newUrl, ...d }) => ({ ...d, oldUrl: !!oldUrl, newUrl: !!newUrl }));
+    const byId = await newerDrawingsToShow(userId, bookId);
+    expect(byId.map((d) => d.personId)).toEqual([karlaId]);
+    const book = await getBookForUser(userId, bookId);
+    const findBook = vi.spyOn(db.book, "findFirst");
+    const sheetOne = vi.spyOn(db.characterSheet, "findFirst");
+    const sheetMany = vi.spyOn(db.characterSheet, "findMany");
+    const reused = await newerDrawingsToShow(userId, book!);
+    // The same offer, with its pictures, from the book already read.
+    expect(withoutLinks(reused)).toEqual(withoutLinks(byId));
+    expect(findBook).not.toHaveBeenCalled();
+    // The book's drawings, everyone's current ones and the ones it was made with: a query each, for the whole cast.
+    expect(sheetOne).not.toHaveBeenCalled();
+    expect(sheetMany.mock.calls.length).toBeLessThanOrEqual(4);
+    // The book still uses the drawing it was made with: nothing to leave out, found without a query per person.
+    sheetMany.mockClear();
+    const looks = await bookLooks(await db.book.findUniqueOrThrow({ where: { id: bookId } }));
+    expect(looks.earlier).toEqual({});
+    expect(sheetOne).not.toHaveBeenCalled();
+    expect(sheetMany).toHaveBeenCalledTimes(2);
   });
 
   it("offers nothing while the book uses everyone's current drawing", async () => {
@@ -171,6 +199,23 @@ describe("using someone's current drawing in a book", () => {
       expect(r.note).toBe("Karla in this picture must look exactly as Karla's character sheet shows: the same face, hair and skin tone.");
     }
     expect(await newerDrawings(userId, bookId)).toEqual([]);
+  });
+
+  it("says the site is busy and starts nothing when it waited too long for its turn at the free budget", async () => {
+    const bookId = await finishedBook();
+    await drawKarlaAgain();
+    const lock = await holdSiteLock();
+    try {
+      expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: false, message: SITE_BUSY });
+    } finally {
+      await lock.release();
+    }
+    const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+    expect(book.status).toBe("ready");
+    expect(await db.generationJob.count({ where: { bookId, status: "queued" } })).toBe(0);
+    expect((await db.user.findUniqueOrThrow({ where: { id: userId } })).moneyLockUntil).toBeNull();
+    // Once the site is free again, the same press works.
+    expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: true, pictures: 3 });
   });
 
   it("holds only the new pictures' cost, shows whose drawing they use, and can't be ordered or restored over meanwhile", async () => {

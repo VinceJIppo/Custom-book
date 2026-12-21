@@ -9,7 +9,7 @@
  * The bucket stays private (no public access, no r2.dev URL). Browsers and the
  * printer only ever get short-lived presigned links.
  */
-import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client, type S3ClientConfig } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { assertSafeKey, type SignedUrlOptions, type Storage, type StoredObjectMeta } from "./types";
 
@@ -33,6 +33,33 @@ function isNotFound(err: unknown) {
   return e?.name === "NoSuchKey" || e?.name === "NotFound" || e?.$metadata?.httpStatusCode === 404;
 }
 
+/**
+ * Time limits on every storage request (R2 itself, and our side of the network, can stall: a check
+ * that never got an answer was still waiting after 135 seconds, while the page that asked waited
+ * too). connectionTimeout: to connect. requestTimeout: from sending the request to the start of the
+ * answer, which for an upload includes sending the file, so puts get REQUEST_PER_MB_MS more for
+ * each MB. socketTimeout: a download whose answer stops coming in. Two tries at most.
+ */
+export const S3_LIMITS = { maxAttempts: 2, connectionTimeout: 3000, requestTimeout: 8000, socketTimeout: 30_000 };
+const REQUEST_PER_MB_MS = 1000;
+/** A copy is made by the storage service before it answers, and may be a large file. */
+const COPY_TIMEOUT_MS = 120_000;
+
+/** The S3 client's settings: where, who, and the limits above. */
+export function s3ClientConfig(opts: Pick<S3Options, "endpoint" | "region" | "accessKeyId" | "secretAccessKey">, limits = S3_LIMITS): S3ClientConfig {
+  return {
+    region: opts.region || "auto",
+    endpoint: opts.endpoint || undefined,
+    credentials: { accessKeyId: opts.accessKeyId, secretAccessKey: opts.secretAccessKey },
+    maxAttempts: limits.maxAttempts,
+    // NodeHttpHandler's options (@smithy/node-http-handler 4.14): without throwOnRequestTimeout a late answer only logs a warning.
+    requestHandler: { connectionTimeout: limits.connectionTimeout, requestTimeout: limits.requestTimeout, throwOnRequestTimeout: true, socketTimeout: limits.socketTimeout },
+  };
+}
+
+/** How long a put may take to be answered: the usual limit, plus time to send the file. */
+export const putTimeoutMs = (bytes: number, limits = S3_LIMITS) => limits.requestTimeout + Math.ceil(bytes / 1_000_000) * REQUEST_PER_MB_MS;
+
 const STEP_SECONDS = 300;
 function stepStart() {
   return new Date(Math.floor(Date.now() / 1000 / STEP_SECONDS) * STEP_SECONDS * 1000);
@@ -44,19 +71,13 @@ export class S3Storage implements Storage {
   private readonly realClient: S3Client | null;
 
   constructor(private readonly opts: S3Options) {
-    this.realClient = opts.client
-      ? null
-      : new S3Client({
-          region: opts.region || "auto",
-          endpoint: opts.endpoint || undefined,
-          credentials: { accessKeyId: opts.accessKeyId, secretAccessKey: opts.secretAccessKey },
-        });
+    this.realClient = opts.client ? null : new S3Client(s3ClientConfig(opts));
     this.client = opts.client ?? this.realClient!;
   }
 
   async put(key: string, data: Buffer, contentType: string) {
     assertSafeKey(key);
-    await this.client.send(new PutObjectCommand({ Bucket: this.opts.bucket, Key: key, Body: data, ContentType: contentType }));
+    await this.client.send(new PutObjectCommand({ Bucket: this.opts.bucket, Key: key, Body: data, ContentType: contentType }), { requestTimeout: putTimeoutMs(data.length) });
   }
 
   async get(key: string): Promise<{ data: Buffer; meta: StoredObjectMeta } | null> {
@@ -137,7 +158,7 @@ export class S3Storage implements Storage {
         if (await this.exists(target)) {
           skipped++;
         } else {
-          await this.client.send(new CopyObjectCommand({ Bucket: this.opts.bucket, Key: target, CopySource: `${this.opts.bucket}/${o.Key.split("/").map(encodeURIComponent).join("/")}` }));
+          await this.client.send(new CopyObjectCommand({ Bucket: this.opts.bucket, Key: target, CopySource: `${this.opts.bucket}/${o.Key.split("/").map(encodeURIComponent).join("/")}` }), { requestTimeout: COPY_TIMEOUT_MS });
           moved++;
         }
         await this.client.send(new DeleteObjectCommand({ Bucket: this.opts.bucket, Key: o.Key }));

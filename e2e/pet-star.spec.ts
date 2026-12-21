@@ -68,6 +68,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
 
     // The book is written with the dog as the star.
     await expect(page).toHaveURL(/\/books\/\w+$/);
+    // The address changes while the loading screen shows: wait for the book page itself first.
+    await expect(page.getByTestId("book-title")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("progress")).toBeHidden({ timeout: 120_000 });
     await expect(page.getByText(`starring ${dog}`, { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(dog) }).first()).toBeVisible();

@@ -93,14 +93,44 @@ export async function hasScreenCopy(key: string): Promise<boolean> {
   return false;
 }
 
-/** The link a browser should use for a picture: its screen copy when there is one, otherwise the picture itself. */
-export async function screenUrl(key: string, ttlSeconds?: number): Promise<string> {
+/**
+ * How long a page waits to learn whether a picture has its copy. Past that it links the picture at
+ * print size (slower for the phone, never wrong), and for PAUSE_MS no other picture is asked about,
+ * so a page with many pictures waits once, not once each, while storage is slow. The check itself
+ * carries on and remembers its answer for next time.
+ */
+export const CHECK_LIMIT_MS = 2000;
+const PAUSE_MS = 60_000;
+let pausedUntil = 0;
+
+const TIMED_OUT = Symbol("timed out");
+
+async function copyToShow(key: string, limitMs: number): Promise<boolean> {
+  if (light(key)) return false;
+  if (known.has(key)) return true;
+  if (pausedUntil > Date.now()) return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const found = await Promise.race([
+    hasScreenCopy(key),
+    new Promise<typeof TIMED_OUT>((resolve) => {
+      timer = setTimeout(() => resolve(TIMED_OUT), limitMs);
+    }),
+  ]).finally(() => clearTimeout(timer));
+  if (found !== TIMED_OUT) return found;
+  if (pausedUntil <= Date.now()) log.warn("Storage was slow to say whether a picture has a screen copy: pictures show at print size for a minute", { key, limitMs });
+  pausedUntil = Date.now() + PAUSE_MS;
+  return false;
+}
+
+/** The link a browser should use for a picture: its screen copy when there is one (and storage says so in time), otherwise the picture itself. */
+export async function screenUrl(key: string, ttlSeconds?: number, limitMs = CHECK_LIMIT_MS): Promise<string> {
   const storage = getStorage();
-  return (await hasScreenCopy(key)) ? storage.signedUrl(screenKeyFor(key), ttlSeconds) : storage.signedUrl(key, ttlSeconds);
+  return (await copyToShow(key, limitMs)) ? storage.signedUrl(screenKeyFor(key), ttlSeconds) : storage.signedUrl(key, ttlSeconds);
 }
 
 /** Forgets what this process knows about copies (tests). */
 export function forgetScreenCopies() {
   known.clear();
   missing.clear();
+  pausedUntil = 0;
 }

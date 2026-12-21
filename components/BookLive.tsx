@@ -12,6 +12,7 @@ import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import type { BookView } from "@/lib/books/viewTypes";
 import type { BookProgress, StepState } from "@/lib/books/progress";
+import { failureWord, REPORT_AFTER_FAILURES, reportAsksFailing } from "@/components/clientReport";
 
 interface LiveState {
   status: string;
@@ -28,49 +29,73 @@ const STATE_LABEL: Record<StepState, string> = { waiting: "Waiting", working: "W
 export const POLL_MS = 4000;
 export const QUIET_POLL_MS = 10_000;
 export const QUIET_AFTER = 5;
-/** How long one ask may take. A stalled request (a half-open phone connection, a starved database) is given up after this. */
-export const ASK_LIMIT_MS = 15_000;
+/**
+ * How long one ask may take. A stalled request (a half-open phone connection, a starved database) is
+ * given up after this, a little before the server's own budget for it (lib/watch/tryLater.ts
+ * STATUS_BUDGET_MS), so the server stops the work it was doing for this ask instead of finishing it
+ * for nobody.
+ */
+export const ASK_LIMIT_MS = 9000;
+/** The waits after 1, 2 and 3 or more failed or given-up asks in a row. An answer brings back the usual pace. */
+export const FAILURE_BACKOFF_MS = [8000, 16_000, 30_000];
 
 type VisibleDocument = Pick<Document, "hidden" | "addEventListener" | "removeEventListener">;
 
 /**
- * Calls `ask` (one request for the progress; it says whether the answer brought anything new) until
- * the returned stop function is called. The next ask goes out only once the last one has answered,
- * POLL_MS later, or QUIET_POLL_MS once QUIET_AFTER answers in a row brought nothing new (a failed or
- * thrown ask counts as nothing new). An ask that takes longer than ASK_LIMIT_MS is given up and
- * counts as nothing new too, so one stalled request never stops the polling. A hidden tab asks
- * nothing; it asks at once when shown again (or, while an ask is on its way, once that one answers
- * or is given up). Each ask gets a signal that aborts once its answer is no longer wanted: when it is
- * given up, or when the polling stops. Pass it to fetch, and use no answer after it aborts.
+ * Calls `ask` (one request for the progress; it says whether the answer brought anything new, and
+ * throws when there is no proper answer) until the returned stop function is called. The next ask
+ * goes out only once the last one has answered, POLL_MS later, or QUIET_POLL_MS once QUIET_AFTER
+ * answers in a row brought nothing new. An ask that fails, or takes longer than ASK_LIMIT_MS and is
+ * given up, is followed by a longer wait each time (FAILURE_BACKOFF_MS), so a struggling server gets
+ * fewer asks, not more; one stalled request never stops the polling. `failing` hears once when
+ * REPORT_AFTER_FAILURES asks in a row failed, with the last reason. A hidden tab asks nothing; it
+ * asks at once when shown again (or, while an ask is on its way, once that one answers or is given
+ * up). Each ask gets a signal that aborts once its answer is no longer wanted: when it is given up,
+ * or when the polling stops. Pass it to fetch, and use no answer after it aborts.
  */
-export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) => Promise<boolean>): () => void {
+export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) => Promise<boolean>, failing?: (why: string) => void): () => void {
   let stopped = false;
   let asking: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let unchanged = 0;
+  let failures = 0;
   function later() {
     clearTimeout(timer);
     timer = undefined;
-    if (!stopped && !doc.hidden) timer = setTimeout(once, unchanged >= QUIET_AFTER ? QUIET_POLL_MS : POLL_MS);
+    if (stopped || doc.hidden) return;
+    const wait = failures ? FAILURE_BACKOFF_MS[Math.min(failures, FAILURE_BACKOFF_MS.length) - 1] : unchanged >= QUIET_AFTER ? QUIET_POLL_MS : POLL_MS;
+    timer = setTimeout(once, wait);
   }
   async function once() {
     timer = undefined;
     if (stopped || asking || doc.hidden) return;
     const current = new AbortController();
     asking = current;
-    const limit = setTimeout(() => current.abort(), ASK_LIMIT_MS);
+    let timedOut = false;
+    const limit = setTimeout(() => {
+      timedOut = true;
+      current.abort();
+    }, ASK_LIMIT_MS);
     // Settles as soon as the ask is given up, even when `ask` itself never answers.
-    const givenUp = new Promise<boolean>((resolve) => current.signal.addEventListener("abort", () => resolve(false), { once: true }));
-    let changed = false;
+    const givenUp = new Promise<never>((_, reject) => current.signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true }));
+    let changed: boolean | undefined;
+    let why = "";
     try {
       changed = await Promise.race([ask(current.signal), givenUp]);
-    } catch {
-      /* network blip or given up; ask again next time */
+    } catch (err) {
+      /* network blip, a busy server or given up; ask again after a longer wait */
+      why = failureWord(err, timedOut);
     } finally {
       clearTimeout(limit);
       asking = undefined;
     }
-    unchanged = changed ? 0 : unchanged + 1;
+    if (stopped) return;
+    if (changed === undefined) {
+      if (++failures === REPORT_AFTER_FAILURES) failing?.(why);
+    } else {
+      failures = 0;
+      unchanged = changed ? 0 : unchanged + 1;
+    }
     later();
   }
   const onVisibility = () => {
@@ -108,18 +133,23 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
     if (!generating) return;
     let stamp = "";
     let last = "";
-    return pollProgress(document, async (signal) => {
-      const res = await fetch(`/api/books/${bookId}/status${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`, { cache: "no-store", signal });
-      if (!res.ok) return false;
-      const next = (await res.json()) as Omit<LiveState, "view"> & { stamp?: string; view?: BookView | null };
-      if (signal.aborted) return false;
-      const seen = JSON.stringify([next.status, next.title, next.progress]);
-      const changed = "view" in next || seen !== last;
-      last = seen;
-      stamp = next.stamp ?? "";
-      setState((s) => ({ status: next.status, title: next.title, progress: next.progress, view: "view" in next ? (next.view ?? null) : s.view }));
-      return changed;
-    });
+    return pollProgress(
+      document,
+      async (signal) => {
+        const res = await fetch(`/api/books/${bookId}/status${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`, { cache: "no-store", signal });
+        // A busy server (503) or any other trouble: the page keeps what it shows and asks again later.
+        if (!res.ok) throw new Error(`http-${res.status}`);
+        const next = (await res.json()) as Omit<LiveState, "view"> & { stamp?: string; view?: BookView | null };
+        if (signal.aborted) return false;
+        const seen = JSON.stringify([next.status, next.title, next.progress]);
+        const changed = "view" in next || seen !== last;
+        last = seen;
+        stamp = next.stamp ?? "";
+        setState((s) => ({ status: next.status, title: next.title, progress: next.progress, view: "view" in next ? (next.view ?? null) : s.view }));
+        return changed;
+      },
+      (why) => reportAsksFailing("progress", why),
+    );
   }, [bookId, generating]);
 
   const p = state.progress;

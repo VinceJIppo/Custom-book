@@ -128,14 +128,18 @@ export async function bookLooks(book: LooksBook): Promise<{
   ];
   const ids = people.map((p) => p.sheetId).filter((x): x is string => !!x);
   const sheets = ids.length ? await db.characterSheet.findMany({ where: { id: { in: ids } } }) : [];
+  // Everyone's drawings approved by the time the book was made, newest first, in one query: each
+  // person's own filter (their kind of drawing) is applied below.
+  const drawn = people.filter((p) => sheets.some((s) => s.id === p.sheetId));
+  const before = drawn.length ? await db.characterSheet.findMany({ where: { childId: { in: drawn.map((p) => p.id) }, style: book.style, approvedAt: { lte: book.createdAt } }, orderBy: { approvedAt: "desc" } }) : [];
   const retired: Record<string, string> = {};
   const earlier: Record<string, string> = {};
   const changed: Array<{ p: (typeof people)[number]; look: string }> = [];
   for (const p of people) {
     const sheet = sheets.find((s) => s.id === p.sheetId);
     if (!sheet) continue;
-    // The drawing the book was made with: the newest of theirs approved by the time it was made.
-    const was = await db.characterSheet.findFirst({ where: { childId: p.id, style: book.style, newborn: sheet.newborn, approvedAt: { lte: book.createdAt } }, orderBy: { approvedAt: "desc" } });
+    // The drawing the book was made with: the newest of theirs (of the same kind) approved by the time it was made.
+    const was = before.find((s) => s.childId === p.id && s.newborn === sheet.newborn) ?? null;
     if (was?.id === sheet.id) continue;
     if (was) earlier[p.id] = was.id;
     const now = bibleOf(sheet);

@@ -53,7 +53,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="space-y-6">
-      <AutoRefresh active={pending} />
+      <AutoRefresh active={pending} what="page" id={page.id} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href={`/books/${book.id}/edit`} className="ss-link body-s inline-flex min-h-11 items-center">
           ← All pages

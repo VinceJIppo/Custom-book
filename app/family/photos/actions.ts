@@ -6,11 +6,14 @@
  * (app/people/actions.ts): getCurrentUser sends a visitor who isn't signed in to sign in and an account
  * waiting for approval to /pending, so calling an action directly gets no further than the page would.
  * The limits and credits are the service's (admins are never limited; everyone else is).
+ * The paid ones (a crop's photo check, and Make with its word checks) answer within the time a
+ * visitor can wait (lib/visitorWait.ts), as the other paid actions do.
  */
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { MAX_PHOTO_BYTES } from "@/lib/images/process";
 import type { FamilyState } from "@/lib/family";
+import { answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 import { RUN_ID, type CheckCropResult, type CheckPlan, type FamilyDraft, type MakeInput, type SaveDraftResult, type StartRunResult } from "@/lib/familyPhotos/contract";
 import {
   BAD_INPUT,
@@ -62,7 +65,9 @@ export async function checkCropAction(fd: FormData): Promise<CheckCropResult> {
   if (subject !== "child" && subject !== "grownup" && subject !== "pet") return { ok: false, reason: "failed", message: BAD_INPUT, problems: [], plan: null };
   if (!(photo instanceof File) || photo.size <= 0 || photo.size > MAX_PHOTO_BYTES) return { ok: false, reason: "unreadable", message: UNREADABLE, problems: [], plan: null };
   if (!runIdOk(runId)) return { ok: false, reason: "run", message: RUN_GONE, problems: [], plan: null };
-  return checkFamilyCrop(user.id, runId, subject, Buffer.from(await photo.arrayBuffer()));
+  const bytes = Buffer.from(await photo.arrayBuffer());
+  // "failed", not "busy": the page's check queue sends a busy one again by itself, which would start a second paid check.
+  return answerWithin("A family photo crop check", () => checkFamilyCrop(user.id, runId, subject, bytes), { ok: false, reason: "failed", message: TAKING_LONGER, problems: [], plan: null });
 }
 
 /** A checked crop that left its card. */
@@ -102,7 +107,8 @@ export async function makeAction(runId: string, input: MakeInput): Promise<Famil
   const user = await parent();
   if (!user) return { ok: false, message: NOT_OPEN, rows: {} };
   if (!runIdOk(runId)) return { ok: false, message: RUN_GONE, rows: {} };
-  const res = await makeFamilyFromPhotos(user.id, runId, input);
+  // A round sent again makes nobody twice (one profile per run and slot), so a parent told it is taking longer can safely press again.
+  const res = await answerWithin("A family photos Make round", () => makeFamilyFromPhotos(user.id, runId, input), { ok: false, message: TAKING_LONGER, rows: {} } as FamilyState);
   if (res.ok && (input as { final?: unknown } | null)?.final === true) revalidatePath("/");
   return res;
 }

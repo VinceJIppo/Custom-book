@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isHeic } from "@/lib/images/heicSize";
 
 /** A box in fractions (0 to 1) of the image's width and height. */
 export interface Box {
@@ -16,11 +17,44 @@ export const MAX_SIDE = 2400;
 const CROP_LIMIT_MS = 20_000;
 const MIN = 0.08;
 
+/** Largest HEIC photo the browser reads itself (a 48 MP phone photo fits). A bigger one goes as it is, and the server explains. */
+export const HEIC_MAX_PIXELS = 50_000_000;
+/** How long reading a HEIC photo here may take (loading the reader included) before it goes as it is. */
+const HEIC_LIMIT_MS = 30_000;
+
+/**
+ * Reads a HEIC photo this browser can't show, in a worker (components/heicDecode.worker.ts), upright
+ * and no bigger than MAX_SIDE. Null when it isn't HEIC or can't be read here: then the original goes
+ * up, and the server converts it.
+ */
+export async function openHeic(file: File): Promise<ImageBitmap | null> {
+  if (typeof Worker === "undefined" || !isHeic(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const worker = new Worker(new URL("./heicDecode.worker.ts", import.meta.url), { type: "module" });
+  try {
+    return await new Promise<ImageBitmap | null>((resolve) => {
+      const late = setTimeout(() => resolve(null), HEIC_LIMIT_MS);
+      worker.onmessage = (e: MessageEvent<{ bitmap?: ImageBitmap }>) => {
+        clearTimeout(late);
+        resolve(e.data.bitmap ?? null);
+      };
+      worker.onerror = () => {
+        clearTimeout(late);
+        resolve(null);
+      };
+      worker.postMessage({ bytes, maxPixels: HEIC_MAX_PIXELS, maxSide: MAX_SIDE }, [bytes.buffer]);
+    });
+  } finally {
+    worker.terminate();
+  }
+}
+
 /**
  * Opens a photo the browser can decode, upright (phone rotation applied), no bigger than MAX_SIDE:
  * a 12-megapixel phone photo held at full size takes about 47 MB, and a few of them can make a
- * phone reload the page. Null for formats it can't read (often HEIC). A browser that rejects the
- * rotation option gets a second try without it.
+ * phone reload the page. A HEIC photo the browser can't show is read by openHeic, so it is
+ * cropped and sent as a JPEG like the rest. Null for anything else it can't read. A browser that
+ * rejects the rotation option gets a second try without it.
  */
 export async function openPhoto(file: File): Promise<ImageBitmap | null> {
   let full: ImageBitmap;
@@ -30,7 +64,7 @@ export async function openPhoto(file: File): Promise<ImageBitmap | null> {
     try {
       full = await createImageBitmap(file);
     } catch {
-      return null;
+      return openHeic(file).catch(() => null);
     }
   }
   const scale = MAX_SIDE / Math.max(full.width, full.height);
