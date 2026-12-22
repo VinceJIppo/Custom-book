@@ -1,17 +1,22 @@
-/** The Terms of service, modeled on Lulu's terms as our print partner: the customer is responsible for content, Lulu for print quality. A draft for legal review; bracketed text is for the owner or a lawyer to fill in. */
+/**
+ * The Terms of service, modeled on Lulu's terms as our print partner: the customer is responsible for content, Lulu for print quality.
+ * A draft for legal review. The owner chose the claim windows, credit expiry, dispute terms and liability cap (December 16, 2026);
+ * the credit expiry must match CREDIT_EXPIRY_MONTHS (tests/legal-pages.test.ts checks). [CONTACT EMAIL] stays here as it is: the page
+ * fills it from the SUPPORT_EMAIL setting when it is shown (app/terms/page.tsx), and shows the bracket while that setting is empty.
+ */
 import type { LegalPage } from "./types";
 
 export const TERMS: LegalPage = {
   "title": "Terms of service",
   "description": "The terms for making and ordering a StoryStar book: your photos and words, stories made with AI, printing and shipping by Lulu, refunds and credits.",
-  "lede": "These terms explain how StoryStar works when you make a book and when you order one. In short, you are responsible for the photos and words you give us and for the story and pictures you approve for print. Lulu, our print partner, is responsible for the quality of the printing, and we deal with Lulu for you if something goes wrong. These terms take effect on [EFFECTIVE DATE].",
+  "lede": "These terms explain how StoryStar works when you make a book and when you order one. In short, you are responsible for the photos and words you give us and for the story and pictures you approve for print. Lulu, our print partner, is responsible for the quality of the printing, and we deal with Lulu for you if something goes wrong. These terms take effect on December 1, 2026.",
   "short": [
     "StoryStar is for grown-ups 18 and older. You make the book, and your child enjoys it with you.",
     "You are responsible for the photos, names and words you give us, and for the story and pictures you approve for print. Please check every page, name and spelling before you order.",
     "Stories and pictures are made with AI. Your child's character is drawn from your photos, but we can't promise a perfect likeness.",
-    "Lulu, our print partner, prints and ships every book and is responsible for print quality. If a book arrives damaged or misprinted, tell us within [REPORT WINDOW DAYS] days of the date it shipped. If it never arrives, tell us within [LOST BOOK WINDOW DAYS] days of that date. We take it up with Lulu for you.",
+    "Lulu, our print partner, prints and ships every book and is responsible for print quality. If a book arrives damaged or misprinted, tell us within 21 days of the date it shipped. If it never arrives, tell us within 45 days of that date. We take it up with Lulu for you.",
     "Every book is made for one child, so we can't take returns or give refunds if you change your mind. Your rights under the law still apply.",
-    "Credits pay for the AI work behind your books. They have no cash value and they expire.",
+    "Credits pay for the digital work behind your books (the AI that writes the stories and draws the pictures), not for printing or shipping, which are priced separately when you order a printed book. They have no cash value and they expire.",
     "We never use your photos or your books for marketing, examples or training."
   ],
   "sections": [
@@ -19,7 +24,7 @@ export const TERMS: LegalPage = {
       "id": "who-we-are-and-what-these-terms-cover",
       "heading": "1. Who we are and what these terms cover",
       "paragraphs": [
-        "StoryStar is run by [COMPANY LEGAL NAME], a [STATE OF FORMATION] [ENTITY TYPE] at [MAILING ADDRESS] (\"StoryStar\", \"we\" or \"us\"). These terms cover the StoryStar website and app, the books you make with it and the printed books you order.",
+        "StoryStar is run by LCI Ventures, LLC, an Arizona limited liability company at 4224 E Sells Dr, Phoenix, AZ 85018 (\"StoryStar\", \"we\" or \"us\"). These terms cover the StoryStar website and app, the books you make with it and the printed books you order.",
         "By creating an account or placing an order, you agree to these terms. If you don't agree, please don't use StoryStar.",
         "Some parts of these terms follow the rules of the companies that help us, especially Lulu, which prints and ships every book.",
         "If you live somewhere whose consumer laws give you rights that a contract can't take away, nothing in these terms takes those rights away."
@@ -31,7 +36,7 @@ export const TERMS: LegalPage = {
       "heading": "2. Who can use StoryStar",
       "paragraphs": [
         "StoryStar is for parents and family grown-ups. You must be 18 or older to create an account, and we ask you to confirm this when you join. Children don't use StoryStar or have accounts. You make the book and share it with them.",
-        "You may upload photos of a child only if you are that child's parent or legal guardian, or you have their parent's or guardian's permission. You may upload photos of a grown-up only if they are you or they have given you permission. We ask you to confirm this for each person you add. For anyone other than you and your own child, please get that permission in writing, such as a text or email, and be ready to show it if we or Lulu ask.",
+        "You may upload photos of a child only if you are that child's parent or legal guardian, or you have their parent's or guardian's permission. You may upload photos of a grown-up only if they are you or they have given you permission. We ask you to confirm this for each person you add, or once for everyone you add when you add your family from photos. For anyone other than you and your own child, please get that permission in writing, such as a text or email, and be ready to show it if we or Lulu ask.",
         "StoryStar is for making books for yourself, your family and your friends. You may not use it to make books for sale or to run a business unless we agree in writing."
       ],
       "bullets": []
@@ -52,7 +57,7 @@ export const TERMS: LegalPage = {
       "paragraphs": [
         "You keep ownership of everything you give us: photos, names, details about your child, dedications and any words or ideas you type. In these terms we call all of that \"your materials\".",
         "Apart from the automatic checks described in these terms, neither we nor Lulu check your book for spelling, accuracy or likeness. Lulu's terms say it does not accept responsibility for spelling, grammar, factual errors, image quality or a book's design, and we don't accept that responsibility for anything in a book you approved either.",
-        "Please keep your own copies of your photos. By default, original photos are deleted once you approve a character, as our [Photo privacy page](/photo-privacy) explains.",
+        "Please keep your own copies of your photos. By default, original photos are deleted once you approve a character, as our [privacy policy](/privacy) explains.",
         "You are responsible for your materials, and for the story and pictures you approve for print. That means you promise that:"
       ],
       "bullets": [
@@ -68,7 +73,7 @@ export const TERMS: LegalPage = {
       "paragraphs": [
         "To make and deliver your book, we need your permission to use your materials. We will never use your photos, characters or books for marketing, for the examples on our site or to train AI, and we don't sell them.",
         "You give StoryStar a worldwide, nonexclusive and royalty free license (we don't pay for it, and you can still use your materials however you like) to store, copy, resize, reformat and use your materials, and the stories and pictures made from them, only for the purposes listed below. The companies listed in section 16 may do the same on our behalf, for those purposes only.",
-        "This license ends when you delete your materials or your account, except for books already printed, order records we must keep, and backup copies that roll off over time as our Photo privacy page describes.",
+        "This license ends when you delete your materials or your account, except for books already printed, order records we must keep, and backup copies that roll off over time as our [privacy policy](/privacy) describes.",
         "The purposes are to:"
       ],
       "bullets": [
@@ -84,13 +89,14 @@ export const TERMS: LegalPage = {
       "heading": "6. Stories and pictures made with AI",
       "paragraphs": [
         "StoryStar uses AI to write your story and draw the pictures. Claude, from Anthropic, writes and checks the words, and checks each photo you upload: for a person, that one face is clear, and for a family pet, that one animal is clear and no person is in it. Google's Gemini draws your child's character from your photos, then draws every page and the cover from that character. A newborn baby is drawn from the description you choose instead of a photo, and grown-ups and pets you add are drawn the same way as a child, from their photos or your description.",
+        "When you add your family from photos, software in your browser finds the faces and dogs in the photos you choose, on your own phone or computer, and you tap who is who. It never recognizes anyone or compares one face with another. Only the photos cut out for the people and dogs you add are sent to us, and each one is checked and drawn like a photo you upload. A face you mark as a newborn baby is never cut out or sent. If a photo of that face was already sent before you marked it as a baby, we delete that photo. Our [privacy policy](/privacy#family-photos) explains each step and how long the photos are kept.",
         "Because you see every page before you order, you decide what gets printed. If a page isn't right, change it before you order. AI can surprise you. Please know that:"
       ],
       "bullets": [
         "The character is an illustration based on your photos (or, for a newborn, on your description), not a photo. We can't promise it will look exactly like your child, your family or your pet, or exactly the same on every page.",
         "Pictures can have odd details, such as an extra finger, a muddled background or a scene that doesn't quite match the words. The app checks pictures for some of these problems, but it can't catch them all.",
         "Stories can contain mistakes or lines you don't like. You can change the story before any pictures are drawn, and change words and redraw pictures afterwards.",
-        "Each change uses credits, and some things also count toward limits shown in the app.",
+        "Each change uses credits.",
         "Pictures drawn by Google's Gemini carry an invisible SynthID watermark that marks them as made with AI."
       ]
     },
@@ -176,9 +182,9 @@ export const TERMS: LegalPage = {
           "id": "how-to-make-a-claim",
           "heading": "How to make a claim",
           "paragraphs": [
-            "For a damaged or faulty book, write to [CONTACT EMAIL] within [REPORT WINDOW DAYS] days of the date your order shipped. Your order page shows that date. We send your claim to Lulu, which reviews it under its own quality process and compares the printed book with the print file it was printed from, not with your screen or with another copy. Lulu doesn't accept returns and reviews claims from photos, so please keep the book and its box until you hear from us.",
-            "If Lulu accepts the claim, it prints and sends a replacement copy at no charge to you. If Lulu accepts the claim but can't send a replacement, we will refund what you paid for that book. If Lulu declines a claim, we will tell you why. [DECLINED CLAIM POLICY]",
-            "If your tracking stops moving, or your book hasn't arrived by the latest estimated date, tell us no later than [LOST BOOK WINDOW DAYS] days after it shipped. Books sent by an untracked mail option can take up to 28 days, so we can treat them as lost only after that. Lulu decides on replacements for lost books, and for an untracked order it sends at most one. If tracking shows a book as delivered but you can't find it, please check with neighbors and the carrier first, then tell us.",
+            "For a damaged or faulty book, write to [CONTACT EMAIL] within 21 days of the date your order shipped. Your order page shows that date. We send your claim to Lulu, which reviews it under its own quality process and compares the printed book with the print file it was printed from, not with your screen or with another copy. Lulu doesn't accept returns and reviews claims from photos, so please keep the book and its box until you hear from us.",
+            "If Lulu accepts the claim, it prints and sends a replacement copy at no charge to you. If Lulu accepts the claim but can't send a replacement, we will refund what you paid for that book. If Lulu declines a claim, we will tell you why. If you think the decision is wrong, send us clearer photos and we will ask Lulu to look again once. If Lulu declines again, we can't replace or refund that book.",
+            "If your tracking stops moving, or your book hasn't arrived by the latest estimated date, tell us no later than 45 days after it shipped. Books sent by an untracked mail option can take up to 28 days, so we can treat them as lost only after that. Lulu decides on replacements for lost books, and for an untracked order it sends at most one. If tracking shows a book as delivered but you can't find it, please check with neighbors and the carrier first, then tell us.",
             "Please keep your StoryStar account until your book arrives and you have checked it. If you delete your account, we delete your print files and may not be able to arrange a replacement.",
             "Please include with your claim:"
           ],
@@ -199,7 +205,7 @@ export const TERMS: LegalPage = {
             "blurry or low quality pictures that come from the photos you gave us",
             "normal print variation, such as colors that look a little different on paper than on your screen or from one copy to the next, and slight shifts in where words and pictures sit on the page",
             "delivery delays outside Lulu's control, and books sent to an address you entered wrongly",
-            "damage or print claims made more than [REPORT WINDOW DAYS] days, or lost book claims made more than [LOST BOOK WINDOW DAYS] days, after the order shipped"
+            "damage or print claims made more than 21 days, or lost book claims made more than 45 days, after the order shipped"
           ]
         }
       ]
@@ -209,7 +215,7 @@ export const TERMS: LegalPage = {
       "heading": "12. Cancellations and refunds",
       "paragraphs": [
         "Every StoryStar book is made to order for one child, so we don't accept returns or give refunds if you change your mind.",
-        "A paid order goes to Lulu right away, and Lulu starts printing after a short waiting period. You can't cancel a paid order yourself. If you write to us at [CONTACT EMAIL] within [CANCELLATION WINDOW] of paying, we will try to stop it, and if we can, we will refund you in full. Once printing starts, an order can't be cancelled or changed.",
+        "A paid order goes to Lulu right away, and Lulu starts printing after a short waiting period. Once you pay, you can't cancel or change an order. The only exception to cancelling is an order that is running late, as section 10 explains. If you notice a mistake in the shipping address, write to us at [CONTACT EMAIL] straight away. Lulu can sometimes change the address before the book ships, but it can't promise to.",
         "If Lulu accepts a quality claim but can't send a replacement, we refund that book (see section 11).",
         "Refunds go back to the card you paid with, through Stripe, and your bank decides how long they take to appear. When we refund an order, any credits you used toward it go back into your account, and any unspent credits that came with it are removed.",
         "We don't give refunds or reprints for mistakes in a book you approved. You can fix the book and order a new copy.",
@@ -226,11 +232,11 @@ export const TERMS: LegalPage = {
       "id": "credits",
       "heading": "13. Credits",
       "paragraphs": [
-        "Credits pay for the AI work behind your books: planning and writing stories, drawing characters, pages and covers, the changes you ask for, and the automatic checks on photos and words. Each step is charged at what it costs us, and your [Credits page](/credits) shows every charge."
+        "Credits pay for the AI work behind your books: planning and writing stories, drawing characters, pages and covers, the changes you ask for, and the automatic checks on photos and words. Each step is charged at what it costs us, and your [Credits page](/credits) shows every charge. Credits are used up only by this digital work: printing and shipping are priced separately when you order a printed book."
       ],
       "bullets": [
         "Getting credits. You get welcome credits when you join, or when your account is approved if we review new accounts. Welcome credits come once per email address, even if you delete your account and join again. Once StoryStar starts taking real payments, you also get credits with every printed book you buy, and you can buy credit packs on the Credits page. When credits come with a book, your order includes an Account credit line that pays for them. The Credits page and checkout show whether a purchase adds credits and how much.",
-        "How long they last. Each batch of credits expires [CREDIT EXPIRY] after it is added, including credits you buy. We use the credits that expire soonest first. Your Credits page shows your balance and when your credits expire.",
+        "How long they last. Each batch of credits expires 6 months after it is added, including credits you buy. We use the credits that expire soonest first. Your Credits page shows your balance and when your credits expire.",
         "Using them. We charge credits as each step runs, including tries that don't finish. New work is paused when your balance can't cover it. If a step that is already running costs more than your balance, the difference comes out of your next credits. It is never charged to your card.",
         "At checkout. You can use credits toward a printed book, up to the amount shown at checkout.",
         "What credits are not. Credits have no cash value. They can't be transferred, sold or exchanged for money. Credits you buy are not refundable, except as section 14 says or where the law requires. Credits end when your account is deleted, or when we close it because you broke these terms.",
@@ -242,7 +248,7 @@ export const TERMS: LegalPage = {
       "heading": "14. Deleting or closing your account",
       "paragraphs": [
         "You can delete your account at any time from your [Account page](/account), by typing your email address to confirm. You can't delete it while a print order is unfinished or a payment is still clearing, so that we can finish and deliver your order.",
-        "Deleting your account straight away erases the profile and photos of every child, grown-up and pet, characters, books, pages, print files, custom themes, credits (any balance is lost), sign-in details and your email address. We keep records of paid orders (book title, recipient's name, shipping address and amount, without email or phone) and of credits you bought, for our accounts, plus a scrambled one-way copy of your email address so the welcome offer isn't given twice. Stripe and Lulu keep their own records of payments and orders. Our [Photo privacy page](/photo-privacy) has the details.",
+        "Deleting your account straight away erases the profile and photos of every child, grown-up and pet, characters, books, pages, print files, custom themes, credits (any balance is lost), sign-in details and your email address. We keep records of paid orders (book title, recipient's name, shipping address and amount, without email or phone) and of credits you bought, for our accounts, plus a scrambled one-way copy of your email address so the welcome offer isn't given twice. Stripe and Lulu keep their own records of payments and orders. Our [privacy policy](/privacy) has the details.",
         "We may suspend or close your account, or refuse an order, if you break these terms, if the law requires it, or to protect children, other people or StoryStar. Where it is reasonable, we will tell you why first. If we stop offering StoryStar, or close your account when you haven't broken these terms, we will finish or refund any paid order and refund unused credits you bought."
       ],
       "bullets": []
@@ -251,8 +257,8 @@ export const TERMS: LegalPage = {
       "id": "privacy-and-children",
       "heading": "15. Privacy and children",
       "paragraphs": [
-        "Our [Photo privacy page](/photo-privacy) explains where your photos go, who sees them and how to delete them. Our privacy policy at [PRIVACY POLICY URL] explains how we handle the rest of your information, such as your email address and shipping details.",
-        "In short: original photos are deleted by default once you approve a character, Lulu never receives your photos, and we never use your photos or books for marketing, examples or training.",
+        "Our [privacy policy](/privacy) explains where your photos go, who sees them and how to delete them, and how we handle the rest of your information, such as your email address and shipping details.",
+        "In short: original photos are deleted by default once you approve a character, Lulu never receives the photos you upload to make a book (only photos you attach to a damage claim), and we never use your photos or books for marketing, examples or training.",
         "StoryStar is a service for grown-ups. We don't knowingly collect information from children, and children can't create accounts. If we learn that an account belongs to someone under 18, we will close it. Please share only what the story needs about your child, and leave out private details such as addresses and school names.",
         "When you order, you agree that we may send Lulu the details it needs to print and deliver your book, as listed in section 16."
       ],
@@ -263,6 +269,7 @@ export const TERMS: LegalPage = {
       "heading": "16. The companies we work with",
       "paragraphs": [
         "We use a small number of companies to make and deliver your book. Each one uses your information to provide its service to us, under its own terms and privacy policy, and we pass along only what each one needs.",
+        "Messages you send from our Contact us page, and emails you send to [CONTACT EMAIL], also arrive in our support inbox. Our [privacy policy](/privacy) says how long we keep them.",
         "We may change these companies or add new ones. When we do, we will update this list, and we will tell you before any change in who receives your photos."
       ],
       "bullets": [],
@@ -276,7 +283,7 @@ export const TERMS: LegalPage = {
           [
             "Lulu (Lulu Press, Inc.)",
             "Prints, binds, packs and ships your book, and reviews the quality claims we send",
-            "The finished book files, the book title, an order number, a contact email for the order (which may be your email address), and the recipient's name, address, phone number and any delivery email you give. Never your photos."
+            "The finished book files, the book title, an order number, a contact email for the order (which may be your email address), and the recipient's name, address, phone number and any delivery email you give. Never the photos you upload to make a book; for a damage or misprint claim, only your description of the problem, the order and tracking details and the photos you attach."
           ],
           [
             "Stripe",
@@ -294,9 +301,9 @@ export const TERMS: LegalPage = {
             "Your photos, to draw the character (and again each time you ask for a new drawing), or for a newborn only your description, then the approved character and the story text"
           ],
           [
-            "Cloudflare (R2 storage)",
-            "Keeps photos, pictures and print files in private encrypted storage",
-            "The files you upload and the files we make for you"
+            "Cloudflare (R2 storage, Turnstile and Email Routing)",
+            "Keeps photos, pictures and print files in private encrypted storage, checks that people signing in, or writing to us without signing in, aren't bots, and forwards email sent to our contact address to our support inbox",
+            "The files you upload and the files we make for you, your network address for the bot check, and the emails you send us and the copy of each Contact us message on their way to our support inbox"
           ],
           [
             "Render",
@@ -305,8 +312,13 @@ export const TERMS: LegalPage = {
           ],
           [
             "Resend",
-            "Sends sign-in links and emails about your books and orders",
-            "Your email address and the emails we send you"
+            "Sends sign-in links and emails about your books and orders, and delivers Contact us messages to our support inbox",
+            "Your email address, the emails we send you and the messages you send from our Contact us page"
+          ],
+          [
+            "Apple (iCloud Mail)",
+            "Hosts our support inbox",
+            "The emails you send us and a copy of each message you send from our Contact us page, with your email address and any name you give, but not its photos"
           ]
         ]
       }
@@ -337,7 +349,7 @@ export const TERMS: LegalPage = {
       "heading": "19. Limits on our liability",
       "paragraphs": [
         "To the fullest extent the law allows, we are not liable for indirect, incidental, special or consequential losses, such as lost profits, lost data or a late book that misses a birthday.",
-        "Our total liability for any claim about StoryStar or an order is limited to the greater of what you paid us for the order or service the claim is about and [LIABILITY CAP].",
+        "Our total liability for any claim about StoryStar or an order is limited to the greater of what you paid us for the order or service the claim is about and $100.",
         "These limits don't apply to liability that the law doesn't allow us to limit, such as liability for fraud, or for death or injury caused by our negligence."
       ],
       "bullets": []
@@ -354,11 +366,11 @@ export const TERMS: LegalPage = {
       "id": "governing-law-and-disputes",
       "heading": "21. Governing law and disputes",
       "paragraphs": [
-        "These terms are governed by the laws of [GOVERNING STATE] and of the United States, without regard to conflict of law rules. If you live outside the United States, you may also have the protection of the consumer laws of the country where you live, and you may be able to bring a claim in your local courts.",
-        "Talk to us first. Most problems can be solved quickly. Before starting a formal dispute, write to us at [CONTACT EMAIL] with your name, your order number if you have one, and what you would like us to do. We will try to resolve it within [INFORMAL RESOLUTION DAYS] days.",
-        "Arbitration. If we can't resolve it, any dispute between you and StoryStar will be decided by binding individual arbitration run by [ARBITRATION PROVIDER] under its consumer rules, in [VENUE] or by video call. That means a private arbitrator decides it instead of a judge or jury in court. Either of us may instead take a claim to small claims court if it qualifies.",
+        "These terms are governed by the laws of Arizona and of the United States, without regard to conflict of law rules. If you live outside the United States, you may also have the protection of the consumer laws of the country where you live, and you may be able to bring a claim in your local courts.",
+        "Talk to us first. Most problems can be solved quickly. Before starting a formal dispute, write to us at [CONTACT EMAIL] with your name, your order number if you have one, and what you would like us to do. We will try to resolve it within 60 days.",
+        "Arbitration. If we can't resolve it, any dispute between you and StoryStar will be decided by binding individual arbitration run by the American Arbitration Association under its Consumer Arbitration Rules, in Maricopa County, Arizona, or by video call. That means a private arbitrator decides it instead of a judge or jury in court. Either of us may instead take a claim to small claims court if it qualifies.",
         "No group claims. You and StoryStar may each bring claims only on our own behalf, not as part of a class or group action.",
-        "Opting out. You can opt out of arbitration by writing to [CONTACT EMAIL] or [MAILING ADDRESS] within [OPT OUT DAYS] days of first agreeing to these terms. Include your name and the email address on your account, and say that you are opting out of arbitration. If you opt out, disputes go to the state or federal courts in [VENUE]."
+        "Opting out. You can opt out of arbitration by writing to [CONTACT EMAIL] or to LCI Ventures, LLC, 4224 E Sells Dr, Phoenix, AZ 85018 within 30 days of first agreeing to these terms. Include your name and the email address on your account, and say that you are opting out of arbitration. If you opt out, disputes go to the state or federal courts in Maricopa County, Arizona."
       ],
       "bullets": []
     },
@@ -366,7 +378,7 @@ export const TERMS: LegalPage = {
       "id": "changes-to-these-terms",
       "heading": "22. Changes to these terms",
       "paragraphs": [
-        "We may update these terms as StoryStar, the law or our partners' terms change. We will post the new version here with its effective date. If a change is important, we will tell you by email or in the app at least [NOTICE PERIOD] before it takes effect.",
+        "We may update these terms as StoryStar, the law or our partners' terms change. We will post the new version here with its effective date. If a change is important, we will tell you by email or in the app at least 30 days before it takes effect.",
         "If you keep using StoryStar after a change takes effect, the new terms apply. If you don't agree, you can stop using StoryStar and delete your account. Changes never apply to an order you have already paid for."
       ],
       "bullets": []
@@ -379,7 +391,7 @@ export const TERMS: LegalPage = {
         "Events outside our control. Neither we nor Lulu and its carriers are responsible for delays or failures caused by events beyond reasonable control, such as storms, disasters, strikes, supply shortages, outages or carrier problems.",
         "Ideas. If you send us suggestions, we may use them without owing you anything.",
         "Transfers. You can't transfer your account or these terms to someone else. We may transfer them if StoryStar is sold or reorganized, and your rights under these terms stay the same.",
-        "The whole agreement. These terms, our Photo privacy page and our privacy policy are the whole agreement between you and us about StoryStar. Our [Shipping page](/shipping) explains how shipping works, and if it ever differs from these terms, these terms apply. If a court finds part of these terms unenforceable, the rest still applies. If we don't enforce a term straight away, we can still enforce it later.",
+        "The whole agreement. These terms and our [privacy policy](/privacy) are the whole agreement between you and us about StoryStar. Our [Shipping page](/shipping) explains how shipping works, and if it ever differs from these terms, these terms apply. If a court finds part of these terms unenforceable, the rest still applies. If we don't enforce a term straight away, we can still enforce it later.",
         "Notices. We may send you notices by email to the address on your account, or show them in the app."
       ]
     },
@@ -387,30 +399,12 @@ export const TERMS: LegalPage = {
       "id": "contact-us",
       "heading": "24. Contact us",
       "paragraphs": [
-        "Questions about these terms, an order or a book? Write to us at [CONTACT EMAIL], or by post to [COMPANY LEGAL NAME], [MAILING ADDRESS]."
+        "Questions about these terms, an order or a book? Write to us at [CONTACT EMAIL], or by post to LCI Ventures, LLC, 4224 E Sells Dr, Phoenix, AZ 85018."
       ],
       "bullets": []
     }
   ],
   "placeholders": [
-    "[ARBITRATION PROVIDER]",
-    "[CANCELLATION WINDOW]",
-    "[COMPANY LEGAL NAME]",
-    "[CONTACT EMAIL]",
-    "[CREDIT EXPIRY]",
-    "[DECLINED CLAIM POLICY]",
-    "[EFFECTIVE DATE]",
-    "[ENTITY TYPE]",
-    "[GOVERNING STATE]",
-    "[INFORMAL RESOLUTION DAYS]",
-    "[LIABILITY CAP]",
-    "[LOST BOOK WINDOW DAYS]",
-    "[MAILING ADDRESS]",
-    "[NOTICE PERIOD]",
-    "[OPT OUT DAYS]",
-    "[PRIVACY POLICY URL]",
-    "[REPORT WINDOW DAYS]",
-    "[STATE OF FORMATION]",
-    "[VENUE]"
+    "[CONTACT EMAIL]"
   ]
 };

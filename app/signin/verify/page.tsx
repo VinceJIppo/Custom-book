@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { authMode } from "@/lib/auth";
+import { safeNextPath, signInPathFor } from "@/lib/auth/next";
 import { verifyLinkAction } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -7,11 +8,13 @@ export const dynamic = "force-dynamic";
 /**
  * Opening the emailed link shows a button instead of signing in right away:
  * email scanners open links automatically and would use up a one-time link.
+ * ?next= (the page the parent was going to, lib/auth/next.ts) goes along in a hidden field.
  */
-export default async function Verify({ searchParams }: { searchParams: Promise<{ email?: string; token?: string }> }) {
+export default async function Verify({ searchParams }: { searchParams: Promise<{ email?: string; token?: string; next?: string | string[] }> }) {
   if (authMode() === "single") redirect("/");
-  const { email, token } = await searchParams;
-  if (!email || !token) redirect("/signin");
+  const { email, token, next: rawNext } = await searchParams;
+  if (!email || !token) redirect(signInPathFor(rawNext));
+  const next = safeNextPath(rawNext);
   return (
     <div className="mx-auto w-full max-w-md">
       <div className="ss-card ss-card--piped space-y-5 p-6 text-center sm:p-8">
@@ -27,6 +30,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
         <form action={verifyLinkAction}>
           <input type="hidden" name="email" value={email} />
           <input type="hidden" name="token" value={token} />
+          {next && next !== "/" && <input type="hidden" name="next" value={next} />}
           <button className="ss-btn ss-btn--primary ss-btn--block" data-testid="confirm-signin">
             Sign in
           </button>

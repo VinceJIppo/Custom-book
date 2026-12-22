@@ -206,7 +206,24 @@ function ChangeStory({ bookId, pageCount }: { bookId: string; pageCount: number 
 }
 
 /** The parent reads the whole story and fixes any words before a single picture is drawn. */
-export function StoryReview({ bookId, title, dedication, pages, speed, error }: { bookId: string; title: string; dedication: string | null; pages: ReviewPage[]; speed: "now" | "overnight"; error?: string }) {
+export function StoryReview({
+  bookId,
+  title,
+  dedication,
+  pages,
+  speed,
+  emailsWhenDone = false,
+  error,
+}: {
+  bookId: string;
+  title: string;
+  dedication: string | null;
+  pages: ReviewPage[];
+  speed: "now" | "overnight";
+  /** We email this account when the pictures are finished (so it can say there's no need to wait). */
+  emailsWhenDone?: boolean;
+  error?: string;
+}) {
   const [choice, setChoice] = useState(speed);
   const [approving, setApproving] = useState(false);
   return (
@@ -257,7 +274,10 @@ export function StoryReview({ bookId, title, dedication, pages, speed, error }: 
             </span>
           </label>
         </div>
-        <p className="hidden text-xs text-ink-muted sm:block">{choice === "now" ? "Pictures take about 10 to 20 minutes." : "We'll email you when the book is ready."}</p>
+        <p className="text-xs text-ink-muted" data-testid="pictures-wait-note">
+          {choice === "now" ? "Pictures take about 10 to 20 minutes. " : ""}
+          {emailsWhenDone ? "No need to wait here: we\u2019ll email you when your book is ready." : "You can leave this page while they\u2019re drawn."}
+        </p>
       </form>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VOICE_IDS } from "./voices";
+import { isGrandparent } from "./child";
 
 export const ART_STYLES = [
   "watercolor-storybook",
@@ -31,7 +32,7 @@ export const ART_STYLE_LABELS: Record<ArtStyle, string> = {
  * built-in theme with its own world and characters (a theme with a houseOrder), so stories
  * never share characters. Books made earlier keep their theme and style.
  */
-/** The first base story's world (The Wishing Garden, home of "Luma's Lost Glow"). */
+/** The first base story's world (The Wishing Garden, home of "Luma's Lost Glow"), now listed among the last four. */
 export const HOUSE_THEME_ID = "wishing-garden";
 export const HOUSE_STYLE: ArtStyle = "painted-whimsy";
 
@@ -109,6 +110,8 @@ export const ThemeConfigSchema = z
       .object({
         /** A grown-up from the family: a calm supporting part that never solves the problem. */
         grownUp: z.string().min(10).max(220).optional(),
+        /** A story made for grandparents: the other grandparent, who stars beside the hero. */
+        partner: z.string().min(10).max(220).optional(),
         /** A child younger than the hero (a little brother, sister or cousin). */
         youngerChild: z.string().min(10).max(220).optional(),
         /** A child older than the hero. */
@@ -123,6 +126,30 @@ export const ThemeConfigSchema = z
     houseOrder: z.number().int().min(1).max(20).optional(),
     /** A base story made for a newborn hero: offered only for a newborn, and never for anyone else. */
     forNewborns: z.boolean().optional(),
+    /**
+     * A story that follows a baby through the first year (First Year at Home): offered to newborns as
+     * well as older children, and a newborn hero grows over the book, from held close to sitting up and
+     * crawling, never walking or talking (babyGrows).
+     */
+    newbornGrows: z.boolean().optional(),
+    /**
+     * A base story made for the family's pet as its star (a dog, or another pet the parent picks):
+     * offered only when the book stars a pet, and a pet stars only in these. The family's people can
+     * still join in.
+     */
+    forPets: z.boolean().optional(),
+    /**
+     * A story that travels far from home (a long journey there and back): the home's set picture is
+     * used only for pages at home, and the faraway places are drawn from their own descriptions.
+     */
+    journey: z.boolean().optional(),
+    /**
+     * A base story made for a grandparent as its star (a grandma or grandpa, with the other grandparent,
+     * their grown-up kids and the grandkids in the cast): offered only when the book stars a grandparent.
+     */
+    forGrandparents: z.boolean().optional(),
+    /** How many other people this story has room for (DEFAULT_MAX_CAST unless it says, up to MAX_CAST_CEILING). */
+    maxCast: z.number().int().min(1).max(14).optional(),
     licensed: z.boolean().default(false),
   })
   .refine((t) => t.ageRange[0] <= t.ageRange[1], { message: "ageRange must be [min, max]", path: ["ageRange"] });
@@ -149,10 +176,21 @@ export const NEWBORN_PART =
  * younger or older than the hero. A newborn baby always gets NEWBORN_PART, and a pet gets none
  * (it joins in as a real animal). A part the parent typed for them always wins (the caller checks).
  */
-export function familyPartFor(parts: FamilyParts | undefined, person: { kind: string; age?: number | null; newborn?: boolean | null }, heroAge: number): string | undefined {
+export function familyPartFor(
+  parts: FamilyParts | undefined,
+  person: { kind: string; age?: number | null; newborn?: boolean | null; relationship?: string | null; nickname?: string | null },
+  heroAge: number,
+  { heroGrandparent = false }: { heroGrandparent?: boolean } = {},
+): string | undefined {
   if (person.kind === "pet") return undefined;
   if (person.kind === "child" && person.newborn) return NEWBORN_PART;
   if (!parts) return undefined;
+  // A grandparent star: the other grandparent is the partner, other grown-ups the grown-up kids, and the
+  // grandkids are little (under five) or big by their own age.
+  if (heroGrandparent) {
+    if (person.kind === "grownup") return isGrandparent(person) ? (parts.partner ?? parts.grownUp) : parts.grownUp;
+    return person.age != null && person.age < 5 ? (parts.youngerChild ?? parts.olderChild) : (parts.olderChild ?? parts.youngerChild);
+  }
   if (person.kind === "grownup") return parts.grownUp;
   if (person.age == null) return parts.youngerChild ?? parts.olderChild;
   return person.age < heroAge ? (parts.youngerChild ?? parts.olderChild) : (parts.olderChild ?? parts.youngerChild);
@@ -162,10 +200,19 @@ export function familyPartFor(parts: FamilyParts | undefined, person: { kind: st
  * What the family parts ask for, for the parent's cast step ("a grown-up" and "a younger child").
  * Nobody is younger than a newborn hero, so their book never asks for a younger child.
  */
-export function familyPartLabels(parts: FamilyParts | undefined, { heroNewborn = false }: { heroNewborn?: boolean } = {}): string[] {
+export function familyPartLabels(parts: FamilyParts | undefined, { heroNewborn = false, heroPet = false, heroGrandparent = false }: { heroNewborn?: boolean; heroPet?: boolean; heroGrandparent?: boolean } = {}): string[] {
   if (!parts) return [];
+  if (heroGrandparent) return [parts.partner && "the other grandparent", parts.grownUp && "their grown-up kids", (parts.youngerChild || parts.olderChild) && "the grandkids"].filter((x): x is string => !!x);
+  // A pet star's children are just "a child": their age next to the pet's means nothing.
+  if (heroPet) return [parts.grownUp && "a grown-up", (parts.youngerChild || parts.olderChild) && "a child"].filter((x): x is string => !!x);
   return [parts.grownUp && "a grown-up", !heroNewborn && parts.youngerChild && "a younger child", parts.olderChild && "an older child"].filter((x): x is string => !!x);
 }
+
+/** Most stories have room for 3 other people; a story made for grandparents says more (up to MAX_CAST_CEILING). */
+export const DEFAULT_MAX_CAST = 3;
+export const MAX_CAST_CEILING = 14;
+/** How many other people this story has room for. */
+export const maxCastFor = (t: Pick<ThemeConfig, "maxCast">) => t.maxCast ?? DEFAULT_MAX_CAST;
 
 /** A base story: one ready-made story and the world (theme) it belongs to. */
 export interface HouseStory<T = ThemeConfig> {
@@ -174,14 +221,23 @@ export interface HouseStory<T = ThemeConfig> {
 }
 
 /**
- * The base stories parents pick from, in order: every starter of every visible theme with a
- * houseOrder. Works on theme configs or on DB listings (anything with a `config`). A newborn
- * hero gets only the stories made for newborns; everyone else never sees those.
+ * The base stories parents pick from, in order: every starter of every visible built-in theme with a
+ * houseOrder. Works on theme configs or on DB listings (anything with a `config`). A custom theme
+ * (a listing with isBuiltIn false: an admin's draft or copy) is never one of them, whatever its
+ * config says, so a copy saved before copies dropped houseOrder stays out too. A newborn
+ * hero gets only the stories made for newborns; everyone else never sees those. A pet star gets
+ * only the stories made for pets, and a child never sees those.
  */
-export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(themes: T[], { newborn = false }: { newborn?: boolean } = {}): Array<HouseStory<T>> {
+export function houseStories<T extends ThemeConfig | { config: ThemeConfig; isBuiltIn?: boolean }>(
+  themes: T[],
+  { newborn = false, pet = false, grandparent = false }: { newborn?: boolean; pet?: boolean; grandparent?: boolean } = {},
+): Array<HouseStory<T>> {
   const cfg = (t: T): ThemeConfig => ("config" in t ? t.config : t) as ThemeConfig;
+  const custom = (t: T) => "config" in t && t.isBuiltIn === false;
+  const forHero = (c: ThemeConfig) =>
+    grandparent ? !!c.forGrandparents : pet ? !!c.forPets : !c.forPets && !c.forGrandparents && (newborn ? !!c.forNewborns || !!c.newbornGrows : !c.forNewborns);
   return themes
-    .filter((t) => cfg(t).houseOrder !== undefined && !cfg(t).hidden && !!cfg(t).forNewborns === newborn)
+    .filter((t) => !custom(t) && cfg(t).houseOrder !== undefined && !cfg(t).hidden && forHero(cfg(t)))
     .sort((a, b) => (cfg(a).houseOrder ?? 0) - (cfg(b).houseOrder ?? 0))
     .flatMap((t) => (cfg(t).starters ?? []).map((starter) => ({ theme: t, starter })));
 }
@@ -191,6 +247,13 @@ export function houseStories<T extends ThemeConfig | { config: ThemeConfig }>(th
  * when they can. Their hero is a walking, talking child, so a story made for newborns is left out: the
  * app never pairs the two, and a newborn's book skips the opening planner those scripts always run.
  */
-export function scriptHeroProblem(t: Pick<ThemeConfig, "id" | "forNewborns">): string | null {
+/** A newborn hero in a story that follows the first year: they grow over the book instead of staying a newborn. */
+export function babyGrows(ctx: { child: { newborn?: boolean | null }; theme: Pick<ThemeConfig, "newbornGrows"> }): boolean {
+  return !!ctx.child.newborn && !!ctx.theme.newbornGrows;
+}
+
+export function scriptHeroProblem(t: Pick<ThemeConfig, "id" | "forNewborns" | "forPets"> & Partial<Pick<ThemeConfig, "forGrandparents">>): string | null {
+  if (t.forPets) return `${t.id} is a story made for a pet star, and this script's hero is a child, so it is left out.`;
+  if (t.forGrandparents) return `${t.id} is a story made for a grandparent star, and this script's hero is a child, so it is left out.`;
   return t.forNewborns ? `${t.id} is a story made for a newborn baby, and this script's hero is an older child, so it is left out.` : null;
 }

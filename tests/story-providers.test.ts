@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
-import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
+import { AnthropicStoryProvider, normalizeSet } from "@/lib/providers/anthropic/story";
 import { jsonFormat, type ModelCallResult, type ModelCaller } from "@/lib/providers/anthropic/client";
 import { parseStepEffort } from "@/lib/providers/anthropic/effort";
 import { revisePrompt, rewritePrompt } from "@/lib/providers/anthropic/storyPrompts";
@@ -344,6 +344,189 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(JSON.stringify(res.value)).not.toMatch(/[—–]/);
   });
 
+  describe("the real family goes by what the child calls them", () => {
+    // Invented family: Rita is Mom and Sam is Dad, with no nicknames (the family screen asks for none).
+    const family = [
+      { id: "mom", kind: "grownup" as const, name: "Rita", relationship: "Mom", pronouns: "she" as const },
+      { id: "dad", kind: "grownup" as const, name: "Sam", relationship: "Dad", pronouns: "he" as const },
+    ];
+    const withFamily = (options: Partial<typeof ctx.options> = {}) => ({ ...ctx, cast: family, options: { ...ctx.options, ...options } });
+
+    it("in every printed word: the pages, the blurb and the model's dedication", async () => {
+      const c = withFamily();
+      const outline = await spineOutline(c);
+      const m = manuscript("Draft");
+      m.pages[2].text = "Mom Rita and Dad Sam brought home tiny Teddy.";
+      const { caller, prompts } = scripted([reply({ ...m, dedication: "From Mom Rita, with love.", backCoverBlurb: "Dad Sam's hat and a giggly bell." }), blind(), pass(), reply(await art())]);
+      const res = await provider(caller).generatePages(outline, c);
+      expect(res.value.pages[2].text).toBe("Mom and Dad brought home tiny Teddy.");
+      expect(res.value.dedication).toBe("From Mom, with love.");
+      expect(res.value.backCoverBlurb).toBe("Dad's hat and a giggly bell.");
+      expect(JSON.stringify(res.value)).not.toMatch(/Mom Rita|Dad Sam/);
+      expect(prompts[0]).toContain('"callThem": "Mom"');
+      expect(prompts[1]).toContain("Mom and Dad brought home tiny Teddy."); // the blind reader hears the clean words
+    });
+
+    it("keeps the parent's own words: their dedication and a name their note asks for", async () => {
+      const typed = withFamily({ dedication: "For Teddy, love Mom Rita" });
+      const outline = await spineOutline(typed);
+      const { caller } = scripted([reply(manuscript("Draft")), blind(), pass()]);
+      expect((await provider(caller).writeManuscript(outline, typed)).value.dedication).toBe("For Teddy, love Mom Rita");
+
+      const asked = withFamily({ instructions: "We call her Mom Rita." });
+      const m = manuscript("Draft");
+      m.pages[2].text = "Mom Rita waved.";
+      const again = scripted([reply(m), blind(), pass()]);
+      const res = await provider(again.caller).writeManuscript(outline, asked);
+      expect(res.value.pages[2].text).toBe("Mom Rita waved.");
+      expect(again.prompts).toHaveLength(3); // no naming note, so no polish
+    });
+
+    it("a page that calls Mom by her first name goes to the polish", async () => {
+      const c = withFamily();
+      const outline = await spineOutline(c);
+      const m = manuscript("Draft");
+      m.pages[1].text = "Rita set up the crib.";
+      const { caller, prompts } = scripted([reply(m), blind(), pass(), reply({ pages: [{ pageNumber: 2, text: "Mom set up the crib." }], dedication: "", backCoverBlurb: "" })]);
+      const res = await provider(caller).writeManuscript(outline, c);
+      expect(prompts).toHaveLength(4);
+      expect(prompts[3]).toMatch(/final polish/);
+      expect(prompts[3]).toContain('Page 2 calls Mom "Rita" in the telling. Fix: Call her only "Mom" there, never "Rita" or "Mom Rita".');
+      expect(res.value.pages[1].text).toBe("Mom set up the crib.");
+      expect(res.value.editorNotes[0].issues[0]).toMatchObject({ page: 2, severity: "minor" });
+    });
+
+    it("a parent's change to a range of pages: the net, a note that asks for the name, and one more try for a bare first name", async () => {
+      const c = withFamily();
+      const outline = await spineOutline(c);
+      const draft = manuscript("Draft").pages;
+      const glued = scripted([reply({ pages: [{ pageNumber: 3, text: "Mom Rita laughed." }], dedication: "", backCoverBlurb: "" })]);
+      expect((await provider(glued.caller).revisePages(outline, draft, [3], "make it sunnier", c)).value.pages).toEqual([{ pageNumber: 3, text: "Mom laughed." }]);
+      expect(glued.prompts).toHaveLength(1); // a name the net removes costs no retry
+
+      const asked = scripted([reply({ pages: [{ pageNumber: 3, text: "Mom Rita laughed." }], dedication: "", backCoverBlurb: "" })]);
+      expect((await provider(asked.caller).revisePages(outline, draft, [3], "We call her Mom Rita, so have her laugh", c)).value.pages).toEqual([{ pageNumber: 3, text: "Mom Rita laughed." }]);
+
+      const bare = scripted([
+        reply({ pages: [{ pageNumber: 3, text: "Rita laughed." }], dedication: "", backCoverBlurb: "" }),
+        reply({ pages: [{ pageNumber: 3, text: "Mom laughed." }], dedication: "", backCoverBlurb: "" }),
+      ]);
+      expect((await provider(bare.caller).revisePages(outline, draft, [3], "make it sunnier", c)).value.pages).toEqual([{ pageNumber: 3, text: "Mom laughed." }]);
+      expect(bare.prompts).toHaveLength(2);
+      expect(bare.prompts[1]).toContain('Page 3 calls Mom "Rita" in the telling.');
+    });
+
+    it("a one-page edit: the net on the new text", async () => {
+      const { caller, prompts } = scripted([reply({ text: "Dad Sam's hat flew off." })]);
+      const res = await provider(caller).reviseText({ text: "Old line.", scene: null }, "make it windy", withFamily());
+      expect(res.value.text).toBe("Dad's hat flew off.");
+      expect(prompts[0]).toContain('Sam is only "Dad"');
+    });
+
+    it("a draft resumed after its last stage still comes back clean", async () => {
+      const c = withFamily();
+      const outline = await spineOutline(c);
+      const m = manuscript("Saved");
+      m.pages[0].text = "Mom Rita waved.";
+      const { caller, prompts } = scripted([]);
+      const res = await provider(caller).writeManuscript(outline, c, { resume: { stage: "done", ...m, editorNotes: [] } });
+      expect(prompts).toHaveLength(0);
+      expect(res.value.pages[0].text).toBe("Mom waved.");
+    });
+
+    it("the title and premise", async () => {
+      const c = withFamily();
+      const good = await spineOutline(c);
+      const { caller } = scripted([reply({ ...good, title: "Mom Rita and Teddy", premise: "Dad Sam and Teddy fix the bell." })]);
+      const res = await provider(caller).generateOutline(c);
+      expect(res.value.title).toBe("Mom and Teddy");
+      expect(res.value.premise).toBe("Dad and Teddy fix the bell.");
+    });
+  });
+
+  describe("the words never say how old anyone is", () => {
+    const lucy = [{ id: "lucy", kind: "child" as const, name: "Lucy", pronouns: "she" as const, age: 3 }];
+    const withLucy = (options: Partial<typeof ctx.options> = {}) => ({ ...ctx, cast: lucy, options: { ...ctx.options, ...options } });
+
+    it("the writer is told so, and a page or back cover that says an age goes to the polish", async () => {
+      const c = withLucy();
+      const outline = await spineOutline(c);
+      const m = manuscript("Draft");
+      m.pages[2].text = "Lucy, who was three, handed Teddy a block.";
+      m.backCoverBlurb = "Six-year-old Teddy and a quiet bell.";
+      const { caller, prompts } = scripted([
+        reply(m),
+        blind(),
+        pass(),
+        reply({ pages: [{ pageNumber: 3, text: "Little Lucy handed Teddy a block." }], dedication: "", backCoverBlurb: "Teddy and a quiet bell." }),
+      ]);
+      const res = await provider(caller).writeManuscript(outline, c);
+      expect(prompts).toHaveLength(4);
+      expect(prompts[3]).toMatch(/final polish/);
+      expect(prompts[3]).toContain('Page 3 says how old someone is ("who was three").');
+      expect(prompts[3]).toContain('The back cover says how old someone is ("Six-year-old").');
+      expect(res.value.pages[2].text).toBe("Little Lucy handed Teddy a block.");
+      expect(res.value.backCoverBlurb).toBe("Teddy and a quiet bell.");
+      expect(res.value.editorNotes[0].issues.map((i) => [i.page, i.severity])).toEqual([[3, "minor"], [0, "minor"]]);
+    });
+
+    it("a polish that leaves the age in gets one more try", async () => {
+      const c = withLucy();
+      const outline = await spineOutline(c);
+      const m = manuscript("Draft");
+      m.pages[2].text = "Lucy, who was three, handed Teddy a block.";
+      const { caller, prompts } = scripted([
+        reply(m),
+        blind(),
+        pass(),
+        reply({ pages: [{ pageNumber: 3, text: "Lucy was only three, so she handed Teddy a block." }], dedication: "", backCoverBlurb: "" }),
+        reply({ pages: [{ pageNumber: 3, text: "Lucy handed Teddy a block with both hands." }], dedication: "", backCoverBlurb: "" }),
+      ]);
+      const res = await provider(caller).writeManuscript(outline, c);
+      expect(prompts).toHaveLength(5);
+      expect(prompts[4]).toContain('Page 3 says how old someone is ("Lucy was only three")');
+      expect(res.value.pages[2].text).toBe("Lucy handed Teddy a block with both hands.");
+    });
+
+    it("an age the parent asks for stays, and so does a baby's first birthday in a first-year story", async () => {
+      const asked = withLucy({ instructions: "It's Lucy's birthday: she is turning four." });
+      const outline = await spineOutline(asked);
+      const m = manuscript("Draft");
+      m.pages[2].text = "Lucy was four today!";
+      const { caller, prompts } = scripted([reply(m), blind(), pass()]);
+      const res = await provider(caller).writeManuscript(outline, asked);
+      expect(prompts).toHaveLength(3); // no polish
+      expect(res.value.pages[2].text).toBe("Lucy was four today!");
+    });
+
+    it("a parent's change to some pages, and a one-page edit, get one more try for an age", async () => {
+      const c = withLucy();
+      const outline = await spineOutline(c);
+      const draft = manuscript("Draft").pages;
+      const range = scripted([
+        reply({ pages: [{ pageNumber: 3, text: "Lucy, aged three, giggled." }], dedication: "", backCoverBlurb: "" }),
+        reply({ pages: [{ pageNumber: 3, text: "Lucy giggled." }], dedication: "", backCoverBlurb: "" }),
+      ]);
+      expect((await provider(range.caller).revisePages(outline, draft, [3], "make it sillier", c)).value.pages).toEqual([{ pageNumber: 3, text: "Lucy giggled." }]);
+      expect(range.prompts[1]).toContain('Page 3 says how old someone is ("aged three")');
+      // The parent's own note may ask for the age.
+      const asked = scripted([reply({ pages: [{ pageNumber: 3, text: "Lucy, who is three, giggled." }], dedication: "", backCoverBlurb: "" })]);
+      expect((await provider(asked.caller).revisePages(outline, draft, [3], "say that Lucy is three", c)).value.pages).toEqual([{ pageNumber: 3, text: "Lucy, who is three, giggled." }]);
+      expect(asked.prompts).toHaveLength(1);
+
+      const one = scripted([reply({ text: "\"I'm three!\" Lucy shouted." }), reply({ text: "\"Me too!\" Lucy shouted." })]);
+      expect((await provider(one.caller).reviseText({ text: "Old line.", scene: null }, "make Lucy louder", c)).value.text).toBe("\"Me too!\" Lucy shouted.");
+      expect(one.prompts[1]).toContain('The new text says how old someone is ("I\'m three")');
+    });
+
+    it("an age a page already said before the parent's change is left to the parent", async () => {
+      const c = withLucy();
+      const kept = scripted([reply({ text: "Lucy, who was three, smiled in the sun." })]);
+      expect((await provider(kept.caller).reviseText({ text: "Lucy, who was three, waved.", scene: null }, "make it sunnier", c)).value.text).toBe("Lucy, who was three, smiled in the sun.");
+      expect(kept.prompts).toHaveLength(1);
+    });
+  });
+
   it("rhyming books: written and checked in prose, then put into verse, which is read blind again", async () => {
     const rhymeCtx = { ...ctx, options: { ...ctx.options, voice: "rhyming-mischief" as const, readingLevel: "4-6" as const } };
     const outline = await spineOutline(rhymeCtx);
@@ -426,6 +609,123 @@ describe("AnthropicStoryProvider (no network)", () => {
     const page = (n: number) => res.value.pages.find((p) => p.pageNumber === n)!;
     expect(page(3)).toMatchObject({ layout: "spread", textZone: "left" });
     expect(page(9)).toMatchObject({ layout: "fullBleed", textZone: "left" });
+  });
+
+  it("the set: an unknown place is pointed out once, then code tidies the places, the set picture's place and when each prop arrives", async () => {
+    const outline = await spineOutline(ctx);
+    const m = manuscript("Draft");
+    m.pages[2].text = "A round rock sat in the narrow bend.";
+    const a = await art();
+    const placeFor = (n: number) => (n <= 2 ? "home" : n === 9 ? "bend" : "Narrow Bend");
+    const planned = {
+      ...a,
+      props: [],
+      pages: a.pages.map((p) => ({ ...p, scene: { ...p.scene, place: placeFor(p.pageNumber), mustShow: p.pageNumber === 2 ? [...p.scene.mustShow, "the round rock by the trail"] : p.scene.mustShow } })),
+      set: {
+        world: "smooth rust-red dirt with little bumps; never green lawn",
+        places: [
+          { id: "Narrow Bend", name: "the narrow bend", indoor: false, layout: "seen from the trail looking into the bend, which curves to the right" },
+          { id: "home", name: "home", indoor: true, layout: "a small kitchen seen from the back door" },
+        ],
+        props: [{ name: "a round rock", look: "a smooth round rust-red boulder as tall as the handlebars", place: "narrow-bend", fromPage: 5, untilPage: 0 }],
+        platePlace: "home",
+      },
+    };
+    const { caller, prompts } = scripted([reply(m), blind(), pass(), reply(planned), reply(planned)]);
+    const res = await provider(caller).generatePages(outline, ctx);
+    expect(prompts).toHaveLength(5); // one more try, then accepted
+    expect(prompts[3]).toContain("First write the set (world, places with their spots, props, platePlace and states)");
+    expect(prompts[3]).toContain("(action, characters, setting, mood, framing, mustShow, continuity, place)");
+    expect(prompts[4]).toContain('Page 9\'s place "bend" is not one of your places (Narrow Bend, home).');
+    expect(prompts[4].match(/is not one of your places/g)).toHaveLength(1);
+    // The set's props are held to the words too: the rock may not show before page 3.
+    expect(prompts[4]).toMatch(/Page 2's picture shows "round rock", but the words only bring it in on page 3/);
+    const set = res.value.set!;
+    expect(set.places.map((p) => p.id)).toEqual(["narrow-bend", "home"]);
+    expect(res.value.pages.find((p) => p.pageNumber === 9)!.scene.place).toBe("");
+    expect(res.value.pages.find((p) => p.pageNumber === 3)!.scene.place).toBe("narrow-bend");
+    expect(res.value.pages.find((p) => p.pageNumber === 1)!.scene.place).toBe("home");
+    // The set picture is never an indoor place: the outdoor place most pages use.
+    expect(set.platePlace).toBe("narrow-bend");
+    // The words bring the rock in on page 3, whatever the plan said.
+    expect(set.props[0]).toMatchObject({ fromPage: 3, place: "narrow-bend" });
+  });
+
+  it("the set's ids are made unique, and a set picture with no outdoor place in use is left empty", () => {
+    const scene = (place: string) => ({ action: "x", characters: [], setting: "y", mood: "z", framing: "w", mustShow: [], continuity: "", place });
+    const art = {
+      pages: [1, 2, 3].map((n) => ({ pageNumber: n, scene: scene(n === 3 ? "nowhere" : "kitchen") })),
+      coverScene: scene("kitchen"),
+      set: {
+        world: "a warm yellow house",
+        places: [{ id: "Kitchen", name: "the kitchen", indoor: true, layout: "a yellow kitchen seen from the door", spots: [] }, { id: "kitchen", name: "the other kitchen", indoor: false, layout: "a garden kitchen seen from the gate", spots: [] }],
+        props: [{ name: "the blue cup", look: "a small blue cup", place: "Kitchen", fromPage: 2, untilPage: 0 }],
+        platePlace: "",
+        states: [],
+      },
+    };
+    const out = normalizeSet(art, [{ pageNumber: 1, text: "Teddy woke up." }]);
+    expect(out.set!.places.map((p) => p.id)).toEqual(["kitchen", "kitchen-2"]);
+    expect(out.pages.map((p) => p.scene.place)).toEqual(["kitchen", "kitchen", ""]);
+    // Only the indoor kitchen is used, so there is no set picture.
+    expect(out.set!.platePlace).toBe("");
+    // The words never name the cup: the art director's page is kept.
+    expect(out.set!.props[0]).toMatchObject({ place: "kitchen", fromPage: 2 });
+  });
+
+  it("the continuity plan: the set comes first on the wire, spots and states are read, and a choice is asked about once", async () => {
+    const outline = await spineOutline(ctx);
+    const a = await art();
+    const states = [
+      { subject: "Teddy", aspect: "where", steps: [{ page: 1, spot: "Left Bench", facing: "right", value: "", because: "" }, { page: 5, spot: "bell", facing: "right", value: "", because: "Final page 5" }] },
+      { subject: "Teddy", aspect: "holds", steps: [{ page: 2, spot: "", facing: "", value: "the cheese or the map", because: "page 2" }] },
+    ];
+    const set = {
+      world: "an upside-down town with pink cobbles",
+      places: [{ id: "town", name: "the town square", indoor: false, layout: "seen from the side, the square runs from the bench on the left to the bell on the right", spots: [{ id: "Left Bench", at: "by the bench on the left" }, { id: "bell", at: "under the bell on the right" }] }],
+      props: [],
+      platePlace: "town",
+      states,
+    };
+    const planned = { ...a, props: [], set, pages: a.pages.map((p) => ({ ...p, scene: { ...p.scene, place: "town" } })) };
+    const fixed = { ...planned, set: { ...set, states: [states[0], { ...states[1], steps: [{ ...states[1].steps[0], value: "the cheese" }] }] } };
+    const formats: Array<Record<string, unknown>> = [];
+    const { caller: inner, prompts } = scripted([reply(planned), reply(fixed)]);
+    const caller: ModelCaller = (args) => (formats.push(args.format.schema), inner(args));
+    const res = await provider(caller).directArt(outline, manuscript("Final").pages, ctx);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[0]).toContain("First write the set (world, places with their spots, props, platePlace and states)");
+    expect(prompts[1]).toContain('Page 2: "Teddy the cheese or the map" offers a choice: pick one.');
+    // The plan is written before the scenes: set is the first field, with spots, states and facing.
+    expect(Object.keys(formats[0].properties as object)).toEqual(["set", "storySummary", "pages", "coverScene", "props"]);
+    const wire = JSON.stringify(formats[0]);
+    expect(wire).toContain('"spots"');
+    expect(wire).toContain('"enum":["","right","left"]');
+    expect(wire).toContain('"enum":["where","moves","holds","wears","state","count","sky"]');
+    expect(res.value.set!.places[0].spots).toEqual(set.places[0].spots);
+    expect(res.value.set!.states[1].steps[0].value).toBe("the cheese");
+    // An older set with no spots or states reads as none.
+    const olderPlan = reply({ ...planned, set: { world: set.world, places: [{ id: "town", name: "the town square", indoor: false, layout: set.places[0].layout }], props: [], platePlace: "town" } });
+    const { caller: old, prompts: oldPrompts } = scripted([olderPlan, olderPlan]);
+    const older = await provider(old).directArt(outline, manuscript("Final").pages, ctx);
+    expect(older.value.set).toMatchObject({ states: [], places: [{ id: "town", spots: [] }] });
+    // People together in a place with no seats get one retry asking for seats, so nobody moves between pages.
+    expect(oldPrompts[1]).toMatch(/give the town square spots for its seats/);
+  });
+
+  it("the offline writer's set has a place with spots and a small plan", async () => {
+    const mock = new MockStoryProvider();
+    const res = (await mock.generatePages((await mock.generateOutline(ctx)).value, ctx)).value;
+    expect(res.set!.places[0].spots.map((s) => s.id)).toEqual(["main-start", "main-end"]);
+    expect(res.set!.states.map((t) => [t.subject, t.aspect])).toEqual([["Teddy", "where"], ["the sky", "sky"]]);
+  });
+
+  it("art direction without a set still works (older answers)", async () => {
+    const outline = await spineOutline(ctx);
+    const { caller } = scripted([reply(await art())]);
+    const res = await provider(caller).directArt(outline, manuscript("Final").pages, ctx);
+    expect(res.value.set).toBeUndefined();
+    expect(res.value.pages.every((p) => p.scene.place === "")).toBe(true);
   });
 
   it("vignette books get the same layout on every page, whatever the plan picked", async () => {

@@ -11,6 +11,7 @@
  *   balance can't cover its estimate. Admins are charged but never blocked.
  * - At checkout, credits can pay toward a book as long as CREDIT_REDEEM_KEEP_USD stays.
  */
+import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
@@ -94,12 +95,29 @@ export async function ensureSignupCredits(userId: string) {
   }
 }
 
+/**
+ * The history note for credits that ran out. It names the moment they came (not a day), so the
+ * Credits page can write that day in the viewer's own time zone, like every other date there.
+ */
+export const expiredNote = (createdAt: Date) => `Credits from ${createdAt.toISOString()} expired`;
+const EXPIRED_NOTE = /^Credits from (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z) expired$/;
+
+/**
+ * When the credits in an expiredNote came, or null. An older note names only a day ("Credits from
+ * 2026-12-14 expired", the server's UTC day): that one is shown as it was written.
+ */
+export function expiredNoteFrom(note: string | null | undefined): Date | null {
+  const m = EXPIRED_NOTE.exec(note ?? "");
+  const d = m ? new Date(m[1]) : null;
+  return d && Number.isFinite(d.getTime()) ? d : null;
+}
+
 /** Records lots that have expired since the last look (once each), so history shows them. */
 async function settleExpired(userId: string, now = new Date()) {
   const expired = await db.creditLot.findMany({ where: { userId, kind: { not: "deficit" }, expiresAt: { lte: now }, remainingUsd: { gt: 0 } } });
   for (const lot of expired) {
     const r = await db.creditLot.updateMany({ where: { id: lot.id, remainingUsd: lot.remainingUsd }, data: { remainingUsd: 0 } });
-    if (r.count) await db.creditEntry.create({ data: { userId, kind: "expire", amountUsd: -lot.remainingUsd, note: `Credits from ${lot.createdAt.toISOString().slice(0, 10)} expired` } });
+    if (r.count) await db.creditEntry.create({ data: { userId, kind: "expire", amountUsd: -lot.remainingUsd, note: expiredNote(lot.createdAt) } });
   }
 }
 
@@ -115,7 +133,12 @@ export interface CreditSummary {
   redeemableUsd: number;
 }
 
-export async function getCredits(userId: string): Promise<CreditSummary> {
+/**
+ * The account's credits now. Shared within one page's render (React cache): the header's balance
+ * (app/layout.tsx) and the page's own look (home, cart, order, account and credits pages) are one
+ * set of lookups. Outside a render (actions, routes, the worker) each call reads afresh.
+ */
+export const getCredits = cache(async function getCredits(userId: string): Promise<CreditSummary> {
   if (!creditsEnabled()) return { enabled: false, balanceUsd: 0, lots: [], expiringSoonUsd: 0, nextExpiry: null, redeemableUsd: 0 };
   await ensureSignupCredits(userId);
   const now = new Date();
@@ -132,7 +155,7 @@ export async function getCredits(userId: string): Promise<CreditSummary> {
     nextExpiry: positive[0]?.expiresAt ?? null,
     redeemableUsd: Math.max(0, Math.floor((balanceUsd - getConfig().CREDIT_REDEEM_KEEP_USD) * 100) / 100),
   };
-}
+});
 
 /** Takes an amount from the balance, soonest-expiring credits first; anything left over becomes a deficit. */
 async function debit(t: Tx, userId: string, amountUsd: number, now = new Date()) {
@@ -211,14 +234,14 @@ export async function redeemForOrder(userId: string, orderId: string, cents: num
   await tx.creditEntry.create({ data: { userId, kind: "redeem", amountUsd: -cents / 100, orderId, note: "Used toward a printed book" } });
 }
 
-/** A paid book order: add the per-book credits (once per order). */
-export async function rewardForOrder(userId: string, orderId: string, tx: Tx) {
-  const amount = getConfig().CREDIT_PER_BOOK_USD;
+/** A paid book order: add the credit that comes with every book in it (`books` counts every copy), once per order. */
+export async function rewardForOrder(userId: string, orderId: string, tx: Tx, books = 1) {
+  const amount = Math.round(getConfig().CREDIT_PER_BOOK_USD * Math.max(1, Math.floor(books)) * 100) / 100;
   if (!creditsEnabled() || amount <= 0) return;
   // A test-card order isn't a real purchase, so it earns nothing (admins testing the shop excepted).
   const buyer = await tx.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (!buyer || !paymentsGiveCredits(buyer.email)) return;
-  await grantCredits(userId, amount, "order", { sourceKey: `order:${orderId}`, orderId, note: "Thanks for ordering a book" }, tx);
+  await grantCredits(userId, amount, "order", { sourceKey: `order:${orderId}`, orderId, note: books > 1 ? `Thanks for ordering ${Math.floor(books)} books` : "Thanks for ordering a book" }, tx);
 }
 
 /** Shown in the credit history when a chargeback on a book order takes its credits back. */
@@ -229,10 +252,12 @@ export const CHARGEBACK_REWARD_NOTE = "Order charged back: book credits removed"
  * per refund or chargeback, inside the transaction that marks the order: the lot is emptied.
  */
 export async function takeBackOrderReward(userId: string, orderId: string, note: string, tx: Tx) {
-  const reward = await tx.creditLot.findUnique({ where: { sourceKey: `order:${orderId}` } });
-  if (!reward || reward.remainingUsd <= 0) return;
-  await tx.creditLot.update({ where: { id: reward.id }, data: { remainingUsd: 0 } });
-  await tx.creditEntry.create({ data: { userId, kind: "refund", amountUsd: -reward.remainingUsd, orderId, note } });
+  // The book credits, and the ones given back when a chargeback on the order was won.
+  const lots = await tx.creditLot.findMany({ where: { sourceKey: { in: [`order:${orderId}`, `order-restored:${orderId}`] }, remainingUsd: { gt: 0 } } });
+  for (const lot of lots) {
+    await tx.creditLot.update({ where: { id: lot.id }, data: { remainingUsd: 0 } });
+    await tx.creditEntry.create({ data: { userId, kind: "refund", amountUsd: -lot.remainingUsd, orderId, note } });
+  }
 }
 
 /**

@@ -2,7 +2,9 @@ import type { Book } from "@prisma/client";
 import { db } from "../db";
 import { CharacterBibleSchema, petBibleText, type CharacterBible, type CharacterGuide, type Outline } from "../schemas/story";
 import type { StoryContext } from "../providers/story/types";
-import { hairLengthText } from "../schemas/child";
+import { hairLengthText, heroIsGrownUp, heroIsPet, heroSpecies, isGrandparent } from "../schemas/child";
+import { babyGrows } from "../schemas/theme";
+import { coStarCall, heroCallName } from "./familyNames";
 
 /** A character sheet's fixed traits in one plain line, saying "no glasses" when there are none. */
 export function appearanceText(b: CharacterBible): string {
@@ -27,6 +29,10 @@ export async function loadAppearance(book: Pick<Book, "characterSheetId">, ctx: 
     const text = [b ? (m.kind === "pet" ? petBibleText(b) : appearanceText(b)) : m.look, hairLengthText(m.hairLength)].filter(Boolean).join("; ");
     if (text) people[m.nickname || m.name] = text;
   }
+  // A pet star's sheet notes are its coat and markings, as for a pet in the cast; with no sheet, the family's words.
+  if (heroIsPet(ctx.child)) return { hero: hero ? petBibleText(hero) : (ctx.child.look ?? undefined), people };
+  // A grandparent star: the sheet (or the family's words) and a chosen hair length, as for a grown-up in the cast.
+  if (heroIsGrownUp(ctx.child)) return { hero: [hero ? appearanceText(hero) : ctx.child.look, hairLengthText(ctx.child.hairLength)].filter(Boolean).join("; ") || undefined, people };
   return { hero: hero ? appearanceText(hero) : undefined, people };
 }
 
@@ -74,6 +80,21 @@ export function guideFor(outline: Pick<Outline, "characters"> | null, names: str
 
 /** A newborn's kind in the character guide, whatever the story plan wrote. */
 export const NEWBORN_SPECIES = "a newborn baby (always held or lying down)";
+/** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows). */
+export const GROWING_BABY_SPECIES = "a baby in the first year (held while tiny; sits up or crawls only as the story says; never walks)";
+
+/**
+ * A look kept within `max` characters, cut after the last whole clause ("; " or ", ") that fits, else
+ * after the last whole word, so a long description (a described dog's) never ends mid-word.
+ */
+export function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const head = text.slice(0, max);
+  const clause = Math.max(head.lastIndexOf("; "), head.lastIndexOf(", "));
+  if (clause >= max / 2) return head.slice(0, clause);
+  const word = head.lastIndexOf(" ");
+  return word > 0 ? head.slice(0, word) : head;
+}
 
 /**
  * The full character guide: what the story plan listed, plus anyone it left out
@@ -94,23 +115,38 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
       return mentions(c.name, name, others) || mentions(name, c.name, others);
     });
   const has = (name: string) => find(name) >= 0;
+  const grand = heroIsGrownUp(ctx.child);
   /**
    * Sets the kind of the entry for this person (keeping the plan's look), or adds the entry. The plan
    * may list them by their nickname or by their first name ("Rosie" or "Rosalind"), so both are tried.
    */
-  const lock = (names: Array<string | null | undefined>, species: string, look: string) => {
+  const kidNames = grand ? (ctx.cast ?? []).filter((k) => k.kind === "child").flatMap((k) => [k.name, k.nickname]).filter((n): n is string => !!n?.trim()) : [];
+  const lock = (names: Array<string | null | undefined>, species: string, look: string, grownUpLock = false) => {
     const known = names.filter((n): n is string => !!n?.trim());
     if (!known.length) return;
-    const i = known.map(find).find((x) => x >= 0) ?? -1;
+    // A grandparent's book may hold a grandkid named after a grandparent (Rose and Grandma Rose): an exact
+    // name wins there, and a grown-up never takes a grandkid's own entry.
+    const kidEntry = (i: number) => grownUpLock && i >= 0 && kidNames.some((n) => same(out[i].name, n));
+    const exact = grand ? known.map((n) => out.findIndex((c, i) => same(c.name, n) && !kidEntry(i))).find((x) => x >= 0) : undefined;
+    const i = exact ?? known.map(find).find((x) => x >= 0 && !kidEntry(x)) ?? -1;
     if (i >= 0) out[i] = { ...out[i], species };
-    else out.push({ name: known[0], species, look: look.slice(0, 300) });
+    else out.push({ name: known[0], species, look: clip(look, 300) });
   };
-  if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
+  if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], babyGrows(ctx) ? GROWING_BABY_SPECIES : NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
+  // A pet star is locked to its kind of animal on every page, as a pet in the cast is.
+  else if (heroIsPet(ctx.child)) lock([ctx.child.nickname, ctx.child.firstName], `a ${heroSpecies(ctx.child)} (always this same kind of animal)`.slice(0, 120), ctx.appearance?.hero ?? "the same colors, size and markings on every page");
+  // A grandparent star (and each grandparent who stars with them) is a grown-up on every page.
+  if (grand) lock([heroCallName(ctx.child), ctx.child.nickname, ctx.child.firstName], grownUpKind(ctx.child.pronouns), ctx.appearance?.hero ?? "as on the character sheet", true);
   for (const m of ctx.cast ?? []) {
     const look = ctx.appearance?.people?.[m.nickname || m.name] ?? m.look;
     // A cast pet comes before the child's typed pet below, so the same animal is never listed twice.
     if (m.kind === "pet") lock([m.nickname, m.name], `a ${m.species || "pet"} (always this same kind of animal)`.slice(0, 120), look ?? "the same colors, size and markings on every page");
     else if (m.kind === "child" && m.newborn) lock([m.nickname, m.name], NEWBORN_SPECIES, look ?? "a tiny newborn baby in a soft sleepsuit");
+    else if (grand && m.kind === "grownup" && isGrandparent(m)) lock([coStarCall(m, ctx.cast ?? []), m.nickname, m.name], grownUpKind(m.pronouns), look ?? "as on the character sheet", true);
+    // Every grandkid keeps their own look and age on every page they are drawn, named in the words or not.
+    // The plan may list them by nickname or name; a grown-up's entry ("Grandma Rose") is never theirs.
+    else if (grand && m.kind === "child" && !out.some((c) => !/grown-up/.test(c.species) && [m.nickname, m.name].some((n) => !!n && (same(c.name, n) || mentions(c.name, n, everyone)))))
+      out.push({ name: m.nickname || m.name, species: `a child${m.age ? ` aged ${m.age}` : ""}`, look: clip(look ?? "as on the character sheet", 300) });
   }
   for (const c of ctx.theme.supportingCast) {
     if (has(c.name)) continue;
@@ -122,8 +158,11 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
   if (ctx.options.includePet && pet && !has(pet)) {
     out.push({ name: pet, species: `${ctx.child.petType ? `a ${ctx.child.petType}` : "the family pet"} (always this same kind of animal)`, look: "the same colors, size and markings on every page" });
   }
-  return out.slice(0, 14);
+  return out.slice(0, 20);
 }
+
+/** "a grandmother (a grown-up woman)": a grandparent's kind in the character guide. */
+const grownUpKind = (pronouns: string) => (pronouns === "she" ? "a grandmother (a grown-up woman)" : pronouns === "he" ? "a grandfather (a grown-up man)" : "a grandparent (a grown-up)");
 
 /**
  * Writes each named character's kind into a scene's character list

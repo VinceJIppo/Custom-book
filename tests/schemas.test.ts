@@ -3,7 +3,7 @@ import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { ThemeConfigSchema } from "@/lib/schemas/theme";
 import { BabyLookSchema, CastMemberSnapshotSchema, ChildProfileInputSchema, ChildSnapshotSchema, PetInputSchema, babyLookFacts, babyLookText, profileSubject } from "@/lib/schemas/child";
 import { BookOptionsSchema, readingLevelForAge } from "@/lib/schemas/book";
-import { StoryPagesResultSchema, validateStoryPages, type StoryPage } from "@/lib/schemas/story";
+import { SceneSchema, SetSheetSchema, StoryPagesResultSchema, validateStoryPages, type StoryPage } from "@/lib/schemas/story";
 import { superhero } from "./helpers";
 
 describe("built-in themes", () => {
@@ -16,6 +16,13 @@ describe("built-in themes", () => {
     expect(visible.every((t) => t.houseOrder !== undefined)).toBe(true);
     expect(visible.map((t) => t.id)).toContain("wishing-garden");
     expect(themes.filter((t) => t.hidden).map((t) => t.id)).toEqual(expect.arrayContaining(["superhero-squad", "quiet-meadow"]));
+  });
+  it("list the four original stories last when a parent picks a story, and keep the newborn list's order", async () => {
+    const { houseStories } = await import("@/lib/schemas/theme");
+    const titles = houseStories(themes, {}).map((s) => s.starter.title);
+    expect(titles[0]).toBe("One Treasure at Every Turn");
+    expect(titles.slice(-4)).toEqual(["Luma's Lost Glow", "The Little Plant at Big School", "The Last Hen Home", "The Snow House"]);
+    expect(houseStories(themes, { newborn: true }).map((s) => s.starter.title)).toEqual(["Welcome Little One", "The Best Seat in the House"]);
   });
   it("contain no protected characters, franchises or real authors", async () => {
     const { findProtectedNames } = await import("@/lib/safety/protectedNames");
@@ -64,7 +71,7 @@ describe("ChildProfileInputSchema", () => {
   it("allows age 0 only for a newborn, who needs a baby look instead", () => {
     expect(issues(ChildProfileInputSchema.safeParse({ ...base, age: 0 }))).toEqual({ age: "Age must be 1 to 12" });
     expect(issues(ChildProfileInputSchema.safeParse({ ...base, age: "" }))).toEqual({ age: "Age must be 1 to 12" });
-    expect(issues(ChildProfileInputSchema.safeParse({ ...base, age: 0, newborn: true }))).toEqual({ babyLook: "Tell us how your baby looks." });
+    expect(issues(ChildProfileInputSchema.safeParse({ ...base, age: 0, newborn: true }))).toEqual({ babyLook: "Tell us how the baby looks." });
     const r = ChildProfileInputSchema.parse({ ...base, age: 0, newborn: true, babyLook: baby });
     expect(r).toMatchObject({ age: 0, newborn: true, babyLook: { hairAmount: "fuzz", hairColor: "light-brown" } });
     // Older children are unchanged, newborn or not.
@@ -76,7 +83,7 @@ describe("ChildProfileInputSchema", () => {
     expect(issues(BabyLookSchema.safeParse({ ...baby, hairColor: "" }))).toEqual({ hairColor: "Pick a hair color, or choose No hair yet." });
     // Every problem at once, so the parent fixes the form in one go.
     expect(issues(BabyLookSchema.safeParse({ hairAmount: "", hairColor: "", eyeColor: "", skinTone: "" }))).toEqual({
-      hairAmount: "Pick how much hair your baby has.",
+      hairAmount: "Pick how much hair the baby has.",
       hairColor: "Pick a hair color, or choose No hair yet.",
       eyeColor: "Pick an eye color.",
       skinTone: "Pick a skin tone.",
@@ -160,6 +167,25 @@ describe("story page validation", () => {
   it("result schema rejects an unknown layout", () => {
     const bad = { pages: [1, 2, 3, 4].map((n) => ({ ...page(n), layout: "collage" })), dedication: "For you", backCoverBlurb: "A fun adventure story.", coverScene: page(1).scene };
     expect(StoryPagesResultSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe("the book's set", () => {
+  it("scenes made before places parse with no place, and results without a set still parse", () => {
+    expect(SceneSchema.parse({ action: "waves", characters: ["Teddy"], setting: "park", mood: "happy", framing: "wide" }).place).toBe("");
+    const page = (n: number) => ({ pageNumber: n, text: "Hi.", scene: { action: "waves", characters: ["Teddy"], setting: "park", mood: "happy", framing: "wide" }, layout: "fullBleed", textZone: "bottom" });
+    const result = StoryPagesResultSchema.parse({ pages: [1, 2, 3, 4].map(page), dedication: "For you", backCoverBlurb: "A fun adventure story.", coverScene: page(1).scene });
+    expect(result.set).toBeUndefined();
+    expect(result.pages[0].scene.place).toBe("");
+  });
+
+  it("fills in what the art director left out and drops extra places and props", () => {
+    const place = (id: string) => ({ id, name: `the ${id}`, layout: "a red dirt trail seen from the bend" });
+    const set = SetSheetSchema.parse({ world: "smooth rust-red dirt with little bumps", places: ["a", "b", "c", "d", "e"].map(place), props: [{ name: "the round rock", look: "a rust-red boulder" }] });
+    expect(set.places).toHaveLength(4);
+    expect(set.places[0].indoor).toBe(false);
+    expect(set.props[0]).toMatchObject({ place: "", fromPage: 1, untilPage: 0 });
+    expect(set.platePlace).toBe("");
   });
 });
 

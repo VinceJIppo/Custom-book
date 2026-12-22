@@ -19,7 +19,9 @@ export interface StoryBudget {
 function pageBudget(storyPages: number): StoryBudget {
   if (storyPages <= 12) return { helpers: 2, realParts: 2, attempts: [1, 1] };
   if (storyPages <= 16) return { helpers: 2, realParts: 2, attempts: [1, 2] };
-  if (storyPages <= 20) return { helpers: 3, realParts: 3, attempts: [2, 2] };
+  // 20 pages is every new book (DEFAULT_STORY_LENGTH): one or two tries, as the story needs. Base stories built
+  // on one try ("one try to be noticed") spend the extra pages on that try and the ending, never a made-up second one.
+  if (storyPages <= 20) return { helpers: 3, realParts: 3, attempts: [1, 2] };
   return { helpers: 3, realParts: 3, attempts: [2, 3] };
 }
 

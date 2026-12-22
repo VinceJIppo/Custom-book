@@ -4,14 +4,17 @@ import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import type { ModelCaller, ModelCallResult } from "@/lib/providers/anthropic/client";
 import { getCredits } from "@/lib/credits";
-import { lifetimeUsage } from "@/lib/allowance";
 import { resetConfigCache } from "@/lib/config";
-import { createChild } from "@/lib/children/service";
+import { createChild, createGrownUp } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { drainQueue } from "@/lib/jobs/runner";
 import { acceptFlagged, changeLayout, listVersions, movePage, requestNewArt, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { resetProviders } from "@/lib/providers/registry";
+import { MockImageProvider } from "@/lib/providers/image/mock";
+import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
+import type { EditRequest, IllustrationRequest } from "@/lib/providers/image/types";
+import { plateOf } from "@/lib/books/set";
 import { makeUser, resetDb } from "./helpers";
 
 const childInput = { firstName: "Ava", age: 6, pronouns: "she", favorites: { colors: [], animals: ["foxes"], foods: [], activities: ["painting"] }, friends: [] };
@@ -47,6 +50,20 @@ describe("single-page editing", () => {
     expect((await storyPage(3)).text).toBe(before);
     expect(await updatePageText(userId, p.id, "   ")).toMatchObject({ ok: false });
     expect(await updatePageText(userId, p.id, "Spider-Man swings by")).toMatchObject({ ok: false });
+  });
+
+  it("saves the parent's own words exactly as typed, even a family word glued to a first name", async () => {
+    // A book with Mom in it, so nothing on the typing path could have cleaned the name away.
+    const mom = await createGrownUp(userId, { firstName: "Rita", relationship: "Mom", pronouns: "she" });
+    if (!mom.ok) throw new Error("mom");
+    const themeId = (await listThemesForUser(userId)).find((t) => t.slug === "dragon-knight")!.id;
+    const childId = (await db.book.findUniqueOrThrow({ where: { id: bookId } })).childId;
+    const res = await createAndStartBook(userId, { childId, themeId, options: { ...options, cast: [{ profileId: mom.id }] } });
+    if (!res.ok) throw new Error(res.message);
+    await drainQueue();
+    const p = await db.page.findFirstOrThrow({ where: { bookId: res.bookId, kind: "story", storyNumber: 2 } });
+    expect(await updatePageText(userId, p.id, "Mom Rita waved.")).toEqual({ ok: true });
+    expect((await db.page.findUniqueOrThrow({ where: { id: p.id } })).text).toBe("Mom Rita waved.");
   });
 
   it("rewrites text with the story provider and records the cost", async () => {
@@ -144,7 +161,7 @@ describe("single-page editing", () => {
       resetProviders();
     });
 
-    it("charges a rewrite the AI service refuses, leaves the page as it was and keeps the rewrite allowance", async () => {
+    it("charges a rewrite the AI service refuses and leaves the page as it was", async () => {
       const p = await storyPage(2);
       const before = (await getCredits(userId)).balanceUsd;
       claudeAnswering({ text: "", stopReason: "refusal" }); // 1,000 in and 2,000 out: $0.022
@@ -159,19 +176,18 @@ describe("single-page editing", () => {
       expect((rows[0].payload as { failed?: string }).failed).toMatch(/declined/);
       expect(await spentByUser()).toBeCloseTo(0.022, 6);
       expect((await getCredits(userId)).balanceUsd).toBeCloseTo(before - 0.022, 6);
-      // A failed rewrite doesn't use up one of the parent's rewrites.
-      expect((await lifetimeUsage(userId)).rewrite).toBe(0);
     });
 
     it("charges a rewrite that gives up after its tries, with every try's cost", async () => {
       const p = await storyPage(2);
-      const calls = claudeAnswering({}); // invalid JSON three times, $0.022 each
+      const calls = claudeAnswering({}); // invalid JSON each time, $0.022 each
       const r = await reviseTextWithAI(userId, p.id, "make it rhyme");
       expect(r).toEqual({ ok: false, message: "We couldn't rewrite this page just now. Try saying it differently." });
-      expect(calls).toHaveLength(3);
+      // The parent waits for it, so two tries, not three (lib/visitorWait.ts).
+      expect(calls).toHaveLength(2);
       const row = await db.generationJob.findFirstOrThrow({ where: { userId, type: "page.revise" } });
-      expect(row.costUsd).toBeCloseTo(0.066, 6);
-      expect(await spentByUser()).toBeCloseTo(0.066, 6);
+      expect(row.costUsd).toBeCloseTo(0.044, 6);
+      expect(await spentByUser()).toBeCloseTo(0.044, 6);
     });
 
     it("charges a rewrite whose page was deleted while the AI wrote it", async () => {
@@ -199,12 +215,13 @@ describe("single-page editing", () => {
       expect((await storyPage(2)).text).toBe(p.text);
       const row = await db.generationJob.findFirstOrThrow({ where: { userId, type: "page.revise" } });
       expect(row.costUsd).toBeCloseTo(2 * 0.082, 6);
-      // A higher factor leaves room for the third try too.
+      // A higher factor leaves room for more: the parent waits, so it stops after its two tries
+      // (lib/visitorWait.ts), and with the ceiling not spent that isn't a final answer.
       process.env.COST_CEILING_FACTOR = "4";
       resetConfigCache();
       const more = claudeAnswering({ stopReason: "max_tokens", usage: { input_tokens: 1000, output_tokens: 8000 } });
       expect(await reviseTextWithAI(userId, p.id, "make it rhyme")).toEqual({ ok: false, message: "We couldn't rewrite this page just now. Try saying it differently." });
-      expect(more).toHaveLength(3);
+      expect(more).toHaveLength(2);
     });
 
     it("the usual retry still happens under the ceiling, and a cut-off answer is tried again thinking less", async () => {
@@ -222,10 +239,57 @@ describe("single-page editing", () => {
       const r = await reviseTextWithAI(userId, p.id, "make it shorter");
       expect(r).toEqual({ ok: true, text: "Ava painted the fox." });
       expect(efforts).toEqual([undefined, "medium"]);
-      // One rewrite used, charged for both tries.
-      expect((await lifetimeUsage(userId)).rewrite).toBe(1);
+      // One rewrite, charged for both tries.
+      expect(await db.generationJob.count({ where: { userId, type: "page.revise" } })).toBe(1);
       expect((await db.generationJob.findFirstOrThrow({ where: { userId, type: "page.revise" } })).costUsd).toBeCloseTo(0.082 + 0.007, 6);
     });
+  });
+
+  it("with a set picture: a redraw carries it and the parent's note wins; an edit keeps the place in words and sends no set picture", async () => {
+    process.env.SET_PICTURE = "true";
+    resetConfigCache();
+    const draw = MockImageProvider.prototype.generateIllustration;
+    const change = MockImageProvider.prototype.editIllustration;
+    const reqs: IllustrationRequest[] = [];
+    const edits: EditRequest[] = [];
+    vi.spyOn(MockImageProvider.prototype, "generateIllustration").mockImplementation(async function (this: MockImageProvider, req) {
+      reqs.push(req);
+      return draw.call(this, req);
+    });
+    vi.spyOn(MockImageProvider.prototype, "editIllustration").mockImplementation(async function (this: MockImageProvider, input) {
+      edits.push(input);
+      return change.call(this, input);
+    });
+    try {
+      const made = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+      const res = await createAndStartBook(userId, { childId: made.childId, themeId: made.themeId, options });
+      if (!res.ok) throw new Error(res.message);
+      await drainQueue();
+      const book = await db.book.findUniqueOrThrow({ where: { id: res.bookId } });
+      expect(book.status).toBe("ready");
+      expect(plateOf(book)).toMatchObject({ placeId: "main" });
+      const p = await db.page.findFirstOrThrow({ where: { bookId: res.bookId, kind: "story", storyNumber: 4 } });
+
+      expect(await requestNewArt(userId, p.id, "redraw", "at night")).toEqual({ ok: true });
+      await drainQueue();
+      const redraw = reqs.at(-1)!;
+      expect(redraw.label).toBe("Page 4");
+      expect(redraw.set?.plate?.same).toBe(true);
+      // The page has a plan, so the note wins over the plan too.
+      expect(buildIllustrationPrompt(redraw)).toContain("Parent's note for this picture (follow it where it differs from the set picture, this page's plan or the descriptions above): at night");
+
+      expect(await requestNewArt(userId, p.id, "edit", "make her smile")).toEqual({ ok: true });
+      await drainQueue();
+      expect(edits).toHaveLength(1);
+      const theme = book.themeSnapshot as { setting: string };
+      expect(edits[0].keep).toContain(theme.setting.slice(0, 60));
+      expect(Object.keys(edits[0])).not.toContain("set");
+      expect(edits[0].characterRef).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+      process.env.SET_PICTURE = "false";
+      resetConfigCache();
+    }
   });
 
   it("other parents can't edit", async () => {

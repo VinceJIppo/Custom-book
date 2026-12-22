@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -9,13 +9,23 @@ import { log } from "@/lib/log";
 import { createChild, deleteChildEverything, getChild, updateChild, type SaveResult } from "@/lib/children/service";
 import { createAndStartBook, retryBook, type CreateBookResult } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
+import { ADMIN_ONLY, redrawWholeBook } from "@/lib/books/redraw";
+import { switchToCurrentDrawing } from "@/lib/books/currentDrawing";
+import { updateTitleAndCover } from "@/lib/books/cover";
 import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme } from "@/lib/customThemes";
 import { startExport, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
-import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet } from "@/lib/characters/service";
+import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
+import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
+import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
+
+// Paid actions that wait on AI (a page rewrite, a photo check, a theme draft) answer within
+// ACTION_LIMIT_MS (lib/visitorWait.ts): after that the parent is told it is taking longer and the
+// work finishes on its own, saved and charged once.
+const LATE = { ok: false as const, message: TAKING_LONGER };
 
 export async function confirmAdultAction(formData: FormData) {
   if (formData.get("adult") !== "on") redirect("/welcome?error=1");
@@ -74,9 +84,9 @@ export async function saveChildAction(_prev: SaveResult | null, fd: FormData): P
   const res = id ? await updateChild(user.id, id, raw) : await createChild(user.id, raw);
   if (!res.ok) return res;
   revalidatePath("/");
-  if (id) redirect(`/children/${res.id}`);
+  if (id) redirect(`/children/${res.id}/character`);
   // A new newborn needs no photo, so their drawing starts straight away (as a photo upload does).
-  // The profile is kept whatever happens; a refusal (allowance, credits, daily cap) is shown on the next page.
+  // The profile is kept whatever happens; a refusal (credits, daily cap) is shown on the next page.
   let drawNote: string | undefined;
   if (raw.newborn) {
     try {
@@ -97,7 +107,7 @@ export async function deleteChildAction(fd: FormData) {
   const child = await getChild(user.id, id);
   if (!child) redirect("/");
   if (String(fd.get("confirmName") ?? "").trim().toLowerCase() !== child.firstName.toLowerCase()) {
-    redirect(`/children/${id}?deleteError=1`);
+    redirect(`/children/${id}/character?deleteError=1`);
   }
   await deleteChildEverything(user.id, id);
   revalidatePath("/");
@@ -168,6 +178,29 @@ export async function redrawCoverAction(_prev: EditState | null, fd: FormData): 
   redirect(`/books/${bookId}`);
 }
 
+/** Switch a book to someone's current drawing, redrawing the pictures they are in (lib/books/currentDrawing.ts). */
+export async function currentDrawingAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const res = await switchToCurrentDrawing(user.id, bookId, String(fd.get("personId") ?? ""));
+  if (!res.ok) return { message: res.message };
+  revalidatePath(`/books/${bookId}`);
+  // The book's page shows the new pictures' progress (or, while the story is read, the story again).
+  redirect(`/books/${bookId}`);
+}
+
+/** Admins only: plan and draw every picture of a finished book again (lib/books/redraw.ts). */
+export async function redrawWholeBookAction(fd: FormData) {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const back = (message: string) => redirect(`/books/${bookId}/edit?redrawError=${encodeURIComponent(message)}`);
+  if (!isAdminEmail(user.email)) back(ADMIN_ONLY);
+  const res = await redrawWholeBook(user.id, bookId, Number(fd.get("seen") ?? NaN));
+  if (!res.ok) back(res.message);
+  // The book's page shows the pictures' progress.
+  redirect(`/books/${bookId}`);
+}
+
 export interface StoryChangeState {
   ok?: boolean;
   message?: string;
@@ -184,7 +217,7 @@ export async function changeStoryAction(_prev: StoryChangeState | null, fd: Form
     if (!res.ok) return { message: res.message };
     redirect(`/books/${bookId}`);
   }
-  const res = await rewritePageRange(user.id, bookId, Number(fd.get("from")), Number(fd.get("to")), note);
+  const res = await answerWithin("A pages rewrite", () => rewritePageRange(user.id, bookId, Number(fd.get("from")), Number(fd.get("to")), note), LATE);
   revalidatePath(`/books/${bookId}`);
   return res.ok ? { ok: true, message: res.message, undoTag: res.undoTag } : { message: res.message };
 }
@@ -200,7 +233,7 @@ export async function undoStoryChangeAction(_prev: StoryChangeState | null, fd: 
 /** Ask for a rewrite of one page while reviewing the story. */
 export async function reviewReviseAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
   const user = await getCurrentUser();
-  const res = await reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? ""));
+  const res = await answerWithin("A page rewrite", () => reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? "")), LATE);
   if (!res.ok) return { message: res.message };
   revalidatePath(`/books/${String(fd.get("bookId") ?? "")}`);
   return { ok: true, message: "Rewritten." };
@@ -226,26 +259,40 @@ export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: For
   if (!files.length) return { results: [{ name: "", ok: false, message: "Choose at least one photo." }] };
   const results: PhotoUploadState["results"] = [];
   const admin = isAdminEmail(user.email);
+  // The whole request answers within the limit; a check still running then finishes on its own.
+  const deadline = Date.now() + ACTION_LIMIT_MS;
   for (const f of files.slice(0, 3)) {
+    if (Date.now() >= deadline) {
+      results.push({ name: f.name, ok: false, message: "There wasn't time to check this photo too. Please upload it again." });
+      continue;
+    }
     try {
-      const r = await addPhoto(user.id, childId, Buffer.from(await f.arrayBuffer()), consent);
+      const bytes = Buffer.from(await f.arrayBuffer());
+      const r = await answerWithin("A photo check", () => addPhoto(user.id, childId, bytes, consent), { ...LATE, problems: [] } as PhotoResult, deadline - Date.now());
       const problems = [...(r.ok ? [] : r.problems), ...(!r.ok && admin && r.detail ? [`(Admin only) ${r.detail}`] : [])];
-      results.push(r.ok ? { name: f.name, ok: true } : { name: f.name, ok: false, message: r.message, problems, crop: r.crop });
+      results.push(r.ok ? { name: f.name, ok: true, ...(r.note ? { message: r.note } : {}) } : { name: f.name, ok: false, message: r.message, problems, crop: r.crop });
     } catch (err) {
       // Never send the parent to the error page over one photo: say what happened and keep the form.
       log.error("Photo upload failed", { childId, err: String(err) });
       results.push({ name: f.name, ok: false, message: "Something went wrong saving this photo. Please try again in a few minutes.", problems: admin ? [`(Admin only) ${String(err).slice(0, 300)}`] : [] });
     }
   }
-  // The character is drawn as soon as there's a photo: no extra step.
+  // The character is drawn as soon as there's a photo: no extra step. Photos sent one request each
+  // (components/CharacterForms.tsx uploadOneByOne) wait for the last one, so the drawing sees them all.
   let drawing = false;
   let drawNote: string | undefined;
-  if (results.some((r) => r.ok) && !(await hasHouseCharacter(childId))) {
+  const more = fd.get("more") === "on";
+  const savedBefore = fd.get("savedBefore") === "on";
+  // The family page holds the drawing when a photo is refused, so the parent can fix it first (or tap Draw).
+  const hold = fd.get("holdIfRefused") === "on" && results.some((r) => !r.ok);
+  if (!more && !hold && (results.some((r) => r.ok) || savedBefore) && !(await hasHouseCharacter(childId))) {
     const started = await startCharacterSheet(user.id, childId, { style: HOUSE_STYLE });
     drawing = started.ok;
     if (!started.ok) drawNote = started.message;
   }
   revalidatePath(`/children/${childId}/character`);
+  // Photos added on the family screen after a save: it shows the drawing on its way.
+  revalidatePath("/people/new");
   return { results, drawing, drawNote };
 }
 
@@ -265,9 +312,12 @@ export async function setDeleteOriginalsAction(fd: FormData) {
 export async function startSheetAction(_prev: { message?: string } | null, fd: FormData): Promise<{ message?: string }> {
   const user = await getCurrentUser();
   const childId = String(fd.get("childId") ?? "");
-  const res = await startCharacterSheet(user.id, childId, { style: String(fd.get("style") ?? ""), outfit: opt(fd.get("outfit")) });
+  const res = await startCharacterSheet(user.id, childId, { style: String(fd.get("style") ?? ""), outfit: opt(fd.get("outfit")), note: opt(fd.get("note")) });
   if (!res.ok) return { message: res.message };
   revalidatePath(`/children/${childId}/character`);
+  // Drawn again from the "Your new characters" page or the family screen: it shows the new try straight away.
+  revalidatePath("/family/ready");
+  revalidatePath("/people/new");
   return {};
 }
 
@@ -278,22 +328,22 @@ export async function approveSheetAction(fd: FormData) {
   redirect(`/children/${childId}/character?${res.ok ? `approved=1&deleted=${res.deletedPhotos}` : `approveError=${encodeURIComponent(res.message)}`}`);
 }
 
-export async function saveBibleAction(_prev: { ok?: boolean; message?: string } | null, fd: FormData): Promise<{ ok?: boolean; message?: string }> {
+export interface SaveBibleState {
+  ok?: boolean;
+  message?: string;
+  /** The detail the message is about, shown under that box. */
+  field?: BibleKey;
+  /** What was kept, so the boxes show exactly what's saved. */
+  bible?: CharacterBible;
+}
+
+export async function saveBibleAction(_prev: SaveBibleState | null, fd: FormData): Promise<SaveBibleState> {
   const user = await getCurrentUser();
-  const field = (k: string) => String(fd.get(k) ?? "").trim();
-  const res = await saveBible(user.id, String(fd.get("sheetId") ?? ""), {
-    hair: field("hair"),
-    eyes: field("eyes"),
-    skinTone: field("skinTone"),
-    faceShape: field("faceShape"),
-    glasses: field("glasses"),
-    freckles: field("freckles"),
-    signatureOutfit: field("signatureOutfit"),
-    otherDetails: field("otherDetails"),
-  });
-  if (!res.ok) return { message: res.message };
+  const keys: BibleKey[] = ["hair", "eyes", "skinTone", "faceShape", "glasses", "freckles", "signatureOutfit", "otherDetails"];
+  const res = await saveBible(user.id, String(fd.get("sheetId") ?? ""), Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")])));
+  if (!res.ok) return { message: res.message, field: res.field };
   revalidatePath(`/children/${String(fd.get("childId") ?? "")}/character`);
-  return { ok: true, message: "Saved. New pages will use these details." };
+  return { ok: true, bible: res.bible, message: "Saved. Pictures drawn from now on use these details." };
 }
 
 // ---------------------------------------------------------------- Page editing
@@ -318,7 +368,7 @@ export async function updateTextAction(_prev: EditState | null, fd: FormData): P
 
 export async function reviseTextAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
   const user = await getCurrentUser();
-  const res = await reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? ""));
+  const res = await answerWithin("A page rewrite", () => reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? "")), LATE);
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
   return { ok: true, message: "Rewritten. Not quite right? Restore the previous version below." };
@@ -339,6 +389,32 @@ export async function layoutAction(_prev: EditState | null, fd: FormData): Promi
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
   return { ok: true, message: "Layout changed. If the picture is cropped awkwardly, redraw it for this layout." };
+}
+
+export interface CoverTextState {
+  ok?: boolean;
+  message?: string;
+  field?: "title" | "coverLine" | "backBlurb";
+  /** What was saved, as stored (a title gets its capital letter). */
+  saved?: { title: string; coverLine: string; backBlurb: string };
+}
+
+/** The edit page's "Title and cover" form: the title, the line under it and the back cover words. */
+export async function saveTitleAndCoverAction(_prev: CoverTextState | null, fd: FormData): Promise<CoverTextState> {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const res = await updateTitleAndCover(user.id, bookId, {
+    title: String(fd.get("title") ?? ""),
+    coverLine: String(fd.get("coverLine") ?? ""),
+    backBlurb: String(fd.get("backBlurb") ?? ""),
+  });
+  if (!res.ok) return { ok: false, message: res.message, field: res.field };
+  if (res.changed) {
+    revalidatePath(`/books/${bookId}`);
+    revalidatePath(`/books/${bookId}/edit`);
+    revalidatePath("/");
+  }
+  return { ok: true, saved: res.saved, message: res.changed ? "Saved. The cover, the spine and the title page show the new words." : "Nothing changed." };
 }
 
 export async function movePageAction(fd: FormData) {
@@ -367,10 +443,20 @@ export interface ThemeFormState {
   ok?: boolean;
 }
 
-export async function draftThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
+/**
+ * The theme builder is for admins only (lib/adminPages.ts): anyone else gets "not found", as on its
+ * pages and the admin pages, before the form is read or anything is checked, drafted or charged.
+ */
+async function themeAdmin() {
   const user = await getCurrentUser();
+  if (!isAdminEmail(user.email)) notFound();
+  return user;
+}
+
+export async function draftThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
+  const user = await themeAdmin();
   const age = Number(fd.get("age"));
-  const res = await draftCustomTheme(user.id, { description: String(fd.get("description") ?? ""), childAge: Number.isFinite(age) && age > 0 ? age : undefined });
+  const res = await answerWithin("A theme draft", () => draftCustomTheme(user.id, { description: String(fd.get("description") ?? ""), childAge: Number.isFinite(age) && age > 0 ? age : undefined }), LATE);
   if (!res.ok) return { message: res.message };
   redirect(`/themes/${res.themeId}?drafted=1`);
 }
@@ -382,7 +468,7 @@ const lines = (v: FormDataEntryValue | null) =>
     .filter(Boolean);
 
 export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
-  const user = await getCurrentUser();
+  const user = await themeAdmin();
   const themeId = String(fd.get("themeId") ?? "");
   const cast = [0, 1, 2, 3]
     .map((i) => ({ name: String(fd.get(`cast${i}name`) ?? "").trim(), role: String(fd.get(`cast${i}role`) ?? "").trim(), look: String(fd.get(`cast${i}look`) ?? "").trim() }))
@@ -405,17 +491,17 @@ export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData
   });
   if (!res.ok) return { message: res.message, errors: res.errors };
   revalidatePath("/themes");
-  return { ok: true, message: "Theme saved. It's ready to use in any book." };
+  return { ok: true, message: res.message };
 }
 
 export async function duplicateThemeAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await themeAdmin();
   const res = await duplicateTheme(user.id, String(fd.get("themeId") ?? ""));
   redirect(res.ok ? `/themes/${res.themeId}` : "/themes?error=duplicate");
 }
 
 export async function deleteThemeAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await themeAdmin();
   const res = await deleteCustomTheme(user.id, String(fd.get("themeId") ?? ""));
   redirect(res.ok ? "/themes?deleted=1" : `/themes/${String(fd.get("themeId") ?? "")}?deleteError=1`);
 }

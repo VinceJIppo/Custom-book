@@ -2,14 +2,21 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
-import { fulfillCheckout, getOrder, isAdmin, quoteOf } from "@/lib/orders/service";
+import { fulfillCheckout, getOrder, isAdmin, orderBooks, quoteOf } from "@/lib/orders/service";
+import { booksPhrase, copiesIn, orderLines } from "@/lib/orders/items";
 import { customerLines, formatMoney, SHIPPING_LABELS } from "@/lib/orders/pricing";
 import { historyMessage, STATUS_LABELS, type OrderStatus, type StatusEvent, showsArrival } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
+import { viewerTimes } from "@/lib/time";
+import { CalendarDate } from "@/components/CalendarDate";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { AWAITING_PAYMENT_MS } from "@/lib/watch/stamps";
 import { OrderStatusBadge, OrderSteps } from "@/components/OrderStatus";
 import { checkStatusAction, resendOrderAction } from "@/app/orders/actions";
-import type { ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
+import { HomeScreenTip } from "@/components/HomeScreenTip";
+import { HideTips } from "@/components/homeScreen/HideTips";
+import { homeScreenTipsWanted, orderShowsTip } from "@/lib/homeScreen/tips";
+import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
 
 export const dynamic = "force-dynamic";
 
@@ -21,30 +28,44 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   let order = await getOrder(user.id, id, { admin });
   if (!order) notFound();
   // Coming back from checkout: confirm the payment now rather than waiting for the webhook.
-  if (sp.session_id && sp.session_id === order.checkoutSessionId) order = (await fulfillCheckout(sp.session_id)) ?? order;
+  if (sp.session_id && sp.session_id === order.checkoutSessionId && (await fulfillCheckout(sp.session_id))) order = (await getOrder(user.id, id, { admin })) ?? order;
+  const lines = orderLines(order);
+  const many = lines.length > 1;
+  const copies = copiesIn(lines);
+  // The printer sent the books in more than one parcel: each has its own tracking.
+  const parcels = Array.isArray(order.trackings) ? (order.trackings as unknown as ParcelTracking[]).filter((p) => p?.number) : [];
 
   const a = order.address as unknown as ShippingAddress | null;
   const quote = quoteOf(order);
   const history = (Array.isArray(order.statusHistory) ? (order.statusHistory as unknown as StatusEvent[]) : []).slice().reverse();
   const storage = getStorage();
-  const files =
-    order.interiorPdfKey && order.coverPdfKey
-      ? { interior: await storage.signedUrl(order.interiorPdfKey, 600, { downloadName: "order-interior.pdf" }), cover: await storage.signedUrl(order.coverPdfKey, 600, { downloadName: "order-cover.pdf" }) }
-      : null;
+  // The exact files sent to the printer, for each book.
+  const files = await Promise.all(
+    lines.map(async (l, i) =>
+      l.interiorPdfKey && l.coverPdfKey
+        ? {
+            interior: await storage.signedUrl(l.interiorPdfKey, 600, { downloadName: many ? `order-book-${i + 1}-interior.pdf` : "order-interior.pdf" }),
+            cover: await storage.signedUrl(l.coverPdfKey, 600, { downloadName: many ? `order-book-${i + 1}-cover.pdf` : "order-cover.pdf" }),
+          }
+        : null,
+    ),
+  );
+  const [times, tips] = await Promise.all([viewerTimes(), homeScreenTipsWanted(user)]);
   const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
   const disputed = order.status === "disputed";
 
   return (
     <div className="space-y-6">
-      <AutoRefresh active={order.status === "awaiting_payment" || order.status === "paid"} everyMs={2500} />
+      {/* An order left waiting for its payment stops asking after a few minutes (the parent may have left checkout). */}
+      <AutoRefresh active={order.status === "awaiting_payment" || order.status === "paid"} what="order" id={order.id} everyMs={10_000} stopAfterMs={order.status === "awaiting_payment" ? AWAITING_PAYMENT_MS : undefined} />
       <Link href="/orders" className="ss-link body-s inline-flex min-h-11 items-center">
         ← All orders
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="heading break-words">{order.bookTitle}</h1>
-          <p className="mt-1 text-ink-muted">
-            Order {order.id.slice(-8).toUpperCase()} · placed {order.createdAt.toLocaleString()}
+          <p className="mt-1 text-ink-muted" data-testid="order-placed">
+            Order {order.id.slice(-8).toUpperCase()} · placed {times.moment(order.createdAt)}
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
@@ -63,7 +84,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <section className="ss-card ss-card--piped space-y-4">
         <OrderSteps status={order.status} />
         {order.status === "awaiting_payment" && <p className="animate-pulse text-delft">Waiting for the payment to be confirmed...</p>}
-        {order.status === "paid" && <p className="animate-pulse text-delft">Payment received. Sending your book to the printer...</p>}
+        {order.status === "paid" && <p className="animate-pulse text-delft">Payment received. Sending {booksPhrase(lines)} to the printer...</p>}
         {disputed && (
           <p className="ss-note ss-note--warn" data-testid="disputed-note">
             Your bank has told us this payment is disputed. If that&apos;s a mistake, please use Report a problem below.
@@ -80,10 +101,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             {order.statusReason && <p className="mt-1">Reason: {order.statusReason}</p>}
             <p className="mt-2">How to fix it: correct the book if needed, make new print files on the Print files page, then send the order again. You won&apos;t be charged again.</p>
             <div className="mt-3 flex flex-wrap gap-3">
-              {order.bookId && (
-                <Link href={`/books/${order.bookId}/print`} className="ss-btn ss-btn--secondary ss-btn--sm">
-                  Make new print files
-                </Link>
+              {lines.map((l) =>
+                l.bookId ? (
+                  <Link key={l.id ?? l.bookId} href={`/books/${l.bookId}/print`} className="ss-btn ss-btn--secondary ss-btn--sm h-auto min-h-11 max-w-full py-2 text-center">
+                    {many ? `New print files for ${l.bookTitle}` : "Make new print files"}
+                  </Link>
+                ) : null,
               )}
               <form action={resendOrderAction}>
                 <input type="hidden" name="orderId" value={order.id} />
@@ -94,7 +117,25 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </div>
           </div>
         )}
-        {(order.trackingUrl || order.trackingNumber) && (
+        {parcels.length > 1 ? (
+          <div className="break-words" data-testid="tracking">
+            <p>Your books went in {parcels.length} parcels:</p>
+            <ul className="mt-1 space-y-1">
+              {parcels.map((p, i) => (
+                <li key={p.number}>
+                  Parcel {i + 1}: {p.carrier ? `${p.carrier} ` : ""}
+                  {p.url && /^https?:\/\//.test(p.url) ? (
+                    <a href={p.url} className="ss-link" target="_blank" rel="noreferrer">
+                      {p.number}
+                    </a>
+                  ) : (
+                    p.number
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (order.trackingUrl || order.trackingNumber) && (
           <p className="break-words" data-testid="tracking">
             Tracking: {order.carrier ? `${order.carrier} ` : ""}
             {order.trackingUrl ? (
@@ -107,7 +148,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </p>
         )}
         {order.estimatedArrival && showsArrival(order.status) && (
-          <p>Estimated arrival: {new Date(`${order.estimatedArrival}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+          <p data-testid="estimated-arrival">
+            {/* A calendar date from the printer ("2026-12-28"): the same day wherever the parent is. */}
+            Estimated arrival: <CalendarDate day={order.estimatedArrival} style="long" />
+          </p>
         )}
         {/* A disputed order's own status isn't the printer's, so only admins see the printer job then. */}
         {order.providerOrderId && (admin || !disputed) && (
@@ -115,7 +159,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <input type="hidden" name="orderId" value={order.id} />
             <span className="min-w-0 wrap-anywhere">
               {admin ? `${order.provider === "mock" ? "Test printer" : "Lulu"} job ${order.providerOrderId}${order.providerStatus ? ` (${order.providerStatus})` : ""}` : `Printer status: ${STATUS_LABELS[order.status as OrderStatus] ?? order.status}`}
-              {order.lastCheckedAt ? ` · checked ${order.lastCheckedAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}
+              {order.lastCheckedAt && <> · checked {times.moment(order.lastCheckedAt, "dayTime")}</>}
             </span>
             {/* The one primary per view: "Send to the printer again" when the order needs a fix, otherwise this. */}
             <button className={`ss-btn ss-btn--sm ${fixable ? "ss-btn--secondary" : "ss-btn--primary"}`} data-testid="check-status">
@@ -132,6 +176,53 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </p>
         )}
       </section>
+
+      {/* Once paid and on its way as it should be, below the status: a quiet home screen tip, unless hidden (lib/homeScreen/tips.ts).
+          Never under a problem (a failed, rejected, cancelled, refunded or disputed order). Hidden inside the home screen app (ss-home-tip). */}
+      {tips && orderShowsTip(order) && (
+        <HomeScreenTip label={null} dismiss={<HideTips />} testId="order-tip">
+          Check on this order in one tap from your phone&apos;s home screen.
+        </HomeScreenTip>
+      )}
+
+      {many && (
+        <section className="ss-card" data-testid="order-books">
+          <h2 className="title mb-1">Books in this order</h2>
+          <p className="body-s mb-3 text-ink-muted">Printed together and shipped together.</p>
+          <ul className="divide-y divide-line">
+            {lines.map((l, i) => (
+              <li key={l.id ?? i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0" data-testid="order-book">
+                <span className="min-w-0 break-words">
+                  {l.bookId ? (
+                    <Link href={`/books/${l.bookId}`} className="ss-link font-semibold">
+                      {l.bookTitle || "Your book"}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold">{l.bookTitle || "Your book"}</span>
+                  )}
+                  <span className="body-s block text-ink-muted">
+                    {l.pageCount} pages
+                    {files[i] && (
+                      <>
+                        {" · "}
+                        <a href={files[i]!.interior} className="ss-link">
+                          interior PDF
+                        </a>{" "}
+                        and{" "}
+                        <a href={files[i]!.cover} className="ss-link">
+                          cover PDF
+                        </a>{" "}
+                        sent to the printer
+                      </>
+                    )}
+                  </span>
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">{l.quantity === 1 ? "1 copy" : `${l.quantity} copies`}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className="ss-card min-w-0">
@@ -162,11 +253,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             {formatMoney(order.totalCents, order.currency)}
           </p>
           <p className="body-s mt-1 text-ink-muted">
-            {quote && quote.printer.tax > 0 ? `Includes ${formatMoney(Math.round(quote.printer.tax * 100), order.currency)} tax.` : "Tax included."} {order.pageCount} pages.
+            {quote && quote.printer.tax > 0 ? `Includes ${formatMoney(Math.round(quote.printer.tax * 100), order.currency)} tax.` : "Tax included."} {many || copies > 1 ? `${copies} books shipped together.` : `${lines[0].pageCount} pages.`}
           </p>
           {quote && (
             <dl className="body-s mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums" data-testid="price-lines">
-              {customerLines({ ...quote, totalCents: order.totalCents }, order.bookTitle).map((l) => (
+              {customerLines({ ...quote, totalCents: order.totalCents }, orderBooks(order)).map((l) => (
                 <Fragment key={l.key}>
                   <dt className="min-w-0 break-words">{l.label}</dt>
                   <dd>{formatMoney(l.cents, order.currency)}</dd>
@@ -182,6 +273,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {admin && quote && (
             <dl className="body-s mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-line pt-3 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums" data-testid="price-breakdown">
               <dt className="col-span-2 font-semibold">Full breakdown (admins only)</dt>
+              {quote.atCost && (
+                <dd className="col-span-2 text-left text-ink-muted" data-testid="at-cost-order">
+                  An admin&apos;s order at cost: no margin and no account credit.
+                </dd>
+              )}
               <dt>Printer: printing</dt>
               <dd>{formatMoney(Math.round(quote.printer.printCost * 100))}</dd>
               <dt>Printer: shipping</dt>
@@ -198,14 +294,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <dd>{formatMoney(Math.round(quote.cardFees * 100))}</dd>
             </dl>
           )}
-          {files && (
+          {!many && files[0] && (
             <p className="body-s mt-4">
               Exact files sent to the printer:{" "}
-              <a href={files.interior} className="ss-link">
+              <a href={files[0].interior} className="ss-link">
                 interior PDF
               </a>
               ,{" "}
-              <a href={files.cover} className="ss-link">
+              <a href={files[0].cover} className="ss-link">
                 cover PDF
               </a>
             </p>
@@ -219,7 +315,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <ul className="body-s space-y-1" data-testid="order-history">
             {history.map((h, i) => (
               <li key={i} className="break-words">
-                <span className="text-ink-muted">{new Date(h.at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</span> · {historyMessage(h)}
+                <span className="text-ink-muted">{times.moment(h.at)}</span> · {historyMessage(h)}
                 {admin && h.detail && <span className="text-ink-muted"> (admin: {h.detail})</span>}
               </li>
             ))}

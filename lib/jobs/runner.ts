@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import type { GenerationJob } from "@prisma/client";
+import os from "node:os";
+import type { GenerationJob, Prisma } from "@prisma/client";
 import {
   claimNext,
   complete,
@@ -39,6 +40,14 @@ async function paidJobProblem(userId: string): Promise<"blocked" | "deficit" | "
   return null;
 }
 
+/**
+ * Optional extras on a book that is otherwise finished: the whole-book check and its continuity
+ * redraws. They never make a book wait until tomorrow for the free budget: they give up at once.
+ */
+function optionalExtra(job: Pick<GenerationJob, "type" | "payload">) {
+  return job.type === "book.check" || (job.type === "page.illustrate" && !!(job.payload as { fix?: unknown } | null)?.fix);
+}
+
 export async function runJob(job: GenerationJob) {
   const handler = handlers[job.type as JobType];
   if (!handler) {
@@ -60,6 +69,15 @@ export async function runJob(job: GenerationJob) {
       await onJobGaveUp(job, new Error("Out of credits."));
       return;
     }
+    if (holdUp === "budget" && optionalExtra(job)) {
+      // Nothing is paid: the check is recorded as skipped (or the page keeps its picture, flagged) and the book finishes today.
+      const skipped = new Error("Skipped: today's free budget is used up.");
+      await fail(job, skipped, { permanent: true });
+      await onJobGaveUp(job, skipped);
+      // The book is finished without this optional extra: not a failure to offer "Try again" for.
+      await db.generationJob.updateMany({ where: { id: job.id, status: "failed" }, data: { status: "cancelled" } });
+      return;
+    }
     if (holdUp === "budget") {
       // The free accounts' budget for today is spent: this waits until tomorrow.
       const tomorrow = startOfToday();
@@ -78,7 +96,7 @@ export async function runJob(job: GenerationJob) {
       void extendLease(job, lease).catch((e) =>
         log.warn("Couldn't extend job lease", { err: errorMessage(e) }),
       ),
-    Math.max(5, Math.floor(lease / 3)) * 1000,
+    leaseBeatSeconds(lease) * 1000,
   );
   beat.unref?.();
   try {
@@ -90,6 +108,8 @@ export async function runJob(job: GenerationJob) {
     await complete(job, outcome.result, outcome.usage);
     log.info(`Job ${job.type} ${job.id} done in ${Date.now() - started}ms`);
   } catch (err) {
+    // A print render the memory watch stopped didn't fail: it waits for memory, without using a try.
+    if ((err as { memoryStop?: boolean }).memoryStop && (await waitForMemory(job))) return;
     if (err instanceof CostCeilingError) {
       log.warn(`Job ${job.type} ${job.id} stopped at its cost ceiling`, { jobId: job.id, type: job.type, capUsd: err.capUsd, spentUsd: err.spentUsd, earlierTriesUsd: job.costUsd });
     }
@@ -101,6 +121,29 @@ export async function runJob(job: GenerationJob) {
   } finally {
     clearInterval(beat);
   }
+}
+
+/** Times a print render stopped for memory goes back in the queue without using one of its tries. */
+export const MEMORY_STOPS_PER_JOB = 2;
+/** How long a print render stopped for memory waits before it starts again. */
+export const MEMORY_STOP_WAIT_MS = 10 * 60_000;
+
+/**
+ * A print render the memory watch stopped (lib/jobs/memoryWatch.ts) goes back in the queue for later,
+ * like one held for the free budget, at most MEMORY_STOPS_PER_JOB times. Past that it fails like any
+ * other try. False when it wasn't put back.
+ */
+async function waitForMemory(job: GenerationJob): Promise<boolean> {
+  const payload = (job.payload ?? {}) as Record<string, unknown>;
+  const stops = typeof payload.memoryStops === "number" ? payload.memoryStops : 0;
+  if (stops >= MEMORY_STOPS_PER_JOB) return false;
+  const r = await db.generationJob.updateMany({
+    where: { id: job.id, status: "running" },
+    data: { status: "queued", runAfter: new Date(Date.now() + MEMORY_STOP_WAIT_MS), lockedBy: null, lockedUntil: null, attempts: { decrement: 1 }, payload: { ...payload, memoryStops: stops + 1 } as Prisma.InputJsonValue },
+  });
+  if (r.count !== 1) return false;
+  log.warn(`Job ${job.type} ${job.id} was stopped to free memory: it starts again in ${MEMORY_STOP_WAIT_MS / 60_000} minutes`, { memoryStops: stops + 1 });
+  return true;
 }
 
 /**
@@ -133,10 +176,11 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
     (job.type === "page.illustrate" || job.type === "page.edit") &&
     job.pageId
   ) {
-    // A failed redraw or edit keeps the previous picture.
+    // A failed redraw or edit keeps the previous picture. A continuity redraw that gave up keeps it
+    // flagged: the whole-book check's note is already on the page.
     await db.page.updateMany({
       where: { id: job.pageId, imageKey: { not: null } },
-      data: { imageStatus: "ready" },
+      data: { imageStatus: optionalExtra(job) ? "flagged" : "ready" },
     });
     await db.page.updateMany({
       where: { id: job.pageId, imageKey: null },
@@ -180,6 +224,14 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
   } else if (job.type === "book.artdirect") {
     const { artDirectGaveUp } = await import("../books/review");
     await artDirectGaveUp(job);
+  } else if (job.type === "book.check") {
+    // No whole-book check: recorded as failed, and the book finishes without it.
+    const { bookCheckGaveUp } = await import("./handlers/bookCheck");
+    await bookCheckGaveUp(job, _err);
+  } else if (job.type === "book.set") {
+    // No set picture: the pages are drawn with the set's words only.
+    const { setGaveUp } = await import("./handlers/illustrate");
+    await setGaveUp(job);
   } else if (job.type === "book.batch" || job.type === "book.batch.poll") {
     // The overnight batch couldn't be sent or checked: draw the pictures the normal way.
     const { batchGaveUp } = await import("./handlers/batch");
@@ -205,4 +257,243 @@ export async function drainQueue(
     n++;
   }
   return n;
+}
+
+/** Job kinds that open a headless browser (lib/print/render.tsx). A worker runs one of these at a time. */
+export const PRINT_RENDER_JOBS: JobType[] = ["book.export"];
+const isPrintRender = (job: Pick<GenerationJob, "type">) => PRINT_RENDER_JOBS.includes(job.type as JobType);
+
+/**
+ * The only jobs a worker starts while a print render runs. A render keeps the processor busy for
+ * minutes and takes about a gigabyte with its browser, on the machine the website uses too, so the
+ * other slots keep to work that mostly waits on another service: the story's words and picture
+ * plans, order and clean-up steps, and the printer's check of finished files. Pictures, drawings,
+ * the whole-book check and collecting overnight pictures (all image work) wait until it is done.
+ * PRINT_RENDER_SIDE_JOBS "all" lifts this (anything but a second render).
+ */
+export const LIGHT_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep"];
+
+/** What a slot may claim now: beside a print render, while print renders wait for memory, or anything. */
+export function claimFilter(printing: boolean, holdPrints: boolean): { only?: JobType[]; skip?: JobType[] } {
+  if (printing) return getConfig().PRINT_RENDER_SIDE_JOBS === "all" ? { skip: PRINT_RENDER_JOBS } : { only: LIGHT_JOBS };
+  return holdPrints ? { skip: PRINT_RENDER_JOBS } : {};
+}
+
+/**
+ * A worker's id: its host name, process id and a short random tag. Jobs it runs carry it (lockedBy),
+ * so after a restart the next worker on the same host can tell that the earlier one has gone
+ * (reclaimEarlierWorkersJobs).
+ */
+export function workerIdFor(host = os.hostname(), pid = process.pid): string {
+  // The end of a long name is kept: that is where container names carry what tells them apart.
+  const name = host.replace(/[^A-Za-z0-9.-]/g, "").slice(-60) || "host";
+  return `worker-${name}-${pid}-${crypto.randomUUID().slice(0, 6)}`;
+}
+
+/** The host and process id in a worker's id, or null for any other id (older workers, scripts). */
+export function parseWorkerId(id: string): { host: string; pid: number } | null {
+  const m = /^worker-(.+)-(\d+)-[0-9a-f]{6}$/.exec(id);
+  return m ? { host: m[1], pid: Number(m[2]) } : null;
+}
+
+/** Whether a process with this id runs on this machine. Unsure counts as running. */
+function processRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code !== "ESRCH";
+  }
+}
+
+/** How often a running job's lease is renewed (runJob's heartbeat). */
+export const leaseBeatSeconds = (leaseSeconds: number) => Math.max(5, Math.floor(leaseSeconds / 3));
+
+/**
+ * At start, after a restart in the same container (a crash, running out of memory): jobs an earlier
+ * worker on this host still holds go back in the queue (or fail for good, if that was their last try)
+ * instead of after their lease runs out, up to JOB_LEASE_SECONDS later, so book progress doesn't look
+ * frozen. A job held by a worker on another host is never touched here: during a deploy the old and
+ * the new instance run side by side, and only its lease running out shows that worker has gone.
+ * - A worker with another process id: now, once this machine says that process is gone.
+ * - A worker with this one's process id: a new container counts its processes from the start again,
+ *   but so does another live container whose name came out the same. A live worker renews its leases
+ *   every leaseBeatSeconds, so `later` looks again after one beat (and 10 s) and takes back only the
+ *   jobs whose lease hasn't moved. Nothing waits for it.
+ */
+export async function reclaimEarlierWorkersJobs(
+  workerId: string,
+  opts: { running?: (pid: number) => boolean; now?: Date; settleMs?: number } = {},
+): Promise<{ requeued: number; failed: number; later: Promise<{ requeued: number; failed: number }> | null }> {
+  const none = { requeued: 0, failed: 0 };
+  const me = parseWorkerId(workerId);
+  if (!me) return { ...none, later: null };
+  const running = opts.running ?? processRunning;
+  const held = await db.generationJob.findMany({ where: { status: "running", lockedBy: { startsWith: `worker-${me.host}-` } }, select: { id: true, lockedBy: true, lockedUntil: true } });
+  const earlier = (id: string) => {
+    const w = parseWorkerId(id);
+    return !!w && w.host === me.host && id !== workerId ? w : null;
+  };
+  const gone = [...new Set(held.map((j) => j.lockedBy!))].filter((id) => {
+    const w = earlier(id);
+    return !!w && w.pid !== me.pid && !running(w.pid);
+  });
+  const samePid = held.filter((j) => earlier(j.lockedBy!)?.pid === me.pid);
+  const later = samePid.length ? reclaimUnrenewed(samePid, opts.settleMs ?? (leaseBeatSeconds(getConfig().JOB_LEASE_SECONDS) + 10) * 1000) : null;
+  if (!gone.length) return { ...none, later };
+  const now = opts.now ?? new Date();
+  const ended = await db.generationJob.updateMany({ where: { status: "running", lockedBy: { in: gone } }, data: { lockedUntil: new Date(now.getTime() - 1000) } });
+  log.warn(`Found ${ended.count} job(s) still held by an earlier worker on this host that has stopped`, { workers: gone.length });
+  return { ...(await reclaimAbandonedJobs(now)), later };
+}
+
+/** Takes back the jobs whose lease nobody renewed in `settleMs` (see reclaimEarlierWorkersJobs). */
+async function reclaimUnrenewed(jobs: Array<{ id: string; lockedBy: string | null; lockedUntil: Date | null }>, settleMs: number) {
+  await new Promise<void>((done) => setTimeout(done, settleMs).unref?.());
+  let ended = 0;
+  const now = new Date();
+  for (const j of jobs) {
+    const r = await db.generationJob.updateMany({ where: { id: j.id, status: "running", lockedBy: j.lockedBy, lockedUntil: j.lockedUntil }, data: { lockedUntil: new Date(now.getTime() - 1000) } });
+    ended += r.count;
+  }
+  if (!ended) return { requeued: 0, failed: 0 };
+  log.warn(`Found ${ended} job(s) still held by an earlier worker on this host with this worker's process id, and nothing renewed them`);
+  return reclaimAbandonedJobs(now);
+}
+
+/** How often an idle worker slot looks for work: soon after its last job, then less and less often, up to every 5 seconds. */
+export const IDLE_POLL_MS = 700;
+export const IDLE_POLL_MAX_MS = 5000;
+
+export interface WorkerLoop {
+  /** Runs the job slots until `stopping()` is true; resolves once the jobs they hold (and any look for abandoned jobs) have finished. */
+  run(): Promise<void>;
+  /** Jobs running in this process right now. */
+  running(): number;
+  /** Back to the normal polling rate, and every idle slot looks for work at once. */
+  wake(): void;
+  /** How long the next idle slot will wait before looking again. */
+  idleMs(): number;
+}
+
+/**
+ * The worker's job slots (scripts/worker.ts). Each slot claims a job, runs it, and claims the next.
+ * - A slot that finds nothing waits, longer each time the queue is found empty (up to
+ *   IDLE_POLL_MAX_MS), so an idle worker barely touches the database. A job found or finished
+ *   brings every slot back to the normal rate at once, since one job often queues the next.
+ * - Print renders (PRINT_RENDER_JOBS) run one at a time: while one runs, the other slots take only
+ *   LIGHT_JOBS (never a second render). Claims in this process are made one at a time, so two slots
+ *   can never both take a print render.
+ * - While `paused()` is true (the memory watch, lib/jobs/memoryWatch.ts) no slot claims a job; jobs
+ *   already running carry on, and wake() ends the wait once it is false again. While `holdPrints()`
+ *   is true, slots take anything but a print render.
+ * - Every 30 seconds a claim also starts a look for abandoned jobs (reclaimAbandonedJobs), on its
+ *   own and one at a time. Claims never wait for it: its clean-up for a job that used up its tries
+ *   can send emails or make print files, and those may be slow.
+ */
+export function createWorkerLoop(opts: {
+  workerId: string;
+  concurrency: number;
+  leaseSeconds: number;
+  stopping: () => boolean;
+  paused?: () => boolean;
+  holdPrints?: () => boolean;
+  idleMs?: number;
+  idleMaxMs?: number;
+}): WorkerLoop {
+  const minMs = opts.idleMs ?? IDLE_POLL_MS;
+  const maxMs = opts.idleMaxMs ?? IDLE_POLL_MAX_MS;
+  let idleMs = minMs;
+  let running = 0;
+  let printing = 0;
+  let lastReclaim = 0;
+  let reclaiming: Promise<void> | null = null;
+  let claims: Promise<unknown> = Promise.resolve();
+  const sleepers = new Set<() => void>();
+
+  const wake = () => {
+    idleMs = minMs;
+    for (const done of [...sleepers]) done();
+  };
+  /** An idle wait that wake() cuts short. */
+  const idle = (ms: number) =>
+    new Promise<void>((go) => {
+      const done = () => {
+        clearTimeout(timer);
+        sleepers.delete(done);
+        go();
+      };
+      const timer = setTimeout(done, ms);
+      sleepers.add(done);
+    });
+
+  /** Starts a look for abandoned jobs at most every 30 seconds, never two at once; nothing waits for it. */
+  const reclaimSoon = () => {
+    if (reclaiming || opts.stopping() || Date.now() - lastReclaim <= 30_000) return;
+    lastReclaim = Date.now();
+    reclaiming = reclaimAbandonedJobs()
+      .then(({ requeued }) => {
+        // Jobs put back in the queue are picked up at once, not after an idle slot's wait.
+        if (requeued) wake();
+      })
+      .catch((err) => log.error("Looking for abandoned jobs failed", { err: errorMessage(err) }))
+      .finally(() => {
+        reclaiming = null;
+      });
+  };
+
+  const claim = () => {
+    reclaimSoon();
+    const turn = claims.then(async () => {
+      const job = await claimNext(opts.workerId, opts.leaseSeconds, claimFilter(printing > 0, !!opts.holdPrints?.()));
+      // Counted before the next claim starts, so that claim already skips a second print render.
+      if (job) {
+        running++;
+        if (isPrintRender(job)) printing++;
+      }
+      return job;
+    });
+    claims = turn.catch(() => undefined);
+    return turn;
+  };
+
+  const slot = async () => {
+    while (!opts.stopping()) {
+      try {
+        if (opts.paused?.()) {
+          await idle(maxMs);
+          continue;
+        }
+        const job = await claim();
+        if (!job) {
+          const ms = idleMs;
+          idleMs = Math.min(maxMs, idleMs * 2);
+          await idle(ms);
+          continue;
+        }
+        wake();
+        try {
+          await runJob(job);
+        } finally {
+          running--;
+          if (isPrintRender(job)) printing--;
+          wake();
+        }
+      } catch (err) {
+        log.error("Worker loop error", { err });
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
+  };
+
+  return {
+    run: async () => {
+      await Promise.all(Array.from({ length: opts.concurrency }, slot));
+      // A look for abandoned jobs still on its way finishes its clean-up before the worker exits.
+      await reclaiming;
+    },
+    running: () => running,
+    wake,
+    idleMs: () => idleMs,
+  };
 }

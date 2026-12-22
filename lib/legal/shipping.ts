@@ -1,4 +1,4 @@
-/** The Shipping page. Written from Lulu's published shipping help and API docs (checked November 2026) and from how the app's checkout really works. Bracketed text is for the owner to fill in. */
+/** The Shipping page. Written from Lulu's published shipping help and API docs (checked November 2026) and from how the app's checkout really works. The claim windows and the wrong address rule are the owner's (December 16, 2026) and match the Terms. */
 import type { LegalPage } from "./types";
 
 export const SHIPPING: LegalPage = {
@@ -10,8 +10,8 @@ export const SHIPPING: LegalPage = {
     "You choose how it travels. Checkout lists the options for your address from cheapest to most expensive, each with its total price and the dates it should arrive.",
     "The Shipping line at checkout is exactly what the printer charges us to send your book. We don't mark it up.",
     "We email you when your order is confirmed, when it ships and when the carrier reports it delivered.",
-    "If your book arrives damaged or misprinted, send us photos within [REPORT WINDOW DAYS] days of the date it shipped and we will ask the printer to replace it.",
-    "Please check the address and every page of the book before you pay. Once you pay, your order goes straight to the printer and can't be changed on our site."
+    "If your book arrives damaged or misprinted, send us photos within 21 days of the date it shipped and we will ask the printer to replace it.",
+    "Please check the address and every page of the book before you pay. Once you pay, your order goes straight to the printer and can't be cancelled or changed."
   ],
   "sections": [
     {
@@ -113,7 +113,7 @@ export const SHIPPING: LegalPage = {
         "Please check every line of the address before you pay. The carrier needs a phone number for delivery, so we ask for one.",
         "The printer checks each address. If something looks off, we show it under Please check the address, and you can switch to the printer's version with the Use the printer's suggested address button.",
         "The printer allows up to 35 characters for the name and 30 for each street line and the city. Put an apartment or unit number on the second line.",
-        "Once you pay, your book goes to the printer straight away and the address can't be changed on our site. If you spot a mistake, [contact us](/contact?topic=where#help) at once. We will try to fix it with the printer, but we can't promise, and once printing starts an order can't be changed or cancelled."
+        "Once you pay, your book goes to the printer right away, and the order can't be cancelled or changed. If you notice a mistake in the address, [contact us](/contact?topic=where#help) straight away. The printer can sometimes change the address before the book ships, but it can't promise to."
       ],
       "bullets": []
     },
@@ -150,10 +150,10 @@ export const SHIPPING: LegalPage = {
       "id": "lost-or-late-packages",
       "heading": "Lost or late packages",
       "paragraphs": [
-        "If tracking hasn't moved for a while, or your book hasn't arrived by the latest date you were given, [tell us](/contact?topic=where#help) and we will take it up with the printer for you. Please tell us no later than [LOST BOOK WINDOW DAYS] days after it shipped.",
+        "If tracking hasn't moved for a while, or your book hasn't arrived by the latest date you were given, [tell us](/contact?topic=where#help) and we will take it up with the printer for you. Please tell us no later than 45 days after it shipped.",
         "Wrong addresses, customs checks, natural disasters and other events outside anyone's control can hold a package up.",
         "The printer decides on replacements for packages that don't arrive. A book sent by Standard mail or Priority mail without tracking can take up to 28 days. If it still hasn't arrived after that, the printer may send a replacement at its discretion, and it won't send more than one. For other options, tell us if your book has been on its way for more than 14 days.",
-        "If a book can't be delivered because the address was wrong, [WRONG ADDRESS POLICY]."
+        "If a book can't be delivered because the address was wrong, it isn't replaced or refunded. So if you notice a wrong address, [tell us](/contact?topic=where#help) as soon as you can. The printer can sometimes change it before the book ships, but it can't promise to."
       ],
       "bullets": []
     },
@@ -163,7 +163,7 @@ export const SHIPPING: LegalPage = {
       "paragraphs": [
         "Our printer is responsible for the quality of the printing. If your book arrives damaged, has a printing or binding fault, or the wrong item is in the box, we will ask the printer for a replacement copy. The printer decides each case from photos of the problem.",
         "Because each book is printed only for your star, the printer doesn't take returns. It reviews damaged and faulty books for a replacement instead. This doesn't affect any rights you have under your local consumer law.",
-        "To report a problem, [tell us here](/contact?topic=damaged#help) within [REPORT WINDOW DAYS] days of the date your book shipped. Your order page shows that date. Please don't wait, because the printer has its own deadline for reports.",
+        "To report a problem, [tell us here](/contact?topic=damaged#help) within 21 days of the date your book shipped. Your order page shows that date. Please don't wait, because the printer has its own deadline for reports.",
         "Keep the book and its box until you hear back from us. The printer reviews damage from photos, so you don't need to send the book anywhere.",
         "Please include:"
       ],
@@ -205,9 +205,5 @@ export const SHIPPING: LegalPage = {
       "bullets": []
     }
   ],
-  "placeholders": [
-    "[LOST BOOK WINDOW DAYS]",
-    "[REPORT WINDOW DAYS]",
-    "[WRONG ADDRESS POLICY]"
-  ]
+  "placeholders": []
 };

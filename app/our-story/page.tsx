@@ -52,7 +52,7 @@ export default async function OurStoryPage() {
           </h2>
           <p>
             Kids love being the hero, so a StoryStar book lets them be the kind of hero worth becoming. A big brother teaches his little sister to be brave. A shy kid says hi first. Someone shares the last cookie
-            (well, half of it). Kids get to see themselves at their best, in whatever way matters most to your family. With any luck, they try it out the next day.
+            (well, half of it). Kids get to see themselves at their best, in whatever way matters most to their family. With any luck, they try it out the next day.
           </p>
         </div>
         {/* A sample page: printed-book paper, so it keeps its fixed colors in both themes. */}

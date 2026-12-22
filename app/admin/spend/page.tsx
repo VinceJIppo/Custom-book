@@ -5,7 +5,9 @@ import { isAdminEmail } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
 import { approvalMode } from "@/lib/accounts/approval";
-import { freeReservedUsd, siteSpendToday, startOfToday } from "@/lib/cost/siteBudget";
+import { freeReservedUsd, serverDay, startOfToday } from "@/lib/cost/siteBudget";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { CalendarDate } from "@/components/CalendarDate";
 
 export const dynamic = "force-dynamic";
 
@@ -21,28 +23,39 @@ export default async function AdminSpend() {
   const today = startOfToday();
   const weekStart = new Date(today);
   weekStart.setDate(weekStart.getDate() - 6);
-  const [now, reserved, week, signups, waiting, top] = await Promise.all([
-    siteSpendToday(),
+  // The 7 days by the server's clock, as startOfToday counts them (a day is 23 or 25 hours across a clock change).
+  const starts = Array.from({ length: 7 }, (_, i) => {
+    const start = new Date(weekStart);
+    start.setDate(start.getDate() + i);
+    return start;
+  });
+  // At most 5 queries at once, the website's whole pool (lib/db.ts DEFAULT_POOL_SIZE), so visitors'
+  // pages never wait behind this one: freeReservedUsd runs up to 3 together, the others one each.
+  // The week's spend is one query: today's totals, each day and today's top spenders all come from it.
+  const [reserved, spend, signups] = await Promise.all([
     freeReservedUsd(),
-    Promise.all(
-      Array.from({ length: 7 }, (_, i) => {
-        const start = new Date(weekStart);
-        start.setDate(start.getDate() + i);
-        const end = new Date(start);
-        end.setDate(end.getDate() + 1);
-        return db.spendLog.groupBy({ by: ["payer", "admin"], where: { createdAt: { gte: start, lt: end } }, _sum: { costUsd: true } }).then((rows) => ({ start, rows }));
-      }),
-    ),
+    db.spendLog.findMany({ where: { createdAt: { gte: weekStart } }, select: { createdAt: true, payer: true, admin: true, costUsd: true, userId: true } }),
     db.signupEvent.groupBy({ by: ["decision"], where: { createdAt: { gte: today } }, _count: { _all: true } }),
-    db.user.count({ where: { approval: "pending", deletedAt: null } }),
-    db.spendLog.groupBy({ by: ["userId"], where: { createdAt: { gte: today } }, _sum: { costUsd: true }, orderBy: { _sum: { costUsd: "desc" } }, take: 10 }),
   ]);
-  const people = await db.user.findMany({ where: { id: { in: top.map((t) => t.userId).filter((id): id is string => !!id) } }, select: { id: true, email: true, deletedAt: true, approval: true } });
+  const totals = (rows: typeof spend) => {
+    const sum = (pick: (r: (typeof rows)[number]) => boolean) => rows.filter(pick).reduce((s, r) => s + r.costUsd, 0);
+    return { free: sum((r) => !r.payer && !r.admin), paid: sum((r) => r.payer && !r.admin), admin: sum((r) => r.admin) };
+  };
+  const todays = spend.filter((r) => r.createdAt >= today);
+  // As siteSpendToday (lib/cost/siteBudget.ts) counts it.
+  const now = { ...totals(todays), total: todays.reduce((s, r) => s + r.costUsd, 0) };
+  const byUser = new Map<string | null, number>();
+  for (const r of todays) byUser.set(r.userId, (byUser.get(r.userId) ?? 0) + r.costUsd);
+  const top = [...byUser].map(([userId, usd]) => ({ userId, usd })).sort((a, b) => b.usd - a.usd).slice(0, 10);
+  const [waiting, people] = await Promise.all([
+    db.user.count({ where: { approval: "pending", deletedAt: null } }),
+    db.user.findMany({ where: { id: { in: top.map((t) => t.userId).filter((id): id is string => !!id) } }, select: { id: true, email: true, deletedAt: true, approval: true } }),
+  ]);
   const who = new Map(people.map((p) => [p.id, p]));
-  const days = week
-    .map(({ start, rows }) => {
-      const sum = (pick: (r: (typeof rows)[number]) => boolean) => rows.filter(pick).reduce((s, r) => s + (r._sum.costUsd ?? 0), 0);
-      return { start, free: sum((r) => !r.payer && !r.admin), paid: sum((r) => r.payer && !r.admin), admin: sum((r) => r.admin) };
+  const days = starts
+    .map((start, i) => {
+      const end = starts[i + 1] ?? null;
+      return { start, ...totals(spend.filter((r) => r.createdAt >= start && (!end || r.createdAt < end))) };
     })
     .reverse();
   const committed = now.free + reserved;
@@ -50,6 +63,7 @@ export default async function AdminSpend() {
 
   return (
     <div className="space-y-8">
+      <BackToAdmin />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="heading">AI spend</h1>
         <span className="flex flex-wrap gap-x-4 gap-y-2">
@@ -83,7 +97,8 @@ export default async function AdminSpend() {
         <ul className={LIST}>
           {days.map((d) => (
             <li key={d.start.toISOString()} className="flex flex-wrap justify-between gap-2 px-4 py-2 tabular-nums">
-              <span>{d.start.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+              {/* Each row is a day of the server's clock (UTC on the hosting servers), labelled by that same clock: the same label for every admin. */}
+              <CalendarDate day={serverDay(d.start)} style="weekday" />
               <span className="text-ink-muted">
                 free {money(d.free)} · paying {money(d.paid)}
                 {d.admin > 0 ? ` · admins ${money(d.admin)}` : ""} · <span className="text-ink">{money(d.free + d.paid + d.admin)}</span>
@@ -120,7 +135,7 @@ export default async function AdminSpend() {
                     {p ? (p.deletedAt ? "A deleted account" : p.email) : "No account"}
                     {p?.approval === "rejected" && <span className="text-ink-muted"> (blocked)</span>}
                   </span>
-                  <span className="tabular-nums">{money(t._sum.costUsd ?? 0)}</span>
+                  <span className="tabular-nums">{money(t.usd)}</span>
                 </li>
               );
             })}

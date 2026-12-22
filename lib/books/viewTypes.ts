@@ -22,6 +22,8 @@ export interface BookView {
   childName: string;
   /** "Oliver and Mama": the hero plus the other real people in the book. */
   starring: string;
+  /** The line under the title on the front cover. */
+  coverLine: string;
   themeName: string;
   /** Story voice label, e.g. "Rhyming and mischievous". */
   voiceLabel: string;
@@ -39,4 +41,10 @@ export interface BookView {
   warnings: string[];
   /** Changes only when visible content changes (not when signed URLs rotate). */
   contentKey: string;
+}
+
+/** What read-aloud says for the front cover: the title, then the line under it. */
+export function coverWords(book: Pick<BookView, "title" | "coverLine">): string {
+  const line = book.coverLine.trim().replace(/[.!?]+$/, "");
+  return line ? `${book.title}. ${line}.` : `${book.title}.`;
 }

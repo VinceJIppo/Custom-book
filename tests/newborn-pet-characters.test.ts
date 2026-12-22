@@ -3,8 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getConfig } from "@/lib/config";
-import { createChild, createPet, updateChild } from "@/lib/children/service";
+import { createChild, createGrownUp, createPet, updateChild } from "@/lib/children/service";
 import {
   addPhoto,
   approvedSheetFor,
@@ -14,7 +13,6 @@ import {
   hasHouseCharacter,
   NEWBORN_NO_PHOTO,
   photoTips,
-  roundsUsed,
   startCharacterSheet,
 } from "@/lib/characters/service";
 import { padBox } from "@/components/PhotoCropper";
@@ -243,27 +241,31 @@ describe("unticking newborn starts the character afresh from photos", () => {
     expect((await db.childProfile.findUniqueOrThrow({ where: { id: baby } })).activeCharacterSheetId).toBe(babySheet);
   });
 
-  it("the tries used on the baby don't block the drawing from photos, and changing the box gives no extra tries", async () => {
-    const max = getConfig().CHARACTER_SHEET_MAX_ROUNDS;
+  it("there is no limit on tries, and the drawings from photos count their own tries apart from the baby's", async () => {
     const baby = await created(createChild(userId, newbornInput));
-    for (let i = 0; i < max; i++) {
-      expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
+    const round = async (r: { ok: boolean; sheetId?: string }) => (await db.characterSheet.findUniqueOrThrow({ where: { id: r.sheetId! } })).round;
+    for (let i = 1; i <= 4; i++) {
+      const r = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
+      expect(r).toMatchObject({ ok: true });
+      expect(await round(r)).toBe(i);
       await drainQueue();
     }
-    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: false, message: expect.stringMatching(/which is the limit/) });
 
+    // Drawn from photos now: their tries are numbered on their own.
     await created(updateChild(userId, baby, grownUp));
-    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(0);
     expect((await addPhoto(userId, baby, await photo(), true)).ok).toBe(true);
     const html = await page(baby);
-    expect(html).toContain(`0 of ${max} tries used.`);
-    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: true });
-    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(1);
+    expect(html).not.toMatch(/tries used/);
+    expect(html).toContain("paid for with credits");
+    const fromPhoto = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
+    expect(fromPhoto).toMatchObject({ ok: true });
+    expect(await round(fromPhoto)).toBe(1);
 
     await drainQueue();
     await created(updateChild(userId, baby, newbornInput));
-    expect(await roundsUsed(baby, HOUSE_STYLE)).toBe(max);
-    expect(await startCharacterSheet(userId, baby, { style: HOUSE_STYLE })).toMatchObject({ ok: false, message: expect.stringMatching(/which is the limit/) });
+    const fifth = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
+    expect(fifth).toMatchObject({ ok: true });
+    expect(await round(fifth)).toBe(5);
   });
 
   it("a baby drawing still waiting when the box is unticked is never drawn, and costs nothing", async () => {
@@ -329,12 +331,22 @@ describe("a pet is drawn from its photos", () => {
     await approveSheetOption(userId, start.sheetId, 0);
     await drainQueue();
     expect(story.subjects).toEqual(["child"]);
+    expect(image.sheets[0].pronouns).toBeUndefined();
+
+    // A grown-up's drawing knows she's a woman, so her default outfit suits her.
+    const mom = await created(createGrownUp(userId, { firstName: "Rita", relationship: "Mom", pronouns: "she" }));
+    expect((await addPhoto(userId, mom, await photo(), true)).ok).toBe(true);
+    const momStart = await startCharacterSheet(userId, mom, { style: "painted-whimsy" });
+    if (!momStart.ok) throw new Error(momStart.message);
+    await drainQueue();
+    expect(image.sheets[1]).toMatchObject({ subject: "grownup", pronouns: "she" });
+    expect(image.sheets[1].prompt).toMatch(/slim-cut blue jeans and a plain crew-neck t-shirt/);
   });
 
   it("pet photo tips ask for just the pet with no people", () => {
     expect(photoTips("pet")[0]).toBe("Just your pet in the photo, with no people.");
     expect(photoTips("grownup")[0]).toBe("Just this person in the photo, facing the camera.");
-    expect(photoTips()[0]).toBe("Just your child in the photo, facing the camera.");
+    expect(photoTips()[0]).toBe("Just the child in the photo, facing the camera.");
   });
 });
 

@@ -12,8 +12,9 @@
  * what the account made, so a new account with the same address doesn't get the
  * welcome credits or free trial again; the sign-up log row (one-way codes of the
  * inbox and, for about a week, of the network address, and whether the account was
- * approved), so many accounts can't be made to get around the free limits; and the
- * spend log's amounts and dates, no longer linked to the account.
+ * approved), so many accounts can't be made to get around the free limits; the
+ * spend log's amounts and dates, and the reports of pages that didn't finish loading
+ * (kept 30 days for /admin/health), no longer linked to the account.
  *
  * An account can't be deleted while one of its print orders is unfinished (the
  * printer and the order emails still need it), or while a payment is still
@@ -24,10 +25,10 @@ import { db } from "../db";
 import { getStorage } from "../storage";
 import { getPaymentProvider, getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
-import { lifetimeUsage } from "../allowance";
 import { enqueue } from "../jobs/queue";
 import { STATUS_LABELS, type OrderStatus } from "../orders/status";
 import { deletedEmailFor, deletedEmailHash } from "./deleted";
+import { brandedHtml } from "../email/layout";
 
 /**
  * Order statuses that mean the printer (or we) still have work to do on it. A disputed order
@@ -125,14 +126,13 @@ function withoutContact(address: Prisma.JsonValue): Prisma.InputJsonValue | unde
   return rest as Prisma.InputJsonValue;
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** A short "your account is deleted" note to the old address. Best effort; says whether it went. */
 async function sendGoodbye(email: string, userId: string): Promise<boolean> {
   if (email.endsWith(".local")) return false;
   const lines = [
     "Your StoryStar account has been deleted, as you asked.",
-    "We've erased the photos, characters, books and pages of your children, grown-ups and pets, your credits and your sign-in details. If you paid for printed books or credits, we keep a record of those payments (for an order: the book title, shipping address and amount) for our accounts, with no email or phone attached.",
+    "We've erased the photos, characters, books and pages of the children, grown-ups and pets you added, your credits and your sign-in details. If you paid for printed books or credits, we keep a record of those payments (for an order: the book title, shipping address and amount) for our accounts, with no email or phone attached.",
     "If you didn't delete your account, reply to this email and tell us straight away.",
   ];
   try {
@@ -140,7 +140,7 @@ async function sendGoodbye(email: string, userId: string): Promise<boolean> {
       to: email,
       subject: "Your StoryStar account has been deleted",
       text: lines.join("\n\n"),
-      html: lines.map((l) => `<p>${esc(l)}</p>`).join(""),
+      html: brandedHtml({ heading: "Your account has been deleted", lines, signoff: true }),
       idempotencyKey: `account-deleted-${userId}`,
     });
     return true;
@@ -174,7 +174,6 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
       await release();
       return fail(late);
     }
-    const usage = await lifetimeUsage(userId);
     // Stop work in progress: overnight batches at the image provider, then queued and running jobs.
     const { cancelProviderBatches } = await import("../jobs/handlers/batch");
     await cancelProviderBatches({ userId });
@@ -199,8 +198,14 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         for (const o of await tx.order.findMany({ where: { userId }, select: { id: true, address: true } })) {
           await tx.order.update({ where: { id: o.id }, data: { giftNote: null, interiorPdfKey: null, coverPdfKey: null, address: withoutContact(o.address) } });
         }
+        // Each book's copies of the print files went with the rest of the account's files.
+        await tx.orderItem.updateMany({ where: { order: { userId } }, data: { interiorPdfKey: null, coverPdfKey: null } });
+        await tx.cartItem.deleteMany({ where: { userId } });
         // Children, grown-ups and pets: photos, characters, books, pages, versions and print files cascade.
         await tx.childProfile.deleteMany({ where: { userId } });
+        // Add your family from photos: its runs (their checked crops cascade) and the permissions given.
+        await tx.familyPhotoRun.deleteMany({ where: { userId } });
+        await tx.consentRecord.deleteMany({ where: { userId } });
         await tx.book.deleteMany({ where: { userId } });
         // Custom themes. One still used by a book elsewhere (shouldn't happen) is kept but no longer linked to the account.
         await tx.theme.deleteMany({ where: { ownerId: userId, isBuiltIn: false, books: { none: {} } } });
@@ -211,6 +216,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         // The abuse-defense logs stay, without anything that points back to the person.
         await tx.signupEvent.updateMany({ where: { userId }, data: { reasons: [] } });
         await tx.spendLog.updateMany({ where: { userId }, data: { userId: null } });
+        // Pages that didn't finish loading (/admin/health) stay, no longer linked to the account:
+        // they describe the site (deploys and restarts), hold no names, and go after 30 days anyway.
+        await tx.clientReport.updateMany({ where: { userId }, data: { userId: null } });
         await tx.creditPurchase.deleteMany({ where: { userId, paidAt: null } });
         // Messages sent from the contact page, signed in or with this email (their photos go with the files below).
         await tx.supportRequest.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } });
@@ -225,13 +233,10 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
             ageConfirmedAt: null,
             approvalRequestedAt: null,
             approvalReportedAt: null,
-            tierOverride: null,
-            bonusBooks: 0,
-            bonusCharacters: 0,
-            bonusRedraws: 0,
+            timeZone: null,
+            homeScreenAppAt: null,
             deletedAt: claimedAt,
             deletedEmailHash: deletedEmailHash(user.email),
-            deletedUsage: usage as unknown as Prisma.InputJsonValue,
           },
         });
       },
@@ -257,6 +262,8 @@ export async function sweepDeletedAccount(userId: string, jobId: string) {
   const files = await getStorage().deletePrefix(userPrefix(userId));
   await db.$transaction([
     db.childProfile.deleteMany({ where: { userId } }),
+    db.familyPhotoRun.deleteMany({ where: { userId } }),
+    db.consentRecord.deleteMany({ where: { userId } }),
     db.book.deleteMany({ where: { userId } }),
     db.theme.deleteMany({ where: { ownerId: userId, isBuiltIn: false, books: { none: {} } } }),
     db.order.deleteMany({ where: { userId, paidAt: null, status: { in: UNPAID_ORDER_STATUSES } } }),
@@ -264,6 +271,7 @@ export async function sweepDeletedAccount(userId: string, jobId: string) {
     db.creditEntry.deleteMany({ where: { userId } }),
     db.creditLot.deleteMany({ where: { userId } }),
     db.spendLog.updateMany({ where: { userId }, data: { userId: null } }),
+    db.clientReport.updateMany({ where: { userId }, data: { userId: null } }),
     db.session.deleteMany({ where: { userId } }),
     db.supportRequest.deleteMany({ where: { userId } }),
     db.generationJob.deleteMany({ where: { userId, id: { not: jobId }, type: { not: "account.sweep" } } }),

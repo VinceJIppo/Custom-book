@@ -14,7 +14,8 @@ async function onboard(page: import("@playwright/test").Page) {
 test("photo -> character options -> approve -> book -> edit one page", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "one run is enough for this flow");
   await onboard(page);
-  const name = `Wren${"abcdefghij"[Date.now() % 10]}${"abcdefghij"[Math.floor(Date.now() / 10) % 10]}`;
+  // A name no earlier run on the shared test account has used (two letters gave only 100, and the home page finds the first).
+  const name = `Wren${`${Date.now() % 10_000_000}`.replace(/\d/g, (d) => "abcdefghij"[Number(d)])}`;
   await page.goto("/children/new");
   await page.locator("input[name=firstName]").fill(name);
   await page.locator("input[name=age]").fill("5");
@@ -52,8 +53,8 @@ test("photo -> character options -> approve -> book -> edit one page", async ({ 
 
   // Delete the character (after the confirm prompt); its pictures are erased.
   await page.goto("/");
+  // Choosing someone goes straight to their character page.
   await page.getByRole("link", { name, exact: true }).first().click();
-  await page.getByRole("link", { name: "Photos & character" }).click();
   page.once("dialog", (d) => d.accept());
   await page.getByTestId("approved-sheet").getByTestId("delete-character").click();
   await expect(page.getByText("Character deleted.")).toBeVisible();
@@ -72,5 +73,12 @@ test("custom theme: protected names are refused, a description becomes an editab
   await expect(page.getByTestId("theme-editor")).toBeVisible();
   await page.locator("input[name=name]").fill("Red Rail Railway");
   await page.getByTestId("save-theme").click();
-  await expect(page.getByRole("status").filter({ hasText: "Theme saved" })).toBeVisible();
+  // The local single user is the admin (the builder is admins only): the save says where the theme can be picked.
+  await expect(page.getByRole("status").filter({ hasText: 'Theme saved. You can pick it in "All options (admin)" when you make a book for a child.' })).toBeVisible();
+  // Back on Themes: the way back to the Admin hub, and the new theme under My themes.
+  await page.getByRole("link", { name: "← Themes" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Themes", exact: true })).toBeVisible();
+  await expect(page.getByTestId("back-to-admin")).toBeVisible();
+  await expect(page.getByTestId("themes-intro")).toContainText("They don't appear in the parents' story list. Copies of the stories made for pets or grandparents can be edited but can't be used for a book yet.");
+  await expect(page.getByText("Red Rail Railway").first()).toBeVisible();
 });

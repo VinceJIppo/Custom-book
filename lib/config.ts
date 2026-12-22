@@ -105,8 +105,21 @@ const EnvSchema = z.object({
    * note so they can redraw it if they want. "redraw": redraw once automatically, then flag.
    */
   PICTURE_CHECK: z.enum(["flag", "redraw"]).default("flag"),
+  /**
+   * The look at the whole book after its last picture, for breaks between pages (someone on the wrong
+   * side of a landmark, a carrier that comes and goes). "redraw": a few pages get one continuity redraw
+   * each (a redraw that is not better keeps the old picture, flagged) and the rest are flagged. "flag":
+   * every break is flagged for the parent and nothing is redrawn. "off": no whole-book check.
+   */
+  BOOK_CHECK: z.enum(["off", "flag", "redraw"]).default("redraw"),
   /** Parents read and approve the story before any pictures are drawn (and paid for). */
   STORY_REVIEW: bool.default(true),
+  /**
+   * Draw one set picture of the story's main place (nobody in it) before the pages, and attach it to
+   * every picture so the land, places and props match. Off: nothing is drawn or attached, but every
+   * picture still gets the set's land, place and prop lines.
+   */
+  SET_PICTURE: bool.default(true),
   /** Make the hardcover print files as soon as a book is finished, so parents can order straight away. */
   AUTO_PRINT_FILES: bool.default(true),
   /** How often to check on an overnight (batch) picture job, in seconds. */
@@ -169,8 +182,11 @@ const EnvSchema = z.object({
    * ADMIN_EMAILS. Every request is also saved and listed at /admin/support.
    */
   SUPPORT_EMAIL: z.string().email().optional(),
-  /** What the contact page and the acknowledgement email promise, e.g. "within 2 business days". */
-  SUPPORT_RESPONSE_TIME: z.string().trim().max(60).optional(),
+  /**
+   * How soon we reply, as the contact page, the message sent page and the acknowledgement email put it
+   * ("we reply within 2 business days"). Empty: "within 2 business days", the owner's promise.
+   */
+  SUPPORT_RESPONSE_TIME: z.string().trim().max(60).default("within 2 business days"),
   /** Contact messages per hour from accounts still waiting for approval (or blocked), all together; each still gets one a day. */
   SUPPORT_PENDING_MAX_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(30),
   /** Contact page messages allowed per hour: per account, or per network address for visitors. */
@@ -193,11 +209,7 @@ const EnvSchema = z.object({
    * several CPUs and memory to spare.
    */
   PRINT_IMAGE_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(1),
-  /** How many tries (drawings, or sets when options are raised) a parent gets per art style. */
-  CHARACTER_SHEET_MAX_ROUNDS: z.coerce.number().int().min(1).max(10).default(3),
 
-  /** Rewards: limit books, characters and edits by tier (first-time vs repeat customers). Admins are unlimited. */
-  ALLOWANCES_ENABLED: bool.default(true),
   /**
    * Who reviews new accounts (lib/accounts/approval.ts):
    * - "all" (or "true"): every new account waits for an admin (ADMIN_EMAILS) to approve it.
@@ -228,6 +240,20 @@ const EnvSchema = z.object({
   SIGNIN_NEW_EMAIL_LINKS_PER_HOUR: z.coerce.number().int().min(1).max(100000).default(60),
   /** Of those, links per hour to new addresses whose bot check didn't run (blocked widget, Cloudflare down). */
   SIGNIN_UNCHECKED_LINKS_PER_HOUR: z.coerce.number().int().min(1).max(10000).default(10),
+  /**
+   * Sign-in codes one network may try per hour, right or wrong, for every address together
+   * (lib/auth/magicLink.ts redeemSignInCode). Room for a whole family, or a shared school or
+   * office network, with a few typos each.
+   */
+  SIGNIN_CODE_TRIES_PER_NETWORK_PER_HOUR: z.coerce.number().int().min(5).max(1000).default(30),
+  /**
+   * Sign-in codes that may be tried per hour across the whole site, right or wrong, every address
+   * and network together. It bounds guessing however many addresses and networks someone uses:
+   * at most this many in 1,000,000 chances an hour that any account's code is guessed. Past it,
+   * codes pause until the hour's count drops (links still work) and the admins are emailed. Size
+   * it to real sign-ins: each code sign-in takes one or two tries.
+   */
+  SIGNIN_CODE_TRIES_PER_HOUR: z.coerce.number().int().min(5).max(100000).default(100),
   /** Usage credits: every Claude and Gemini call is charged to the user's balance at its actual cost. */
   CREDITS_ENABLED: bool.default(true),
   /** Free credits every new account starts with (USD). */
@@ -252,6 +278,12 @@ const EnvSchema = z.object({
   SITE_DAILY_ALERT_USD: z.coerce.number().min(0).default(50),
   /** Photo checks one account may run per hour (each is a paid AI call). */
   PHOTO_CHECKS_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(20),
+  /** "Add your family from photos": the most photos one visit looks at. */
+  FAMILY_PHOTOS_MAX_PHOTOS: z.coerce.number().int().min(1).max(60).default(30),
+  /** Hours a photo sort keeps its checked photos and the names typed so far before it is cleaned up. */
+  FAMILY_PHOTOS_RUN_HOURS: z.coerce.number().int().min(1).max(47).default(23),
+  /** Photo sorts one account may start a day (each tick of the permission box). Admins are never limited. */
+  FAMILY_PHOTOS_RUNS_PER_DAY: z.coerce.number().int().min(1).max(1000).default(20),
   /** Paid word checks (moderation) one account may run per hour. */
   MODERATION_CHECKS_PER_HOUR: z.coerce.number().int().min(1).max(10000).default(60),
   /** "Try again" on a book's failed steps, per book per day, for accounts that have never paid. */
@@ -260,8 +292,32 @@ const EnvSchema = z.object({
   UNFUNDED_WORD_CHECKS_PER_DAY: z.coerce.number().int().min(0).max(1000).default(20),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(3),
   JOB_LEASE_SECONDS: z.coerce.number().int().min(10).default(300),
+  /**
+   * The worker's memory watch (lib/jobs/memoryWatch.ts): above this many MB in its container it closes
+   * the print browser and takes no new jobs until memory falls. Unset: 85% of the container's own
+   * limit (about 1.7 GB of 2 GB), and nothing when the container has none. 0 turns the watch off.
+   */
+  WORKER_MEMORY_LIMIT_MB: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  /**
+   * How long a look at the free accounts' spend today is reused (lib/cost/siteBudget.ts). Near the
+   * budget, the last check before work is saved always looks again.
+   */
+  FREE_BUDGET_CACHE_SECONDS: z.coerce.number().int().min(15).max(60).default(30),
+  /**
+   * What the worker's other slots take while a print render runs (lib/jobs/runner.ts): "light" (the
+   * story's words, plans, order steps; pictures and drawings wait for the render) or "all" (anything
+   * but a second render). "all" is for a worker with a machine of its own, and for the e2e tests,
+   * whose specs run side by side and would otherwise wait minutes behind each other's renders.
+   */
+  PRINT_RENDER_SIDE_JOBS: z.enum(["light", "all"]).default("light"),
   /** Most pictures one picture job may draw across all its tries (each one is billed). */
   MAX_DRAWS_PER_PICTURE: z.coerce.number().int().min(1).max(20).default(4),
+  /**
+   * A crowded page (drawn with a family lineup) whose check finds someone missing or drawn like someone
+   * else: how many fix passes may add or redraw just those people (each one edit plus a check, about
+   * $0.08). They count toward MAX_DRAWS_PER_PICTURE, and run in "flag" mode too. 0 turns them off.
+   */
+  CROWD_FIXES: z.coerce.number().int().min(0).max(4).default(2),
   /**
    * Cost ceiling for each story job, each AI call a parent waits for and each picture check: this
    * many times what the work was checked or held at, and always room for one full try more. Only
@@ -273,6 +329,12 @@ const EnvSchema = z.object({
 export type AppConfig = z.infer<typeof EnvSchema> & {
   storageSigningSecret: string;
   storageEncryptionKey: string;
+  /**
+   * Whether sign-in emails carry a 6-digit code. Their hashes are keyed with STORAGE_SIGNING_SECRET
+   * (lib/auth/magicLink.ts), and the development value is public, so in production without the
+   * secret codes are off (an error is logged) and the emailed link still signs people in.
+   */
+  signinCodesOn: boolean;
 };
 
 let cached: AppConfig | null = null;
@@ -330,6 +392,7 @@ export function getConfig(): AppConfig {
     ...env,
     storageSigningSecret: env.STORAGE_SIGNING_SECRET || DEV_SIGNING_SECRET,
     storageEncryptionKey: env.STORAGE_ENCRYPTION_KEY || DEV_ENCRYPTION_KEY,
+    signinCodesOn: !isProd || !!env.STORAGE_SIGNING_SECRET,
   };
   return cached;
 }

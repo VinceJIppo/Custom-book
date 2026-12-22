@@ -63,7 +63,7 @@ describe("stories with more than one real person", () => {
 
     // What the story writer receives.
     const context = JSON.parse(describeContext(ctx));
-    expect(context.otherPeopleInTheStory[0]).toMatchObject({ name: "Bina", whatTheChildCallsThem: "Mama", about: "A nurse who loves gardening" });
+    expect(context.otherPeopleInTheStory[0]).toMatchObject({ firstName: "Bina", callThem: "Mama", about: "A nurse who loves gardening" });
     expect(context.storyCentersOn).toBe("Mama");
     expect(context.whatThisStoryIsAbout).toMatch(/secret job/);
     expect(STORY_SYSTEM_PROMPT).toMatch(/secret .* is a gift to the reader/);

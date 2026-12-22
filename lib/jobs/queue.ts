@@ -19,6 +19,8 @@ export type JobType =
   | "book.cover"
   | "book.batch"
   | "book.artdirect"
+  | "book.set"
+  | "book.check"
   | "book.batch.poll"
   | "book.finalize"
   | "character.sheet"
@@ -36,6 +38,8 @@ export interface EnqueueOptions {
   pageId?: string;
   maxAttempts?: number;
   runAfter?: Date;
+  /** A fixed job id, so a job that must run once (the whole-book check) can't be queued twice: a second create fails with P2002. */
+  id?: string;
 }
 
 export async function enqueue(
@@ -46,6 +50,7 @@ export async function enqueue(
 ) {
   return tx.generationJob.create({
     data: {
+      ...(opts.id ? { id: opts.id } : {}),
       type,
       payload,
       userId: opts.userId,
@@ -58,6 +63,28 @@ export async function enqueue(
   });
 }
 
+/**
+ * Several jobs in one insert (a book's pictures), with the same defaults as enqueue. Each is due a
+ * millisecond after the one before it, so they are taken in the order given. Returns how many.
+ */
+export async function enqueueMany(jobs: Array<{ type: JobType; payload: Prisma.InputJsonValue; opts: Omit<EnqueueOptions, "id"> }>, tx: Prisma.TransactionClient = db): Promise<number> {
+  if (!jobs.length) return 0;
+  const now = Date.now();
+  const r = await tx.generationJob.createMany({
+    data: jobs.map(({ type, payload, opts }, i) => ({
+      type,
+      payload,
+      userId: opts.userId,
+      childId: opts.childId,
+      bookId: opts.bookId,
+      pageId: opts.pageId,
+      maxAttempts: opts.maxAttempts ?? 3,
+      runAfter: opts.runAfter ?? new Date(now + i),
+    })),
+  });
+  return r.count;
+}
+
 /** Return jobs whose worker vanished to the queue. */
 export async function reclaimExpired(now = new Date()) {
   const res = await db.generationJob.updateMany({
@@ -68,17 +95,25 @@ export async function reclaimExpired(now = new Date()) {
   return res.count;
 }
 
+/**
+ * Claims the next runnable job. `only` limits it to some kinds of job; `skip` leaves some kinds
+ * in the queue (the worker skips print renders while one is already running in its process).
+ */
 export async function claimNext(
   workerId: string,
   leaseSeconds: number,
-  types?: JobType[],
+  filter: { only?: JobType[]; skip?: JobType[] } = {},
 ): Promise<GenerationJob | null> {
+  const kinds: Prisma.StringFilter = {
+    ...(filter.only ? { in: filter.only } : {}),
+    ...(filter.skip?.length ? { notIn: filter.skip } : {}),
+  };
   for (let tries = 0; tries < 5; tries++) {
     const now = new Date();
     const ready: Prisma.GenerationJobWhereInput = {
       status: "queued",
       runAfter: { lte: now },
-      ...(types ? { type: { in: types } } : {}),
+      ...(Object.keys(kinds).length ? { type: kinds } : {}),
     };
     // Take turns between accounts: first choose the account (the one with the fewest jobs
     // running, then the one waiting longest), then its oldest job. Choosing the account first

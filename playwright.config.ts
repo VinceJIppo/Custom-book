@@ -20,6 +20,9 @@ export default defineConfig({
     // Tests make many books; lift the daily caps for the server Playwright starts.
     // (A dev server you started yourself keeps the caps from .env.local.)
     // AUTO_PRINT_FILES off: the print test makes the files itself (automatic ones have a unit test).
-    env: { ANTHROPIC_API_KEY: "", STORYSTAR_ANTHROPIC_API_KEY: "", GEMINI_API_KEY: "", OPENAI_API_KEY: "", DAILY_BOOK_CAP: "1000", DAILY_COST_CAP_USD: "1000", STORY_REVIEW: "false", AUTO_PRINT_FILES: "false" },
+    // PRINT_RENDER_SIDE_JOBS all: specs run side by side, and one spec's print render would otherwise
+    // hold another's drawings for minutes. PHOTO_CHECKS_PER_HOUR: the specs send well over 60 photos
+    // an hour from one account. Set both on a dev server you start yourself for the e2e tests.
+    env: { ANTHROPIC_API_KEY: "", STORYSTAR_ANTHROPIC_API_KEY: "", GEMINI_API_KEY: "", OPENAI_API_KEY: "", DAILY_BOOK_CAP: "1000", DAILY_COST_CAP_USD: "1000", STORY_REVIEW: "false", AUTO_PRINT_FILES: "false", PRINT_RENDER_SIDE_JOBS: "all", PHOTO_CHECKS_PER_HOUR: "1000" },
   },
 });

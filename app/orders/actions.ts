@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { customerLines, formatMoney } from "@/lib/orders/pricing";
 import { closeDispute, isAdmin, refreshOrderStatus, refundOrder, resendOrder, shippingQuotes, startCheckout, getOrder } from "@/lib/orders/service";
+import { cartQuotes, startCartCheckout } from "@/lib/orders/cart";
 import { getPaymentProvider } from "@/lib/providers/registry";
 import { MockPaymentProvider } from "@/lib/providers/payment/mock";
 import { getConfig } from "@/lib/config";
@@ -18,6 +19,10 @@ export interface QuoteOption {
   lines: Array<{ key: string; label: string; amount: string }>;
   /** Tax already included in the total, or null when there is none. */
   tax: string | null;
+  /** An admin's own order, priced at cost (no margin, no account credit). */
+  atCost?: boolean;
+  /** The price covers the card fee. */
+  cardFee?: boolean;
   arrivalMin?: string;
   arrivalMax?: string;
 }
@@ -35,18 +40,31 @@ function addressFrom(fd: FormData) {
   return { name: v("name"), street1: v("street1"), street2: v("street2"), city: v("city"), stateCode: v("stateCode"), postcode: v("postcode"), countryCode: v("countryCode"), phone: v("phone"), email: v("email") };
 }
 
-/** Step 1: prices for every shipping speed (the browser never sends a price). */
+/**
+ * Step 1: prices for every shipping speed (the browser never sends a price). From a book's order
+ * page, or for the whole cart ("cart" names the cart the parent sees, so prices match it).
+ */
 export async function quoteAction(_prev: OrderFormState | null, fd: FormData): Promise<OrderFormState> {
   const user = await getCurrentUser();
-  const res = await shippingQuotes(user.id, { bookId: String(fd.get("bookId") ?? ""), exportId: String(fd.get("exportId") ?? ""), address: addressFrom(fd) });
-  if (!res.ok) return { message: res.message, errors: res.errors };
+  const cart = fd.get("cart");
+  const res =
+    cart != null
+      ? await cartQuotes(user.id, { key: String(cart), address: addressFrom(fd) })
+      : await shippingQuotes(user.id, { bookId: String(fd.get("bookId") ?? ""), exportId: String(fd.get("exportId") ?? ""), address: addressFrom(fd) });
+  if (!res.ok) {
+    // The cart changed (or a book in it isn't ready): show the cart as it is now, keeping the address.
+    if ("stale" in res && res.stale) revalidatePath("/cart");
+    return { message: res.message, errors: "errors" in res ? res.errors : undefined };
+  }
   return {
     options: res.quotes.map((q) => ({
       level: q.shippingLevel,
       totalCents: q.totalCents,
       total: formatMoney(q.totalCents, q.currency),
-      lines: customerLines(q, res.bookTitle).map((l) => ({ key: l.key, label: l.label, amount: formatMoney(l.cents, q.currency) })),
+      lines: customerLines(q, res.books).map((l) => ({ key: l.key, label: l.label, amount: formatMoney(l.cents, q.currency) })),
       tax: q.printer.tax > 0 ? formatMoney(Math.round(q.printer.tax * 100), q.currency) : null,
+      atCost: q.atCost,
+      cardFee: q.cardFees > 0,
       arrivalMin: q.arrivalMin,
       arrivalMax: q.arrivalMax,
     })),
@@ -55,18 +73,24 @@ export async function quoteAction(_prev: OrderFormState | null, fd: FormData): P
   };
 }
 
-/** Step 2: create the order at a fresh server-side price and go to checkout. */
+/** Step 2: create the order at a fresh server-side price and go to checkout (one book, or the whole cart). */
 export async function checkoutAction(_prev: OrderFormState | null, fd: FormData): Promise<OrderFormState> {
   const user = await getCurrentUser();
-  const res = await startCheckout(user.id, {
-    bookId: String(fd.get("bookId") ?? ""),
-    exportId: String(fd.get("exportId") ?? ""),
+  const common = {
     address: addressFrom(fd),
     giftNote: String(fd.get("giftNote") ?? ""),
     shippingLevel: String(fd.get("shippingLevel") ?? ""),
     useCredits: fd.get("useCredits") === "on",
-  });
-  if (!res.ok) return { message: res.message, errors: res.errors };
+  };
+  const cart = fd.get("cart");
+  const res =
+    cart != null
+      ? await startCartCheckout(user.id, { key: String(cart), ...common })
+      : await startCheckout(user.id, { bookId: String(fd.get("bookId") ?? ""), exportId: String(fd.get("exportId") ?? ""), ...common });
+  if (!res.ok) {
+    if ("stale" in res && res.stale) revalidatePath("/cart");
+    return { message: res.message, errors: "errors" in res ? res.errors : undefined };
+  }
   redirect(res.url);
 }
 

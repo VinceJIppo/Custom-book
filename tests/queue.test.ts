@@ -1,3 +1,4 @@
+import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { backoffMs, claimNext, complete, enqueue, fail, reclaimExpired, retryJob } from "@/lib/jobs/queue";
@@ -6,6 +7,9 @@ import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { explainFailure } from "@/lib/books/progress";
 import { jobCeilingUsd } from "@/lib/credits/hold";
+import { AI_JOB_SET } from "@/lib/jobs/aiJobs";
+import { handlers } from "@/lib/jobs/handlers";
+import { setHandler } from "@/lib/jobs/handlers/illustrate";
 import { tokenCostUsd } from "@/lib/cost/prices";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
@@ -85,6 +89,11 @@ describe("job queue", () => {
     // Nothing is left to pick up a third time.
     expect((await claimNext("w2", 60))?.id).toBe(second.id);
     expect(await claimNext("w3", 60)).toBeNull();
+  });
+
+  it("the set picture is a registered job that spends money on AI, so every AI gate applies to it", () => {
+    expect(handlers["book.set"]).toBe(setHandler);
+    expect(AI_JOB_SET.has("book.set")).toBe(true);
   });
 
   it("backoff grows and is capped", () => {
@@ -230,7 +239,8 @@ describe("what a story job costs when it fails", () => {
     expect(long!).toBeGreaterThan(short!);
     expect(await jobCeilingUsd({ type: "book.outline", bookId: null })).toBe(2);
     expect(await jobCeilingUsd({ type: "page.illustrate", bookId: null })).toBeNull();
-    expect(await jobCeilingUsd({ type: "book.pages", bookId: "gone" })).toBe(2);
+    // A book that's gone is priced as a new book of the default length.
+    expect(await jobCeilingUsd({ type: "book.pages", bookId: "gone" })).toBe(await jobCeilingUsd({ type: "book.pages", bookId: (await book({ length: DEFAULT_STORY_LENGTH })).id }));
     // The picture plans grow with the book too.
     const artShort = await jobCeilingUsd({ type: "book.artdirect", bookId: (await book({ length: 12, readingLevel: "4-6", voice: "classic" })).id });
     const artLong = await jobCeilingUsd({ type: "book.artdirect", bookId: (await book({ length: 32, readingLevel: "4-6", voice: "classic" })).id });

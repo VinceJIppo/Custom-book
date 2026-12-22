@@ -69,6 +69,8 @@ export interface PrintQuote {
   tax: number;
   /** What the provider charges us in total. */
   total: number;
+  /** Each book's printing cost (tax included), in the order the books were given, when the provider lists it. */
+  itemCosts?: number[];
   /** Address corrections or warnings from the provider, for the parent to check. */
   addressWarnings?: AddressWarning[];
   suggestedAddress?: Partial<ShippingAddress>;
@@ -100,6 +102,12 @@ export interface ValidateFilesInput {
 
 export type PrintOrderStatus = "created" | "in_production" | "shipped" | "delivered" | "rejected" | "cancelled";
 
+export interface ParcelTracking {
+  number: string;
+  url?: string;
+  carrier?: string;
+}
+
 export interface PrintOrderState {
   providerOrderId: string;
   status: PrintOrderStatus;
@@ -110,18 +118,34 @@ export interface PrintOrderState {
   trackingNumber?: string;
   trackingUrl?: string;
   carrier?: string;
+  /** Every parcel's tracking, when the books went in more than one (the first is also above). */
+  trackings?: ParcelTracking[];
   /** Estimated delivery (YYYY-MM-DD). */
   estimatedArrival?: string;
 }
 
-export interface CreateOrderInput {
+/** One book in a quote or a print job: which product, how many pages and how many copies. */
+export interface PrintItem {
   product: ProductSpec;
   pageCount: number;
+  quantity: number;
+}
+
+/** One book in a print job, with its files. */
+export interface PrintJobItem extends PrintItem {
   interiorUrl: string;
   coverUrl: string;
   title: string;
+  /** Our id for this book in the order. */
+  externalId: string;
+}
+
+/** A print job: every book in it is printed together and shipped together to one address. */
+export interface CreateOrderInput {
+  items: PrintJobItem[];
   address: ShippingAddress;
   shippingLevel: ShippingLevel;
+  /** Our order id. */
   externalId: string;
   contactEmail: string;
 }
@@ -131,9 +155,10 @@ export interface PrintProvider {
   getProducts(): Promise<ProductSpec[]>;
   getCoverDimensions(product: ProductSpec, pageCount: number): Promise<CoverDimensions>;
   validateFiles(input: ValidateFilesInput): Promise<FileValidation>;
-  /** Shipping speeds available to this address, with delivery estimates. */
-  shippingOptions(product: ProductSpec, pageCount: number, address: ShippingAddress): Promise<ShippingOption[]>;
-  quote(product: ProductSpec, pageCount: number, address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote>;
+  /** Shipping speeds available for these books to this address (shipped together), with delivery estimates. */
+  shippingOptions(items: PrintItem[], address: ShippingAddress): Promise<ShippingOption[]>;
+  /** The full charge for printing these books and shipping them together. */
+  quote(items: PrintItem[], address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote>;
   createOrder(input: CreateOrderInput): Promise<PrintOrderState>;
   getOrderStatus(providerOrderId: string): Promise<PrintOrderState>;
   /** Finds a print job we created earlier by our order id (so a retry never prints twice). */

@@ -153,6 +153,35 @@ describe("the health check", () => {
     // A token alone, without worker=1, is the plain host check.
     expect(await health(`/api/health?token=${TOKEN}`)).toEqual({ status: 200, body: { ok: true }, cache: "no-store" });
   });
+
+  it("answers the host from the website alone: a slow or failing database never fails it", async () => {
+    const count = vi.spyOn(db.user, "count").mockRejectedValue(new Error("Timed out fetching a new connection from the connection pool"));
+    try {
+      expect(await health()).toEqual({ status: 200, body: { ok: true }, cache: "no-store" });
+      expect(count).not.toHaveBeenCalled();
+      // A database that never answers doesn't hold the host's check either.
+      count.mockImplementation(() => new Promise(() => {}) as never);
+      const answered = await Promise.race([health(), new Promise((r) => setTimeout(() => r("timed out"), 1000))]);
+      expect(answered).toEqual({ status: 200, body: { ok: true }, cache: "no-store" });
+    } finally {
+      count.mockRestore();
+    }
+  });
+
+  it("the monitor's address still checks the database, after the token", async () => {
+    const count = vi.spyOn(db.user, "count").mockRejectedValue(new Error("Can't reach database server"));
+    try {
+      // Without the token nothing is checked.
+      expect(await health("/api/health?worker=1")).toMatchObject({ status: 403, body: { ok: false } });
+      expect(count).not.toHaveBeenCalled();
+      setEnv({ HEALTH_TOKEN: TOKEN });
+      await recordWorkerHeartbeat();
+      expect(await health(`/api/health?worker=1&token=${TOKEN}`)).toEqual({ status: 503, body: { ok: false }, cache: "no-store" });
+      expect(count).toHaveBeenCalledTimes(1);
+    } finally {
+      count.mockRestore();
+    }
+  });
 });
 
 describe("the website's watch on the worker", () => {

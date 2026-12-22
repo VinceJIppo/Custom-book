@@ -4,7 +4,7 @@ import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { ART_STYLES, ART_STYLE_LABELS, type ArtStyle } from "@/lib/schemas/theme";
-import { READING_LEVELS, READING_LEVEL_RULES, STORY_LENGTHS, type ReadingLevel } from "@/lib/schemas/book";
+import { DEFAULT_STORY_LENGTH, READING_LEVELS, READING_LEVEL_RULES, STORY_LENGTHS, type ReadingLevel } from "@/lib/schemas/book";
 import { DEFAULT_VOICE, VOICES, VOICE_IDS, type VoiceId } from "@/lib/schemas/voices";
 import type { CostEstimate } from "@/lib/cost/estimate";
 import { Star } from "@/components/brand/Star";
@@ -47,7 +47,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
   const [themeId, setThemeId] = useState<string | null>(null);
   const theme = themes.find((t) => t.id === themeId) ?? null;
   const [style, setStyle] = useState<ArtStyle | null>(null);
-  const [length, setLength] = useState(16);
+  const [length, setLength] = useState<number>(DEFAULT_STORY_LENGTH);
   const [voice, setVoice] = useState<VoiceId>(DEFAULT_VOICE);
   const [level, setLevel] = useState<ReadingLevel>(defaultReadingLevel);
   const [speed, setSpeed] = useState<"now" | "overnight">("now");
@@ -203,7 +203,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
             <span className="mt-1 block text-xs text-ink-muted">The style is locked for the whole book.</span>
             {style && !approvedStyles.includes(style) && (
               <span className={needsCharacter ? "ss-note ss-note--warn mt-2" : "mt-1 block text-xs text-ink-muted"}>
-                {needsCharacter ? "No approved character in this style yet. " : "Tip: create a character in this style so the hero looks like your child. "}
+                {needsCharacter ? "No approved character in this style yet. " : `Tip: create a character in this style so the hero looks like ${child.name}. `}
                 <Link href={`/children/${child.id}/character`} className="ss-link">
                   Create one
                 </Link>
@@ -248,7 +248,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
         <div className="mt-3 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Picture speed">
           {(
             [
-              { id: "now", title: "Right away", text: "Pictures are ready in about 10 to 20 minutes." },
+              { id: "now", title: "Right away", text: "Pictures are ready in about 10 to 20 minutes. We'll email you when your book is ready, so there's no need to wait on the page." },
               { id: "overnight", title: "Overnight, about half the cost", text: "Pictures are drawn in Google's slower queue, usually within a few hours and always within a day. We'll email you when your book is ready." },
             ] as const
           ).map((o) => (

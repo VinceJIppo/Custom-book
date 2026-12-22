@@ -7,18 +7,18 @@ import { showsArrival, STATUS_LABELS, type OrderStatus } from "@/lib/orders/stat
 import { CATEGORIES, isCategory, SUPPORT_CATEGORIES, type SupportCategory } from "@/lib/support/categories";
 import { MAX_SUPPORT_PHOTOS, turnstileEnabled } from "@/lib/support/service";
 import { ContactForm } from "@/components/ContactForm";
+import { CalendarDate } from "@/components/CalendarDate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Contact us | StoryStar", description: "Questions about a book, an order, your account or your privacy: the quickest answer first, then a message straight to us." };
 
 type SP = { topic?: string; order?: string; book?: string; ref?: string; from?: string };
 
-const arrival = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-
 /**
  * The answer most parents need for each choice, from their own account where we can. Shown before the form.
- * The bracketed placeholders here ([REPORT WINDOW DAYS], [LOST BOOK WINDOW DAYS], [CANCELLATION WINDOW])
- * are the same ones the Shipping and Terms pages use: fill them in all three places.
+ * The claim windows (21 days for damage, 45 for a lost book) and the rule that a paid order can't be cancelled
+ * or changed (except cancelling a late order, Terms sections 10 and 12) are the same as on the Shipping and Terms
+ * pages: change them in all three places.
  */
 function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: SupportCategory; signedIn: boolean; orders: OrderRow[]; books: BookRow[]; errorRef?: string }): ReactNode {
   const signIn = (
@@ -39,8 +39,8 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
             missing.
           </p>
           <p>
-            If it hasn&apos;t arrived by the latest date you were given, tell us below no later than [LOST BOOK WINDOW DAYS] days after it shipped. Spotted a mistake in the address? Tell us straight away. We&apos;ll try
-            to fix it with the printer, but once printing starts an order can&apos;t be changed.
+            If it hasn&apos;t arrived by the latest date you were given, tell us below no later than 45 days after it shipped. Spotted a mistake in the address? Tell us straight away: Lulu can sometimes
+            change the address before the book ships, but it can&apos;t promise to.
           </p>
           {signedIn ? (
             orders.length ? (
@@ -61,7 +61,12 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
                         </a>
                       </p>
                     )}
-                    {o.estimatedArrival && showsArrival(o.status) && <p className="m-0 text-ink-muted">Estimated arrival: {arrival(o.estimatedArrival)}</p>}
+                    {/* A calendar date from the printer: the same day wherever the parent is. */}
+                    {o.estimatedArrival && showsArrival(o.status) && (
+                      <p className="m-0 text-ink-muted">
+                        Estimated arrival: <CalendarDate day={o.estimatedArrival} style="long" />
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -78,7 +83,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
         <div className="space-y-3">
           <p>
             If your book arrives damaged, has a printing or binding fault, or is the wrong book, we ask Lulu, our print partner, to replace it for you. Lulu decides each case from photos of the problem. Please tell us
-            within [REPORT WINDOW DAYS] days of the date it shipped, and keep the book and its box until you hear from us.
+            within 21 days of the date it shipped, and keep the book and its box until you hear from us.
           </p>
           <p className="body-s text-ink-muted">
             Small color differences from your screen and slight shifts on the page are normal in printing on demand. A spelling mistake, a name typed wrong or a picture you approved isn&apos;t a printing fault.{" "}
@@ -121,7 +126,8 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
             right. The <Link href="/terms#cancellations-and-refunds" className="ss-link">refund rules</Link> are in our Terms.
           </p>
           <p>
-            Need to cancel an order you just paid for? Tell us below within [CANCELLATION WINDOW] of paying. We&apos;ll try to stop it before printing starts and refund you in full if we can.
+            Once you pay, an order can&apos;t be cancelled or changed. The only exception to cancelling is an order that is running late: if we tell you it won&apos;t ship in time, you can cancel it for a
+            full refund before it ships. Spotted a mistake in the shipping address? Tell us below straight away: Lulu can sometimes change the address before the book ships, but it can&apos;t promise to.
           </p>
           <p className="body-s text-ink-muted">Charged twice? Choose that below and we&apos;ll look at it first.</p>
         </div>
@@ -130,7 +136,8 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
       return (
         <div className="space-y-3">
           <p>
-            StoryStar signs you in with a link we email you, and each link works once. If yours has expired or gone missing,{" "}
+            StoryStar signs you in with a link or a 6-digit code we email you, and each works once. On a phone&apos;s Home Screen app, type the code there, since the link opens in
+            your browser instead. If yours has expired or gone missing,{" "}
             <Link href="/signin" className="ss-link">ask for a new one</Link>, and check your spam folder.
           </p>
           <p>New accounts can wait for a quick approval before they can make a book. You&apos;ll get an email as soon as yours is ready.</p>
@@ -148,7 +155,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
               Delete your whole account from your <Link href="/account" className="ss-link">Account page</Link>.
             </li>
             <li>
-              Read where photos go and how long they stay on the <Link href="/photo-privacy" className="ss-link">Photo privacy page</Link>.
+              Read what we collect, where photos go and how long we keep things in our <Link href="/privacy" className="ss-link">privacy policy</Link>.
             </li>
           </ul>
           <p className="body-s text-ink-muted">Anything else, or a copy of your data, ask below. We handle privacy requests before almost anything else.</p>
@@ -196,7 +203,6 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const carry = new URLSearchParams(Object.entries({ order: sp.order, book: sp.book, ref: sp.ref, from: sp.from }).filter((e): e is [string, string] => !!e[1]));
   const href = (t: SupportCategory) => `/contact?${new URLSearchParams([["topic", t], ...carry]).toString()}#help`;
   const info = topic ? CATEGORIES[topic] : null;
-  const replyTime = cfg.SUPPORT_RESPONSE_TIME ?? "[RESPONSE TIME]";
 
   return (
     <article className="mx-auto max-w-3xl space-y-10 text-[17px] leading-[26px]">
@@ -204,7 +210,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <p className="eyebrow">Contact us</p>
         <h1 className="display-l break-words">How can we help?</h1>
         <p className="text-ink-muted">
-          Pick what it&apos;s about and we&apos;ll show you the quickest answer first. If that doesn&apos;t do it, send us a message: it comes straight to us, and we reply {replyTime}.
+          Pick what it&apos;s about and we&apos;ll show you the quickest answer first. If that doesn&apos;t do it, send us a message: it comes straight to us, and we reply {cfg.SUPPORT_RESPONSE_TIME}.
         </p>
       </header>
 

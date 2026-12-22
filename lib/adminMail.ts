@@ -13,6 +13,7 @@ import { adminEmails } from "./admin";
 import { errorMessage, log } from "./log";
 import { IdempotencyKeyReusedError } from "./providers/types";
 import { claim, recent, type RateKind } from "./rateLimit";
+import { brandedHtml } from "./email/layout";
 
 /** How long one sender holds its claim: shorter than the 5-minute timers, so the next tick can try again. */
 export const SEND_CLAIM_MS = 4 * 60_000;
@@ -93,7 +94,6 @@ export async function emailAdminsOnce(opts: {
  */
 export async function alertSetupProblem(detail: string) {
   const day = new Date().toISOString().slice(0, 10);
-  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
   await emailAdminsOnce({
     kind: "admin.alert",
     key: `${day}:order-settings`,
@@ -104,7 +104,11 @@ export async function alertSetupProblem(detail: string) {
     build: (to) => ({
       subject: "[StoryStar] Orders are failing: check the printer and payment settings",
       text: `Customers can't see shipping prices, order books or buy credits until this is fixed.\n\n${detail}\n\nFix it in your hosting settings (Render, Environment), then try again.`,
-      html: `<p>Customers can't see shipping prices, order books or buy credits until this is fixed.</p><p>${esc(detail)}</p><p>Fix it in your hosting settings (Render, Environment), then try again.</p>`,
+      html: brandedHtml({
+        eyebrow: "Admin alert",
+        heading: "Orders are failing",
+        lines: ["Customers can't see shipping prices, order books or buy credits until this is fixed.", { text: detail, strong: true }, "Fix it in your hosting settings (Render, Environment), then try again."],
+      }),
       idempotencyKey: `alert-${day}-order-settings-${to}`,
     }),
   });

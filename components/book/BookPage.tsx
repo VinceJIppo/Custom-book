@@ -3,6 +3,8 @@ import { BLEED_IN, COVER_TITLE_BAND, IMAGE_TOP_FRACTION, SPOT_FRACTION, safeBox,
 import type { BookView, PageView } from "@/lib/books/viewTypes";
 import { VIGNETTE_STYLES } from "@/lib/schemas/theme";
 import { BackCoverContent } from "./BackCover";
+import { OurStoryContent } from "./OurStory";
+import { BookplateContent } from "./Bookplate";
 
 /**
  * "vignette": the quiet look (serif text, small pictures fading into a white page).
@@ -148,16 +150,8 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
   const [c1, c2, c3] = book.palette;
   switch (page.layout) {
     case "belongsTo":
-      return (
-        <>
-          <div className="bk-tint" style={{ background: tint(c1, 0.12) }} />
-          <div className="bk-frame" style={{ ...boxStyle(safe), borderColor: c1 }}>
-            <div className="bk-display" style={{ fontSize: inch(0.42), color: c1 }}>This book belongs to</div>
-            <div className="bk-name-line" style={{ fontSize: inch(0.55), borderColor: c2 ?? c1 }}>{page.text}</div>
-            <Stars color={c3 ?? c1} />
-          </div>
-        </>
-      );
+      // The brand's bookplate, whatever the story's colors: the name written by hand.
+      return <BookplateContent name={page.text ?? ""} />;
     case "dedication":
       return (
         <div className="bk-center" style={boxStyle(safe)}>
@@ -178,7 +172,7 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
               {book.title}
             </h1>
             <p style={{ fontSize: inch(0.26), marginTop: inch(0.3) }}>
-              A {book.themeName} story starring <strong>{book.starring}</strong>
+              A {storyWorld(book.themeName)} story starring <strong>{book.starring}</strong>
             </p>
             <Stars color={c3 ?? c1} />
           </div>
@@ -203,10 +197,17 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
           </div>
         </>
       );
+    case "ourStory":
+      return <OurStoryContent siteAddress={book.siteAddress} />;
     case "endpaper":
     default:
       return <div className="bk-endpaper" style={{ "--c1": c1, "--c2": c2 ?? c1, "--c3": tint(c1, 0.6) } as CSSProperties} />;
   }
+}
+
+/** A story world's name for the title page's "A ... story" line: "The Wishing Garden" reads "A Wishing Garden story". */
+export function storyWorld(name: string) {
+  return name.replace(/^the\s+/i, "");
 }
 
 function Stars({ color }: { color: string }) {
@@ -254,7 +255,7 @@ export function CoverFront({ book, mode }: { book: BookView; mode: PageMode }) {
         <h1 className="bk-display" style={{ fontSize: inch(0.62) }}>
           {book.title}
         </h1>
-        <p style={{ fontSize: inch(0.24) }}>starring {book.starring}</p>
+        <p style={{ fontSize: inch(0.24) }}>{book.coverLine}</p>
       </div>
     </PageFrame>
   );

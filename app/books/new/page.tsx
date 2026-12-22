@@ -5,17 +5,20 @@ import { getChild, listPeople } from "@/lib/children/service";
 import { listThemesForUser } from "@/lib/themes";
 import { storyPictures, themeSamples } from "@/lib/themeSamples";
 import { isAdminEmail } from "@/lib/admin";
-import { HOUSE_STYLE, houseStories } from "@/lib/schemas/theme";
+import { ALL_OPTIONS_LABEL } from "@/lib/adminPages";
+import { HOUSE_STYLE, houseStories, maxCastFor } from "@/lib/schemas/theme";
 import { VOICES } from "@/lib/schemas/voices";
 import { SimpleBookForm } from "@/components/SimpleBookForm";
 import { estimateFor } from "@/lib/books/service";
-import { readingLevelForAge, STORY_LENGTHS } from "@/lib/schemas/book";
+import { DEFAULT_STORY_LENGTH, GRANDPARENT_STAR_READING_LEVEL, PET_STAR_READING_LEVEL, readingLevelForAge, STORY_LENGTHS } from "@/lib/schemas/book";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { approvedStyles } from "@/lib/characters/service";
 import { BookWizard } from "@/components/BookWizard";
 import type { CastOption } from "@/components/CastPicker";
-import { profileSubject } from "@/lib/schemas/child";
+import { canStarInGrandparentStory, canStarInPetStory, profileSubject } from "@/lib/schemas/child";
+import { heroCallName } from "@/lib/books/familyNames";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
+import { summaryFor } from "@/lib/books/summary";
 
 export const dynamic = "force-dynamic";
 
@@ -23,37 +26,102 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
   const user = await requireOnboardedUser();
   const { childId, advanced } = await searchParams;
   if (!childId) {
-    // Only children star in a book; grown-ups and pets join a child's story.
-    const kids = (await listPeople(user.id)).filter((p) => p.kind === "child");
+    // Children star in books; a pet stars only in the stories made for pets, and a grandparent only in
+    // the stories made for grandparents, so each is offered when there are some.
+    const everyone = await listPeople(user.id);
+    const kids = everyone.filter((p) => p.kind === "child");
+    const themes = await listThemesForUser(user.id);
+    const petStories = houseStories(themes, { pet: true }).length > 0;
+    // Only a four-legged pet can star (the stories made for pets have it walk, carry and dig).
+    const pets = petStories ? everyone.filter((p) => p.kind === "pet" && canStarInPetStory(p.species)) : [];
+    const grandStories = houseStories(themes, { grandparent: true }).length > 0;
+    const grands = grandStories ? everyone.filter((p) => canStarInGrandparentStory(p)) : [];
     return (
       <div className="space-y-4">
         <h1 className="heading">Whose book is it?</h1>
         <p className="text-ink-muted">
-          {FAMILY_EXTRAS_LIVE
-            ? "Every book stars a child. Pick one, then add family members and pets to the story in the next step."
-            : "Every book stars a child. Pick one, then add grown-ups to the story in the next step."}
+          {grands.length > 0
+            ? `Pick a child${pets.length > 0 ? ", a pet for a story made for pets" : ""} or a grandparent for a story made for grandparents. Add family members to the story in the next step.`
+            : pets.length > 0
+            ? "Pick a child, or a pet for a story made for pets. Add family members and pets to the story in the next step."
+            : FAMILY_EXTRAS_LIVE
+              ? "Every book stars a child. Pick one, then add family members and pets to the story in the next step."
+              : "Every book stars a child. Pick one, then add grown-ups to the story in the next step."}
+        </p>
+        {/* Someone not added yet: the family page brings the parent back here when they're done, and
+            once the photo sorter's characters are used, its "Start a book" comes here (/family/ready). */}
+        <p className="body-s text-ink-muted" data-testid="add-family-link">
+          Someone missing?{" "}
+          <Link href="/people/new?returnTo=%2Fbooks%2Fnew" className="ss-link inline-flex min-h-11 items-center">
+            Add family members
+          </Link>
+        </p>
+        <p className="body-s -mt-3 text-ink-muted" data-testid="add-from-photos-line">
+          <Link href="/family/photos" className="ss-link inline-flex min-h-11 items-center" data-testid="add-from-photos">
+            Add from photos of multiple family members at once
+          </Link>
         </p>
         {kids.length === 0 ? (
-          <p>
-            Add a child first: <Link href="/children/new" className="ss-link">tell us about your child</Link>.
-          </p>
+          // With a grandparent ready to star, the grandkids are added in the next step instead.
+          grands.length === 0 && (
+            <p>
+              Add a child first: <Link href="/children/new" className="ss-link">tell us about the child</Link>.
+            </p>
+          )
         ) : (
-          <ul className="flex flex-wrap gap-3">
-            {kids.map((k) => (
-              <li key={k.id}>
-                <Link href={`/books/new?childId=${k.id}`} className="ss-btn ss-btn--secondary">
-                  {k.nickname || k.firstName}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          kids.length > 0 && (
+            <ul className="flex flex-wrap gap-3">
+              {kids.map((k) => (
+                <li key={k.id}>
+                  <Link href={`/books/new?childId=${k.id}`} className="ss-btn ss-btn--secondary">
+                    {k.nickname || k.firstName}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )
+        )}
+        {pets.length > 0 && (
+          <section className="space-y-3 pt-2" data-testid="pet-stars">
+            <h2 className="title">Or a pet in its own adventure</h2>
+            <ul className="flex flex-wrap gap-3">
+              {pets.map((k) => (
+                <li key={k.id}>
+                  <Link href={`/books/new?childId=${k.id}`} className="ss-btn ss-btn--secondary">
+                    {k.nickname || k.firstName}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {grands.length > 0 && (
+          <section className="space-y-3 pt-2" data-testid="grandparent-stars">
+            <h2 className="title">Or a grandparent in their own story</h2>
+            <ul className="flex flex-wrap gap-3">
+              {grands.map((k) => (
+                <li key={k.id}>
+                  <Link href={`/books/new?childId=${k.id}`} className="ss-btn ss-btn--secondary">
+                    {heroCallName({ ...k, nickname: k.nickname ?? undefined })}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
     );
   }
   const child = await getChild(user.id, childId);
   if (!child) notFound();
-  if (child.kind !== "child") {
+  const pet = child.kind === "pet";
+  // A pet stars only in the stories made for pets: with none, it joins a child's book instead.
+  const petStories = pet && canStarInPetStory(child.species) ? houseStories(await listThemesForUser(user.id), { pet: true }) : [];
+  // A grandparent stars only in the stories made for grandparents; any other grown-up joins a child's book.
+  const grand = canStarInGrandparentStory(child);
+  const grandStories = grand ? houseStories(await listThemesForUser(user.id), { grandparent: true }) : [];
+  const heroName = heroCallName({ ...child, nickname: child.nickname ?? undefined });
+  if ((child.kind === "grownup" && !grandStories.length) || (pet && !petStories.length)) {
     return (
       <p className="ss-note">
         {child.kind === "pet"
@@ -76,45 +144,50 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           age: subject === "child" || subject === "newborn" ? p.age : null,
           approvedStyles: await approvedStyles(p.id),
           hasLook: !!p.look,
+          relationship: subject === "grownup" ? p.relationship : null,
+          nickname: subject === "grownup" ? p.nickname : null,
         };
       }),
   );
   const friendList = child.friends as string[];
 
-  // Parents pick one of the base stories (each brings its own world); admins can open the full options.
-  if (!(advanced && isAdminEmail(user.email))) {
-    // A newborn gets only the stories made for a newborn; older children never see those.
-    const stories = houseStories(await listThemesForUser(user.id), { newborn: child.newborn });
+  // Parents pick one of the base stories (each brings its own world); admins can open the full options
+  // (not for a pet's book, which only ever takes the stories made for pets).
+  if (pet || grand || !(advanced && isAdminEmail(user.email))) {
+    // A newborn gets only the stories made for a newborn, a pet only those made for pets, and a grandparent only those made for grandparents.
+    const stories = grand ? grandStories : pet ? petStories : houseStories(await listThemesForUser(user.id), { newborn: child.newborn });
     if (!stories.length) notFound();
     const samples = await themeSamples(user.id, stories.map((s) => ({ id: s.theme.id, slug: s.theme.slug })));
     const pictureOf = (s: (typeof stories)[number]) => storyPictures(s.theme.slug, [s.starter.id], samples[s.theme.id] ?? [])[s.starter.id];
     return (
       <div className="space-y-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="heading">A new book for {child.nickname || child.firstName}</h1>
-          {isAdminEmail(user.email) && (
+          <h1 className="heading">{pet || grand ? `A new book starring ${heroName}` : `A new book for ${child.nickname || child.firstName}`}</h1>
+          {isAdminEmail(user.email) && !pet && !grand && (
             <Link href={`/books/new?childId=${child.id}&advanced=1`} className="ss-link text-sm">
-              All options (admin)
+              {ALL_OPTIONS_LABEL}
             </Link>
           )}
         </div>
         <SimpleBookForm
-          child={{ id: child.id, name: child.nickname || child.firstName, age: child.age, newborn: child.newborn, petName: child.petName, friend: friendList[0] ?? null }}
+          child={{ id: child.id, name: heroName, age: child.age, newborn: child.newborn, pet, grandparent: grand, species: pet ? (child.species ?? "pet") : undefined, petName: pet || grand ? null : child.petName, friend: pet || grand ? null : (friendList[0] ?? null) }}
           style={HOUSE_STYLE}
-          readingLevel={readingLevelForAge(child.age)}
+          // A pet's or a grandparent's book is read to the family's children: pitched at the oldest reading level.
+          readingLevel={grand ? GRANDPARENT_STAR_READING_LEVEL : pet ? PET_STAR_READING_LEVEL : readingLevelForAge(child.age)}
           stories={stories.map((s) => ({
             id: s.starter.id,
             themeId: s.theme.id,
             title: s.starter.title,
-            summary: s.starter.summary ?? s.starter.idea.slice(0, 140),
+            summary: summaryFor(s.starter.summary ?? s.starter.idea.slice(0, 140), child.nickname || child.firstName, { pet }),
             voice: s.starter.voice ?? "classic",
             voiceLabel: VOICES[s.starter.voice ?? "classic"].label,
             trait: s.starter.trait ?? null,
             whimsy: s.starter.whimsy ?? null,
-            length: s.starter.length ?? 16,
+            length: s.starter.length ?? DEFAULT_STORY_LENGTH,
             familyParts: s.theme.config.familyParts ?? null,
             picture: pictureOf(s),
             palette: s.theme.config.artDirection.palette,
+            maxCast: maxCastFor(s.theme.config),
           }))}
           people={people}
           needsCharacter={activeProviderNames().image !== "mock"}

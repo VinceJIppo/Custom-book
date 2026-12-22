@@ -52,6 +52,24 @@ describe("Claude vision and moderation (no network)", () => {
     expect((seen[1].content as Array<{ type: string }>).filter((b) => b.type === "image")).toHaveLength(1);
   });
 
+  it("page check: a set picture is checked as a place with nobody in it, places and objects must match, and the parent's note is never a mistake", async () => {
+    const { caller, seen } = scripted([
+      { likenessScore: 1, likenessIssues: [], storyScore: 0.4, missing: ["the rock should fill the bend"] },
+      { likenessScore: 0.9, likenessIssues: [], storyScore: 0.9, missing: [] },
+    ]);
+    const v = new AnthropicVisionProvider({ ...opts, caller });
+    const set = await v.checkPage({ ...pageInput, subject: "set" });
+    expect(set.value.likeness).toBeNull();
+    const setText = (seen[0].content as Array<{ type: string; text?: string }>).find((b) => b.type === "text")!.text!;
+    expect(setText.startsWith("The image is a set picture: one place from the story, drawn with nobody in it, that every page in that place will copy.")).toBe(true);
+    expect((seen[0].content as Array<{ type: string }>).filter((b) => b.type === "image")).toHaveLength(1);
+    expect(setText).toContain("or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path)");
+    expect(setText).not.toContain("The parent asked for this");
+    await v.checkPage({ ...pageInput, parentNote: "make the rock smaller" });
+    expect(JSON.stringify(seen[1].content)).toContain("The parent asked for this on this picture, so it is not a mistake: make the rock smaller");
+    expect(JSON.stringify(seen[1].content)).toContain("Image 1 is the approved character sheet for the hero");
+  });
+
   it("photo check needs exactly one clear face and explains problems", async () => {
     const { caller } = scripted([{ faces: 2, faceClearlyVisible: true, problems: [] }, { faces: 1, faceClearlyVisible: true, problems: [] }]);
     const v = new AnthropicVisionProvider({ ...opts, caller });
@@ -87,21 +105,23 @@ describe("Claude vision and moderation (no network)", () => {
     ]);
     const v = new AnthropicVisionProvider({ ...opts, caller });
     const good = (await v.checkPhoto(img, "pet")).value;
-    expect(good).toEqual({ faces: 1, ok: true, problems: [], mainFace: box, cropWouldHelp: false });
+    expect(good).toEqual({ faces: 1, ok: true, problems: [], mainFace: box, cropWouldHelp: false, relaxedOk: true });
     const prompt = JSON.stringify(seen[0].content);
-    expect(prompt).toContain("photo of their family pet");
+    expect(prompt).toContain("photo of a family pet");
     expect(prompt).toContain("Count the people");
     expect(prompt).not.toContain("Count the human faces");
 
     // Anyone in the picture, even with a perfect pet: refused, with a crop to the animal.
     const withPerson = (await v.checkPhoto(img, "pet")).value;
-    expect(withPerson).toMatchObject({ ok: false, cropWouldHelp: true, mainFace: box });
+    // A person is never allowed, even with the gentler check a described dog gets.
+    expect(withPerson).toMatchObject({ ok: false, cropWouldHelp: true, mainFace: box, relaxedOk: false });
     expect(withPerson.problems[0]).toMatch(/We found a person in this photo\. Crop the photo to just your pet/);
     const two = (await v.checkPhoto(img, "pet")).value;
-    expect(two).toMatchObject({ faces: 2, ok: false, cropWouldHelp: true });
+    // Two animals and nobody else: good enough when the family also describes the pet.
+    expect(two).toMatchObject({ faces: 2, ok: false, cropWouldHelp: true, relaxedOk: true });
     expect(two.problems[0]).toMatch(/We found 2 animals/);
     const none = (await v.checkPhoto(img, "pet")).value;
-    expect(none).toMatchObject({ faces: 0, ok: false, cropWouldHelp: false, mainFace: null });
+    expect(none).toMatchObject({ faces: 0, ok: false, cropWouldHelp: false, mainFace: null, relaxedOk: false });
     expect(none.problems).toEqual(["We couldn't find an animal in this photo.", "The photo is very dark."]);
     // A small pet in a big scene is fine to use, but cropping would help.
     expect((await v.checkPhoto(img, "pet")).value).toMatchObject({ ok: true, cropWouldHelp: true });
@@ -197,11 +217,11 @@ describe("Claude vision and moderation (no network)", () => {
 
 describe("tries, cut-off answers and the cost ceiling (no network)", () => {
   const Wire = z.object({ ok: z.boolean() });
-  /** Every answer is `reply`; records each call's effort, token limit and prompt. */
+  /** Every answer is `reply`; records each call's effort, token limit, prompt and fallbacks setting. */
   function recording(reply: (n: number) => Partial<ModelCallResult>) {
-    const calls: Array<{ effort?: string; maxTokens: number; content: string }> = [];
-    const caller: ModelCaller = async ({ effort, maxTokens, content }) => {
-      calls.push({ effort, maxTokens, content: JSON.stringify(content) });
+    const calls: Array<{ effort?: string; maxTokens: number; content: string; fallbacks?: boolean }> = [];
+    const caller: ModelCaller = async ({ effort, maxTokens, content, fallbacks }) => {
+      calls.push({ effort, maxTokens, content: JSON.stringify(content), fallbacks });
       return { text: "not json", stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1000, output_tokens: 2000 }, ...reply(calls.length) };
     };
     return { caller, calls };
@@ -254,6 +274,21 @@ describe("tries, cut-off answers and the cost ceiling (no network)", () => {
     const pc = recording((n) => ({ text: n === 1 ? "{" : JSON.stringify(page) }));
     await new AnthropicVisionProvider({ ...opts, caller: pc.caller }).checkPage({ page: img, sheet: null, bible: null, childName: "Teddy", pageText: "Hi.", mustShow: [], continuity: "" });
     expect(pc.calls[1].content).toMatch(/not valid JSON/);
+  });
+
+  it("photo checks turn the fallback models off for their call, and other checks keep the default", async () => {
+    const person = { faces: 1, faceClearlyVisible: true, problems: [], mainFace: null };
+    const pet = { animals: 1, people: 0, animalClearlyVisible: true, problems: [], mainAnimal: null };
+    const page = { likenessScore: 0.9, likenessIssues: [], storyScore: 0.9, missing: [] };
+    const answers = [person, person, pet, page];
+    const { caller, calls } = recording((n) => ({ text: JSON.stringify(answers[n - 1]) }));
+    // The provider itself has fallbacks on: only the photo checks turn them off.
+    const v = new AnthropicVisionProvider({ ...opts, fallbacks: true, caller });
+    await v.checkPhoto(img, "child");
+    await v.checkPhoto(img, "grownup");
+    await v.checkPhoto(img, "pet");
+    await v.checkPage({ page: img, sheet: null, bible: null, childName: "Teddy", pageText: "Hi.", mustShow: [], continuity: "" });
+    expect(calls.map((c) => c.fallbacks)).toEqual([false, false, false, undefined]);
   });
 
   it("a word check that gets a bad answer tries again knowing what was wrong", async () => {

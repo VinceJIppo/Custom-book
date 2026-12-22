@@ -40,6 +40,7 @@ export function BookCover({
   ground = "delft",
   card = false,
   ribbon,
+  art,
   className = "",
   style,
 }: {
@@ -49,37 +50,45 @@ export function BookCover({
   /** Smaller type for book cards. */
   card?: boolean;
   ribbon?: ReactNode;
+  /** A picture from the story, shown in the top of the cover in place of the starry sky. */
+  art?: string | null;
   className?: string;
   style?: CSSProperties;
 }) {
   const g = COVER_GROUNDS[ground];
   return (
     <div
-      className={`ss-cover${card ? " ss-cover--card" : ""} ${className}`}
+      className={`ss-cover${card ? " ss-cover--card" : ""}${art ? " ss-cover--art" : ""} ${className}`}
       style={{ ["--cover" as string]: g.cover, ["--cover-fg" as string]: g.fg, ["--cover-name" as string]: g.name, ...style }}
       role="img"
       aria-label={`Book cover: ${title}, starring ${name}`}
     >
-      <svg className="ss-cover__sky" viewBox="0 0 240 130" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-        {SKY.map(([x, y, size, rot, color], i) => (
-          <use
-            key={i}
-            href="#ss-s"
-            x={x}
-            y={y}
-            width={size}
-            height={size}
-            fill={SKY_STAR[color]}
-            stroke={SKY_STAR[color]}
-            strokeWidth={2.2}
-            strokeLinejoin="round"
-            transform={`rotate(${rot} ${x + size / 2} ${y + size / 2})`}
-          />
-        ))}
-        {DOTS.map(([cx, cy, r, color], i) => (
-          <circle key={i} cx={cx} cy={cy} r={r} fill={SKY_STAR[color]} />
-        ))}
-      </svg>
+      {art ? (
+        // A decorative part of the cover image (the cover's own label names the book).
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="ss-cover__art" src={art} alt="" loading="lazy" />
+      ) : (
+        <svg className="ss-cover__sky" viewBox="0 0 240 130" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+          {SKY.map(([x, y, size, rot, color], i) => (
+            <use
+              key={i}
+              href="#ss-s"
+              x={x}
+              y={y}
+              width={size}
+              height={size}
+              fill={SKY_STAR[color]}
+              stroke={SKY_STAR[color]}
+              strokeWidth={2.2}
+              strokeLinejoin="round"
+              transform={`rotate(${rot} ${x + size / 2} ${y + size / 2})`}
+            />
+          ))}
+          {DOTS.map(([cx, cy, r, color], i) => (
+            <circle key={i} cx={cx} cy={cy} r={r} fill={SKY_STAR[color]} />
+          ))}
+        </svg>
+      )}
       {ribbon}
       <span className="ss-cover__starring" aria-hidden="true">
         Starring

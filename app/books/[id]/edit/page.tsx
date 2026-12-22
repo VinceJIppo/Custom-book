@@ -4,8 +4,16 @@ import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { BookPage } from "@/components/book/BookPage";
-import { movePageAction } from "@/app/actions";
+import { CoverPreview } from "@/components/CoverPreview";
+import { TitleCoverForm } from "@/components/TitleCoverForm";
+import { BLURB_MAX, COVER_LINE_MAX, TITLE_MAX } from "@/lib/books/cover";
+import { movePageAction, redrawWholeBookAction } from "@/app/actions";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { ConfirmButton } from "@/components/ConfirmButton";
+import { isAdminEmail } from "@/lib/admin";
+import { getConfig } from "@/lib/config";
+import { getVisionProvider } from "@/lib/providers/registry";
+import { wholeRedrawBlocker, wholeRedrawEstimate, wholeRedrawOf } from "@/lib/books/redraw";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +31,7 @@ function Chevron({ dir }: { dir: "left" | "right" }) {
   );
 }
 
-export default async function EditBook({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditBook({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ redrawError?: string }> }) {
   const user = await requireOnboardedUser();
   const book = await getBookForUser(user.id, (await params).id);
   if (!book) notFound();
@@ -34,22 +42,50 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
       </p>
     );
   }
-  const view = await buildBookView(book);
+  const view = await buildBookView(book, { screen: true });
   const story = book.pages.filter((p) => p.kind === "story").sort((a, b) => a.index - b.index);
   const busy = story.some((p) => p.imageStatus === "pending");
+  // Admins only (lib/books/redraw.ts): plan and draw every picture again.
+  const cfg = getConfig();
+  const redraw = isAdminEmail(user.email)
+    ? {
+        // What it does with today's settings (the offline checker never looks at a whole book).
+        draws: [cfg.SET_PICTURE ? "a new set picture, " : "", "every page and the cover", cfg.BOOK_CHECK !== "off" && cfg.CONSISTENCY_QA && getVisionProvider().name !== "mock" ? " and looks over the whole book at the end" : ""].join(""),
+        usd: wholeRedrawEstimate(story.length).totalUsd.toFixed(2),
+        blocker: await wholeRedrawBlocker(book),
+        seen: wholeRedrawOf(book)?.n ?? 0,
+        error: (await searchParams).redrawError?.slice(0, 400),
+      }
+    : null;
 
   return (
     <div className="space-y-6">
-      <AutoRefresh active={busy} everyMs={3000} />
+      <AutoRefresh active={busy} what="book" id={book.id} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Link href={`/books/${book.id}`} className="ss-link body-s inline-flex min-h-11 items-center">
             ← Back to the flipbook
           </Link>
           <h1 className="heading mt-1 min-w-0 break-words">Edit {book.title}</h1>
-          <p className="mt-2 text-ink-muted">Tap a page to change its words, picture or layout. Use the arrows to reorder.</p>
+          <p className="mt-2 text-ink-muted">Change the title and cover words, or tap a page to change its words, picture or layout. Use the arrows to reorder.</p>
         </div>
       </div>
+      <section className="ss-card min-w-0" id="title-and-cover" data-testid="title-and-cover">
+        <h2 className="title mb-4">Title and cover</h2>
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+          <TitleCoverForm
+            bookId={book.id}
+            title={book.title ?? ""}
+            coverLine={book.coverLine ?? ""}
+            defaultLine={`starring ${view.starring}`}
+            backBlurb={book.backBlurb ?? ""}
+            limits={{ title: TITLE_MAX, coverLine: COVER_LINE_MAX, backBlurb: BLURB_MAX }}
+          />
+          <div className="mx-auto w-full max-w-72 overflow-hidden rounded-[var(--radius-book)] ring-1 ring-line md:mx-0" role="img" aria-label={`The front cover now: ${view.title}. ${view.coverLine}`} data-testid="cover-preview">
+            <CoverPreview book={{ ...view, pages: [] }} />
+          </div>
+        </div>
+      </section>
       {view.warnings.length > 0 && (
         <ul className="ss-note ss-note--warn space-y-1">
           {view.warnings.map((w) => (
@@ -93,6 +129,36 @@ export default async function EditBook({ params }: { params: Promise<{ id: strin
           );
         })}
       </ol>
+      {redraw && (
+        <section className="ss-card min-w-0" data-testid="redraw-book">
+          <span className="ss-pill">Admin only</span>
+          <h2 className="title mt-2">Redraw the whole book</h2>
+          <p className="body-s mt-1 text-ink-muted">
+            Plans every picture again from the words as they are now, then draws {redraw.draws}, for about ${redraw.usd}.
+          </p>
+          {redraw.error && (
+            <p role="status" className="ss-note ss-note--error mt-3 break-words">
+              {redraw.error}
+            </p>
+          )}
+          {redraw.blocker ? (
+            <p className="body-s mt-3">{redraw.blocker}</p>
+          ) : (
+            <form action={redrawWholeBookAction} className="mt-3">
+              <input type="hidden" name="bookId" value={book.id} />
+              <input type="hidden" name="seen" value={redraw.seen} />
+              {/* Secondary and behind a confirm: never the page's primary action. */}
+              <ConfirmButton
+                confirmText={`Redraw all ${story.length} picture${story.length === 1 ? "" : "s"} and the cover? About $${redraw.usd}. Your current pictures stay in each page's history.`}
+                className="ss-btn ss-btn--secondary ss-btn--sm w-full sm:w-auto"
+                data-testid="redraw-book-submit"
+              >
+                Redraw the whole book
+              </ConfirmButton>
+            </form>
+          )}
+        </section>
+      )}
     </div>
   );
 }

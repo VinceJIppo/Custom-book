@@ -48,7 +48,7 @@ export default async function ExamplesPage() {
           <Star />
           Make their book
         </Link>
-        <Link href="/#how" className="ss-link">
+        <Link href="/how-it-works#how" className="ss-link">
           How it works
         </Link>
       </div>

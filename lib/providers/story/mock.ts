@@ -1,7 +1,8 @@
 import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, ThemeDraftRequest } from "./types";
 import type { ThemeConfig } from "../../schemas/theme";
-import type { ProfileSubject } from "../../schemas/child";
-import type { CharacterBible, Outline, Scene, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
+import { heroIsGrownUp, heroIsPet, heroSpecies, type ProfileSubject } from "../../schemas/child";
+import { heroCallName } from "../../books/familyNames";
+import type { CharacterBible, Outline, Scene, SetSheet, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import { openingPageCount } from "../../books/setup";
 import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
@@ -33,7 +34,21 @@ interface Vars {
   poss: string; // his/her/their
   lessonLine: string | null;
   power: string;
+  /** The star is the family's pet: it never talks or uses hands, so those lines are told in what it does. */
+  petHero?: boolean;
 }
+
+/** A pet star's versions of the lines where a child hero talks or uses hands. */
+const PET_HERO_LINES: Array<[RegExp, string]> = [
+  [/"I know what to do," said \{name\}\./, "{name}'s ears went up: {name} knew what to do."],
+  [/"We can do it together, one step at a time\."/, "Together, one step at a time, they could do it."],
+  [/"That is exactly what a hero would say\."/, "\"That is exactly what a hero would do.\""],
+  [/"I know what to do!" \{name\} said with a cheer\./, "{name} gave a happy bark and wagged and wagged."],
+  [/\{name\} took a deep breath and said, "I'll help!"/, "{name} gave one loud bark and wagged {poss} tail."],
+  [/\{name\} traced the path with one finger and nodded\./, "{name} sniffed the map and wagged {poss} tail."],
+  [/\{name\} reached out as far as \{poss\} arms could stretch\./, "{name} stretched {poss} nose as far as it could reach."],
+  [/close on \{name\}'s hands/, "close on {name}'s nose"],
+];
 
 interface Template {
   s: [string, string, string, string];
@@ -353,7 +368,7 @@ function cap(s: string) {
 
 function buildVars(ctx: StoryContext): Vars {
   const { child, theme, options } = ctx;
-  const name = child.nickname || child.firstName;
+  const name = heroCallName(child);
   const cast = theme.supportingCast;
   // The child's typed pet, or else a pet the parent added to the story.
   const castPet = (ctx.cast ?? []).find((m) => m.kind === "pet");
@@ -363,7 +378,9 @@ function buildVars(ctx: StoryContext): Vars {
   const companion = pet ? `${pet.name}${pet.kind ? ` the ${pet.kind}` : ""}` : null;
   const pron = { he: ["him", "his"], she: ["her", "her"], they: ["them", "their"] }[child.pronouns];
   const lesson = options.lesson || child.lesson || null;
-  const activity = child.favorites.activities[0] ?? "singing";
+  // A pet star has no favorites: it loves what its kind of animal loves.
+  // A grandparent star's favorite thing is helping.
+  const activity = heroIsPet(child) ? "sniffing out trails" : heroIsGrownUp(child) ? "helping" : (child.favorites.activities[0] ?? "singing");
   return {
     name,
     setting: theme.setting.split(",")[0].trim(),
@@ -382,6 +399,7 @@ function buildVars(ctx: StoryContext): Vars {
     poss: pron[1],
     lessonLine: lesson ? (LESSON_LINES[lesson.toLowerCase()] ?? `{name} remembered something important about ${lesson.toLowerCase()}.`) : null,
     power: `a glow of ${child.favorites.colors[0]?.toLowerCase() ?? "golden"} light sparkled all around, and ${activity.toLowerCase()} became ${name}'s superpower!`,
+    petHero: heroIsPet(child),
   };
 }
 
@@ -413,7 +431,7 @@ function fill(s: string, v: Vars, capitalize = true): string {
     aFriendlyAnimal: withArticle(`friendly ${v.animal}`),
     companionHelpWho: v.companionShort ?? (v.friend ?? "The birds"),
   };
-  let out = s;
+  let out = v.petHero ? PET_HERO_LINES.reduce((t, [re, to]) => t.replace(re, to), s) : s;
   for (let i = 0; i < 2; i++) {
     out = out.replace(/\{(\w+)\}/g, (m, k: string) => {
       if (k in extra) return extra[k];
@@ -443,6 +461,44 @@ function layoutFor(storyNumber: number, n: number, stage: Stage, spreadUsed: boo
 
 function mockUsage(): WithUsage<never>["usage"] {
   return { provider: "mock", model: "mock-story", inputTokens: 0, outputTokens: 0, costUsd: 0 };
+}
+
+/**
+ * The offline set: the theme's setting as the land and as one outdoor place every scene happens in,
+ * with two spots, and a small continuity plan: the hero starts on the left and has moved right by the
+ * second half, facing the way on, under one sky (lib/books/state.ts works out each page's lines).
+ */
+function mockSet(ctx: StoryContext): SetSheet {
+  const n = ctx.options.length;
+  const hero = heroCallName(ctx.child);
+  return {
+    world: ctx.theme.setting,
+    places: [
+      {
+        id: "main",
+        name: "the main place",
+        indoor: false,
+        layout: ctx.theme.setting,
+        spots: [
+          { id: "main-start", at: "on the left side of the main place" },
+          { id: "main-end", at: "on the right side of the main place" },
+        ],
+      },
+    ],
+    props: [],
+    platePlace: "main",
+    states: [
+      {
+        subject: hero,
+        aspect: "where",
+        steps: [
+          { page: 1, spot: "main-start", facing: "right", value: "", because: "" },
+          { page: Math.max(2, Math.floor(n / 2) + 1), spot: "main-end", facing: "right", value: "", because: "" },
+        ],
+      },
+      { subject: "the sky", aspect: "sky", steps: [{ page: 1, spot: "", facing: "", value: "the story's usual daytime light", because: "" }] },
+    ],
+  };
 }
 
 export class MockStoryProvider implements StoryProvider {
@@ -502,7 +558,7 @@ export class MockStoryProvider implements StoryProvider {
         setups: [],
         continuity: [],
         characters: [
-          { name: v.name, species: ctx.child.newborn ? "a newborn baby" : `a ${ctx.child.age}-year-old child`, look: ctx.appearance?.hero ?? "as on the character sheet" },
+          { name: v.name, species: heroIsPet(ctx.child) ? `a ${heroSpecies(ctx.child)}` : heroIsGrownUp(ctx.child) ? "a grandparent (a grown-up)" : ctx.child.newborn ? "a newborn baby" : `a ${ctx.child.age}-year-old child`, look: ctx.appearance?.hero ?? "as on the character sheet" },
           ...(ctx.options.includePet && ctx.child.petName ? [{ name: ctx.child.petName, species: `a ${ctx.child.petType ?? "pet"}`, look: "the same colors and size on every page" }] : []),
           ...ctx.theme.supportingCast.slice(0, 4).map((c) => ({ name: c.name, species: c.role, look: c.look })),
         ],
@@ -548,6 +604,7 @@ export class MockStoryProvider implements StoryProvider {
         framing: fill(tpl.framing, v),
         mustShow: [cap(fill(tpl.action, v))],
         continuity: "",
+        place: "main",
       };
       return { pageNumber: op.pageNumber, text, scene, layout, textZone };
     });
@@ -564,9 +621,11 @@ export class MockStoryProvider implements StoryProvider {
           framing: "heroic full-body shot, whole figure in view",
           mustShow: [`${v.name} smiling in the center`],
           continuity: "",
+          place: "main",
         },
         storySummary: `${outline.premise} (Offline template story: add an Anthropic key for a real story with a planned arc.)`,
         editorNotes: [],
+        set: mockSet(ctx),
       },
       usage: mockUsage(),
     };
@@ -594,10 +653,11 @@ export class MockStoryProvider implements StoryProvider {
         pages: pages.map((p) => {
           const base = fresh.pages.find((f) => f.pageNumber === p.pageNumber) ?? fresh.pages[0];
           const scene = p.scene ?? base.scene;
-          return { pageNumber: p.pageNumber, scene: { ...scene, mustShow: [p.text.slice(0, 190)] }, layout: p.layout ?? base.layout, textZone: p.textZone ?? base.textZone };
+          return { pageNumber: p.pageNumber, scene: { ...scene, mustShow: [p.text.slice(0, 190)], place: "main" }, layout: p.layout ?? base.layout, textZone: p.textZone ?? base.textZone };
         }),
         coverScene: fresh.coverScene,
         storySummary: fresh.storySummary,
+        set: mockSet(ctx),
       },
       usage: mockUsage(),
     };

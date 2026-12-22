@@ -37,28 +37,52 @@ export async function oneAtATime<T>(userId: string, fn: () => Promise<T>): Promi
 
 export const BUSY_MESSAGE = BUSY;
 
-/**
- * Null when this account may make one more paid check of this kind now, else a friendly
- * message. `estimateUsd` is the check's high-side cost.
- */
-export async function inlineCallProblem(userId: string, kind: "moderation.check" | "photo.check", estimateUsd: number): Promise<string | null> {
+/** True while this account has a paid inline call running in this process (oneAtATime would return null). Reads only. */
+export function isRunning(userId: string): boolean {
+  return running.has(userId);
+}
+
+export type InlineRefusal = { reason: "hourly" | "daily" | "credits" | "unfunded"; message: string };
+
+/** Exactly what inlineCallProblem decides, with why: hourly limit, daily cap, credits (photo checks) or the unfunded word-check allowance. */
+export async function inlineCallRefusal(userId: string, kind: "moderation.check" | "photo.check", estimateUsd: number): Promise<InlineRefusal | null> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
   if (!user || isAdminEmail(user.email)) return null;
   const cfg = getConfig();
   const words = kind === "moderation.check";
   if (!(await hit(kind, userId, words ? cfg.MODERATION_CHECKS_PER_HOUR : cfg.PHOTO_CHECKS_PER_HOUR, HOUR))) {
-    return words ? "You've made a lot of changes in the last hour. Please wait a little, then try again." : "You've checked a lot of photos in the last hour. Please wait a little, then try again.";
+    return {
+      reason: "hourly",
+      message: words ? "You've made a lot of changes in the last hour. Please wait a little, then try again." : "You've checked a lot of photos in the last hour. Please wait a little, then try again.",
+    };
   }
   if ((await dailyUsage(userId)).costUsd + estimateUsd > cfg.DAILY_COST_CAP_USD) {
-    return words ? "You've made a lot of changes today. Please try again tomorrow." : `You've reached today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Please try again tomorrow.`;
+    return {
+      reason: "daily",
+      message: words ? "You've made a lot of changes today. Please try again tomorrow." : `You've reached today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Please try again tomorrow.`,
+    };
   }
-  if (!words) return creditProblem(userId, estimateUsd);
+  if (!words) {
+    const problem = await creditProblem(userId, estimateUsd);
+    return problem ? { reason: "credits", message: problem } : null;
+  }
   // Word checks: the balance (not less what's set aside, so editing while a book is being made
   // is fine). At zero or below, a small daily allowance.
   if (creditsEnabled() && (await getCredits(userId)).balanceUsd < estimateUsd) {
     if (!(await hit("moderation.unfunded", userId, cfg.UNFUNDED_WORD_CHECKS_PER_DAY, DAY))) {
-      return paymentsGiveCredits(user.email) ? "You're out of credits. Add credits on the Credits page to keep making changes." : "You're out of credits for today's changes. Please try again tomorrow.";
+      return {
+        reason: "unfunded",
+        message: paymentsGiveCredits(user.email) ? "You're out of credits. Add credits on the Credits page to keep making changes." : "You're out of credits for today's changes. Please try again tomorrow.",
+      };
     }
   }
   return null;
+}
+
+/**
+ * Null when this account may make one more paid check of this kind now, else a friendly
+ * message. `estimateUsd` is the check's high-side cost.
+ */
+export async function inlineCallProblem(userId: string, kind: "moderation.check" | "photo.check", estimateUsd: number): Promise<string | null> {
+  return (await inlineCallRefusal(userId, kind, estimateUsd))?.message ?? null;
 }

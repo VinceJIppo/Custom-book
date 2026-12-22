@@ -9,13 +9,27 @@ import { getStorage, keys } from "../../storage";
 import { getPrintRouter } from "../../providers/registry";
 import { PermanentProviderError } from "../../providers/types";
 import { buildBookView } from "../../books/view";
-import { planPadding } from "../../print/padding";
+import { CLOSING_LAYOUTS, planPadding } from "../../print/padding";
 import { coverLayout } from "../../print/cover";
 import { getTrim } from "../../print/geometry";
 import { inspectPdf } from "../../print/pdfInspect";
 import { runPreflight } from "../../print/preflight";
 import type { JobOutcome } from "../types";
 import { isPrivateUrl, publicUrlHelp } from "../../print/publicUrl";
+import { trackPrintBrowser } from "../memoryWatch";
+
+/**
+ * A render the memory watch stopped by closing its browser. The runner puts the job back in the queue
+ * for later without using a try (a few times; lib/jobs/runner.ts). Its message is what the print page
+ * shows only once the job has given up.
+ */
+export class PrintMemoryStopError extends Error {
+  readonly memoryStop = true;
+  constructor() {
+    super("The print files were stopped because the machine was short of memory. Please press Make print files again later.");
+    this.name = "PrintMemoryStopError";
+  }
+}
 
 /** The job: render, inspect, preflight, store. */
 export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
@@ -26,7 +40,7 @@ export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
   const router = getPrintRouter();
   const { provider, product } = await router.choose(exp.productId);
 
-  const { fileUrl, launchBrowser, renderCoverPdf, renderInteriorPdf } = await import("../../print/render");
+  const { fileUrl, renderCoverPdf, renderInteriorPdf, withPrintBrowser } = await import("../../print/render");
   const siteAddress = (job.payload as { siteAddress?: string }).siteAddress;
   const view = await buildBookView(book, { pageRules: product.pageRules, resolveUrl: fileUrl, siteAddress });
   // Never store files that don't match their key (the book changed after the export was asked
@@ -36,21 +50,30 @@ export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
     await db.bookExport.update({ where: { id: exp.id }, data: { status: "stale", error: "The book changed while its print files were being made." } });
     return { result: { stale: true } };
   }
-  const contentPages = view.pages.filter((p) => p.pageId !== null).length;
+  // The book's own pages plus the closing "Our story" page: everything else is designed filler.
+  const contentPages = view.pages.filter((p) => p.pageId !== null || (CLOSING_LAYOUTS as readonly string[]).includes(p.layout)).length;
   const padding = planPadding(contentPages, product.pageRules);
   const pageCount = view.pages.length;
 
   const dims = await provider.getCoverDimensions(product, pageCount);
   const layout = coverLayout({ trim: getTrim(book.trimSize), widthIn: dims.widthIn, heightIn: dims.heightIn, spineIn: dims.spineIn, binding: product.binding, spineText: dims.spineTextAllowed });
 
-  const browser = await launchBrowser();
-  let interior, cover;
-  try {
-    interior = await renderInteriorPdf(browser, view);
-    cover = await renderCoverPdf(browser, view, layout);
-  } finally {
-    await browser.close();
-  }
+  // One print render at a time in this process, in a browser that is always closed afterwards and
+  // stopped after 10 minutes (the job then tries again like after any other error). The memory watch
+  // (lib/jobs/memoryWatch.ts) may close it sooner, when the machine is nearly out of memory.
+  const { interior, cover } = await withPrintBrowser(async (browser) => {
+    const tracked = trackPrintBrowser(browser);
+    try {
+      const interior = await renderInteriorPdf(browser, view);
+      const cover = await renderCoverPdf(browser, view, layout);
+      return { interior, cover };
+    } catch (err) {
+      if (tracked.closedForMemory()) throw new PrintMemoryStopError();
+      throw err;
+    } finally {
+      tracked.done();
+    }
+  });
   const [interiorInspection, coverInspection] = await Promise.all([inspectPdf(interior.pdf), inspectPdf(cover.pdf)]);
   const report = runPreflight({
     view,

@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { deleteWithScreenCopy } from "../images/screen";
 import { creditProblem } from "../credits";
 import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { jobEstimate } from "../credits/hold";
@@ -6,22 +8,27 @@ import { moderate } from "../safety/moderate";
 import { recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
 import { checkCeilingUsd, withCostCeiling } from "../cost/ceiling";
 import { Prisma } from "@prisma/client";
-import { checkAllowance } from "../allowance";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { getStorage, keys } from "../storage";
 import { enqueue } from "../jobs/queue";
 import { normalizePhoto, PhotoProblem } from "../images/process";
 import { getVisionProvider, imageProviderChoice } from "../providers/registry";
-import { ArtStyleSchema, HOUSE_STYLE, type ArtStyle } from "../schemas/theme";
-import { CharacterBibleSchema, type CharacterBible } from "../schemas/story";
+import { ArtStyleSchema, HOUSE_STYLE } from "../schemas/theme";
+import { CharacterBibleSchema, type BibleKey, type CharacterBible } from "../schemas/story";
+import { checkBibleInput } from "./bibleFields";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, VISION_CHECK_USD } from "../cost/prices";
-import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "../cost/inlineGuard";
-import { dailyUsage } from "../cost/usage";
+import { BUSY_MESSAGE, inlineCallRefusal, oneAtATime } from "../cost/inlineGuard";
+import { dailyUsage, heldToDailyLimit } from "../cost/usage";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
-import type { FaceBox, PhotoSubject } from "../providers/vision/types";
-import { parseBabyLook, profileSubject } from "../schemas/child";
+import { isAdminEmail } from "../admin";
+import { whileVisitorWaits } from "../visitorWait";
+import type { FaceBox, PhotoCheck, PhotoSubject } from "../providers/vision/types";
+import type { ImageData } from "../providers/types";
+import { isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../schemas/child";
+import { SHEET_NOTE_MAX } from "./limits";
+import { chosenDrawingKey, sayWhatChanges } from "./fromDrawing";
 
 export const MAX_PHOTOS = 3;
 
@@ -31,14 +38,23 @@ export const PHOTO_REFUSED = "We can't use this photo. Please choose a different
 /** Newborns have no photos: they are drawn from the parent's description. */
 export const NEWBORN_NO_PHOTO = "Newborns are drawn from your description, so no photo is needed.";
 
+/** Said when a described dog's photo isn't clear enough on its own but is kept anyway. */
+export const DESCRIBED_PHOTO_NOTE = "added. It isn't the clearest photo, so we'll lean on your description for the details.";
+
+/** What a pet needs before it can be drawn: a photo, or (for a dog) a description. */
+export function petNeedsMessage(p: { firstName: string; nickname?: string | null; species?: string | null }): string {
+  const name = p.nickname || p.firstName;
+  return isDogSpecies(p.species) ? `Add a photo of ${name}, or describe ${name}, first.` : "Add at least one photo first.";
+}
+
 /** Photo tips for a child, a grown-up (parent, grandparent...) or the family pet. */
 export function photoTips(subject: PhotoSubject = "child") {
   if (subject === "pet") return PET_PHOTO_TIPS;
-  return [subject === "grownup" ? "Just this person in the photo, facing the camera." : "Just your child in the photo, facing the camera.", ...PHOTO_TIPS.slice(1)];
+  return [subject === "grownup" ? "Just this person in the photo, facing the camera." : "Just the child in the photo, facing the camera.", ...PHOTO_TIPS.slice(1)];
 }
 
 export const PHOTO_TIPS = [
-  "Just your child in the photo, facing the camera.",
+  "Just the child in the photo, facing the camera.",
   "Bright, even light (near a window works well). No strong shadows.",
   "Face fully visible: no sunglasses, hats pulled low, or hands over the face.",
   "A recent photo, in focus, with the face filling a good part of the frame.",
@@ -85,9 +101,9 @@ async function ownedChild(userId: string, childId: string) {
   return db.childProfile.findFirst({ where: { id: childId, userId } });
 }
 
-/** `detail` is the technical reason, shown only to admins. */
+/** `detail` is the technical reason, shown only to admins. `note`: a described dog's photo kept under the gentler check. */
 export type PhotoResult =
-  | { ok: true; photoId: string }
+  | { ok: true; photoId: string; note?: string }
   /** crop: where the main face is (fractions), when cropping to it would likely fix the photo. */
   | { ok: false; message: string; problems: string[]; detail?: string; crop?: FaceBox };
 
@@ -109,71 +125,169 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
   if (!pet && !consent && !child.guardianConsentAt) {
     return {
       ok: false,
-      message: grownUp ? "Please confirm these are photos of you, or that this person has given you permission." : "Please confirm you are this child's parent or legal guardian, or have their permission.",
+      message: grownUp ? "Please confirm these are photos of you, or that this person has given you permission." : "Please confirm you are this child's parent or legal guardian, or have permission from their parent or legal guardian.",
       problems: [],
     };
   }
   const count = await db.childPhoto.count({ where: { childId } });
   if (count >= MAX_PHOTOS) return { ok: false, message: `You can upload up to ${MAX_PHOTOS} photos. Remove one first.`, problems: [] };
 
-  let photo;
+  const r = await checkPhotoBytes(userId, file, subject, { childId });
+  if (!r.ok) return { ok: false, message: r.message, problems: [], ...(r.detail ? { detail: r.detail } : {}) };
+  // A described dog's photo only has to show an animal and no people: the description fills in the rest.
+  const v = photoVerdict(r.check, subject, !!petDescription(child));
+  if (!v.ok) return { ok: false, message: v.message, crop: v.crop, problems: v.problems };
+
+  const s = await storeCheckedPhoto(userId, childId, r.photo, r.check.faces);
+  if (!s.ok) return { ok: false, message: s.message, problems: [], detail: s.detail };
+  if (!pet && !child.guardianConsentAt) await db.childProfile.update({ where: { id: childId }, data: { guardianConsentAt: new Date() } });
+  return v.lenient ? { ok: true, photoId: s.photoId, note: DESCRIBED_PHOTO_NOTE } : { ok: true, photoId: s.photoId };
+}
+
+/** What checkPhotoBytes found: the normalized photo and the checker's answer, or why there is no answer. */
+export type PhotoBytesResult =
+  | { ok: true; photo: ImageData; check: PhotoCheck }
+  | { ok: false; reason: "unreadable" | "busy" | "hourly" | "daily" | "credits" | "refused" | "failed"; message: string; detail?: string };
+
+/** Photos one account may send to be read in an hour, checked or not: three times its hourly photo checks (60 by default). Admins aren't limited, as with every photo limit. */
+export const photoReadsPerHour = () => 3 * getConfig().PHOTO_CHECKS_PER_HOUR;
+/** Said when an account has sent more photos to read than that. */
+export const TOO_MANY_PHOTOS = "You've sent a lot of photos in the last hour. Please wait a little, then try again.";
+
+// When each account's photos were read in the last hour (this website process; it is the only one).
+const reads = new Map<string, number[]>();
+
+/**
+ * Takes one of the account's photo reads for this hour, or says there's none left. Reading a photo
+ * is free for the parent, but a big HEIC one costs the website seconds of work, and the hourly
+ * limit on photo checks only counts photos that could be read. Kept in memory, so it costs nothing.
+ */
+export function takePhotoRead(userId: string, now = Date.now()): boolean {
+  const recent = (reads.get(userId) ?? []).filter((t) => t > now - 3600_000);
+  if (recent.length >= photoReadsPerHour()) {
+    reads.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  // Bounded: an account whose hour has passed is dropped once there are many.
+  if (!reads.has(userId) && reads.size >= 10_000) for (const [k, v] of reads) if (!v.some((t) => t > now - 3600_000)) reads.delete(k);
+  reads.set(userId, recent);
+  return true;
+}
+
+async function isAdminAccount(userId: string): Promise<boolean> {
+  const u = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  return !!u && isAdminEmail(u.email);
+}
+
+/** Forgets every account's photo reads (tests). */
+export function forgetPhotoReads() {
+  reads.clear();
+}
+
+/**
+ * The check half of addPhoto, shared by every stored photo: the account's photo reads
+ * (takePhotoRead), normalizePhoto, then (vision provider not "mock") inlineCallRefusal("photo.check"),
+ * then oneAtATime(withCostCeiling(checkPhoto)), then the spend recorded on success or failure with `payload`.
+ */
+export async function checkPhotoBytes(userId: string, bytes: Buffer, subject: PhotoSubject, payload: Record<string, string>): Promise<PhotoBytesResult> {
+  // The account is looked up only once it is past the limit.
+  if (!takePhotoRead(userId) && !(await isAdminAccount(userId))) return { ok: false, reason: "hourly", message: TOO_MANY_PHOTOS };
+  let photo: ImageData;
   try {
-    photo = await normalizePhoto(file);
+    photo = await normalizePhoto(bytes);
   } catch (err) {
-    if (err instanceof PhotoProblem) return { ok: false, message: err.message, problems: [] };
+    if (err instanceof PhotoProblem) return { ok: false, reason: "unreadable", message: err.message };
     log.warn("Photo could not be read", { err });
-    return { ok: false, message: "We couldn't read that file as a photo. Please try a JPG, PNG or HEIC.", problems: [] };
+    return { ok: false, reason: "unreadable", message: "We couldn't read that file as a photo. Please try a JPG, PNG or HEIC." };
   }
 
   // A paid check: within the account's hourly limit, daily cap and credits, one at a time.
   const vision = getVisionProvider();
   const checkUsd = VISION_CHECK_USD[vision.name] ?? 0.03;
   if (vision.name !== "mock") {
-    const blocked = await inlineCallProblem(userId, "photo.check", checkUsd);
-    if (blocked) return { ok: false, message: blocked, problems: [] };
+    const refusal = await inlineCallRefusal(userId, "photo.check", checkUsd);
+    // "unfunded" is the word checks' allowance and can't happen for photos: treated as credits.
+    if (refusal) return { ok: false, reason: refusal.reason === "unfunded" ? "credits" : refusal.reason, message: refusal.message };
   }
   let check;
   try {
     // At most COST_CEILING_FACTOR times a check's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
-    check = await oneAtATime(userId, () => withCostCeiling("photo.check", checkCeilingUsd(vision.model, checkUsd), () => vision.checkPhoto(photo, subject)));
-    if (!check) return { ok: false, message: BUSY_MESSAGE, problems: [] };
+    // The parent waits for this check: the shorter time limits (lib/visitorWait.ts).
+    check = await whileVisitorWaits(() => oneAtATime(userId, () => withCostCeiling("photo.check", checkCeilingUsd(vision.model, checkUsd), () => vision.checkPhoto(photo, subject))));
+    if (!check) return { ok: false, reason: "busy", message: BUSY_MESSAGE };
   } catch (err) {
     // The failed check still cost money: charged like any other.
-    await recordFailedInlineSpend(userId, "photo.check", err, { payload: { childId } });
+    await recordFailedInlineSpend(userId, "photo.check", err, { payload });
     const detail = `Photo check (vision provider): ${String(err).slice(0, 300)}`;
     if ((err as { permanent?: boolean }).permanent) {
       // A final answer for this photo (the AI service won't look at it, or the check ran far too
       // long): checking the same photo again would get the same, and cost money each time.
-      log.warn("Photo check stopped for good", { childId, err: String(err) });
-      return { ok: false, message: PHOTO_REFUSED, problems: [], detail };
+      log.warn("Photo check stopped for good", { ...payload, err: String(err) });
+      return { ok: false, reason: "refused", message: PHOTO_REFUSED, detail };
     }
-    log.error("Photo check failed", { childId, err: String(err) });
-    return { ok: false, message: "We couldn't check this photo just now. Please try again in a few minutes.", problems: [], detail };
+    log.error("Photo check failed", { ...payload, err: String(err) });
+    return { ok: false, reason: "failed", message: "We couldn't check this photo just now. Please try again in a few minutes.", detail };
   }
-  await recordInlineSpend(userId, "photo.check", check.usage, { payload: { childId } });
-  if (!check.value.ok) {
-    const crop = check.value.cropWouldHelp && check.value.mainFace ? check.value.mainFace : undefined;
-    const who = pet ? "your pet" : grownUp ? "this person" : "your child";
-    return {
-      ok: false,
-      message: crop ? (pet ? "Let's crop this photo to just your pet." : "Let's crop this photo to the main face.") : "This photo won't give a good likeness.",
-      crop,
-      problems: check.value.problems.length ? check.value.problems : [`Please try a clearer photo of just ${who}.`],
-    };
-  }
+  await recordInlineSpend(userId, "photo.check", check.usage, { payload });
+  return { ok: true, photo, check: check.value };
+}
 
-  const row = await db.childPhoto.create({ data: { childId, storageKey: "pending", width: photo.width, height: photo.height, faces: check.value.faces } });
-  const key = keys.photo(userId, childId, row.id);
+export type PhotoVerdict = { ok: true; lenient: boolean } | { ok: false; message: string; problems: string[]; crop?: FaceBox };
+
+/** addPhoto's pass rule, unchanged: a described dog may pass on relaxedOk. */
+export function photoVerdict(check: PhotoCheck, subject: PhotoSubject, describedDog: boolean): PhotoVerdict {
+  const pet = subject === "pet";
+  const lenient = pet && !check.ok && !!check.relaxedOk && describedDog;
+  if (check.ok || lenient) return { ok: true, lenient };
+  const crop = check.cropWouldHelp && check.mainFace ? check.mainFace : undefined;
+  const who = pet ? "your pet" : subject === "grownup" ? "this person" : "the child";
+  return {
+    ok: false,
+    message: crop ? (pet ? "Let's crop this photo to just your pet." : "Let's crop this photo to the main face.") : "This photo won't give a good likeness.",
+    crop,
+    problems: check.problems.length ? check.problems : [`Please try a clearer photo of just ${who}.`],
+  };
+}
+
+/** A new photo id: 32 lowercase hex characters (crypto.randomBytes(16)). */
+export function newPhotoId(): string {
+  return randomBytes(16).toString("hex");
+}
+
+export type StoredPhoto = { ok: true; photoId: string } | { ok: false; message: string; detail: string };
+
+const PHOTO_NOT_SAVED = "We couldn't save this photo just now. Please try again in a few minutes.";
+
+/**
+ * Stores a checked photo for a profile: the object first, then the ChildPhoto row with `id`
+ * (or a new one), so no "pending" row can ever be left behind.
+ */
+export async function storeCheckedPhoto(userId: string, childId: string, photo: ImageData, faces: number | null, id?: string): Promise<StoredPhoto> {
+  const photoId = id ?? newPhotoId();
+  const key = keys.photo(userId, childId, photoId);
   try {
     await getStorage().put(key, photo.data, photo.mimeType);
   } catch (err) {
-    await db.childPhoto.delete({ where: { id: row.id } }).catch(() => undefined);
     log.error("Photo could not be stored", { childId, err: String(err) });
-    return { ok: false, message: "We couldn't save this photo just now. Please try again in a few minutes.", problems: [], detail: `Photo storage: ${String(err).slice(0, 300)}` };
+    return { ok: false, message: PHOTO_NOT_SAVED, detail: `Photo storage: ${String(err).slice(0, 300)}` };
   }
-  await db.childPhoto.update({ where: { id: row.id }, data: { storageKey: key } });
-  if (!pet && !child.guardianConsentAt) await db.childProfile.update({ where: { id: childId }, data: { guardianConsentAt: new Date() } });
-  return { ok: true, photoId: row.id };
+  try {
+    await db.childPhoto.create({ data: { id: photoId, childId, storageKey: key, width: photo.width, height: photo.height, faces } });
+  } catch (err) {
+    if ((err as { code?: string }).code === "P2002") {
+      const row = await db.childPhoto.findUnique({ where: { id: photoId }, select: { childId: true } });
+      // A retried Make: this photo is already this profile's.
+      if (row?.childId === childId) return { ok: true, photoId };
+      // One crop id sent for two people (two rounds at once, or a tampered request): the object just put
+      // under this child's prefix goes; the other row's object is a different key.
+      await getStorage().delete(key).catch(() => undefined);
+      return { ok: false, message: PHOTO_NOT_SAVED, detail: "Photo storage: this photo id belongs to another profile" };
+    }
+    await getStorage().delete(key).catch(() => undefined);
+    throw err;
+  }
+  return { ok: true, photoId };
 }
 
 export async function deletePhoto(userId: string, photoId: string) {
@@ -191,6 +305,15 @@ export async function deleteAllPhotos(childId: string) {
   return photos.length;
 }
 
+/** Deletes the photos created at or before `at` (every photo when `at` is null). Returns how many. */
+export async function deletePhotosUpTo(childId: string, at: Date | null): Promise<number> {
+  if (at === null) return deleteAllPhotos(childId);
+  const photos = await db.childPhoto.findMany({ where: { childId, createdAt: { lte: at } }, select: { id: true, storageKey: true } });
+  for (const p of photos) await getStorage().delete(p.storageKey);
+  await db.childPhoto.deleteMany({ where: { id: { in: photos.map((p) => p.id) } } });
+  return photos.length;
+}
+
 export function sheetOptionCost(count = getConfig().CHARACTER_SHEET_OPTIONS) {
   const p = IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE;
   return Math.round(count * p.perSheetOption * 100) / 100;
@@ -203,13 +326,6 @@ export function sheetOptionCost(count = getConfig().CHARACTER_SHEET_OPTIONS) {
  */
 export const SAME_SUBJECT = { OR: [{ newborn: true, child: { newborn: true } }, { newborn: false, child: { newborn: false } }] } satisfies Prisma.CharacterSheetWhereInput;
 
-/** Sets of characters made for this person in this style (since an admin last reset the account's count), counting only drawings of who they are now. */
-export async function roundsUsed(childId: string, style: ArtStyle) {
-  const child = await db.childProfile.findUnique({ where: { id: childId }, select: { user: { select: { characterResetAt: true } } } });
-  const since = child?.user.characterResetAt;
-  return db.characterSheet.count({ where: { childId, style, status: { not: "failed" }, ...SAME_SUBJECT, ...(since ? { createdAt: { gte: since } } : {}) } });
-}
-
 export type StartSheetResult = { ok: true; sheetId: string } | { ok: false; message: string };
 
 /** True when this person has a character in the house style, or one is being drawn or waiting to be picked. */
@@ -217,58 +333,67 @@ export async function hasHouseCharacter(childId: string) {
   return (await db.characterSheet.count({ where: { childId, style: HOUSE_STYLE, status: { in: ["generating", "draft", "approved"] }, ...SAME_SUBJECT } })) > 0;
 }
 
-export async function startCharacterSheet(userId: string, childId: string, input: { style: string; outfit?: string }): Promise<StartSheetResult> {
+/** What a drawing starts from: the style, an optional outfit and, when drawing again, what should change. */
+export interface StartSheetInput {
+  style: string;
+  outfit?: string;
+  /** Drawing again: what should change ("curlier hair, add freckles"). The latest drawing is sent along. */
+  note?: string;
+}
+
+export { SHEET_NOTE_MAX };
+
+export async function startCharacterSheet(userId: string, childId: string, input: StartSheetInput): Promise<StartSheetResult> {
   // One money decision at a time for this account (lib/credits/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as StartSheetResult, () => startCharacterSheetLocked(userId, childId, input));
 }
 
-async function startCharacterSheetLocked(userId: string, childId: string, input: { style: string; outfit?: string }): Promise<StartSheetResult> {
+async function startCharacterSheetLocked(userId: string, childId: string, input: StartSheetInput): Promise<StartSheetResult> {
   const child = await ownedChild(userId, childId);
   if (!child) return { ok: false, message: "Child not found." };
   const style = ArtStyleSchema.safeParse(input.style);
   if (!style.success) return { ok: false, message: "Please pick an art style." };
   const outfit = input.outfit?.trim().slice(0, 160) || undefined;
-  if (outfit) {
-    const hit = checkFieldsForProtectedNames({ outfit });
+  const note = input.note?.trim().slice(0, SHEET_NOTE_MAX) || undefined;
+  if (outfit || note) {
+    const hit = checkFieldsForProtectedNames({ outfit, note });
     if (hit) return { ok: false, message: hit.match.message };
   }
   // A newborn is drawn from the parent's description (no photos); everyone else from their photos.
   const newborn = profileSubject(child) === "newborn";
   if (newborn) {
     if (!parseBabyLook(child.babyLook)) return { ok: false, message: `Describe how ${child.nickname || child.firstName} looks first.` };
-  } else if ((await db.childPhoto.count({ where: { childId } })) === 0) {
-    return { ok: false, message: "Add at least one photo first." };
+  } else if ((await db.childPhoto.count({ where: { childId } })) === 0 && !petDescription(child)) {
+    // A dog can be drawn from the parent's description when there's no photo. Anyone else with no photos
+    // left (they're deleted once a character is chosen, by default) is drawn again from that chosen
+    // drawing: the same character with the parent's changes, so there must be a change to make.
+    if (!(await chosenDrawingKey(childId, style.data))) return { ok: false, message: child.kind === "pet" ? petNeedsMessage(child) : "Add at least one photo first." };
+    if (!note && !outfit) return { ok: false, message: sayWhatChanges(child.kind === "pet") };
   }
 
+  // As many tries as the parent likes: each one is paid for with credits.
   const cfg = getConfig();
-  const used = await roundsUsed(childId, style.data);
-  if (used >= cfg.CHARACTER_SHEET_MAX_ROUNDS) {
-    return { ok: false, message: `You've drawn ${used} characters in this style, which is the limit. Use one of the drawings you have.` };
-  }
-  const overLimit = await checkAllowance(userId, "character");
-  if (!overLimit) {
-    const credit = await creditProblem(userId, (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * cfg.CHARACTER_SHEET_OPTIONS);
-    if (credit) return { ok: false, message: credit };
-  }
-  if (overLimit) return { ok: false, message: overLimit };
+  const credit = await creditProblem(userId, (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * cfg.CHARACTER_SHEET_OPTIONS);
+  if (credit) return { ok: false, message: credit };
   if (await db.characterSheet.count({ where: { childId, status: "generating" } })) {
     return { ok: false, message: "This character is already being drawn. Give it a minute." };
   }
+  // Admins are charged but never held to the daily limit.
   const today = await dailyUsage(userId);
-  if (today.costUsd + sheetOptionCost() > cfg.DAILY_COST_CAP_USD) {
+  if (today.costUsd + sheetOptionCost() > cfg.DAILY_COST_CAP_USD && (await heldToDailyLimit(userId))) {
     return { ok: false, message: `This would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}.` };
   }
-  // The (paid) word check only after the free checks above.
-  if (outfit) {
-    const mod = await moderate(outfit, { userId });
-    if (!mod.ok) return { ok: false, message: mod.message ?? "Please describe the outfit differently." };
+  // The (paid) word check only after the free checks above: one check for the outfit and the note together.
+  if (outfit || note) {
+    const mod = await moderate([outfit, note].filter(Boolean).join(". "), { userId });
+    if (!mod.ok) return { ok: false, message: mod.message ?? (note ? "Please describe the changes differently." : "Please describe the outfit differently.") };
   }
 
-  // "Try N" on the page counts every try ever made (of the baby, or from photos), so numbers don't repeat after an admin reset.
+  // "Try N" on the page counts every try ever made (of the baby, or from photos).
   const madeBefore = await db.characterSheet.count({ where: { childId, style: style.data, status: { not: "failed" }, newborn } });
   const sheet = await db.$transaction(async (tx) => {
     const s = await tx.characterSheet.create({
-      data: { childId, style: style.data, outfit: outfit ?? null, round: madeBefore + 1, newborn, status: "generating", imageKeys: [] as unknown as Prisma.InputJsonValue },
+      data: { childId, style: style.data, outfit: outfit ?? null, note: note ?? null, round: madeBefore + 1, newborn, status: "generating", imageKeys: [] as unknown as Prisma.InputJsonValue },
     });
     await enqueue("character.sheet", { sheetId: s.id }, { userId, childId, maxAttempts: 2 }, tx);
     return s;
@@ -281,7 +406,7 @@ export type ApproveSheetResult = { ok: true; deletedPhotos: number } | { ok: fal
 /** What the locked part decided, and the storage it leaves to clean up once the lock is released (none for a repeat click). */
 type ApproveClaim =
   | { ok: false; message: string }
-  | { ok: true; cleanup: { childId: string; unchosenKeys: string[]; passedOverKeys: string[]; deleteOriginals: boolean } | null };
+  | { ok: true; cleanup: { childId: string; unchosenKeys: string[]; passedOverKeys: string[]; deleteOriginals: boolean; photosAt: Date | null } | null };
 
 /**
  * Approves one option: it becomes the child's character for this style, the
@@ -296,9 +421,10 @@ export async function approveSheetOption(userId: string, sheetId: string, index:
   if (!c) return { ok: true, deletedPhotos: 0 };
   // The clean-up is slow storage work with no money decision in it, so it runs after the lock is released.
   // Unchosen options and the earlier tries' drawings are no longer needed (they still count as tries).
-  for (const key of c.unchosenKeys) await getStorage().delete(key);
-  for (const key of c.passedOverKeys) await getStorage().delete(key).catch(() => undefined);
-  return { ok: true, deletedPhotos: c.deleteOriginals ? await deleteAllPhotos(c.childId) : 0 };
+  for (const key of c.unchosenKeys) await deleteWithScreenCopy(key);
+  for (const key of c.passedOverKeys) await deleteWithScreenCopy(key);
+  // Only the photos this drawing was made from: one added while it was being drawn stays.
+  return { ok: true, deletedPhotos: c.deleteOriginals ? await deletePhotosUpTo(c.childId, c.photosAt) : 0 };
 }
 
 /** True when this option is already the child's character: a repeat click on the drawing just chosen. */
@@ -342,6 +468,7 @@ async function claimSheetOption(userId: string, sheetId: string, index: number):
       unchosenKeys: imageKeys.filter((_, i) => i !== index),
       passedOverKeys: passedOver.flatMap((s) => s.imageKeys as string[]),
       deleteOriginals: sheet.child.deleteOriginalsAfterApproval,
+      photosAt: sheet.photosAt,
     },
   };
 }
@@ -356,14 +483,16 @@ export async function deleteCharacterSheet(userId: string, sheetId: string): Pro
   const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId } }, include: { child: true } });
   if (!sheet || sheet.status === "deleted") return { ok: false, message: "That character was not found." };
   if (sheet.status === "generating") return { ok: false, message: "This character is still being drawn. Delete it once it's done." };
-  const storage = getStorage();
-  for (const key of sheet.imageKeys as string[]) await storage.delete(key).catch(() => undefined);
+  for (const key of sheet.imageKeys as string[]) await deleteWithScreenCopy(key);
   await db.$transaction(async (tx) => {
     await tx.characterSheet.update({
       where: { id: sheet.id },
       data: { status: "deleted", imageKeys: [] as unknown as Prisma.InputJsonValue, selectedIndex: null, bible: Prisma.DbNull, bibleStatus: "none" },
     });
-    await tx.generationJob.updateMany({ where: { type: "character.bible", status: "queued", childId: sheet.childId }, data: { status: "cancelled" } });
+    // Only this character's description: another drawing of the same person may be waiting for its own.
+    const queued = await tx.generationJob.findMany({ where: { type: "character.bible", status: "queued", childId: sheet.childId }, select: { id: true, payload: true } });
+    const mine = queued.filter((j) => (j.payload as { sheetId?: string } | null)?.sheetId === sheet.id).map((j) => j.id);
+    if (mine.length) await tx.generationJob.updateMany({ where: { id: { in: mine }, status: "queued" }, data: { status: "cancelled" } });
     if (sheet.child.activeCharacterSheetId === sheet.id) {
       // Fall back to the newest remaining approved character in another style, if any (of who they are now).
       const next = await tx.characterSheet.findFirst({ where: { childId: sheet.childId, status: "approved", newborn: sheet.child.newborn, id: { not: sheet.id } }, orderBy: { approvedAt: "desc" } });
@@ -373,18 +502,26 @@ export async function deleteCharacterSheet(userId: string, sheetId: string): Pro
   return { ok: true };
 }
 
-export async function saveBible(userId: string, sheetId: string, raw: unknown) {
-  const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId }, status: "approved" } });
-  if (!sheet) return { ok: false as const, message: "Character not found." };
-  const parsed = CharacterBibleSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false as const, message: "Please fill in every field (use \"none\" when a trait is absent)." };
-  const text = Object.values(parsed.data).join(". ");
+export type SaveBibleResult = { ok: true; bible: CharacterBible } | { ok: false; message: string; field?: BibleKey };
+
+/**
+ * A parent's fixes to a character's details (the words sent with the drawing for every picture).
+ * Checked field by field and kept exactly as typed (trimmed): a field that's too long is refused by
+ * name, never cut. Pictures drawn from now on use them; the drawing itself never changes.
+ */
+export async function saveBible(userId: string, sheetId: string, raw: Partial<Record<BibleKey, string>>): Promise<SaveBibleResult> {
+  const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId }, status: "approved" }, include: { child: true } });
+  if (!sheet) return { ok: false, message: "Character not found." };
+  const subject = profileSubject(sheet.child);
+  const checked = checkBibleInput(raw, { pet: subject === "pet", newborn: subject === "newborn" });
+  if (!checked.ok) return { ok: false, message: checked.message, field: checked.field };
+  const text = Object.values(checked.bible).join(". ");
   const hit = checkFieldsForProtectedNames({ bible: text });
-  if (hit) return { ok: false as const, message: hit.match.message };
+  if (hit) return { ok: false, message: hit.match.message };
   const mod = await moderate(text, { userId });
-  if (!mod.ok) return { ok: false as const, message: mod.message ?? "Please rephrase." };
-  await db.characterSheet.update({ where: { id: sheet.id }, data: { bible: parsed.data as unknown as Prisma.InputJsonValue, bibleStatus: "ready" } });
-  return { ok: true as const };
+  if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };
+  await db.characterSheet.update({ where: { id: sheet.id }, data: { bible: checked.bible as unknown as Prisma.InputJsonValue, bibleStatus: "ready" } });
+  return { ok: true, bible: checked.bible };
 }
 
 export async function setDeleteOriginals(userId: string, childId: string, value: boolean) {

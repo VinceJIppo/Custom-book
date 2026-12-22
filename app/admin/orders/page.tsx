@@ -8,6 +8,8 @@ import { isReversed, STATUS_LABELS, type OrderStatus } from "@/lib/orders/status
 import { OrderStatusBadge } from "@/components/OrderStatus";
 import { checkStatusAction, closeDisputeAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
 import type { ShippingAddress } from "@/lib/providers/print/types";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     take: 200,
     include: { user: { select: { email: true, deletedAt: true } } },
   });
+  const times = await viewerTimes();
   const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created"));
   // Refunded and charged-back orders aren't money in.
   const counted = orders.filter((o) => o.paidAt && !isReversed(o.status));
@@ -30,10 +33,11 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
+      <BackToAdmin />
       <div>
         <h1 className="heading">All orders</h1>
         <Link href="/admin/users" className="ss-link body-s inline-flex min-h-11 items-center">
-          Customers and rewards
+          Customers
         </Link>
         <p className="mt-2 text-ink-muted">
           {orders.length} shown · {formatMoney(paidCents)} paid · {formatMoney(marginCents)} margin · {attention.length} need attention
@@ -85,7 +89,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                       {o.id.slice(-8).toUpperCase()}
                     </Link>
                     <div>{o.bookTitle}</div>
-                    <div className="text-ink-muted">{o.createdAt.toLocaleString()}</div>
+                    <div className="text-ink-muted">{times.moment(o.createdAt)}</div>
                   </td>
                   <td className="p-3">
                     <div>{o.user.deletedAt ? <span className="text-ink-muted">Deleted account</span> : o.user.email}</div>

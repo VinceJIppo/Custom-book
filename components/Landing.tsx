@@ -8,6 +8,7 @@ import {
   NewStoryRibbon,
   type CoverGround,
 } from "@/components/brand/BookCover";
+import { shippedSamples, storyPictures } from "@/lib/themeSamples";
 
 /**
  * The home page for visitors, built to storystar-brand/BRAND.md section 10:
@@ -69,7 +70,11 @@ export function Landing({
   startHref: string;
 }) {
   // The base stories, each from its own world.
-  const stories = houseStories(loadBuiltInThemeFiles()).map((s) => s.starter);
+  const stories = houseStories(loadBuiltInThemeFiles()).map(({ theme, starter }) => ({
+    ...starter,
+    // The story's own picture, or its world's sample pictures (npm run theme-samples).
+    picture: storyPictures(theme.id, [starter.id], shippedSamples(theme.id))[starter.id],
+  }));
   return (
     <div className="-mb-8 -mt-8 sm:-mb-12 sm:-mt-12">
       {/* 1. Hero */}
@@ -106,7 +111,7 @@ export function Landing({
               </li>
               <li>
                 <Star />
-                Ships in 3-5 days
+                Printed in 3 to 5 business days
               </li>
             </ul>
           </div>
@@ -193,6 +198,7 @@ export function Landing({
                   title={s.title}
                   ground={GROUNDS[i % GROUNDS.length]}
                   ribbon={i === 0 ? <NewStoryRibbon /> : undefined}
+                  art={s.picture}
                 />
                 <div className="ss-book__meta">
                   <h3 className="ss-book__title">{s.title}</h3>
@@ -313,16 +319,19 @@ export function Landing({
                 data is removed, photos are stored encrypted, and by default the
                 original photos are deleted as soon as you approve the
                 character.{" "}
-                <Link className="ss-link" href="/photo-privacy">
-                  Read our photo privacy page
+                <Link className="ss-link" href="/privacy#photos">
+                  Read how we handle photos
                 </Link>
               </p>
             </div>
             <div className="ss-faq__item">
               <h3>When will it arrive?</h3>
               <p>
-                [YOUR SHIPPING WINDOW]. Gift orders can ship straight to the
-                lucky reader.
+                Lulu, our print partner, usually prints each book in 3 to 5
+                business days. Then it ships at the speed you choose at
+                checkout, from standard mail to overnight, and checkout shows
+                the estimated arrival dates for each option. Gift orders can
+                ship straight to the lucky reader.
               </p>
             </div>
           </div>

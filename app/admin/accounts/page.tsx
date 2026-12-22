@@ -6,6 +6,8 @@ import { approvalMode, pendingAccounts } from "@/lib/accounts/approval";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
 import { decideAccountAction } from "./actions";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +19,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
   const sp = await searchParams;
-  const accounts = await pendingAccounts();
+  const [accounts, times] = await Promise.all([pendingAccounts(), viewerTimes()]);
   const waiting = accounts.filter((a) => a.approval === "pending");
   const declined = accounts.filter((a) => a.approval === "rejected");
   // Why each account was held, and how many accounts came from the same network this week.
@@ -36,7 +38,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
     <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <span className="min-w-0 break-words">
         <span className="font-semibold">{a.email}</span>
-        <span className="block text-sm text-ink-muted">signed up {a.createdAt.toLocaleString()}</span>
+        <span className="block text-sm text-ink-muted">signed up {times.moment(a.createdAt)}</span>
         {reasons.length > 0 && <span className="block text-sm text-ink">Held because: {reasons.join("; ")}</span>}
         {sameNetwork > 0 && (
           <span className="block text-sm text-ink-muted">
@@ -60,6 +62,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
   };
   return (
     <div className="space-y-6">
+      <BackToAdmin />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="heading">New accounts</h1>
         <Link href="/admin/users" className="ss-link body-s inline-flex min-h-11 items-center">

@@ -1,9 +1,16 @@
 import { z } from "zod";
-import { ArtStyleSchema } from "./theme";
+import { ArtStyleSchema, MAX_CAST_CEILING } from "./theme";
 import { VoiceIdSchema } from "./voices";
 
 export const STORY_LENGTHS = [12, 16, 20, 24] as const;
 export type StoryLength = (typeof STORY_LENGTHS)[number];
+/**
+ * Story pages in every new book. With the 4 fixed pages (bookplate, dedication, title, The End) a
+ * 20-page story fills a 24-page hardcover, Lulu's minimum, so no filler pages are added; the book then
+ * closes with one endpaper and StoryStar's "Our story" page (26 printed pages, lib/print/padding.ts).
+ * (12 or 16 pages printed with 8 or 4 pattern pages at the back.)
+ */
+export const DEFAULT_STORY_LENGTH: StoryLength = 20;
 export const READING_LEVELS = ["2-4", "4-6", "6-8"] as const;
 export const ReadingLevelSchema = z.enum(READING_LEVELS);
 export type ReadingLevel = z.infer<typeof ReadingLevelSchema>;
@@ -13,6 +20,11 @@ export const READING_LEVEL_RULES: Record<ReadingLevel, { label: string; rule: st
   "4-6": { label: "Ages 4 to 6", rule: "Two or three short sentences per page.", sentences: [2, 3] },
   "6-8": { label: "Ages 6 to 8", rule: "A short paragraph per page (three to five sentences).", sentences: [3, 5] },
 };
+
+/** A pet's own book is read aloud to the family's children: pitched at the oldest level, which suits a longer story. */
+export const PET_STAR_READING_LEVEL: ReadingLevel = "6-8";
+/** A grandparent's own book is read aloud to the grandkids, at the oldest level too. */
+export const GRANDPARENT_STAR_READING_LEVEL: ReadingLevel = "6-8";
 
 export function readingLevelForAge(age: number): ReadingLevel {
   if (age < 4) return "2-4";
@@ -48,7 +60,8 @@ export const BookOptionsSchema = z.object({
   /** Other people in the story (grown-ups or other children), each with an optional note about their part. */
   cast: z
     .array(z.object({ profileId: z.string().min(1), part: z.string().trim().max(300).optional() }))
-    .max(3, "Choose up to 3 other people")
+    // Each story says how many it has room for (lib/books/service.ts checks it); this is the most any story takes.
+    .max(MAX_CAST_CEILING, `Choose up to ${MAX_CAST_CEILING} other people`)
     .optional(),
   /** Who the story centers on: the child (default) or one of the cast. */
   spotlightId: z.string().optional(),

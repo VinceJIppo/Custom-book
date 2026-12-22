@@ -100,7 +100,7 @@ describe("newborn profiles", () => {
 
   it("refuses a newborn without a look, and an ordinary child aged 0", async () => {
     const noLook = await createChild(userId, { firstName: "June", age: 0, newborn: true, pronouns: "she", favorites: none, friends: [] });
-    expect(noLook).toMatchObject({ ok: false, errors: { babyLook: "Tell us how your baby looks." } });
+    expect(noLook).toMatchObject({ ok: false, errors: { babyLook: "Tell us how the baby looks." } });
     const blank = await createChild(userId, { firstName: "June", age: 0, newborn: true, pronouns: "she", favorites: none, friends: [], babyLook: { ...baby, hairColor: "", eyeColor: "" } });
     expect(blank).toMatchObject({ ok: false, errors: { "babyLook.hairColor": expect.any(String), "babyLook.eyeColor": "Pick an eye color." } });
     expect(await createChild(userId, { firstName: "Mia", age: 0, pronouns: "she", favorites: none, friends: [] })).toMatchObject({ ok: false, errors: { age: "Age must be 1 to 12" } });
@@ -224,8 +224,8 @@ describe("saving from the forms", () => {
     const mia = await db.childProfile.findFirstOrThrow({ where: { userId } });
     expect(url).toBe(`/children/${mia.id}/character?new=1`);
     expect(mia).toMatchObject({ age: 5, newborn: false, babyLook: null });
-    // Ticking newborn on an existing child saves the look without drawing on its own.
-    expect(await redirectOf(saveChildAction(null, newbornForm({ id: mia.id, firstName: "Mia" })))).toBe(`/children/${mia.id}`);
+    // Ticking newborn on an existing child saves the look without drawing on its own, and goes back to their page.
+    expect(await redirectOf(saveChildAction(null, newbornForm({ id: mia.id, firstName: "Mia" })))).toBe(`/children/${mia.id}/character`);
     expect(await db.childProfile.findUniqueOrThrow({ where: { id: mia.id } })).toMatchObject({ age: 0, newborn: true });
     expect(drawing.calls).toEqual([]);
 
@@ -239,7 +239,7 @@ describe("saving from the forms", () => {
     const pet = await db.childProfile.findFirstOrThrow({ where: { userId } });
     expect(url).toBe(`/children/${pet.id}/character?new=1`);
     expect(pet).toMatchObject({ kind: "pet", species: "dog", pronouns: "they", look: null });
-    expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "cat", pronouns: "she" })))).toBe(`/children/${pet.id}`);
+    expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "cat", pronouns: "she" })))).toBe(`/children/${pet.id}/character`);
     expect(await db.childProfile.findUniqueOrThrow({ where: { id: pet.id } })).toMatchObject({ species: "cat", pronouns: "she" });
     expect(await savePetAction(null, form({ firstName: "Biscuit", species: "" }))).toMatchObject({ ok: false, errors: { species: expect.any(String) } });
   });
@@ -250,7 +250,7 @@ describe("saving from the forms", () => {
     features.live = false;
     expect(await savePetAction(null, form({ firstName: "Pepper", species: "cat" }))).toEqual({ ok: false, errors: {}, message: PETS_NOT_YET });
     expect(await db.childProfile.count({ where: { userId, kind: "pet" } })).toBe(1);
-    expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "beagle" })))).toBe(`/children/${pet.id}`);
+    expect(await redirectOf(savePetAction(null, form({ id: pet.id, firstName: "Biscuit", species: "beagle" })))).toBe(`/children/${pet.id}/character`);
     expect(await db.childProfile.findUniqueOrThrow({ where: { id: pet.id } })).toMatchObject({ species: "beagle" });
   });
 });

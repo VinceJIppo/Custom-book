@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { createChild } from "@/lib/children/service";
-import { createAndStartBook } from "@/lib/books/service";
+import { createAndStartBook, retryBook } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { requestNewCover, updatePageText } from "@/lib/books/pages";
@@ -10,7 +10,6 @@ import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getModeration, resetProviders } from "@/lib/providers/registry";
 import { getCredits } from "@/lib/credits";
-import { lifetimeUsage } from "@/lib/allowance";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getStorage } from "@/lib/storage";
@@ -69,6 +68,7 @@ describe("changing the story during review", () => {
     vi.restoreAllMocks();
     process.env.STORY_REVIEW = "false";
     process.env.CREDITS_ENABLED = "false";
+    process.env.SET_PICTURE = "false";
     resetConfigCache();
     resetProviders();
   });
@@ -150,6 +150,24 @@ describe("changing the story during review", () => {
     expect((await requestNewCover(other.id, bookId)).ok).toBe(false);
   });
 
+  it("the cover, and a cover redraw, match the set picture's land only: no place and no props", async () => {
+    process.env.SET_PICTURE = "true";
+    resetConfigCache();
+    await approveStory(userId, bookId);
+    await drainQueue();
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    expect((await requestNewCover(userId, bookId, "show Charlie waving by the stream")).ok).toBe(true);
+    await drainQueue();
+    const covers = images.reqs.filter((r) => r.label === "Cover");
+    expect(covers).toHaveLength(2);
+    for (const cover of covers) {
+      expect(cover.set?.plate?.same).toBe(false);
+      expect(cover.set?.place).toBeUndefined();
+      expect(cover.set?.props).toEqual([]);
+      expect(buildIllustrationPrompt(cover)).toContain("This page happens somewhere else in the same land");
+    }
+  });
+
   it("a cover redraw that would be refused never pays for a word check on its note", async () => {
     await approveStory(userId, bookId);
     await drainQueue();
@@ -177,7 +195,7 @@ describe("changing the story during review", () => {
     expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: "queued" } })).toBe(1);
   });
 
-  it("charges a page-range rewrite that fails after the AI answered, changes nothing and keeps the rewrite allowance", async () => {
+  it("charges a page-range rewrite that fails after the AI answered and changes nothing", async () => {
     const before = await storyPages();
     vi.spyOn(story, "revisePages").mockRejectedValue(Object.assign(new Error("rewrite pages failed after 3 attempts: (root): bad"), { usage: { provider: "anthropic", costUsd: 0.3, attempts: 3 } }));
     const res = await rewritePageRange(userId, bookId, 3, 5, "make Charlie braver");
@@ -188,7 +206,6 @@ describe("changing the story during review", () => {
     expect(row.costUsd).toBe(0.3);
     expect((row.payload as { failed?: string; scope?: string })).toMatchObject({ scope: "pages", failed: expect.stringMatching(/failed after 3 attempts/) });
     expect((await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd).toBeCloseTo(0.3, 6);
-    expect((await lifetimeUsage(userId)).rewrite).toBe(0);
   });
 
   /** A real story provider whose every answer runs out of room (`output` tokens), with `input` tokens in. */
@@ -213,7 +230,6 @@ describe("changing the story during review", () => {
     expect((await storyPages()).map((p) => p.text)).toEqual(before.map((p) => p.text));
     const row = await db.generationJob.findFirstOrThrow({ where: { bookId, type: "page.revise" } });
     expect(row.costUsd).toBeCloseTo(2 * 0.336, 6);
-    expect((await lifetimeUsage(userId)).rewrite).toBe(0);
   });
 
   it("the picture plans, cut off at their full room, still get their one retry before the job's cost ceiling", async () => {
@@ -228,6 +244,15 @@ describe("changing the story during review", () => {
     expect(job.status).toBe("failed");
     expect(job.error).toMatch(/longer than usual/);
     expect(job.costUsd).toBeCloseTo(2 * 0.664, 6);
+    // The story was read first, so its pages have no plans: no picture can be drawn, and the book stops
+    // with "Try again" instead of queuing pictures that can only fail.
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("failed");
+    expect(await db.generationJob.count({ where: { bookId, type: "page.illustrate" } })).toBe(0);
+    // Try again plans the pictures and draws them.
+    resetProviders({ image: new MockImageProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
+    expect(await retryBook(userId, bookId)).toMatchObject({ ok: true, retried: 1 });
+    await drainQueue();
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
   });
 
   it("a page rewrite refused for a missing story plan never pays for a word check on its note", async () => {

@@ -7,6 +7,7 @@ import { Star } from "@/components/brand/Star";
 import { CastPicker, type CastOption } from "./CastPicker";
 import { WhimsyMeter } from "./WhimsyMeter";
 import type { FamilyParts } from "@/lib/schemas/theme";
+import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 
 export interface StoryCard {
   id: string;
@@ -28,6 +29,8 @@ export interface StoryCard {
   picture: string | null;
   /** The story's own colors, for a soft wash on the card until it has a sample picture. */
   palette: string[];
+  /** How many other people the story has room for (most have 3; a story made for grandparents has more). */
+  maxCast?: number;
 }
 
 const input = "ss-input mt-1";
@@ -42,7 +45,7 @@ function washOf(palette: string[]) {
 /**
  * Starting a book in two questions: which story, and who's in it. Everything
  * else is set for the parent: the story's own world, the house art style, the story's own
- * length (16 pages unless the story sets it), the reading level for the child's age, the story's own voice, the pet and best
+ * length (DEFAULT_STORY_LENGTH pages unless the story sets it), the reading level for the child's age, the story's own voice, the pet and best
  * friend when the profile has them, and pictures drawn right away.
  */
 export function SimpleBookForm({
@@ -54,8 +57,12 @@ export function SimpleBookForm({
   needsCharacter,
   heroReady,
 }: {
-  /** newborn: a newborn baby, drawn from the parent's description (the page offers only the newborn stories). */
-  child: { id: string; name: string; age: number; newborn?: boolean; petName: string | null; friend: string | null };
+  /**
+   * newborn: a newborn baby, drawn from the parent's description (the page offers only the newborn stories).
+   * pet: the family's pet stars (the page offers only the stories made for pets), with its kind of animal.
+   * grandparent: a grandparent stars (the page offers only the stories made for grandparents).
+   */
+  child: { id: string; name: string; age: number; newborn?: boolean; pet?: boolean; grandparent?: boolean; species?: string; petName: string | null; friend: string | null };
   style: string;
   readingLevel: string;
   stories: StoryCard[];
@@ -82,7 +89,7 @@ export function SimpleBookForm({
       <input type="hidden" name="childId" value={child.id} />
       <input type="hidden" name="themeId" value={story?.themeId ?? ""} />
       <input type="hidden" name="style" value={style} />
-      <input type="hidden" name="length" value={String(story?.length ?? 16)} />
+      <input type="hidden" name="length" value={String(story?.length ?? DEFAULT_STORY_LENGTH)} />
       <input type="hidden" name="readingLevel" value={readingLevel} />
       <input type="hidden" name="trimSize" value="square-8.5" />
       <input type="hidden" name="pictureSpeed" value="now" />
@@ -92,7 +99,23 @@ export function SimpleBookForm({
 
       {blocked && (
         <div className="ss-note ss-note--warn" role="alert">
-          {child.newborn ? (
+          {child.grandparent ? (
+            // A grandparent is drawn from photos, like any grown-up.
+            <>
+              First let&apos;s draw {child.name}: a couple of photos and about a minute, and you only do it once.{" "}
+              <Link href={`/children/${child.id}/character`} className="ss-link">
+                Add photos of {child.name}
+              </Link>
+            </>
+          ) : child.pet ? (
+            // A pet is drawn from photos, or (a dog) from the family's description.
+            <>
+              First let&apos;s draw {child.name}: a photo or two (or for a dog, a description) and about a minute, and you only do it once.{" "}
+              <Link href={`/children/${child.id}/character`} className="ss-link">
+                Draw {child.name}
+              </Link>
+            </>
+          ) : child.newborn ? (
             // A newborn is drawn from the parent's description, never from photos.
             <>
               First let&apos;s draw {child.name} from your description. It takes about a minute, and you only do it once.{" "}
@@ -163,6 +186,9 @@ export function SimpleBookForm({
         heroName={child.name}
         heroAge={child.age}
         heroNewborn={child.newborn}
+        heroPet={child.pet}
+        heroGrandparent={child.grandparent}
+        max={story?.maxCast}
         people={people}
         style={style}
         needsCharacter={needsCharacter}
@@ -178,7 +204,7 @@ export function SimpleBookForm({
         <div className="mt-4 grid gap-4">
           <label className="block">
             <span className="font-semibold">Dedication</span> <span className="text-sm text-ink-muted">or we&apos;ll write one</span>
-            <input name="dedication" maxLength={300} placeholder={`For ${child.name}, with love`} className={input} />
+            <input name="dedication" maxLength={300} placeholder={child.grandparent ? `For ${child.name}, with love from all of us` : `For ${child.name}, with love`} className={input} />
           </label>
           <label className="block">
             <span className="font-semibold">Anything we should include?</span>
@@ -198,7 +224,12 @@ export function SimpleBookForm({
           {!pending && <Star />}
           {pending ? "Starting..." : "Write my story"}
         </button>
-        <p className="text-sm text-ink-muted">We write the story first (about two minutes). You read it before any pictures are drawn.</p>
+        <p className="text-sm text-ink-muted">
+          {/* A longer story (the 24-page saga) took about ten minutes to write in a real run. */}
+          {(story?.length ?? DEFAULT_STORY_LENGTH) > DEFAULT_STORY_LENGTH
+            ? "We write the story first. This is a longer story, so it can take ten minutes or more. You read it before any pictures are drawn."
+            : "We write the story first (about two minutes). You read it before any pictures are drawn."}
+        </p>
       </div>
     </form>
   );

@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { FAMILY_EXTRAS_LIVE } from "../lib/features";
 
 test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-painted look", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "one run is enough for this flow");
@@ -15,15 +14,13 @@ test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-paint
 
   // A grown-up added on the family screen, with no photo...
   await page.goto("/people/new");
-  // Until pets are live (lib/features.ts) the same screen adds grown-ups only.
-  await expect(page.getByRole("heading", { level: 1, name: FAMILY_EXTRAS_LIVE ? "Add family members" : "Add a grown-up" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Add family members" })).toBeVisible();
   const row = page.getByTestId("family-row").first();
+  await row.getByRole("button", { name: "Mom" }).click();
   await row.locator("input[name^=firstName_]").fill("Bina");
-  await row.locator("input[name^=relationship_]").fill("Mom");
-  await row.locator("input[value=she]").check();
   await page.getByTestId("save-family").click();
-  await expect(page.getByTestId("family-summary").getByText("Bina: no photo yet.")).toBeVisible({ timeout: 30_000 });
-  const momId = (await page.getByTestId("family-summary").getByRole("link", { name: "Add photos" }).getAttribute("href"))!.split("/")[2];
+  await expect(page.getByTestId("family-summary").getByText("Bina: saved with no photo.")).toBeVisible({ timeout: 30_000 });
+  const momId = (await page.getByTestId("family-summary").getByRole("link", { name: "Open Bina’s page" }).getAttribute("href"))!.split("/")[2];
   // ...then a description instead of a photo character, and what the children call her, on her own page.
   await page.goto(`/people/${momId}/edit`);
   await page.locator("input[name=nickname]").fill(momName);
@@ -38,8 +35,8 @@ test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-paint
   await page.locator("input[value=he]").check();
   await page.getByRole("button", { name: "Next: add photos" }).click();
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(`Photos of`) })).toBeVisible();
-  await page.getByRole("link", { name: /^← / }).click();
-  await page.getByRole("link", { name: "New book" }).click();
+  const childId = new URL(page.url()).pathname.split("/")[2];
+  await page.goto(`/books/new?childId=${childId}`);
 
   await page.getByTestId("story-last-hen-home").click();
   // Long family lists show the first few people; open the full list if Mama isn't among them.
@@ -53,6 +50,8 @@ test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-paint
   await page.getByTestId("create-book").click();
 
   await expect(page).toHaveURL(/\/books\/\w+$/);
+  // The address changes while the loading screen shows: wait for the book page itself first.
+  await expect(page.getByTestId("book-title")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("progress")).toBeHidden({ timeout: 90_000 });
   const book = page.getByTestId("flipbook");
   await expect(book.getByText(`starring ${childName} and ${momName}`).first()).toBeVisible();

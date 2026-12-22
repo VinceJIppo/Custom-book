@@ -1,4 +1,6 @@
+import { vi } from "vitest";
 import { db } from "@/lib/db";
+import { SITE_LOCK_WAIT_MS, withSiteLock } from "@/lib/credits/lock";
 import type { ChildSnapshot } from "@/lib/schemas/child";
 import type { BookOptions } from "@/lib/schemas/book";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
@@ -35,6 +37,11 @@ export async function resetDb() {
   await db.signupEvent.deleteMany();
   await db.rateEvent.deleteMany();
   await db.spendLog.deleteMany();
+  // So are the site health records (/admin/health).
+  await db.clientReport.deleteMany();
+  await db.serverBoot.deleteMany();
+  // And the site's own small facts, such as how far the screen copy catch-up has got.
+  await db.siteState.deleteMany();
   resetSignupBackfill();
   resetPayerCache();
   await db.loginToken.deleteMany();
@@ -43,6 +50,9 @@ export async function resetDb() {
   await db.order.deleteMany();
   await db.page.deleteMany();
   await db.book.deleteMany();
+  await db.familyPhotoCrop.deleteMany();
+  await db.familyPhotoRun.deleteMany();
+  await db.consentRecord.deleteMany();
   await db.childProfile.deleteMany();
   await db.theme.deleteMany({ where: { isBuiltIn: false } });
   await db.user.deleteMany();
@@ -50,6 +60,30 @@ export async function resetDb() {
 
 export async function makeUser(email = "test@example.com") {
   return db.user.create({ data: { email, ageConfirmedAt: new Date() } });
+}
+
+/**
+ * Holds the site lock (lib/credits/lock.ts) until `release()`, as a stuck save would. While it is
+ * held, a request's 10 s wait for its turn runs out at once, so tests don't wait 10 s each.
+ */
+export async function holdSiteLock() {
+  const realSetTimeout = globalThis.setTimeout;
+  const wait = vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: () => void, ms?: number, ...args: unknown[]) => realSetTimeout(fn, ms === SITE_LOCK_WAIT_MS ? 5 : ms, ...args)) as typeof setTimeout);
+  let release!: () => void;
+  let held!: Promise<void>;
+  await new Promise<void>((started) => {
+    held = withSiteLock(() => {
+      started();
+      return new Promise<void>((r) => (release = r));
+    });
+  });
+  return {
+    release: async () => {
+      wait.mockRestore();
+      release();
+      await held;
+    },
+  };
 }
 
 /**

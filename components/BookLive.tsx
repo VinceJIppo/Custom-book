@@ -5,10 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Flipbook } from "@/components/flipbook/Flipbook";
 import { retryBookAction } from "@/app/actions";
+import { addToCartAction } from "@/app/cart/actions";
 import { RedrawCover } from "@/components/RedrawCover";
 import { Star } from "@/components/brand/Star";
+import { HomeScreenTip } from "@/components/HomeScreenTip";
+import { HideTips } from "@/components/homeScreen/HideTips";
 import type { BookView } from "@/lib/books/viewTypes";
 import type { BookProgress, StepState } from "@/lib/books/progress";
+import { failureWord, REPORT_AFTER_FAILURES, reportAsksFailing } from "@/components/clientReport";
 
 interface LiveState {
   status: string;
@@ -21,8 +25,100 @@ const ICON: Record<StepState, string> = { waiting: "○", working: "◐", done: 
 const COLOR: Record<StepState, string> = { waiting: "text-ink-muted", working: "text-delft animate-pulse", done: "text-persimmon", failed: "text-persimmon" };
 const STATE_LABEL: Record<StepState, string> = { waiting: "Waiting", working: "Working", done: "Done", failed: "Didn't finish" };
 
-/** Polls the book's status while it is being generated, then shows the flipbook. */
-export function BookLive({ bookId, initial, admin = false }: { bookId: string; initial: LiveState; admin?: boolean }) {
+/** How often the progress is asked for, and how often once QUIET_AFTER answers in a row brought nothing new. */
+export const POLL_MS = 4000;
+export const QUIET_POLL_MS = 10_000;
+export const QUIET_AFTER = 5;
+/**
+ * How long one ask may take. A stalled request (a half-open phone connection, a starved database) is
+ * given up after this, a little before the server's own budget for it (lib/watch/tryLater.ts
+ * STATUS_BUDGET_MS), so the server stops the work it was doing for this ask instead of finishing it
+ * for nobody.
+ */
+export const ASK_LIMIT_MS = 9000;
+/** The waits after 1, 2 and 3 or more failed or given-up asks in a row. An answer brings back the usual pace. */
+export const FAILURE_BACKOFF_MS = [8000, 16_000, 30_000];
+
+type VisibleDocument = Pick<Document, "hidden" | "addEventListener" | "removeEventListener">;
+
+/**
+ * Calls `ask` (one request for the progress; it says whether the answer brought anything new, and
+ * throws when there is no proper answer) until the returned stop function is called. The next ask
+ * goes out only once the last one has answered, POLL_MS later, or QUIET_POLL_MS once QUIET_AFTER
+ * answers in a row brought nothing new. An ask that fails, or takes longer than ASK_LIMIT_MS and is
+ * given up, is followed by a longer wait each time (FAILURE_BACKOFF_MS), so a struggling server gets
+ * fewer asks, not more; one stalled request never stops the polling. `failing` hears once when
+ * REPORT_AFTER_FAILURES asks in a row failed, with the last reason. A hidden tab asks nothing; it
+ * asks at once when shown again (or, while an ask is on its way, once that one answers or is given
+ * up). Each ask gets a signal that aborts once its answer is no longer wanted: when it is given up,
+ * or when the polling stops. Pass it to fetch, and use no answer after it aborts.
+ */
+export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) => Promise<boolean>, failing?: (why: string) => void): () => void {
+  let stopped = false;
+  let asking: AbortController | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let unchanged = 0;
+  let failures = 0;
+  function later() {
+    clearTimeout(timer);
+    timer = undefined;
+    if (stopped || doc.hidden) return;
+    const wait = failures ? FAILURE_BACKOFF_MS[Math.min(failures, FAILURE_BACKOFF_MS.length) - 1] : unchanged >= QUIET_AFTER ? QUIET_POLL_MS : POLL_MS;
+    timer = setTimeout(once, wait);
+  }
+  async function once() {
+    timer = undefined;
+    if (stopped || asking || doc.hidden) return;
+    const current = new AbortController();
+    asking = current;
+    let timedOut = false;
+    const limit = setTimeout(() => {
+      timedOut = true;
+      current.abort();
+    }, ASK_LIMIT_MS);
+    // Settles as soon as the ask is given up, even when `ask` itself never answers.
+    const givenUp = new Promise<never>((_, reject) => current.signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true }));
+    let changed: boolean | undefined;
+    let why = "";
+    try {
+      changed = await Promise.race([ask(current.signal), givenUp]);
+    } catch (err) {
+      /* network blip, a busy server or given up; ask again after a longer wait */
+      why = failureWord(err, timedOut);
+    } finally {
+      clearTimeout(limit);
+      asking = undefined;
+    }
+    if (stopped) return;
+    if (changed === undefined) {
+      if (++failures === REPORT_AFTER_FAILURES) failing?.(why);
+    } else {
+      failures = 0;
+      unchanged = changed ? 0 : unchanged + 1;
+    }
+    later();
+  }
+  const onVisibility = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!doc.hidden && !asking) void once();
+  };
+  doc.addEventListener("visibilitychange", onVisibility);
+  later();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    asking?.abort();
+    doc.removeEventListener("visibilitychange", onVisibility);
+  };
+}
+
+/**
+ * Polls the book's status while it is being generated, then shows the flipbook. `homeScreenTips`: the
+ * page may show its "put StoryStar on your home screen" tips (lib/homeScreen/tips.ts, asked on the
+ * server): while the pictures are painted, and under the finished book with "Hide this tip".
+ */
+export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean }) {
   const [state, setState] = useState(initial);
   const generating = state.status === "generating";
   const router = useRouter();
@@ -31,22 +127,29 @@ export function BookLive({ bookId, initial, admin = false }: { bookId: string; i
     if (state.status === "story_review") router.refresh();
   }, [state.status, router]);
 
+  // Asks for the book's progress while it is being made (see pollProgress). The page view comes only
+  // when it changed since the stamp of the last answer (app/api/books/[id]/status).
   useEffect(() => {
     if (!generating) return;
-    let stop = false;
-    const tick = async () => {
-      try {
-        const res = await fetch(`/api/books/${bookId}/status`, { cache: "no-store" });
-        if (res.ok && !stop) setState(await res.json());
-      } catch {
-        /* network blip; try again next tick */
-      }
-    };
-    const id = setInterval(tick, 1500);
-    return () => {
-      stop = true;
-      clearInterval(id);
-    };
+    let stamp = "";
+    let last = "";
+    return pollProgress(
+      document,
+      async (signal) => {
+        const res = await fetch(`/api/books/${bookId}/status${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`, { cache: "no-store", signal });
+        // A busy server (503) or any other trouble: the page keeps what it shows and asks again later.
+        if (!res.ok) throw new Error(`http-${res.status}`);
+        const next = (await res.json()) as Omit<LiveState, "view"> & { stamp?: string; view?: BookView | null };
+        if (signal.aborted) return false;
+        const seen = JSON.stringify([next.status, next.title, next.progress]);
+        const changed = "view" in next || seen !== last;
+        last = seen;
+        stamp = next.stamp ?? "";
+        setState((s) => ({ status: next.status, title: next.title, progress: next.progress, view: "view" in next ? (next.view ?? null) : s.view }));
+        return changed;
+      },
+      (why) => reportAsksFailing("progress", why),
+    );
   }, [bookId, generating]);
 
   const p = state.progress;
@@ -61,8 +164,13 @@ export function BookLive({ bookId, initial, admin = false }: { bookId: string; i
           {state.view && (
             <p className="body-s text-ink-muted">
               {state.view.themeName} · {state.view.voiceLabel} voice · {state.view.pages.length} printed pages ·{" "}
-              <Link href={`/print/${bookId}`} className="ss-link" target="_blank">
+              {/* The same window: in the installed app a new window is a browser sheet that isn't signed in. The preview has its own way back. */}
+              <Link href={`/print/${bookId}`} className="ss-link">
                 print layout preview
+              </Link>
+              {" · "}
+              <Link href={`/books/${bookId}/edit#title-and-cover`} className="ss-link" data-testid="change-title">
+                change the title and cover
               </Link>
             </p>
           )}
@@ -85,6 +193,20 @@ export function BookLive({ bookId, initial, admin = false }: { bookId: string; i
               </svg>
               Order a printed copy
             </Link>
+            {/* Several books in one order are printed and shipped together. */}
+            {state.status === "ready" && (
+              <form action={addToCartAction}>
+                <input type="hidden" name="bookId" value={bookId} />
+                <button className="ss-btn ss-btn--secondary" data-testid="add-to-cart">
+                  <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2" />
+                    <circle cx="9.5" cy="19.5" r="1.25" />
+                    <circle cx="17" cy="19.5" r="1.25" />
+                  </svg>
+                  Add to cart
+                </button>
+              </form>
+            )}
           </div>
         )}
       </div>
@@ -138,10 +260,14 @@ export function BookLive({ bookId, initial, admin = false }: { bookId: string; i
             {p.phase === "story"
               ? "Writing a story usually takes about 2 minutes. You can leave this page; we'll email you when it's ready to read."
               : p.overnight
-                ? "Overnight pictures are drawn in Google's slower, cheaper queue. You can close this page; we'll email you when the book is ready."
-                : "You can leave this page; the book keeps going in the background."}{" "}
+                ? `Overnight pictures are drawn in Google's slower, cheaper queue. You can close this page${emailsWhenDone ? "; we'll email you when the book is ready." : ": the book keeps going in the background."}`
+                : emailsWhenDone
+                  ? "Pictures take about 10 to 20 minutes. You can close this page; we'll email you when the book is ready."
+                  : "You can leave this page; the book keeps going in the background."}{" "}
             Spent so far: ${p.costUsd.toFixed(4)}
           </p>
+          {/* No "Hide this tip": it goes away by itself when the book is done. Hidden inside the home screen app (ss-home-tip). */}
+          {homeScreenTips && generating && p.phase === "pictures" && <HomeScreenTip className="mt-3">put StoryStar on your home screen and this book is one tap away when it&apos;s ready.</HomeScreenTip>}
         </div>
       )}
 
@@ -164,6 +290,13 @@ export function BookLive({ bookId, initial, admin = false }: { bookId: string; i
             </ul>
           )}
           <Flipbook book={state.view} />
+          {/* Under the finished book, quiet: "Order a printed copy" stays the one persimmon button. On Android, once Chrome can install
+              StoryStar, a quiet Install StoryStar link too. Hidden inside the home screen app (ss-home-tip). */}
+          {homeScreenTips && state.status === "ready" && (
+            <HomeScreenTip label={null} install dismiss={<HideTips />} testId="book-ready-tip">
+              Read it again at bedtime in one tap.
+            </HomeScreenTip>
+          )}
         </>
       ) : (
         generating && <p className="text-center text-ink-muted">The flipbook appears as soon as the pages are written.</p>

@@ -4,6 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { artAction, layoutAction, reviseTextAction, updateTextAction, type EditState } from "@/app/actions";
 import { DrawingStatus } from "@/components/DrawingStatus";
 import { pageDrawing } from "@/lib/drawingCopy";
+import { useReady } from "./useReady";
 
 const input = "ss-input mt-1";
 // "Save text" is the one primary action on the page editor; everything else is secondary.
@@ -19,6 +20,9 @@ function keep(action: (fd: FormData) => void) {
     startTransition(() => action(fd));
   };
 }
+
+// Every form here has method="post": sent before the page's code runs (its buttons wait for it, but
+// Enter in a box doesn't), the browser posts instead of putting what was typed in the web address.
 
 function Status({ state }: { state: EditState | null }) {
   if (!state?.message) return null;
@@ -39,31 +43,32 @@ function Hidden({ bookId, pageId }: { bookId: string; pageId: string }) {
 }
 
 export function TextEditor({ bookId, pageId, text }: { bookId: string; pageId: string; text: string }) {
+  const ready = useReady();
   const [saveState, save, saving] = useActionState(updateTextAction, null);
   const [aiState, revise, revising] = useActionState(reviseTextAction, null);
   return (
     <div className="space-y-4">
-      <form onSubmit={keep(save)} className="space-y-2" key={text}>
+      <form method="post" onSubmit={keep(save)} className="space-y-2" key={text}>
         <Hidden bookId={bookId} pageId={pageId} />
         <label className="title block" htmlFor="page-text">
           Page text
         </label>
         <textarea id="page-text" name="text" defaultValue={text} rows={4} maxLength={900} className={input} data-testid="page-text" />
         <div className="flex flex-wrap items-center gap-3">
-          <button disabled={saving} className={btn}>
+          <button disabled={!ready || saving} className={btn}>
             {saving ? "Saving..." : "Save text"}
           </button>
           <Status state={saveState} />
         </div>
       </form>
-      <form onSubmit={keep(revise)} className="space-y-2">
+      <form method="post" onSubmit={keep(revise)} className="space-y-2">
         <Hidden bookId={bookId} pageId={pageId} />
         <label className="label block" htmlFor="revise">
           Or ask for a rewrite
         </label>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input id="revise" name="instruction" maxLength={300} placeholder="make it rhyme, mention Grandma, make it shorter" className="ss-input min-w-0" />
-          <button disabled={revising} className={`${btnAlt} shrink-0`}>
+          <button disabled={!ready || revising} className={`${btnAlt} shrink-0`}>
             {revising ? "Rewriting..." : "Rewrite"}
           </button>
         </div>
@@ -77,8 +82,30 @@ export function TextEditor({ bookId, pageId, text }: { bookId: string; pageId: s
  * Change or redraw one page's picture. Everything about the request shows inside this card:
  * a missing note, the drawing in progress (with a running clock), and how it went.
  */
-export function ArtEditor({ bookId, pageId, busy, hasImage, startedAt, lastError }: { bookId: string; pageId: string; busy: boolean; hasImage: boolean; startedAt: string; lastError: string | null }) {
+export function ArtEditor({
+  bookId,
+  pageId,
+  busy,
+  hasImage,
+  startedAt,
+  failed,
+  bookBusy = false,
+}: {
+  bookId: string;
+  pageId: string;
+  busy: boolean;
+  hasImage: boolean;
+  startedAt: string;
+  /** The last picture change for this page didn't work (the reason is shown under the picture). */
+  failed: boolean;
+  /** The whole book is still being drawn or checked: single pages can be changed once it's done. */
+  bookBusy?: boolean;
+}) {
+  const ready = useReady();
   const formRef = useRef<HTMLFormElement>(null);
+  // The button last pressed, for browsers that don't say which button sent the form (older Safari).
+  const clicked = useRef<"edit" | "redraw" | null>(null);
+  const [sending, setSending] = useState<"edit" | "redraw" | null>(null);
   const noteRef = useRef<HTMLInputElement>(null);
   const [needNote, setNeedNote] = useState(false);
   // Set once a change asked for here was accepted, so the card can say when it is done.
@@ -100,23 +127,34 @@ export function ArtEditor({ bookId, pageId, busy, hasImage, startedAt, lastError
       </div>
     );
   }
+  if (bookBusy) {
+    return (
+      <div data-testid="art-book-busy">
+        <p className="title">Change the picture</p>
+        <p className="body-s mt-2 text-ink-muted">The book&apos;s pictures are still being drawn or checked. You can change this picture as soon as the book is finished.</p>
+      </div>
+    );
+  }
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     if (submitter?.name) fd.set(submitter.name, submitter.value);
+    // Enter in the box (or a browser that doesn't name the button) means the last button pressed, else a change.
+    if (!fd.get("mode")) fd.set("mode", clicked.current ?? "edit");
     if (fd.get("mode") === "edit" && !String(fd.get("note") ?? "").trim()) {
       setNeedNote(true);
       noteRef.current?.focus();
       return;
     }
     setNeedNote(false);
+    setSending(fd.get("mode") === "redraw" ? "redraw" : "edit");
     startTransition(() => action(fd));
   };
 
   return (
-    <form ref={formRef} onSubmit={submit} className="space-y-2">
+    <form ref={formRef} method="post" onSubmit={submit} className="space-y-2">
       <Hidden bookId={bookId} pageId={pageId} />
       <label className="title block" htmlFor="art-note">
         Change the picture
@@ -138,18 +176,24 @@ export function ArtEditor({ bookId, pageId, busy, hasImage, startedAt, lastError
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button name="mode" value="edit" disabled={pending || !hasImage} className={btnAlt} data-testid="art-edit">
-          {pending ? "Sending..." : "Change this picture"}
+        <button name="mode" value="edit" disabled={!ready || pending || !hasImage} onClick={() => (clicked.current = "edit")} className={btnAlt} data-testid="art-edit">
+          {pending && sending === "edit" ? "Sending..." : "Change this picture"}
         </button>
-        <button name="mode" value="redraw" disabled={pending} className={btnAlt} data-testid="art-redraw">
-          Redraw from scratch
+        <button name="mode" value="redraw" disabled={!ready || pending} onClick={() => (clicked.current = "redraw")} className={btnAlt} data-testid="art-redraw">
+          {pending && sending === "redraw" ? "Sending..." : "Redraw from scratch"}
         </button>
       </div>
+      {pending && (
+        <p role="status" className="body-s animate-pulse font-semibold text-delft" data-testid="art-sending">
+          Sending your change. The new picture starts in a moment...
+        </p>
+      )}
+      {!hasImage && <p className="body-s text-ink-muted">This page has no picture yet, so use Redraw from scratch.</p>}
       {state && !state.ok && <Status state={state} />}
       {asked && state?.ok && !pending && (
-        lastError ? (
+        failed ? (
           <p role="status" className="ss-note ss-note--error py-2 break-words">
-            That change didn&apos;t work: {lastError}. Your previous picture is kept.
+            That change didn&apos;t work. Your previous picture is kept; the reason is under the picture.
           </p>
         ) : (
           <p role="status" className="ss-note ss-note--success py-2" data-testid="art-done">
@@ -174,9 +218,10 @@ const LAYOUTS: Array<[string, string]> = [
 ];
 
 export function LayoutEditor({ bookId, pageId, layout, textZone }: { bookId: string; pageId: string; layout: string; textZone: string }) {
+  const ready = useReady();
   const [state, action, pending] = useActionState(layoutAction, null);
   return (
-    <form onSubmit={keep(action)} className="space-y-2" key={`${layout}-${textZone}`}>
+    <form method="post" onSubmit={keep(action)} className="space-y-2" key={`${layout}-${textZone}`}>
       <Hidden bookId={bookId} pageId={pageId} />
       <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <label className="block">
@@ -200,7 +245,7 @@ export function LayoutEditor({ bookId, pageId, layout, textZone }: { bookId: str
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} className={btnAlt}>
+        <button disabled={!ready || pending} className={btnAlt}>
           Apply layout
         </button>
         <Status state={state} />

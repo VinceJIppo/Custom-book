@@ -10,13 +10,13 @@ import { Prisma, type Book, type GenerationJob } from "@prisma/client";
 import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
-import { checkAllowance } from "../allowance";
 import { getStoryProvider } from "../providers/registry";
 import { addCost, afterPaid, PermanentProviderError } from "../providers/types";
 import { SceneSchema, StoryLayoutSchema, TextZoneSchema } from "../schemas/story";
 import { storyContextFor, outlineFor } from "./context";
 import { storyContextWithLooks } from "./appearance";
 import { checkNote, restoreVersion, snapshotPage, underBudget } from "./pages";
+import { applyPlans, newBookCheckKey, planNames, withEveryGrandkid } from "./state";
 import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
 import { bookSpentSoFar } from "../credits/hold";
 
@@ -30,6 +30,7 @@ import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from ".
 import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
 import type { JobOutcome } from "../jobs/types";
+import { whileVisitorWaits } from "../visitorWait";
 
 export type ReviewResult = { ok: true; message: string; undoTag?: string } | { ok: false; message: string };
 
@@ -41,7 +42,7 @@ async function reviewingBook(userId: string, bookId: string) {
 }
 
 async function recordSpend(tx: Prisma.TransactionClient, book: Book, note: string, usage: { provider: string; costUsd: number }) {
-  // Counts as one AI rewrite against the parent's allowance, and its cost against the book and their credits.
+  // Its cost counts against the book and the parent's credits.
   await recordInlineSpend(book.userId, "page.revise", usage, { bookId: book.id, payload: { note, scope: "story" } }, tx);
 }
 
@@ -49,8 +50,6 @@ async function vetNote(userId: string, raw: string, usd: number): Promise<string
   const note = raw.trim().replace(/\s+/g, " ").slice(0, 600);
   if (!note) return { error: "Tell us what you'd like to change." };
   // The free checks first, then the (paid) word check.
-  const overLimit = await checkAllowance(userId, "rewrite");
-  if (overLimit) return { error: overLimit };
   const budget = await underBudget(userId, usd);
   if (budget) return { error: budget };
   const problem = await checkNote(note, userId);
@@ -111,14 +110,17 @@ async function rewritePageRangeLocked(userId: string, bookId: string, from: numb
   let res;
   try {
     // At most COST_CEILING_FACTOR times a rewrite's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
-    res = await oneAtATime(userId, () =>
-      withCostCeiling("page.revise", ceilingFor(PAGES_REWRITE_USD, storyTryUsd(MAX_TOKENS.revisePages, INPUT_TOKENS.revisePages)), () =>
-        getStoryProvider().revisePages(
-          outline,
-          story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })),
-          target,
-          note,
-          ctx,
+    // The parent waits for it: the shorter time limits (lib/visitorWait.ts).
+    res = await whileVisitorWaits(() =>
+      oneAtATime(userId, () =>
+        withCostCeiling("page.revise", ceilingFor(PAGES_REWRITE_USD, storyTryUsd(MAX_TOKENS.revisePages, INPUT_TOKENS.revisePages)), () =>
+          getStoryProvider().revisePages(
+            outline,
+            story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })),
+            target,
+            note,
+            ctx,
+          ),
         ),
       ),
     );
@@ -175,17 +177,36 @@ export function plansAreStale(book: Pick<Book, "outline">, pages: Array<{ storyN
   return pages.some((p) => p.kind === "story" && p.storyNumber != null && artText[String(p.storyNumber)] !== p.text);
 }
 
-/** Job: refresh the picture plans for the edited words, then start the pictures. */
+/**
+ * Job: refresh the picture plans for the edited words, then start the pictures. For an admin's
+ * whole-book redraw (payload `whole`, lib/books/redraw.ts) the plans are made afresh from the words
+ * alone, and each page keeps its layout and text position (the parent may have changed them).
+ */
 export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> {
   const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, include: { pages: { orderBy: { index: "asc" } } } }) : null;
   if (!book) throw new PermanentProviderError("Book no longer exists");
   const outline = outlineFor(book);
   if (!outline) throw new PermanentProviderError("Book has no outline");
+  const whole = (job.payload as { whole?: unknown } | null)?.whole === true;
   const story = book.pages.filter((p) => p.kind === "story" && p.storyNumber != null);
+  // No picture waits for these plans: "Try again" after this job gave up, once the book was drawn from the
+  // plans it had (artDirectGaveUp). New plans would only fight the pictures, so nothing is paid for and
+  // the book is finished instead of waiting for pictures nobody will queue.
+  if (!story.some((p) => p.imageStatus === "pending" || p.imageStatus === "failed")) {
+    const { maybeFinalizeBook } = await import("../jobs/handlers/finalize");
+    await maybeFinalizeBook(book.id);
+    return { result: { skipped: "no picture waits for new plans" } };
+  }
   const ctx = await storyContextWithLooks(book, storyContextFor(book));
   const res = await getStoryProvider().directArt(
     outline,
     story.map((p) => {
+      if (whole) {
+        // The whole redraw keeps each page's layout and text position, so the art director frames for them.
+        const layout = StoryLayoutSchema.safeParse(p.layout);
+        const zone = TextZoneSchema.safeParse(p.textZone);
+        return { pageNumber: p.storyNumber!, text: p.text, ...(layout.success && zone.success ? { layout: layout.data, textZone: zone.data, fixedLayout: true } : {}) };
+      }
       const scene = SceneSchema.safeParse(p.scene);
       const layout = StoryLayoutSchema.safeParse(p.layout);
       const zone = TextZoneSchema.safeParse(p.textZone);
@@ -194,30 +215,52 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
     ctx,
   );
   // If saving fails (the book was deleted meanwhile), the error still carries the paid call's cost.
-  await afterPaid(res.usage, () => db.$transaction(async (tx) => {
-    // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
-    for (const plan of settleLayouts(res.value.pages, book.style)) {
-      const page = story.find((p) => p.storyNumber === plan.pageNumber);
-      if (page) await tx.page.update({ where: { id: page.id }, data: { scene: plan.scene as unknown as Prisma.InputJsonValue, layout: plan.layout, textZone: plan.textZone } });
-    }
-    await tx.book.update({
-      where: { id: book.id },
-      data: {
-        outline: {
-          ...(book.outline as object),
-          coverScene: res.value.coverScene,
-          storySummary: res.value.storySummary,
-          artText: Object.fromEntries(story.map((p) => [p.storyNumber, p.text])),
-        } as unknown as Prisma.InputJsonValue,
-      },
+  await afterPaid(res.usage, () => {
+    // Every provider's continuity plan is cleaned and each page's lines frozen into its scene (lib/books/state.ts).
+    const art = applyPlans(withEveryGrandkid(res.value, ctx), story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })), planNames(ctx, outline.characters, res.value.set));
+    return db.$transaction(async (tx) => {
+      // Every provider's plans get the layouts this book can print (the vignette looks use one layout). A
+      // whole-book redraw keeps the layouts and text positions the pages have, and takes only the scenes.
+      for (const plan of whole ? art.pages : settleLayouts(art.pages, book.style)) {
+        const page = story.find((p) => p.storyNumber === plan.pageNumber);
+        if (page) await tx.page.update({ where: { id: page.id }, data: whole ? { scene: plan.scene as unknown as Prisma.InputJsonValue } : { scene: plan.scene as unknown as Prisma.InputJsonValue, layout: plan.layout, textZone: plan.textZone } });
+      }
+      await tx.book.update({
+        where: { id: book.id },
+        data: {
+          outline: {
+            ...(book.outline as object),
+            coverScene: art.coverScene,
+            storySummary: art.storySummary,
+            artText: Object.fromEntries(story.map((p) => [p.storyNumber, p.text])),
+            // The set goes with these plans; its set picture is drawn again for them (lib/books/set.ts).
+            set: art.set,
+            setPlate: null,
+            // New plans get one fresh look at the whole book once their pictures are drawn (lib/jobs/handlers/bookCheck.ts).
+            bookCheckKey: newBookCheckKey(),
+            bookCheck: null,
+          } as unknown as Prisma.InputJsonValue,
+        },
+      });
+      await queuePictures(book, tx);
     });
-    await queuePictures(book, tx);
-  }));
+  });
   return { usage: res.usage, result: { pages: res.value.pages.length } };
 }
 
-/** If refreshing the plans fails, the pictures still start from the plans the book has. */
+/**
+ * If refreshing the plans fails, the pictures still start from the plans the book has. A story the
+ * parent read first has no plans until this job makes them: with a page that has none, no picture can
+ * be drawn, so the book stops with "Try again" (which plans them) instead of queuing pictures that can
+ * only fail.
+ */
 export async function artDirectGaveUp(job: GenerationJob) {
-  const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId } }) : null;
-  if (book) await queuePictures(book);
+  const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, include: { pages: { select: { kind: true, imageStatus: true, scene: true } } } }) : null;
+  if (!book) return;
+  const unplanned = book.pages.some((p) => p.kind === "story" && (p.imageStatus === "pending" || p.imageStatus === "failed") && !SceneSchema.safeParse(p.scene).success);
+  if (unplanned) {
+    await db.book.update({ where: { id: book.id }, data: { status: "failed" } });
+    return;
+  }
+  await queuePictures(book);
 }

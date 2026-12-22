@@ -1,0 +1,78 @@
+{
+  "id": "kettle-lane",
+  "name": "Kettle Lane",
+  "genre": "everyday superheroes",
+  "ageRange": [
+    3,
+    10
+  ],
+  "pitch": "By day the hero is just a grandparent in a long knitted cardigan. In secret they are a superhero, and their superpower is helping. Before the sun is up and long after it sets they zip all over town for their grown-up kids and every grandkid. Nobody sees it all, and nobody knows how hard they work. Then the grandkids start finding little teacup notes.",
+  "setting": "One busy week in a small hometown: the hero's snug house on Kettle Lane with a big kitchen table, a whistling kettle and a long red cardigan on the hall hook; the grown-up kids' homes around town; the school, the park, the corner shop and the little bridge in between; a small red car with a basket of tools",
+  "supportingCast": [],
+  "storyBeats": [
+    "before dawn the hero ties the long red cardigan on like a cape",
+    "lunches packed and a coat mended before anyone wakes",
+    "a forgotten lunchbox zoomed to school and a squeaky bike fixed",
+    "soup left on a doorstep for a grown-up kid with a cold",
+    "the grandkids minded so the grown-ups can go to work",
+    "a costume sewn by lamplight for tomorrow's school play",
+    "the grandkids keep finding the same little teacup note",
+    "they wait up to catch the secret helper and fall asleep",
+    "they hide by the door but the helper is always too quick",
+    "they follow the teacup notes in order across town to Kettle Lane",
+    "the hero asleep in the armchair with the cardigan still tied on",
+    "the grandkids say thank you, a few at a time, then all together"
+  ],
+  "powerIdeas": "The superpower is helping, and it is real: quick hands that mend and fix, a kitchen that is always warm, a small red car that is always on time, and a memory for every grandkid's favorite thing. The family's notes on the hero (a hobby, a saying, a favorite food) become helping gadgets.",
+  "artDirection": {
+    "defaultStyle": "painted-whimsy",
+    "palette": [
+      "#C4473A",
+      "#2E6F73",
+      "#E2B04A",
+      "#F4E9D8",
+      "#2B3A55",
+      "#8FA98A"
+    ],
+    "mood": "a warm comic-book bustle around a cozy hometown: swoosh lines and bright mornings, a red cardigan streaming like a cape, softening to lamplight and a sleepy armchair"
+  },
+  "contentRules": [
+    "the grandparent is the hero and a secret superhero whose only power is helping; real world, so nobody flies, glows or has real powers",
+    "the hero zooms like a comic hero (swoosh lines, the cardigan streaming, the small red car) but moves as a real grown-up of their age does",
+    "the cape is the hero's own red cardigan tied on by its sleeves: no emblem, letter, star, bolt, spider or bat, and no mask; the face always shows",
+    "a secret hero name, if any, is a favorite thing plus a made-up word: never Super, Captain, Mighty, Iron or Wonder, never ending in man, girl or boy",
+    "call each person only what callThem says, never a family title of your own; the grown-up kids and grandkids are only the ones the parent added",
+    "every help is real and everyday: packing, mending, fixing, cooking, driving, minding, finding lost things; no villains, no fights, no danger",
+    "nobody sees it all: each grown-up kid and grandkid sees only one small help and thinks it just happened or someone else did it",
+    "every help leaves the hero's sign, a sticky note with a little drawn teacup and no words; the grandkids notice the notes and follow them",
+    "each grandkid added is in the pictures of at least two pages, even if the words never name them; at most three grandkids with the hero on one page",
+    "the hero is tired by the end but never ill, hurt or sad: a yawn, slippers, the armchair; nobody scolds or worries, the grandkids help back",
+    "the thank-yous fill the last pages, up to three grandkids a page, each their own way (a hug, a drawing, a teacup note); then everyone together; no lesson said",
+    "no brands, house numbers, signs or readable words anywhere"
+  ],
+  "familyParts": {
+    "partner": "The hero's secret partner in helping. They work side by side: one mends while the other drives, one bakes while the other fixes. Just as tired at night, just as secret, and thanked right beside the hero.",
+    "grownUp": "One of the hero's busy grown-up kids. Sees only one small help (a fixed tap, soup on the step) and never guesses the rest. At the end finds out with the grandkids and says thank you too.",
+    "youngerChild": "One of the little grandkids. Gets one small help of their own (a lost toy found, a bedtime song, a wobbly tower fixed), finds a teacup note, and at the end gives the hero a big hug.",
+    "olderChild": "One of the big grandkids. Gets one help of their own (a lunchbox saved, a bike fixed, a costume sewn), spots a teacup note and helps the others follow the notes all the way to the hero.",
+    "withoutGrownUp": "No grown-up kids are added: their homes show only a door, a coat on a hook or a car pulling away, never a face. The hero helps alone unless a partner is added; never invent one."
+  },
+  "starters": [
+    {
+      "id": "superpower-called-helping",
+      "title": "A Superpower Called Helping",
+      "summary": "By day just a grandparent in a cozy cardigan. In secret a superhero whose power is helping, and nobody sees it all until the grandkids start finding the clues.",
+      "trait": "Generosity",
+      "whimsy": 3,
+      "voice": "big-hearted",
+      "openingPages": 4,
+      "length": 24,
+      "idea": "By day the hero is a grandparent in a long red cardigan. In secret, a superhero whose power is helping. Before dawn the cardigan goes on like a cape. All day the hero zips around town: a lunchbox saved, a bike fixed, soup for a grown-up kid with a cold, the grandkids minded, a costume sewn at night. Nobody sees it all, but every help leaves a teacup note. The grandkids want to thank the secret helper. They wait up and fall asleep. They hide by the door; the helper is too quick. Then they follow the notes to Kettle Lane and find the hero asleep in the armchair. Every grandkid says thank you."
+    }
+  ],
+  "houseOrder": 18,
+  "forGrandparents": true,
+  "maxCast": 14,
+  "journey": true,
+  "licensed": false
+}

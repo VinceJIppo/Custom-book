@@ -53,7 +53,7 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
    | `BOOK_SITE_ADDRESS` | optional: the web address printed on the back of every book, e.g. `yourdomain.com`, when it isn't `APP_URL`'s (for example while the site still runs on its onrender.com address). With the two-service file, set the same value on both services |
    | `ADMIN_EMAILS` | your email. You get an email (at most one an hour) when new accounts are waiting; approve them at `/admin/accounts` (`NEW_ACCOUNT_APPROVAL` is on in `render.yaml`) |
    | `SUPPORT_EMAIL` | the public support address, e.g. `support@yourdomain.com`. It must receive mail: forward it to your own inbox (for example with Cloudflare Email Routing). Contact page messages arrive there with the parent as the reply-to, and parents' replies come back to it. Empty: they go to `ADMIN_EMAILS` |
-   | `SUPPORT_RESPONSE_TIME` | what the contact page promises, e.g. `within 2 business days`. Until set, the page shows `[RESPONSE TIME]` |
+   | `SUPPORT_RESPONSE_TIME` | optional: how soon you reply, as the contact page, the message sent page and the acknowledgement email put it ("we reply within 2 business days"). Empty: `within 2 business days` |
    | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | from step 1 (bucket `storystar`) |
    | `RESEND_API_KEY`, `EMAIL_FROM` | from step 2 |
    | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | your keys |
@@ -73,6 +73,12 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
    `/api/health?worker=1&token=<HEALTH_TOKEN>`. It answers `{"ok":true,"worker":"ok"}`, or 503
    while the worker is late. Without the right token it answers 403, so visitors can't see whether
    the worker (and with it every warning email) is running.
+   `/admin/health` (linked as Site health on `/admin/users`) also lists every page that showed
+   "This page didn't finish loading" or reloaded itself, with its likely cause: a deploy (the page's
+   code came from the previous build) or a restart of the website. Below that, each start of the
+   website and the worker is marked Deploy or Restart; a Restart with no clean stop before it
+   usually means a crash or running out of memory. It reads the build from `RENDER_GIT_COMMIT`,
+   which Render sets on its own.
 
 ## 4. Your domain
 
@@ -101,12 +107,12 @@ No tunnel is needed any more: Lulu downloads the PDFs straight from R2 with sign
 
 ## 6. Test it end to end
 
-1. Make a book (as admin you have no limits), make print files, order it.
+1. Make a book (as admin you are never blocked by credits), make print files, order it.
 2. Pay with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC.
 3. The order page shows "With the printer". In the Lulu sandbox the job stays UNPAID unless a card
    is on file in your Lulu developer account (it's never charged in the sandbox).
 4. Sign in from another browser with a different email: that account sees only its own data and
-   the Starter allowance.
+   its welcome credits.
 
 ## Going live (later)
 
@@ -119,8 +125,10 @@ No tunnel is needed any more: Lulu downloads the PDFs straight from R2 with sign
   and change them together: live keys with `ALLOW_LIVE_ORDERS` off (or sandbox keys against
   production) stop shipping prices and checkout. Customers then see "We can't take orders right
   now", admins see the exact setting to fix, and you get one email a day until it's fixed.
-- Before opening to people outside your family: privacy policy and terms (the app stores photos of
-  children), the friendly-error work in `BACKLOG.md`, and error alerts (Sentry).
+- Before opening to people outside your family: a lawyer's review of the privacy policy (`/privacy`,
+  `app/privacy/page.tsx`) and the terms (`/terms`, `lib/legal/terms.ts`), with their bracketed facts
+  filled in (the app stores photos of children; `SUPPORT_EMAIL` fills `[CONTACT EMAIL]` on both), the
+  friendly-error work in `BACKLOG.md`, and error alerts (Sentry).
 - Check that your Render Postgres plan includes backups, and how to restore one.
 
 ## Opening sign-ups (no approval for most new accounts)
@@ -161,12 +169,10 @@ many accounts could spend your money. Before you stop approving every account by
 Credit packs and the credits that come with a printed book are only given for real payments:
 until `ALLOW_LIVE_ORDERS=true` with a live Stripe key, only admins get credits from test payments.
 On the live site only payments Stripe marks as live count as paid: test-card orders made before
-the switch never make an account a paying customer and never raise its level, and neither does an
-order that is refunded or charged back. Until the switch, the Credits page and the home page say
-that levels start once StoryStar takes real payments instead of promising one for a printed book.
-A book paid fully with credits counts only while the account also has a card payment that still
-stands (a book or a credit pack), so charging back the pack whose credits paid for it ends the
-paying status and the level it gave.
+the switch never make an account a paying customer, and neither does an order that is refunded or
+charged back. A book paid fully with credits counts only while the account also has a card payment
+that still stands (a book or a credit pack), so charging back the pack whose credits paid for it
+ends the paying status.
 
 Chargebacks: when a bank opens one on a printed book, the order shows "Payment disputed" and the
 error log says so. It stops counting as paid, the unspent part of its book credits is taken back,
@@ -182,7 +188,7 @@ but the credits removed when it was opened aren't added back by themselves: add 
 Still counted as plain "paid" on purpose: the order and pack counts on the account page, the
 paid-order list on the contact page, and the check that asks a parent with paid orders which
 order a message is about. These include test-card, refunded and disputed payments, since a parent
-may still need to ask about any of them; none of them gives credits, paying status or a level.
+may still need to ask about any of them; none of them gives credits or paying status.
 
 ## Updating the database later
 

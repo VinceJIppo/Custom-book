@@ -14,7 +14,7 @@ import { CHARGEBACK_REWARD_NOTE, getCredits, redeemForOrder, restoreOrderReward,
 import { paymentsAreReal, paymentsGiveCredits } from "../payments/realMoney";
 import { forgetPayer, isPayer } from "../payments/payer";
 import { closeCreditPurchaseDispute, handleCreditPurchaseEvent, reverseCreditPurchase } from "../credits/purchase";
-import type { Order, Prisma } from "@prisma/client";
+import type { Book, BookExport, Order, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { log, errorMessage } from "../log";
@@ -22,23 +22,29 @@ import { enqueue } from "../jobs/queue";
 import { getStorage, keys } from "../storage";
 import { getPaymentProvider, getPrintRouter } from "../providers/registry";
 import type { PaymentEvent } from "../providers/payment/types";
-import { WebhookSignatureError, type PrintOrderState, type ShippingAddress, type ShippingLevel, SHIPPING_LEVELS } from "../providers/print/types";
+import { WebhookSignatureError, type PrintItem, type PrintOrderState, type PrintProvider, type ProductSpec, type ShippingAddress, type ShippingLevel, SHIPPING_LEVELS } from "../providers/print/types";
 import { buildBookView } from "../books/view";
 import { isAdminEmail } from "../admin";
 import { alertSetupProblem } from "../adminMail";
 import { ProviderAuthError } from "../providers/types";
 import { notifyOrderStatus } from "./notify";
 import { GiftNoteSchema, parseAddress } from "./address";
-import { formatMoney, priceQuote, type CustomerQuote } from "./pricing";
+import { formatMoney, priceQuote, type BookLine, type CustomerQuote, type PricingConfig } from "./pricing";
+import { bookLinesOf, copiesIn, MAX_COPIES, MAX_ORDER_BOOKS, orderLines, orderTitle, WITH_ITEMS, type OrderLine, type OrderWithItems } from "./items";
 import { isReversed, OPEN_PRINT_STATUSES, printerStatus, printerStillWorking, pushHistory, REVERSED_STATUSES, shouldApply, statusBeforeDispute, STATUS_LABELS, type OrderStatus } from "./status";
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; message: string; errors?: Record<string, string> };
 
-function pricingConfig(givesCredits: boolean) {
+/**
+ * How the buyer's order is priced. An admin buys at cost: what the printer charges, plus the card
+ * fee the payment service keeps, with no margin and no account credit. Everyone else pays the
+ * margin, and the account credit charge when the order really comes with credits (never for a
+ * test-card order on the live site, which adds none).
+ */
+export function pricingConfig(email: string): PricingConfig {
   const c = getConfig();
-  // The account credit charge only applies when the order really comes with credits (never for
-  // a test-card order on the live site, which adds none).
-  const credit = c.CREDITS_ENABLED && c.CREDIT_PER_BOOK_USD > 0 && givesCredits ? c.ORDER_CREDIT_CHARGE_USD : 0;
+  if (isAdminEmail(email)) return { marginPercent: 0, marginFlatUsd: 0, coverCardFees: c.ORDER_COVER_CARD_FEES, creditChargeUsd: 0, atCost: true };
+  const credit = c.CREDITS_ENABLED && c.CREDIT_PER_BOOK_USD > 0 && paymentsGiveCredits(email) ? c.ORDER_CREDIT_CHARGE_USD : 0;
   return { marginPercent: c.ORDER_MARGIN_PERCENT, marginFlatUsd: c.ORDER_MARGIN_FLAT_USD, coverCardFees: c.ORDER_COVER_CARD_FEES, creditChargeUsd: credit };
 }
 
@@ -46,6 +52,7 @@ function pricingConfig(givesCredits: boolean) {
 export async function orderableExports(userId: string, bookId: string) {
   const book = await db.book.findFirst({ where: { id: bookId, userId }, include: { pages: true } });
   if (!book) return { book: null, exports: [] };
+  if (book.status !== "ready") return { book, exports: [] };
   const currentKey = book.pages.length ? (await buildBookView(book)).contentKey : "";
   const exports = await db.bookExport.findMany({ where: { bookId, userId, status: "ready", preflightOk: true }, orderBy: { createdAt: "desc" } });
   const router = getPrintRouter();
@@ -72,36 +79,93 @@ export interface ShippingQuote extends CustomerQuote {
   label?: string;
 }
 
-/** One price per shipping speed for this book and address (what the customer sees). */
+/** One book to order: which print files, and how many copies. */
+export interface OrderLineInput {
+  bookId: string;
+  exportId: string;
+  quantity: number;
+}
+
+interface LoadedLine {
+  book: Book;
+  exp: BookExport;
+  product: ProductSpec;
+  quantity: number;
+}
+
+/** Checks every book can be ordered from those print files, in those numbers. */
+async function loadLines(userId: string, input: OrderLineInput[]): Promise<{ error: string } | { lines: LoadedLine[] }> {
+  if (!input.length) return { error: "Add a book to order first." };
+  if (input.length > MAX_ORDER_BOOKS) return { error: `One order can hold up to ${MAX_ORDER_BOOKS} different books.` };
+  const seen = new Set<string>();
+  const lines: LoadedLine[] = [];
+  for (const l of input) {
+    if (seen.has(l.bookId)) return { error: "A book is in the order twice. Change its number of copies instead." };
+    seen.add(l.bookId);
+    if (!Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > MAX_COPIES) return { error: `Choose from 1 to ${MAX_COPIES} copies of each book.` };
+    const o = await loadOrderable(userId, l.bookId, l.exportId);
+    if ("error" in o) return { error: input.length > 1 && o.book ? `${o.book.title ?? "A book"}: ${o.error}` : o.error! };
+    lines.push({ book: o.book, exp: o.exp, product: o.product, quantity: l.quantity });
+  }
+  return { lines };
+}
+
+/** Thrown when the books can't go in one print job. */
+class MixedPrintersError extends Error {}
+
+/** The printer for these books (all of them go in one print job) and what to tell it. */
+async function printJobFor(lines: LoadedLine[], address: ShippingAddress): Promise<{ provider: PrintProvider; items: PrintItem[]; products: ProductSpec[] }> {
+  const router = getPrintRouter();
+  const chosen = [];
+  for (const l of lines) chosen.push(await router.choose(l.product.id, address));
+  const provider = chosen[0].provider;
+  if (chosen.some((c) => c.provider.name !== provider.name)) throw new MixedPrintersError("These books are printed by different printers, so they can't ship together. Order them separately.");
+  return { provider, products: chosen.map((c) => c.product), items: chosen.map((c, i) => ({ product: c.product, pageCount: lines[i].exp.pageCount!, quantity: lines[i].quantity })) };
+}
+
+const titleOf = (book: Pick<Book, "title">) => book.title ?? "Your book";
+const booksOf = (lines: LoadedLine[]): BookLine[] => lines.map((l) => ({ title: titleOf(l.book), quantity: l.quantity }));
+
+/** The single book of the order page as a line, or the given lines. */
+type LinesOrBook = { bookId: string; exportId: string } | { lines: OrderLineInput[] };
+const linesFrom = (input: LinesOrBook): OrderLineInput[] => ("lines" in input ? input.lines : [{ bookId: input.bookId, exportId: input.exportId, quantity: 1 }]);
+
+/**
+ * One price per shipping speed for these books to this address (what the customer sees). Every
+ * book goes in one print job, so they ship together with one shipping charge.
+ */
 export async function shippingQuotes(
   userId: string,
-  input: { bookId: string; exportId: string; address: unknown },
-): Promise<Result<{ quotes: CustomerQuote[]; bookTitle: string; address: ShippingAddress; warnings: string[]; suggestion?: Partial<ShippingAddress> }>> {
+  input: LinesOrBook & { address: unknown },
+): Promise<Result<{ quotes: CustomerQuote[]; bookTitle: string; books: BookLine[]; address: ShippingAddress; warnings: string[]; suggestion?: Partial<ShippingAddress> }>> {
   const parsed = parseAddress(input.address);
   if (!parsed.ok) return { ok: false, message: "Please check the address.", errors: parsed.errors };
-  const o = await loadOrderable(userId, input.bookId, input.exportId);
-  if ("error" in o) return { ok: false, message: o.error! };
+  const o = await loadLines(userId, linesFrom(input));
+  if ("error" in o) return { ok: false, message: o.error };
   const buyer = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
-  const pricing = pricingConfig(paymentsGiveCredits(buyer.email));
+  const pricing = pricingConfig(buyer.email);
+  const copies = copiesIn(o.lines);
   try {
-    const { provider, product } = await getPrintRouter().choose(o.product.id, parsed.address);
-    const options = await provider.shippingOptions(product, o.exp.pageCount!, parsed.address);
+    const { provider, items } = await printJobFor(o.lines, parsed.address);
+    const options = await provider.shippingOptions(items, parsed.address);
     if (!options.length) return { ok: false, message: "The printer doesn't ship to this address. Check the country and postcode." };
     const quotes = await Promise.all(
-      options.map(async (opt) => priceQuote(await provider.quote(product, o.exp.pageCount!, parsed.address, opt.level), pricing, { min: opt.arrivalMin, max: opt.arrivalMax })),
+      options.map(async (opt) => priceQuote(await provider.quote(items, parsed.address, opt.level), pricing, { min: opt.arrivalMin, max: opt.arrivalMax }, copies)),
     );
     quotes.sort((a, b) => a.totalCents - b.totalCents);
     const first = quotes[0]?.printer;
     return {
       ok: true,
       quotes,
-      bookTitle: o.book.title ?? "Your book",
+      bookTitle: orderTitle(o.lines.map((l) => titleOf(l.book))),
+      books: booksOf(o.lines),
       address: parsed.address,
       warnings: first?.addressWarnings?.map((w) => w.message) ?? [],
       suggestion: first?.suggestedAddress,
     };
   } catch (err) {
     if (err instanceof ProviderAuthError) return setupProblem(err, buyer.email, "We can't reach the printer right now, so shipping prices aren't available. We've been told and are fixing it. Please try again later.");
+    if (err instanceof MixedPrintersError) return { ok: false, message: err.message };
     log.warn("Shipping quote failed", { err: errorMessage(err) });
     return { ok: false, message: `The printer couldn't price this address: ${friendly(err)}` };
   }
@@ -127,6 +191,9 @@ function friendly(err: unknown) {
   return m.length > 300 ? `${m.slice(0, 300)}...` : m;
 }
 
+/** A failure that trying again won't fix (the job gives up at once and the order needs a person). */
+const permanent = (message: string) => Object.assign(new Error(message), { permanent: true });
+
 async function freezeFiles(order: { id: string; userId: string }, book: { id: string; childId: string }, exp: { interiorKey: string | null; coverKey: string | null }, attempt: number) {
   const storage = getStorage();
   const out: { interiorPdfKey: string; coverPdfKey: string } = {
@@ -138,24 +205,49 @@ async function freezeFiles(order: { id: string; userId: string }, book: { id: st
     [exp.coverKey, out.coverPdfKey],
   ] as const) {
     const obj = from ? await storage.get(from) : null;
-    if (!obj) throw new Error("The print files are missing. Make new print files.");
+    if (!obj) throw permanent("The print files are missing. Make new print files.");
     await storage.put(to, obj.data, "application/pdf");
   }
   return out;
 }
 
-async function deleteFrozen(order: Pick<Order, "interiorPdfKey" | "coverPdfKey">) {
+/**
+ * Copies one book's print files into the order's own files: the exact files the printer gets,
+ * kept with the order. Done when the order is sent, not at checkout, so a cart of many books
+ * never makes the checkout page wait for big copies.
+ */
+async function freezeLine(order: { id: string; userId: string }, line: OrderLine, attempt: number): Promise<OrderLine> {
+  const book = line.bookId ? await db.book.findUnique({ where: { id: line.bookId }, select: { id: true, childId: true } }) : null;
+  if (!book) throw permanent(`The book "${line.bookTitle || "Your book"}" was deleted, so it can't be printed.`);
+  const exp = line.exportId ? await db.bookExport.findUnique({ where: { id: line.exportId }, select: { interiorKey: true, coverKey: true } }) : null;
+  if (!exp) throw permanent(`The print files for "${line.bookTitle || "Your book"}" are missing. Make new print files and send the order again.`);
+  const out = await freezeFiles(order, book, exp, attempt);
+  if (line.id) await db.orderItem.update({ where: { id: line.id }, data: out });
+  else await db.order.update({ where: { id: order.id }, data: out });
+  return { ...line, ...out };
+}
+
+/** Removes the order's copies of the print files (every book's). */
+async function deleteFrozen(order: OrderWithItems) {
   const storage = getStorage();
-  for (const k of [order.interiorPdfKey, order.coverPdfKey]) if (k) await storage.delete(k).catch(() => undefined);
+  const all = [order.interiorPdfKey, order.coverPdfKey, ...(order.items ?? []).flatMap((i) => [i.interiorPdfKey, i.coverPdfKey])];
+  for (const k of all) if (k) await storage.delete(k).catch(() => undefined);
+}
+
+/** How many times the order was sent to the printer again (each time gets its own copies of the files). */
+function sentAgainCount(history: Prisma.JsonValue | null) {
+  return Array.isArray(history) ? (history as Array<{ message?: string }>).filter((h) => h?.message?.startsWith("Sent again")).length : 0;
 }
 
 /**
- * Creates the order at a freshly calculated price, freezes a copy of the PDFs,
- * and opens a checkout. Returns where to send the browser.
+ * Creates the order at a freshly calculated price and opens a checkout. Returns where to send the
+ * browser. One book from its order page, or several (`lines`); `fromCart` when they come from the
+ * cart, which they leave once the order is paid. Every book goes in one print job, shipped together.
  */
 export async function startCheckout(
   userId: string,
-  input: { bookId: string; exportId: string; address: unknown; giftNote?: string; shippingLevel: string; useCredits?: boolean },
+  input: LinesOrBook & { address: unknown; giftNote?: string; shippingLevel: string; useCredits?: boolean },
+  opts: { fromCart?: boolean } = {},
 ): Promise<Result<{ orderId: string; url: string }>> {
   const level = SHIPPING_LEVELS.find((l) => l === input.shippingLevel) as ShippingLevel | undefined;
   if (!level) return { ok: false, message: "Choose a shipping option." };
@@ -163,25 +255,36 @@ export async function startCheckout(
   if (!gift.success) return { ok: false, message: gift.error.issues[0].message, errors: { giftNote: gift.error.issues[0].message } };
   const parsed = parseAddress(input.address);
   if (!parsed.ok) return { ok: false, message: "Please check the address.", errors: parsed.errors };
-  const o = await loadOrderable(userId, input.bookId, input.exportId);
-  if ("error" in o) return { ok: false, message: o.error! };
+  const o = await loadLines(userId, linesFrom(input));
+  if ("error" in o) return { ok: false, message: o.error };
+  const lines = o.lines;
   const buyer = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
-  const { provider, product } = await getPrintRouter().choose(o.product.id, parsed.address);
+  const copies = copiesIn(lines);
 
   let quote: CustomerQuote;
+  let job: Awaited<ReturnType<typeof printJobFor>>;
   try {
-    const options = await provider.shippingOptions(product, o.exp.pageCount!, parsed.address);
+    job = await printJobFor(lines, parsed.address);
+    const options = await job.provider.shippingOptions(job.items, parsed.address);
     const opt = options.find((x) => x.level === level);
     if (!opt) return { ok: false, message: "That shipping option isn't available for this address any more. Get new prices and choose again." };
-    quote = priceQuote(await provider.quote(product, o.exp.pageCount!, parsed.address, level), pricingConfig(paymentsGiveCredits(buyer.email)), { min: opt.arrivalMin, max: opt.arrivalMax });
+    quote = priceQuote(await job.provider.quote(job.items, parsed.address, level), pricingConfig(buyer.email), { min: opt.arrivalMin, max: opt.arrivalMax }, copies);
   } catch (err) {
     if (err instanceof ProviderAuthError) return setupProblem(err, buyer.email, ORDERS_PAUSED);
+    if (err instanceof MixedPrintersError) return { ok: false, message: err.message };
     return { ok: false, message: `The printer couldn't price this order: ${friendly(err)}` };
+  }
+
+  // The print files are copied for the printer once the order is paid: they must still be there.
+  const storage = getStorage();
+  for (const l of lines) {
+    const there = !!l.exp.interiorKey && !!l.exp.coverKey && (await storage.exists(l.exp.interiorKey)) && (await storage.exists(l.exp.coverKey));
+    if (!there) return { ok: false, message: `${lines.length > 1 ? `${titleOf(l.book)}: ` : ""}The print files are missing. Make new print files.` };
   }
 
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
   const payment = getPaymentProvider();
-  // Credits toward the book, keeping CREDIT_REDEEM_KEEP_USD in the account. A card charge
+  // Credits toward the books, keeping CREDIT_REDEEM_KEEP_USD in the account. A card charge
   // must be at least 50 cents, so credits either cover everything or leave at least that.
   let creditCents = 0;
   if (input.useCredits) {
@@ -191,16 +294,19 @@ export async function startCheckout(
     creditCents = Math.max(0, creditCents);
   }
   const dueCents = quote.totalCents - creditCents;
+  const first = lines[0];
+  const title = orderTitle(lines.map((l) => titleOf(l.book)));
   const order = await db.order.create({
     data: {
       userId,
-      bookId: o.book.id,
-      bookTitle: o.book.title ?? "Your book",
-      exportId: o.exp.id,
-      productId: product.id,
-      productSku: product.sku,
-      provider: provider.name,
-      pageCount: o.exp.pageCount!,
+      // The first book stands for the order in lists and job records; every book is an item.
+      bookId: first.book.id,
+      bookTitle: title,
+      exportId: first.exp.id,
+      productId: job.products[0].id,
+      productSku: job.products[0].sku,
+      provider: job.provider.name,
+      pageCount: first.exp.pageCount!,
       status: "awaiting_payment",
       statusHistory: pushHistory(null, { status: "awaiting_payment", message: "Checkout started" }) as unknown as Prisma.InputJsonValue,
       address: parsed.address as unknown as Prisma.InputJsonValue,
@@ -212,36 +318,48 @@ export async function startCheckout(
       creditCents,
       paymentProvider: dueCents === 0 ? "credits" : payment.name,
       estimatedArrival: quote.arrivalMax,
+      fromCart: !!opts.fromCart,
+      items: {
+        create: lines.map((l, i) => ({
+          bookId: l.book.id,
+          bookTitle: titleOf(l.book),
+          exportId: l.exp.id,
+          productId: job.products[i].id,
+          productSku: job.products[i].sku,
+          pageCount: l.exp.pageCount!,
+          quantity: l.quantity,
+          position: i,
+        })),
+      },
     },
   });
   try {
-    const frozen = await freezeFiles(order, o.book, o.exp, 1);
     const appUrl = getConfig().APP_URL.replace(/\/$/, "");
     if (dueCents === 0) {
       // Paid entirely with credits: no card checkout. It counts as a real payment only while the
       // site takes real money AND the account has already paid real money, so a free account
       // paying with welcome or goodwill credits doesn't become a paying customer.
-      await db.order.update({ where: { id: order.id }, data: { ...frozen } });
       const live = paymentsAreReal() && (await isPayer(order.userId));
       await markPaid(order.id, `credits_${order.id}`, live);
       return { ok: true, orderId: order.id, url: `${appUrl}/orders/${order.id}` };
     }
+    const one = lines.length === 1 && copies === 1;
     const session = await payment.createCheckout({
       orderId: order.id,
       amountCents: dueCents,
       currency: quote.currency.toLowerCase(),
-      productName: `${o.book.title ?? "Picture book"} (${product.label})`,
-      description: `Printed picture book, ${o.exp.pageCount} pages, shipped to ${parsed.address.name}`,
+      productName: one ? `${titleOf(first.book)} (${job.products[0].label})` : `${copies} printed picture books`,
+      description: one
+        ? `Printed picture book, ${first.exp.pageCount} pages, shipped to ${parsed.address.name}`
+        : `${lines.map((l) => (l.quantity > 1 ? `${titleOf(l.book)} (${l.quantity} copies)` : titleOf(l.book))).join("; ")}. Printed and shipped together to ${parsed.address.name}`.slice(0, 500),
       customerEmail: user.email.endsWith(".local") ? undefined : user.email,
       successUrl: `${appUrl}/orders/${order.id}?session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${appUrl}/books/${o.book.id}/order?cancelled=${order.id}`,
+      cancelUrl: opts.fromCart ? `${appUrl}/cart?cancelled=${order.id}` : `${appUrl}/books/${first.book.id}/order?cancelled=${order.id}`,
     });
-    await db.order.update({ where: { id: order.id }, data: { ...frozen, checkoutSessionId: session.id } });
+    await db.order.update({ where: { id: order.id }, data: { checkoutSessionId: session.id } });
     return { ok: true, orderId: order.id, url: session.url };
   } catch (err) {
     log.error("Could not start checkout", { err: errorMessage(err) });
-    const fresh = await db.order.findUnique({ where: { id: order.id } });
-    if (fresh) await deleteFrozen(fresh);
     await db.order.delete({ where: { id: order.id } }).catch(() => undefined);
     if (err instanceof ProviderAuthError) return setupProblem(err, buyer.email, ORDERS_PAUSED);
     return { ok: false, message: `Checkout couldn't start: ${friendly(err)}` };
@@ -272,8 +390,9 @@ export async function fulfillCheckout(sessionId: string): Promise<Order | null> 
  * money was taken (only those orders count as paid on the live site).
  */
 async function markPaid(orderId: string, paymentRef: string | undefined, live = false): Promise<Order | null> {
-  const order = await db.order.findUnique({ where: { id: orderId } });
+  const order = await db.order.findUnique({ where: { id: orderId }, include: WITH_ITEMS });
   if (!order) return null;
+  const lines = orderLines(order);
   const moved = await db.$transaction(async (tx) => {
     const r = await tx.order.updateMany({
       where: { id: order.id, status: { in: ["awaiting_payment", "payment_failed"] } },
@@ -286,9 +405,14 @@ async function markPaid(orderId: string, paymentRef: string | undefined, live = 
       },
     });
     if (r.count !== 1) return false;
-    await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, bookId: order.bookId ?? undefined, maxAttempts: 5 }, tx);
+    // Not tied to a book: deleting one book's child must not cancel sending the whole order.
+    await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, maxAttempts: 5 }, tx);
     await redeemForOrder(order.userId, order.id, order.creditCents, tx);
-    await rewardForOrder(order.userId, order.id, tx);
+    // The account credit comes with every book; an admin's order at cost paid for none.
+    if (!quoteOf(order)?.atCost) await rewardForOrder(order.userId, order.id, tx, copiesIn(lines));
+    // Ordered from the cart: those books leave it.
+    const bookIds = lines.map((l) => l.bookId).filter((id): id is string => !!id);
+    if (order.fromCart && bookIds.length) await tx.cartItem.deleteMany({ where: { userId: order.userId, bookId: { in: bookIds } } });
     return true;
   });
   const fresh = await db.order.findUnique({ where: { id: order.id } });
@@ -305,7 +429,8 @@ async function markExpired(order: Order) {
     where: { id: order.id, status: "awaiting_payment" },
     data: { status: "expired", statusHistory: pushHistory(order.statusHistory, { status: "expired", message: "Checkout expired without payment" }) as unknown as Prisma.InputJsonValue },
   });
-  if (r.count) await deleteFrozen(order);
+  // Orders from before the cart copied their files at checkout.
+  if (r.count) await deleteFrozen((await db.order.findUnique({ where: { id: order.id }, include: WITH_ITEMS })) ?? order);
   return db.order.findUnique({ where: { id: order.id } });
 }
 
@@ -333,7 +458,7 @@ export async function handlePaymentEvent(event: PaymentEvent) {
  * A refund made in the payment dashboard, or a chargeback. A credit pack loses what's left of
  * its credits (and the account its paying status); an order refunded outside the app is marked
  * refunded with its book credits taken back. A chargeback marks the order disputed, so it no
- * longer counts as paid (paying status, account level), and is logged loudly for an admin.
+ * longer counts as paid (paying status), and is logged loudly for an admin.
  */
 async function handlePaymentReversed(paymentRef: string, reason: "refunded" | "disputed") {
   // A refund or chargeback message can only reverse a payment that this provider took. An order
@@ -422,7 +547,7 @@ export async function closeDispute(orderId: string, won: boolean, by: string): P
       if (status === "paid" && !order.providerOrderId) {
         const queued = await tx.generationJob.findMany({ where: { type: "order.submit", status: "queued" }, select: { payload: true } });
         if (!queued.some((j) => (j.payload as { orderId?: string }).orderId === order.id)) {
-          await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, bookId: order.bookId ?? undefined, maxAttempts: 5 }, tx);
+          await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, maxAttempts: 5 }, tx);
         }
       }
     }
@@ -474,6 +599,7 @@ export async function applyPrintState(order: Order, state: PrintOrderState, sour
   if (state.trackingNumber && state.trackingNumber !== order.trackingNumber) tracking.trackingNumber = state.trackingNumber;
   if (state.trackingUrl && state.trackingUrl !== order.trackingUrl) tracking.trackingUrl = state.trackingUrl;
   if (state.carrier && state.carrier !== order.carrier) tracking.carrier = state.carrier;
+  if (state.trackings && JSON.stringify(state.trackings) !== JSON.stringify(order.trackings ?? null)) tracking.trackings = state.trackings as unknown as Prisma.InputJsonValue;
   if (state.estimatedArrival && state.estimatedArrival !== order.estimatedArrival) tracking.estimatedArrival = state.estimatedArrival;
   if (state.providerStatus && state.providerStatus !== order.providerStatus) {
     tracking.providerStatus = state.providerStatus;
@@ -512,44 +638,51 @@ export async function applyPrintState(order: Order, state: PrintOrderState, sour
   return updated;
 }
 
-/** The order.submit job: hands the frozen PDFs to the printer. */
+/** The order.submit job: copies every book's print files for the order and sends them to the printer as one print job. */
 export async function submitOrder(orderId: string, attempt: number) {
-  const order = await db.order.findUnique({ where: { id: orderId }, include: { user: true } });
+  const order = await db.order.findUnique({ where: { id: orderId }, include: { user: true, ...WITH_ITEMS } });
   if (!order || order.status !== "paid") return { skipped: true };
   const router = getPrintRouter();
   const provider = router.provider(order.provider);
+  // Each sending (the first, and each "send again" with new files) has its own id at the printer,
+  // so a retry finds this sending's print job and never the earlier, rejected one.
+  const copyNumber = sentAgainCount(order.statusHistory) + 1;
+  const externalId = copyNumber > 1 ? `${order.id}-${copyNumber}` : order.id;
   // A retry after a crash must not create a second print job.
   if (attempt > 1) {
-    const existing = await provider.findOrderByExternalId(order.id);
+    const existing = await provider.findOrderByExternalId(externalId);
     if (existing) {
       await db.order.update({ where: { id: order.id }, data: { providerOrderId: existing.providerOrderId, submittedAt: new Date() } });
       await applyPrintState({ ...order, providerOrderId: existing.providerOrderId }, existing, "found existing print job");
       return { providerOrderId: existing.providerOrderId, reused: true };
     }
   }
-  if (!order.interiorPdfKey || !order.coverPdfKey) throw Object.assign(new Error("The frozen print files are missing."), { permanent: true });
-  const { product } = await router.choose(order.productId);
+  // Each book's files are copied once per sending; a retry reuses them while the book is still
+  // there (a deleted book's copies went with it, so the order fails instead of sending dead links).
+  const lines: OrderLine[] = [];
+  for (const line of orderLines(order)) lines.push(line.interiorPdfKey && line.coverPdfKey && line.bookId ? line : await freezeLine(order, line, copyNumber));
   const cfg = getConfig();
   const storage = getStorage();
   // The printer may download the files a while after the job is created.
   const ttl = Math.max(cfg.PRINT_FILE_URL_TTL_SECONDS, 3 * 86400);
-  const interiorUrl = await storage.signedUrl(order.interiorPdfKey, ttl, { absolute: true });
-  const coverUrl = await storage.signedUrl(order.coverPdfKey, ttl, { absolute: true });
   const { isPrivateUrl, publicUrlHelp } = await import("../print/publicUrl");
-  if (provider.name !== "mock" && isPrivateUrl(interiorUrl)) throw Object.assign(new Error(publicUrlHelp(provider.name, interiorUrl)), { permanent: true });
+  const items = [];
+  for (const line of lines) {
+    const { product } = await router.choose(line.productId);
+    const interiorUrl = await storage.signedUrl(line.interiorPdfKey!, ttl, { absolute: true });
+    const coverUrl = await storage.signedUrl(line.coverPdfKey!, ttl, { absolute: true });
+    if (provider.name !== "mock" && isPrivateUrl(interiorUrl)) throw permanent(publicUrlHelp(provider.name, interiorUrl));
+    items.push({ product, pageCount: line.pageCount, quantity: line.quantity, interiorUrl, coverUrl, title: line.bookTitle || "Picture book", externalId: line.id ?? order.id });
+  }
 
   // A refund or chargeback may have landed while the files were being prepared.
   const now = await db.order.findUnique({ where: { id: order.id }, select: { status: true } });
   if (now?.status !== "paid") return { skipped: true };
   const state = await provider.createOrder({
-    product,
-    pageCount: order.pageCount,
-    interiorUrl,
-    coverUrl,
-    title: order.bookTitle || "Picture book",
+    items,
     address: order.address as unknown as ShippingAddress,
     shippingLevel: order.shippingLevel as ShippingLevel,
-    externalId: order.id,
+    externalId,
     contactEmail: cfg.ORDER_CONTACT_EMAIL ?? order.user.email,
   });
   const updated = await db.order.update({ where: { id: order.id }, data: { providerOrderId: state.providerOrderId, submittedAt: new Date() } });
@@ -558,7 +691,7 @@ export async function submitOrder(orderId: string, attempt: number) {
     log.error("A print job was created for an order refunded or charged back while it was being sent: cancel it with the printer", { orderId: order.id, status: updated.status, providerOrderId: state.providerOrderId });
   }
   await applyPrintState(updated, state, "print job created");
-  log.info("Print job created", { orderId: order.id, provider: provider.name, providerOrderId: state.providerOrderId });
+  log.info("Print job created", { orderId: order.id, provider: provider.name, providerOrderId: state.providerOrderId, books: lines.length });
   return { providerOrderId: state.providerOrderId };
 }
 
@@ -626,28 +759,39 @@ export async function scheduleOrderChecks(now = new Date()) {
 }
 
 /**
- * The fix path for a rejected order: send it again with newer print files
+ * The fix path for a rejected order: send it again with newer print files for every book in it
  * (same product, no new charge). Owners and admins may do this.
  */
 export async function resendOrder(userId: string, orderId: string, opts: { admin?: boolean } = {}): Promise<Result<{ orderId: string }>> {
-  const order = await db.order.findFirst({ where: { id: orderId, ...(opts.admin ? {} : { userId }) }, include: { book: true } });
+  const order = await db.order.findFirst({ where: { id: orderId, ...(opts.admin ? {} : { userId }) }, include: WITH_ITEMS });
   if (!order) return { ok: false, message: "Order not found." };
   if (order.status !== "rejected" && order.status !== "failed" && order.status !== "cancelled") return { ok: false, message: "Only orders that need a fix can be sent again." };
   if (!order.paidAt) return { ok: false, message: "This order was never paid." };
-  if (!order.book) return { ok: false, message: "The book for this order was deleted, so it can't be sent again." };
-  const { exports } = await orderableExports(order.book.userId, order.book.id);
-  const next = exports.find((x) => x.product.id === order.productId);
-  if (!next) return { ok: false, message: "Make new print files for the same book format first (Print files page), then send it again." };
-  const attempt = Array.isArray(order.statusHistory) ? (order.statusHistory as Array<{ message?: string }>).filter((h) => h.message?.startsWith("Sent again")).length + 2 : 2;
-  const frozen = await freezeFiles(order, order.book, next.export, attempt);
+  const lines = orderLines(order);
+  const many = lines.length > 1;
+  const next: Array<{ line: OrderLine; exportId: string; pageCount: number }> = [];
+  for (const line of lines) {
+    const book = line.bookId ? await db.book.findUnique({ where: { id: line.bookId }, select: { id: true, userId: true } }) : null;
+    if (!book) return { ok: false, message: many ? `"${line.bookTitle || "A book"}" was deleted, so the order can't be sent again.` : "The book for this order was deleted, so it can't be sent again." };
+    const { exports } = await orderableExports(book.userId, book.id);
+    const found = exports.find((x) => x.product.id === line.productId);
+    if (!found) return { ok: false, message: many ? `Make new print files for "${line.bookTitle || "the book"}" in the same format first (Print files page), then send it again.` : "Make new print files for the same book format first (Print files page), then send it again." };
+    next.push({ line, exportId: found.export.id, pageCount: found.export.pageCount ?? line.pageCount });
+  }
+  // The earlier copies go; the new files are copied when the order is sent.
   await deleteFrozen(order);
   await db.$transaction(async (tx) => {
+    for (const n of next) {
+      if (n.line.id) await tx.orderItem.update({ where: { id: n.line.id }, data: { exportId: n.exportId, pageCount: n.pageCount, interiorPdfKey: null, coverPdfKey: null } });
+    }
     await tx.order.update({
       where: { id: order.id },
       data: {
-        ...frozen,
-        exportId: next.export.id,
-        pageCount: next.export.pageCount ?? order.pageCount,
+        // The order's own book fields describe its first book.
+        exportId: next[0].exportId,
+        pageCount: next[0].pageCount,
+        interiorPdfKey: null,
+        coverPdfKey: null,
         providerOrderId: null,
         providerStatus: null,
         statusReason: null,
@@ -658,7 +802,7 @@ export async function resendOrder(userId: string, orderId: string, opts: { admin
         statusHistory: pushHistory(order.statusHistory, { status: "paid", message: "Sent again with new print files" }) as unknown as Prisma.InputJsonValue,
       },
     });
-    await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, bookId: order.bookId ?? undefined, maxAttempts: 5 }, tx);
+    await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, maxAttempts: 5 }, tx);
   });
   return { ok: true, orderId: order.id };
 }
@@ -697,11 +841,16 @@ export async function refundOrder(orderId: string): Promise<Result<{ refundId: s
 }
 
 export async function listOrders(userId: string) {
-  return db.order.findMany({ where: { userId, status: { not: "expired" } }, orderBy: { createdAt: "desc" } });
+  return db.order.findMany({ where: { userId, status: { not: "expired" } }, orderBy: { createdAt: "desc" }, include: WITH_ITEMS });
 }
 
 export async function getOrder(userId: string, orderId: string, opts: { admin?: boolean } = {}) {
-  return db.order.findFirst({ where: { id: orderId, ...(opts.admin ? {} : { userId }) } });
+  return db.order.findFirst({ where: { id: orderId, ...(opts.admin ? {} : { userId }) }, include: WITH_ITEMS });
+}
+
+/** The order's books for the customer's price lines. */
+export function orderBooks(order: OrderWithItems): BookLine[] {
+  return bookLinesOf(orderLines(order));
 }
 
 export function isAdmin(user: { email: string }) {

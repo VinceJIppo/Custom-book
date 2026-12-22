@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { getStorage } from "../storage";
+import { screenUrl } from "../images/screen";
 
 const TTL = 3600;
 
@@ -10,11 +10,12 @@ export async function bookThumbs(books: Array<{ id: string; coverImageKey: strin
   const firstPages = missing.length
     ? await db.page.findMany({ where: { bookId: { in: missing }, kind: "story", imageKey: { not: null } }, orderBy: { index: "asc" }, select: { bookId: true, imageKey: true } })
     : [];
-  const storage = getStorage();
-  for (const b of books) {
-    const key = b.coverImageKey ?? firstPages.find((p) => p.bookId === b.id)?.imageKey;
-    if (key) out[b.id] = await storage.signedUrl(key, TTL);
-  }
+  await Promise.all(
+    books.map(async (b) => {
+      const key = b.coverImageKey ?? firstPages.find((p) => p.bookId === b.id)?.imageKey;
+      if (key) out[b.id] = await screenUrl(key, TTL);
+    }),
+  );
   return out;
 }
 
@@ -23,12 +24,13 @@ export async function portraits(profiles: Array<{ id: string; activeCharacterShe
   const ids = profiles.map((p) => p.activeCharacterSheetId).filter((x): x is string => !!x);
   if (!ids.length) return {};
   const sheets = await db.characterSheet.findMany({ where: { id: { in: ids }, selectedIndex: { not: null } }, select: { id: true, imageKeys: true, selectedIndex: true } });
-  const storage = getStorage();
   const out: Record<string, string> = {};
-  for (const p of profiles) {
-    const s = sheets.find((x) => x.id === p.activeCharacterSheetId);
-    const key = s ? (s.imageKeys as string[])[s.selectedIndex!] : null;
-    if (key) out[p.id] = await storage.signedUrl(key, TTL);
-  }
+  await Promise.all(
+    profiles.map(async (p) => {
+      const s = sheets.find((x) => x.id === p.activeCharacterSheetId);
+      const key = s ? (s.imageKeys as string[])[s.selectedIndex!] : null;
+      if (key) out[p.id] = await screenUrl(key, TTL);
+    }),
+  );
   return out;
 }

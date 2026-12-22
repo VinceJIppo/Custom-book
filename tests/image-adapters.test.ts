@@ -128,6 +128,53 @@ describe("Gemini adapter (no network)", () => {
   });
 });
 
+describe("the set picture in the adapters (no network)", () => {
+  const set = async (same = true) => ({ world: "red dirt", indoor: false, props: [], plate: { image: { data: await png(32, 32), mimeType: "image/jpeg", width: 32, height: 32 }, placeName: "the narrow bend", same } });
+  const reply = async () => Response.json({ steps: [{ type: "model_output", content: [{ type: "image", data: (await png(96, 96)).toString("base64"), mime_type: "image/png" }] }] });
+
+  it("Gemini attaches the set picture as the last part and bills it as one more input image", async () => {
+    const { f, calls } = fakeFetch(reply);
+    const g = new GeminiImageProvider({ apiKey: "k", model: "gemini-nano-banana-2.1", pageSize: "2K", fetchImpl: f });
+    const req = await request({ set: await set() });
+    const r = await g.generateIllustration(req);
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body.input).toHaveLength(3);
+    expect(body.input[2]).toEqual({ type: "image", mime_type: "image/jpeg", data: req.set!.plate!.image.data.toString("base64") });
+    expect(r.usage.costUsd).toBeCloseTo(0.0504 + 2 * 0.0017, 6);
+    const batch = g.buildBatchRequest({ key: "p1", req });
+    const parts = batch.request.contents[0].parts;
+    expect(parts).toHaveLength(3);
+    expect(parts[2]).toEqual({ inlineData: { mimeType: "image/jpeg", data: req.set!.plate!.image.data.toString("base64") } });
+    expect(batch.metadata.refs).toBe("2");
+    expect(g.buildBatchRequest({ key: "p1", req: await request() }).metadata.refs).toBe("1");
+  });
+
+  it("Gemini draws the set picture at 1K with no images", async () => {
+    const { f, calls } = fakeFetch(reply);
+    const g = new GeminiImageProvider({ apiKey: "k", model: "gemini-nano-banana-2.1", pageSize: "auto", fetchImpl: f });
+    const r = await g.generateIllustration(await request({ kind: "set", characterRef: null, bible: null, set: { world: "red dirt", indoor: false, place: { name: "the narrow bend", layout: "a narrow bend in a red dirt trail" }, props: [] } }));
+    const body = JSON.parse(String(calls[0].init.body));
+    expect(body.input).toHaveLength(1);
+    expect(body.input[0].text).toMatch(/^A set picture for a children's picture book/);
+    expect(body.response_format).toMatchObject({ image_size: "1K" });
+    expect(r.usage.costUsd).toBeCloseTo(0.0336, 6);
+  });
+
+  it("edits carry what to keep and still send only the picture and the hero's sheet (Gemini and OpenAI)", async () => {
+    const edit = { image: { data: await png(80, 80), mimeType: "image/png", width: 80, height: 80 }, instruction: "make him smile", characterRef: { data: await png(), mimeType: "image/png", width: 64, height: 64 }, style: "crayon" as const, childName: "Teddy", textZone: null, keep: "red dirt; the round rock: a rust-red boulder" };
+    const gem = fakeFetch(reply);
+    await new GeminiImageProvider({ apiKey: "k", model: "gemini-nano-banana-2.1", pageSize: "2K", fetchImpl: gem.f }).editIllustration(edit);
+    const body = JSON.parse(String(gem.calls[0].init.body));
+    expect(body.input).toHaveLength(3);
+    expect(body.input[0].text).toContain("Keep the place and the land exactly as they are in the first image unless the requested change is about them: red dirt; the round rock: a rust-red boulder.");
+    const oa = fakeFetch(async () => Response.json({ data: [{ b64_json: (await png(96, 96)).toString("base64") }], usage: { input_tokens: 100, output_tokens: 100 } }));
+    await new OpenAIImageProvider({ apiKey: "sk", model: "gpt-image-2.6-sunburst", quality: "high", fetchImpl: oa.f }).editIllustration(edit);
+    const form = oa.calls[0].init.body as FormData;
+    expect(form.getAll("image[]")).toHaveLength(2);
+    expect(String(form.get("prompt"))).toContain("Keep the place and the land exactly as they are in the first image");
+  });
+});
+
 describe("OpenAI adapter (no network)", () => {
   it("computes valid custom sizes", () => {
     for (const aspect of [1, 1.5, 0.75, 1.97, 3, 0.2, 10]) {

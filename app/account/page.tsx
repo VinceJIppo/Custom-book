@@ -1,10 +1,14 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { getOptionalUser, authMode } from "@/lib/auth";
+import { getOptionalUser, authMode, signInHref } from "@/lib/auth";
 import { getCredits } from "@/lib/credits";
 import { db } from "@/lib/db";
 import { deletionBlockers, type DeletionBlocker } from "@/lib/accounts/deleteAccount";
 import { isApproved } from "@/lib/accounts/approval";
+import { ContactEmail, contactEmail } from "@/components/ContactEmail";
+import { HOME_SCREEN_PATH } from "@/lib/homeScreen/device";
+import { InstallButton } from "@/components/homeScreen/InstallButton";
 import { deleteAccountAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +24,15 @@ const ERRORS: Record<string, string> = {
 };
 const MISMATCH = "The email address didn't match, so nothing was deleted.";
 
-/** Why an unfinished order holds up the delete, in plain words. */
-function blockerNote(b: DeletionBlocker) {
+/** Why an unfinished order holds up the delete, in plain words. `email` fills [CONTACT EMAIL] (SUPPORT_EMAIL). */
+function blockerNote(b: DeletionBlocker, email: string | null): ReactNode {
   if (b.status === "shipped") return "on its way; you can delete your account once it's delivered";
-  if (b.status === "rejected" || b.status === "failed") return "needs a fix first: open it to send it to the printer again, or write to us at [CONTACT EMAIL] for a refund";
+  if (b.status === "rejected" || b.status === "failed")
+    return (
+      <>
+        needs a fix first: open it to send it to the printer again, or write to us at <ContactEmail email={email} /> for a refund
+      </>
+    );
   if (b.status === "disputed") return "its payment is disputed with your bank; you can delete your account once the bank closes the dispute";
   return "with the printer";
 }
@@ -32,7 +41,8 @@ function blockerNote(b: DeletionBlocker) {
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   // Accounts still waiting for approval can see this page (and delete themselves) too.
   const user = await getOptionalUser();
-  if (!user) redirect("/signin");
+  // Signing in comes back here (lib/auth/next.ts).
+  if (!user) redirect(await signInHref());
   const { error } = await searchParams;
   const approved = isApproved(user);
   const [blockers, credits, people, books, paidOrders, paidPacks] = await Promise.all([
@@ -45,6 +55,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   ]);
   const balance = credits?.enabled ? credits.balanceUsd : 0;
   const emailLinks = authMode() === "email";
+  const email = contactEmail();
   // Only known codes are shown (a made-up ?error= value shows nothing).
   const topError = typeof error === "string" && Object.hasOwn(ERRORS, error) ? ERRORS[error] : null;
   const mismatch = error === "mismatch";
@@ -61,7 +72,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <p className="break-words font-semibold" data-testid="account-email">
           {user.email}
         </p>
-        {emailLinks && <p className="body-s text-ink-muted">You sign in with a link we email to this address. There&apos;s no password to remember.</p>}
+        {emailLinks && <p className="body-s text-ink-muted">You sign in with a link or a code we email to this address. There&apos;s no password to remember.</p>}
         <p className="body-s flex flex-wrap gap-x-5">
           {approved && (
             <Link href="/orders" className="ss-link inline-flex min-h-11 items-center">
@@ -73,9 +84,24 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               Credits
             </Link>
           )}
-          <Link href="/photo-privacy" className="ss-link inline-flex min-h-11 items-center">
-            How we handle photos
+          <Link href="/privacy" className="ss-link inline-flex min-h-11 items-center">
+            Privacy
           </Link>
+        </p>
+      </section>
+
+      {/* Quiet, with no persimmon button; hidden inside the home screen app itself (ss-home-tip). */}
+      <section className="ss-card ss-home-tip space-y-2" aria-labelledby="phone-heading" data-testid="account-phone-card">
+        <h2 id="phone-heading" className="title">
+          StoryStar on your phone
+        </h2>
+        <p className="body-s">Add StoryStar to your phone&apos;s home screen and your books are one tap away.</p>
+        <p className="body-s flex flex-wrap items-center gap-x-5">
+          <Link href={HOME_SCREEN_PATH} className="ss-link inline-flex min-h-11 items-center">
+            Show me how
+          </Link>
+          {/* Chrome's own install sheet, on Android only and only while Chrome can install StoryStar. */}
+          <InstallButton />
         </p>
       </section>
 
@@ -117,14 +143,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               {paidPacks > 0 && <li>A record of the credits you bought (amount and date) for our accounts</li>}
               {paidOrders === 0 && paidPacks === 0 && <li>Records of any payments you make, for our accounts, with no email attached</li>}
               <li>
-                A scrambled, one-way copy of your email address and a count of how many books and characters you made, so a new account with the same address doesn&apos;t get the welcome credits or free
-                trial again
+                A scrambled, one-way copy of your email address, so a new account with the same address doesn&apos;t get the welcome credits again
               </li>
             </ul>
           </div>
           <p className="text-ink-muted">
             Our printer and payment provider keep their own records of past orders and payments under their own policies.{" "}
-            <Link href="/photo-privacy#deleting" className="ss-link">
+            <Link href="/privacy#deleting" className="ss-link">
               More about deleting
             </Link>
           </p>
@@ -139,7 +164,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   <Link href={`/orders/${b.orderId}`} className="ss-link">
                     {b.title}
                   </Link>
-                  : {blockerNote(b)}.
+                  : {blockerNote(b, email)}.
                 </li>
               ))}
             </ul>

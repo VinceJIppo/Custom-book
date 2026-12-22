@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
@@ -5,12 +6,20 @@ import { getConfig } from "@/lib/config";
 import { getStorage } from "@/lib/storage";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { S3Storage } from "@/lib/storage/s3";
-import { formatUtc, oldestWaitingJob, workerStatus } from "@/lib/jobs/heartbeat";
+import { oldestWaitingJob, workerStatus } from "@/lib/jobs/heartbeat";
+import { instanceName, serverBuild, shortBuild } from "@/lib/siteHealth/build";
+import { latestReports, reportCounts, type ReportCounts, type ReportView } from "@/lib/siteHealth/reports";
+import { latestBoots, type BootView } from "@/lib/siteHealth/boots";
+import { deviceSummary, shortWait, whatHappened } from "@/lib/siteHealth/describe";
+import { Disclosure } from "@/components/Disclosure";
+import { REPORT_AFTER_FAILURES } from "@/components/clientReport";
+import { viewerTimes, type ViewerTimes } from "@/lib/time";
 import { moveMisplacedAction } from "./actions";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 
-type Check = { name: string; ok: boolean; detail: string };
+type Check = { name: string; ok: boolean; detail: ReactNode };
 
 /** Explains a storage error in plain words, with the setting most likely to blame. */
 function storageHint(err: string): string {
@@ -64,27 +73,141 @@ function duration(ms: number) {
 }
 
 /** Whether the background worker has checked in lately, and how long the oldest job has waited. */
-async function workerCheck(): Promise<Check> {
+async function workerCheck(times: ViewerTimes): Promise<Check> {
   const name = "Background worker";
   const now = new Date();
   try {
     const [status, oldest] = await Promise.all([workerStatus(now), oldestWaitingJob(now)]);
     const queue = oldest ? `Oldest job waiting: ${duration(now.getTime() - oldest.getTime())}.` : "No jobs waiting.";
     if (status.ok && status.lastSeen) return { name, ok: true, detail: `Last checked in ${duration(now.getTime() - status.lastSeen.getTime())} ago. ${queue}` };
-    const since = status.lastSeen
-      ? `No check-in since ${formatUtc(status.lastSeen)} (${duration(now.getTime() - status.lastSeen.getTime())} ago).`
-      : "No check-in yet (the first one comes 5 minutes after the worker starts).";
+    const since = status.lastSeen ? (
+      <>
+        No check-in since {times.moment(status.lastSeen, "dayTime")} ({duration(now.getTime() - status.lastSeen.getTime())} ago).
+      </>
+    ) : (
+      "No check-in yet (the first one comes 5 minutes after the worker starts)."
+    );
     return {
       name,
       ok: false,
-      detail: `${since} Until it runs, books aren't being made, and alerts, the approval email and clean-ups have stopped. Look at the worker's logs in Render (storystar-web with one service, storystar-worker with two). ${queue}`,
+      detail: (
+        <>
+          {since} Until it runs, books aren&apos;t being made, and alerts, the approval email and clean-ups have stopped. Look at the worker&apos;s logs in Render (storystar-web with one service, storystar-worker with two). {queue}
+        </>
+      ),
     };
   } catch (err) {
     return { name, ok: false, detail: `Couldn't read the worker's check-in: ${String(err).slice(0, 300)}` };
   }
 }
 
-/** Admin-only: checks the background worker, storage (R2) and which AI providers are switched on. */
+const LIST = "divide-y divide-line overflow-hidden rounded-[var(--radius-md)] border border-line bg-paper-raised";
+const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
+
+/** The website process answering this page: its build, how long it has run, and its memory. */
+function ThisServer() {
+  const build = serverBuild();
+  const mem = process.memoryUsage();
+  const rows: Array<[string, string]> = [
+    ["Build", build ? shortBuild(build) : "local (not a Render deploy)"],
+    ["Up for", duration(process.uptime() * 1000)],
+    ["Memory", `${mb(mem.rss)} in all (RSS), with ${mb(mem.heapUsed)} of a ${mb(mem.heapTotal)} heap in use`],
+    ["Instance", instanceName() ?? "unknown"],
+  ];
+  return (
+    <section className="ss-card space-y-3" data-testid="health-server">
+      <h2 className="title">This server</h2>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 body-s">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-ink-muted">{k}</dt>
+            <dd className="break-words">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="body-s text-ink-muted">These are the website&apos;s own numbers. With one service (render.yaml) the background worker runs beside it on the same machine and uses memory of its own.</p>
+    </section>
+  );
+}
+
+function Counts({ label, c }: { label: string; c: ReportCounts }) {
+  return (
+    <div className="ss-card space-y-1">
+      <p className="body-s font-semibold">{label}</p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.notes}</span> <span className="body-s">note{c.notes === 1 ? "" : "s"} shown</span>
+      </p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.healed}</span> <span className="body-s">healed with a reload</span>
+      </p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.errors}</span> <span className="body-s">couldn&apos;t load at all</span>
+      </p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.pageErrors}</span> <span className="body-s">showed the error page</span>
+      </p>
+      <p>
+        <span className="text-2xl tabular-nums">{c.pollFails}</span> <span className="body-s">kept failing to check for news</span>
+      </p>
+      {c.reloads > c.healed && <p className="body-s text-ink-muted">{c.reloads - c.healed} reload{c.reloads - c.healed === 1 ? "" : "s"} didn&apos;t help (a note followed)</p>}
+    </div>
+  );
+}
+
+function ReportItem({ r, times }: { r: ReportView; times: ViewerTimes }) {
+  // A page that couldn't load reports no browser (only its error's digest, path and build).
+  const details = [r.ua ? deviceSummary(r.ua) : "", r.conn ? `${r.conn} connection` : "", r.email ?? ""].filter(Boolean).join(" · ");
+  const files = [...r.failed.map((f) => ({ f, state: "didn't load" })), ...r.pending.map((f) => ({ f, state: "still downloading" }))];
+  return (
+    <li className="space-y-1 px-4 py-3" data-testid="health-report">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="min-w-0 break-all font-semibold">{r.path || "/"}</span>
+        {times.moment(r.createdAt, "dayTime", "body-s text-ink-muted")}
+      </div>
+      <p className="body-s">
+        {whatHappened(r.kind, r.why)}
+        {r.kind === "stuck" && ` (the note showed after ${shortWait(Math.max(0, r.ms - r.hiddenMs))} on screen)`}
+      </p>
+      {r.cause && (
+        <p className="body-s">
+          <span className="font-semibold">Likely cause:</span> {r.cause}
+        </p>
+      )}
+      {details && <p className="body-s break-words text-ink-muted">{details}</p>}
+      {files.length > 0 && (
+        <Disclosure summary={`Code files (${files.length})`} summaryClassName="ss-summary body-s font-semibold">
+          <ul className="body-s space-y-1 pb-1">
+            {files.map(({ f, state }, i) => (
+              <li key={i} className="break-all">
+                {f} <span className="text-ink-muted">({state})</span>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
+    </li>
+  );
+}
+
+function BootItem({ b, times }: { b: BootView; times: ViewerTimes }) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3" data-testid="health-boot">
+      <span className={`ss-pill ${b.label === "Deploy" ? "ss-pill--working" : "ss-pill--attention"}`}>{b.label}</span>
+      <span className="font-semibold">{b.process === "web" ? "Website" : "Worker"}</span>
+      {times.moment(b.startedAt, "dayTime", "body-s")}
+      <span className="body-s text-ink-muted">Build {shortBuild(b.build)}</span>
+      {b.stoppedAt && <span className="ss-pill ss-pill--ready">Stopped cleanly</span>}
+      {b.afterUncleanStop && <span className="body-s w-full">The start before it never stopped cleanly: likely a crash or running out of memory.</span>}
+    </li>
+  );
+}
+
+/**
+ * Admin-only: checks the background worker, storage (R2) and which AI providers are switched on.
+ * Below: this website process (build, time up, memory), the pages that didn't finish loading with
+ * the likely cause of each (a deploy switchover, a restart of the website, or neither: often a slow
+ * connection), and the website's and worker's starts labelled Deploy or Restart (lib/siteHealth).
+ */
 export default async function AdminHealth({ searchParams }: { searchParams: Promise<{ moved?: string; skipped?: string; error?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
@@ -97,10 +220,21 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
   } catch (err) {
     misplacedError = String(err).slice(0, 300);
   }
+  // Pages that didn't finish loading, and the website's and worker's starts (lib/siteHealth).
+  let counts: { day: ReportCounts; week: ReportCounts } | null = null;
+  let reports: ReportView[] = [];
+  let boots: BootView[] = [];
+  let healthError = "";
+  try {
+    [counts, reports, boots] = await Promise.all([reportCounts(), latestReports(50), latestBoots(30)]);
+  } catch (err) {
+    healthError = String(err).slice(0, 300);
+  }
   const c = getConfig();
   const p = activeProviderNames();
+  const times = await viewerTimes();
   const checks: Check[] = [
-    await workerCheck(),
+    await workerCheck(times),
     ...(await storageChecks()),
     { name: "Photo checker (vision)", ok: p.vision !== "mock", detail: `${p.vision}${p.vision === "mock" ? " (photos aren't really checked)" : ""}` },
     { name: "ANTHROPIC_API_KEY", ok: !!c.ANTHROPIC_API_KEY, detail: c.ANTHROPIC_API_KEY ? "set" : "missing" },
@@ -108,6 +242,7 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
   ];
   return (
     <div className="space-y-6">
+      <BackToAdmin />
       <div>
         <h1 className="heading">System check</h1>
         <p className="mt-1 text-ink-muted">Secrets are never shown, only whether they look right. Reload the page to run it again.</p>
@@ -153,6 +288,52 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
           </li>
         ))}
       </ul>
+
+      <ThisServer />
+
+      {healthError && <p className="ss-note ss-note--warn break-words">Couldn&apos;t read the reports and starts: {healthError}</p>}
+
+      <section className="space-y-3" data-testid="health-reports">
+        <h2 className="title">Pages that didn&apos;t finish loading</h2>
+        <p className="body-s text-ink-muted">
+          Each time a page showed the &ldquo;This page didn&apos;t finish loading&rdquo; note, reloaded itself because one of its code files didn&apos;t load, couldn&apos;t load at all and showed the &ldquo;This page couldn&apos;t load&rdquo; page, showed the error page inside the site (such as &ldquo;We didn&apos;t get an answer in time&rdquo;), or
+          had its checks for news (a book&apos;s progress, or a page waiting for its pictures, drawings or print files) fail {REPORT_AFTER_FAILURES} times in a row. For a server error, search the Render logs for its number to find the real error. Times are in your time zone.
+        </p>
+        <p className="body-s text-ink-muted" data-testid="health-cloudflare">
+          Not counted here: a page that Cloudflare answered in our place with one of its own error pages (520, 521, 522, 523 or 524, when the website was down, restarting or too slow). Those never reach the website, so they only show in Cloudflare&apos;s dashboard: Analytics, HTTP traffic by status code.
+        </p>
+        {counts && (
+          <div className="grid grid-cols-2 gap-3">
+            <Counts label="Last 24 hours" c={counts.day} />
+            <Counts label="Last 7 days" c={counts.week} />
+          </div>
+        )}
+        {reports.length === 0 ? (
+          <p className="text-ink-muted">No reports in the last 30 days.</p>
+        ) : (
+          <ul className={LIST} data-testid="health-report-list">
+            {reports.map((r) => (
+              <ReportItem key={r.id} r={r} times={times} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3" data-testid="health-boots">
+        <h2 className="title">Website starts and deploys</h2>
+        <p className="body-s text-ink-muted">
+          Each start of the website and the background worker, newest first. Deploy is the first start of a new build; Restart is another start of a build that already ran. Stopped cleanly means it was asked to stop (by a deploy or a restart from Render) and noted it. A Restart with no clean stop before it usually means the process crashed or ran out of memory. A note shown within 3 minutes of the website starting names that start as its likely cause.
+        </p>
+        {boots.length === 0 ? (
+          <p className="text-ink-muted">No starts recorded yet.</p>
+        ) : (
+          <ul className={LIST} data-testid="health-boot-list">
+            {boots.map((b) => (
+              <BootItem key={b.id} b={b} times={times} />
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

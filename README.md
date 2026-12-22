@@ -75,17 +75,16 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
   cookies (30 days). On your own computer the default is `single` (no sign-in). To try sign-in
   locally, set `AUTH_MODE=email`; without `RESEND_API_KEY` the link appears on the page.
 - **Email:** Resend (`RESEND_API_KEY`, `EMAIL_FROM` on a domain you verified in Resend).
-- **Rewards:** making books costs real money, so allowances grow with printed orders:
-
-  | Tier | How | New books | Character tries | Picture redraws | AI rewrites | Custom themes |
-  |---|---|---|---|---|---|---|
-  | Starter | first visit | 1 | 4 | 8 | 15 | 1 (to try, for life) |
-  | Member | 1+ printed orders | 3 | 8 | 40 | 60 | 5 (every 30 days) |
-  | Star | 3+ printed orders | 8 | 20 | 120 | 200 | 15 (every 30 days) |
-
-  Failed generations and refunded orders don't count. Admins (`ADMIN_EMAILS`) are unlimited, and
-  **/admin/users** sets a tier for family and friends or grants bonus books, characters and redraws.
-  Blocked actions explain how to unlock more. The daily cost cap still applies as a safety net.
+- **Credits:** making books costs real money, so every Claude and Gemini call is charged to the
+  parent's credit balance at its actual cost (`CREDITS_ENABLED`, see `.env.example`). There is no
+  count limit on books, characters, redraws, rewrites or custom themes: the balance decides. The
+  safety caps stay: `DAILY_COST_CAP_USD` and `DAILY_BOOK_CAP` per account per day,
+  `FREE_DAILY_BUDGET_USD` across accounts that have never paid, and the hourly photo and word check
+  limits. Admins (`ADMIN_EMAILS`) are charged but never blocked by credits, nor by the daily spend cap
+  except when redrawing a whole book (the daily book cap still applies to them). **/admin/users**
+  adds credits (gifts, apologies) and has **Reset today's limit** for any account that spent today:
+  its spend and books started count from zero for the rest of the day (UTC), with nothing deleted
+  from the spend log.
 
 ## Ordering (Phase 4)
 
@@ -219,8 +218,11 @@ uses the offline writer (free, formulaic).
 
 Add grown-ups (Mom, Dad, Grandpa...) and pets under **Family & friends** on the home page. **Add a
 grown-up** and **Add a pet** both open one screen, **Add family members** (`/people/new`), where you
-add up to 6 people and pets at once: for each a name, then who they are to the children and male or
-female (grown-ups) or what kind of animal (pets), plus one optional photo. Photos are shrunk in the
+add up to 6 children, grown-ups and pets at once (each row chooses Grown-up, Child or Pet; `?add=child`
+or `?add=pet` starts with that row): for each a name, then who they are to the children and male or
+female (grown-ups), age and male or female (children) or what kind of animal (pets), plus one optional
+photo. A child row can be ticked as a newborn baby: the age and photo give way to the baby's look, and
+the baby's drawing starts on save. Photos are shrunk in the
 browser and the whole save stays under the 25 MB request limit. Every row is checked before anything
 is saved (a wrong row saves nothing and shows its errors); then each profile is created and each photo
 goes through the usual photo check (one at a time, with the usual limits). A photo that passes starts
@@ -240,10 +242,11 @@ the baby don't count, and ticking the box again brings the baby drawing back rat
 Books made earlier keep the baby drawing.
 
 The switch for all of this is `FAMILY_EXTRAS_LIVE` in `lib/features.ts`. While it is off, the home page
-offers only **Add a grown-up**, `/people/new` is titled **Add a grown-up** and adds grown-ups only (no
-Pet choice, `?add=pet` is ignored, and a pet sent anyway is refused, as is a new pet on the pet form),
+offers only **Add a grown-up**, `/people/new` (still **Add family members**) adds children and grown-ups
+only (no Pet choice and no newborn box, `?add=pet` is ignored, and a pet sent anyway is refused, as is a
+new pet on the pet form),
 the newborn box shows only on a profile that is already a newborn, and the end-to-end tests for newborns
-and pets are skipped in favor of one that checks the grown-up-only screens. Profiles already made keep
+and pets are skipped in favor of one that checks the children-and-grown-ups screens. Profiles already made keep
 working.
 
 In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups, siblings or pets),
@@ -371,7 +374,7 @@ lib/providers/payment, lib/providers/stripe   payment interface, offline test ch
 lib/storage/          local encrypted driver, S3 stub
 lib/characters/       photos, character sheets, Character Bible
 lib/images/           photo intake (HEIC, rotation, metadata stripping), references
-lib/customThemes.ts   Custom Theme Builder
+lib/customThemes.ts   Custom Theme Builder (admins only, at /themes)
 lib/safety/           protected names
 lib/cost/             prices and estimates
 prisma/               schema and seed

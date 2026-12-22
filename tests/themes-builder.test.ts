@@ -4,7 +4,6 @@ import { db } from "@/lib/db";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import { getCredits } from "@/lib/credits";
-import { lifetimeUsage } from "@/lib/allowance";
 import { resetConfigCache } from "@/lib/config";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, getOwnTheme, saveCustomTheme, themeCheckText } from "@/lib/customThemes";
 import { AnthropicModerationProvider, MAX_CHARS } from "@/lib/providers/anthropic/moderation";
@@ -17,13 +16,23 @@ import { mockDraftTheme } from "@/lib/providers/story/mock";
 import { ThemeConfigSchema } from "@/lib/schemas/theme";
 import { makeUser, resetDb } from "./helpers";
 
+// The theme builder is for admins only (tests/themes-admin.test.ts has who is turned away): every
+// test here drafts, saves, duplicates and deletes as an admin.
+const ADMIN = "owner@storystar.test";
+
 describe("custom theme builder", () => {
   let userId: string;
   beforeEach(async () => {
+    process.env.ADMIN_EMAILS = ADMIN;
+    resetConfigCache();
     resetProviders();
     await resetDb();
     await syncBuiltInThemes(true);
-    userId = (await makeUser()).id;
+    userId = (await makeUser(ADMIN)).id;
+  });
+  afterEach(() => {
+    delete process.env.ADMIN_EMAILS;
+    resetConfigCache();
   });
 
   it("drafts a valid original theme from a description", async () => {
@@ -173,12 +182,11 @@ describe("custom theme builder", () => {
     const spent = async () => (await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
     afterEach(() => {
       process.env.CREDITS_ENABLED = "false";
-      process.env.ALLOWANCES_ENABLED = "false";
       resetConfigCache();
       resetProviders();
     });
 
-    it("charges a draft that keeps using a protected name, without using up a theme", async () => {
+    it("charges a draft that keeps using a protected name, and saves no theme", async () => {
       process.env.CREDITS_ENABLED = "true";
       resetConfigCache();
       const before = (await getCredits(userId)).balanceUsd;
@@ -186,15 +194,15 @@ describe("custom theme builder", () => {
       resetProviders({ story });
       const r = await draftCustomTheme(userId, { description: "He loves space, planets and little green guides" });
       expect(r).toEqual({ ok: false, message: "We couldn't draft that theme just now. Try describing it a little differently." });
-      expect(calls()).toBe(3);
+      // The admin waits for the draft, so two tries, not three (lib/visitorWait.ts).
+      expect(calls()).toBe(2);
       const rows = await db.generationJob.findMany({ where: { userId, type: "theme.draft" } });
       expect(rows).toHaveLength(1);
-      expect(rows[0].costUsd).toBeCloseTo(0.066, 6);
+      expect(rows[0].costUsd).toBeCloseTo(0.044, 6);
       expect((rows[0].payload as { failed?: string }).failed).toMatch(/Remove Star Wars/);
-      expect(await spent()).toBeCloseTo(0.066, 6);
-      expect((await getCredits(userId)).balanceUsd).toBeCloseTo(before - 0.066, 6);
-      // The AI call failed: charged, but the parent's theme allowance is untouched.
-      expect((await lifetimeUsage(userId)).theme).toBe(0);
+      expect(await spent()).toBeCloseTo(0.044, 6);
+      expect((await getCredits(userId)).balanceUsd).toBeCloseTo(before - 0.044, 6);
+      // The AI call failed: charged, and no theme is saved.
       expect(await db.theme.count({ where: { ownerId: userId } })).toBe(0);
     });
 
@@ -220,12 +228,9 @@ describe("custom theme builder", () => {
       expect((words[1].payload as { failed?: string }).failed).toBe("fetch failed");
       expect(await spent()).toBeCloseTo(0.027, 6);
       expect(await db.theme.count({ where: { ownerId: userId } })).toBe(0);
-      expect((await lifetimeUsage(userId)).theme).toBe(0);
     });
 
-    it("a word check that fails for a moment doesn't use up a Starter's only theme, and the next try checks the same draft again", async () => {
-      process.env.ALLOWANCES_ENABLED = "true";
-      resetConfigCache();
+    it("a word check that fails for a moment doesn't pay for a new draft: the next try checks the same draft again", async () => {
       const { story, calls } = claudeDrafting({ ...yodaTheme, supportingCast: [{ name: "Pip Comet", role: "guide", look: "small silver robot" }] });
       let checks = 0;
       const moderation = {
@@ -241,8 +246,8 @@ describe("custom theme builder", () => {
       const description = "He loves space, planets and moon villages";
       expect(await draftCustomTheme(userId, { description })).toEqual({ ok: false, message: "We couldn't check those words just now. Please try again in a minute." });
       expect(calls()).toBe(1);
-      expect((await lifetimeUsage(userId)).theme).toBe(0);
-      // Try again: the allowance still has its one theme, and only the words are checked again (no new draft).
+      expect(await db.theme.count({ where: { ownerId: userId } })).toBe(0);
+      // Try again: only the words are checked again (no new draft).
       const again = await draftCustomTheme(userId, { description });
       expect(again.ok).toBe(true);
       expect(calls()).toBe(1);
@@ -250,15 +255,13 @@ describe("custom theme builder", () => {
       expect(rows).toHaveLength(1);
       expect(rows[0].costUsd).toBeCloseTo(0.022, 6);
       expect(rows[0].payload).toEqual({ themeId: (again as { themeId: string }).themeId });
-      // The draft was paid once (and each word check); the theme now uses up the Starter's one theme.
+      // The draft was paid once (and each word check).
       expect(checks).toBe(3);
       expect(await spent()).toBeCloseTo(0.002 + 0.022 + 0.003 + 0.002, 6);
-      expect((await lifetimeUsage(userId)).theme).toBe(1);
-      expect(await draftCustomTheme(userId, { description: "She loves dragons, castles and rainbow kites" })).toMatchObject({ ok: false, message: expect.stringMatching(/theme/i) });
-      expect(calls()).toBe(1);
+      expect(await db.theme.count({ where: { ownerId: userId } })).toBe(1);
     });
 
-    it("a finished draft our word check refuses still counts as a draft", async () => {
+    it("a finished draft our word check refuses is still charged as a draft", async () => {
       const { story } = claudeDrafting({ ...yodaTheme, supportingCast: [{ name: "Pip Comet", role: "guide", look: "small silver robot" }] });
       let checks = 0;
       const moderation = {
@@ -270,7 +273,10 @@ describe("custom theme builder", () => {
       };
       resetProviders({ story, moderation });
       expect(await draftCustomTheme(userId, { description: "He loves space, planets and moon villages" })).toMatchObject({ ok: false, message: "The draft didn't pass our checks. Try describing it differently." });
-      expect((await lifetimeUsage(userId)).theme).toBe(1);
+      const draft = await db.generationJob.findFirstOrThrow({ where: { userId, type: "theme.draft" } });
+      expect(draft.costUsd).toBeCloseTo(0.022, 6);
+      expect((draft.payload as { failed?: string }).failed).toBeUndefined();
+      expect(await db.theme.count({ where: { ownerId: userId } })).toBe(0);
     });
   });
 

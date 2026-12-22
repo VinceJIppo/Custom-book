@@ -1,9 +1,14 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { saveBibleAction, startSheetAction, uploadPhotosAction } from "@/app/actions";
-import { PET_BIBLE_LABELS, type CharacterBible } from "@/lib/schemas/story";
+import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
+import { saveBibleAction, startSheetAction, uploadPhotosAction, type PhotoUploadState } from "@/app/actions";
+import type { CharacterBible } from "@/lib/schemas/story";
+import { bibleFieldsFor } from "@/lib/characters/bibleFields";
+import { photoPermissionText } from "@/lib/family";
+import { SHEET_NOTE_MAX } from "@/lib/characters/limits";
+import { PhotoDropZone } from "./PhotoDrop";
 import { cropToJpeg, headAndShoulders, openPhoto, padBox, PhotoCropper, type Box } from "./PhotoCropper";
 
 const input = "ss-input mt-1";
@@ -32,7 +37,7 @@ export function thumbOf(bitmap: ImageBitmap, box: Box | null) {
   return c.toDataURL("image/jpeg", 0.8);
 }
 
-/** A chosen photo: opened upright for a preview (bitmap is null when this browser can't read it, often HEIC). */
+/** A chosen photo: opened upright for a preview (bitmap is null when it can't be read here, even as a HEIC photo). */
 export interface ChosenPhoto {
   file: File;
   bitmap: ImageBitmap | null;
@@ -47,7 +52,7 @@ export async function choosePhoto(file: File): Promise<ChosenPhoto> {
 
 const WHOLE: Box = { left: 0, top: 0, width: 1, height: 1 };
 
-/** The file to upload: cropped and shrunk to a JPEG in the browser when it can read the photo; otherwise (often HEIC) the original. */
+/** The file to upload: cropped and shrunk to a JPEG in the browser when it can read the photo (HEIC too, components/PhotoCropper.tsx); otherwise the original, for the server to convert. */
 export async function photoToSend(p: Pick<ChosenPhoto, "file" | "bitmap"> & { box?: Box | null }, name: string): Promise<File> {
   return p.bitmap ? cropToJpeg(p.bitmap, p.box ?? WHOLE, name) : p.file;
 }
@@ -70,6 +75,51 @@ function toOriginal(face: Box, applied: Box | null): Box {
  * one), the cropper opens around the main face so one click fixes it. A pet's
  * photos need no permission box, and the suggested crop is the whole animal.
  */
+/** Said when an upload got no answer: the photos are back on the screen to send again. */
+export const UPLOAD_DROPPED = "The upload didn't go through, maybe because the connection dropped. Your photos are still here: tap Upload to try again.";
+
+/** Said when a later photo got no answer: the ones before it were saved, the rest are back on the screen. */
+export const uploadDroppedPartway = (n: number) => `Photo ${n} didn't go through, maybe because the connection dropped. The photos before it were saved. The rest are still here: tap Upload to try again.`;
+
+/**
+ * Sends photos one request each, in order, and puts the answers together. Each request waits only for
+ * its own photo check (the site's front door gives up on a request after about 100 seconds, and two
+ * or three checks in a row could take longer). The character is drawn once, after the last photo:
+ * every request but the last says more are coming, and the last says whether an earlier one was saved.
+ * failedAt is the photo (from 0) that got no answer, with the error, or null when all were answered.
+ */
+export async function uploadOneByOne(
+  send: (fd: FormData) => Promise<PhotoUploadState>,
+  form: { childId: string; consent: boolean; files: File[]; holdIfRefused?: boolean },
+  onPhoto?: (index: number) => void,
+): Promise<{ state: PhotoUploadState; failedAt: number | null; error?: unknown }> {
+  const state: PhotoUploadState = { results: [] };
+  let saved = false;
+  let refused = false;
+  for (let i = 0; i < form.files.length; i++) {
+    onPhoto?.(i);
+    const fd = new FormData();
+    fd.set("childId", form.childId);
+    if (form.consent) fd.set("consent", "on");
+    fd.append("photos", form.files[i], form.files[i].name);
+    // The last request draws them, unless a photo was refused and the page asked to hold the drawing then.
+    if (i < form.files.length - 1 || (form.holdIfRefused && refused)) fd.set("more", "on");
+    if (form.holdIfRefused) fd.set("holdIfRefused", "on");
+    if (saved) fd.set("savedBefore", "on");
+    try {
+      const r = await send(fd);
+      state.results.push(...r.results);
+      saved ||= r.results.some((x) => x.ok);
+      refused ||= r.results.some((x) => !x.ok);
+      if (r.drawing) state.drawing = true;
+      if (r.drawNote) state.drawNote = r.drawNote;
+    } catch (error) {
+      return { state, failedAt: i, error };
+    }
+  }
+  return { state, failedAt: null };
+}
+
 export function PhotoUpload({
   childId,
   consentGiven,
@@ -77,6 +127,7 @@ export function PhotoUpload({
   subject = "child",
   name,
   primary = true,
+  onFamilyPage = false,
 }: {
   childId: string;
   consentGiven: boolean;
@@ -86,27 +137,80 @@ export function PhotoUpload({
   name?: string;
   /** False when the page already shows its main (persimmon) action. */
   primary?: boolean;
+  /** On the family screen after a save: a drawing that starts shows up there (the page refreshes), not in a "step 2". */
+  onFamilyPage?: boolean;
 }) {
-  const [state, action, pending] = useActionState(uploadPhotosAction, null);
   const [picked, setPicked] = useState<Picked[]>([]);
+  const router = useRouter();
+  const [note, setNote] = useState<string | null>(null);
+  // The photos on their way up, in order: any that get no answer come back here.
+  const sending = useRef<Picked[]>([]);
+  // Which photo is being checked now ("Checking photo 2 of 3...").
+  const [checking, setChecking] = useState<{ n: number; of: number } | null>(null);
+  const [state, action, pending] = useActionState(async (prev: PhotoUploadState | null, fd: FormData): Promise<PhotoUploadState | null> => {
+    const files = fd.getAll("photos").filter((f): f is File => f instanceof File);
+    const { state: done, failedAt, error } = await uploadOneByOne(
+      (one) => uploadPhotosAction(prev, one),
+      // On the family page a refused photo holds the drawing: its card stays, with why and how to fix it.
+      { childId: String(fd.get("childId") ?? ""), consent: fd.get("consent") === "on", files, holdIfRefused: onFamilyPage },
+      (i) => setChecking({ n: i + 1, of: files.length }),
+    );
+    setChecking(null);
+    const items = sending.current;
+    sending.current = [];
+    if (failedAt == null) return done;
+    // Signed out (a redirect) and a page from before an update still go to Next.js and app/error.tsx.
+    unstable_rethrow(error);
+    if (unstable_isUnrecognizedActionError(error)) throw error;
+    // A photo got no answer (a weak signal, or the server restarting): never the error page and never
+    // lost photos. That one and the ones after it go back on the screen to send again.
+    const back = items.slice(failedAt);
+    setPicked((p) => [...back.filter((b) => !p.some((x) => x.id === b.id)), ...p]);
+    setNote(failedAt === 0 ? UPLOAD_DROPPED : uploadDroppedPartway(failedAt + 1));
+    return failedAt === 0 ? prev : done;
+  }, null);
+  // On the family screen the person's card becomes their drawing on its way: the page shows it now.
+  useEffect(() => {
+    if (onFamilyPage && state?.drawing) router.refresh();
+  }, [onFamilyPage, state, router]);
   const [cropping, setCropping] = useState<{ id: number; initial: Box | null; reason?: string } | null>(null);
   const [consent, setConsent] = useState(consentGiven);
-  const [note, setNote] = useState<string | null>(null);
   // Uploaded photos by the name the server saw, so a "crop this" suggestion can reopen the original.
   const [sent, setSent] = useState<Record<string, Picked>>({});
   const nextId = useRef(1);
   const pet = subject === "pet";
-  const who = pet ? (name ?? "your pet") : subject === "grownup" ? "this person" : "your child";
+  const who = pet ? (name ?? "your pet") : subject === "grownup" ? "this person" : (name ?? "the child");
   // Pets need no permission box (their check refuses any photo with a person in it).
   const needsConsent = !pet && !consentGiven;
 
-  const choose = async (files: FileList | null) => {
+  // Photos being opened: a HEIC one this browser can't show takes a few seconds to read.
+  const [reading, setReading] = useState(0);
+  const choose = async (files: FileList | File[] | null) => {
     setNote(null);
     const list = Array.from(files ?? []).slice(0, Math.max(0, remaining - picked.length));
     const out: Picked[] = [];
-    for (const file of list) out.push({ id: nextId.current++, ...(await choosePhoto(file)), box: null });
+    setReading((n) => n + list.length);
+    try {
+      for (const file of list) out.push({ id: nextId.current++, ...(await choosePhoto(file)), box: null });
+    } finally {
+      setReading((n) => Math.max(0, n - list.length));
+    }
     setPicked((p) => [...p, ...out]);
   };
+
+  // "Choose photos" opens the photo picker even before this page's code runs (a slow phone
+  // connection, or the first visit after an update). Photos chosen in that moment wait in the
+  // file box: pick them up now instead of losing them.
+  const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = fileRef.current;
+    if (!el?.files?.length) return;
+    const files = Array.from(el.files);
+    el.value = "";
+    void choose(files);
+    // Once, when the code starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const upload = async (items: Picked[]) => {
     if (!items.length) return;
@@ -120,7 +224,7 @@ export function PhotoUpload({
     let bytes = 0;
     const added: Record<string, Picked> = {};
     for (const it of items) {
-      // Shrink (and crop) in the browser when we can; HEIC on some browsers goes as is.
+      // Shrink (and crop) in the browser when we can; a photo it couldn't read at all goes as is.
       const f = await photoToSend(it, `${it.id}-${it.file.name}`);
       bytes += f.size;
       added[f.name] = it;
@@ -132,11 +236,14 @@ export function PhotoUpload({
     }
     setNote(null);
     setSent((m) => ({ ...m, ...added }));
+    sending.current = items;
     setPicked((p) => p.filter((x) => !items.includes(x)));
     startTransition(() => action(fd));
   };
 
-  if (remaining <= 0) return <p className="body-s text-ink-muted">You have 3 photos, the most we use. Remove one to add another.</p>;
+  const full = <p className="body-s text-ink-muted">You have 3 photos, the most we use. Remove one to add another.</p>;
+  // Full, with nothing from this visit to show: just say so. With results, they stay on screen below.
+  if (remaining <= 0 && !state && !picked.length) return full;
 
   const current = cropping ? (picked.find((p) => p.id === cropping.id) ?? Object.values(sent).find((p) => p.id === cropping.id)) : null;
   if (current?.bitmap && cropping) {
@@ -161,12 +268,14 @@ export function PhotoUpload({
 
   return (
     <div className="space-y-3" data-testid="photo-upload">
+      {remaining <= 0 && full}
       {picked.length < remaining && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <PhotoDropZone onPhotos={(files) => void choose(files)} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3" testId="photo-drop">
           {/* The real file input is hidden; the label is the brand button that opens it. */}
           <label className={`ss-btn ${picked.length === 0 && primary ? "ss-btn--primary" : "ss-btn--secondary"} cursor-pointer focus-within:shadow-[0_0_0_3px_var(--paper),0_0_0_5px_var(--focus-ring)]`}>
             {picked.length ? "Add another photo" : "Choose photos"}
             <input
+              ref={fileRef}
               type="file"
               name="photos"
               multiple
@@ -179,9 +288,14 @@ export function PhotoUpload({
             />
           </label>
           <span className="body-s text-ink-muted">
-            Up to {remaining} photo{remaining > 1 ? "s" : ""}, JPG, PNG or HEIC
+            Up to {remaining} photo{remaining > 1 ? "s" : ""}, JPG, PNG or HEIC<span className="hidden pointer-fine:inline">. Or drag them here.</span>
           </span>
-        </div>
+        </PhotoDropZone>
+      )}
+      {reading > 0 && (
+        <p role="status" className="body-s text-ink-muted" data-testid="reading-photos">
+          Opening {reading > 1 ? `${reading} photos` : "your photo"}...
+        </p>
       )}
       {picked.length > 0 && (
         <ul className="flex flex-wrap gap-3">
@@ -215,15 +329,14 @@ export function PhotoUpload({
         <label className="ss-option body-s">
           <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} className="ss-check mt-0.5 shrink-0" />
           <span>
-            {subject === "grownup"
-              ? "These are photos of me, or this person has given me permission to upload them."
-              : "I am this child\u2019s parent or legal guardian, or I have their permission to upload these photos."}
+            {/* The same words as the family screen's box for one person (lib/family.ts). */}
+            {subject === "grownup" ? photoPermissionText(0, 1) : photoPermissionText(1, 0)}
           </span>
         </label>
       )}
       {(picked.length > 0 || pending) && (
         <button type="button" disabled={pending} className={primary ? "ss-btn ss-btn--primary" : "ss-btn ss-btn--secondary"} onClick={() => void upload(picked)}>
-          {pending ? "Checking photos..." : `Upload ${picked.length} photo${picked.length > 1 ? "s" : ""}`}
+          {pending ? (checking && checking.of > 1 ? `Checking photo ${checking.n} of ${checking.of}...` : "Checking photos...") : `Upload ${picked.length} photo${picked.length > 1 ? "s" : ""}`}
         </button>
       )}
       {note && (
@@ -233,11 +346,16 @@ export function PhotoUpload({
       )}
       {state?.drawing && (
         <p role="status" className="ss-note ss-note--success" data-testid="drawing-started">
-          Photos added. We&apos;re drawing the character now.{" "}
-          <a href="#draw" className="ss-link">
-            Watch it in step 2
-          </a>
-          .
+          Photos added. We&apos;re drawing the character now.
+          {!onFamilyPage && (
+            <>
+              {" "}
+              <a href="#draw" className="ss-link">
+                Watch it in step 2
+              </a>
+              .
+            </>
+          )}
         </p>
       )}
       {state?.drawNote && (
@@ -250,7 +368,7 @@ export function PhotoUpload({
         const canCrop = !r.ok && r.crop && original?.bitmap;
         return (
           <div key={i} role="status" className={`ss-note break-words ${r.ok ? "ss-note--success" : "ss-note--warn"}`}>
-            <b>{original?.file.name ?? (r.name || "Photo")}:</b> {r.ok ? "added." : r.message}
+            <b>{original?.file.name ?? (r.name || "Photo")}:</b> {r.ok ? (r.message ?? "added.") : r.message}
             {r.problems && r.problems.length > 0 && (
               <ul className="mt-1 list-disc pl-5">
                 {r.problems.map((p) => (
@@ -288,52 +406,85 @@ export function PhotoUpload({
 export function StartSheetForm({
   childId,
   style,
-  used,
-  maxRounds,
   options = 1,
   disabled,
   again,
+  drawing = false,
   primary = !again && !disabled,
   outfitLabel = "Choose an outfit (optional)",
   outfitExample = "e.g. yellow raincoat and red boots",
+  noteExample = "e.g. curlier hair, a rounder face, add freckles",
   blocked = "Add a photo first",
+  fromDrawing,
 }: {
   childId: string;
   style: string;
-  used: number;
-  maxRounds: number;
   /** Drawings per try (CHARACTER_SHEET_OPTIONS). */
   options?: number;
   disabled: boolean;
   again: boolean;
+  /** A try is being drawn right now: the next one waits for it (the change box stays, to type ahead). */
+  drawing?: boolean;
   /** The page's one persimmon button (by default only for a first drawing that can start). */
   primary?: boolean;
   /** The outfit box's title and example (a newborn's sleepsuit, a pet's collar). */
   outfitLabel?: string;
   outfitExample?: string;
+  /** An example for the "What should change?" box. */
+  noteExample?: string;
   /** What to do first while drawing can't start (no photo yet, or no description). */
   blocked?: string;
+  /**
+   * No photos are left, so the chosen character is drawn again from its own drawing: this explains it.
+   * A change (or an outfit) is then needed, so the outfit box starts open.
+   */
+  fromDrawing?: string;
 }) {
   const each = options > 1 ? `we draw ${options} options to choose from` : "we draw one character";
   const [state, action, pending] = useActionState(startSheetAction, null);
+  // Once a try starts, its changes are done: the box empties so the next try doesn't repeat them.
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (state && !state.message && noteRef.current) noteRef.current.value = "";
+  }, [state]);
   return (
     <form onSubmit={submitKeeping(action)} className="space-y-3">
       <input type="hidden" name="childId" value={childId} />
       <input type="hidden" name="style" value={style} />
-      <details>
-        <summary className="ss-summary font-semibold">{outfitLabel}</summary>
+      {/* Drawing again: what should change. The latest drawing goes along, so only that changes. */}
+      {again && !disabled && (
+        <label className="block">
+          <span className="label">What should change?</span>
+          {!fromDrawing && <span className="body-s ml-2 text-ink-muted">optional</span>}
+          <textarea
+            ref={noteRef}
+            name="note"
+            maxLength={SHEET_NOTE_MAX}
+            rows={2}
+            placeholder={noteExample}
+            className={input}
+            data-testid="sheet-note"
+          />
+          <span className="body-s mt-1 block text-ink-muted" data-testid={fromDrawing ? "from-drawing" : undefined}>
+            {fromDrawing ?? "We keep what's right in the latest drawing and change only this. Leave it empty for a fresh new try."}
+          </span>
+        </label>
+      )}
+      <details open={!!fromDrawing}>
+        {/* Drawn from the chosen drawing, this box or the change box is needed, so neither is called optional. */}
+        <summary className="ss-summary font-semibold">{fromDrawing ? outfitLabel.replace(/ \(optional\)$/, "") : outfitLabel}</summary>
         <input name="outfit" maxLength={160} placeholder={outfitExample} aria-label="Outfit" className={input} />
       </details>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="body-s text-ink-muted">
-          {disabled ? `${blocked}, then ${each}.` : `Each try, ${each}. ${used} of ${maxRounds} tries used.`}
+          {disabled ? `${blocked}, then ${each}.` : `Each try, ${each}, paid for with credits.`}
         </p>
         <button
-          disabled={pending || disabled || used >= maxRounds}
+          disabled={pending || disabled || drawing}
           data-testid="start-sheet"
           className={primary && !disabled ? "ss-btn ss-btn--primary shrink-0" : "ss-btn ss-btn--secondary shrink-0"}
         >
-          {pending ? "Starting..." : again ? "Draw again" : "Draw the character"}
+          {pending ? "Starting..." : drawing ? "Drawing now..." : again ? "Draw again" : "Draw the character"}
         </button>
       </div>
       {state?.message && (
@@ -355,47 +506,77 @@ export function ApproveSheetButton({ label, testId, primary = false }: { label: 
   );
 }
 
-const BIBLE_FIELDS: Array<[keyof CharacterBible, string, string]> = [
-  ["hair", "Hair", "color, length and style"],
-  ["eyes", "Eyes", "color"],
-  ["skinTone", "Skin tone", ""],
-  ["faceShape", "Face shape", ""],
-  ["glasses", "Glasses", "or \"none\""],
-  ["freckles", "Freckles", "or \"none\""],
-  ["signatureOutfit", "Signature outfit", ""],
-  ["otherDetails", "Other details", "optional"],
-];
+/** Rows a detail box opens with, so its whole text shows (browsers that size boxes to fit do it themselves). */
+const rowsFor = (text: string) => Math.min(8, Math.max(2, Math.ceil(text.length / 42)));
 
-/** A pet's details: the same fields, each meaning the animal's trait. Glasses is always "none" (sent hidden). */
-const PET_BIBLE_FIELDS: Array<[keyof CharacterBible, string, string]> = (Object.entries(PET_BIBLE_LABELS) as Array<[keyof typeof PET_BIBLE_LABELS, { label: string; hint: string }]>).map(([k, v]) => [
-  k,
-  v.label,
-  k === "otherDetails" ? `optional: ${v.hint}` : v.hint,
-]);
-
-/** A newborn's details: the child's fields without glasses (always "none", sent hidden). */
-const NEWBORN_BIBLE_FIELDS = BIBLE_FIELDS.filter(([k]) => k !== "glasses");
-
+/**
+ * The character's details, each in a box that shows its whole text. Every box takes only as much as
+ * is kept (lib/characters/bibleFields.ts), a counter shows near the limit, and a problem is named
+ * under its box. After saving, the boxes show exactly what was saved.
+ */
 export function BibleForm({ childId, sheetId, bible, pet = false, newborn = false }: { childId: string; sheetId: string; bible: CharacterBible; pet?: boolean; newborn?: boolean }) {
   const [state, action, pending] = useActionState(saveBibleAction, null);
+  const fields = bibleFieldsFor({ pet, newborn });
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, bible[f.key] ?? ""])));
+  // A new answer from the server: show it (until the next change), and after a save show exactly what was kept.
+  const [seen, setSeen] = useState(state);
+  const [edited, setEdited] = useState(false);
+  if (state !== seen) {
+    setSeen(state);
+    setEdited(false);
+    const saved = state?.ok ? state.bible : undefined;
+    if (saved) setValues((v) => Object.fromEntries(Object.keys(v).map((k) => [k, saved[k as keyof CharacterBible] ?? v[k]])));
+  }
+  const shown = edited ? null : state;
   return (
-    <form onSubmit={submitKeeping(action)} className="grid gap-3 sm:grid-cols-2" data-testid="bible-form">
+    <form onSubmit={submitKeeping(action)} className="grid gap-4 md:grid-cols-2" data-testid="bible-form">
       <input type="hidden" name="childId" value={childId} />
       <input type="hidden" name="sheetId" value={sheetId} />
       {(pet || newborn) && <input type="hidden" name="glasses" value="none" />}
-      {(pet ? PET_BIBLE_FIELDS : newborn ? NEWBORN_BIBLE_FIELDS : BIBLE_FIELDS).map(([k, label, hint]) => (
-        <label key={k} className="block min-w-0">
-          <span className="label">{label}</span> {hint && <span className="body-s text-ink-muted">{hint}</span>}
-          <input name={k} defaultValue={bible[k]} required={k !== "otherDetails"} maxLength={240} className={input} />
-        </label>
-      ))}
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+      {fields.map((f) => {
+        const value = values[f.key] ?? "";
+        const problem = shown && !shown.ok && shown.field === f.key ? shown.message : null;
+        const near = value.length >= f.max * 0.8;
+        return (
+          <label key={f.key} className={`block min-w-0 ${f.key === "otherDetails" ? "md:col-span-2" : ""}`}>
+            <span className="label">{f.label}</span> {f.hint && <span className="body-s text-ink-muted">{f.hint}</span>}
+            <textarea
+              name={f.key}
+              value={value}
+              onChange={(e) => {
+                const next = e.currentTarget.value;
+                setValues((v) => ({ ...v, [f.key]: next }));
+                setEdited(true);
+              }}
+              required={f.min > 0}
+              minLength={f.min || undefined}
+              maxLength={f.max}
+              rows={rowsFor(value)}
+              aria-invalid={problem ? true : undefined}
+              aria-describedby={problem ? `bible-${f.key}-problem` : undefined}
+              className={`${input} block w-full resize-y [field-sizing:content] min-h-[3.25rem]`}
+              data-testid={`bible-${f.key}`}
+            />
+            {near && (
+              <span className="body-s mt-1 block text-ink-muted" aria-live="polite">
+                {value.length} of {f.max} characters
+              </span>
+            )}
+            {problem && (
+              <span id={`bible-${f.key}-problem`} role="alert" className="body-s mt-1 block text-persimmon">
+                {problem}
+              </span>
+            )}
+          </label>
+        );
+      })}
+      <div className="flex flex-wrap items-center gap-3 md:col-span-2">
         <button disabled={pending} className="ss-btn ss-btn--secondary">
           {pending ? "Saving..." : "Save details"}
         </button>
-        {state?.message && (
-          <span role={state.ok ? "status" : "alert"} className={`body-s ${state.ok ? "text-ink" : "text-persimmon"}`}>
-            {state.message}
+        {shown?.message && !(shown.field && !shown.ok) && (
+          <span role={shown.ok ? "status" : "alert"} className={`body-s ${shown.ok ? "text-ink" : "text-persimmon"}`}>
+            {shown.message}
           </span>
         )}
       </div>

@@ -1,22 +1,30 @@
+import { screenUrl } from "@/lib/images/screen";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireOnboardedUser } from "@/lib/session";
-import { getStorage } from "@/lib/storage";
+import { existsWithin, getStorage } from "@/lib/storage";
 import { getConfig } from "@/lib/config";
 import { characterPagePrimary, MAX_PHOTOS, photoTips } from "@/lib/characters/service";
-import { ART_STYLE_LABELS, HOUSE_STYLE, type ArtStyle } from "@/lib/schemas/theme";
+import { ART_STYLE_LABELS, HOUSE_STYLE, houseStories, type ArtStyle } from "@/lib/schemas/theme";
+import { listThemesForUser } from "@/lib/themes";
 import { CharacterBibleSchema } from "@/lib/schemas/story";
-import { babyLookFacts, parseBabyLook, profileSubject } from "@/lib/schemas/child";
+import { babyLookFacts, canStarInGrandparentStory, canStarInPetStory, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { isAdminEmail } from "@/lib/admin";
-import { approveSheetAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
+import { approveSheetAction, deleteChildAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
+import { bookStatusLabel, bookStatusPill } from "@/lib/books/statusLabels";
 import { ApproveSheetButton, BibleForm, PhotoUpload, StartSheetForm } from "@/components/CharacterForms";
+import { Disclosure } from "@/components/Disclosure";
+import { bibleFieldsFor } from "@/lib/characters/bibleFields";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { DeleteCharacterButton } from "@/components/DeleteCharacterButton";
 import { DrawingStatus } from "@/components/DrawingStatus";
 import { characterDrawing } from "@/lib/drawingCopy";
+import { DrawingImage } from "@/components/DrawingImage";
+import { log } from "@/lib/log";
+import { outfitWord } from "@/lib/characters/fromDrawing";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +50,7 @@ export default async function CharacterPage({
   const sp = await searchParams;
   const child = await db.childProfile.findFirst({
     where: { id, userId: user.id },
-    include: { photos: { orderBy: { createdAt: "asc" } }, characterSheets: { orderBy: { createdAt: "desc" } } },
+    include: { photos: { orderBy: { createdAt: "asc" } }, characterSheets: { orderBy: { createdAt: "desc" } }, books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true } } },
   });
   if (!child) notFound();
   const storage = getStorage();
@@ -51,9 +59,25 @@ export default async function CharacterPage({
   // A newborn is drawn from the parent's description (no photos); everyone else from photos.
   const newborn = subject === "newborn";
   const pet = subject === "pet";
-  // Grown-ups and pets join children's books; only children have books of their own.
+  // Grown-ups and pets join children's books; a pet can also star in a story made for pets, and a
+  // grandparent in a story made for grandparents (below).
   const joinsBooks = subject === "grownup" || pet;
+  // This page is the person's own page: their character, their books, and editing or deleting them.
+  const editHref = subject === "grownup" ? `/people/${child.id}/edit` : pet ? `/pets/${child.id}/edit` : `/children/${child.id}/edit`;
+  const castIn = (await db.book.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, castSnapshot: true } })).filter(
+    (b) => Array.isArray(b.castSnapshot) && (b.castSnapshot as Array<{ id: string }>).some((c) => c.id === child.id),
+  );
+  // Everyone's own books (a pet can star in a story made for pets), then the books they joined.
+  const books = [...child.books, ...castIn.filter((b) => !child.books.some((own) => own.id === b.id))];
+  // A pet can star in its own book when there are stories made for pets.
+  const petStar = pet && canStarInPetStory(child.species) && houseStories(await listThemesForUser(user.id), { pet: true }).length > 0;
+  // A grandparent can star in their own book when there are stories made for grandparents.
+  const grandStar = subject === "grownup" && canStarInGrandparentStory(child) && houseStories(await listThemesForUser(user.id), { grandparent: true }).length > 0;
   const baby = newborn ? parseBabyLook(child.babyLook) : null;
+  // A dog can be described instead of (or as well as) photographed, and drawn from the description.
+  const dog = pet && isDogSpecies(child.species);
+  const dogLook = petDescription(child);
+  const fromWords = !!dogLook && child.photos.length === 0;
   const cfg = getConfig();
   const providers = activeProviderNames();
 
@@ -66,9 +90,20 @@ export default async function CharacterPage({
       .filter((s) => s.status !== "rejected" && s.status !== "deleted")
       .map(async (s) => {
         const keys = s.imageKeys as string[];
-        const urls = await Promise.all(keys.map((k) => storage.signedUrl(k)));
+        const urls = await Promise.all(keys.map((k) => screenUrl(k)));
+        // A drawing someone can see (waiting to be picked, or the character) must have its file: if
+        // it is gone, the page says so (and how to fix it) instead of showing a broken picture.
+        const shown = s.status === "draft" ? keys : s.status === "approved" && s.selectedIndex != null ? [keys[s.selectedIndex]] : [];
+        // Asked all at once, and a check storage doesn't answer within 2 seconds counts as there (as a failed one does).
+        const missing = new Set<string>();
+        const there = await Promise.all(shown.map((k) => (k ? existsWithin(k) : null)));
+        shown.forEach((k, i) => {
+          if (k && there[i] === false) missing.add(k);
+        });
+        if (missing.size) log.error("Character drawing's picture is missing from storage", { childId: child.id, sheetId: s.id, status: s.status, keys: [...missing] });
+        const gone = keys.map((k) => missing.has(k));
         const bible = s.bible ? CharacterBibleSchema.safeParse(s.bible) : null;
-        return { ...s, urls, bible: bible?.success ? bible.data : null };
+        return { ...s, urls, gone, bible: bible?.success ? bible.data : null };
       }),
   );
   // Every new book uses the house style; characters in other styles only serve books made earlier.
@@ -80,12 +115,13 @@ export default async function CharacterPage({
   const drafts = lastFailed && (!live[0] || lastFailed.createdAt > live[0].createdAt) ? [lastFailed, ...live] : live;
   const generating = sheets.some((s) => s.status === "generating");
   const busy = generating || sheets.some((s) => s.status === "approved" && s.bibleStatus === "pending");
-  const rounds: Record<string, number> = {};
-  // Deleted characters still count (deleting isn't a way to get more tries).
-  // (Sets made before an admin reset the account's character count don't count either.)
-  for (const s of ownSheets) if (s.status !== "failed" && (!user.characterResetAt || s.createdAt >= user.characterResetAt)) rounds[s.style] = (rounds[s.style] ?? 0) + 1;
-  const canStart = newborn ? !!baby : photos.length > 0;
-  const canDrawAgain = canStart && (rounds[HOUSE_STYLE] ?? 0) < cfg.CHARACTER_SHEET_MAX_ROUNDS;
+  // No photos left (they're deleted once a character is chosen, by default): the chosen character is drawn
+  // again from its own drawing, with the parent's changes, as long as its picture is still there.
+  const chosen = approved[0];
+  const fromDrawing = !newborn && photos.length === 0 && !dogLook && !!chosen && chosen.selectedIndex != null && !chosen.gone[chosen.selectedIndex];
+  const canStart = newborn ? !!baby : photos.length > 0 || !!dogLook || fromDrawing;
+  // As many tries as the parent likes: each is paid for with credits.
+  const canDrawAgain = canStart;
   const waiting = drafts.find((s) => s.status === "draft");
   // The page's one persimmon button (or none while a drawing is on its way).
   const primary = characterPagePrimary({
@@ -99,7 +135,39 @@ export default async function CharacterPage({
   });
   // A refused automatic start (a new newborn), shown until something is drawn.
   const drawNote = sp.drawNote && !sheets.some((s) => s.status === "generating" || s.status === "draft" || s.status === "approved") ? sp.drawNote.slice(0, 300) : null;
+  const bibleFields = bibleFieldsFor({ pet, newborn });
   const emptyBible = { hair: "", eyes: "", skinTone: "", faceShape: "", glasses: "none", freckles: "none", signatureOutfit: pet ? "none" : "", otherDetails: "" };
+
+  // A dog's description: shown first when the dog is drawn from it (no photos), else under the photos.
+  const dogBlock = dog ? (
+    <div data-testid="dog-description">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="title min-w-0 break-words">{dogLook ? `How ${name} looks` : child.photos.length > 0 ? `Describe ${name} too` : `No photo of ${name}? Describe ${name} instead`}</h3>
+        <Link href={dogLook ? `/pets/${child.id}/edit` : `/pets/${child.id}/edit?describe=1`} className="ss-btn ss-btn--secondary ss-btn--sm">
+          {dogLook ? "Edit description" : `Describe ${name}`}
+        </Link>
+      </div>
+      {dogLook ? (
+        <>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            {dogLookFacts(dogLook).map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt className="body-s font-semibold text-ink-muted">{k}</dt>
+                <dd className="mt-0.5 break-words">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="body-s mt-3 text-ink-muted">{photos.length > 0 ? "We draw from your photos and this description together: clear photos give the likeness, and the description settles the details." : `We draw ${name} from this description. A photo helps too, even one that isn't perfect.`}</p>
+        </>
+      ) : (
+        <p className="mt-2 text-ink-muted">
+          {child.photos.length > 0
+            ? `Tell us ${name}'s size, coat, colors, markings, ears and tail. Clear photos give the likeness, and your words settle the details.`
+            : `Tell us ${name}'s size, coat, colors, markings, ears and tail, and we draw ${name} from your words.`}
+        </p>
+      )}
+    </div>
+  ) : null;
 
   const photoList = photos.length > 0 && (
     <ul className="flex flex-wrap gap-5 pt-2">
@@ -125,20 +193,29 @@ export default async function CharacterPage({
 
   return (
     <div className="space-y-8">
-      <AutoRefresh active={busy} />
+      <AutoRefresh active={busy} what="drawing" id={child.id} />
       <div>
-        <Link href={`/children/${child.id}`} className="ss-link body-s inline-flex min-h-11 items-center">
-          ← {name}
+        <Link href="/" className="ss-link body-s inline-flex min-h-11 items-center">
+          ← My books and characters
         </Link>
         {sp.new && <p className="eyebrow mt-2">Step 2 of 2</p>}
-        <h1 className="heading mt-1 break-words">{sp.new ? (newborn ? `Drawing ${name}` : `Photos of ${name}`) : `${name}'s character`}</h1>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h1 className="heading min-w-0 break-words">{sp.new ? (newborn || fromWords ? `Drawing ${name}` : `Photos of ${name}`) : `${name}'s character`}</h1>
+          <Link href={editHref} className="ss-btn ss-btn--secondary ss-btn--sm">
+            Edit details
+          </Link>
+        </div>
         <p className="mt-2 text-ink-muted">
           {newborn
             ? `We draw ${name} from your description. No photo needed. Then use the drawing or draw again.`
+            : fromWords
+              ? `We draw ${name} from your description. No photo needed, but one helps even if it's blurry or far away. Then use the drawing or draw again.`
+            : dog && sp.new
+              ? `Add 1 to 3 photos, or describe ${name} instead. We start drawing ${name} as soon as there's a photo or a description. You only do this once: ${name} looks the same in every book.`
             : sp.new
               ? `Add 1 to 3 photos. We start drawing ${name} as soon as they're added. Then use the drawing or draw again. You only do this once: ${name} looks the same in every book.`
               : joinsBooks
-                ? `We turn a few photos of ${name} into an illustrated character, then draw that same character whenever ${name} appears in a child’s book.`
+                ? `We turn a few photos of ${name} into an illustrated character, then draw that same character whenever ${name} is in a book.`
                 : "We turn a few photos into an illustrated character, then draw that same character on every page."}
         </p>
         {providers.image === "mock" && isAdminEmail(user.email) && <p className="body-s mt-2 text-ink-muted">Admin only: pictures use placeholder art until a Gemini key is set.</p>}
@@ -199,7 +276,8 @@ export default async function CharacterPage({
         </section>
       ) : (
         <section className="ss-card ss-card--piped">
-          <h2 className="title">1. Photos</h2>
+          <h2 className="title">{dog ? "1. Photos or a description" : "1. Photos"}</h2>
+          {dogBlock && fromWords && <div className="mt-4 border-b border-line pb-5">{dogBlock}</div>}
           <div className="mt-4 grid gap-6 md:grid-cols-2">
             <div className="min-w-0 space-y-4">
               {photoList}
@@ -216,18 +294,19 @@ export default async function CharacterPage({
             <div className="ss-card ss-card--sunk body-s min-w-0">
               <p className="label">Photo tips</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
-                {photoTips(subject).map((t) => (
+                {(dogLook ? [`Any photo of ${name} helps, even a blurry or faraway one: your description fills in the details. Just no people in it.`] : photoTips(subject)).map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>
               <p className="mt-3 text-sm text-ink-muted">
                 Photos are stored encrypted, location data is removed, and they are only used to draw the character, never the book pages.{" "}
-                <Link href="/photo-privacy" className="ss-link">
+                <Link href="/privacy#photos" className="ss-link">
                   How we handle photos
                 </Link>
               </p>
             </div>
           </div>
+          {dogBlock && !fromWords && <div className="mt-6 border-t border-line pt-5">{dogBlock}</div>}
         </section>
       )}
 
@@ -237,16 +316,16 @@ export default async function CharacterPage({
           <StartSheetForm
             childId={child.id}
             style={HOUSE_STYLE}
-            used={rounds[HOUSE_STYLE] ?? 0}
-            maxRounds={cfg.CHARACTER_SHEET_MAX_ROUNDS}
             options={cfg.CHARACTER_SHEET_OPTIONS}
             disabled={!canStart}
             again={drafts.length > 0 || approved.length > 0}
+            drawing={generating}
             primary={primary === "draw"}
+            fromDrawing={fromDrawing ? `There are no photos of ${name} now, so we draw ${name} from the character you chose and change only what you ask. Say what should change, or choose ${outfitWord(pet)}.` : undefined}
             {...(newborn
-              ? { outfitLabel: "A sleepsuit or swaddle (optional)", outfitExample: "e.g. a pale yellow sleepsuit with little stars", blocked: `Describe how ${name} looks first` }
+              ? { outfitLabel: "A sleepsuit or swaddle (optional)", outfitExample: "e.g. a pale yellow sleepsuit with little stars", noteExample: "e.g. less hair, chubbier cheeks", blocked: `Describe how ${name} looks first` }
               : pet
-                ? { outfitLabel: "A collar or bandana (optional)", outfitExample: "e.g. a red collar with a little bell" }
+                ? { outfitLabel: "A collar or bandana (optional)", outfitExample: "e.g. a red collar with a little bell", noteExample: "e.g. fluffier fur, floppier ears, a darker nose", ...(dog ? { blocked: `Add a photo or describe ${name}` } : {}) }
                 : {})}
           />
         </div>
@@ -264,21 +343,24 @@ export default async function CharacterPage({
                     childId={child.id}
                     sheetId={s.id}
                     label={s.urls.length > 1 ? "Discard these options" : "Discard this drawing"}
-                    confirmText={`Discard ${s.urls.length > 1 ? "these options? Their pictures" : "this drawing? Its picture"} will be erased. This still counts as one of your tries.`}
+                    confirmText={`Discard ${s.urls.length > 1 ? "these options? Their pictures" : "this drawing? Its picture"} will be erased.`}
                   />
                 )}
               </div>
+              {s.note && <p className="body-s mt-1 break-words text-ink-muted">Drawn again with your changes: {s.note}</p>}
               {s.status === "generating" && <DrawingStatus {...characterDrawing(name, cfg.CHARACTER_SHEET_OPTIONS)} startedAt={s.createdAt.toISOString()} />}
-              {s.status === "failed" && <p className="ss-note ss-note--error mt-2">This try didn&apos;t work: {(s.error ?? "unknown error").replace(/\.$/, "")}. It doesn&apos;t count as one of your tries, so draw again.</p>}
+              {s.status === "failed" && <p className="ss-note ss-note--error mt-2">This try didn&apos;t work: {(s.error ?? "unknown error").replace(/\.$/, "")}. Please draw again.</p>}
               {s.status === "draft" && (
                 <div className={`mt-3 grid gap-4 ${s.urls.length > 1 ? "sm:grid-cols-3" : "max-w-xl"}`}>
                   {s.urls.map((u, i) => (
-                    <form key={u} action={approveSheetAction} className="ss-card ss-card--sunk flex flex-col gap-3 p-3">
+                    // Keyed by position, not by the picture's link: a new link only swaps the picture in place.
+                    <form key={i} action={approveSheetAction} className="ss-card ss-card--sunk flex flex-col gap-3 p-3">
                       <input type="hidden" name="sheetId" value={s.id} />
                       <input type="hidden" name="childId" value={child.id} />
                       <input type="hidden" name="index" value={i} />
-                      <Img src={u} alt={s.urls.length > 1 ? `Character option ${i + 1}` : `${name}'s new character`} className="aspect-[3/2] w-full rounded-[var(--radius-sm)] bg-paper-raised object-cover" />
-                      <ApproveSheetButton label={s.urls.length > 1 ? `Use option ${i + 1}` : "Use this character"} testId={`approve-${i}`} primary={primary === "use" && s.id === waiting?.id} />
+                      <DrawingImage src={u} missing={s.gone[i]} alt={s.urls.length > 1 ? `Character option ${i + 1}` : `${name}'s new character`} className="aspect-[3/2] w-full rounded-[var(--radius-sm)] bg-paper-raised object-cover" />
+                      {/* A drawing whose picture is gone can't be the character. */}
+                      {!s.gone[i] && <ApproveSheetButton label={s.urls.length > 1 ? `Use option ${i + 1}` : "Use this character"} testId={`approve-${i}`} primary={primary === "use" && s.id === waiting?.id} />}
                     </form>
                   ))}
                 </div>
@@ -293,35 +375,72 @@ export default async function CharacterPage({
         {approved.length === 0 && <p className="mt-2 text-ink-muted">None yet. Draw one above and choose it.</p>}
         <div className="mt-4 space-y-8">
           {approved.map((s) => (
-            <div key={s.id} className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" data-testid="approved-sheet">
-              <div className="min-w-0">
-                {s.selectedIndex != null && s.urls[s.selectedIndex] && (
-                  <Img src={s.urls[s.selectedIndex]} alt="Approved character" className="w-full rounded-[var(--radius-sm)] bg-paper-sunk ring-1 ring-line" />
-                )}
-                <p className="mt-2 font-semibold">{ART_STYLE_LABELS[s.style as ArtStyle]}</p>
-                <div className="mt-2">
-                  <DeleteCharacterButton
-                    childId={child.id}
-                    sheetId={s.id}
-                    label="Delete character"
-                    confirmText={`Delete ${name}'s ${ART_STYLE_LABELS[s.style as ArtStyle]} character? Its pictures will be erased. Books already made keep their pictures, but new pictures in those books won't match it. This can't be undone.`}
-                  />
+            <div key={s.id} className="space-y-5" data-testid="approved-sheet">
+              <div className="grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <div className="min-w-0">
+                  {s.selectedIndex != null && s.urls[s.selectedIndex] && (
+                    <>
+                      <DrawingImage src={s.urls[s.selectedIndex]} missing={s.gone[s.selectedIndex]} alt={`${name}'s character`} className="w-full rounded-[var(--radius-sm)] bg-paper-sunk ring-1 ring-line" />
+                      {s.gone[s.selectedIndex] && (
+                        <p className="body-s mt-2 text-ink-muted" data-testid="drawing-missing-help">
+                          {canDrawAgain ? `Draw ${name} again above to make a new character.` : `Add a photo of ${name} above, then draw again to make a new character.`}
+                        </p>
+                      )}
+                    </>
+                  )}
+                  <p className="mt-2 font-semibold">{ART_STYLE_LABELS[s.style as ArtStyle]}</p>
+                  <div className="mt-2">
+                    <DeleteCharacterButton
+                      childId={child.id}
+                      sheetId={s.id}
+                      label="Delete character"
+                      confirmText={`Delete ${name}'s ${ART_STYLE_LABELS[s.style as ArtStyle]} character? Its pictures will be erased. Books already made keep their pictures, but new pictures in those books won't match it. This can't be undone.`}
+                    />
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <p className="ss-pill ss-pill--ready">Ready for every book ✓</p>
+                  {s.bibleStatus === "pending" && <p className="body-s mt-2 animate-pulse text-ink-muted">Noting the details we keep the same on every page...</p>}
+                  {s.bibleStatus === "failed" && <p className="ss-note ss-note--warn mt-2">We couldn&apos;t note the details automatically. Please fill them in below.</p>}
+                  {s.bible && (
+                    <div className="mt-4" data-testid="bible-summary">
+                      <p className="label">How we describe {name} to the artist</p>
+                      <dl className="body-s mt-2 space-y-1.5">
+                        {bibleFields
+                          .filter((f) => s.bible?.[f.key])
+                          .map((f) => (
+                            <div key={f.key}>
+                              <dt className="inline font-semibold">{f.label}:</dt> <dd className="inline break-words">{s.bible?.[f.key]}</dd>
+                            </div>
+                          ))}
+                      </dl>
+                    </div>
+                  )}
                 </div>
               </div>
-              <div className="min-w-0">
-                <p className="ss-pill ss-pill--ready">Ready for every book ✓</p>
-                {s.bibleStatus === "pending" && <p className="body-s mt-2 animate-pulse text-ink-muted">Noting the details we keep the same on every page...</p>}
-                {s.bibleStatus === "failed" && <p className="ss-note ss-note--warn mt-2">We couldn&apos;t note the details automatically. Please fill them in below.</p>}
-                {(s.bible || s.bibleStatus === "failed") && (
-                  <details open={s.bibleStatus === "failed"} className="mt-2">
-                    <summary className="ss-summary body-s font-semibold text-delft">
-                      {pet ? "Fix a detail (coat, markings, collar...)" : newborn ? "Fix a detail (hair, eyes, sleepsuit...)" : "Fix a detail (hair, glasses, outfit...)"}
-                    </summary>
-                    <p className="body-s my-2 text-ink-muted">Every page is drawn with these. Change anything that&apos;s not quite right.</p>
-                    <BibleForm childId={child.id} sheetId={s.id} bible={s.bible ?? emptyBible} pet={pet} newborn={newborn} />
-                  </details>
-                )}
-              </div>
+              {(s.bible || s.bibleStatus === "failed") && (
+                <Disclosure
+                  defaultOpen={s.bibleStatus === "failed"}
+                  className="border-t border-line pt-4"
+                  summaryClassName="ss-summary body-s font-semibold text-delft"
+                  summary={pet ? "Fix a detail: coat, markings, collar and more" : newborn ? "Fix a detail: hair, eyes, sleepsuit and more" : "Fix a detail: hair, glasses, outfit and more"}
+                >
+                  <div className="body-s my-3 max-w-3xl space-y-2 text-ink-muted" data-testid="bible-explainer">
+                    <p>
+                      These words go to the artist with {name}&apos;s drawing for every picture, so {name} looks the same on every page.
+                    </p>
+                    <ul className="list-disc space-y-1 pl-5">
+                      <li>Fix any word that doesn&apos;t match the drawing, {pet ? "like the wrong coat color or a collar that isn't there" : newborn ? "like the wrong hair or eye color" : "like the wrong eye color or glasses that aren't there"}.</li>
+                      <li>
+                        Saving changes every picture drawn from now on, in every book with {name}: new books, pages still to be drawn, and any page or cover you redraw. Pictures already drawn stay as they are until you redraw them.
+                      </li>
+                      <li>The drawing itself doesn&apos;t change. To change how {name} looks, use Draw again in step 2 and say what should change.</li>
+                      <li>Keep the words true to the drawing. If they disagree (red hair here but brown hair in the drawing), pictures can come out mixed.</li>
+                    </ul>
+                  </div>
+                  <BibleForm childId={child.id} sheetId={s.id} bible={s.bible ?? emptyBible} pet={pet} newborn={newborn} />
+                </Disclosure>
+              )}
             </div>
           ))}
         </div>
@@ -338,12 +457,62 @@ export default async function CharacterPage({
             </ul>
           </details>
         )}
-        {approved.length > 0 && (
-          <Link href={joinsBooks ? "/books/new" : `/books/new?childId=${child.id}`} className="ss-btn ss-btn--primary mt-6 h-auto min-h-[52px] max-w-full py-3 text-center">
-            {joinsBooks ? `Add ${name} to a child’s book →` : `Make a book with ${name} →`}
-          </Link>
-        )}
+        {approved.length > 0 &&
+          (petStar || grandStar ? (
+            // A pet can star in its own adventure, and a grandparent in their own story, or join a child's book.
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Link href={`/books/new?childId=${child.id}`} className="ss-btn ss-btn--primary h-auto min-h-[52px] max-w-full py-3 text-center" data-testid={petStar ? "pet-star-book" : "grandparent-star-book"}>
+                Make a book starring {name} →
+              </Link>
+              <Link href="/books/new" className="ss-link inline-flex min-h-11 items-center">
+                or add {name} to a child&apos;s book
+              </Link>
+            </div>
+          ) : (
+            <Link href={joinsBooks ? "/books/new" : `/books/new?childId=${child.id}`} className="ss-btn ss-btn--primary mt-6 h-auto min-h-[52px] max-w-full py-3 text-center">
+              {joinsBooks ? `Add ${name} to a child’s book →` : `Make a book with ${name} →`}
+            </Link>
+          ))}
       </section>
+
+      {books.length > 0 && (
+        <section aria-labelledby="books-with">
+          <h2 id="books-with" className="title break-words">
+            Books with {name}
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {books.map((b) => (
+              <li key={b.id}>
+                <Link
+                  href={`/books/${b.id}`}
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[var(--radius-md)] bg-paper-raised px-4 py-3 ring-1 ring-line hover:bg-paper-sunk"
+                >
+                  <span className="min-w-0 break-words font-display">{b.title ?? "New story"}</span>
+                  <span className={bookStatusPill(b.status)}>{bookStatusLabel(b.status)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Deleting someone is rare: it sits closed at the foot of the page (open after a mistyped name). */}
+      <Disclosure defaultOpen={!!sp.deleteError} className="border-t border-line pt-4" summaryClassName="ss-summary body-s font-semibold text-ink-muted" summary={`Delete ${child.firstName}`}>
+        <div className="ss-card ss-card--sunk mt-3">
+          <h2 className="title break-words">Delete {child.firstName} and everything about them</h2>
+          <p className="body-s mt-1 text-ink-muted">This permanently removes this profile, all photos, character art, books and pages from storage and the database. It cannot be undone.</p>
+          <form action={deleteChildAction} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input type="hidden" name="id" value={child.id} />
+            <input name="confirmName" placeholder={`Type "${child.firstName}" to confirm`} aria-label={`Type ${child.firstName} to confirm`} className="ss-input min-w-0 sm:max-w-xs" autoComplete="off" />
+            <button className="ss-btn ss-btn--danger">Delete everything</button>
+          </form>
+          {sp.deleteError && (
+            <p className="ss-note ss-note--error mt-3" role="alert">
+              The name didn&apos;t match, so nothing was deleted.
+            </p>
+          )}
+        </div>
+      </Disclosure>
     </div>
   );
 }

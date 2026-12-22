@@ -1,18 +1,25 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import type { LegalPage as Page, LegalSection } from "@/lib/legal/types";
+import { CONTACT_EMAIL_PLACEHOLDER, ContactEmail } from "./ContactEmail";
 
-/** Plain text with [words](/path) links (site paths only). */
-function Rich({ text }: { text: string }) {
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Plain text with [words](/path) links (site paths only), and [CONTACT EMAIL] filled in when it is set. */
+function Rich({ text, email }: { text: string; email: string | null }) {
   const parts: ReactNode[] = [];
-  const re = /\[([^\]]+)\]\((\/[a-z0-9/#?=&-]*)\)/g;
+  const re = new RegExp(`\\[([^\\]]+)\\]\\((\\/[a-z0-9/#?=&-]*)\\)|${escape(CONTACT_EMAIL_PLACEHOLDER)}`, "g");
   let last = 0;
   for (const m of text.matchAll(re)) {
     if (m.index! > last) parts.push(text.slice(last, m.index));
     parts.push(
-      <Link key={m.index} href={m[2]} className="ss-link">
-        {m[1]}
-      </Link>,
+      m[0] === CONTACT_EMAIL_PLACEHOLDER ? (
+        <ContactEmail key={m.index} email={email} />
+      ) : (
+        <Link key={m.index} href={m[2]} className="ss-link">
+          {m[1]}
+        </Link>
+      ),
     );
     last = m.index! + m[0].length;
   }
@@ -20,19 +27,19 @@ function Rich({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-function Body({ s }: { s: LegalSection }) {
+function Body({ s, email }: { s: LegalSection; email: string | null }) {
   return (
     <>
       {s.paragraphs.map((p, i) => (
         <p key={i}>
-          <Rich text={p} />
+          <Rich text={p} email={email} />
         </p>
       ))}
       {s.bullets.length > 0 && (
         <ul className="list-disc space-y-1 pl-5">
           {s.bullets.map((b, i) => (
             <li key={i}>
-              <Rich text={b} />
+              <Rich text={b} email={email} />
             </li>
           ))}
         </ul>
@@ -46,7 +53,7 @@ function Body({ s }: { s: LegalSection }) {
               {r.slice(1).map((cell, j) => (
                 <p key={j} className="m-0">
                   <span className="text-ink-muted">{s.table!.columns[j + 1]}: </span>
-                  <Rich text={cell} />
+                  <Rich text={cell} email={email} />
                 </p>
               ))}
             </li>
@@ -75,7 +82,7 @@ function Body({ s }: { s: LegalSection }) {
                       </th>
                     ) : (
                       <td key={j} className="border-b border-line px-4 py-3">
-                        <Rich text={cell} />
+                        <Rich text={cell} email={email} />
                       </td>
                     ),
                   )}
@@ -89,15 +96,20 @@ function Body({ s }: { s: LegalSection }) {
   );
 }
 
-/** A long help or legal page: header, "The short version", a contents list and numbered sections. */
-export function LegalPage({ page, eyebrow }: { page: Page; eyebrow: string }) {
+/**
+ * A long help or legal page: header, "The short version", a contents list and numbered sections.
+ * `contactEmail` (the SUPPORT_EMAIL setting) fills every [CONTACT EMAIL] as an email link; without it
+ * the placeholder stays, and the page's data file always keeps the placeholder.
+ */
+export function LegalPage({ page, eyebrow, contactEmail = null }: { page: Page; eyebrow: string; contactEmail?: string | null }) {
+  const email = contactEmail;
   return (
     <article className="mx-auto max-w-3xl space-y-10 text-[17px] leading-[26px]" data-testid="legal-page">
       <header className="space-y-3">
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="display-l break-words">{page.title}</h1>
         <p className="text-ink-muted">
-          <Rich text={page.lede} />
+          <Rich text={page.lede} email={email} />
         </p>
       </header>
 
@@ -109,7 +121,7 @@ export function LegalPage({ page, eyebrow }: { page: Page; eyebrow: string }) {
           <ul className="list-disc space-y-2 pl-5">
             {page.short.map((b, i) => (
               <li key={i}>
-                <Rich text={b} />
+                <Rich text={b} email={email} />
               </li>
             ))}
           </ul>
@@ -134,13 +146,13 @@ export function LegalPage({ page, eyebrow }: { page: Page; eyebrow: string }) {
       {page.sections.map((s) => (
         <section key={s.id} id={s.id} className="scroll-mt-6 space-y-3">
           <h2 className="title">{s.heading}</h2>
-          <Body s={s} />
+          <Body s={s} email={email} />
           {s.sub?.map((x) => (
             <Fragment key={x.id}>
               <h3 id={x.id} className="mt-5 scroll-mt-6 font-semibold">
                 {x.heading}
               </h3>
-              <Body s={x} />
+              <Body s={x} email={email} />
             </Fragment>
           ))}
         </section>

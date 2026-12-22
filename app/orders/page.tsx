@@ -3,13 +3,14 @@ import { requireOnboardedUser } from "@/lib/session";
 import { isAdmin, listOrders } from "@/lib/orders/service";
 import { formatMoney } from "@/lib/orders/pricing";
 import { OrderStatusBadge } from "@/components/OrderStatus";
+import { viewerTimes } from "@/lib/time";
 import type { ShippingAddress } from "@/lib/providers/print/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function Orders() {
   const user = await requireOnboardedUser();
-  const orders = await listOrders(user.id);
+  const [orders, times] = await Promise.all([listOrders(user.id), viewerTimes()]);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -32,7 +33,7 @@ export default async function Orders() {
                   <span className="min-w-0">
                     <span className="title block break-words">{o.bookTitle}</span>
                     <span className="body-s mt-1 block text-ink-muted">
-                      {o.createdAt.toLocaleDateString()} · to {a?.name ?? "?"}, {a?.city ?? ""} · {formatMoney(o.totalCents, o.currency)}
+                      {times.moment(o.createdAt, "date")} · to {a?.name ?? "?"}, {a?.city ?? ""} · {formatMoney(o.totalCents, o.currency)}
                     </span>
                   </span>
                   <OrderStatusBadge status={o.status} />

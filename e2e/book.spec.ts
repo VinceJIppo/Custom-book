@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("create a profile, pick a theme, and read a 16-page book in the flipbook", async ({ page }) => {
+test("create a profile, pick a theme, and read a 20-page book in the flipbook", async ({ page }) => {
   await page.goto("/");
   if (page.url().includes("/welcome")) {
     await page.getByLabel("I am 18 or older.").check();
@@ -21,10 +21,12 @@ test("create a profile, pick a theme, and read a 16-page book in the flipbook", 
   await page.getByRole("link", { name: /^← / }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
-  await page.getByRole("link", { name: "New book" }).click();
+  // The test account holds many children: start the book from this child's own shelf.
+  await page.getByTestId("child-shelf").filter({ has: page.getByRole("heading", { level: 2, name }) }).getByRole("link", { name: "New book" }).click();
   // One house theme: pick one of the base stories (the first is chosen already).
-  // Nine quiet wisdom stories and four big-hearted ones.
-  await expect(page.getByTestId("simple-book-form").locator('[data-testid^="story-"]')).toHaveCount(13);
+  // Ten quiet wisdom stories and six big-hearted ones (the pet and grandparent stories are never offered to a child).
+  await expect(page.getByTestId("simple-book-form").locator('[data-testid^="story-"]')).toHaveCount(16);
+  await expect(page.getByTestId("story-superpower-called-helping")).toHaveCount(0);
   for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"]) await expect(page.getByTestId(`story-${id}`)).toBeVisible();
   await page.getByTestId("story-before-the-tide").click();
   await page.getByTestId("create-book").click();
@@ -41,8 +43,8 @@ test("create a profile, pick a theme, and read a 16-page book in the flipbook", 
     await expect(page.getByTestId("page-indicator")).toHaveText(/^2 \//);
     return;
   }
-  // 1 cover + 1 inside cover + 24 interior pages (16 story + front/back matter + padding) + 1 inside cover + 1 back.
-  await expect(page.getByTestId("page-indicator")).toHaveText(/^1 \/ 28$/);
+  // 1 cover + 1 inside cover + 26 interior pages (20 story + front/back matter + padding) + 1 inside cover + 1 back.
+  await expect(page.getByTestId("page-indicator")).toHaveText(/^1 \/ 30$/);
   // Desktop shows two pages at a time; page forward until page 1 is in view.
   const belongsTo = page.getByTestId("flipbook").getByText("This book belongs to");
   for (let i = 0; i < 3 && !(await belongsTo.isVisible()); i++) {

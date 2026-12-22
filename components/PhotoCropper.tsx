@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isHeic } from "@/lib/images/heicSize";
 
 /** A box in fractions (0 to 1) of the image's width and height. */
 export interface Box {
@@ -12,14 +13,68 @@ export interface Box {
 
 /** Longest side of the photo we send. Plenty for drawing a character, and keeps uploads small. */
 export const MAX_SIDE = 2400;
+/** How long making the JPEG to send may take before the photo counts as unreadable. */
+const CROP_LIMIT_MS = 20_000;
 const MIN = 0.08;
 
-/** Opens a photo the browser can decode, upright (phone rotation applied). Null for formats it can't read (often HEIC). */
-export async function openPhoto(file: File): Promise<ImageBitmap | null> {
+/** Largest HEIC photo the browser reads itself (a 48 MP phone photo fits). A bigger one goes as it is, and the server explains. */
+export const HEIC_MAX_PIXELS = 50_000_000;
+/** How long reading a HEIC photo here may take (loading the reader included) before it goes as it is. */
+const HEIC_LIMIT_MS = 30_000;
+
+/**
+ * Reads a HEIC photo this browser can't show, in a worker (components/heicDecode.worker.ts), upright
+ * and no bigger than MAX_SIDE. Null when it isn't HEIC or can't be read here: then the original goes
+ * up, and the server converts it.
+ */
+export async function openHeic(file: File): Promise<ImageBitmap | null> {
+  if (typeof Worker === "undefined" || !isHeic(new Uint8Array(await file.slice(0, 12).arrayBuffer()))) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const worker = new Worker(new URL("./heicDecode.worker.ts", import.meta.url), { type: "module" });
   try {
-    return await createImageBitmap(file, { imageOrientation: "from-image" });
+    return await new Promise<ImageBitmap | null>((resolve) => {
+      const late = setTimeout(() => resolve(null), HEIC_LIMIT_MS);
+      worker.onmessage = (e: MessageEvent<{ bitmap?: ImageBitmap }>) => {
+        clearTimeout(late);
+        resolve(e.data.bitmap ?? null);
+      };
+      worker.onerror = () => {
+        clearTimeout(late);
+        resolve(null);
+      };
+      worker.postMessage({ bytes, maxPixels: HEIC_MAX_PIXELS, maxSide: MAX_SIDE }, [bytes.buffer]);
+    });
+  } finally {
+    worker.terminate();
+  }
+}
+
+/**
+ * Opens a photo the browser can decode, upright (phone rotation applied), no bigger than MAX_SIDE:
+ * a 12-megapixel phone photo held at full size takes about 47 MB, and a few of them can make a
+ * phone reload the page. A HEIC photo the browser can't show is read by openHeic, so it is
+ * cropped and sent as a JPEG like the rest. Null for anything else it can't read. A browser that
+ * rejects the rotation option gets a second try without it.
+ */
+export async function openPhoto(file: File): Promise<ImageBitmap | null> {
+  let full: ImageBitmap;
+  try {
+    full = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
-    return null;
+    try {
+      full = await createImageBitmap(file);
+    } catch {
+      return openHeic(file).catch(() => null);
+    }
+  }
+  const scale = MAX_SIDE / Math.max(full.width, full.height);
+  if (scale >= 1) return full;
+  try {
+    const small = await createImageBitmap(full, { resizeWidth: Math.round(full.width * scale), resizeHeight: Math.round(full.height * scale), resizeQuality: "high" });
+    full.close();
+    return small;
+  } catch {
+    return full;
   }
 }
 
@@ -34,7 +89,19 @@ export async function cropToJpeg(bitmap: ImageBitmap, box: Box, name: string): P
   canvas.width = Math.round(sw * scale);
   canvas.height = Math.round(sh * scale);
   canvas.getContext("2d")!.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Could not make the photo"))), "image/jpeg", 0.92));
+  // Some phones never answer when short of memory: give up after a while so Save doesn't stay on "Saving...".
+  const blob = await new Promise<Blob>((res, rej) => {
+    const late = setTimeout(() => rej(new Error("Making the photo took too long")), CROP_LIMIT_MS);
+    canvas.toBlob(
+      (b) => {
+        clearTimeout(late);
+        if (b) res(b);
+        else rej(new Error("Could not make the photo"));
+      },
+      "image/jpeg",
+      0.92,
+    );
+  });
   return new File([blob], name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
 }
 

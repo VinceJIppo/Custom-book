@@ -8,6 +8,14 @@ export function characterDrawing(name: string, options: number) {
   };
 }
 
+/** Several family members drawn together (the "Your new characters" page). */
+export function familyDrawing(count: number) {
+  return {
+    title: count === 1 ? "Drawing 1 character" : `Drawing ${count} characters`,
+    detail: "Each one appears here by itself as it finishes, one at a time, so there\u2019s nothing to click while you wait.",
+  };
+}
+
 /** One page's picture being changed or redrawn. */
 export const pageDrawing = {
   title: "Drawing a new picture for this page",

@@ -52,7 +52,7 @@ export class AnthropicModerationProvider implements ModerationProvider {
         label: "moderation",
         system: SYSTEM,
         build: (p) =>
-          `Text to review:\n${JSON.stringify(text)}\nIf not allowed, write a one-sentence friendly message to the parent explaining what to change, without repeating anything inappropriate.${retryNote(p)}`,
+          `Text to review:\n${JSON.stringify(text)}\nIf not allowed, write a one-sentence friendly message to the grown-up who typed it, explaining what to change (call the child \"the child\" or use their name), without repeating anything inappropriate.${retryNote(p)}`,
         wire: Wire,
         schema: z.object({ allowed: z.boolean(), categories: z.array(z.string()).max(8), friendlyMessage: z.string().max(300) }),
         maxTokens: MAX_TOKENS.moderation,

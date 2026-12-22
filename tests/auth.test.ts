@@ -5,7 +5,7 @@ import { getEmailProvider, resetProviders } from "@/lib/providers/registry";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { ResendEmailProvider } from "@/lib/providers/resend/email";
 import { IdempotencyKeyReusedError, PermanentProviderError } from "@/lib/providers/types";
-import { endSession, hashToken, redeemSignInLink, requestSignInLink, userForSession } from "@/lib/auth/magicLink";
+import { endSession, hashToken, KEEP_LINKS_MS, pruneSignInRecords, redeemSignInLink, requestSignInLink, userForSession } from "@/lib/auth/magicLink";
 import { authMode } from "@/lib/auth";
 import { resetDb } from "./helpers";
 
@@ -86,6 +86,24 @@ describe("magic-link sign-in", () => {
     await db.session.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
     expect(await userForSession(r2.sessionToken)).toBeNull();
     expect(await userForSession(undefined)).toBeNull();
+  });
+
+  it("the clean-up deletes old sign-in links (and the address they went to) and expired sessions, and keeps the rest", async () => {
+    // A link nobody used (a mistyped address) and one still inside the links-an-hour window.
+    await requestSignInLink("typo@exmaple.com");
+    await requestSignInLink("fresh@example.com");
+    await db.loginToken.updateMany({ where: { email: "typo@exmaple.com" }, data: { createdAt: new Date(Date.now() - KEEP_LINKS_MS - 60_000) } });
+    // Two signed-in browsers: one whose time is up, one still signed in.
+    const user = await db.user.create({ data: { email: "kept@example.com", ageConfirmedAt: new Date() } });
+    await db.session.create({ data: { tokenHash: "old", userId: user.id, expiresAt: new Date(Date.now() - 1000) } });
+    await db.session.create({ data: { tokenHash: "live", userId: user.id, expiresAt: new Date(Date.now() + 86400_000) } });
+
+    expect(await pruneSignInRecords()).toEqual({ links: 1, sessions: 1 });
+    expect(await db.loginToken.count({ where: { email: "typo@exmaple.com" } })).toBe(0);
+    expect(await db.loginToken.count({ where: { email: "fresh@example.com" } })).toBe(1);
+    expect((await db.session.findMany({ select: { tokenHash: true } })).map((s) => s.tokenHash)).toEqual(["live"]);
+    // The links-an-hour limit still counts the links it keeps.
+    expect(KEEP_LINKS_MS).toBeGreaterThanOrEqual(3600_000);
   });
 
   it("shows the link on screen only for the offline mock outside production", async () => {

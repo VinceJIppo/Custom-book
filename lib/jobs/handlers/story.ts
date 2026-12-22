@@ -6,6 +6,8 @@ import { queuePictures } from "../../books/pictures";
 import { getStoryProvider } from "../../providers/registry";
 import { outlineFor, storyContextFor } from "../../books/context";
 import { completeGuide, storyContextWithLooks } from "../../books/appearance";
+import { callThemFor, heroCallName, realPeopleInGuide, starsOf } from "../../books/familyNames";
+import { heroIsGrownUp, heroIsPet } from "../../schemas/child";
 import type { JobOutcome } from "../types";
 import { afterPaid, PermanentProviderError, sumUsage, type Usage, type WithUsage } from "../../providers/types";
 import { applySetup } from "../../books/setup";
@@ -13,6 +15,7 @@ import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/ty
 import type { StoryPagesResult } from "../../schemas/story";
 import { notifyStoryReady } from "../../books/notify";
 import { settleLayouts } from "../../books/paginate";
+import { applyPlans, newBookCheckKey, planNames, withEveryGrandkid } from "../../books/state";
 
 async function loadBook(job: GenerationJob) {
   if (!job.bookId) throw new PermanentProviderError("Job has no book");
@@ -32,8 +35,9 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
     if (!outline) {
       const res = await provider.generateOutline(ctx);
       usages.push(res.usage);
-      // Every theme character and the pet get a stated kind of animal, even if the plan left them out.
-      outline = { ...res.value, characters: completeGuide(res.value.characters, ctx) };
+      // Every theme character and the pet get a stated kind of animal, even if the plan left them out,
+      // and a real grown-up's entry is named by what the words call them ("Mom", never "Mom Jess").
+      outline = { ...res.value, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx) };
       // Saved before the setup step, so a retry doesn't plan the spine again.
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue, title: outline.title } });
     }
@@ -79,12 +83,19 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   const result = review ? await provider.writeManuscript(outline, ctx, opts) : await provider.generatePages(outline, ctx, opts);
   const { value, usage } = result as WithUsage<ManuscriptResult & Partial<StoryPagesResult>>;
   const dedication = ctx.options.dedication || value.dedication;
-  const childName = ctx.child.nickname || ctx.child.firstName;
+  // "This book belongs to": the child, for a pet's own book the family's first child (or a line to write
+  // a name on), and for a grandparent's book the grandparents who star in it ("Grandma and Grandpa").
+  const firstKid = ctx.cast?.find((m) => m.kind === "child" && !m.newborn);
+  const childName = heroIsPet(ctx.child) ? (firstKid ? callThemFor(firstKid, ctx.cast ?? []) || firstKid.nickname || firstKid.name : "") : heroIsGrownUp(ctx.child) ? starsOf(ctx) : heroCallName(ctx.child);
 
   // If laying out the pages or saving them fails, the error still carries what the words cost.
   const saved = await afterPaid(usage, async () => {
+    // When this call made the picture plans, every provider's continuity plan is cleaned and each
+    // page's lines frozen into its scene (lib/books/state.ts).
+    const art = value.coverScene ? applyPlans(withEveryGrandkid(value as StoryPagesResult, ctx), value.pages, planNames(ctx, outline.characters, value.set)) : null;
+    const pages = (art?.pages ?? value.pages) as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>;
     // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
-    const planned = new Map(settleLayouts(value.pages as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>, book.style).map((p) => [p.pageNumber, p]));
+    const planned = new Map(settleLayouts(pages, book.style).map((p) => [p.pageNumber, p]));
     return db.$transaction(async (tx) => {
       // The book (or its child) was deleted while the words were written: nothing to save, but the words are still charged.
       if (!(await tx.book.findUnique({ where: { id: book.id }, select: { id: true } }))) return false;
@@ -114,10 +125,12 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
       await tx.page.createMany({ data: rows });
       const cur = ((await tx.book.findUnique({ where: { id: book.id }, select: { outline: true } }))?.outline ?? {}) as Record<string, unknown>;
       const next: Record<string, unknown> = { ...cur, editorNotes: value.editorNotes, draft: null, drafting: null };
-      if (value.coverScene) {
+      if (art) {
         // The illustrator reads the summary before every page.
         // artText: the words the picture plans were made for, so later edits know to refresh them.
-        Object.assign(next, { coverScene: value.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])) });
+        // set: the book's land, places, props and continuity plan; setPlate: its set picture, drawn before the pages (lib/books/set.ts).
+        // bookCheckKey: these plans get one look at the whole book once their pictures are drawn (lib/jobs/handlers/bookCheck.ts).
+        Object.assign(next, { coverScene: art.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])), set: art.set, setPlate: null, bookCheckKey: newBookCheckKey(), bookCheck: null });
       }
       await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, outline: next as Prisma.InputJsonValue } });
       if (review) {

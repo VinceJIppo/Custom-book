@@ -18,7 +18,7 @@
  * Batch Mode is billed at 50% of the standard price; the target turnaround is 24 hours.
  */
 import sharp from "sharp";
-import { referenceImages, type BatchImageProvider, type BatchItem, type BatchResult, type BatchState, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
+import { editImages, referenceImages, sheetImages, type BatchImageProvider, type BatchItem, type BatchReadOptions, type BatchResult, type BatchState, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
 import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, nearestAspect } from "../image/prompt";
 import { afterPaid, PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
 
@@ -182,7 +182,7 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
     for (let i = 0; i < input.count; i++) {
       // A later option that fails still owes the options already drawn.
       const r = await afterPaid(i ? { provider: this.name, model: this.model, imageCalls: i, costUsd: Math.round(cost * 1e6) / 1e6 } : undefined, () =>
-        this.call(buildCharacterSheetPrompt({ ...input, variant: (input.firstVariant ?? 0) + i }), input.photos.slice(0, 4), 3 / 2, "2K"),
+        this.call(buildCharacterSheetPrompt({ ...input, variant: (input.firstVariant ?? 0) + i, hasPrevious: !!input.previous, hasPhotos: input.photos.length > 0, fromDrawing: !!input.drawing }), sheetImages(input), 3 / 2, "2K"),
       );
       results.push(r.value);
       cost += r.usage.costUsd;
@@ -191,13 +191,14 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
   }
 
   generateIllustration(req: IllustrationRequest): Promise<WithUsage<ImageData>> {
-    return this.call(buildIllustrationPrompt(req), referenceImages(req), req.aspect, this.sizeFor(req.targetPx));
+    // The set picture is only ever a reference for the pages (never printed), so 1K is plenty.
+    return this.call(buildIllustrationPrompt(req), referenceImages(req), req.aspect, req.kind === "set" ? "1K" : this.sizeFor(req.targetPx));
   }
 
   editIllustration(input: EditRequest): Promise<WithUsage<ImageData>> {
-    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn });
+    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, heroGrows: input.heroGrows, heroSpecies: input.heroSpecies, heroGrownUp: input.heroGrownUp, keep: input.keep, cast: input.cast });
     const aspect = input.image.width && input.image.height ? input.image.width / input.image.height : 1;
-    return this.call(prompt, input.characterRef ? [input.image, input.characterRef] : [input.image], aspect, this.sizeFor(input.targetPx));
+    return this.call(prompt, editImages(input), aspect, this.sizeFor(input.targetPx));
   }
 
   // ------------------------------------------------------------ Batch Mode (overnight books)
@@ -271,7 +272,13 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
     await this.http("DELETE", name);
   }
 
-  async getIllustrationBatch(name: string): Promise<{ state: BatchState; results?: BatchResult[] }> {
+  /**
+   * A batch's state and, once it has succeeded, its pictures. With `onImage` each picture is handed
+   * over as soon as it is decoded and then let go, so a whole book's pictures are never all held at
+   * once (the answer itself is still read in one piece); with `images: false` none is decoded. Both
+   * ways, each result carries its usage (priced from what its request asked for) instead of its image.
+   */
+  async getIllustrationBatch(name: string, opts: BatchReadOptions = {}): Promise<{ state: BatchState; results?: BatchResult[] }> {
     if (!/^batches\/[A-Za-z0-9_-]+$/.test(name)) throw new PermanentProviderError(`Not a batch name: ${name}`);
     const op = (await this.http("GET", name)) as {
       done?: boolean;
@@ -285,13 +292,16 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
       response?: { candidates?: Array<{ content?: { parts?: GeminiPart[] }; finishReason?: string }> };
       error?: { message?: string };
       metadata?: { key?: string; size?: string; refs?: string };
-    }>;
+    } | undefined>;
     if (!list.length) state = "failed";
     const p = this.price();
     const results: BatchResult[] = [];
-    for (const r of list) {
-      const key = r.metadata?.key;
-      if (!key) continue;
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      // Let go of each answer once it is read, so its picture's text can be freed while the rest are decoded.
+      list[i] = undefined;
+      const key = r?.metadata?.key;
+      if (!r || !key) continue;
       if (r.error) {
         results.push({ key, error: r.error.message ?? "The image service could not draw this picture" });
         continue;
@@ -307,8 +317,6 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
         results.push({ key, error: `The image service did not return a picture${why ? `: ${why}` : ""}` });
         continue;
       }
-      const data = Buffer.from(last.data, "base64");
-      const meta = await sharp(data).metadata();
       const size = (["1K", "2K", "4K"].includes(r.metadata?.size ?? "") ? r.metadata!.size : "2K") as GeminiSize;
       const refs = Number(r.metadata?.refs ?? 0) || 0;
       const usage: Usage = {
@@ -317,8 +325,18 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
         imageCalls: 1,
         costUsd: Math.round((p.out[size] + refs * p.perInputImage) * GEMINI_BATCH_DISCOUNT * 1e6) / 1e6,
       };
+      if (opts.images === false) {
+        results.push({ key, usage });
+        continue;
+      }
+      const data = Buffer.from(last.data, "base64");
+      const meta = await sharp(data).metadata();
       const mimeType = meta.format === "png" ? "image/png" : meta.format === "webp" ? "image/webp" : "image/jpeg";
-      results.push({ key, image: { value: { data, mimeType, width: meta.width ?? 0, height: meta.height ?? 0 }, usage } });
+      const image = { value: { data, mimeType, width: meta.width ?? 0, height: meta.height ?? 0 }, usage };
+      if (opts.onImage) {
+        await opts.onImage(key, image);
+        results.push({ key, usage });
+      } else results.push({ key, image });
     }
     return { state, results };
   }

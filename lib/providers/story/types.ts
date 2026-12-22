@@ -1,7 +1,7 @@
 import type { CastMemberSnapshot, ChildSnapshot, ProfileSubject } from "../../schemas/child";
 import type { BookOptions } from "../../schemas/book";
 import type { ThemeConfig } from "../../schemas/theme";
-import type { CharacterBible, EditorReport, Outline, Scene, StoryLayout, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
+import type { CharacterBible, EditorReport, Outline, Scene, SetSheet, StoryLayout, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import type { ImageData, WithUsage } from "../types";
 
 export interface StoryContext {
@@ -47,12 +47,16 @@ export interface ArtInputPage {
   scene?: Scene;
   layout?: StoryLayout;
   textZone?: TextZone;
+  /** The layout and text position stay as they are (a whole-book redraw): the scene is framed for them. */
+  fixedLayout?: boolean;
 }
 
 export interface ArtDirection {
   pages: Array<{ pageNumber: number; scene: Scene; layout: StoryLayout; textZone: TextZone }>;
   coverScene: Scene;
   storySummary: string;
+  /** The book's set: the land, the shared places, the props and the place drawn once as the set picture. */
+  set?: SetSheet;
 }
 
 export interface ThemeDraftRequest {

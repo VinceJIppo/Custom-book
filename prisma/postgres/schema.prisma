@@ -28,24 +28,39 @@ model User {
   /// When this waiting account was first named in an admin "accounts are waiting" email that
   /// was sent. Accounts not named yet go in the next one (lib/accounts/approval.ts).
   approvalReportedAt  DateTime?
-  /// Rewards: an admin can set a tier ("starter" | "member" | "star") regardless of orders.
+  /// Unused since the tiers were removed (credits decide what an account can make). Kept until a
+  /// later migration drops them, so the version still running during a deploy can read the row.
   tierOverride   String?
-  /// Rewards: extra allowance granted by an admin, on top of the tier.
   bonusBooks      Int      @default(0)
   bonusCharacters Int      @default(0)
   bonusRedraws    Int      @default(0)
-  /// When an admin last reset this account's character count: character sets made before
-  /// it no longer count toward the account's allowance or each person's "sets used" limit.
+  /// Unused since character tries stopped being counted. Dropped in a later migration.
   characterResetAt DateTime?
+  /// An admin reset this account's daily limits at this moment: today's AI spend and books started
+  /// count from here, not from midnight (lib/cost/usage.ts). The spend log itself never changes.
+  dailyLimitFrom   DateTime?
+  /// The time zone an admin's browser last said, like "America/Phoenix" (the ss-tz cookie,
+  /// lib/time), for the admin emails that show a clock time. Pages read the cookie itself, and a
+  /// customer's account never keeps one (no email to a customer shows a clock time).
+  timeZone         String?
+  /// Sign-in code tries for this account since it last signed in, right or wrong
+  /// (lib/auth/magicLink.ts redeemSignInCode). Any sign-in sets it back to 0. At
+  /// MAX_CODE_TRIES_PER_ACCOUNT its codes stay off until it signs in with a link.
+  signinCodeTries  Int       @default(0)
+  /// When this account first opened StoryStar as the installed home screen app while signed in
+  /// (app/api/home-screen-app/route.ts writes it once). The "put StoryStar on your home screen" tips
+  /// then stop in the browser too, where the app can't be seen (lib/homeScreen/tips.ts). Erased when
+  /// the account is deleted.
+  homeScreenAppAt  DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   /// Set when the parent deletes their account. The row then only holds paid order and
   /// credit purchase records: the email is replaced and every other detail is erased.
   deletedAt        DateTime?
   /// One-way hash of the deleted account's email, so a new account with the same address
-  /// doesn't get the welcome credits or the free trial again.
+  /// doesn't get the welcome credits again.
   deletedEmailHash String?
-  /// Lifetime use at deletion ({ book, character, ... } counts), carried to a new account with the same email.
+  /// Unused: lifetime use counts once saved at deletion for the removed tiers. Dropped in a later migration.
   deletedUsage     Json?
 
   children ChildProfile[]
@@ -53,11 +68,14 @@ model User {
   themes   Theme[]
   jobs     GenerationJob[]
   orders   Order[]
+  cartItems CartItem[]
   sessions Session[]
   creditLots      CreditLot[]
   creditEntries   CreditEntry[]
   creditPurchases CreditPurchase[]
   supportRequests SupportRequest[]
+  consentRecords  ConsentRecord[]
+  familyPhotoRuns FamilyPhotoRun[]
 
   @@index([deletedEmailHash])
 }
@@ -119,18 +137,28 @@ model CreditPurchase {
 
   /// Refunds and chargebacks arrive with the payment reference.
   @@index([paymentRef])
+  /// Whether an account has paid (lib/payments/payer.ts), asked on most money decisions.
+  @@index([userId, status])
 }
 
-/// One-time sign-in links. Only a hash of the token is stored.
+/// One-time sign-in emails: a link and a 6-digit code, one sign-in between them (using either
+/// sets usedAt). Only a hash of the link's token and a keyed hash of the code are stored.
 model LoginToken {
   id        String    @id @default(cuid())
   email     String
   tokenHash String    @unique
+  /// HMAC of the code (lib/auth/magicLink.ts hashSignInCode), never the code. Null on links sent
+  /// before codes; "none" when the email had no code (an admin's), which no code ever matches.
+  codeHash  String?
+  /// Tries of this code so far, right or wrong; it stops working after MAX_CODE_TRIES.
+  codeTries Int       @default(0)
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
 
   @@index([email, createdAt])
+  /// The worker's clean-up of old sign-in links (lib/auth/magicLink.ts pruneSignInRecords).
+  @@index([createdAt])
 }
 
 /// Signed-in browsers. The cookie holds a random token; only its hash is stored.
@@ -144,6 +172,8 @@ model Session {
   lastSeenAt DateTime @default(now())
 
   @@index([userId])
+  /// The worker's clean-up of expired sign-ins.
+  @@index([expiresAt])
 }
 
 model ChildProfile {
@@ -179,10 +209,19 @@ model ChildProfile {
   babyLook  Json?
   /// Pets: what kind of animal, e.g. "dog" or "golden retriever puppy"
   species   String?
+  /// Dogs described instead of (or as well as) photographed: a DogLook from lib/schemas/child.ts
+  /// (size, coat, colors, markings, ears, tail, eyes, collar). Drawn from when there's no photo.
+  petLook   Json?
 
   activeCharacterSheetId          String?
   deleteOriginalsAfterApproval    Boolean   @default(true)
   guardianConsentAt               DateTime?
+  /// Made from "Add your family from photos": the permission given, the run, and the card it came from.
+  consentRecordId String?
+  consentRecord   ConsentRecord?  @relation(fields: [consentRecordId], references: [id], onDelete: SetNull)
+  familyRunId     String?
+  familyRun       FamilyPhotoRun? @relation(fields: [familyRunId], references: [id], onDelete: SetNull)
+  familySlot      String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -193,6 +232,7 @@ model ChildProfile {
   jobs            GenerationJob[]
 
   @@index([userId])
+  @@unique([familyRunId, familySlot])
 }
 
 model ChildPhoto {
@@ -215,7 +255,9 @@ model CharacterSheet {
   child         ChildProfile @relation(fields: [childId], references: [id], onDelete: Cascade)
   style         String
   outfit        String?
-  /// Which generation round this is for the child and style (capped by CHARACTER_SHEET_MAX_ROUNDS)
+  /// What the parent asked to change when drawing again ("curlier hair"), with the earlier drawing sent along.
+  note          String?
+  /// Which try this is for the child and style ("Try 2" on the page; each try starts from the next prompt variant)
   round         Int          @default(1)
   /// Drawn while the profile was a newborn (from the description) instead of from photos. Only drawings
   /// that match the profile's newborn box are its character, and each kind has its own tries.
@@ -230,12 +272,88 @@ model CharacterSheet {
   costUsd       Float        @default(0)
   error         String?
   approvedAt    DateTime?
+  /// The newest createdAt of the photos this drawing was made from (null: none read, or drawn before this
+  /// was recorded). Approving it deletes only photos created at or before this; null deletes them all.
+  photosAt      DateTime?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
   books Book[]
 
   @@index([childId])
+}
+
+/// What a parent agreed to, word for word, when they ticked a permission box that keeps its own
+/// record (today only "Add your family from photos"). Deleted with the account.
+model ConsentRecord {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "family-photos"
+  scope     String
+  /// "family-photos-1" (lib/familyPhotos/contract.ts FAMILY_CONSENT_VERSION)
+  version   String
+  /// sha256 hex of `wording`, computed on the server
+  textHash  String
+  wording   String
+  createdAt DateTime @default(now())
+
+  runs     FamilyPhotoRun[]
+  profiles ChildProfile[]
+
+  @@index([userId])
+}
+
+/// One visit to "Add your family from photos": counts only, the draft (names, chips, crop ids,
+/// opaque photo keys and boxes) until the final Make, and when it is cleaned up.
+model FamilyPhotoRun {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consentId     String
+  consent       ConsentRecord @relation(fields: [consentId], references: [id], onDelete: Cascade)
+  /// "open" | "made" | "ended" (Start over) | "pruning" (the clean-up claimed it and is deleting it)
+  status        String        @default("open")
+  /// FamilyDraft (lib/familyPhotos/contract.ts), at most 32 KB; null after the final Make or Start over
+  draft         Json?
+  photosLooked  Int           @default(0)
+  facesFound    Int           @default(0)
+  facesTooSmall Int           @default(0)
+  dogsFound     Int           @default(0)
+  cropsChecked  Int           @default(0)
+  cropsRefused  Int           @default(0)
+  faceMoves     Int           @default(0)
+  peopleMade    Int           @default(0)
+  /// createdAt + FAMILY_PHOTOS_RUN_HOURS: no checks after it; the prune removes an open run past it, or an ended run, 2 hours after its last update
+  expiresAt     DateTime
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  crops    FamilyPhotoCrop[]
+  profiles ChildProfile[]
+
+  @@index([userId, status])
+  @@index([status, expiresAt])
+}
+
+/// A checked photo of one tapped person or named dog, waiting in private storage until Make.
+model FamilyPhotoCrop {
+  /// 32 hex characters, made before the photo is stored; it becomes the ChildPhoto id at Make
+  id         String         @id
+  runId      String
+  run        FamilyPhotoRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  storageKey String
+  /// "person" | "pet"
+  subject    String
+  ok         Boolean        @default(true)
+  relaxedOk  Boolean        @default(false)
+  /// Faces (or animals) the check found
+  faces      Int?
+  width      Int
+  height     Int
+  createdAt  DateTime       @default(now())
+
+  @@index([runId])
 }
 
 model License {
@@ -296,6 +414,8 @@ model Book {
   title            String?
   dedication       String?
   backBlurb        String?
+  /// The line under the title on the front cover, when the parent wrote their own (otherwise "starring ...").
+  coverLine        String?
   /// Outline
   outline          Json?
   coverImageKey    String?
@@ -310,11 +430,16 @@ model Book {
   pages   Page[]
   jobs    GenerationJob[]
   orders  Order[]
+  orderItems OrderItem[]
+  cartItems CartItem[]
   supportRequests SupportRequest[]
   exports BookExport[]
 
   @@index([userId])
   @@index([childId])
+  /// Books being made, read site-wide on every free start and AI job (lib/credits/hold.ts), and
+  /// the stuck-book repair (lib/jobs/aiJobs.ts), which also looks at updatedAt.
+  @@index([status, updatedAt])
 }
 
 model Page {
@@ -480,16 +605,65 @@ model Order {
   trackingUrl       String?
   trackingNumber    String?
   carrier           String?
+  /// Every parcel's tracking when the printer ships the order's books in more than one:
+  /// [{ number, url?, carrier? }] (trackingNumber and trackingUrl hold the first).
+  trackings         Json?
   /// Storage keys of the exact PDFs sent to the provider (frozen copies)
   interiorPdfKey    String?
   coverPdfKey       String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   supportRequests   SupportRequest[]
+  /// The books in the order, all printed in one print job and shipped together. Orders placed
+  /// before the cart have none: their one book is the fields above (see lib/orders/items.ts).
+  items             OrderItem[]
+  /// Placed from the cart: once paid, its books leave the cart.
+  fromCart          Boolean   @default(false)
 
   @@index([userId])
   @@index([bookId])
   @@index([status])
+}
+
+/// One book in an order (one print job line item), with how many copies.
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Null once the book is deleted; the item stays for the order's history.
+  bookId         String?
+  book           Book?    @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  bookTitle      String   @default("")
+  /// The print files this book was ordered from (BookExport id).
+  exportId       String?
+  productId      String   @default("")
+  productSku     String?
+  pageCount      Int      @default(0)
+  quantity       Int      @default(1)
+  /// Order of the books in the order (0 first).
+  position       Int      @default(0)
+  /// Storage keys of the exact PDFs sent to the printer (copied when the order is sent).
+  interiorPdfKey String?
+  coverPdfKey    String?
+  createdAt      DateTime @default(now())
+
+  @@index([orderId])
+  @@index([bookId])
+}
+
+/// A book waiting in the account's cart, to be ordered with others in one checkout.
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, bookId])
+  @@index([bookId])
 }
 
 /// A message from the contact page. Every request is saved here (with a short reference the
@@ -591,4 +765,68 @@ model SpendLog {
 
   @@index([createdAt])
   @@index([userId, createdAt])
+}
+
+/// A browser's note that a page's code didn't start (components/brand/codeGuard.ts, sent to
+/// app/api/client-report). Read on /admin/health next to ServerBoot, to tell a deploy switchover
+/// from a website restart or a slow connection. No names or page content: paths, timings, short
+/// code file names and the browser. Not linked to the account (no relation), so deleting an
+/// account only clears userId. The worker keeps 30 days, at most the newest 5000.
+model ClientReport {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  /// "stuck" (the note was shown) | "retry" (the page reloaded itself after a code file failed)
+  kind        String
+  /// "failed" | "not-running" | "slow"
+  why         String
+  path        String
+  /// Time since the page started, and how much of it the page spent in the background.
+  ms          Int
+  hiddenMs    Int
+  /// navigate | reload | back_forward | prerender
+  nav         String?
+  /// The browser's guess at the connection: slow-2g | 2g | 3g | 4g
+  conn        String?
+  readyState  String
+  /// Short code file names still downloading, and ones that failed (at most 10 each).
+  pending     Json     @default("[]")
+  failed      Json     @default("[]")
+  /// The build the page's code files belong to (their dpl= value), or null.
+  pageBuild   String?
+  /// The tab's retry marker (set by its automatic reload, cleared once its code runs), or null. A
+  /// note with the same tab as a reload means that reload didn't help.
+  tab         String?
+  /// The build of the server that received the report (RENDER_GIT_COMMIT), or null.
+  serverBuild String?
+  /// The signed-in account, or null. Cleared when the account is deleted.
+  userId      String?
+  ua          String
+
+  @@index([createdAt])
+}
+
+/// One row each time the website or the worker starts (instrumentation.ts, scripts/worker.ts),
+/// with stoppedAt set when it is asked to stop (SIGTERM or SIGINT). A start without a clean stop
+/// before it usually means the process crashed or ran out of memory. Kept 90 days.
+model ServerBoot {
+  id        String    @id @default(cuid())
+  /// "web" | "worker"
+  process   String
+  /// The commit it was built from (RENDER_GIT_COMMIT), or "local".
+  build     String
+  /// Render's instance id or the host name.
+  instance  String?
+  startedAt DateTime  @default(now())
+  stoppedAt DateTime?
+
+  @@index([startedAt])
+}
+
+/// Small facts the site keeps about itself, by name, outside any account. "screen-copies": how far
+/// the worker's one-time catch-up pass for screen copies has got, and that it has finished
+/// (lib/images/screenBackfill.ts).
+model SiteState {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

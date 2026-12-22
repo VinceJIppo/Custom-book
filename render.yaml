@@ -40,7 +40,7 @@ services:
       # Public support address that receives mail (e.g. support@yourdomain.com, forwarded to you).
       - key: SUPPORT_EMAIL
         sync: false
-      # What the contact page promises, e.g. "within 2 business days".
+      # How soon you reply, as the contact page promises it, e.g. "within 1 business day". Empty: "within 2 business days".
       - key: SUPPORT_RESPONSE_TIME
         sync: false
       # Cloudflare R2: https://<ACCOUNT_ID>.r2.cloudflarestorage.com, bucket name, R2 API token keys.
@@ -108,8 +108,12 @@ envVarGroups:
         sync: false
       - key: ALLOW_LIVE_ORDERS
         sync: false
-      # Only used by local storage; set so nothing ever falls back to a development value.
+      # Signs local storage links and keys the sign-in codes; set so nothing ever falls back to a development value.
       - key: STORAGE_SIGNING_SECRET
         generateValue: true
       - key: STORAGE_ENCRYPTION_KEY
+        generateValue: true
+      # Keeps a page that was open during a deploy working: without a fixed key, every build gives
+      # the page's buttons new ids, and the old page's Save stops reaching the server.
+      - key: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
         generateValue: true

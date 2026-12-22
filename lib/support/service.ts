@@ -18,6 +18,7 @@ import { errorMessage, log } from "../log";
 import { showsArrival, STATUS_LABELS as ORDER_STATUS_LABELS, type OrderStatus, type StatusEvent } from "../orders/status";
 import { checkTurnstile, hashIp, turnstileEnabled } from "../security/turnstile";
 import { CATEGORIES, isCategory, SUPPORT_STATUSES, type SupportCategory, type SupportPriority, type SupportStatus } from "./categories";
+import { brandedHtml } from "../email/layout";
 
 export const MAX_SUPPORT_PHOTOS = 4;
 const MESSAGE_MIN = 10;
@@ -117,9 +118,9 @@ export { hashIp, turnstileEnabled };
 /** The category sets the priority; a few answers raise it (never lower it). */
 export function priorityFor(category: SupportCategory, ctx: { kind?: string; order?: { status: string; estimatedArrival: string | null } | null; today?: string }): SupportPriority {
   const base = CATEGORIES[category].priority;
-  // A double charge, or a cancel that has to reach the printer before printing starts.
+  // A double charge, or a mistake in an order just paid for ("cancel", its first name), which has to reach the printer before the book ships.
   if (category === "billing" && (ctx.kind === "twice" || ctx.kind === "cancel")) return "P1";
-  // A wrong address can only be fixed before printing starts.
+  // A wrong address can only be fixed before the book ships (and the printer can't promise even then).
   if (category === "where" && ctx.kind === "address") return "P1";
   // Late: still on its way (not delivered, cancelled or refunded) and past its arrival date.
   if (category === "where" && ctx.order?.estimatedArrival && showsArrival(ctx.order.status)) {
@@ -279,7 +280,6 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
   return { ok: true, reference: request.reference };
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** Where support requests go: SUPPORT_EMAIL, or the admins. */
 export function supportInbox(): string[] {
@@ -333,7 +333,13 @@ export async function sendSupportInboxEmail(r: SupportRequest): Promise<boolean>
         to,
         subject: supportSubject(r),
         text: lines.join("\n"),
-        html: lines.map((l) => (l ? `<p>${esc(l)}</p>` : "")).join(""),
+        html: brandedHtml({
+          eyebrow: `Support ${r.priority}`,
+          heading: `${info?.label ?? "Support request"} ${r.reference}`.replace(/,/g, ""),
+          // Only the app's own order address is a link; nothing the sender typed ever is.
+          lines: lines.filter((l) => !l.startsWith("Admin page: ")).map((l) => (r.orderId && l === `Order: ${app}/orders/${r.orderId}` ? { text: l, href: `${app}/orders/${r.orderId}` } : l)),
+          button: { label: "Open it in the admin page", href: `${app}/admin/support/${r.id}` },
+        }),
         replyTo: r.email,
         idempotencyKey: `support-${r.id}-${to}`,
       });
@@ -367,7 +373,7 @@ export async function sendSupportAck(r: SupportRequest): Promise<void> {
   const ack = [
     `Thanks for writing to StoryStar. Your reference is ${r.reference}.`,
     r.priority === "P0" ? "We look at safety reports before anything else." : "",
-    cfg.SUPPORT_RESPONSE_TIME ? `We reply ${cfg.SUPPORT_RESPONSE_TIME}.` : "We'll reply as soon as we can.",
+    `We reply ${cfg.SUPPORT_RESPONSE_TIME}.`,
     replyTo ? "If you think of anything else, just reply to this email." : "",
     ...(verified ? ["", "What you sent:", r.message] : []),
   ].filter((l, i, a) => l !== "" || (i > 0 && a[i - 1] !== ""));
@@ -375,7 +381,7 @@ export async function sendSupportAck(r: SupportRequest): Promise<void> {
     to: r.email,
     subject: `We got your message (${r.reference})`,
     text: ack.join("\n"),
-    html: ack.map((l) => (l ? `<p>${esc(l)}</p>` : "")).join(""),
+    html: brandedHtml({ preheader: `Your reference is ${r.reference}.`, heading: "We got your message", lines: ack, signoff: true }),
     replyTo,
     idempotencyKey: `support-ack-${r.id}`,
   });
@@ -436,7 +442,8 @@ export async function luluClaimText(r: NonNullable<Awaited<ReturnType<typeof get
     `Lulu print job: ${r.order.providerOrderId ?? "(not sent to Lulu)"}`,
     `Our order: ${r.order.id.slice(-8).toUpperCase()} (${r.order.bookTitle || "book"})`,
     `Order status: ${ORDER_STATUS_LABELS[r.order.status as OrderStatus] ?? r.order.status}`,
-    ...(shippedAt ? [`Shipped on: ${new Date(shippedAt).toISOString().slice(0, 10)}`] : []),
+    // The day in UTC, and labelled so: this text goes to Lulu, and the admin page around it shows local times.
+    ...(shippedAt ? [`Shipped on: ${new Date(shippedAt).toISOString().slice(0, 10)} (UTC)`] : []),
     ...(r.order.trackingNumber ? [`Tracking: ${[r.order.carrier, r.order.trackingNumber].filter(Boolean).join(" ")}`] : []),
     `Problem: ${kind}`,
     "",

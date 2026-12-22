@@ -9,6 +9,10 @@ import { ArtEditor, LayoutEditor, TextEditor } from "@/components/PageEditorForm
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { acceptFlaggedAction, restoreVersionAction } from "@/app/actions";
 import { db } from "@/lib/db";
+import { flaggedNote } from "@/lib/books/flagged";
+import { plainPictureError } from "@/lib/books/pictureErrors";
+import { isAdminEmail } from "@/lib/admin";
+import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -32,22 +36,24 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   const book = await getBookForUser(user.id, id);
   const page = book?.pages.find((p) => p.id === pageId);
   if (!book || !page) notFound();
-  const view = await buildBookView(book);
+  const view = await buildBookView(book, { screen: true });
   const physical = view.pages.filter((p) => p.pageId === page.id);
   const versions = await listVersions(user.id, page.id);
+  const times = await viewerTimes();
   const story = book.pages.filter((p) => p.kind === "story").sort((a, b) => a.index - b.index);
   const pos = story.findIndex((p) => p.id === page.id);
   const prev = story[pos - 1];
   const next = story[pos + 1];
   const pending = page.imageStatus === "pending";
-  const lastJob = await db.generationJob.findFirst({ where: { pageId: page.id }, orderBy: { createdAt: "desc" }, select: { status: true, error: true, createdAt: true } });
-  const issues = (page.qaIssues as string[] | null) ?? [];
-  const likenessIssues = issues.filter((i) => !i.startsWith("Story: ")).map((i) => i.replace(/^Likeness: /, ""));
-  const storyIssues = issues.filter((i) => i.startsWith("Story: ")).map((i) => i.slice(7));
+  // The page's last picture job (word rewrites and checks write jobs too; they aren't picture changes).
+  const lastJob = await db.generationJob.findFirst({ where: { pageId: page.id, type: { in: ["page.edit", "page.illustrate"] } }, orderBy: { createdAt: "desc" }, select: { status: true, error: true, createdAt: true } });
+  const failed = !pending && lastJob?.status === "failed";
+  // The words, the pages around it, and the hero's likeness each get their own words (lib/books/flagged.ts).
+  const flag = flaggedNote((page.qaIssues as string[] | null) ?? []);
 
   return (
     <div className="space-y-6">
-      <AutoRefresh active={pending} />
+      <AutoRefresh active={pending} what="page" id={page.id} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href={`/books/${book.id}/edit`} className="ss-link body-s inline-flex min-h-11 items-center">
           ← All pages
@@ -75,18 +81,19 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
             ))}
           </div>
           {pending && <p className="animate-pulse text-sm font-semibold text-delft">Drawing a new picture for this page...</p>}
-          {!pending && lastJob?.status === "failed" && <p className="ss-note ss-note--error break-words">The last picture change didn&apos;t work: {lastJob.error}. Your previous picture is kept.</p>}
+          {failed && (
+            <div className="ss-note ss-note--error break-words" data-testid="art-failed">
+              <p>The last picture change didn&apos;t work: {plainPictureError(lastJob?.error)}. Your previous picture is kept.</p>
+              {isAdminEmail(user.email) && lastJob?.error && <p className="mt-1 font-mono text-xs">Only admins see this: {lastJob.error}</p>}
+            </div>
+          )}
           {page.imageStatus === "flagged" && (
             <div className="ss-note ss-note--warn" data-testid="flagged">
-              <p className="font-semibold">
-                {storyIssues.length && !likenessIssues.length
-                  ? "This picture may not match the words on the page."
-                  : storyIssues.length
-                    ? "This picture may not match the words, and the hero may not look quite like the character sheet."
-                    : "The hero may not look quite like the character sheet here."}
-              </p>
-              {storyIssues.length > 0 && <p>The words say: {storyIssues.join("; ")}.</p>}
-              {likenessIssues.length > 0 && <p>Likeness: {likenessIssues.join("; ")}.</p>}
+              <p className="font-semibold">{flag.headline}</p>
+              {flag.people.length > 0 && <p>Who: {flag.people.join("; ")}.</p>}
+              {flag.story.length > 0 && <p>The words say: {flag.story.join("; ")}.</p>}
+              {flag.fit.length > 0 && <p>It should show: {flag.fit.join("; ")}.</p>}
+              {flag.likeness.length > 0 && <p>Likeness: {flag.likeness.join("; ")}.</p>}
               <p className="mt-1">Change or redraw the picture, or keep it if it looks right to you.</p>
               <form action={acceptFlaggedAction} className="mt-3">
                 <input type="hidden" name="bookId" value={book.id} />
@@ -113,7 +120,8 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
                   busy={pending}
                   hasImage={!!page.imageKey}
                   startedAt={(lastJob && (lastJob.status === "queued" || lastJob.status === "running") ? lastJob.createdAt : page.updatedAt).toISOString()}
-                  lastError={lastJob?.status === "failed" ? (lastJob.error ?? "unknown error") : null}
+                  failed={failed}
+                  bookBusy={book.status === "generating"}
                 />
               </section>
               <section className="ss-card">
@@ -131,7 +139,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
                       <span className="block">
                         Version {v.version}, before: {historyLabel(v.note)}
                       </span>
-                      <span className="block text-ink-muted">{v.createdAt.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+                      <span className="block text-ink-muted">{times.moment(v.createdAt)}</span>
                     </span>
                     <form action={restoreVersionAction} className="shrink-0">
                       <input type="hidden" name="bookId" value={book.id} />

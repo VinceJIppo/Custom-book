@@ -29,6 +29,13 @@ export function planPadding(contentPages: number, rules: PageCountRules): Paddin
   return { contentPages, totalPages: total, padPages: total - contentPages, problems };
 }
 
+/**
+ * Pages every printed book ends with, after The End and any filler: StoryStar's "Our story" page,
+ * so it is always the very last page, the one facing the inside back cover (Lulu's case wrap covers
+ * are lined with plain white endsheets, so the inside of the cover itself can't be printed).
+ */
+export const CLOSING_LAYOUTS = ["ourStory"] as const;
+
 /** The designed filler pages, in order. Activity pages first, then pattern endpapers. */
 export function paddingKinds(count: number): Array<"drawYourOwn" | "endpaper"> {
   const kinds: Array<"drawYourOwn" | "endpaper"> = [];

@@ -1,6 +1,6 @@
 import type { ArtStyle } from "../../schemas/theme";
 import type { CharacterBible, Layout, Scene, TextZone } from "../../schemas/story";
-import type { ImageData, WithUsage } from "../types";
+import type { ImageData, Usage, WithUsage } from "../types";
 
 export interface IllustrationRequest {
   /** Approved Character Sheet image. Never raw photos. Null when no sheet is approved yet. */
@@ -26,8 +26,50 @@ export interface IllustrationRequest {
   story?: StoryContextForArt;
   /** Other real people in this picture, each drawn from their own character sheet (sent after the hero's) or description. */
   cast?: CastRef[];
+  /** On a page with more people than character drawings fit: everyone else's drawings in one picture. */
+  lineup?: CastLineup;
+  /** False when this page's scene leaves the hero out (or its plan sends them away): never counted among the people in it. */
+  heroInPicture?: boolean;
   /** The hero is a newborn baby: always held or lying down, never standing, walking or sitting up alone. */
   heroNewborn?: boolean;
+  /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
+  heroGrows?: boolean;
+  /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */
+  heroSpecies?: string;
+  /** The hero is a grandparent (a story made for grandparents): always drawn as the grown-up on their sheet. */
+  heroGrownUp?: boolean;
+  /** What the hero's earlier drawing had that the current one doesn't, when the book was made with it (lib/books/realLooks.ts). */
+  heroRetiredLook?: string;
+  /** "set": the book's set picture (one place drawn once with nobody in it); otherwise a page or the cover. */
+  kind?: "page" | "set";
+  /** The book's land, this page's place and props, and the set picture to match (lib/books/set.ts). Older requests have none. */
+  set?: SceneSet;
+  /**
+   * A whole-book check's correction for this redraw (lib/jobs/handlers/bookCheck.ts). It agrees with
+   * this page's plan (scene.plan, which reaches the prompt with the scene) and is never the parent's note.
+   */
+  fix?: string;
+}
+
+/** What one picture is told about the book's set (lib/books/set.ts sceneSet). */
+export interface SceneSet {
+  /** How the land looks on every page, in color words ("" indoors). */
+  world: string;
+  /** The page happens in an indoor place: no land line and no set picture. */
+  indoor: boolean;
+  /** The set place this page happens in, with its fixed look and its spots' "at" texts, left to right (older places have none). */
+  place?: { name: string; layout: string; spots?: string[] };
+  /** Props the problem depends on that belong here; here is false when the words haven't brought it in yet (or it has gone). */
+  props: Array<{ name: string; look: string; here: boolean }>;
+  /** The set picture, attached after every other image. same: this page happens in that very place (never the cover). */
+  plate?: { image: ImageData; placeName: string; same: boolean };
+  /** The set picture only: the light of the first page in its place, from the continuity plan's sky. */
+  sky?: string;
+  /**
+   * The set picture only, when a prop blocks the way through a side-on place: a flat grey layout sketch of
+   * where the way, the prop and its gap go (lib/books/sketch.ts), attached after every other image.
+   */
+  sketch?: { image: ImageData; prop: string; gap: boolean };
 }
 
 export interface CastRef {
@@ -46,11 +88,45 @@ export interface CastRef {
   look?: string;
   /** e.g. "hair length: long hair that falls well past the shoulders"; overrides the sheet and photos. */
   hairLength?: string;
+  /** What their earlier drawing had that the current one doesn't, when the book was made with it (lib/books/realLooks.ts). */
+  retiredLook?: string;
+  /** Drawn from the family lineup (one picture of several people's drawings): their number in it, from 1. */
+  lineupSlot?: number;
+  /** Their approved drawing, for building the lineup (never sent on its own). */
+  lineupSheet?: ImageData;
+  /** The name under their drawing in the lineup: a grown-up's role too ("Bina (Mom)"), as the page may call them by it. */
+  lineupName?: string;
+  /** This page's plan keeps them out of the picture ("Not in this picture at all"): never counted among the people in it. */
+  away?: boolean;
 }
 
-/** Reference images in the order adapters attach them: the hero's sheet, then each cast member's. */
-export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "cast">): ImageData[] {
-  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image)].filter((x): x is ImageData => !!x);
+/** Someone else's approved drawing sent with an edit, so the edit can draw them exactly (attached after the hero's sheet). */
+export interface EditCastRef {
+  name: string;
+  /** Who they are, e.g. "Uncle to the grandchildren, a grown-up". */
+  label: string;
+  image: ImageData;
+  /** A grown-up, a child or the family's pet; a newborn baby; a pet's kind of animal. */
+  kind?: "child" | "grownup" | "pet";
+  newborn?: boolean;
+  species?: string;
+}
+
+/** One picture holding the drawings of everyone on a crowded page past the drawings sent one by one (lib/images/lineup.ts). */
+export interface CastLineup {
+  image: ImageData;
+  /** In tile order: left to right, then top to bottom. */
+  names: string[];
+  columns: number;
+  rows: number;
+}
+
+/**
+ * Reference images in the order adapters attach them: the hero's sheet, then each cast member's, then
+ * the family lineup, then the set picture last.
+ */
+export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "cast" | "set" | "lineup">): ImageData[] {
+  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.lineup?.image, req.set?.plate?.image, req.set?.sketch?.image].filter((x): x is ImageData => !!x);
 }
 
 export interface StoryContextForArt {
@@ -66,11 +142,11 @@ export interface StoryContextForArt {
 }
 
 export interface CharacterSheetRequest {
-  /** Raw photos of the person or pet. Only ever sent for character sheets. Empty for a newborn (drawn from `description`). */
+  /** Raw photos of the person or pet. Only ever sent for character sheets. Empty for a newborn, and for a dog drawn from `description`. */
   photos: ImageData[];
   /** A child (keep their age), a grown-up, a newborn baby (no photos) or the family pet. */
   subject?: "child" | "grownup" | "newborn" | "pet";
-  /** A newborn: how the baby looks, in words (babyLookText). */
+  /** How they look, in words: a newborn's (babyLookText), or a described dog's (dogLookText), drawn from alone when there are no photos. */
   description?: string;
   /** A pet: what kind of animal, e.g. "dog" or "golden retriever puppy". */
   species?: string;
@@ -78,9 +154,25 @@ export interface CharacterSheetRequest {
   outfit?: string;
   /** A grown-up woman's chosen hair length (key of HAIR_LENGTHS). */
   hairLength?: string;
+  /** A grown-up's pronouns ("she", "he" or "they"), so the default outfit suits them. */
+  pronouns?: string;
   count: number;
   /** Which prompt variant the first drawing uses, so each new try is a different take (default 0). */
   firstVariant?: number;
+  /** Drawing again: what the parent asked to change ("curlier hair, add freckles"). */
+  note?: string;
+  /** Drawing again: the latest drawing of this character, attached after the photos, to keep what is right in it. */
+  previous?: ImageData | null;
+  /**
+   * Drawing again once the photos are gone (deleted when the character was chosen, the default): the chosen
+   * character drawing, sent in place of the photos, so the new try is the same character with only the changes.
+   */
+  drawing?: ImageData | null;
+}
+
+/** The images a character drawing sends: up to 4 photos (or the chosen character drawing), then the earlier drawing when drawing again. */
+export function sheetImages(req: Pick<CharacterSheetRequest, "photos" | "previous" | "drawing">): ImageData[] {
+  return [...req.photos.slice(0, 4), ...(req.drawing ? [req.drawing] : []), ...(req.previous ? [req.previous] : [])];
 }
 
 export interface EditRequest {
@@ -93,6 +185,21 @@ export interface EditRequest {
   targetPx?: { widthPx: number; heightPx: number };
   /** The hero is a newborn baby: an edit keeps them held or lying down, never older. */
   heroNewborn?: boolean;
+  /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
+  heroGrows?: boolean;
+  /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */
+  heroSpecies?: string;
+  /** The hero is a grandparent (a story made for grandparents): always drawn as the grown-up on their sheet. */
+  heroGrownUp?: boolean;
+  /** The land, the place and the props that must stay as they are (lib/books/set.ts keepText). */
+  keep?: string;
+  /** Other people's drawings the change needs (someone to add, or to draw like their drawing), after the hero's sheet. */
+  cast?: EditCastRef[];
+}
+
+/** The images an edit sends: the picture being changed, the hero's sheet, then each other person's drawing. */
+export function editImages(input: Pick<EditRequest, "image" | "characterRef" | "cast">): ImageData[] {
+  return [input.image, ...(input.characterRef ? [input.characterRef] : []), ...(input.cast ?? []).map((c) => c.image)];
 }
 
 export interface ImageProvider {
@@ -114,7 +221,22 @@ export type BatchState = "pending" | "running" | "succeeded" | "failed" | "expir
 export interface BatchResult {
   key: string;
   image?: WithUsage<ImageData>;
+  /** What the picture cost, when its image went to `onImage` (or wasn't decoded) instead of coming back here. */
+  usage?: Usage;
   error?: string;
+}
+
+/** How to read a finished batch (getIllustrationBatch). */
+export interface BatchReadOptions {
+  /**
+   * Each picture, one at a time as soon as it is decoded, instead of all of them together in the
+   * results (a book's pictures at once take hundreds of MB on a machine the website shares). Its
+   * results then carry each picture's usage, not its image. A provider may ignore this and return
+   * images in the results as before.
+   */
+  onImage?: (key: string, image: WithUsage<ImageData>) => Promise<void>;
+  /** false: no picture is decoded; the results carry only each picture's usage (for a look at the state or the cost). */
+  images?: boolean;
 }
 
 /**
@@ -123,7 +245,7 @@ export interface BatchResult {
  */
 export interface BatchImageProvider {
   submitIllustrationBatch(items: BatchItem[], label: string): Promise<string[]>;
-  getIllustrationBatch(name: string): Promise<{ state: BatchState; results?: BatchResult[] }>;
+  getIllustrationBatch(name: string, opts?: BatchReadOptions): Promise<{ state: BatchState; results?: BatchResult[] }>;
   /** Stops a batch and deletes it at the provider (used when its book or account is deleted). Best effort. */
   cancelIllustrationBatch?(name: string): Promise<void>;
 }

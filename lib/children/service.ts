@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getStorage, keys } from "../storage";
 import {
+  HairLengthSchema,
   ChildProfileInputSchema,
   ChildSnapshotSchema,
   GrownUpInputSchema,
@@ -15,6 +16,7 @@ import {
 } from "../schemas/child";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
+import { isChipWord, PET_CHIPS, RELATIONSHIP_SUGGESTIONS } from "../family";
 
 export type FieldErrors = Record<string, string>;
 export type SaveResult = { ok: true; id: string } | { ok: false; errors: FieldErrors; message?: string; suggestedThemeIds?: string[] };
@@ -75,10 +77,23 @@ function toRow(d: ChildProfileInput) {
   };
 }
 
+/** The write for a checked child, so several people can be saved together (lib/children/family.ts). */
+/** Ties a profile made from "Add your family from photos" to its permission, run and card. */
+export interface ProfileLink {
+  consentRecordId: string;
+  familyRunId: string;
+  familySlot: string;
+  guardianConsentAt: Date | null;
+}
+
+export function insertChild(userId: string, d: ChildProfileInput, link?: ProfileLink) {
+  return db.childProfile.create({ data: { userId, ...toRow(d), ...(link ?? {}) } });
+}
+
 export async function createChild(userId: string, raw: unknown): Promise<SaveResult> {
   const v = await validateChildInput(raw, userId);
   if (!v.ok) return v;
-  const child = await db.childProfile.create({ data: { userId, ...toRow(v.data) } });
+  const child = await insertChild(userId, v.data);
   return { ok: true, id: child.id };
 }
 
@@ -110,7 +125,9 @@ export async function validateGrownUpInput(raw: unknown, userId?: string): Promi
   const d = parsed.data;
   const hit = checkFieldsForProtectedNames({ about: d.about, look: d.look });
   if (hit) return { ok: false, errors: { [hit.field]: hit.match.message }, message: hit.match.message, suggestedThemeIds: hit.match.suggestedThemeIds };
-  const text = [d.relationship, d.about, d.look].filter(Boolean).join(". ");
+  // A relationship from the family page's buttons ("Mom") is our own word: only typed words are checked.
+  const text = [isChipWord(d.relationship, RELATIONSHIP_SUGGESTIONS) ? "" : d.relationship, d.about, d.look].filter(Boolean).join(". ");
+  if (!text) return { ok: true, data: d };
   const mod = await moderate(text, userId ? { userId } : undefined);
   if (!mod.ok) return { ok: false, errors: {}, message: mod.message };
   return { ok: true, data: d };
@@ -133,8 +150,8 @@ function grownUpRow(d: GrownUpInput) {
 }
 
 /** Saves a grown-up that validateGrownUpInput has already passed (so their words are checked once). */
-export function insertGrownUp(userId: string, d: GrownUpInput) {
-  return db.childProfile.create({ data: { userId, ...grownUpRow(d) } });
+export function insertGrownUp(userId: string, d: GrownUpInput, link?: ProfileLink) {
+  return db.childProfile.create({ data: { userId, ...grownUpRow(d), ...(link ?? {}) } });
 }
 
 export async function createGrownUp(userId: string, raw: unknown): Promise<SaveResult> {
@@ -162,9 +179,22 @@ export async function validatePetInput(raw: unknown, userId?: string): Promise<{
   }
   const d = parsed.data;
   // The pet's name is never checked (a real dog can be called Pluto); what it is and how it looks are.
-  const hit = checkFieldsForProtectedNames({ species: d.species, look: d.look, about: d.about });
+  // A described dog's look is written from its description, so the description's own words are checked.
+  const own = d.petLook;
+  const hit = checkFieldsForProtectedNames({
+    species: d.species,
+    look: own ? undefined : d.look,
+    about: d.about,
+    "petLook.breed": own?.breed,
+    "petLook.colors": own?.colors,
+    "petLook.markings": own?.markings,
+    "petLook.collar": own?.collar,
+    "petLook.details": own?.details,
+  });
   if (hit) return { ok: false, errors: { [hit.field]: hit.match.message }, message: hit.match.message, suggestedThemeIds: hit.match.suggestedThemeIds };
-  const text = [d.species, d.look, d.about].filter(Boolean).join(". ");
+  // "Dog" or "Cat" from the family page's buttons is our own word: only typed words are checked.
+  const text = [isChipWord(d.species, PET_CHIPS) ? "" : d.species, own ? [own.breed, own.colors, own.markings, own.collar, own.details].filter(Boolean).join(". ") : d.look, d.about].filter(Boolean).join(". ");
+  if (!text) return { ok: true, data: d };
   const mod = await moderate(text, userId ? { userId } : undefined);
   if (!mod.ok) return { ok: false, errors: {}, message: mod.message };
   return { ok: true, data: d };
@@ -178,6 +208,8 @@ function petRow(d: PetInput) {
     species: d.species,
     pronouns: d.pronouns,
     look: d.look ?? null,
+    // A described dog keeps its description (its look above is written from it); anyone else has none.
+    petLook: d.petLook ? (d.petLook as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
     about: d.about ?? null,
     age: 0,
     favorites: { colors: [], animals: [], foods: [], activities: [] } as unknown as Prisma.InputJsonValue,
@@ -186,8 +218,8 @@ function petRow(d: PetInput) {
 }
 
 /** Saves a pet that validatePetInput has already passed (so its words are checked once). */
-export function insertPet(userId: string, d: PetInput) {
-  return db.childProfile.create({ data: { userId, ...petRow(d) } });
+export function insertPet(userId: string, d: PetInput, link?: ProfileLink) {
+  return db.childProfile.create({ data: { userId, ...petRow(d), ...(link ?? {}) } });
 }
 
 export async function createPet(userId: string, raw: unknown): Promise<SaveResult> {
@@ -228,7 +260,46 @@ export function childSnapshot(child: NonNullable<Awaited<ReturnType<typeof getCh
     lesson: child.lesson ?? undefined,
     newborn: child.newborn || undefined,
     babyLook: child.newborn ? (parseBabyLook(child.babyLook) ?? undefined) : undefined,
+    // A pet star (a story made for pets): what kind of animal, and the family's words about it.
+    ...(child.kind === "pet"
+      ? { kind: "pet" as const, species: child.species ?? undefined, about: child.about ?? undefined, look: child.look ?? undefined, newborn: undefined, babyLook: undefined }
+      : {}),
+    // A grandparent star (a story made for grandparents): who they are to the grandchildren, and the family's words.
+    ...(child.kind === "grownup"
+      ? {
+          kind: "grownup" as const,
+          relationship: child.relationship ?? undefined,
+          about: child.about ?? undefined,
+          look: child.look ?? undefined,
+          hairLength: child.pronouns === "she" ? (HairLengthSchema.safeParse(child.hairLength).data ?? undefined) : undefined,
+          newborn: undefined,
+          babyLook: undefined,
+          petName: undefined,
+          petType: undefined,
+          lesson: undefined,
+        }
+      : {}),
   });
+}
+
+/** Closes the payment pages of orders about to be deleted; one already paid is confirmed instead. */
+async function closeOrderCheckouts(orders: Array<{ id: string; checkoutSessionId: string | null; paymentProvider: string }>) {
+  if (!orders.length) return;
+  const { getPaymentProvider } = await import("../providers/registry");
+  const payment = getPaymentProvider();
+  for (const o of orders) {
+    if (!o.checkoutSessionId || o.paymentProvider !== payment.name) continue;
+    try {
+      let state = await payment.getCheckout(o.checkoutSessionId);
+      if (state.status === "open" && !state.paid) {
+        await payment.expireCheckout(o.checkoutSessionId);
+        state = await payment.getCheckout(o.checkoutSessionId);
+      }
+      if (state.paid) await (await import("../orders/service")).fulfillCheckout(o.checkoutSessionId);
+    } catch (err) {
+      log.error("Couldn't close a checkout before deleting its order: check the payment dashboard", { orderId: o.id, err: err instanceof Error ? err.message : String(err) });
+    }
+  }
 }
 
 /**
@@ -251,10 +322,17 @@ export async function deleteChildEverything(userId: string, childId: string) {
     where: { OR: [{ bookId: { in: bookIds } }, { childId }], status: { in: ["queued", "running"] } },
     data: { status: "cancelled" },
   });
+  // Unpaid orders with these books are deleted below. Their checkouts close first, so a payment
+  // page left open can't take money for an order that's gone; one paid meanwhile becomes a paid
+  // order (the status check below then keeps it).
+  const unpaidWhere = { OR: [{ bookId: { in: bookIds } }, { items: { some: { bookId: { in: bookIds } } } }], status: { in: ["awaiting_payment", "expired", "payment_failed"] } };
+  await closeOrderCheckouts(await db.order.findMany({ where: { ...unpaidWhere, checkoutSessionId: { not: null } }, select: { id: true, checkoutSessionId: true, paymentProvider: true } }));
   let files = await getStorage().deletePrefix(keys.childPrefix(userId, childId));
   await db.$transaction([
-    // Unpaid orders go; paid ones stay as records (their book link and frozen PDFs are removed).
-    db.order.deleteMany({ where: { bookId: { in: bookIds }, status: { in: ["awaiting_payment", "expired", "payment_failed"] } } }),
+    // Unpaid orders with any of these books go (a cart order may hold other books too: it's
+    // checked out again without them); paid ones stay as records (their book link and frozen PDFs
+    // are removed). The books leave the cart with them.
+    db.order.deleteMany({ where: unpaidWhere }),
     db.childProfile.delete({ where: { id: childId } }),
   ]);
   // Once more now the rows are gone: a picture a running job stored between the first pass and

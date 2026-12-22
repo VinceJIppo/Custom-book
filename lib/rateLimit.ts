@@ -10,6 +10,11 @@ export type RateKind =
   | "signin.link.new"
   | "signin.unchecked"
   | "signin.link.unchecked"
+  | "signin.code.network"
+  | "signin.code.email"
+  | "signin.code.email.day"
+  | "signin.code.all"
+  | "signin.code.notice"
   | "signup.auto.network"
   | "signup.auto.day"
   | "photo.check"
@@ -19,7 +24,8 @@ export type RateKind =
   | "book.start"
   | "admin.approval.email"
   | "admin.alert"
-  | "worker.heartbeat";
+  | "worker.heartbeat"
+  | "family.run";
 
 /**
  * Records one attempt and says whether it is within `limit` attempts per `windowMs` (this one
@@ -58,6 +64,21 @@ export async function claim(kind: RateKind, key: string, holdMs: number): Promis
 /** Attempts in the window, without recording one. With `cap`, counting stops there (enough to answer "any?" or "at least n?"). */
 export async function recent(kind: RateKind, key: string, windowMs: number, cap?: number): Promise<number> {
   return db.rateEvent.count({ where: { kind, key, createdAt: { gte: new Date(Date.now() - windowMs) } }, take: cap });
+}
+
+/**
+ * When `kind` for `key` is allowed again: null while fewer than `limit` attempts are in the window,
+ * else the createdAt of the (count - limit)th oldest attempt in the window (0-based) plus windowMs.
+ * hit() writes the attempt that first goes over the limit, so count can be limit + 1.
+ */
+export async function nextAllowedAt(kind: RateKind, key: string, limit: number, windowMs: number, now = new Date()): Promise<Date | null> {
+  const where = { kind, key, createdAt: { gte: new Date(now.getTime() - windowMs) } };
+  const count = await db.rateEvent.count({ where });
+  if (count < limit) return null;
+  // hit() passes only while fewer than `limit` attempts are in the window, so count - limit + 1 of
+  // the oldest must leave it: the answer is when the (count - limit)th oldest (0-based) does.
+  const row = await db.rateEvent.findFirst({ where, orderBy: { createdAt: "asc" }, skip: count - limit, select: { createdAt: true } });
+  return row ? new Date(row.createdAt.getTime() + windowMs) : null;
 }
 
 /** Deletes counters older than two days (the worker calls this now and then). */

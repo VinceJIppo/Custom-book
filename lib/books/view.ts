@@ -1,4 +1,5 @@
 import type { Book, Page } from "@prisma/client";
+import { screenUrl } from "../images/screen";
 import { getStorage } from "../storage";
 import { getPrintRouter } from "../providers/registry";
 import { paginate } from "./paginate";
@@ -9,12 +10,14 @@ import type { BookView, PageView } from "./viewTypes";
 import type { PageCountRules } from "../print/padding";
 import { voiceFor } from "../schemas/voices";
 import { printedSiteAddress } from "../brand/siteAddress";
+import { coStarNames, coStarsOf, heroCallName, starsOf } from "./familyNames";
 
 /**
- * The design of the back cover's brand plate. Part of every book's content key, so changing
- * the plate (or the printed web address) makes fresh print files for books ordered after it.
+ * The design of the printed brand pages: the back cover's plate, the "Our story" page that closes
+ * every book and the title page's line. Part of every book's content key, so changing any of them
+ * (or the printed web address) makes fresh print files for books ordered after it.
  */
-export const BACK_COVER_DESIGN = "brand-plate-2";
+export const BACK_COVER_DESIGN = "brand-plate-3-our-story";
 
 export interface BookViewOptions {
   /** Page-count rules of the product being printed (defaults to the hardcover for this size). */
@@ -27,6 +30,11 @@ export interface BookViewOptions {
    * the web service and the worker are set up differently.
    */
   siteAddress?: string;
+  /**
+   * For a browser: pictures link to their light screen copies (lib/images/screen.ts) instead of the
+   * print files. Print files, PDFs and the print layout never set this.
+   */
+  screen?: boolean;
 }
 
 /** Builds the flipbook / print view: paginated, padded, with short-lived image URLs. */
@@ -44,10 +52,12 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
   const urlCache = new Map<string, string>();
   const urlFor = async (key: string | null) => {
     if (!key) return null;
-    if (!urlCache.has(key)) urlCache.set(key, opts.resolveUrl ? await opts.resolveUrl(key) : await storage.signedUrl(key));
+    if (!urlCache.has(key)) urlCache.set(key, opts.resolveUrl ? await opts.resolveUrl(key) : opts.screen ? await screenUrl(key) : await storage.signedUrl(key));
     return urlCache.get(key)!;
   };
 
+  // Every picture's link at once: a screen copy lookup can be a storage round trip.
+  await Promise.all([...new Set([...pages.map((p) => p.imageKey), book.coverImageKey].filter((k): k is string => !!k))].map((k) => urlFor(k)));
   const views: PageView[] = [];
   for (const pp of physical) {
     const p = pp.pageId ? byId.get(pp.pageId) : undefined;
@@ -67,9 +77,12 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
     });
   }
 
-  const childName = ctx.child.nickname || ctx.child.firstName;
-  const names = [childName, ...(ctx.cast ?? []).map((c) => c.nickname || c.name)];
-  const starring = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : childName;
+  const childName = heroCallName(ctx.child);
+  // A grandparent's book names the grandparents who star first, as the words call them ("Grandpa Joe").
+  const coStars = coStarsOf(ctx);
+  const names = [childName, ...coStarNames(ctx), ...(ctx.cast ?? []).filter((c) => !coStars.includes(c)).map((c) => c.nickname || c.name)];
+  // A whole family (a grandparent's book with every grandkid) would not fit on the cover: the stars and "the whole family".
+  const starring = names.length > 4 ? `${starsOf(ctx)} and the whole family` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : childName;
   const siteAddress = opts.siteAddress ?? printedSiteAddress();
   const contentKey = [book.id, book.version, book.title, book.coverImageKey, BACK_COVER_DESIGN, siteAddress, ...pages.map((p) => `${p.id}:${p.version}:${p.imageStatus}:${p.imageKey ?? ""}:${p.text.length}`)].join("|");
   return {
@@ -77,6 +90,8 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
     title: book.title ?? "Your story",
     childName,
     starring,
+    // The line under the title on the front cover: the parent's own, or "starring ..." (lib/books/cover.ts).
+    coverLine: book.coverLine?.trim() || `starring ${starring}`,
     themeName: ctx.theme.name,
     voiceLabel: voiceFor(ctx.options).label,
     style: book.style,

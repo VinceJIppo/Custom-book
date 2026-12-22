@@ -72,3 +72,39 @@ export function continuityProblems(
   }
   return issues.slice(0, 6);
 }
+
+/**
+ * A pet star never talks in words: every page where the words quote the hero speaking ("Let's go,"
+ * said Biscuit; Biscuit barked, "This way!"; "Home!" said the beagle) is a major slip, always rewritten.
+ * A companion or the narrator says it instead. A quoted bark ("Woof!") is a bark, not words, and a
+ * thought may be told; "said Biscuit's girl" is someone else speaking.
+ */
+export function petSpeechProblems(pages: Array<{ pageNumber: number; text: string }>, heroName: string, species?: string): EditorIssue[] {
+  const names = [heroName.trim(), species?.trim() ? `the ${species.trim()}` : ""].filter(Boolean).map(esc);
+  if (!names.length) return [];
+  // Whole words only (accented names too), and never a possessive ("Biscuit's girl said").
+  const who = `(?<![\\p{L}\\p{N}])(?:${names.join("|")})(?![\\p{L}\\p{N}'’])`;
+  const verbs = "said|says|asked|asks|shouted|shouts|whispered|whispers|replied|replies|called|calls|cried|cries|answered|answers|yelled|yells|told|tells|barked|woofed|growled|whimpered|whined|howled|yipped|yelped|begged|pleaded|muttered|murmured|sighed|exclaimed|added|agreed";
+  const quote = `["“]([^"”]{1,200})["”]`;
+  // The attribution ends there (or names who it's said to): "Biscuit answered with a wag" is an action.
+  const tail = `(?:\\s+\\p{L}+ly)?(?:\\s+to\\s+\\p{L}+)?\\s*[,.!?;:]`;
+  const patterns = [
+    new RegExp(`${quote},?\\s*(?:${who}\\s+(?:${verbs})|(?:${verbs})\\s+${who})${tail}`, "giu"),
+    new RegExp(`${who}\\s+(?:${verbs})(?:\\s+\\p{L}+ly)?\\s*[,:]\\s*${quote}`, "giu"),
+    new RegExp(`${who}:\\s*${quote}`, "giu"),
+  ];
+  const barkOnly = /^[\s!.,?-]*(?:(?:w+o+f+|arf|grr+|yip+|ruff?|bark|awo+|aro+)[\s!.,?-]*)+$/i;
+  const issues: EditorIssue[] = [];
+  for (const p of [...pages].sort((a, b) => a.pageNumber - b.pageNumber)) {
+    const talks = patterns.some((re) => [...p.text.matchAll(re)].some((m) => !barkOnly.test(m[1] ?? "")));
+    if (talks) {
+      issues.push({
+        severity: "major",
+        page: p.pageNumber,
+        problem: `Page ${p.pageNumber} has ${heroName} talking in words, but ${heroName} is the family's pet and never talks.`,
+        fix: `Show it in what ${heroName} does (a bark, a wag, a nudge) and let a companion or the narrator say the words on page ${p.pageNumber}.`,
+      });
+    }
+  }
+  return issues.slice(0, 6);
+}

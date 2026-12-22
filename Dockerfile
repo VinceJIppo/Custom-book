@@ -13,6 +13,9 @@ RUN npm ci
 
 # App source, then the production (Postgres) Prisma client and the Next.js build.
 COPY . .
+# Render passes the service's settings to the build as build arguments. This one has to be the same
+# when building and running: it keeps the buttons of pages opened before a deploy working after it.
+ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
 RUN npm run build:production
 
 ENV NODE_ENV=production

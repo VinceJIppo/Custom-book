@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
@@ -21,6 +22,8 @@ import {
   updateSupportRequest,
 } from "@/lib/support/service";
 import { clientIpFrom, ipBucket, isCloudflareIp } from "@/lib/support/clientIp";
+import { CATEGORIES } from "@/lib/support/categories";
+import ContactSent from "@/app/contact/sent/page";
 import { makeUser, resetDb } from "./helpers";
 
 const SUPPORT = "support@storystar.test";
@@ -79,7 +82,7 @@ describe("contact page triage rules", () => {
     expect(ipBucket("::ffff:203.0.113.9")).toBe("203.0.113.9");
   });
 
-  it("sets priority from the category, and only raises it for a double charge, a cancel, a wrong address or a late order", () => {
+  it("sets priority from the category, and only raises it for a double charge, a mistake in a just-paid order, a wrong address or a late order", () => {
     expect(priorityFor("safety", {})).toBe("P0");
     expect(priorityFor("privacy", {})).toBe("P1");
     expect(priorityFor("billing", { kind: "refund" })).toBe("P2");
@@ -305,5 +308,43 @@ describe("contact page requests", () => {
     expect((await deleteAccount(user.id)).ok).toBe(true);
     expect(await db.supportRequest.count({ where: { id: saved.id } })).toBe(0);
     expect(await getStorage().exists(key)).toBe(false);
+  });
+});
+
+describe("the reply time", () => {
+  beforeEach(async () => {
+    await resetDb();
+    resetProviders({ email: new MockEmailProvider() });
+    process.env.SUPPORT_EMAIL = SUPPORT;
+    delete process.env.SUPPORT_RESPONSE_TIME;
+    resetConfigCache();
+  });
+  afterEach(() => {
+    delete process.env.SUPPORT_EMAIL;
+    delete process.env.SUPPORT_RESPONSE_TIME;
+    resetConfigCache();
+  });
+
+  const sent = async () => renderToStaticMarkup(await ContactSent({ searchParams: Promise.resolve({ ref: "SS-ABCDE" }) }));
+
+  it("is within 2 business days while SUPPORT_RESPONSE_TIME is empty, on the sent page and in the parent's copy", async () => {
+    expect(await sent()).toContain("We reply within 2 business days.");
+    const user = await makeUser("parent@example.com");
+    await createSupportRequest({ user, category: "account", message: "My sign-in link says it expired." });
+    expect(mail().lastTo("parent@example.com")!.text).toContain("We reply within 2 business days.");
+  });
+
+  it("uses the setting's words when it is set", async () => {
+    process.env.SUPPORT_RESPONSE_TIME = "within 1 business day";
+    resetConfigCache();
+    expect(await sent()).toContain("We reply within 1 business day.");
+  });
+});
+
+describe("the Payments and credits choices", () => {
+  it("never offer to cancel a paid order, which can't be cancelled", () => {
+    const labels = CATEGORIES.billing.asks.kind!.options.map((o) => o.label);
+    expect(labels).toContain("A mistake in an order I just paid for");
+    for (const l of labels) expect(l, l).not.toMatch(/cancel/i);
   });
 });

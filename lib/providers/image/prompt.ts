@@ -4,7 +4,7 @@
  */
 import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
 import { petBibleText, type CharacterBible, type TextZone } from "../../schemas/story";
-import type { CharacterSheetRequest, IllustrationRequest } from "./types";
+import type { CharacterSheetRequest, IllustrationRequest, SceneSet } from "./types";
 import { HAIR_LENGTHS, type HairLength } from "../../schemas/child";
 
 export const STYLE_DESCRIPTIONS: Record<ArtStyle, string> = {
@@ -69,7 +69,7 @@ function spaceLine(req: IllustrationRequest): string {
   return req.textZone ? ZONE_SPACE[req.textZone] : "";
 }
 
-export function describeBible(name: string, b: CharacterBible): string {
+export function describeBible(name: string, b: CharacterBible, who = "the hero, a young child"): string {
   const parts = [
     `hair: ${b.hair}`,
     `eyes: ${b.eyes}`,
@@ -80,18 +80,66 @@ export function describeBible(name: string, b: CharacterBible): string {
     `usual outfit: ${b.signatureOutfit}`,
   ];
   if (b.otherDetails) parts.push(b.otherDetails);
-  return `${name} (the hero, a young child) must look exactly like the character in the reference image: ${parts.join("; ")}.`;
+  return `${name} (${who}) must look exactly like the character in the reference image: ${parts.join("; ")}.`;
 }
 
 /** How a newborn baby (the hero or someone in the cast) is drawn on every page. */
 const newbornRule = (name: string) =>
   `${name} is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.`;
 
+/** A newborn hero in a story that follows the first year: the same baby, growing only as this page's scene says. */
+const growingBabyRule = (name: string) =>
+  `${name} is a baby in the first year, drawn from the character sheet as a newborn and growing as this page's scene says: a tiny baby held close or lying down unless the scene has ${name} sitting up (propped or in a high chair) or crawling; never standing or walking; always dressed; the same face, hair, eye and skin color as on the sheet.`;
+
+/** A pet star on every page: the real animal of its sheet, never a person in an animal suit. */
+const heroPetRule = (name: string, species: string) =>
+  `${name} is always a real ${species} with natural animal anatomy on every page: on four legs, never standing upright like a person, never holding things in paws like hands, the same size next to everyone as on the sheet; no clothes unless this page's scene says so.`;
+
+/** A grandparent star on every page: the grown-up of their sheet, never drawn younger. */
+const heroGrownUpRule = (name: string) =>
+  `${name} is a grown-up grandparent on every page: adult height and build, taller than every child, with the same age, face and hair as on the sheet; never drawn as a child or a teenager.`;
+
+/** The hero's baby rule (or a pet star's real-animal rule, or a grandparent star's grown-up rule), or "". */
+const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; heroGrownUp?: boolean }) =>
+  req.heroNewborn
+    ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName))
+    : req.heroSpecies
+      ? heroPetRule(req.childName, req.heroSpecies)
+      : req.heroGrownUp
+        ? heroGrownUpRule(req.childName)
+        : "";
+
+/** True when this page has plan lines (lib/books/state.ts). Pages without them keep today's prompt word for word. */
+const hasPlan = (req: IllustrationRequest) => !!req.scene.plan?.lines.length;
+
+/**
+ * Someone drawn again since the book was made: what their earlier drawing had (pregnant, long red
+ * curls) is left out, even where the scene, plan, story or words, all written from that drawing, say it.
+ */
+export function retiredLine(name: string, retired: string | undefined): string {
+  return retired ? `${name} was drawn differently when this book was made, with ${retired}. That is no longer how ${name} looks: draw ${name} only as the current character sheet shows, and leave all of that out, even where this page's scene, plan, story or words mention it.` : "";
+}
+
+/** The family lineup's place among the attached images: after the hero's sheet and the cast's own sheets. */
+const lineupIndex = (req: IllustrationRequest) => (req.characterRef ? 1 : 0) + (req.cast ?? []).filter((c) => c.image).length;
+const ordinal = (i: number) => ["first", "second", "third", "fourth", "fifth", "sixth"][i] ?? `#${i + 1}`;
+
+/** What the family lineup picture is and how to read it (lib/images/lineup.ts). */
+export function lineupLine(req: IllustrationRequest): string {
+  const l = req.lineup;
+  if (!l?.names.length) return "";
+  const grid = l.rows > 1 ? `in ${l.rows} rows of up to ${l.columns}, numbered left to right and then top to bottom` : "in one row, numbered left to right";
+  const pets = (req.cast ?? []).filter((c) => c.lineupSlot && c.kind === "pet").map((c) => c.name);
+  const who = pets.length ? `${l.names.length} family members (people and ${pets.length === 1 ? "a pet" : "pets"})` : `${l.names.length} ${l.names.length === 1 ? "person" : "people"}`;
+  const petRule = pets.length ? ` ${pets.join(" and ")} ${pets.length === 1 ? "is a real animal" : "are real animals"}: match the coat, markings, size and eyes, never people's hair, skin, clothes or glasses.` : "";
+  return `The ${ordinal(lineupIndex(req))} attached image is the family lineup: the approved character drawings of ${who} in this picture, ${grid}, each with their name printed under it: ${l.names.map((n, i) => `${i + 1} ${n}`).join(", ")}. Each drawing shows the whole body from the front and a close-up of the face. Everyone in the lineup is in this scene: before you finish, check that each one appears exactly once, nobody left out and nobody drawn twice. Draw every one of them exactly like their own drawing in the lineup: for a person the same face, hair color and style, skin tone, eye color, glasses and age, in this book's art style, with clothes only as this page's plan or scene says.${petRule} The names are labels for you only: never write any name, number or label in the picture, and never copy the lineup's white background, rows or standing poses.`;
+}
+
 /** One line per other real person (or the family's pet): which attached sheet is theirs, or how they look. */
 function castLines(req: IllustrationRequest): string[] {
   let n = req.characterRef ? 1 : 0;
-  const ordinal = (i: number) => ["first", "second", "third", "fourth", "fifth"][i] ?? `#${i + 1}`;
-  return (req.cast ?? []).map((c) => {
+  const lineupAt = lineupIndex(req);
+  const lines = (req.cast ?? []).map((c) => {
     // A pet's sheet notes are read as an animal's (coat, nose, markings, collar), never as hair, glasses or freckles.
     const base = c.bible ? (c.kind === "pet" ? petBibleText(c.bible) : describeBible(c.name, c.bible).replace(/^.*?: /, "").replace(/\.$/, "")) : (c.look ?? "");
     const all = [base, c.hairLength].filter(Boolean).join("; ");
@@ -103,36 +151,135 @@ function castLines(req: IllustrationRequest): string[] {
       : c.kind === "pet"
         ? ` ${c.name} is always a real ${species} with natural animal anatomy, the same size next to ${req.childName}, no clothes unless the scene says so.`
         : "";
+    const was = c.retiredLook ? ` ${retiredLine(c.name, c.retiredLook)}` : "";
     if (c.image) {
-      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style, changing clothes only when this page's scene says so.${rule}`;
+      const line = `The ${ordinal(n)} attached image is the approved character sheet for ${c.name}, ${c.label}. Draw ${c.name} exactly like that sheet${traits}, in the same art style, changing clothes only when this page's ${hasPlan(req) ? "plan or scene" : "scene"} says so.${rule}${was}`;
       n++;
       return line;
     }
-    const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : ": a friendly grown-up";
-    return `${c.name}, ${c.label}, looks like this${traits || fallback}. Keep them looking the same on every page.${rule}`;
+    if (c.lineupSlot && req.lineup) {
+      return `${c.name}, ${c.label}, is number ${c.lineupSlot} in the family lineup (the ${ordinal(lineupAt)} attached image). Draw ${c.name} exactly like that drawing${traits}, in the same art style, changing clothes only when this page's ${hasPlan(req) ? "plan or scene" : "scene"} says so.${rule}${was}`;
+    }
+    // A grandkid with no sheet notes is a child (other books keep their words as they were).
+    const fallback = c.newborn ? ": a tiny newborn baby" : c.kind === "pet" ? `: a friendly ${species}` : c.kind === "child" && req.heroGrownUp ? ": a friendly child" : ": a friendly grown-up";
+    return `${c.name}, ${c.label}, looks like this${traits || fallback}. Keep them looking the same on every page.${rule}${was}`;
   });
+  return [...lines, lineupLine(req), rosterLine(req)].filter(Boolean);
+}
+
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/**
+ * A crowded page (one with a family lineup): exactly who is in the picture, the grown-ups and the
+ * children apart, so the model counts them, leaves nobody out and never blends two people into one.
+ */
+export function rosterLine(req: IllustrationRequest): string {
+  if (!req.lineup?.names.length) return "";
+  const here = [
+    ...(req.heroInPicture === false ? [] : [{ name: req.childName, kind: req.heroSpecies ? "pet" : req.heroGrownUp ? "grownup" : "child" }]),
+    ...(req.cast ?? []).filter((c) => !c.away).map((c) => ({ name: c.name, kind: c.kind ?? "child" })),
+  ];
+  const of = (k: string) => here.filter((p) => p.kind === k).map((p) => p.name);
+  const grown = of("grownup");
+  const kids = of("child");
+  const pets = of("pet");
+  const groups = [
+    grown.length ? `${grown.length} ${grown.length === 1 ? "grown-up" : "grown-ups"} (${andList(grown)})` : "",
+    kids.length ? `${kids.length} ${kids.length === 1 ? "child" : "children"} (${andList(kids)})` : "",
+    pets.length ? `${pets.length === 1 ? "the pet" : `${pets.length} pets`} ${andList(pets)}` : "",
+  ].filter(Boolean);
+  const people = grown.length + kids.length;
+  return `Exactly ${people} ${people === 1 ? "person is" : "people are"} in this picture${pets.length ? `, with ${pets.length === 1 ? "a pet" : "pets"}` : ""}: ${andList(groups)}. Count them before you finish: each one appears exactly once as their own person, nobody is left out and nobody extra is added. Never mix two people's looks into one: every person keeps their own face, hair, skin tone, age and clothes, even cousins or siblings who look alike, and two grown-ups with the same role (two dads or two moms) are two different people.`;
+}
+
+/** A name at the start of a sentence ("the narrow bend" reads "The narrow bend"). */
+const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const noEndDot = (s: string) => s.trim().replace(/\.+$/, "");
+
+/** The land line: every outdoor picture keeps the book's land, whatever the art style's palette says. */
+function worldLine(set: SceneSet | undefined): string {
+  return set && !set.indoor && set.world ? `The land in this book, the same on every page (keep these colors even where the art style's own palette would differ): ${set.world}` : "";
+}
+
+/** The set picture (attached last), this page's place and the props that belong here. withPlan: the page has plan lines. */
+function setLines(set: SceneSet | undefined, withPlan: boolean): string[] {
+  if (!set) return [];
+  const plate = set.plate
+    ? set.plate.same
+      ? withPlan
+        ? `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. Use it as the map of this place, not as this page's picture: the ground, rocks, plants and objects stay exactly where it puts them, at the same size, shape and color, and nothing in the place moves, grows, shrinks or changes color. Keep its viewpoint whatever this page's camera line says: the camera may come closer, pull back or slide sideways to follow the people, but it never turns round, so everything keeps the same left and right as in the set picture. People, animals, bikes and everything they carry are not part of the place: draw each one at the spot this page's plan gives them, left or right of the things in the place exactly as the plan says. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. Take the light and sky from this page's plan. If this page's scene says something in the place has changed, show that change and keep everything else.`
+        : `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. This page happens in exactly that place: copy its ground color and texture, its rocks, trees and plants and where each one stands, its light, and every object in it at the same size, shape and color. The camera may come closer, pull back or turn a little as this page's camera line asks, but nothing in the place moves, grows, shrinks or changes color. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. If this page's scene says something in the place has changed, show that change and keep everything else.`
+      : `The last attached image is this book's set picture of ${set.plate.placeName}, drawn with nobody in it. This page happens somewhere else in the same land, so do not copy that place's layout or the objects in it; match only the land: the same ground color and texture, the same kinds and colors of rock and plants, the same sky and light${withPlan ? ", unless this page's plan gives a different time of day or weather" : ""}.`
+    : "";
+  return [
+    plate,
+    set.place ? `${capFirst(set.place.name)} always looks like this, whatever the camera angle: ${set.place.layout}` : "",
+    ...set.props.map((p) =>
+      p.here
+        ? `${capFirst(p.name)} looks exactly like this wherever it appears: ${p.look}`
+        : `${capFirst(p.name)} is not here on this page: leave its spot clear. Everything else in the place stays as described.`,
+    ),
+  ];
+}
+
+/**
+ * This page's plan (lib/books/state.ts), between its words and its scene: where everyone is and how
+ * things stand, who is not in the picture, what changed since the page before, and the place's spots
+ * from left to right. Empty for pages without plan lines, so their prompt stays exactly as before.
+ */
+function planLines(req: IllustrationRequest): string[] {
+  const plan = req.scene.plan;
+  if (!plan?.lines.length) return [];
+  const overrides = req.set?.plate ? "the set picture, the camera line or anything else here" : "the camera line or anything else here";
+  const spots = req.set?.place?.spots?.length ? `In ${req.set.place.name}, from left to right: ${req.set.place.spots.map(noEndDot).join("; ")}.` : "";
+  return [
+    `This page's plan, made from the words of the whole book: where everyone is and how things stand on this page. The pages are drawn one at a time, so follow it exactly, even where ${overrides} suggests something different:`,
+    ...plan.lines.map((l) => `- ${l}`),
+    plan.away.length ? `Not in this picture at all: ${plan.away.join("; ")}.` : "",
+    plan.changed.length ? `Since the page before: ${plan.changed.join(" ")}` : "",
+    spots,
+  ];
+}
+
+/** The parent's note: it wins over the set picture, this page's plan and the descriptions above. */
+function noteLine(req: IllustrationRequest, withPlan: boolean): string {
+  if (!req.note) return "";
+  if (withPlan) return `Parent's note for this picture (follow it where it differs from ${req.set ? "the set picture, this page's plan" : "this page's plan"} or the descriptions above): ${req.note}`;
+  return req.set ? `Parent's note for this picture (follow it where it differs from the set picture or the descriptions above): ${req.note}` : `Parent's note for this picture: ${req.note}`;
 }
 
 export function buildIllustrationPrompt(req: IllustrationRequest): string {
+  if (req.kind === "set") return buildSetPicturePrompt(req);
+  const withPlan = hasPlan(req);
   const lines = [
     `Illustration for one page of a children's picture book. Art style: ${STYLE_DESCRIPTIONS[req.style]}.`,
+    worldLine(req.set),
     req.characterRef
-      ? `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's scene says otherwise (for example pajamas, a coat and mittens, or a helmet).`
+      ? req.heroSpecies
+        ? `The first attached image is the approved character sheet for ${req.childName}, the family's ${req.heroSpecies}. Draw ${req.childName} as exactly the same animal as in that sheet: the same breed look, size and build, coat colors and markings in the same places, ears, tail and eye color, in the same art style. ${req.childName} wears only what the sheet shows (a collar or nothing) unless this page's ${withPlan ? "plan or scene" : "scene"} says otherwise.`
+        : `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's ${withPlan ? "plan or scene" : "scene"} says otherwise (for example pajamas, a coat and mittens, or a helmet).`
       : "",
     req.bible
-      ? req.heroNewborn
-        ? describeBible(req.childName, req.bible).replace("(the hero, a young child)", "(the hero, a newborn baby)")
-        : describeBible(req.childName, req.bible)
+      ? req.heroSpecies
+        ? `${req.childName} (the hero, a real ${req.heroSpecies}) must look exactly like the animal in the reference image: ${petBibleText(req.bible)}.`
+        : req.heroNewborn
+          ? describeBible(req.childName, req.bible, "the hero, a newborn baby")
+          : req.heroGrownUp
+            ? describeBible(req.childName, req.bible, "the hero, a grown-up grandparent")
+            : describeBible(req.childName, req.bible)
       : "",
-    req.heroNewborn ? newbornRule(req.childName) : "",
+    retiredLine(req.childName, req.heroRetiredLook),
+    heroBabyRule(req),
     ...castLines(req),
     req.story?.characters?.length
-      ? `Recurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed): ${req.story.characters.join(" ")}`
+      ? `Recurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their hair, colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed):\n${req.story.characters.map((c) => `- ${c}`).join("\n")}`
       : "",
+    ...setLines(req.set, withPlan),
     req.story?.summary ? `The whole story, for context (draw only this page's moment): ${req.story.summary}` : "",
     req.story?.previousMoment ? `The page before shows: ${req.story.previousMoment}.` : "",
     req.story?.nextMoment ? `The page after shows: ${req.story.nextMoment}.` : "",
     req.story?.pageText ? `The words on this page (for meaning only; never draw any words): ${JSON.stringify(req.story.pageText)}` : "",
+    ...planLines(req),
     `Scene: ${req.scene.action}.`,
     req.scene.mustShow?.length ? `The picture MUST clearly show, exactly as described: ${req.scene.mustShow.join("; ")}.` : "",
     req.scene.continuity ? `Keep consistent with the rest of the book: ${req.scene.continuity}.` : "",
@@ -141,7 +288,9 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Mood: ${req.scene.mood}. Camera: ${req.scene.framing}.`,
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",
     spaceLine(req),
-    req.note ? `Parent's note for this picture: ${req.note}` : "",
+    // A whole-book check's correction (lib/jobs/handlers/bookCheck.ts), kept apart from the parent's note.
+    req.fix ? `Correction for this redraw (a look at the whole book found that this page did not fit the pages around it; the correction agrees with this page's plan): ${req.fix}` : "",
+    noteLine(req, withPlan),
     "Keep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.",
     NO_TEXT_RULE,
     SAFETY_RULE,
@@ -149,16 +298,93 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
   return lines.filter(Boolean).join("\n");
 }
 
+/**
+ * The set picture's layout sketch (lib/books/sketch.ts), when a prop blocks the way: what each flat grey
+ * shape is, so the picture copies where things are and how big, and nothing else.
+ */
+function sketchLine(set: SceneSet | undefined): string {
+  const k = set?.sketch;
+  if (!k) return "";
+  return `The attached image is a rough layout sketch made of flat grey shapes, not a picture and not a style. Copy only where things are and how big they are, and paint everything in the art style, land and colors described above, never the sketch's greys, outlines or bumps. The white band with dark edges is the way, a clear path in a lighter shade of this place's own ground, running from the left edge of the picture to the right edge. The dark shape on it is ${k.prop}: it sits on the way itself, as big as the sketch shows, covering the way from its back edge ${k.gap ? "down to the thin strip of way left in front of it, which stays plainly narrow" : "right over its front edge, with no gap"}. The mid-grey area behind the way is what lines its back edge in the description, and the row of grey bumps along its front edge is what lines its front edge (plants, a hedge, a wall), growing right up to the way, so nobody could go round ${k.prop}. The pale area at the top is the land and sky far back.`;
+}
+
+/**
+ * The book's set picture: one place from the story drawn once with nobody in it, so every page set
+ * there can match it. No character sheet, no cast and no page words.
+ */
+export function buildSetPicturePrompt(req: IllustrationRequest): string {
+  const set = req.set;
+  const props = (set?.props ?? []).map((p) => `${p.name}: ${noEndDot(p.look)}`);
+  const edges = VIGNETTE_STYLES.has(req.style) ? "; let only the outer edges fade softly into the paper" : "";
+  return [
+    `A set picture for a children's picture book: one place from the story, drawn once with nobody in it, so every page set there can match it. Art style: ${STYLE_DESCRIPTIONS[req.style]}.`,
+    set?.world ? `The land in this book (keep these colors even where the art style's own palette would differ): ${set.world}` : "",
+    set?.place ? `The place: ${set.place.name}. ${set.place.layout}` : "",
+    // A place people move through is drawn side-on, so every page can put them left or right of its landmarks.
+    set?.place?.spots?.length
+      ? `Draw it from the side, or at a slant from a little above, so the way runs from left to right across the picture. From left to right, these spots must be open and easy to see: ${set.place.spots.map(noEndDot).join("; ")}.`
+      : "",
+    props.length ? `Show these exactly as described, in their places: ${props.join("; ")}.` : "",
+    sketchLine(set),
+    `Nobody is in the picture: no people, no animals, no bikes, toys or bags. Show the whole place large and clear from the viewpoint its description gives, filling most of the picture, ${set?.sky ? `in this light: ${noEndDot(set.sky)}` : "in the story's usual light"}${edges}.`,
+    // The automatic redraw after a failed check ("Important corrections: ..."): without it the redraw is a blind re-roll.
+    req.note ?? "",
+    NO_TEXT_RULE,
+    SAFETY_RULE,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 /** What a character sheet prompt is built from: the request (photos and count aside) plus this try's variant. */
-export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "description" | "species"> & { variant: number };
+/** hasPhotos: false for a sheet drawn from words alone (a described dog); a newborn never has photos. */
+/** fromDrawing: no photos are left, so the chosen character drawing (the first attached image) stands in for them. */
+export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | "outfit" | "subject" | "hairLength" | "pronouns" | "description" | "species" | "note"> & {
+  variant: number;
+  hasPrevious?: boolean;
+  hasPhotos?: boolean;
+  fromDrawing?: boolean;
+};
+
+/** Drawing the chosen character again without photos: the same character, changed only where asked. */
+const SAME_AS_DRAWING = "Change only what is asked below; everything else stays exactly as it is in the drawing.";
+/** The outfit when drawing from the chosen character and the parent named no new one. */
+const DRAWING_OUTFIT = "the same outfit as in the attached character drawing, unless the changes below say otherwise";
+
+/**
+ * Drawing again with the parent's changes: the last attached image is the earlier drawing, and only
+ * what the parent asked for changes. Placed after the rules above, so the photos still set the likeness.
+ */
+function sheetChanges(opts: CharacterSheetPromptOptions): string {
+  const note = opts.note?.trim();
+  if (!note && !opts.hasPrevious) return "";
+  return [
+    opts.hasPrevious ? "The last attached image is an earlier drawing of this same character: keep what is right in it (the same character, likeness and art style)." : "",
+    note ? `The person making the book asked for these changes on this try, so make them clearly while keeping everything else as described above: ${note.replace(/\.+$/, "")}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
+
+/**
+ * A grown-up woman's outfit when the parent names none: slim-cut jeans and a t-shirt, with the
+ * t-shirt, the wash of the jeans and the shoes different on each try so each try looks different.
+ * Only the t-shirt is on top (the image service otherwise adds a knit sweater or a cardigan).
+ */
+export const WOMAN_OUTFITS = [
+  "slim-cut blue jeans and a plain crew-neck t-shirt in a warm, cheerful color such as coral, mustard or teal, with clean white sneakers; just the t-shirt on top (no sweater, cardigan or jacket)",
+  "slim-cut dark-wash jeans and a soft striped t-shirt, with comfortable flat shoes; just the t-shirt on top (no sweater, cardigan or jacket)",
+  "slim-cut light-wash jeans and a soft sage green t-shirt, with simple sneakers; just the t-shirt on top (no sweater, cardigan or jacket)",
+] as const;
 
 export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): string {
   // Each try draws one picture without seeing the earlier ones, so every try names its own pose,
   // and the third try names its own outfit color (only when the parent typed no outfit).
   const tryNumber = opts.variant % 3;
-  const color = tryNumber === 2 && !opts.outfit ? " in soft sage green" : "";
+  // Drawn again from the chosen character, the outfit stays as it was unless the parent changes it.
+  const color = tryNumber === 2 && !opts.outfit && !opts.fromDrawing ? " in soft sage green" : "";
   if (opts.subject === "newborn") {
     // No photos: the baby is drawn from the parent's words. Always dressed and on their own (which keeps
     // the image service's safety filter happy), never a toddler, and the front view on the left with the
@@ -170,6 +396,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
       "Keep them a tiny newborn in every view: a big round head for the small body, soft round cheeks, short arms and legs curled in, tiny hands. Never a toddler: never standing, sitting up alone, crawling or holding anything.",
       "Show the same baby three times side by side on a plain light background: on the left a front view of the whole baby lying on their back, seen from above with the head at the top and the face toward us; in the middle a three-quarter view lying on a soft plain blanket; on the right a close-up portrait of the face with the eyes open so their color shows. Peaceful, content expression.",
       `Outfit: ${opts.outfit || `a soft plain long-sleeved sleepsuit${color}`}. Always fully dressed. No grown-ups, hands, toys or bottles in the picture.`,
+      sheetChanges(opts),
       pose,
       NO_TEXT_RULE,
       SAFETY_RULE,
@@ -180,11 +407,33 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
   if (opts.subject === "pet") {
     const kind = opts.species?.trim() || "animal";
     const pose = ["", "This time: a bright, curious look with the head tilted a little in the front view.", "This time: a calm, relaxed look, resting comfortably in the front view."][tryNumber];
+    const described = opts.description?.trim().replace(/\.+$/, "");
+    // With photos, the photos set the likeness and the family's words fill in what they don't show.
+    // With none (a dog the family described), the words are all there is, so every detail is followed.
+    const fromPhotos = opts.hasPhotos !== false;
     return [
       `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
-      `The attached photos show a real family pet, ${article(kind)} ${kind}. Turn it into a friendly illustrated animal character that is clearly recognizable as this exact pet: same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet: leave out every person, other animal and the photo's background.`,
+      opts.fromDrawing
+        ? `There are no photos. The first attached image is the chosen character drawing of a real family pet, ${article(kind)} ${kind}. Draw this exact same pet again, clearly the same animal: the same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail, in the same art style. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet. ${SAME_AS_DRAWING}`
+        : fromPhotos
+          ? `The attached photos show a real family pet, ${article(kind)} ${kind}. Turn it into a friendly illustrated animal character that is clearly recognizable as this exact pet: same breed look, size and build, coat colors, length and texture, every marking in the same place, eye color, ears and tail. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet: leave out every person, other animal and the photo's background.`
+          : `There are no photos. Draw an original illustrated family pet, ${article(kind)} ${kind}, exactly as the family describes it: ${described}. Follow every detail of that description in all three views: the size and build, the coat's length, texture and colors, every marking in the same place on the body, the ears, the tail and the eye color. Keep it a real ${kind} with natural animal anatomy: it stands and moves like a real ${kind}, never like a person. Draw only the pet.`,
+      // A described dog's photos pass a gentler check (blurry, far away or next to another animal), so
+      // the photos give the likeness where they are clear and the family's words settle the rest.
+      fromPhotos && described
+        ? `The family also describes this pet: ${described}. The photos may be blurry, far away, partly hidden or show other animals: draw only the pet that matches this description. Where a photo is clear, it sets the likeness; where a photo is unclear, or it and the description disagree, follow the description.`
+        : "",
       "Show the same pet three times side by side on a plain light background: on the left a front view of the whole animal with the face toward us and the head at the top, in the middle a side view nose to tail, on the right a close-up of the face. Happy, gentle expression.",
-      opts.outfit ? `It wears: ${opts.outfit}.` : "No clothes. Keep a collar only if the photos show one.",
+      opts.outfit
+        ? `It wears: ${opts.outfit}.`
+        : opts.fromDrawing
+          ? "Keep whatever it wears in the drawing (a collar, a bandana or anything else) exactly as shown, or nothing if it wears nothing, unless the changes below say otherwise."
+          : fromPhotos
+            ? described
+              ? "No clothes. Keep a collar only if the photos or the description show one."
+              : "No clothes. Keep a collar only if the photos show one."
+            : "No clothes. A collar only if the description gives one, drawn exactly as described.",
+      sheetChanges(opts),
       pose,
       NO_TEXT_RULE,
       SAFETY_RULE,
@@ -196,12 +445,15 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     const pose = ["", "This time: a warm open laugh and a relaxed mid-step pose in the front view.", "This time: a calm, gentle smile with hands clasped in front in the front view."][tryNumber];
     return [
       `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
-      "The attached photos show a real grown-up (a parent or family member). Turn them into a warm, friendly illustrated character who is clearly recognizable as this person: same hair color and style, eye color, skin tone, face shape, glasses, beard or freckles if present, and the same approximate age.",
+      opts.fromDrawing
+        ? `There are no photos. The first attached image is the chosen character drawing of a real grown-up (a parent or family member). Draw this exact same character again, clearly the same person: the same face shape, hair color and style, eye color, skin tone, glasses, beard or freckles if present, and the same approximate age, in the same art style. ${SAME_AS_DRAWING}`
+        : "The attached photos show a real grown-up (a parent or family member). Turn them into a warm, friendly illustrated character who is clearly recognizable as this person: same hair color and style, eye color, skin tone, face shape, glasses, beard or freckles if present, and the same approximate age.",
       opts.hairLength && opts.hairLength in HAIR_LENGTHS
-        ? `Her hair must be drawn as ${HAIR_LENGTHS[opts.hairLength as HairLength].prompt}, worn down, in all three views, even if a photo shows it a different length or tied up.`
+        ? `Her hair must be drawn as ${HAIR_LENGTHS[opts.hairLength as HairLength].prompt}, worn down, in all three views, even if ${opts.fromDrawing ? "the drawing" : "a photo"} shows it a different length or tied up.`
         : "",
       "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Kind, happy expression.",
-      `Outfit: ${opts.outfit || `a simple, neutral everyday outfit${color}`}.`,
+      `Outfit: ${opts.outfit || (opts.fromDrawing ? DRAWING_OUTFIT : opts.pronouns === "she" ? WOMAN_OUTFITS[tryNumber] : `a simple, neutral everyday outfit${color}`)}.`,
+      sheetChanges(opts),
       pose,
       NO_TEXT_RULE,
       SAFETY_RULE,
@@ -212,9 +464,12 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
   const pose = ["", "This time: a big open-mouthed laugh and a playful mid-step pose in the front view.", "This time: a calm, shy smile with hands clasped in front in the front view."][tryNumber];
   return [
     `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
-    "The attached photos show the real child. Turn them into an illustrated character who is clearly recognizable as this child: same hair color and style, eye color, skin tone, face shape, glasses or freckles if present. Keep the child's age; do not make them look older.",
+    opts.fromDrawing
+      ? `There are no photos. The first attached image is the chosen character drawing of a real child. Draw this exact same character again, clearly the same child: the same face shape, hair color and style, eye color, skin tone, glasses or freckles if present, in the same art style. Keep the child's age; do not make them look older. ${SAME_AS_DRAWING}`
+      : "The attached photos show the real child. Turn them into an illustrated character who is clearly recognizable as this child: same hair color and style, eye color, skin tone, face shape, glasses or freckles if present. Keep the child's age; do not make them look older.",
     "Show the same character three times side by side on a plain light background: a front view (head to toe), a three-quarter view, and a close-up portrait of the face. Friendly, happy expression.",
-    `Outfit: ${opts.outfit || `a simple, neutral everyday outfit${color} (plain t-shirt, comfortable pants or shorts, sneakers)`}.`,
+    `Outfit: ${opts.outfit || (opts.fromDrawing ? DRAWING_OUTFIT : `a simple, neutral everyday outfit${color} (plain t-shirt, comfortable pants or shorts, sneakers)`)}.`,
+    sheetChanges(opts),
     pose,
     NO_TEXT_RULE,
     SAFETY_RULE,
@@ -223,13 +478,24 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string }> }): string {
+  // Other people's drawings come after the picture and the hero's sheet.
+  const first = opts.hasCharacterRef ? 2 : 1;
+  const cast = opts.cast ?? [];
   return [
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
     opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",
+    ...cast.map((c, i) => {
+      const at = `The ${ordinal(first + i)} attached image is the approved character drawing of ${c.name}, ${c.label}. Wherever the requested change adds ${c.name} or changes how ${c.name} looks, draw ${c.name} exactly like that drawing`;
+      // Pets stay real animals and babies stay babies, as in a new picture (castLines).
+      if (c.kind === "pet") return `${at}: the same coat colors, markings, size and eyes, as a real ${c.species || "animal"} with natural animal anatomy, never standing upright like a person or dressed unless asked.`;
+      return `${at}: the same face, hair color and style, skin tone, eye color, glasses and age, in this picture's art style.${c.newborn ? ` ${newbornRule(c.name)}` : ""}`;
+    }),
+    cast.length ? `${cast.length === 1 ? "That drawing is" : "Those drawings are"} for likeness only: never copy ${cast.length === 1 ? "its" : "their"} white background or standing pose.` : "",
     `Requested change: ${opts.instruction}`,
+    opts.keep ? `Keep the place and the land exactly as they are in the first image unless the requested change is about them: ${noEndDot(opts.keep)}.` : "",
     // Whatever the change asks for, a newborn hero stays a newborn.
-    opts.heroNewborn ? newbornRule(opts.childName) : "",
+    heroBabyRule(opts),
     `Art style: ${techniqueOf(opts.style)}.`,
     // Same choice as the first drawing: vignette pages print the words above the picture, never on it.
     VIGNETTE_STYLES.has(opts.style)

@@ -77,6 +77,7 @@ async function main() {
       j.type === "page.illustrate" ||
       j.type === "page.edit" ||
       j.type === "book.cover" ||
+      j.type === "book.set" ||
       j.type === "character.sheet";
     const took =
       j.startedAt && (j.finishedAt ?? j.updatedAt)

@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { createChild, createPet } from "@/lib/children/service";
 import sharp from "sharp";
-import { addPhoto, approveSheetOption, startCharacterSheet } from "@/lib/characters/service";
+import { addPhoto, approveSheetOption, newPhotoId, startCharacterSheet } from "@/lib/characters/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
-import { getStorage } from "@/lib/storage";
+import { getStorage, keys } from "@/lib/storage";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getPaymentProvider, resetProviders } from "@/lib/providers/registry";
 import { PrintRouter } from "@/lib/providers/print/router";
@@ -18,11 +18,12 @@ import { enqueue } from "@/lib/jobs/queue";
 import { startCheckout } from "@/lib/orders/service";
 import { getCredits, grantCredits } from "@/lib/credits";
 import { startCreditPurchase } from "@/lib/credits/purchase";
-import { getAllowance } from "@/lib/allowance";
 import { hashToken, normalizeEmail, redeemSignInLink, userForSession } from "@/lib/auth/magicLink";
 import { deleteAccount, deletionBlockers, sweepDeletedAccount, userPrefix } from "@/lib/accounts/deleteAccount";
 import { deletedEmailFor, deletedEmailHash, isDeletedEmail } from "@/lib/accounts/deleted";
 import { resetConfigCache } from "@/lib/config";
+import { FAMILY_CONSENT_SCOPE, FAMILY_CONSENT_VERSION, FAMILY_CONSENT_WORDS } from "@/lib/familyPhotos/contract";
+import { consentHash } from "@/lib/familyPhotos/service";
 import { makeUser, resetDb } from "./helpers";
 
 const EMAIL = "parent@example.com";
@@ -44,7 +45,7 @@ describe("deleting an account", () => {
   let email: MockEmailProvider;
 
   beforeEach(async () => {
-    setEnv({ CREDITS_ENABLED: "true", ALLOWANCES_ENABLED: "true" });
+    setEnv({ CREDITS_ENABLED: "true" });
     email = new MockEmailProvider();
     resetProviders({ printRouter: new PrintRouter([new MockPrintProvider(60)]), payment: new MockPaymentProvider(), email });
     await resetDb();
@@ -74,7 +75,7 @@ describe("deleting an account", () => {
     exportId = exp.id;
   });
   afterEach(() => {
-    setEnv({ CREDITS_ENABLED: "false", ALLOWANCES_ENABLED: "false" });
+    setEnv({ CREDITS_ENABLED: "false" });
     resetProviders();
   });
 
@@ -102,8 +103,8 @@ describe("deleting an account", () => {
     await db.session.create({ data: { tokenHash: hashToken("session-token"), userId, expiresAt: new Date(Date.now() + 86400_000) } });
     await db.loginToken.create({ data: { email: EMAIL, tokenHash: hashToken("link-token"), expiresAt: new Date(Date.now() + 600_000) } });
 
-    // It once waited for approval and was named in an "accounts are waiting" email.
-    await db.user.update({ where: { id: userId }, data: { approvalRequestedAt: new Date(), approvalReportedAt: new Date() } });
+    // It once waited for approval and was named in an "accounts are waiting" email, and opened the home screen app.
+    await db.user.update({ where: { id: userId }, data: { approvalRequestedAt: new Date(), approvalReportedAt: new Date(), homeScreenAppAt: new Date() } });
 
     const r = await deleteAccount(userId);
     expect(r).toMatchObject({ ok: true, emailed: true });
@@ -136,10 +137,11 @@ describe("deleting an account", () => {
     // The account row only holds those records now.
     const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
     expect(user.email).toBe(deletedEmailFor(userId));
-    expect(user).toMatchObject({ name: null, ageConfirmedAt: null, approvalRequestedAt: null, approvalReportedAt: null, deletedEmailHash: deletedEmailHash(EMAIL) });
+    expect(user).toMatchObject({ name: null, ageConfirmedAt: null, approvalRequestedAt: null, approvalReportedAt: null, homeScreenAppAt: null, deletedEmailHash: deletedEmailHash(EMAIL) });
     expect(user.deletedAt).toBeInstanceOf(Date);
     expect(JSON.stringify(user)).not.toContain(EMAIL);
-    expect((user.deletedUsage as { book: number }).book).toBe(1);
+    // No counts of what was made are kept any more.
+    expect(user.deletedUsage).toBeNull();
     // A goodbye note to the old address, and two later sweeps queued.
     expect(email.lastTo(EMAIL)?.subject).toMatch(/deleted/);
     expect(await db.generationJob.count({ where: { userId, type: "account.sweep", status: "queued" } })).toBe(2);
@@ -201,7 +203,7 @@ describe("deleting an account", () => {
     const [a, b] = await Promise.all([deleteAccount(userId), deleteAccount(userId)]);
     expect([a.ok, b.ok].sort()).toEqual([false, true]);
     const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-    expect((user.deletedUsage as { book: number }).book).toBe(1);
+    expect(user.deletedAt).toBeInstanceOf(Date);
   });
 
   it("erases a pet's photos and characters with everything else", async () => {
@@ -227,7 +229,7 @@ describe("deleting an account", () => {
     expect(await db.childPhoto.count({ where: { childId: pet.id } })).toBe(0);
     expect(await db.characterSheet.count({ where: { childId: pet.id } })).toBe(0);
     // The goodbye note names pets too.
-    expect(email.lastTo(EMAIL)?.text).toMatch(/your children, grown-ups and pets/);
+    expect(email.lastTo(EMAIL)?.text).toMatch(/the children, grown-ups and pets you added/);
   });
 
   it("stops overnight batches waiting at the image provider", async () => {
@@ -263,17 +265,13 @@ describe("deleting an account", () => {
     }
   });
 
-  it("a new account with the same email starts without the welcome credits or a fresh trial", async () => {
-    const before = await getAllowance(userId);
-    expect(before.used.book).toBe(1);
+  it("a new account with the same email starts without the welcome credits", async () => {
     expect((await deleteAccount(userId)).ok).toBe(true);
     const again = await makeUser(EMAIL);
     expect((await getCredits(again.id)).balanceUsd).toBe(0);
-    expect((await getAllowance(again.id)).used.book).toBe(1);
     // Someone else still gets theirs.
     const other = await makeUser("someone@example.com");
     expect((await getCredits(other.id)).balanceUsd).toBe(5);
-    expect((await getAllowance(other.id)).used.book).toBe(0);
   });
 
   it("a deleted account can't sign in, even with an old session", async () => {
@@ -297,5 +295,31 @@ describe("deleting an account", () => {
     expect(await getStorage().exists(late)).toBe(false);
     // The sweep jobs themselves stay until they've run.
     expect(await db.generationJob.count({ where: { userId, type: "account.sweep" } })).toBe(2);
+  });
+
+  /** A photo sort with one checked crop (its object under the account's prefix) and the permission it was opened with. */
+  async function photoSort() {
+    const consent = await db.consentRecord.create({ data: { userId, scope: FAMILY_CONSENT_SCOPE, version: FAMILY_CONSENT_VERSION, textHash: consentHash(), wording: FAMILY_CONSENT_WORDS } });
+    const run = await db.familyPhotoRun.create({ data: { userId, consentId: consent.id, expiresAt: new Date(Date.now() + 3600_000) } });
+    const cropId = newPhotoId();
+    const key = keys.familyCrop(userId, run.id, cropId);
+    await getStorage().put(key, Buffer.from("jpg"), "image/jpeg");
+    await db.familyPhotoCrop.create({ data: { id: cropId, runId: run.id, storageKey: key, subject: "person", width: 512, height: 512 } });
+    return key;
+  }
+  const sortRows = async () => [await db.familyPhotoRun.count({ where: { userId } }), await db.familyPhotoCrop.count({ where: { run: { userId } } }), await db.consentRecord.count({ where: { userId } })];
+
+  it("removes the photo sorts, their checked photos and the permissions given, and so does the sweep", async () => {
+    const key = await photoSort();
+    expect(await sortRows()).toEqual([1, 1, 1]);
+    expect((await deleteAccount(userId)).ok).toBe(true);
+    expect(await sortRows()).toEqual([0, 0, 0]);
+    expect(await getStorage().exists(key)).toBe(false);
+    // One written after the delete (a request still running) goes with the sweep.
+    const late = await photoSort();
+    const job = await db.generationJob.findFirstOrThrow({ where: { userId, type: "account.sweep" } });
+    await sweepDeletedAccount(userId, job.id);
+    expect(await sortRows()).toEqual([0, 0, 0]);
+    expect(await getStorage().exists(late)).toBe(false);
   });
 });

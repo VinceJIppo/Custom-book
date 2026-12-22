@@ -8,12 +8,15 @@ import { Landing } from "@/components/Landing";
 import { Star } from "@/components/brand/Star";
 import { bookThumbs, portraits } from "@/lib/books/thumbs";
 import { activeProviderNames } from "@/lib/providers/registry";
-import { getAllowance } from "@/lib/allowance";
-import { PlanCard } from "@/components/PlanCard";
 import { CreditsCard } from "@/components/CreditsCard";
 import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getCredits } from "@/lib/credits";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
+import { drawingsWaiting } from "@/lib/characters/ready";
+import { viewerTimeZone } from "@/lib/time";
+import { HomeScreenTip } from "@/components/HomeScreenTip";
+import { HideTips } from "@/components/homeScreen/HideTips";
+import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
 
 export const dynamic = "force-dynamic";
 
@@ -27,19 +30,39 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const { deleted } = await searchParams;
   const grownUps = await db.childProfile.findMany({ where: { userId: user.id, kind: "grownup" }, orderBy: { createdAt: "asc" } });
   const pets = await db.childProfile.findMany({ where: { userId: user.id, kind: "pet" }, orderBy: { createdAt: "asc" } });
-  const children = await db.childProfile.findMany({
+  const kids = await db.childProfile.findMany({
     where: { userId: user.id, kind: "child" },
     orderBy: { createdAt: "asc" },
     include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
   });
+  // A pet or a grandparent who stars in their own book gets a shelf too, after the children.
+  const starPets = await db.childProfile.findMany({
+    where: { userId: user.id, kind: { in: ["pet", "grownup"] }, books: { some: {} } },
+    orderBy: { createdAt: "asc" },
+    include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
+  });
+  const children = [...kids, ...starPets];
+  // A book needs someone to star in it; the new-book page picks who (and explains when nobody can yet).
+  const canStartBook = kids.length + grownUps.length + pets.length > 0;
   const providers = activeProviderNames();
-  const [allowance, credits, thumbs, faces] = await Promise.all([getAllowance(user.id), getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children)]);
+  const [credits, thumbs, faces, waiting, zone, tips] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id), viewerTimeZone(), homeScreenTipsWanted(user)]);
+  // A returning parent with a book to read again: a quiet home screen tip below the shelves (lib/homeScreen/tips.ts).
+  const homeScreenTip = tips && children.some((c) => c.books.some((b) => b.status === "ready"));
 
   return (
     <div className="space-y-10">
       {deleted && (
         <p className="ss-note ss-note--success" role="status">
           That profile and everything about it has been deleted.
+        </p>
+      )}
+      {/* New drawings waiting to be used: one page to look at them all and use them in one go. */}
+      {waiting > 0 && (
+        <p className="ss-note" role="status" data-testid="drawings-waiting">
+          {waiting === 1 ? "A new drawing is ready for you to look at." : `${waiting} new drawings are ready for you to look at.`}{" "}
+          <Link href="/family/ready" className="ss-link">
+            See {waiting === 1 ? "it" : "them"}
+          </Link>
         </p>
       )}
 
@@ -53,12 +76,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               <Star className="h-3 w-3 rotate-[18deg] text-persimmon" />
             </span>
           </h1>
-          <p className="mt-2 max-w-md text-ink-muted">Make a picture book where your child is the star, then order a keepsake copy to hold.</p>
+          <p className="mt-2 max-w-md text-ink-muted">Make a picture book where a child you love is the star, then order a keepsake copy to hold.</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          {/* The one primary action here; on an empty shelf it moves to "Add your first child". */}
-          <Link href="/children/new" className={`ss-btn ${children.length ? "ss-btn--primary" : "ss-btn--secondary"}`}>
-            Add a child
+          {/* The one primary action here: a new book for anyone in the family. On an empty shelf the
+              big "Add family members" below takes it over, since a book needs someone to star in it. */}
+          {canStartBook && (
+            <Link href="/books/new" className={`ss-btn ${children.length ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`} data-testid="make-new-book">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Make a new book
+            </Link>
+          )}
+          <Link href="/people/new" className="ss-btn ss-btn--secondary" data-testid="add-family-members">
+            Add family members
           </Link>
           <Link href="/examples" className="ss-link inline-flex min-h-11 items-center">
             See examples
@@ -66,7 +98,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         </div>
       </div>
 
-      {credits.enabled ? <CreditsCard c={credits} a={allowance} canBuy={paymentsGiveCredits(user.email)} /> : <PlanCard a={allowance} />}
+      {credits.enabled && <CreditsCard c={credits} canBuy={paymentsGiveCredits(user.email)} zone={zone} />}
 
       {children.length === 0 ? (
         <div className="ss-card ss-card--piped px-6 py-10 text-center sm:py-12">
@@ -76,9 +108,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <Star className="h-5 w-5 rotate-[24deg] text-delft" />
           </div>
           <h2 className="title mt-4">No children yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-ink-muted">Start by telling us about your child: their name, age and favorite things.</p>
-          <Link href="/children/new" className="ss-btn ss-btn--primary mt-6">
-            Add your first child
+          <p className="mx-auto mt-2 max-w-md text-ink-muted">Start by adding your family: the child who stars in the book, and anyone you&apos;d like in the story with them.</p>
+          <Link href="/people/new" className="ss-btn ss-btn--primary mt-6">
+            Add family members
           </Link>
         </div>
       ) : (
@@ -101,12 +133,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                   </span>
                   <div className="min-w-0">
                     <h2 className="title break-words">
-                      <Link href={`/children/${c.id}`} className="after:absolute after:inset-0 group-hover:text-delft">
+                      <Link href={`/children/${c.id}/character`} className="after:absolute after:inset-0 group-hover:text-delft">
                         {c.nickname || c.firstName}
                       </Link>
                     </h2>
                     <p className="body-s text-ink-muted">
-                      {c.newborn ? "Newborn" : `Age ${c.age}`} · {c.books.length} {c.books.length === 1 ? "book" : "books"}
+                      {c.kind === "pet" ? (c.species ?? "Pet").replace(/^./, (x) => x.toUpperCase()) : c.kind === "grownup" ? (c.relationship ?? "Grown-up").replace(/^./, (x) => x.toUpperCase()) : c.newborn ? "Newborn" : `Age ${c.age}`} · {c.books.length} {c.books.length === 1 ? "book" : "books"}
                     </p>
                   </div>
                 </div>
@@ -149,6 +181,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               </ul>
             </section>
           ))}
+          {/* Hidden inside the home screen app (ss-home-tip). "Make a new book" stays the one persimmon button. */}
+          {homeScreenTip && (
+            <HomeScreenTip label={null} dismiss={<HideTips />} testId="home-tip">
+              Keep your bookshelf one tap away on your phone&apos;s home screen.
+            </HomeScreenTip>
+          )}
         </div>
       )}
 
@@ -158,8 +196,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <h2 className="title">Family &amp; friends</h2>
             <p className="body-s mt-1 text-ink-muted">
               {FAMILY_EXTRAS_LIVE
-                ? "Grown-ups and pets who can star in your children\u2019s books: a secret-superhero mom, what Grandpa does at work, the dog who steals socks..."
-                : "Grown-ups who can star in your children\u2019s books: a secret-superhero mom, what Grandpa does at work..."}
+                ? "Grown-ups and pets who can join the children in their stories: a secret-superhero mom, what Grandpa does at work, the dog who steals socks..."
+                : "Grown-ups who can join the children in their stories: a secret-superhero mom, what Grandpa does at work..."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -179,7 +217,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             {[...grownUps.map((g) => ({ p: g, detail: g.relationship })), ...pets.map((p) => ({ p, detail: p.species }))].map(({ p, detail }) => (
               <Link
                 key={p.id}
-                href={`/children/${p.id}`}
+                href={`/children/${p.id}/character`}
                 className="inline-flex min-h-11 max-w-full flex-wrap items-baseline gap-x-2 rounded-[var(--radius-md)] border border-line bg-paper-raised px-4 py-2.5 transition-colors hover:border-delft"
               >
                 <span className="font-semibold">{p.nickname || p.firstName}</span> <span className="body-s text-ink-muted">{detail}</span>

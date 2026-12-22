@@ -14,6 +14,10 @@ import { getConfig } from "../config";
 import { log } from "../log";
 import { emailAdminsOnce } from "../adminMail";
 import { DAY } from "../rateLimit";
+import { brandedHtml } from "../email/layout";
+import { adminEmails } from "../admin";
+import { formatMoment } from "../time/format";
+import { accountTimeZones } from "../time/accounts";
 
 /** How often the worker checks in, and how often the website looks. */
 export const HEARTBEAT_MS = 5 * 60_000;
@@ -22,7 +26,6 @@ export const WORKER_LATE_MS = 15 * 60_000;
 
 const HEARTBEAT = { kind: "worker.heartbeat", key: "worker" } as const;
 const appUrl = () => getConfig().APP_URL.replace(/\/$/, "");
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /**
  * The worker checks in. It does this on its 5-minute timer and never at start-up, so a worker
@@ -51,6 +54,12 @@ export async function oldestWaitingJob(now = new Date()): Promise<Date | null> {
 export const formatUtc = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 /**
+ * A moment for an admin's email: in the time zone their account last browsed in, named, like
+ * "Nov 30, 7:05 AM MST" (lib/time), or in UTC for an address with no account or no zone yet.
+ */
+export const formatForAdmin = (d: Date, zone: string | undefined) => (zone ? formatMoment(d, zone, "zoned") : formatUtc(d));
+
+/**
  * Emails the admins when the worker hasn't checked in for 15 minutes: once a day for each outage
  * (if the worker comes back and stops again, that gets its own email). Returns whether an email
  * went out. Nothing is recorded until one did, so a failed send is tried again on the next look.
@@ -64,12 +73,16 @@ export async function warnIfWorkerStopped({ webUpMs, now = new Date() }: { webUp
   const key = `worker-stopped:${lastSeen?.toISOString() ?? "never"}`;
   const day = now.toISOString().slice(0, 10);
   const link = `${appUrl()}/admin/health`;
-  const since = lastSeen ? `The background worker last checked in at ${formatUtc(lastSeen)}, more than 15 minutes ago.` : "The background worker hasn't checked in at all.";
-  const lines = [
-    `${since} Until it runs again, no books are being made, and the spend alerts, the "accounts are waiting" email and the clean-ups have stopped.`,
-    "Look at the worker's logs in Render: storystar-web if you run one service, storystar-worker if you run two.",
-    "You get at most one of these emails a day while the worker is stopped.",
-  ];
+  // Each admin reads the time in their own zone, from their account (lib/time/accounts.ts).
+  const zones = lastSeen ? await accountTimeZones(adminEmails()) : new Map<string, string>();
+  const linesFor = (to: string) => {
+    const since = lastSeen ? `The background worker last checked in at ${formatForAdmin(lastSeen, zones.get(to.toLowerCase()))}, more than 15 minutes ago.` : "The background worker hasn't checked in at all.";
+    return [
+      `${since} Until it runs again, no books are being made, and the spend alerts, the "accounts are waiting" email and the clean-ups have stopped.`,
+      "Look at the worker's logs in Render: storystar-web if you run one service, storystar-worker if you run two.",
+      "You get at most one of these emails a day while the worker is stopped.",
+    ];
+  };
   return emailAdminsOnce({
     kind: "admin.alert",
     key,
@@ -77,12 +90,15 @@ export async function warnIfWorkerStopped({ webUpMs, now = new Date() }: { webUp
     what: "Worker warning",
     summary: "the background worker has stopped",
     meta: { lastSeen: lastSeen?.toISOString() ?? null },
-    build: (to) => ({
-      subject: "[StoryStar] The background worker has stopped",
-      text: `${lines.join("\n\n")}\n\nWorker status: ${link}`,
-      html: `${lines.map((l) => `<p>${esc(l)}</p>`).join("")}<p><a href="${link}">See the worker status</a></p>`,
-      idempotencyKey: `${key}-${day}-${to}`,
-    }),
+    build: (to) => {
+      const lines = linesFor(to);
+      return {
+        subject: "[StoryStar] The background worker has stopped",
+        text: `${lines.join("\n\n")}\n\nWorker status: ${link}`,
+        html: brandedHtml({ eyebrow: "Admin alert", heading: "The background worker has stopped", lines, button: { label: "See the worker status", href: link } }),
+        idempotencyKey: `${key}-${day}-${to}`,
+      };
+    },
   });
 }
 

@@ -10,6 +10,8 @@ import { StarBand } from "./StarBand";
 export interface NavLink {
   href: string;
   label: string;
+  /** In the nav beside the wordmark only: the open menu panel leaves it out (the admin's Admin link, whose pages the panel lists in its Admin group). */
+  inlineOnly?: boolean;
 }
 
 function subscribeTheme(cb: () => void) {
@@ -64,23 +66,30 @@ function ThemeToggle() {
 /**
  * The site header (BRAND.md sections 9 and 10): ceiling bar with the cream wordmark,
  * nav, theme toggle and (for visitors) one small "Start a book" button; then the star
- * band and a scallop hem. On phones the nav opens as a panel from the menu button.
+ * band and a scallop hem. On phones the nav opens as a panel from the menu button. Admins get
+ * one Admin link in the nav and, in the panel, a labelled Admin group with every admin page.
  */
 export function SiteHeader({
   links,
+  adminLinks,
   credits,
   signOut,
   signInHref,
   email,
   showCta,
+  longNav = false,
 }: {
   links: NavLink[];
+  /** Admins only: the menu panel's Admin group, every admin page (lib/adminPages.ts). */
+  adminLinks?: readonly NavLink[];
   credits: number | null;
   /** Server action that signs out (email sign-in only). */
   signOut?: () => Promise<void>;
   signInHref?: string;
   email?: string;
   showCta: boolean;
+  /** A nav too long for tablet widths (the admin's, or with the Cart) opens from the menu button there; "longer" up to a wider screen. */
+  longNav?: boolean | "longer";
 }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
@@ -98,7 +107,7 @@ export function SiteHeader({
   }, [open]);
 
   return (
-    <header className={`ss-header ss-scallop-hem${open ? " is-open" : ""}`} id="top">
+    <header className={`ss-header ss-scallop-hem${longNav ? " ss-header--long-nav" : ""}${longNav === "longer" ? " ss-header--longer-nav" : ""}${open ? " is-open" : ""}`} id="top">
       <div className="ss-container ss-header__bar">
         <Link className="ss-header__logo" href="/" aria-label="StoryStar home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -106,7 +115,7 @@ export function SiteHeader({
         </Link>
         <nav className="ss-nav" id="main-nav" aria-label="Main">
           {links.map((l) => (
-            <Link key={l.href + l.label} className="ss-wavy" href={l.href} aria-current={path === l.href ? "page" : undefined}>
+            <Link key={l.href + l.label} className={l.inlineOnly ? "ss-wavy ss-nav__inline-only" : "ss-wavy"} href={l.href} aria-current={path === l.href ? "page" : undefined}>
               {l.label}
             </Link>
           ))}
@@ -127,6 +136,19 @@ export function SiteHeader({
                 Sign out
               </button>
             </form>
+          )}
+          {/* Shown only in the open menu panel (storystar.css): every admin page one tap away. */}
+          {adminLinks && adminLinks.length > 0 && (
+            <div className="ss-nav__group" role="group" aria-labelledby="admin-menu-label" data-testid="admin-menu">
+              <p className="ss-nav__group-label" id="admin-menu-label">
+                Admin
+              </p>
+              {adminLinks.map((l) => (
+                <Link key={l.href} className="ss-wavy" href={l.href} aria-current={path === l.href ? "page" : undefined}>
+                  {l.label}
+                </Link>
+              ))}
+            </div>
           )}
         </nav>
         <ThemeToggle />

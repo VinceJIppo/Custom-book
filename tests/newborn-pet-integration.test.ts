@@ -167,6 +167,10 @@ describe("newborn stories go only with newborn heroes", () => {
     // Each with its own kind of story is fine.
     expect((await createAndStartBook(userId, { childId: rosie.id, themeId: welcome, options })).ok).toBe(true);
     expect((await createAndStartBook(userId, { childId: oliver.id, themeId: hero, options })).ok).toBe(true);
+    // First Year at Home follows the first year, so it takes a newborn and an older child alike.
+    const firstYear = themes.find((t) => t.slug === "best-seat-in-the-house")!.id;
+    expect((await createAndStartBook(userId, { childId: rosie.id, themeId: firstYear, options })).ok).toBe(true);
+    expect((await createAndStartBook(userId, { childId: oliver.id, themeId: firstYear, options })).ok).toBe(true);
   });
 });
 
@@ -182,12 +186,12 @@ describe("small newborn and family page pieces", () => {
     expect(form({})).not.toContain('type="hidden" name="glasses"');
   });
 
-  it("the summary says what happened to each person, with a link to their page", () => {
+  it("the summary says what happened to each person at the save (a record that never goes out of date), with a link to their page", () => {
     const line = (s: Parameters<typeof SavedLine>[0]["s"]) => renderToStaticMarkup(createElement(SavedLine, { s }));
     const base = { key: "1", id: "p1", name: "Grandpa", kind: "grownup" as const };
-    expect(line({ ...base, photo: "drawing" })).toMatch(/Drawing Grandpa now\. <a [^>]*href="\/children\/p1\/character"[^>]*>See Grandpa’s page<\/a>/);
-    expect(line({ ...base, photo: "fix", note: "We found 2 people in this photo." })).toMatch(/Grandpa: this photo needs a fix: We found 2 people in this photo\. <a [^>]*href="\/children\/p1\/character"[^>]*>Fix it on Grandpa’s page<\/a>/);
-    expect(line({ ...base, photo: "none" })).toMatch(/Grandpa: no photo yet\. <a [^>]*href="\/children\/p1\/character"[^>]*>Add photos<\/a>/);
+    expect(line({ ...base, photo: "drawing" })).toMatch(/Started drawing Grandpa\. <a [^>]*href="\/children\/p1\/character"[^>]*>Open Grandpa’s page<\/a>/);
+    expect(line({ ...base, photo: "fix", note: "We found 2 people in this photo." })).toMatch(/Grandpa: the photo wasn’t used: We found 2 people in this photo\. <a [^>]*href="\/children\/p1\/character"[^>]*>Open Grandpa’s page<\/a>/);
+    expect(line({ ...base, photo: "none" })).toMatch(/Grandpa: saved with no photo\. <a [^>]*href="\/children\/p1\/character"[^>]*>Open Grandpa’s page<\/a>/);
     expect(line({ ...base, photo: "added", note: "You've used your character tries." })).toContain("Grandpa: photo added. You&#x27;ve used your character tries.");
   });
 });

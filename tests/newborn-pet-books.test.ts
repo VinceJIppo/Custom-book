@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { createChild, createGrownUp, createPet } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { outlineFor, storyContextFor } from "@/lib/books/context";
-import { completeGuide, NEWBORN_SPECIES } from "@/lib/books/appearance";
+import { completeGuide, GROWING_BABY_SPECIES, NEWBORN_SPECIES } from "@/lib/books/appearance";
 import { drainQueue } from "@/lib/jobs/runner";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { resetProviders } from "@/lib/providers/registry";
@@ -19,7 +19,7 @@ import { artDirectionPrompt, blindReadPrompt, describeContext, editorPrompt, man
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { castRefsFor } from "@/lib/jobs/handlers/illustrate";
 import { familyPartFor, familyPartLabels, HOUSE_STYLE, NEWBORN_PART } from "@/lib/schemas/theme";
-import type { CastMemberSnapshot } from "@/lib/schemas/child";
+import { notAGrandparent, type CastMemberSnapshot } from "@/lib/schemas/child";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
 import type { PageCheckInput, VisionProvider } from "@/lib/providers/vision/types";
@@ -72,21 +72,48 @@ describe("pets and newborns in books", () => {
   });
   afterEach(() => resetProviders());
 
-  it("a pet never stars in a book: it is refused as the hero and left out of Whose book is it", async () => {
-    const pet = await createPet(userId, { firstName: "Biscuit", species: "beagle" });
+  it("a pet stars only in a story made for pets, and a child never in one; a grown-up stars only in a story made for grandparents", async () => {
+    const pet = await createPet(userId, { firstName: "Biscuit", species: "beagle", about: "steals socks" });
     const mom = await createGrownUp(userId, { firstName: "Bina", relationship: "Mom", pronouns: "she" });
     if (!pet.ok || !mom.ok) throw new Error("setup");
-    const refused = await createAndStartBook(userId, { childId: pet.id, themeId, options });
-    expect(refused).toMatchObject({ ok: false, message: expect.stringMatching(/made for a child/) });
+    const saga = (await listThemesForUser(userId)).find((t) => t.slug === "hearthlight")!.id;
+    const sagaOptions = { ...options, length: 24, readingLevel: "6-8", style: "painted-whimsy", starterId: "long-way-home" };
+    expect(await createAndStartBook(userId, { childId: pet.id, themeId, options })).toMatchObject({ ok: false, message: "Biscuit is a pet, so Biscuit's book needs a story made for pets. Please pick one of those." });
+    expect(await createAndStartBook(userId, { childId: oliverId, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: "That story is made for a pet to star in. Please pick another story for Oliver." });
+    // A grown-up who is not a grandparent is told so first, whatever the story.
+    for (const id of [saga, themeId]) expect(await createAndStartBook(userId, { childId: mom.id, themeId: id, options: id === saga ? sagaOptions : options })).toMatchObject({ ok: false, message: notAGrandparent("Bina") });
+
+    // The pet's own book: the star's frozen details say what kind of animal it is.
+    const made = await createAndStartBook(userId, { childId: pet.id, themeId: saga, options: { ...sagaOptions, cast: [{ profileId: oliverId }] } });
+    if (!made.ok) throw new Error(made.message);
+    const book = await db.book.findUniqueOrThrow({ where: { id: made.bookId } });
+    expect(book.childSnapshot).toMatchObject({ kind: "pet", species: "beagle", about: "steals socks", firstName: "Biscuit", age: 0 });
+    expect(storyContextFor(book).child).toMatchObject({ kind: "pet", species: "beagle" });
 
     const pick = await page();
     expect(pick).toContain("Whose book is it?");
     expect(pick).toContain(`/books/new?childId=${oliverId}`);
-    expect(pick).not.toContain(`childId=${pet.id}`);
+    // Pets are offered on their own: a story made for pets exists.
+    expect(pick).toContain("Or a pet in its own adventure");
+    expect(pick).toContain("Pick a child, or a pet for a story made for pets.");
+    expect(pick).toContain(`childId=${pet.id}`);
     expect(pick).not.toContain(`childId=${mom.id}`);
-    expect(pick).toMatch(/add family members and pets to the story/);
-    // Opened by hand, a pet's page says how pets join a book instead.
-    expect(await page(pet.id)).toMatch(/Books star a child, and pets join in\. Start a book from a child&#x27;s page and add Biscuit/);
+    // A pet's page offers only the stories made for pets, starring the pet.
+    const petPage = await page(pet.id);
+    expect(petPage).toContain("A new book starring Biscuit");
+    expect(petPage).toContain("The Long Way Home");
+    expect(petPage).not.toContain("story-snow-house");
+    expect(petPage).toContain('name="readingLevel" value="6-8"');
+    expect(petPage).toContain('name="length" value="24"');
+    // A budgie can't star in the saga (it walks, carries and digs): refused, and not offered.
+    const kiwi = await createPet(userId, { firstName: "Kiwi", species: "budgie" });
+    if (!kiwi.ok) throw new Error("setup");
+    expect(await createAndStartBook(userId, { childId: kiwi.id, themeId: saga, options: sagaOptions })).toMatchObject({ ok: false, message: "Kiwi is a budgie. The stories made for pets star a four-legged pet like a dog or a cat, so Kiwi can join a child's book instead." });
+    expect(await page()).not.toContain(`childId=${kiwi.id}`);
+    expect(await page(kiwi.id)).toMatch(/Books star a child, and pets join in/);
+    // A child's page never offers the pet saga; a grown-up's page says how grown-ups join a book.
+    expect(await page(oliverId)).not.toContain("The Long Way Home");
+    expect(await page(mom.id)).toMatch(/Books are made for a child/);
   });
 
   it("until the family page is live, the book pages keep the grown-up wording and the plain Add a grown-up link", async () => {
@@ -103,19 +130,19 @@ describe("pets and newborns in books", () => {
     features.live = true;
     const live = await page(oliverId);
     expect(live).toMatch(/<a [^>]*href="\/people\/new\?returnTo=%2Fbooks%2Fnew%3FchildId%3Dhero"[^>]*>Add family members<\/a>/);
-    expect(live).toContain("No one else yet. Add a grown-up (like Mom or Grandpa) or your pet to make a story about them and Oliver together.");
+    expect(live).toContain("No one else yet. Add a grown-up (like Mom or Grandpa) or a pet to make a story about them and Oliver together.");
   });
 
   it("until pets are live, the child form never sends parents to add their pet in Family & friends", () => {
     const blank: ChildFormValues = { firstName: "", nickname: "", age: "", pronouns: "", colors: "", animals: "", foods: "", activities: "", petName: "", petType: "", friends: "", lesson: "", newborn: false, babyHair: "", babyHairColor: "", babyHairTexture: "", babyEyeColor: "", babySkinTone: "", babyDetails: "" };
     features.live = false;
     const off = renderToStaticMarkup(createElement(ChildForm, { initial: blank }));
-    expect(off).not.toContain("To draw your pet from photos");
+    expect(off).not.toContain("To draw the pet from photos");
     expect(off).not.toContain("This is a newborn baby");
     expect(off).toContain('name="petType"');
     features.live = true;
     const on = renderToStaticMarkup(createElement(ChildForm, { initial: blank }));
-    expect(on).toContain("To draw your pet from photos, add them in Family &amp; friends.");
+    expect(on).toContain("To draw the pet from photos, add them in Family &amp; friends.");
     expect(on).toContain("This is a newborn baby");
   });
 
@@ -174,7 +201,9 @@ describe("pets and newborns in books", () => {
     // The new book page offers a newborn only the newborn story, and lists the pet in the cast.
     const html = await page(rosie.id);
     expect(html).toContain('data-testid="story-welcome-little-one"');
-    expect(html.match(/data-testid="story-/g)).toHaveLength(1);
+    // First Year at Home follows the first year, so a newborn can pick it too.
+    expect(html).toContain('data-testid="story-best-seat-in-the-house"');
+    expect(html.match(/data-testid="story-/g)).toHaveLength(2);
     expect(html).toContain("Welcome Little One");
     expect(html).toContain('data-testid="cast-Pepper"');
     expect(html).toContain("/people/new?returnTo=%2Fbooks%2Fnew%3FchildId%3Dhero");
@@ -253,7 +282,7 @@ describe("pets and newborns in books", () => {
     expect(art).toContain("And a coverScene: Rosie snug and content, held close or lying on a soft blanket,");
     expect(art).not.toContain("joyful pose");
     // A parent's change to one page keeps the baby a baby.
-    expect(revisePrompt("Rosie yawned.", null, "Make Rosie wave", ctx)).toContain("Rosie is a newborn baby: keep Rosie held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things.");
+    expect(revisePrompt("Rosie yawned.", null, "Make Rosie wave", ctx)).toContain('Rosie is a newborn baby: keep Rosie held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things, and always just "Rosie", never "Baby Rosie".');
     // Books for older children are told nothing about newborns.
     const olderCtx = { ...ctx, child: sampleChild, cast: [] };
     expect(outlinePrompt(olderCtx)).not.toContain("NEWBORN HERO");
@@ -270,6 +299,66 @@ describe("pets and newborns in books", () => {
     expect(checks.length).toBeGreaterThan(0);
     expect(checks.every((c) => c.heroNewborn === true)).toBe(true);
     expect(buildIllustrationPrompt(reqs[0])).toContain("Rosie is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket; never standing, walking, crawling, sitting up alone or holding things; always dressed;");
+  });
+
+  it("First Year at Home with a newborn hero: the baby grows over the book, in the words, the plans, the pictures and the checks", async () => {
+    const rosie = await createChild(userId, { firstName: "Rosalind", nickname: "Rosie", age: 0, newborn: true, babyLook: { hairAmount: "fuzz", hairColor: "brown", eyeColor: "brown", skinTone: "fair" }, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] });
+    if (!rosie.ok) throw new Error(JSON.stringify(rosie));
+    // Record every picture and picture check.
+    const reqs: IllustrationRequest[] = [];
+    const checks: PageCheckInput[] = [];
+    const image = new MockImageProvider();
+    image.generateIllustration = async (req) => {
+      reqs.push(req);
+      const data = await sharp({ create: { width: 100, height: 100, channels: 3, background: "#abcdef" } }).png().toBuffer();
+      const value: ImageData = { data, mimeType: "image/png", width: 100, height: 100 };
+      return { value, usage: { provider: "fake", costUsd: 0, imageCalls: 1 } };
+    };
+    const vision: VisionProvider = {
+      name: "fake",
+      model: "fake",
+      async checkPhoto() {
+        return { value: { faces: 1, ok: true, problems: [] }, usage: { provider: "fake", costUsd: 0 } };
+      },
+      async checkPage(input) {
+        checks.push(input);
+        return { value: { likeness: null, story: { score: 1, missing: [] }, ok: true }, usage: { provider: "fake", costUsd: 0 } };
+      },
+    };
+    resetProviders({ story: new MockStoryProvider(), image, vision, upscaler: new MockUpscaler(), moderation: new MockModerationProvider() });
+    const firstYear = (await listThemesForUser(userId)).find((t) => t.slug === "best-seat-in-the-house")!.id;
+    const made = await createAndStartBook(userId, { childId: rosie.id, themeId: firstYear, options: { length: 12, readingLevel: "2-4", style: HOUSE_STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false } });
+    if (!made.ok) throw new Error(made.message);
+    for (let i = 0; i < 30; i++) {
+      await drainQueue();
+      const b = await db.book.findUniqueOrThrow({ where: { id: made.bookId } });
+      if (b.status === "ready" || b.status === "failed") break;
+    }
+    const book = await db.book.findUniqueOrThrow({ where: { id: made.bookId } });
+    expect(book.status).toBe("ready");
+    const ctx = storyContextFor(book);
+    const outline = outlineFor(book)!;
+    const pages = [{ pageNumber: 1, text: "Rosie came home." }];
+    // The words: a baby who grows through the year, led by the story's own rules, never walking or talking.
+    for (const prompt of [outlinePrompt(ctx), editorPrompt(ctx, outline, pages)]) {
+      expect(prompt).toContain("GROWING BABY: Rosie is a newborn baby and this book, read aloud to Rosie, follows Rosie's first year at home.");
+      expect(prompt).toMatch(/later Rosie may sit up \(propped or in a high chair\), crawl/);
+      expect(prompt).not.toContain("NEWBORN HERO");
+    }
+    expect(editorPrompt(ctx, outline, pages)).toContain("Judge this book by the GROWING BABY rules above and this story's own rules");
+    expect(revisePrompt("Rosie crawled.", null, "Faster", ctx)).toContain("Rosie is a baby in the first year who grows over this book");
+    // The plans: newborn at first, sitting and crawling only once the words say so.
+    const art = artDirectionPrompt(ctx, outline, pages);
+    expect(art).toContain("Rosie is a baby who grows over this book: plan Rosie at the age each page's words give");
+    expect(art).not.toContain("Never plan Rosie standing, walking, crawling, sitting up alone or holding things.");
+    // The character guide, every picture and every picture check.
+    expect(outline.characters.find((c) => c.name === "Rosie")?.species).toBe(GROWING_BABY_SPECIES);
+    expect(reqs.length).toBeGreaterThan(0);
+    expect(reqs.every((r) => r.heroNewborn === true && r.heroGrows === true)).toBe(true);
+    expect(checks.every((c) => c.heroNewborn === true && c.heroGrows === true)).toBe(true);
+    const prompt = buildIllustrationPrompt(reqs[0]);
+    expect(prompt).toContain("Rosie is a baby in the first year, drawn from the character sheet as a newborn and growing as this page's scene says");
+    expect(prompt).not.toContain("Rosie is a tiny newborn baby on every page");
   });
 
   it("a newborn whose description can't be read gets a message to fix it, not an error", async () => {

@@ -1,21 +1,21 @@
 import { creditProblem } from "../credits";
-import { LOCK_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { moderate } from "../safety/moderate";
 import type { Prisma } from "@prisma/client";
-import { checkAllowance } from "../allowance";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { enqueue, retryJob } from "../jobs/queue";
-import { BookOptionsSchema, type BookOptions } from "../schemas/book";
+import { BookOptionsSchema, GRANDPARENT_STAR_READING_LEVEL, type BookOptions } from "../schemas/book";
 import { DEFAULT_VOICE } from "../schemas/voices";
 import { getThemeForUser } from "../themes";
 import { childSnapshot, getChild } from "../children/service";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { activeProviderNames, imageProviderChoice } from "../providers/registry";
 import { approvedSheetFor } from "../characters/service";
-import { ART_STYLE_LABELS } from "../schemas/theme";
-import { CastMemberSnapshotSchema, parseBabyLook, type CastMemberSnapshot } from "../schemas/child";
+import { ART_STYLE_LABELS, maxCastFor } from "../schemas/theme";
+import { CastMemberSnapshotSchema, canStarInGrandparentStory, canStarInPetStory, isGrandparent, notAGrandparent, notFourLegged, parseBabyLook, type CastMemberSnapshot } from "../schemas/child";
+import { callThemFor, coStarCall, heroCallName } from "./familyNames";
 import { estimateBookCost } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
@@ -30,9 +30,11 @@ export type CreateBookResult =
   | { ok: true; bookId: string }
   | { ok: false; message: string; errors?: Record<string, string>; suggestedThemeIds?: string[] };
 
-export function estimateFor(options: Pick<BookOptions, "length">) {
+export function estimateFor(options: Pick<BookOptions, "length"> & Partial<Pick<BookOptions, "cast">>) {
   const p = activeProviderNames();
-  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, vision: p.vision });
+  // More than 3 others: crowded pages may need fix passes (lib/jobs/handlers/illustrate.ts mendCrowd).
+  const crowd = (options.cast?.length ?? 0) > 3 && getConfig().CROWD_FIXES > 0;
+  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, vision: p.vision, setPicture: getConfig().SET_PICTURE, bookCheck: getConfig().BOOK_CHECK !== "off" && getConfig().CONSISTENCY_QA, crowd });
 }
 
 export { dailyUsage };
@@ -54,20 +56,41 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   const options = { ...parsed.data, voice: parsed.data.voice ?? DEFAULT_VOICE };
   const [child, theme] = await Promise.all([getChild(userId, input.childId), getThemeForUser(input.themeId, userId)]);
   if (!child) return { ok: false, message: "Child profile not found." };
-  if (child.kind !== "child") return { ok: false, message: "Books are made for a child. Add grown-ups and pets to a child's book instead." };
+  // A book stars a child, the family's pet in a story made for pets, or a grandparent in a story made
+  // for grandparents (both checked below with the story).
   // A newborn's book is written from how they look: a profile whose description can't be read is fixed first.
   if (child.newborn && !parseBabyLook(child.babyLook)) {
     return { ok: false, message: `Tell us how ${child.nickname || child.firstName} looks first: edit ${child.nickname || child.firstName}'s profile and pick their hair, eyes and skin tone.` };
   }
   if (!theme) return { ok: false, message: "That theme is not available." };
+  // A grown-up stars only when they are a grandparent (in a story made for grandparents, below).
+  if (child.kind === "grownup" && !canStarInGrandparentStory(child)) return { ok: false, message: notAGrandparent(child.nickname || child.firstName) };
   // Stories for newborns are written for a baby who is held, and every other story needs a child who
-  // can walk and talk: each goes only with its own kind of hero (for admins too).
+  // can walk and talk: each goes only with its own kind of hero (for admins too). A story that follows
+  // the first year (newbornGrows) also takes a newborn, who grows over the book.
   const heroName = child.nickname || child.firstName;
   if (theme.config.forNewborns && !child.newborn) {
     return { ok: false, message: `That story is made for a newborn baby. Please pick another story for ${heroName}.` };
   }
-  if (child.newborn && !theme.config.forNewborns) {
+  if (child.newborn && !theme.config.forNewborns && !theme.config.newbornGrows) {
     return { ok: false, message: `${heroName} is a newborn, so ${heroName}'s book needs a story made for newborns. Please pick one of those.` };
+  }
+  // A pet stars only in a story made for pets, and those always star a pet.
+  if (theme.config.forPets && child.kind !== "pet") {
+    return { ok: false, message: `That story is made for a pet to star in. Please pick another story for ${heroName}.` };
+  }
+  if (child.kind === "pet" && !theme.config.forPets) {
+    return { ok: false, message: `${heroName} is a pet, so ${heroName}'s book needs a story made for pets. Please pick one of those.` };
+  }
+  // Those stories have the star walk on four paws, carry things in its mouth and dig.
+  if (child.kind === "pet" && !canStarInPetStory(child.species)) return { ok: false, message: notFourLegged(heroName, child.species) };
+  // A grown-up stars only in a story made for grandparents, and only when they are a grandparent;
+  // those stories always star one.
+  if (theme.config.forGrandparents && child.kind !== "grownup") {
+    return { ok: false, message: `That story is made for grandparents to star in. Please pick another story for ${heroName}.` };
+  }
+  if (child.kind === "grownup" && !theme.config.forGrandparents) {
+    return { ok: false, message: `${heroName} is a grown-up, so ${heroName}'s book needs a story made for grandparents. Please pick one of those.` };
   }
 
   const character = await approvedSheetFor(child.id, options.style);
@@ -83,20 +106,19 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   const castInput = (options.cast ?? []).filter((c, i, all) => c.profileId !== child.id && all.findIndex((x) => x.profileId === c.profileId) === i);
   const castProfiles = castInput.length ? await db.childProfile.findMany({ where: { userId, id: { in: castInput.map((c) => c.profileId) } } }) : [];
   if (castProfiles.length !== castInput.length) return { ok: false, message: "One of the people you picked wasn't found. Refresh and try again." };
+  // Most stories have room for 3 other people; a story made for a whole family says how many.
+  const maxCast = maxCastFor(theme.config);
+  if (castInput.length > maxCast) {
+    return { ok: false, message: `This story has room for up to ${maxCast} other ${maxCast === 1 ? "person" : "people"}. Please pick fewer.`, errors: { cast: `Choose up to ${maxCast}` } };
+  }
   const cast: CastMemberSnapshot[] = [];
+  const undrawn: Array<{ name: string; pet: boolean }> = [];
   for (const c of castInput) {
     const p = castProfiles.find((x) => x.id === c.profileId)!;
     const sheet = await approvedSheetFor(p.id, options.style);
     if (!sheet && !p.look && imageProviderChoice() !== "mock") {
-      const name = p.nickname || p.firstName;
-      return {
-        ok: false,
-        message:
-          p.kind === "pet"
-            ? `To draw ${name} the same way on every page, add photos of ${name} and create their character in the ${ART_STYLE_LABELS[options.style]} style, or describe how ${name} looks on their page.`
-            : `To draw ${name} the same way on every page, create their character in the ${ART_STYLE_LABELS[options.style]} style, or add a short description of how they look on their profile.`,
-        errors: { cast: "Needs a character or a description" },
-      };
+      undrawn.push({ name: p.nickname || p.firstName, pet: p.kind === "pet" });
+      continue;
     }
     const kind = p.kind === "grownup" || p.kind === "pet" ? p.kind : "child";
     cast.push(
@@ -118,9 +140,47 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
       }),
     );
   }
+  if (undrawn.length) {
+    const style = ART_STYLE_LABELS[options.style];
+    const one = undrawn[0];
+    const names = undrawn.map((u) => u.name);
+    return {
+      ok: false,
+      // A whole family (a grandparent's book) hears every name at once; any other book names the first person, as always.
+      message:
+        undrawn.length > 1 && child.kind === "grownup"
+          ? `To draw everyone the same way on every page, create a character in the ${style} style for ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}, or describe how each of them looks on their page.`
+          : one.pet
+            ? `To draw ${one.name} the same way on every page, add photos of ${one.name} and create their character in the ${style} style, or describe how ${one.name} looks on their page.`
+            : `To draw ${one.name} the same way on every page, create their character in the ${style} style, or add a short description of how they look on their profile.`,
+      errors: { cast: "Needs a character or a description" },
+    };
+  }
+  // A grandparent's book: two people the words would call by the same name ("Nana" and "Nana", or two
+  // grandkids called Ava) read as one on every page, so one of them needs another name first.
+  if (child.kind === "grownup") {
+    const called = [
+      heroCallName({ ...child, nickname: child.nickname ?? undefined }),
+      ...cast.map((m) => (m.kind === "grownup" ? (isGrandparent(m) ? coStarCall(m, cast) : (callThemFor(m, cast) ?? m.name)) : m.nickname || m.name)),
+    ];
+    const twice = called.find((n, i) => called.findIndex((o) => o.trim().toLowerCase() === n.trim().toLowerCase()) !== i);
+    if (twice) {
+      return { ok: false, message: `Two people in this book go by ${twice}. Give one of them a nickname on their page so every page can tell them apart.`, errors: { cast: "Two people share a name" } };
+    }
+  }
   if (options.spotlightId && options.spotlightId !== child.id && !cast.some((c) => c.id === options.spotlightId)) {
     return { ok: false, message: "The person the story centers on must be in the story.", errors: { spotlightId: "Pick someone in the story" } };
   }
+  // A pet's own book is about the pet: the story never moves to someone else, and the typed pet and
+  // best friend of a child's profile don't apply.
+  // A grandparent's book is about the grandparents (the other grandparent in the cast stars with
+  // them), and it is read aloud to grandkids of many ages, so it is always written for 6 to 8.
+  if (child.kind === "pet" || child.kind === "grownup") {
+    options.spotlightId = undefined;
+    options.includePet = false;
+    options.includeFriend = false;
+  }
+  if (child.kind === "grownup") options.readingLevel = GRANDPARENT_STAR_READING_LEVEL;
   // The child's typed pet ("Pet's name") is the same animal as a pet profile with that name in the
   // cast: it comes in once, as the cast pet (drawn from its own character).
   const sameName = (a: string | undefined, b: string) => !!a && a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -139,8 +199,6 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   if (hit) {
     return { ok: false, message: hit.match.message, errors: { [hit.field]: hit.match.message }, suggestedThemeIds: hit.match.suggestedThemeIds };
   }
-  const overLimit = await checkAllowance(userId, "book");
-  if (overLimit) return { ok: false, message: overLimit };
   const cfg = getConfig();
   const owner0 = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
   const estimate = estimateFor(options);
@@ -191,7 +249,7 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     return b;
   });
   return { ok: true, bookId: book.id };
-  });
+  }, { busy: { ok: false, message: SITE_BUSY } });
 }
 
 export async function getBookForUser(userId: string, bookId: string) {

@@ -82,7 +82,8 @@ export const CATEGORIES: Record<SupportCategory, CategoryInfo> = {
         label: "What is it about?",
         options: [
           { value: "twice", label: "I was charged twice" },
-          { value: "cancel", label: "Cancel an order I just paid for" },
+          // A paid order can't be cancelled (Terms section 12); the value keeps its first name for saved requests.
+          { value: "cancel", label: "A mistake in an order I just paid for" },
           { value: "refund", label: "A refund" },
           { value: "credits", label: "My credits" },
           { value: "other", label: "Something else" },

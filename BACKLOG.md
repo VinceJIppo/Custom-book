@@ -37,3 +37,23 @@ Known places that show raw errors today (found 2026-11-21):
 
 When fixing, also check story/vision messages from `lib/providers/anthropic/client.ts`
 (retry summaries) and the Gemini 400 seen earlier (`response_format.mime_type`).
+
+## Delete support messages and anti-misuse records on the privacy page's schedule (due by December 2027)
+
+The privacy policy (`app/privacy/page.tsx`, owner's policy of December 16, 2026) promises periods that
+no code carries out yet, so until this is built they are deleted by hand:
+
+1. Support messages (`SupportRequest`, with their photos in private storage): 12 months after the
+   conversation ends. Delete a request, and its `photoKeys` from storage, once it has been resolved
+   (`resolvedAt`) for 12 months. Today the only deletion is with the account (`lib/accounts/deleteAccount.ts`).
+2. The email copies in the support inbox (Apple iCloud Mail): 12 months after the conversation ends, or
+   sooner when the parent asks. No code can reach that mailbox, so this stays a by-hand task: add it to
+   the admin's monthly checklist (or a reminder on `/admin/support`).
+3. The records kept after an account is deleted to stop misuse: 2 years after the deletion. That is
+   `User.deletedEmailHash` on a deleted account (clear it; keep the row for the paid order records),
+   its `SignupEvent` row and its `SpendLog` rows (`userId` of an account whose `deletedAt` is over 2 years old).
+4. Paid order and credit purchase records: kept 7 years, so nothing is due before December 2033.
+
+Plan: one `pruneRetention()` in the worker, on the same schedule as `pruneSignInRecords()`
+(`scripts/worker.ts`), with a test for each period, and a line in the privacy page's header comment
+once it runs. The first support messages fall due about December 2027.

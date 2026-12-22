@@ -15,6 +15,9 @@ services:
     runtime: docker
     region: oregon
     plan: 1c-2g
+    # The website only. Set here so a Blueprint sync replaces render.yaml's "npm run start:all", which
+    # would otherwise keep a second worker running inside the website.
+    dockerCommand: npm run start
     healthCheckPath: /api/health
     # Apply database migrations before each deploy goes live.
     preDeployCommand: npm run db:deploy
@@ -35,7 +38,7 @@ services:
       # Public support address that receives mail (e.g. support@yourdomain.com, forwarded to you).
       - key: SUPPORT_EMAIL
         sync: false
-      # What the contact page promises, e.g. "within 2 business days".
+      # How soon you reply, as the contact page promises it, e.g. "within 1 business day". Empty: "within 2 business days".
       - key: SUPPORT_RESPONSE_TIME
         sync: false
       # Cloudflare R2: https://<ACCOUNT_ID>.r2.cloudflarestorage.com, bucket name, R2 API token keys.
@@ -54,6 +57,10 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      # The website's credit checks price pictures by the image service in use: without this key
+      # they would count them as free offline pictures.
+      - key: GEMINI_API_KEY
+        sync: false
       - key: LULU_CLIENT_KEY
         sync: false
       - key: LULU_CLIENT_SECRET
@@ -62,6 +69,9 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      # Fewer memory pools in the website's process, as start:all sets in render.yaml.
+      - key: MALLOC_ARENA_MAX
+        value: "2"
 
   - type: worker
     name: storystar-worker
@@ -101,11 +111,32 @@ services:
         sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
+      # Two jobs at a time, as in render.yaml: a print render takes about a gigabyte with its browser,
+      # and while one runs the other slot takes only light jobs (lib/jobs/runner.ts).
+      - key: WORKER_CONCURRENCY
+        value: "2"
+      # Fewer memory pools, and large blocks handed back to the system as soon as they are freed (it
+      # about halved what the worker kept after a print render).
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: GLIBC_TUNABLES
+        value: glibc.malloc.mmap_threshold=131072
+      # With a machine of its own, pictures and drawings no longer wait behind a print render (the
+      # website no longer shares the processor and memory with it). Still one render at a time.
+      - key: PRINT_RENDER_SIDE_JOBS
+        value: all
 
 databases:
   - name: storystar-db
     region: oregon
+    # Bigger than render.yaml's 0.1c-256mb on purpose. A Blueprint sync applies it, and a database plan
+    # change takes the database away for a few minutes: do it at a quiet hour, and not on the day the
+    # worker moves to its own service.
     plan: 0.5c-1g
+    # As in render.yaml. Disk can be increased later (never decreased); turn on Storage Autoscaling
+    # in the dashboard, so a full disk never suspends the database. If the disk has grown since (by
+    # hand or by autoscaling), raise this to its size before a sync.
+    diskSizeGB: 1
     postgresMajorVersion: "18"
     databaseName: storystar
     # Only Render services in this account can connect (no public access).
@@ -118,10 +149,11 @@ envVarGroups:
         value: production
       - key: AUTH_MODE
         value: email
-      # New accounts wait for your approval (approve at /admin/accounts). When you open sign-ups,
-      # change this to "auto" (see DEPLOY.md, "Opening sign-ups"), not "false".
+      # "auto": new accounts are approved straight away (up to SIGNUP_AUTO_APPROVE_PER_DAY a day);
+      # only ones that look risky wait at /admin/accounts. "true" makes every account wait for you
+      # again; "false" turns review off completely. See DEPLOY.md, "Opening sign-ups".
       - key: NEW_ACCOUNT_APPROVAL
-        value: "true"
+        value: auto
       - key: STORAGE_DRIVER
         value: s3
       - key: S3_REGION
@@ -133,8 +165,12 @@ envVarGroups:
         sync: false
       - key: ALLOW_LIVE_ORDERS
         sync: false
-      # Only used by local storage; set so nothing ever falls back to a development value.
+      # Signs local storage links and keys the sign-in codes; set so nothing ever falls back to a development value.
       - key: STORAGE_SIGNING_SECRET
         generateValue: true
       - key: STORAGE_ENCRYPTION_KEY
+        generateValue: true
+      # Keeps a page that was open during a deploy working: without a fixed key, every build gives
+      # the page's buttons new ids, and the old page's Save stops reaching the server.
+      - key: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
         generateValue: true

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { continuityProblems } from "../../books/continuity";
+import { continuityProblems, petSpeechProblems } from "../../books/continuity";
+import { heroIsPet, heroSpecies } from "../../schemas/child";
 import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
 import type { Effort } from "./client";
 import type { StepEffort, StoryStep } from "./effort";
@@ -12,18 +13,22 @@ import {
   StorySetupSchema,
   type StorySetup,
   StoryLayoutSchema,
+  RawSetSheetSchema,
+  STATE_ASPECTS,
+  FACINGS,
   TextZoneSchema,
   validateStoryPages,
   type CharacterBible,
   type EditorReport,
   type Outline,
   type Scene,
+  type SetSheet,
   type StoryPage,
   type StoryPagesResult,
 } from "../../schemas/story";
 import { note } from "../../schemas/story";
 import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
-import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, type ThemeConfig } from "../../schemas/theme";
+import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
@@ -54,6 +59,9 @@ import { setupProblems } from "../../books/setup";
 import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
+import { placeId, planNames, stateProblems } from "../../books/state";
+import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
+import { ageAllowance, ageIssues, ageNote, newStatedAge, removesAge } from "../../books/ages";
 
 /*
  * Wire schemas sent to the API as structured-output formats. They carry the
@@ -68,6 +76,24 @@ const WireScene = z.object({
   framing: z.string(),
   mustShow: z.array(z.string()),
   continuity: z.string(),
+  place: z.string(),
+});
+/**
+ * The book's set: the land, the places pages share (with their spots, left to right), the props the
+ * problem depends on, the set picture's place, and the continuity plan (states, lib/books/state.ts).
+ */
+const WireSet = z.object({
+  world: z.string(),
+  places: z.array(z.object({ id: z.string(), name: z.string(), indoor: z.boolean(), layout: z.string(), spots: z.array(z.object({ id: z.string(), at: z.string() })) })),
+  props: z.array(z.object({ name: z.string(), look: z.string(), place: z.string(), fromPage: z.number().int(), untilPage: z.number().int() })),
+  platePlace: z.string(),
+  states: z.array(
+    z.object({
+      subject: z.string(),
+      aspect: z.enum(STATE_ASPECTS),
+      steps: z.array(z.object({ page: z.number().int(), spot: z.string(), facing: z.enum(FACINGS), value: z.string(), because: z.string() })),
+    }),
+  ),
 });
 const WireOutline = z.object({
   title: z.string(),
@@ -156,7 +182,10 @@ const WireEditor = z.object({
   retellingMatch: z.number(),
   issues: z.array(z.object({ page: z.number().int(), problem: z.string(), fix: z.string(), severity: z.enum(["major", "minor"]) })),
 });
+/** The set comes first, so the plan (places, spots and states) is written before the scenes that follow it. */
 const WireArt = z.object({
+  set: WireSet,
+  storySummary: z.string(),
   pages: z.array(
     z.object({
       pageNumber: z.number().int(),
@@ -165,7 +194,6 @@ const WireArt = z.object({
       textZone: z.enum(["top", "bottom", "left", "right"]),
     }),
   ),
-  storySummary: z.string(),
   coverScene: WireScene,
   props: z.array(z.object({ name: z.string() })),
 });
@@ -174,6 +202,8 @@ const ArtSchema = z.object({
   storySummary: note(1200, 20),
   coverScene: SceneSchema,
   props: z.array(z.object({ name: z.string() })).default([]),
+  // Every state track and step is kept here; lib/books/state.ts cuts and logs when the plans are saved.
+  set: RawSetSheetSchema.optional(),
 });
 
 /** Page numbers must run 1..n exactly. */
@@ -188,8 +218,10 @@ function escapeRegExp(s: string) {
 }
 
 /**
- * Pictures that show a prop or character before the words introduce it. The
- * first mention is taken from the manuscript itself, not from the plan.
+ * Pictures that show a prop or character before the words could be speaking of it. The first
+ * mention is taken from the manuscript itself, not from the plan, and from its loosest form (see
+ * propNamings), so a story that says "a rock" on page 3 and "the round rock" on page 14 may show
+ * the rock from page 3.
  */
 export function earlyPropProblems(
   pages: Array<{ pageNumber: number; scene: Scene }>,
@@ -198,18 +230,125 @@ export function earlyPropProblems(
 ): string[] {
   const problems: string[] = [];
   for (const { name } of props) {
-    const clean = name.trim();
+    const clean = bareName(name);
     if (clean.length < 3) continue;
     const re = new RegExp(`\\b${escapeRegExp(clean)}\\b`, "i");
-    const first = manuscript.filter((p) => re.test(p.text)).map((p) => p.pageNumber).sort((a, b) => a - b)[0];
+    const { loose, full } = propNamings(clean, manuscript);
+    const first = loose ?? full;
     if (!first) continue;
     for (const p of pages) {
       if (p.pageNumber >= first) continue;
-      const pictured = [p.scene.action, p.scene.continuity, ...p.scene.mustShow, ...p.scene.characters].join(" ");
+      // "no helmet" or "without the bike" says it is not there.
+      const pictured = [p.scene.action, p.scene.continuity, ...p.scene.mustShow, ...p.scene.characters]
+        .join(" ")
+        .replace(new RegExp(`\\b(no|without|not|never)\\s+((a|an|the|his|her|their|its|any)\\s+)?${escapeRegExp(clean)}\\b`, "gi"), "");
       if (re.test(pictured)) problems.push(`Page ${p.pageNumber}'s picture shows "${clean}", but the words only bring it in on page ${first}. Remove it from page ${p.pageNumber}'s action, mustShow, continuity and characters.`);
     }
   }
   return problems.slice(0, 10);
+}
+
+/** A place id as the app keeps it: lowercase words joined by dashes (lib/books/state.ts). */
+export { placeId };
+
+/** A prop's name as the words would use it, without a leading "a", "an" or "the". */
+function bareName(name: string): string {
+  return name.trim().replace(/^(a|an|the)\s+/i, "");
+}
+
+/**
+ * Where the words first speak of a prop: `full` is the first page naming it in full ("round
+ * rock"), `loose` the first page naming its last word ("rock", or "rocks"), which is where the
+ * words could first be speaking of it. loose is never after full.
+ */
+function propNamings(name: string, manuscript: Array<{ pageNumber: number; text: string }>): { loose?: number; full?: number } {
+  const clean = bareName(name);
+  if (clean.length < 3) return {};
+  const firstMatching = (re: RegExp) => manuscript.filter((p) => re.test(p.text)).map((p) => p.pageNumber).sort((a, b) => a - b)[0];
+  const full = firstMatching(new RegExp(`\\b${escapeRegExp(clean)}\\b`, "i"));
+  const head = clean.split(/\s+/).pop()!.replace(/[^\p{L}\p{N}'-]/gu, "");
+  const loose = head.length >= 3 && head !== clean ? firstMatching(new RegExp(`\\b${escapeRegExp(head)}(s|es)?\\b`, "i")) : full;
+  return { loose: loose ?? full, full };
+}
+
+/**
+ * When a prop arrives: the art director's page, held between the first page whose words could be
+ * speaking of it (its last word) and the first page naming it in full. Kept as planned when the
+ * words never name it.
+ */
+export function propArrival(name: string, planned: number, manuscript: Array<{ pageNumber: number; text: string }>): number {
+  const { loose, full } = propNamings(name, manuscript);
+  let page = planned;
+  if (full !== undefined && page > full) page = full;
+  if (loose !== undefined && page < loose) page = loose;
+  return page;
+}
+
+/**
+ * Set problems worth one more try: a scene or the set picture naming a place that isn't listed,
+ * and a set prop shown before the words bring it in. Whatever is left is cleaned up by normalizeSet.
+ */
+export function setProblems(
+  a: { pages: Array<{ pageNumber: number; scene: Scene }>; set?: SetSheet },
+  manuscript: Array<{ pageNumber: number; text: string }>,
+): string[] {
+  if (!a.set) return [];
+  const ids = new Set(a.set.places.map((p) => placeId(p.id)).filter(Boolean));
+  const listed = a.set.places.map((p) => p.id).join(", ") || "none";
+  const unknown = (raw: string) => !!raw.trim() && !ids.has(placeId(raw));
+  const problems = a.pages
+    .filter((pg) => unknown(pg.scene.place ?? ""))
+    .map((pg) => `Page ${pg.pageNumber}'s place "${pg.scene.place}" is not one of your places (${listed}).`)
+    .slice(0, 10);
+  if (unknown(a.set.platePlace)) problems.push(`The platePlace "${a.set.platePlace}" is not one of your places (${listed}).`);
+  return [...problems, ...earlyPropProblems(a.pages, manuscript, a.set.props.map((p) => ({ name: bareName(p.name) })))];
+}
+
+/**
+ * Cleans up the art director's set in plain code: place ids become lowercase-with-dashes and
+ * unique; a scene place that isn't listed becomes ""; a missing or indoor platePlace becomes the
+ * outdoor place most scenes use (or "" when there is none); each prop's fromPage is held to the
+ * words (propArrival).
+ */
+export function normalizeSet<A extends { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene; set?: SetSheet }>(
+  art: A,
+  manuscript: Array<{ pageNumber: number; text: string }>,
+): A {
+  const set = art.set;
+  const finalIds = new Set<string>();
+  const byRaw = new Map<string, string>();
+  const places = (set?.places ?? []).map((p) => {
+    const base = placeId(p.id) || placeId(p.name) || "place";
+    let id = base;
+    for (let i = 2; finalIds.has(id); i++) id = `${base.slice(0, 36)}-${i}`;
+    finalIds.add(id);
+    if (!byRaw.has(placeId(p.id))) byRaw.set(placeId(p.id), id);
+    return { ...p, id };
+  });
+  const known = (raw: string | undefined) => {
+    const slug = placeId(raw ?? "");
+    return slug ? (byRaw.get(slug) ?? (finalIds.has(slug) ? slug : "")) : "";
+  };
+  const pages = art.pages.map((p) => ({ ...p, scene: { ...p.scene, place: known(p.scene.place) } }));
+  const coverScene = { ...art.coverScene, place: known(art.coverScene.place) };
+  if (!set) return { ...art, pages, coverScene };
+  const indoor = new Set(places.filter((p) => p.indoor).map((p) => p.id));
+  let platePlace = known(set.platePlace);
+  if (!platePlace || indoor.has(platePlace)) {
+    const uses = new Map<string, number>();
+    for (const p of pages) if (p.scene.place) uses.set(p.scene.place, (uses.get(p.scene.place) ?? 0) + 1);
+    let most = 0;
+    platePlace = "";
+    for (const pl of places) {
+      const n = uses.get(pl.id) ?? 0;
+      if (!pl.indoor && n > most) {
+        platePlace = pl.id;
+        most = n;
+      }
+    }
+  }
+  const props = set.props.map((p) => ({ ...p, place: known(p.place), fromPage: propArrival(p.name, p.fromPage, manuscript) }));
+  return { ...art, pages, coverScene, set: { ...set, places, props, platePlace } };
 }
 
 /** Applies a rewrite that returns only changed pages. */
@@ -222,8 +361,9 @@ function applyPatch(m: Manuscript, patch: Patch): Manuscript {
   };
 }
 
-function cleanManuscript(m: Manuscript): Manuscript {
-  return { pages: m.pages.map((p) => ({ ...p, text: cleanStoryText(p.text) })), dedication: cleanDashes(m.dedication), backCoverBlurb: cleanDashes(m.backCoverBlurb) };
+/** The printed words tidied: no long dashes, and `fix` (the family-name net, lib/books/familyNames.ts) on every part. */
+function cleanManuscript(m: Manuscript, fix: (text: string) => string): Manuscript {
+  return { pages: m.pages.map((p) => ({ ...p, text: fix(cleanStoryText(p.text)) })), dedication: fix(cleanDashes(m.dedication)), backCoverBlurb: fix(cleanDashes(m.backCoverBlurb)) };
 }
 
 const WireRevision = z.object({ text: z.string() });
@@ -253,7 +393,7 @@ const WireTheme = z.object({
 
 /** Named made-up characters in a plan: everyone in the character guide who isn't the hero or one of the real people. */
 export function madeUpCharacters(o: Pick<Outline, "characters">, ctx: StoryContext): string[] {
-  const real = [ctx.child.firstName, ctx.child.nickname, ...(ctx.cast ?? []).flatMap((c) => [c.name, c.nickname])]
+  const real = [ctx.child.firstName, ctx.child.nickname, ...(ctx.cast ?? []).flatMap((c) => [c.name, c.nickname, callThemFor(c, ctx.cast ?? [])])]
     .filter((x): x is string => !!x && !!x.trim())
     .map((x) => new RegExp(`\\b${escapeRegExp(x.trim())}\\b`, "i"));
   return o.characters.map((c) => c.name).filter((name) => !real.some((re) => re.test(name)));
@@ -329,7 +469,9 @@ export class AnthropicStoryProvider implements StoryProvider {
       softCheck: (o) => (ctx.options.readingLevel === "2-4" ? helperProblems(o, ctx) : []),
       maxTokens: MAX_TOKENS.outline,
     });
-    return { ...res, value: { ...res.value, title: cleanTitle(res.value.title) } };
+    // The title and premise are shown and printed, so the family-name net runs on them too (never trimming a common-word name from a title: "Dad Will Fix It").
+    const notes = parentNotes(ctx);
+    return { ...res, value: { ...res.value, title: cleanTitle(fixFamilyNames(res.value.title, ctx, notes, { title: true })), premise: fixFamilyNames(res.value.premise, ctx, notes) } };
   }
 
   /**
@@ -382,6 +524,12 @@ export class AnthropicStoryProvider implements StoryProvider {
   /** The stages of writeManuscript. `usages` collects only the calls that returned. */
   private async writeManuscriptSteps(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions, usages: Usage[]): Promise<WithUsage<ManuscriptResult>> {
     const n = ctx.options.length;
+    // "Mom Jess" becomes "Mom" in every printed word, unless the parent's own notes use it.
+    const notes = parentNotes(ctx);
+    const fix = (t: string) => fixFamilyNames(t, ctx, notes);
+    // Nobody's age in years in the words (lib/books/ages.ts), unless the parent's own notes ask for one.
+    const ageAllow = ageAllowance(ctx, { growingBaby: babyGrows(ctx) });
+    const agesIn = (m: Pick<Manuscript, "pages" | "backCoverBlurb">) => ageIssues([...m.pages, { pageNumber: 0, text: m.backCoverBlurb, label: "The back cover" }], ageAllow);
     const run = async <T>(r: Promise<WithUsage<T>>) => {
       const out = await r;
       usages.push(out.usage);
@@ -417,15 +565,24 @@ export class AnthropicStoryProvider implements StoryProvider {
             effort: this.effortFor("manuscript"),
           }),
         ),
+        fix,
       );
       await save("written");
     }
 
-    const heroName = ctx.child.nickname || ctx.child.firstName;
+    const heroName = heroCallName(ctx.child);
     // Plain-code continuity slips (new glasses mid-adventure, a fox called a puppy) always count as major.
+    // A parent called by first name in the telling is a minor issue: it only ever costs a polish.
     const withSlips = (r: EditorReport): EditorReport => {
-      const slips = continuityProblems(manuscript.pages, outline, heroName, ctx.appearance?.hero).map((x) => ({ ...x, severity: "major" as const }));
-      return slips.length ? { ...r, verdict: "revise", issues: [...slips, ...r.issues].slice(0, 12) } : r;
+      // A pet star talking in words is a slip too (the story's own rules say it never does).
+      const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(manuscript.pages, heroName, heroSpecies(ctx.child)) : [];
+      const slips = [...continuityProblems(manuscript.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].map((x) => ({ ...x, severity: "major" as const }));
+      const names = familyNameIssues(manuscript.pages, ctx, notes);
+      // A stated age ("Lucy, who was three") is a minor issue too: only ever a polish. It comes after the
+      // editor's own notes, so a book that says ages on many pages never pushes them out.
+      const ages = agesIn(manuscript);
+      const all = [...slips, ...names];
+      return all.length || ages.length ? { ...r, verdict: "revise", issues: [...all, ...r.issues, ...ages].slice(0, 12) } : r;
     };
     /** A first-time listener retells it, then the editor compares that with the plan. */
     const check = async (c: StoryContext, round: string): Promise<EditorReport> => {
@@ -467,12 +624,17 @@ export class AnthropicStoryProvider implements StoryProvider {
             const bad = x.pages.filter((pg) => pg.pageNumber < 1 || pg.pageNumber > n).map((pg) => pg.pageNumber);
             return bad.length ? [`Only pages 1 to ${n} exist (you returned ${bad.join(", ")}).`] : [];
           },
-          softCheck: (x) => verse(applyPatch(manuscript, x).pages, c),
+          // A name the net will remove anyway costs no retry: only what is left after it counts.
+          softCheck: (x) => {
+            const patched = applyPatch(manuscript, x);
+            const pages = patched.pages;
+            return [...verse(pages, c), ...familyNameNotes(pages.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes), ...agesIn(patched).map((i) => `${i.problem} ${i.fix}`)];
+          },
           maxTokens: MAX_TOKENS.patch,
           effort: this.effortFor(mode, mode === "polish" ? this.lightEffort : undefined),
         }),
       );
-      manuscript = cleanManuscript(applyPatch(manuscript, p));
+      manuscript = cleanManuscript(applyPatch(manuscript, p), fix);
     };
     /** After serious problems the whole story is written again, so fixes flow from page to page. */
     const rewriteAll = async (report: EditorReport, c: StoryContext) => {
@@ -489,7 +651,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           effort: this.effortFor("fullRewrite"),
         }),
       );
-      manuscript = cleanManuscript({ pages: m.pages, dedication: m.dedication || manuscript.dedication, backCoverBlurb: m.backCoverBlurb || manuscript.backCoverBlurb });
+      manuscript = cleanManuscript({ pages: m.pages, dedication: m.dedication || manuscript.dedication, backCoverBlurb: m.backCoverBlurb || manuscript.backCoverBlurb }, fix);
     };
     const needsWork = (r: EditorReport) => r.verdict === "revise" && r.issues.length > 0;
     const hasMajor = (r: EditorReport) => r.issues.some((i) => i.severity !== "minor");
@@ -519,7 +681,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     if (stage === "polished") {
       if (!inVerse) {
         await save("done");
-        return this.finishManuscript(ctx, manuscript, editorNotes, usages);
+        return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
       }
       await opts.onStage?.("polishing");
       const v = await run(
@@ -535,7 +697,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           effort: this.effortFor("verse"),
         }),
       );
-      manuscript = cleanManuscript({ pages: v.pages, dedication: manuscript.dedication, backCoverBlurb: v.backCoverBlurb || manuscript.backCoverBlurb });
+      manuscript = cleanManuscript({ pages: v.pages, dedication: manuscript.dedication, backCoverBlurb: v.backCoverBlurb || manuscript.backCoverBlurb }, fix);
       stage = "versified";
       await save(stage);
     }
@@ -545,7 +707,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       if (needsWork(third)) await patch(third, hasMajor(third) ? "rewrite" : "polish", ctx);
       await save("done");
     }
-    return this.finishManuscript(ctx, manuscript, editorNotes, usages);
+    return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
   }
 
   /**
@@ -570,9 +732,13 @@ export class AnthropicStoryProvider implements StoryProvider {
     };
   }
 
-  private finishManuscript(ctx: StoryContext, m: Manuscript, editorNotes: EditorReport[], usages: Usage[]): WithUsage<ManuscriptResult> {
+  /**
+   * The finished words. `fix` (the family-name net) runs once more here because a draft resumed at
+   * stage "done" skips every stage above; it is idempotent. The parent's own dedication is never touched.
+   */
+  private finishManuscript(ctx: StoryContext, m: Manuscript, editorNotes: EditorReport[], usages: Usage[], fix: (text: string) => string): WithUsage<ManuscriptResult> {
     return {
-      value: { pages: m.pages, dedication: ctx.options.dedication || m.dedication, backCoverBlurb: m.backCoverBlurb, editorNotes },
+      value: { pages: m.pages.map((p) => ({ ...p, text: fix(p.text) })), dedication: ctx.options.dedication || fix(m.dedication), backCoverBlurb: fix(m.backCoverBlurb), editorNotes },
       usage: sumUsage(this.name, usages),
     };
   }
@@ -590,7 +756,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const textByPage = new Map(written.value.pages.map((p) => [p.pageNumber, p.text]));
       const pages: StoryPage[] = art.value.pages
         .sort((a, b) => a.pageNumber - b.pageNumber)
-        .map((p) => ({ pageNumber: p.pageNumber, text: textByPage.get(p.pageNumber) ?? "", scene: p.scene, layout: p.layout, textZone: p.textZone }));
+        .map((p) => ({ pageNumber: p.pageNumber, text: textByPage.get(p.pageNumber) ?? "", scene: { ...p.scene, place: p.scene.place ?? "" }, layout: p.layout, textZone: p.textZone }));
       const problems = validateStoryPages(pages, n);
       if (problems.length) throw new Error(`The story pages didn't line up: ${problems.join(" ")}`);
       return {
@@ -598,9 +764,10 @@ export class AnthropicStoryProvider implements StoryProvider {
           pages,
           dedication: written.value.dedication,
           backCoverBlurb: written.value.backCoverBlurb,
-          coverScene: art.value.coverScene,
+          coverScene: { ...art.value.coverScene, place: art.value.coverScene.place ?? "" },
           storySummary: art.value.storySummary,
           editorNotes: written.value.editorNotes,
+          set: art.value.set,
         },
         usage: sumUsage(this.name, [written.usage, art.usage]),
       };
@@ -611,6 +778,7 @@ export class AnthropicStoryProvider implements StoryProvider {
   async directArt(outline: Outline, pages: ArtInputPage[], ctx: StoryContext): Promise<WithUsage<ArtDirection>> {
     const n = ctx.options.length;
     const manuscriptPages = pages.map((p) => ({ pageNumber: p.pageNumber, text: p.text }));
+    const fixedLayouts = pages.flatMap((p) => (p.fixedLayout && p.layout && p.textZone ? [{ pageNumber: p.pageNumber, layout: p.layout, textZone: p.textZone }] : []));
     // The vignette looks print every page the same way (words above one small picture), so layouts are set below, not checked.
     const vignette = VIGNETTE_STYLES.has(ctx.options.style);
     // A misplaced spread is worth one more try, but never a failed book: settleLayouts below makes it one page.
@@ -622,7 +790,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       label: "art direction",
       system: ART_SYSTEM_PROMPT,
       effort: this.effortFor("art", this.lightEffort),
-      build: (p) => artDirectionPrompt(ctx, outline, manuscriptPages, p),
+      build: (p) => artDirectionPrompt(ctx, outline, manuscriptPages, p, fixedLayouts),
       wire: WireArt,
       schema: ArtSchema,
       extraCheck: (a) => {
@@ -635,10 +803,14 @@ export class AnthropicStoryProvider implements StoryProvider {
         if (empty.length) problems.push(`List mustShow details for pages ${empty.join(", ")}.`);
         return problems;
       },
-      softCheck: (a) => [...earlyPropProblems(a.pages, manuscriptPages, a.props), ...spreadNotes(a.pages)],
+      // The plan's problems share this one extra try; code settles everything else (lib/books/state.ts).
+      softCheck: (a) =>
+        [...new Set([...earlyPropProblems(a.pages, manuscriptPages, a.props), ...setProblems(a, manuscriptPages), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set))])].concat(spreadNotes(a.pages)),
       maxTokens: MAX_TOKENS.artDirection,
     });
-    return { usage: res.usage, value: { pages: settleLayouts(res.value.pages, ctx.options.style), coverScene: res.value.coverScene, storySummary: res.value.storySummary } };
+    // Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives).
+    const art = normalizeSet(res.value, manuscriptPages);
+    return { usage: res.usage, value: { pages: settleLayouts(art.pages, ctx.options.style), coverScene: art.coverScene, storySummary: art.storySummary, set: art.set } };
   }
 
   /** Rewrites the chosen pages from the parent's note; returns only pages that changed. */
@@ -647,6 +819,10 @@ export class AnthropicStoryProvider implements StoryProvider {
     const wanted = new Set(target);
     // The parent's note once, for the range as a whole (never copied onto every page as an editor's problem).
     const edit = { from: Math.min(...target), to: Math.max(...target), note: instruction };
+    // The parent's note counts as their own words: "We call her Mom Jess" keeps that name. The current page text never does.
+    const notes = parentNotes(ctx, instruction);
+    const fix = (t: string) => fixFamilyNames(t, ctx, notes);
+    const ageAllow = ageAllowance(ctx, { extra: instruction, growingBaby: babyGrows(ctx) });
     const res = await this.claude.generate({
       label: "rewrite pages",
       system: STORY_SYSTEM_PROMPT,
@@ -658,24 +834,46 @@ export class AnthropicStoryProvider implements StoryProvider {
         const bad = x.pages.filter((pg) => pg.pageNumber < 1 || pg.pageNumber > n).map((pg) => pg.pageNumber);
         return bad.length ? [`Only pages 1 to ${n} exist (you returned ${bad.join(", ")}).`] : [];
       },
-      softCheck: (x) => verseProblems(x.pages.filter((pg) => wanted.has(pg.pageNumber)), ctx.options.voice, ctx.options.readingLevel),
+      softCheck: (x) => {
+        const mine = x.pages.filter((pg) => wanted.has(pg.pageNumber));
+        return [
+          ...verseProblems(mine, ctx.options.voice, ctx.options.readingLevel),
+          ...familyNameNotes(mine.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes),
+          // The parent's note may ask for an age ("say she's turning six"); otherwise nobody's age is said,
+          // except one a page already said before this change (a parent may have asked for it earlier),
+          // unless this note asks to take an age out.
+          ...mine.flatMap((pg) => {
+            const added = newStatedAge(pg.text, pages.find((o) => o.pageNumber === pg.pageNumber)?.text ?? "", ageAllow, removesAge(instruction));
+            return added ? [ageNote(`Page ${pg.pageNumber}`, added)] : [];
+          }),
+        ];
+      },
       maxTokens: MAX_TOKENS.revisePages,
     });
-    const changed = res.value.pages.filter((pg) => wanted.has(pg.pageNumber)).map((pg) => ({ pageNumber: pg.pageNumber, text: cleanStoryText(pg.text) }));
+    const changed = res.value.pages.filter((pg) => wanted.has(pg.pageNumber)).map((pg) => ({ pageNumber: pg.pageNumber, text: fix(cleanStoryText(pg.text)) }));
     return { usage: res.usage, value: { pages: changed } };
   }
 
   async reviseText(page: { text: string; scene: Scene | null }, instruction: string, ctx: StoryContext, around: PageSurroundings = {}): Promise<WithUsage<{ text: string }>> {
+    const notes = parentNotes(ctx, instruction);
+    const ageAllow = ageAllowance(ctx, { extra: instruction, growingBaby: babyGrows(ctx) });
+    const fix = (t: string) => fixFamilyNames(t, ctx, notes);
     const res = await this.claude.generate({
       label: "revise",
       system: STORY_SYSTEM_PROMPT,
       build: (p) => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around) + retryNote(p),
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
+      softCheck: (r) => [
+        ...familyNameNotes([{ pageNumber: 0, text: fix(r.text) }], ctx, notes),
+        // Nobody's age, unless the parent's note asks for it or the page already said that one before
+        // this change (and this note doesn't ask to take an age out).
+        ...((added) => (added ? [ageNote("The new text", added)] : []))(newStatedAge(r.text, page.text, ageAllow, removesAge(instruction))),
+      ],
       maxTokens: MAX_TOKENS.revise,
       effort: this.effortFor("reviseText"),
     });
-    return { ...res, value: { text: cleanStoryText(res.value.text) } };
+    return { ...res, value: { text: fix(cleanStoryText(res.value.text)) } };
   }
 
   describeCharacter(sheet: ImageData, subject?: ProfileSubject): Promise<WithUsage<CharacterBible>> {

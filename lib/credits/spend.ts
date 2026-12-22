@@ -41,8 +41,7 @@ export async function recordInlineSpend(
 /**
  * Charges what a failed inline call still cost (the AI service bills failed tries too), like any
  * other inline call: the spend log, credits, the daily cap and the cost reports all see it. The
- * row's payload says it failed (`failed`), so a failed AI rewrite or theme draft doesn't use up a
- * rewrite or theme allowance (lib/allowance). Does nothing when the error carries no cost, and never throws: if the
+ * row's payload says it failed (`failed`). Does nothing when the error carries no cost, and never throws: if the
  * book or page is gone, it is recorded without them, and as a last resort only charged.
  */
 export async function recordFailedInlineSpend(

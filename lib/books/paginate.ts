@@ -1,5 +1,5 @@
 import { isRecto } from "../print/geometry";
-import { paddingKinds, planPadding, type PageCountRules, type PaddingPlan } from "../print/padding";
+import { CLOSING_LAYOUTS, paddingKinds, planPadding, type PageCountRules, type PaddingPlan } from "../print/padding";
 import type { Layout } from "../schemas/story";
 import { VIGNETTE_STYLES } from "../schemas/theme";
 
@@ -64,7 +64,8 @@ export function settleLayouts<P extends { pageNumber: number; layout?: string; t
  * Turns the logical page list into physical interior pages. A spread takes two
  * facing pages and must start on a left-hand (verso) page; if it would start on
  * a right-hand page it is shown as a full-bleed page instead. Then the page count
- * is padded to the product's rules with designed pages at the back.
+ * is padded to the product's rules with designed pages at the back, and the book
+ * closes with StoryStar's "Our story" page as its very last page (CLOSING_LAYOUTS).
  */
 export function paginate(logical: LogicalPageRef[], rules: PageCountRules): Pagination {
   const pages: PhysicalPage[] = [];
@@ -83,8 +84,9 @@ export function paginate(logical: LogicalPageRef[], rules: PageCountRules): Pagi
     }
     pages.push({ number: n, side: isRecto(n) ? "recto" : "verso", pageId: lp.id, layout: lp.layout });
   }
-  const padding = planPadding(pages.length, rules);
-  for (const kind of paddingKinds(padding.padPages)) {
+  // The closing page counts as content when padding, so filler goes between The End and it.
+  const padding = planPadding(pages.length + CLOSING_LAYOUTS.length, rules);
+  for (const kind of [...paddingKinds(padding.padPages), ...CLOSING_LAYOUTS]) {
     const n = pages.length + 1;
     pages.push({ number: n, side: isRecto(n) ? "recto" : "verso", pageId: null, layout: kind });
   }

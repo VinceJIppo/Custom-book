@@ -40,7 +40,7 @@ describe("Lulu ordering adapter (no network)", () => {
             ])
           : null,
     ]);
-    const options = await lulu(f).shippingOptions(product, 32, address);
+    const options = await lulu(f).shippingOptions([{ product, pageCount: 32, quantity: 1 }], address);
     expect(options.map((o) => [o.level, o.costExclTax])).toEqual([
       ["MAIL", 4.99],
       ["EXPRESS", 39],
@@ -73,8 +73,8 @@ describe("Lulu ordering adapter (no network)", () => {
             )
           : null,
     ]);
-    const q = await lulu(f).quote(product, 32, address, "MAIL");
-    expect(q).toMatchObject({ printCost: 17.28, shippingCost: 5.39, fulfillmentCost: 0.81, fees: 0.5, tax: 1.78, total: 23.98, shippingLevel: "MAIL" });
+    const q = await lulu(f).quote([{ product, pageCount: 32, quantity: 1 }], address, "MAIL");
+    expect(q).toMatchObject({ printCost: 17.28, shippingCost: 5.39, fulfillmentCost: 0.81, fees: 0.5, tax: 1.78, total: 23.98, shippingLevel: "MAIL", itemCosts: [17.28] });
     expect(q.addressWarnings).toEqual([{ message: "street1: 12 Elm Street -> 12 Elm St" }]);
     expect(q.suggestedAddress).toMatchObject({ street1: "12 Elm St", postcode: "62704" });
     expect(api(calls)[0].body).toMatchObject({
@@ -93,11 +93,17 @@ describe("Lulu ordering adapter (no network)", () => {
           : null,
     ]);
     const state = await lulu(f).createOrder({
-      product,
-      pageCount: 32,
-      interiorUrl: "https://pub.example/api/files/i.pdf?sig=1",
-      coverUrl: "https://pub.example/api/files/c.pdf?sig=2",
-      title: "Oliver and the Giggle-Bell",
+      items: [
+        {
+          product,
+          pageCount: 32,
+          quantity: 1,
+          interiorUrl: "https://pub.example/api/files/i.pdf?sig=1",
+          coverUrl: "https://pub.example/api/files/c.pdf?sig=2",
+          title: "Oliver and the Giggle-Bell",
+          externalId: "order_123",
+        },
+      ],
       address,
       shippingLevel: "GROUND",
       externalId: "order_123",
@@ -120,6 +126,60 @@ describe("Lulu ordering adapter (no network)", () => {
     });
   });
 
+  it("prices several books together and sends them in one print job (one parcel, one shipping charge)", async () => {
+    const { f, calls } = fake([
+      token,
+      (url) =>
+        url.endsWith("/print-job-cost-calculations/")
+          ? Response.json(
+              {
+                currency: "USD",
+                line_item_costs: [{ total_cost_incl_tax: "17.28" }, { total_cost_incl_tax: "34.56" }],
+                shipping_cost: { total_cost_incl_tax: "7.10" },
+                fulfillment_cost: { total_cost_incl_tax: "0.81" },
+                fees: [],
+                total_tax: "3.10",
+                total_cost_incl_tax: "59.75",
+              },
+              { status: 201 },
+            )
+          : null,
+      (url, init) => (url.endsWith("/print-jobs/") && init.method === "POST" ? Response.json({ id: 77, status: { name: "CREATED" } }, { status: 201 }) : null),
+    ]);
+    const books = [
+      { product, pageCount: 32, quantity: 1 },
+      { product, pageCount: 24, quantity: 2 },
+    ];
+    const q = await lulu(f).quote(books, address, "GROUND");
+    expect(q).toMatchObject({ printCost: 51.84, shippingCost: 7.1, total: 59.75, itemCosts: [17.28, 34.56] });
+    expect(api(calls)[0].body).toMatchObject({
+      shipping_option: "GROUND",
+      line_items: [
+        { pod_package_id: product.sku, page_count: 32, quantity: 1 },
+        { pod_package_id: product.sku, page_count: 24, quantity: 2 },
+      ],
+    });
+    const urls = (n: number) => ({ interiorUrl: `https://pub.example/i${n}.pdf`, coverUrl: `https://pub.example/c${n}.pdf` });
+    const state = await lulu(f).createOrder({
+      items: [
+        { ...books[0], ...urls(1), title: "Book One", externalId: "item_1" },
+        { ...books[1], ...urls(2), title: "Book Two", externalId: "item_2" },
+      ],
+      address,
+      shippingLevel: "GROUND",
+      externalId: "order_9",
+      contactEmail: "owner@example.com",
+    });
+    expect(state.providerOrderId).toBe("77");
+    const job = api(calls)[1].body as { external_id: string; shipping_level: string; line_items: Array<{ external_id: string; title: string; quantity: number; printable_normalization: { interior: { source_url: string } } }> };
+    expect(job.external_id).toBe("order_9");
+    expect(job.shipping_level).toBe("GROUND");
+    expect(job.line_items.map((l) => [l.external_id, l.title, l.quantity, l.printable_normalization.interior.source_url])).toEqual([
+      ["item_1", "Book One", 1, "https://pub.example/i1.pdf"],
+      ["item_2", "Book Two", 2, "https://pub.example/i2.pdf"],
+    ]);
+  });
+
   it("finds an earlier print job by our exact order id (search can match other fields)", async () => {
     const { f, calls } = fake([
       token,
@@ -128,6 +188,18 @@ describe("Lulu ordering adapter (no network)", () => {
     const found = await lulu(f).findOrderByExternalId("order_123");
     expect(found?.providerOrderId).toBe("2");
     expect(api(calls)[0].url).toBe(`${LULU_SANDBOX}/print-jobs/?search=order_123`);
+  });
+
+  it("keeps every parcel's tracking when the books ship in more than one", () => {
+    const one = mapLuluJob({ id: 1, status: { name: "SHIPPED" }, line_items: [{ tracking_id: "T1", tracking_urls: ["https://track.example/T1"], carrier_name: "UPS" }, { tracking_id: "T1", tracking_urls: ["https://track.example/T1"] }] });
+    expect(one).toMatchObject({ trackingNumber: "T1", trackingUrl: "https://track.example/T1" });
+    expect(one.trackings).toBeUndefined();
+    const two = mapLuluJob({ id: 1, status: { name: "SHIPPED" }, line_items: [{ tracking_id: "T1", tracking_urls: ["https://track.example/T1"], carrier_name: "UPS" }, { tracking_id: "T2", tracking_urls: ["https://track.example/T2"], carrier_name: "UPS" }] });
+    expect(two.trackingNumber).toBe("T1");
+    expect(two.trackings).toEqual([
+      { number: "T1", url: "https://track.example/T1", carrier: "UPS" },
+      { number: "T2", url: "https://track.example/T2", carrier: "UPS" },
+    ]);
   });
 
   it("maps every Lulu status to ours, with a plain-English reason", () => {
@@ -180,7 +252,7 @@ describe("Lulu ordering adapter (no network)", () => {
 describe("refused printer keys", () => {
   it("say which Lulu account the keys must come from, as a setup error", async () => {
     const refused: typeof fetch = async () => new Response("{}", { status: 401 });
-    const err = await lulu(refused).shippingOptions(product, 32, address).catch((e) => e);
+    const err = await lulu(refused).shippingOptions([{ product, pageCount: 32, quantity: 1 }], address).catch((e) => e);
     expect(err).toBeInstanceOf(ProviderAuthError);
     expect(err.message).toMatch(/HTTP 401/);
     expect(err.message).toMatch(/developers\.sandbox\.lulu\.com/);
@@ -196,7 +268,7 @@ describe("Lulu production while live orders are off", () => {
       return new Response("{}", { status: 200 });
     };
     const p = new LuluPrintProvider({ baseUrl: "https://api.lulu.com", clientKey: "key", clientSecret: "secret", fetchImpl: f, liveBlocked: true });
-    const err = await p.shippingOptions(product, 32, address).catch((e) => e);
+    const err = await p.shippingOptions([{ product, pageCount: 32, quantity: 1 }], address).catch((e) => e);
     expect(err).toBeInstanceOf(ProviderSetupError);
     expect(err.message).toMatch(/ALLOW_LIVE_ORDERS/);
     expect(called).toBe(false);
@@ -212,7 +284,7 @@ describe("Lulu production while live orders are off", () => {
     try {
       const router = getPrintRouter();
       expect((await router.defaultProduct("square-8.5")).pageRules).toBeTruthy();
-      const err = await router.provider("lulu").shippingOptions(product, 32, address).catch((e) => e);
+      const err = await router.provider("lulu").shippingOptions([{ product, pageCount: 32, quantity: 1 }], address).catch((e) => e);
       expect(err).toBeInstanceOf(ProviderSetupError);
     } finally {
       for (const k of keys) {

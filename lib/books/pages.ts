@@ -6,7 +6,6 @@ import { addCost } from "../providers/types";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
 import type { Book, Prisma } from "@prisma/client";
-import { checkAllowance } from "../allowance";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
 import { getStoryProvider } from "../providers/registry";
@@ -21,6 +20,7 @@ import { isAdminEmail } from "../admin";
 import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
 import { imageProviderChoice } from "../providers/registry";
+import { whileVisitorWaits } from "../visitorWait";
 
 /**
  * Single-page editing. Every change that alters a page first saves the current
@@ -55,8 +55,8 @@ export async function snapshotPage(pageId: string, note?: string, tx: Prisma.Tra
   return next;
 }
 
-export async function checkNote(note: string, userId?: string): Promise<string | null> {
-  const hit = checkFieldsForProtectedNames({ note });
+export async function checkNote(note: string, userId?: string, allow?: string[]): Promise<string | null> {
+  const hit = checkFieldsForProtectedNames({ note }, { allow });
   if (hit) return hit.match.message;
   const mod = await moderate(note, userId ? { userId } : undefined);
   return mod.ok ? null : (mod.message ?? "Please rephrase that note.");
@@ -113,8 +113,6 @@ async function reviseTextWithAILocked(userId: string, pageId: string, instructio
   const note = instruction.trim().slice(0, 300);
   if (!note) return { ok: false, message: "Tell us what to change." };
   // The free checks first, then the (paid) word check.
-  const overLimit = await checkAllowance(userId, "rewrite");
-  if (overLimit) return { ok: false, message: overLimit };
   const budget = await underBudget(userId, REWRITE_USD);
   if (budget) return { ok: false, message: budget };
   const problem = await checkNote(note, userId);
@@ -125,8 +123,11 @@ async function reviseTextWithAILocked(userId: string, pageId: string, instructio
   let res;
   try {
     // At most COST_CEILING_FACTOR times a rewrite's usual cost, and room for one full try more, before a new try (lib/cost/ceiling.ts).
-    res = await oneAtATime(userId, () =>
-      withCostCeiling("page.revise", ceilingFor(REWRITE_USD, storyTryUsd(MAX_TOKENS.revise, INPUT_TOKENS.revise)), () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx, around)),
+    // The parent waits for it: the shorter time limits (lib/visitorWait.ts).
+    res = await whileVisitorWaits(() =>
+      oneAtATime(userId, () =>
+        withCostCeiling("page.revise", ceilingFor(REWRITE_USD, storyTryUsd(MAX_TOKENS.revise, INPUT_TOKENS.revise)), () => getStoryProvider().reviseText({ text: page.text, scene: (page.scene as never) ?? null }, note, ctx, around)),
+      ),
     );
   } catch (err) {
     // A failed rewrite is charged for what it cost (it doesn't use up a rewrite) and the page stays as it was.
@@ -167,8 +168,6 @@ async function requestNewArtLocked(userId: string, pageId: string, mode: "redraw
   if (mode === "edit" && !page.imageKey) return { ok: false, message: "This page has no picture yet. Use Redraw instead." };
   const active = await db.generationJob.count({ where: { pageId, status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "This page is already being redrawn." };
-  const overLimit = await checkAllowance(userId, "redraw");
-  if (overLimit) return { ok: false, message: overLimit };
   const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * 2;
   const budget = await underBudget(userId, price);
   if (budget) return { ok: false, message: budget };
@@ -199,8 +198,6 @@ async function requestNewCoverLocked(userId: string, bookId: string, note?: stri
   const clean = note?.trim().slice(0, 300) || undefined;
   const active = await db.generationJob.count({ where: { bookId, type: "book.cover", status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "The cover is already being redrawn." };
-  const overLimit = await checkAllowance(userId, "redraw");
-  if (overLimit) return { ok: false, message: overLimit };
   const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
   const budget = await underBudget(userId, price);
   if (budget) return { ok: false, message: budget };
@@ -259,6 +256,8 @@ export async function restoreVersion(userId: string, pageId: string, versionId: 
   if (!page) return { ok: false, message: "Page not found." };
   const v = await db.pageVersion.findFirst({ where: { id: versionId, pageId } });
   if (!v) return { ok: false, message: "Version not found." };
+  const drawing = await db.generationJob.count({ where: { pageId, type: { in: ["page.illustrate", "page.edit"] }, status: { in: ["queued", "running"] } } });
+  if (drawing) return { ok: false, message: "This page's picture is being drawn. Restore it once it's done." };
   await db.$transaction(async (tx) => {
     await snapshotPage(page.id, `Restored version ${v.version}`, tx);
     await tx.page.update({

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/BackLink";
 import { ChildForm } from "@/components/ChildForm";
 import { requireOnboardedUser } from "@/lib/session";
 import { getChild } from "@/lib/children/service";
@@ -15,7 +16,10 @@ export default async function EditChild({ params }: { params: Promise<{ id: stri
   const baby = child.newborn ? parseBabyLook(child.babyLook) : null;
   return (
     <div className="space-y-6">
-      <h1 className="heading">Edit {child.firstName}</h1>
+      <div>
+        <BackLink href={`/children/${child.id}/character`}>{`Back to ${child.nickname || child.firstName}'s page`}</BackLink>
+        <h1 className="heading mt-1">Edit {child.firstName}</h1>
+      </div>
       <ChildForm
         initial={{
           id: child.id,

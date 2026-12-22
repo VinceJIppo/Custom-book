@@ -14,8 +14,7 @@ import { blockAccount } from "@/lib/accounts/approval";
 import { creditProblem, getCredits, rewardForOrder } from "@/lib/credits";
 import { startCreditPurchase, PACKS_NOT_OPEN } from "@/lib/credits/purchase";
 import { paymentsAreReal, paymentsGiveCredits } from "@/lib/payments/realMoney";
-import { isPayer, resetPayerCache } from "@/lib/payments/payer";
-import { getAllowance } from "@/lib/allowance";
+import { isPayer, resetPayerCache, paidCounts, paidCountsFor } from "@/lib/payments/payer";
 import { handlePaymentEvent, handlePaymentWebhook, refundOrder } from "@/lib/orders/service";
 import { dailyUsage } from "@/lib/cost/usage";
 import { inlineCallProblem } from "@/lib/cost/inlineGuard";
@@ -303,7 +302,7 @@ describe("free credits from test payments", () => {
     });
   });
 
-  it("only live payments make a paying customer or raise the level on the live site", async () => {
+  it("only live payments make a paying customer or count as a printed order on the live site", async () => {
     const user = await makeUser("buyer@example.com");
     resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
     await withEnv({ ...PROD, ...LIVE }, async () => {
@@ -313,18 +312,14 @@ describe("free credits from test payments", () => {
       await db.creditPurchase.create({ data: { userId: user.id, amountUsd: 10, priceCents: 1000, paymentProvider: "stripe", status: "paid", paidAt: new Date(), live: false } });
       resetPayerCache();
       expect(await isPayer(user.id)).toBe(false);
-      const before = await getAllowance(user.id);
-      expect(before.paidOrders).toBe(0);
-      expect(before.tier.id).toBe("starter");
-      // A live pack makes a paying customer; a live book order also raises the level.
+      expect((await paidCounts(user.id)).orders).toBe(0);
+      // A live pack makes a paying customer; a live book order also counts as a printed order.
       await db.creditPurchase.create({ data: { userId: user.id, amountUsd: 10, priceCents: 1000, paymentProvider: "stripe", status: "paid", paidAt: new Date(), live: true } });
       resetPayerCache();
       expect(await isPayer(user.id)).toBe(true);
-      expect((await getAllowance(user.id)).tier.id).toBe("starter");
+      expect((await paidCounts(user.id)).orders).toBe(0);
       await db.order.create({ data: { userId: user.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: true } });
-      const after = await getAllowance(user.id);
-      expect(after.paidOrders).toBe(1);
-      expect(after.tier.id).toBe("member");
+      expect((await paidCounts(user.id)).orders).toBe(1);
     });
   });
 
@@ -332,10 +327,10 @@ describe("free credits from test payments", () => {
     const user = await makeUser("buyer@example.com");
     await db.order.create({ data: { userId: user.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: false } });
     expect(await isPayer(user.id)).toBe(true);
-    expect((await getAllowance(user.id)).paidOrders).toBe(1);
+    expect((await paidCounts(user.id)).orders).toBe(1);
   });
 
-  it("a chargeback on a book order ends paying status and the level after real payments start", async () => {
+  it("a chargeback on a book order ends paying status after real payments start", async () => {
     const user = await makeUser("buyer@example.com");
     resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
     await withEnv({ ...PROD, ...LIVE }, async () => {
@@ -343,14 +338,12 @@ describe("free credits from test payments", () => {
         data: { userId: user.id, provider: "mock", bookTitle: "T", status: "in_production", paidAt: new Date(), live: true, paymentProvider: "mock", paymentRef: "pi_live_1" },
       });
       expect(await isPayer(user.id)).toBe(true);
-      expect((await getAllowance(user.id)).tier.id).toBe("member");
+      expect((await paidCounts(user.id)).orders).toBe(1);
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_live_1", reason: "disputed" });
       // No cache reset here: the chargeback itself drops the cached answer.
       expect(await isPayer(user.id)).toBe(false);
-      const a = await getAllowance(user.id);
-      expect(a.paidOrders).toBe(0);
-      expect(a.tier.id).toBe("starter");
+      expect((await paidCounts(user.id)).orders).toBe(0);
       const disputed = await db.order.findUniqueOrThrow({ where: { id: order.id } });
       expect(disputed.status).toBe("disputed");
       expect((disputed.statusHistory as Array<{ status: string }>).filter((h) => h.status === "disputed")).toHaveLength(1);
@@ -393,7 +386,7 @@ describe("free credits from test payments", () => {
       expect(await db.creditEntry.findMany({ where: { userId: user.id, kind: "refund" }, select: { amountUsd: true, note: true } })).toEqual([
         { amountUsd: -unspent, note: "Order charged back: book credits removed" },
       ]);
-      expect((await getAllowance(user.id)).tier.id).toBe("starter");
+      expect((await paidCounts(user.id)).orders).toBe(0);
 
       // The bank sides with us (the message may come twice): the order is back where it was, counts
       // again, and its credits come back once.
@@ -404,7 +397,7 @@ describe("free credits from test payments", () => {
       expect(o.status).toBe("in_production");
       expect((o.statusHistory as Array<{ message?: string }>).at(-1)?.message).toBe("Payment dispute closed: the payment stands");
       expect(await isPayer(user.id)).toBe(true);
-      expect((await getAllowance(user.id)).tier.id).toBe("member");
+      expect((await paidCounts(user.id)).orders).toBe(1);
     });
   });
 
@@ -428,7 +421,7 @@ describe("free credits from test payments", () => {
       expect((await getCredits(user.id)).balanceUsd).toBe(afterDispute);
       expect(await db.creditEntry.count({ where: { userId: user.id, kind: "grant", note: { contains: "returned" } } })).toBe(0);
       expect(await isPayer(user.id)).toBe(false);
-      expect((await getAllowance(user.id)).tier.id).toBe("starter");
+      expect((await paidCounts(user.id)).orders).toBe(0);
       // Nor can an admin then refund it a second time.
       expect((await refundOrder(order.id)).ok).toBe(false);
     });
@@ -442,27 +435,65 @@ describe("free credits from test payments", () => {
       await db.creditPurchase.create({ data: { userId: user.id, amountUsd: 100, priceCents: 10000, paymentProvider: "mock", paymentRef: "pi_pack", status: "paid", paidAt: new Date(), live: true } });
       await db.order.create({ data: { userId: user.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: true, paymentProvider: "credits", paymentRef: "credits_1" } });
       expect(await isPayer(user.id)).toBe(true);
-      expect((await getAllowance(user.id)).tier.id).toBe("member");
+      expect((await paidCounts(user.id)).orders).toBe(1);
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       // The pack is charged back after its credits were spent (nothing is left to take back).
       await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_pack", reason: "disputed" });
       expect(await isPayer(user.id)).toBe(false);
-      let a = await getAllowance(user.id);
-      expect(a.paidOrders).toBe(0);
-      expect(a.tier.id).toBe("starter");
+      expect((await paidCounts(user.id)).orders).toBe(0);
 
       // The same when the card payment was a printed book: the books its credits paid for go with it.
       const other = await makeUser("second@example.com");
       await db.order.create({ data: { userId: other.id, provider: "mock", bookTitle: "T", status: "delivered", paidAt: new Date(), live: true, paymentProvider: "mock", paymentRef: "pi_card" } });
       await db.order.create({ data: { userId: other.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: true, paymentProvider: "credits", paymentRef: "credits_2" } });
       await db.order.create({ data: { userId: other.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), live: true, paymentProvider: "credits", paymentRef: "credits_3" } });
-      expect((await getAllowance(other.id)).tier.id).toBe("star");
+      expect((await paidCounts(other.id)).orders).toBe(3);
       await handlePaymentEvent({ type: "payment.reversed", paymentRef: "pi_card", reason: "disputed" });
       expect(await isPayer(other.id)).toBe(false);
-      a = await getAllowance(other.id);
-      expect(a.paidOrders).toBe(0);
-      expect(a.tier.id).toBe("starter");
+      expect((await paidCounts(other.id)).orders).toBe(0);
     });
+  });
+
+  it("the customer list's grouped counts give every account the same answer as paidCounts", async () => {
+    resetProviders({ email: new MockEmailProvider(), payment: new MockPaymentProvider() });
+    const order = (userId: string, data: { status?: string; live?: boolean; paymentProvider?: string; paid?: boolean }) =>
+      db.order.create({ data: { userId, provider: "mock", bookTitle: "T", status: data.status ?? "shipped", paidAt: data.paid === false ? null : new Date(), live: data.live ?? true, paymentProvider: data.paymentProvider ?? "mock" } });
+    const pack = (userId: string, live = true, status = "paid") => db.creditPurchase.create({ data: { userId, amountUsd: 10, priceCents: 1000, paymentProvider: "mock", status, paidAt: new Date(), live } });
+    const nobody = await makeUser("nobody@example.com");
+    const card = await makeUser("card@example.com");
+    await order(card.id, {});
+    await order(card.id, { paymentProvider: "credits" });
+    await order(card.id, { status: "refunded" });
+    await order(card.id, { paid: false, status: "awaiting_payment" });
+    const creditsOnly = await makeUser("credits-only@example.com");
+    await order(creditsOnly.id, { paymentProvider: "credits" });
+    const packer = await makeUser("packer@example.com");
+    await pack(packer.id);
+    await pack(packer.id, true, "refunded");
+    await order(packer.id, { paymentProvider: "credits" });
+    await order(packer.id, { paymentProvider: "credits", status: "disputed" });
+    const testCard = await makeUser("test-card@example.com");
+    await order(testCard.id, { live: false });
+    await pack(testCard.id, false);
+    const ids = [nobody.id, card.id, creditsOnly.id, packer.id, testCard.id];
+    const compare = async () => {
+      const grouped = await paidCountsFor([...ids, card.id]);
+      expect([...grouped.keys()].sort()).toEqual([...ids].sort());
+      for (const id of ids) expect(grouped.get(id), id).toEqual(await paidCounts(id));
+      return ids.map((id) => grouped.get(id));
+    };
+    // Outside production every payment counts; on the live site only live ones.
+    expect(await compare()).toEqual([
+      { payer: false, orders: 0 },
+      { payer: true, orders: 2 },
+      { payer: false, orders: 0 },
+      { payer: true, orders: 1 },
+      { payer: true, orders: 1 },
+    ]);
+    await withEnv({ ...PROD, ...LIVE }, async () => {
+      expect((await compare())[4]).toEqual({ payer: false, orders: 0 });
+    });
+    expect(await paidCountsFor([])).toEqual(new Map());
   });
 
   it("a refund ends paying status straight away, from the admin button or the payment dashboard", async () => {
@@ -625,8 +656,8 @@ describe("approving a character drawing", () => {
       lockDuringDelete.push((await db.user.findUniqueOrThrow({ where: { id: user.id } })).moneyLockUntil);
     });
     expect(await approveSheetOption(user.id, sheet.id, 1)).toEqual({ ok: true, deletedPhotos: 1 });
-    // One delete for the unused option, one for the photo, both after the lock was released.
-    expect(lockDuringDelete).toEqual([null, null]);
+    // The unused option and its screen copy, then the photo, all after the lock was released.
+    expect(lockDuringDelete).toEqual([null, null, null]);
     expect(await db.childPhoto.count({ where: { childId: sheet.childId } })).toBe(0);
   });
 
