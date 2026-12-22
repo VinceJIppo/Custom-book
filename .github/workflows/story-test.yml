@@ -1,0 +1,97 @@
+# Writes the three test stories of the story maker's phase 1 with the real writer, and saves them on the
+# workshop branch. It spends about $3.20 of StoryStar's own AI credit each time, so it starts only when
+# workshop/story-maker/phase-1/run-number.txt is changed on that branch, and never twice for one number.
+# This repository is public: anyone can read this run's log and the stories it saves.
+name: Story test
+
+on:
+  push:
+    branches: [claude/voice-workshop]
+    paths: [workshop/story-maker/phase-1/run-number.txt]
+
+permissions:
+  contents: write # to save the stories on the workshop branch
+
+concurrency:
+  group: story-test
+  cancel-in-progress: false
+
+jobs:
+  write-stories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BRANCH: claude/voice-workshop
+    steps:
+      # The branch as it is now, not as it was when the run was asked for: a run repeated from GitHub's own
+      # "Re-run" button then sees the stories already saved, and stops before spending anything.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: claude/voice-workshop
+          persist-credentials: false
+
+      - name: Pick the results folder
+        run: |
+          number=$(tr -dc '0-9' < workshop/story-maker/phase-1/run-number.txt)
+          if [ -z "$number" ]; then echo "::error::run-number.txt needs a number."; exit 1; fi
+          results="workshop/story-maker/phase-1/results/run-$number"
+          if [ -e "$results" ]; then echo "::error::Run $number is already saved. Use the next number."; exit 1; fi
+          echo "RESULTS=$results" >> "$GITHUB_ENV"
+
+      # Free, and before anything slow: listing the models costs nothing.
+      - name: Check the writer's key
+        env:
+          KEY: ${{ secrets.STORYSTAR_ANTHROPIC_API_KEY }}
+        run: |
+          key=$(printf %s "$KEY" | tr -d '[:space:]')
+          if [ -z "$key" ]; then echo "::error::No key yet. Add the secret STORYSTAR_ANTHROPIC_API_KEY in the repository's settings."; exit 1; fi
+          code=$(printf 'x-api-key: %s\n' "$key" | curl -sS -o /dev/null -w '%{http_code}' -H @- -H 'anthropic-version: 2023-06-01' https://api.anthropic.com/v1/models) || true
+          if [ "$code" != 200 ]; then echo "::error::The AI service refused the key (answer $code). Nothing was spent."; exit 1; fi
+          echo "The key works."
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install the app
+        run: |
+          npm ci --no-audit --no-fund
+          cp .env.example .env.local
+          npm run db:push
+
+      - name: Write the three stories
+        env:
+          KEY: ${{ secrets.STORYSTAR_ANTHROPIC_API_KEY }}
+          # Never the practice writer: without a working key this fails instead.
+          STORY_PROVIDER: anthropic
+        run: |
+          ANTHROPIC_API_KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          export ANTHROPIC_API_KEY
+          unset KEY
+          bash workshop/story-maker/phase-1/run-test.sh "$RESULTS"
+
+      # A second copy, in case saving to the branch fails: the stories are already paid for.
+      - name: Keep a copy with the run
+        if: always() && env.RESULTS != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-stories
+          path: ${{ env.RESULTS }}
+          if-no-files-found: ignore
+
+      - name: Save the stories on the workshop branch
+        if: always() && env.RESULTS != ''
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(ls -A "$RESULTS" 2>/dev/null)" ]; then echo "No stories to save."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$RESULTS"
+          git commit -qm "Story maker phase 1: the test stories the real writer wrote"
+          remote="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          for try in 1 2 3; do
+            git push -q "$remote" "HEAD:$BRANCH" && exit 0
+            git pull -q --rebase "$remote" "$BRANCH"
+          done
+          exit 1

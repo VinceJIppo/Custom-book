@@ -1,7 +1,7 @@
 # Build Plan: The Admin Story Maker
 
 **Status on 2026-12-22** (written the same day, against that day's production code):
-- **Phase 1:** built, and reviewed twice by a fresh reader. Every built-in story's prompts are unchanged. **The real test has not run:** cloud sessions refuse the writer's key. See `phase-1/run-the-test.md`.
+- **Phase 1:** built, and reviewed twice by a fresh reader. Every built-in story's prompts are unchanged. **The real test has not run yet:** cloud sessions refuse the writer's key, so GitHub runs it. See `phase-1/run-the-test.md`.
 - **Phase 2:** only the two fixes that don't depend on the test are built. The theme editor keeps every character and color, and picking a story in All options sets its voice and length. The rest waits for the test.
 - **Phases 3 and 4:** not started. They wait for the test, as agreed.
 

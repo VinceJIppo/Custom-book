@@ -2,23 +2,30 @@
 
 **Status on 2026-12-22:** not run yet. No money was spent.
 
-**Why it waits.** The test uses StoryStar's own writer, with StoryStar's own key. Cloud sessions now refuse a key that belongs to a different Claude account from the one running the session, so all three stories were turned away before a word was written. It has to run on your own computer instead.
+**Why it waits.** The test uses StoryStar's own writer, with StoryStar's own key. Cloud sessions refuse a key that belongs to a different Claude account from the one running the session, so all three stories were turned away before a word was written. A new key doesn't help. GitHub runs the test instead.
 
 **What it costs.** About $3.20 for all three. No pictures are drawn.
 
-## The Easy Way
+## The Way We Chose: GitHub Runs It
 
-Open this project in Claude Code on your own computer (not a cloud session) and say:
+`.github/workflows/story-test.yml` does the whole test. It checks the key first, for free, and it only starts when `run-number.txt` in this folder is changed on the `claude/voice-workshop` branch. A number is never paid for twice.
 
-> Get the latest `claude/voice-workshop` branch and follow workshop/story-maker/phase-1/run-the-test.md
+1. The owner adds the key once, in a phone or computer browser: the repository on github.com, Settings, Secrets and variables, Actions, New repository secret. Name: `STORYSTAR_ANTHROPIC_API_KEY`. Never paste a key into a chat or a file.
+2. Claude puts the next number in `run-number.txt` and pushes it.
+3. The stories arrive in `results/run-<number>/` on the workshop branch.
+4. When the test is over, the owner deletes the secret, and Claude deletes the workflow.
 
-StoryStar's writer key must be in the project's `.env.local` file as `ANTHROPIC_API_KEY`. Add it to the file yourself. Never paste a key into a chat.
+**This repository is public.** Anyone can read the run's log and the finished stories. Nobody can read the key: GitHub hides it, and never gives it to a copy of the project made by someone else.
+
+## Another Way: Your Own Computer
+
+Open this project in Claude Code on your own computer (not a cloud session) and ask it to follow this page. StoryStar's writer key must be in the project's `.env.local` file as `ANTHROPIC_API_KEY`. Add it to the file yourself.
 
 ## The Commands
 
 Once: `npm install`, then `npm run db:push`.
 
-Then these three. They can run at the same time.
+Then these three, or all of them at once with `bash workshop/story-maker/phase-1/run-test.sh <folder>`.
 
 ```
 npm run sample-stories -- --stories telling-the-moon:telling-the-moon --siblings "Oliver:3:he" --grownup "Mom:Mama:she" --json story-lab/moon-a-today.json
