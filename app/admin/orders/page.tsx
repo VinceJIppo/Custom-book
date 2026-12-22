@@ -10,11 +10,13 @@ import { checkStatusAction, closeDisputeAction, refundOrderAction, resendOrderAc
 import type { ShippingAddress } from "@/lib/providers/print/types";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 import { viewerTimes } from "@/lib/time";
+import { testPaymentOf } from "@/lib/orders/testOrders";
+import { DeleteTestOrder } from "./DeleteTestOrder";
 
 export const dynamic = "force-dynamic";
 
 /** Every order with its printer status, plus the actions that need a human. */
-export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ error?: string; refunded?: string; resent?: string; status?: string; disputeClosed?: string }> }) {
+export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ error?: string; refunded?: string; resent?: string; status?: string; disputeClosed?: string; deleted?: string }> }) {
   const user = await requireOnboardedUser();
   if (!isAdmin(user)) notFound();
   const sp = await searchParams;
@@ -30,6 +32,8 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const counted = orders.filter((o) => o.paidAt && !isReversed(o.status));
   const paidCents = counted.reduce((s, o) => s + o.totalCents, 0);
   const marginCents = counted.reduce((s, o) => s + Math.round((quoteOf(o)?.margin ?? 0) * 100), 0);
+  // The short order number of a test order just deleted (lib/orders/testOrders.ts).
+  const deleted = sp.deleted && /^[A-Z0-9]{1,12}$/i.test(sp.deleted) ? sp.deleted.toUpperCase() : null;
 
   return (
     <div className="space-y-6">
@@ -58,6 +62,11 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
           Dispute closed.
         </p>
       )}
+      {deleted && (
+        <p className="ss-note ss-note--success" role="status" data-testid="test-order-deleted">
+          Test order {deleted} deleted, with its printer checks. Its book and the account&apos;s credits are unchanged, and nothing changed at the printer or with Stripe.
+        </p>
+      )}
       <nav className="flex flex-wrap gap-2" aria-label="Filter by status">
         {["", "awaiting_payment", "paid", "created", "in_production", "shipped", "delivered", "rejected", "failed", "refunded", "disputed"].map((s) => (
           <Link key={s || "all"} href={s ? `/admin/orders?status=${s}` : "/admin/orders"} className={`ss-chip ${sp.status === s || (!sp.status && !s) ? "border-2 border-delft bg-delft-wash" : ""}`} aria-current={sp.status === s || (!sp.status && !s) ? "page" : undefined}>
@@ -82,12 +91,21 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
             {orders.map((o) => {
               const a = o.address as unknown as ShippingAddress | null;
               const back = `/admin/orders${sp.status ? `?status=${sp.status}` : ""}`;
+              // Paid with a test card: no real money, so an admin may delete it.
+              const test = testPaymentOf(o);
               return (
                 <tr key={o.id} className="border-t border-line align-top">
                   <td className="p-3">
                     <Link href={`/orders/${o.id}`} className="ss-link">
                       {o.id.slice(-8).toUpperCase()}
                     </Link>
+                    {test && (
+                      <div className="my-1">
+                        <span className="ss-pill whitespace-nowrap" data-testid="test-payment">
+                          Test payment
+                        </span>
+                      </div>
+                    )}
                     <div>{o.bookTitle}</div>
                     <div className="text-ink-muted">{times.moment(o.createdAt)}</div>
                   </td>
@@ -149,6 +167,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                         <button className="ss-btn ss-btn--danger ss-btn--sm whitespace-nowrap">Refund</button>
                       </form>
                     )}
+                    {test && <DeleteTestOrder orderId={o.id} back={back} />}
                   </td>
                 </tr>
               );

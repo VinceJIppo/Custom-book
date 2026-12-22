@@ -24,6 +24,7 @@ import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
 import { isAdminEmail } from "../admin";
 import { whileVisitorWaits } from "../visitorWait";
+import { accountBlockOf, giveBackCheck, PHOTO_CHECKS_PAUSED } from "../ai/accountBlocked";
 import type { FaceBox, PhotoCheck, PhotoSubject } from "../providers/vision/types";
 import type { ImageData } from "../providers/types";
 import { isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../schemas/child";
@@ -104,8 +105,8 @@ async function ownedChild(userId: string, childId: string) {
 /** `detail` is the technical reason, shown only to admins. `note`: a described dog's photo kept under the gentler check. */
 export type PhotoResult =
   | { ok: true; photoId: string; note?: string }
-  /** crop: where the main face is (fractions), when cropping to it would likely fix the photo. */
-  | { ok: false; message: string; problems: string[]; detail?: string; crop?: FaceBox };
+  /** crop: where the main face is (fractions), when cropping to it would likely fix the photo. unavailable: photo checks are paused (the AI service refused StoryStar's account). */
+  | { ok: false; message: string; problems: string[]; detail?: string; crop?: FaceBox; unavailable?: true };
 
 /**
  * Adds one photo: requires guardian consent (not for a pet), normalizes it (HEIC, rotation,
@@ -133,7 +134,7 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
   if (count >= MAX_PHOTOS) return { ok: false, message: `You can upload up to ${MAX_PHOTOS} photos. Remove one first.`, problems: [] };
 
   const r = await checkPhotoBytes(userId, file, subject, { childId });
-  if (!r.ok) return { ok: false, message: r.message, problems: [], ...(r.detail ? { detail: r.detail } : {}) };
+  if (!r.ok) return { ok: false, message: r.message, problems: [], ...(r.detail ? { detail: r.detail } : {}), ...(r.reason === "unavailable" ? { unavailable: true as const } : {}) };
   // A described dog's photo only has to show an animal and no people: the description fills in the rest.
   const v = photoVerdict(r.check, subject, !!petDescription(child));
   if (!v.ok) return { ok: false, message: v.message, crop: v.crop, problems: v.problems };
@@ -147,7 +148,8 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
 /** What checkPhotoBytes found: the normalized photo and the checker's answer, or why there is no answer. */
 export type PhotoBytesResult =
   | { ok: true; photo: ImageData; check: PhotoCheck }
-  | { ok: false; reason: "unreadable" | "busy" | "hourly" | "daily" | "credits" | "refused" | "failed"; message: string; detail?: string };
+  /** unavailable: the AI service refused StoryStar's own account (lib/ai/accountBlocked.ts): not charged, and no "try again" until it's fixed. */
+  | { ok: false; reason: "unreadable" | "busy" | "hourly" | "daily" | "credits" | "refused" | "failed" | "unavailable"; message: string; detail?: string };
 
 /** Photos one account may send to be read in an hour, checked or not: three times its hourly photo checks (60 by default). Admins aren't limited, as with every photo limit. */
 export const photoReadsPerHour = () => 3 * getConfig().PHOTO_CHECKS_PER_HOUR;
@@ -217,9 +219,20 @@ export async function checkPhotoBytes(userId: string, bytes: Buffer, subject: Ph
     check = await whileVisitorWaits(() => oneAtATime(userId, () => withCostCeiling("photo.check", checkCeilingUsd(vision.model, checkUsd), () => vision.checkPhoto(photo, subject))));
     if (!check) return { ok: false, reason: "busy", message: BUSY_MESSAGE };
   } catch (err) {
+    const detail = `Photo check (vision provider): ${String(err).slice(0, 300)}`;
+    const block = accountBlockOf(err);
+    if (block) {
+      // StoryStar's own account was refused (the key, credits, the spend limit): nothing the parent did,
+      // and trying again won't help until it's fixed. Not charged, and the check doesn't count toward
+      // the hour's limit. The admins were told (lib/ai/accountBlocked.ts). An earlier try of this check
+      // that got an answer (bad JSON, say) was billed, and is charged like any failed check's.
+      await recordFailedInlineSpend(userId, "photo.check", err, { payload });
+      await giveBackCheck("photo.check", userId);
+      log.warn("Photo check paused: the AI service refused StoryStar's account", { ...payload, reason: block.reason, requestId: block.requestId });
+      return { ok: false, reason: "unavailable", message: PHOTO_CHECKS_PAUSED, detail: `AI service account blocked (${block.reason}). ${detail}` };
+    }
     // The failed check still cost money: charged like any other.
     await recordFailedInlineSpend(userId, "photo.check", err, { payload });
-    const detail = `Photo check (vision provider): ${String(err).slice(0, 300)}`;
     if ((err as { permanent?: boolean }).permanent) {
       // A final answer for this photo (the AI service won't look at it, or the check ran far too
       // long): checking the same photo again would get the same, and cost money each time.

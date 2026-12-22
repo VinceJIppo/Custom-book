@@ -14,11 +14,14 @@ import { IdempotencyKeyReusedError, PermanentProviderError } from "../types";
 
 export class ResendEmailProvider implements EmailProvider {
   readonly name = "resend";
-  constructor(private readonly opts: { apiKey: string; from: string; fetchImpl?: typeof fetch }) {}
+  /** timeoutMs: how long one send may take before it gives up (15 s by default), so a hung request never holds up whoever is waiting on it. */
+  constructor(private readonly opts: { apiKey: string; from: string; fetchImpl?: typeof fetch; timeoutMs?: number }) {}
 
   async send(m: EmailMessage) {
     const res = await (this.opts.fetchImpl ?? fetch)("https://api.resend.com/emails", {
       method: "POST",
+      // Gives up as a failed send (tried again like any other): the idempotency key keeps a late success from going out twice.
+      signal: AbortSignal.timeout(this.opts.timeoutMs ?? 15_000),
       headers: {
         Authorization: `Bearer ${this.opts.apiKey}`,
         "Content-Type": "application/json",

@@ -14,6 +14,7 @@ import { deviceSummary, shortWait, whatHappened } from "@/lib/siteHealth/describ
 import { Disclosure } from "@/components/Disclosure";
 import { REPORT_AFTER_FAILURES } from "@/components/clientReport";
 import { viewerTimes, type ViewerTimes } from "@/lib/time";
+import { aiBlockedState, BLOCK_AFFECTS, BLOCK_FIX, type AccountBlockReason } from "@/lib/ai/accountBlocked";
 import { moveMisplacedAction } from "./actions";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
@@ -98,6 +99,44 @@ async function workerCheck(times: ViewerTimes): Promise<Check> {
     };
   } catch (err) {
     return { name, ok: false, detail: `Couldn't read the worker's check-in: ${String(err).slice(0, 300)}` };
+  }
+}
+
+/** Why the AI service refuses StoryStar's account, in a few words. */
+const BLOCK_REASON: Record<AccountBlockReason, string> = {
+  key: "the API key was refused",
+  permission: "the API key isn't allowed to do this",
+  credits: "the credit balance is too low",
+  spend: "the spend limit is reached",
+  model: "the model wasn't found",
+  "on-hold": "the account is on hold",
+};
+
+/**
+ * Whether the AI service is refusing StoryStar's own account (lib/ai/accountBlocked.ts): blocked
+ * since when and why, what it said and how to fix it, while it lasts. It clears itself after the
+ * next AI call that gets an answer.
+ */
+async function aiServiceCheck(times: ViewerTimes): Promise<Check> {
+  const name = "AI service";
+  const now = new Date();
+  try {
+    const s = await aiBlockedState();
+    if (!s) return { name, ok: true, detail: "Not blocked: the AI service isn't refusing StoryStar's account." };
+    const since = new Date(s.since);
+    const last = new Date(s.lastAt);
+    return {
+      name,
+      ok: false,
+      detail: (
+        <span data-testid="health-ai-blocked">
+          Blocked since {times.moment(since, "dayTime")} ({BLOCK_REASON[s.reason] ?? s.reason}). Last refused {duration(now.getTime() - last.getTime())} ago. {BLOCK_AFFECTS} Anthropic said: {s.status ? `${s.status} ` : ""}
+          {s.message} (request id {s.requestId ?? "none given"}). To fix it: {BLOCK_FIX[s.reason]} This clears by itself after the next AI call that works.
+        </span>
+      ),
+    };
+  } catch (err) {
+    return { name, ok: false, detail: `Couldn't read the AI service's state: ${String(err).slice(0, 300)}` };
   }
 }
 
@@ -203,7 +242,8 @@ function BootItem({ b, times }: { b: BootView; times: ViewerTimes }) {
 }
 
 /**
- * Admin-only: checks the background worker, storage (R2) and which AI providers are switched on.
+ * Admin-only: checks the background worker, whether the AI service is refusing StoryStar's account,
+ * storage (R2) and which AI providers are switched on.
  * Below: this website process (build, time up, memory), the pages that didn't finish loading with
  * the likely cause of each (a deploy switchover, a restart of the website, or neither: often a slow
  * connection), and the website's and worker's starts labelled Deploy or Restart (lib/siteHealth).
@@ -235,6 +275,7 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
   const times = await viewerTimes();
   const checks: Check[] = [
     await workerCheck(times),
+    await aiServiceCheck(times),
     ...(await storageChecks()),
     { name: "Photo checker (vision)", ok: p.vision !== "mock", detail: `${p.vision}${p.vision === "mock" ? " (photos aren't really checked)" : ""}` },
     { name: "ANTHROPIC_API_KEY", ok: !!c.ANTHROPIC_API_KEY, detail: c.ANTHROPIC_API_KEY ? "set" : "missing" },

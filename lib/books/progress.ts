@@ -24,6 +24,8 @@ export function explainFailure(error: string): string {
   if (/longer than usual|cost ceiling/.test(e))
     return "This step cost much more than usual (the AI kept answering at great length or kept getting it wrong), so it stopped at its cost ceiling and was charged for what it used. Click Try again, which starts a fresh ceiling. If real books keep stopping here, raise COST_CEILING_FACTOR (2 by default) and restart the worker.";
   if (/credit|prepay|billing|balance|payment required|402/.test(e)) return "The image or story service is out of credits or has no billing set up. Add credits (Gemini: aistudio.google.com/billing; Anthropic: console.anthropic.com), then click Try again.";
+  // Anthropic's monthly spend limit answers 429 too ("You have reached your specified API usage limits"): checked first, as a lower concurrency won't help.
+  if (/usage limits?|spend(ing)? limit|spend_limit/.test(e)) return "Anthropic's monthly spend limit is reached. Raise it in the Anthropic Console (Limits), or wait until it resets, then click Try again.";
   if (/429|resource_exhausted|quota|rate limit|too many requests/.test(e)) return "Too many requests at once for your account's limit. Set WORKER_CONCURRENCY=1 in .env.local, restart, then click Try again.";
   if (/401|403|api key|permission|unauthenticated|invalid.*key/.test(e)) return "The API key was refused. Check the key in .env.local (GEMINI_API_KEY or ANTHROPIC_API_KEY) and restart.";
   if (/safety|blocked|refus|declined|prohibited/.test(e)) return "The service declined this picture or text for safety reasons. Try again, or change the page note or theme wording.";

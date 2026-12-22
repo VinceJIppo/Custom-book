@@ -22,6 +22,7 @@ import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { handlers } from "./handlers";
 import { errorMessage, log } from "../log";
 import { CostCeilingError, type Usage } from "../providers/types";
+import { accountBlockOf } from "../ai/accountBlocked";
 
 
 /**
@@ -113,7 +114,13 @@ export async function runJob(job: GenerationJob) {
     if (err instanceof CostCeilingError) {
       log.warn(`Job ${job.type} ${job.id} stopped at its cost ceiling`, { jobId: job.id, type: job.type, capUsd: err.capUsd, spentUsd: err.spentUsd, earlierTriesUsd: job.costUsd });
     }
-    const permanent = !!(err as { permanent?: boolean }).permanent;
+    // The AI service refused StoryStar's own account (a revoked key, no credits, the spend limit):
+    // the job's next tries, seconds apart, would be refused the same, so it fails now. The block was
+    // recorded and the admins emailed where the call failed (lib/providers/anthropic/client.ts,
+    // lib/ai/accountBlocked.ts); "Try again" works once it's fixed.
+    const blocked = accountBlockOf(err);
+    if (blocked) log.warn(`Job ${job.type} ${job.id} stopped: the AI service refused StoryStar's account (${blocked.reason})`, { jobId: job.id, requestId: blocked.requestId });
+    const permanent = !!(err as { permanent?: boolean }).permanent || !!blocked;
     // complete() charges even when its own write fails, so only a handler's cost comes through here.
     const usage = (err as { usage?: Usage }).usage;
     const willRetry = await fail(job, err, { permanent, usage });

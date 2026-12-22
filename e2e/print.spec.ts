@@ -60,6 +60,7 @@ test("make print files, check them, then order a printed copy and follow its sta
   await page.getByTestId("checkout").click();
   await page.getByTestId("mock-pay").click();
   await expect(page.getByTestId("order-status")).toContainText("With the printer", { timeout: 30_000 });
+  const orderId = /\/orders\/([^/?#]+)/.exec(page.url())![1];
   await expect(page.getByText("Happy birthday from Grandma!")).toBeVisible();
   await expect(page.getByTestId("order-history")).toContainText("Payment received");
   await page.getByTestId("check-status").click();
@@ -69,4 +70,22 @@ test("make print files, check them, then order a printed copy and follow its sta
   await expect(page.getByTestId("order-list")).toContainText("Grandma Rose");
   await page.goto("/admin/orders");
   await expect(page.getByTestId("admin-orders")).toContainText("Grandma Rose");
+
+  // Paid at the offline test checkout, so no real money: the admin can delete it, after a second step.
+  const row = page.getByTestId("admin-orders").locator("tr").filter({ has: page.locator(`a[href="/orders/${orderId}"]`) });
+  await expect(row.getByTestId("test-payment")).toHaveText("Test payment");
+  await row.getByTestId("delete-test-order").click();
+  // The pressed button goes away: focus moves to the step that replaced it, and back after Keep it.
+  await expect(row.getByTestId("delete-test-order-confirm")).toBeFocused();
+  await row.getByTestId("keep-test-order").click();
+  await expect(row.getByTestId("delete-test-order")).toBeFocused();
+  // The worker may be checking the order with the printer right then: the page then asks to try again in a minute.
+  await expect(async () => {
+    if (!(await page.getByTestId("test-order-deleted").count())) {
+      await row.getByTestId("delete-test-order").click();
+      await row.getByTestId("confirm-delete-test-order").click();
+    }
+    await expect(page.getByTestId("test-order-deleted")).toContainText(`Test order ${orderId.slice(-8).toUpperCase()} deleted`, { timeout: 20_000 });
+  }).toPass({ timeout: 90_000 });
+  await expect(page.locator(`a[href="/orders/${orderId}"]`)).toHaveCount(0);
 });

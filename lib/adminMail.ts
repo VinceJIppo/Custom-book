@@ -1,6 +1,6 @@
 /**
  * Emails for the admins (ADMIN_EMAILS) that must not be lost or sent twice: the "accounts are
- * waiting" email, the spend alerts and the stopped-worker warning. Each one follows the same
+ * waiting" email, the spend alerts, the stopped-worker warning and the blocked AI service. Each one follows the same
  * steps. A short claim lets only one process send at a time, so the website and the worker (or
  * many sign-ups at once) can't each send their own copy, and one of them always gets it. Then
  * the email goes to every admin, and it is recorded as sent only once at least one address
@@ -14,6 +14,10 @@ import { errorMessage, log } from "./log";
 import { IdempotencyKeyReusedError } from "./providers/types";
 import { claim, recent, type RateKind } from "./rateLimit";
 import { brandedHtml } from "./email/layout";
+import { getConfig } from "./config";
+import { accountTimeZones } from "./time/accounts";
+import { formatMoment, formatMomentUtc } from "./time/format";
+import { BLOCK_AFFECTS, BLOCK_FIX, BLOCK_WHAT, type AccountBlock } from "./ai/accountBlocked";
 
 /** How long one sender holds its claim: shorter than the 5-minute timers, so the next tick can try again. */
 export const SEND_CLAIM_MS = 4 * 60_000;
@@ -111,5 +115,53 @@ export async function alertSetupProblem(detail: string) {
       }),
       idempotencyKey: `alert-${day}-order-settings-${to}`,
     }),
+  });
+}
+
+/** How often the "AI service is blocked" email may come again while the block lasts (for each reason). */
+export const AI_BLOCKED_EMAIL_EVERY_MS = 6 * 3600_000;
+
+/**
+ * Tells the admins that the AI service refused StoryStar's account (lib/ai/accountBlocked.ts): the
+ * first time a reason is seen, then at most once every 6 hours while it continues. Remembered in
+ * the database (a RateEvent), so the website and the worker, and restarts, share it. Says what
+ * happened, what stops, how to fix it, and Anthropic's request id. Returns whether it went out.
+ */
+export async function alertAccountBlocked(block: AccountBlock, since: Date, now = new Date()): Promise<boolean> {
+  const key = `ai-blocked:${block.reason}`;
+  // Most refusals come while the last email is recent: answered before looking anything else up.
+  if (await recent("admin.alert", key, AI_BLOCKED_EMAIL_EVERY_MS)) return false;
+  const link = `${getConfig().APP_URL.replace(/\/$/, "")}/admin/health`;
+  // One idempotency key per 6-hour turn: another try of the same email reuses it, the next turn's email doesn't.
+  const turn = Math.floor(now.getTime() / AI_BLOCKED_EMAIL_EVERY_MS);
+  const zones = await accountTimeZones(adminEmails());
+  const said = `Anthropic said: ${block.status ? `${block.status} ` : ""}${block.message}`;
+  const id = `Request id: ${block.requestId ?? "none given"}${block.model ? ` (model ${block.model})` : ""}.`;
+  const linesFor = (to: string) => {
+    const zone = zones.get(to.toLowerCase());
+    return [
+      `${BLOCK_WHAT[block.reason]}, first seen ${zone ? formatMoment(since, zone, "zoned") : formatMomentUtc(since, "dayTime")}. Trying again won't help until it is fixed.`,
+      BLOCK_AFFECTS,
+      `To fix it: ${BLOCK_FIX[block.reason]}`,
+      `${said.replace(/\.?$/, ".")} ${id}`,
+      "Site health shows it while it lasts, and it clears by itself after the next AI call that works. You get this email again every 6 hours while it lasts.",
+    ];
+  };
+  return emailAdminsOnce({
+    kind: "admin.alert",
+    key,
+    windowMs: AI_BLOCKED_EMAIL_EVERY_MS,
+    what: "Admin alert",
+    summary: BLOCK_WHAT[block.reason],
+    meta: { reason: block.reason, status: block.status, requestId: block.requestId, message: block.message },
+    build: (to) => {
+      const lines = linesFor(to);
+      return {
+        subject: `[StoryStar] ${BLOCK_WHAT[block.reason]}`,
+        text: `${lines.join("\n\n")}\n\nSite health: ${link}`,
+        html: brandedHtml({ eyebrow: "Admin alert", heading: "The AI service is blocked", lines: [{ text: lines[0], strong: true }, ...lines.slice(1)], button: { label: "See site health", href: link } }),
+        idempotencyKey: `ai-blocked-${block.reason}-${turn}-${to}`,
+      };
+    },
   });
 }

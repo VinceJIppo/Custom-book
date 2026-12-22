@@ -33,7 +33,7 @@ describe("photos go up one request each", () => {
       { names: ["b.jpg"], more: true, savedBefore: false },
       { names: ["c.jpg"], more: false, savedBefore: true },
     ]);
-    expect(out).toEqual({ state: { results: [{ name: "a.jpg", ok: false }, { name: "b.jpg", ok: true }, { name: "c.jpg", ok: true }], drawing: true }, failedAt: null });
+    expect(out).toEqual({ state: { results: [{ name: "a.jpg", ok: false }, { name: "b.jpg", ok: true }, { name: "c.jpg", ok: true }], drawing: true }, failedAt: null, unsentFrom: null });
   });
 
   it("a photo that gets no answer stops there and says which one, keeping the answers before it", async () => {
@@ -46,7 +46,7 @@ describe("photos go up one request each", () => {
     };
     const out = await uploadOneByOne(send, { childId: "c1", consent: false, files: [await file("a.jpg"), await file("b.jpg"), await file("c.jpg")] });
     expect(calls).toBe(2);
-    expect(out).toEqual({ state: { results: [{ name: "a.jpg", ok: true }] }, failedAt: 1, error: dropped });
+    expect(out).toEqual({ state: { results: [{ name: "a.jpg", ok: true }] }, failedAt: 1, unsentFrom: null, error: dropped });
   });
 });
 

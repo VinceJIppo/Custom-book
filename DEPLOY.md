@@ -79,6 +79,11 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
    website and the worker is marked Deploy or Restart; a Restart with no clean stop before it
    usually means a crash or running out of memory. It reads the build from `RENDER_GIT_COMMIT`,
    which Render sets on its own.
+   If Anthropic refuses StoryStar's own account (a revoked `ANTHROPIC_API_KEY`, too few credits, the
+   spend limit reached, a missing model), every admin gets an email the first time (again at most
+   once every 6 hours for each reason while it lasts) and Site health shows "AI service: Blocked
+   since ..." with Anthropic's message and the fix. Parents see a short note that it's paused on
+   our side, and aren't charged. It clears by itself after the next AI call that works.
 
 ## 4. Your domain
 

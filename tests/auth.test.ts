@@ -140,6 +140,14 @@ describe("Resend adapter (no network)", () => {
     expect(headers["Idempotency-Key"]).toBe("k1");
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ from: "StoryStar <hi@example.com>", to: ["a@example.com"], subject: "Hi", html: "<p>h</p>", text: "t" });
   });
+  it("gives up on a send that gets no answer", async () => {
+    // A stand-in that never answers, only stopping when the request is called off.
+    const fetchImpl = ((_url: string, init: RequestInit) => new Promise((_resolve, reject) => init.signal!.addEventListener("abort", () => reject(init.signal!.reason)))) as unknown as typeof fetch;
+    const p = new ResendEmailProvider({ apiKey: "re_test", from: "x@example.com", fetchImpl, timeoutMs: 50 });
+    const t = Date.now();
+    await expect(p.send({ to: "a@example.com", subject: "s", text: "t", html: "h" })).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(Date.now() - t).toBeLessThan(5000);
+  });
   it("treats a bad request as permanent", async () => {
     const p = new ResendEmailProvider({ apiKey: "re_test", from: "x@example.com", fetchImpl: (async () => new Response("bad", { status: 422 })) as unknown as typeof fetch });
     await expect(p.send({ to: "a@example.com", subject: "s", text: "t", html: "h" })).rejects.toThrow(/HTTP 422/);

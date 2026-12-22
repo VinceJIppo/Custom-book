@@ -218,7 +218,8 @@ export async function checkFamilyCrop(userId: string, runId: string, subject: Ch
   const cropId = newPhotoId();
   const r = await checkPhotoBytes(userId, bytes, subject, { runId });
   if (!r.ok) {
-    // The checker was called (and paid): counted on the run.
+    // The checker was called (and paid): counted on the run. Not when photo checks are paused on our
+    // side ("unavailable": StoryStar's AI account was refused): nothing was checked or charged.
     if (r.reason === "refused" || r.reason === "failed") await countCheck(runId, r.reason === "refused");
     return fail(r.reason, r.message, await familyPhotoPlan(userId));
   }

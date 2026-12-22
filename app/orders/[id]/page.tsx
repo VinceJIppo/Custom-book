@@ -16,6 +16,8 @@ import { checkStatusAction, resendOrderAction } from "@/app/orders/actions";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import { homeScreenTipsWanted, orderShowsTip } from "@/lib/homeScreen/tips";
+import { testPaymentOf, testPaymentProblem } from "@/lib/orders/testOrders";
+import { DeleteTestOrder } from "@/app/admin/orders/DeleteTestOrder";
 import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
 
 export const dynamic = "force-dynamic";
@@ -320,6 +322,24 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {/* Admins only: a test order (paid with a test card, no real money) can be deleted to clear the noise it leaves. */}
+      {admin && testPaymentOf(order) && (
+        <section className="ss-card space-y-3" data-testid="test-order-admin">
+          <h2 className="title">Test order</h2>
+          <p className="body-s text-ink-muted">Paid with a test card, so no real money was taken. Only admins see this.</p>
+          <DeleteTestOrder orderId={order.id} back={`/orders/${order.id}`} />
+        </section>
+      )}
+      {/* Admins only: an order that took no live payment but can't be proven a test says why there is no Delete here. */}
+      {admin && !order.live && !testPaymentOf(order) && (
+        <section className="ss-card space-y-3" data-testid="test-order-refused">
+          <h2 className="title">Deleting this order</h2>
+          <p className="body-s text-ink-muted">
+            Only test orders can be deleted here. {testPaymentProblem(order)} Only admins see this.
+          </p>
         </section>
       )}
     </div>
