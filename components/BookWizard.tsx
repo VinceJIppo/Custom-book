@@ -59,7 +59,13 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
     const story = from?.starters?.find((s) => s.id === id);
     setStarterId(id);
     if (story?.voice) setPickedVoice(null);
-    if (story?.length) setPickedLength(null);
+    // Every ready-made story has a length: its own, or the usual one.
+    if (story) setPickedLength(null);
+  };
+  /** Picking a theme picks its first ready-made story too. */
+  const pickTheme = (t: WizardTheme) => {
+    if (t.id !== themeId) pickStory(t, t.starters?.[0]?.id ?? "");
+    setThemeId(t.id);
   };
   const [level, setLevel] = useState<ReadingLevel>(defaultReadingLevel);
   const [speed, setSpeed] = useState<"now" | "overnight">("now");
@@ -96,8 +102,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
                 aria-checked={selected}
                 data-testid={`theme-${t.slug}`}
                 onClick={() => {
-                  if (t.id !== themeId) pickStory(t, t.starters?.[0]?.id ?? "");
-                  setThemeId(t.id);
+                  pickTheme(t);
                   setStyle((s) => s ?? ((approvedStyles[0] as ArtStyle | undefined) ?? t.defaultStyle));
                 }}
                 className={`min-w-0 overflow-hidden rounded-[var(--radius-md)] border-2 bg-paper-raised text-left transition ${selected ? "border-delft" : "border-line hover:border-delft"}`}
@@ -282,7 +287,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
           {suggested.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
               {suggested.map((t) => (
-                <button type="button" key={t.id} onClick={() => setThemeId(t.id)} className="ss-btn ss-btn--secondary ss-btn--sm">
+                <button type="button" key={t.id} onClick={() => pickTheme(t)} className="ss-btn ss-btn--secondary ss-btn--sm" data-testid={`try-${t.slug}`}>
                   Try {t.name}
                 </button>
               ))}

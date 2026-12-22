@@ -6,7 +6,7 @@ import { budgetText, storyBudget } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
-import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
+import { heroIsGrownUp, heroIsPet, heroSpecies, isGrandparent, type CastMemberSnapshot } from "../../schemas/child";
 import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
@@ -196,6 +196,16 @@ export function spotlightName(ctx: StoryContext): string {
 /** When the parent adds no grown-up: the story may still need one nearby, but never an invented parent. */
 export const NO_GROWN_UP =
   "No grown-up from the family is in this book. If the story needs one nearby, call them only 'a grown-up' (never Mom, Dad or a named relative) and keep their face out of the pictures: hands, back, or a voice from a doorway.";
+
+/**
+ * What happens when the parent adds no grown-up (null when there is one): the story's own words for it, else
+ * NO_GROWN_UP. In a grandparent's book the grown-ups who star don't count, and only the story's own words are used.
+ */
+function noGrownUpRule(ctx: StoryContext): string | null {
+  const coStars = new Set(coStarsOf(ctx).map((m) => m.id));
+  if ((ctx.cast ?? []).some((m) => m.kind === "grownup" && !coStars.has(m.id))) return null;
+  return ctx.theme.familyParts?.withoutGrownUp ?? (heroIsGrownUp(ctx.child) ? null : NO_GROWN_UP);
+}
 
 /** "Rosie's baby sister": a newborn in the cast, from their pronouns (with a pet star, "the new baby in Rex's family"). */
 function babyOf(pronouns: string, hero: string, heroPet = false) {
@@ -438,13 +448,7 @@ export function describeContext(ctx: StoryContext): string {
         : "The child and otherPeopleInTheStory are the whole family in this book. Never invent a parent, sibling or other relative.",
       // A grandparent star is a grown-up, and so are the grandparents who star with them: the story's own
       // words say what happens when none of the grown-up kids are added.
-      ifNoGrownUp: grand
-        ? cast.some((m) => m.kind === "grownup" && !grand.coStarIds.has(m.id))
-          ? null
-          : (theme.familyParts?.withoutGrownUp ?? null)
-        : cast.some((m) => m.kind === "grownup")
-          ? null
-          : (theme.familyParts?.withoutGrownUp ?? NO_GROWN_UP),
+      ifNoGrownUp: noGrownUpRule(ctx),
       namesInTheWords: namingRule(ctx),
     },
     storyCentersOn: spotlightName(ctx),
@@ -474,25 +478,68 @@ export function openingPagesFor(ctx: StoryContext): number {
   return openingPageCount(ctx.options.length, chosenStarter(ctx)?.openingPages);
 }
 
+/** Words that tell who is speaking: after "Is it there?" they carry on the same sentence. */
+const SPEAKING = /^\s+(?:softly\s+|quietly\s+)?(?:said|says|asked|asks|called|calls|whispered|whispers|answered|answers|laughed|laughs|shouted|shouts|cried|cries)\b/;
+
+/** True when a name put between these two pieces of text starts a sentence. */
+function startsSentence(before: string, after: string): boolean {
+  if (!before.trim() || /["\u201c]$/.test(before) || /[.!?]\s+$/.test(before) || /\.["\u201d]\s+$/.test(before)) return true;
+  return /[!?]["\u201d]\s+$/.test(before) && !SPEAKING.test(after);
+}
+
 /** The names a plan's sample pages stand in for: the hero, and the first grown-up in the book (or "a grown-up"). */
 function fillPlanNames(text: string, ctx: StoryContext): string {
-  const grownup = (ctx.cast ?? []).find((m) => m.kind === "grownup");
-  const names: Record<string, string> = { child: heroCallName(ctx.child), grownup: (grownup && callThemFor(grownup, ctx.cast ?? [])) || "a grown-up" };
-  return text.replace(/([.!?]["\u201d]?\s+)?\{(child|grownup)\}/g, (_, before: string | undefined, who: string, at: number) => {
-    const startsSentence = at === 0 || before !== undefined;
-    return `${before ?? ""}${startsSentence ? names[who].charAt(0).toUpperCase() + names[who].slice(1) : names[who]}`;
+  const cast = ctx.cast ?? [];
+  const grownup = cast.find((m) => m.kind === "grownup");
+  // A grandparent goes by what the grandkids call them ("Pop"). Anyone we have no family word for ("Godmother")
+  // goes by first name: they are still a real person in the book.
+  const callGrownUp = (m: CastMemberSnapshot) => (isGrandparent(m) ? coStarCall(m, cast) : (callThemFor(m, cast) ?? m.name.trim().split(/\s+/)[0]));
+  const names: Record<string, string> = { child: heroCallName(ctx.child), grownup: grownup ? callGrownUp(grownup) : "a grown-up" };
+  return text.replace(/\{(child|grownup)\}/g, (tag: string, who: string, at: number) => {
+    const name = names[who];
+    return startsSentence(text.slice(0, at), text.slice(at + tag.length)) ? name.charAt(0).toUpperCase() + name.slice(1) : name;
   });
 }
 
 /** What each step does with the approved plan, after the rules every step shares. */
 const PLAN_STEP = {
   plan: "Plan each page to hold its planned event, in this order. Only the names, details and family parts change for this child.",
-  setup: "The opening is already planned too: your opening pages keep these events on these pages, and so does the rest of the book.",
+  setup: "The opening is already planned too: your opening pages keep these events on these pages, and so does the rest of the book. Add no new event, conversation or reason to a planned page.",
   write: "Write each page to hold its planned event, in this order, with nothing important left out and nothing added that changes the story.",
-  edit: "Flag as major any planned event that is missing or on the wrong page. Never ask for a change that moves, removes or contradicts a planned page, and never ask for a reason or an answer to be told before the notes allow it.",
-  rewrite: "Fix the problems without moving, removing or contradicting a planned page. If a fix would break the plan, leave the plan's page as it is and fix the words around it.",
+  edit: "Flag as major any planned event that is missing or on the wrong page, unless the rules just above change or merge it. Never ask for a change that adds an event to a planned page, or moves, removes or contradicts one, and never ask for a reason or an answer to be told before the notes allow it.",
+  rewrite: "Fix the problems without adding an event to a planned page, or moving, removing or contradicting one. If a fix would break the plan, leave the plan's page as it is and fix the words around it.",
   parent: "The parent's change wins over the plan on the pages they asked about. Every other page keeps its planned event.",
 } as const;
+
+/** Who the plan's lines may be about in this book, and what happens to a line about anyone else. */
+function planPeople(ctx: StoryContext): string[] {
+  const { child, options } = ctx;
+  const cast = ctx.cast ?? [];
+  const starIsChild = !heroIsPet(child) && !heroIsGrownUp(child);
+  const own = [starIsChild && options.includeFriend ? child.friends[0] : null, starIsChild && options.includePet ? child.petName : null, ...cast.filter((m) => m.kind === "pet").map((m) => m.nickname || m.name)].filter((x): x is string => !!x);
+  const kids = cast.filter((m) => m.kind === "child" && !m.newborn).map((m) => m.nickname || m.name);
+  const noGrownUp = noGrownUpRule(ctx);
+  return [
+    `A planned line about a relative, or about the hero's own friend or pet, who is not in this book goes to the hero, or happens without them. The story's own characters keep their planned part${own.length ? `, and so ${own.length > 1 ? "do" : "does"} ${own.join(" and ")}` : ""}. If that is more characters than the story budget allows, the extra ones do less on their page, and that is not a missing event.`,
+    ...(kids.length ? [`${kids.join(" and ")} ${kids.length > 1 ? "are real children" : "is a real child"} in this book: the name, and what they do, is introduction enough. Never state or ask for an age or how they are related, unless the parent's own words say it.`] : []),
+    ...(noGrownUp ? [`No grown-up from the family is in this book. Wherever the plan, a sample or a note has a grown-up, do this instead, and it is not a missing event: ${noGrownUp}`] : []),
+  ];
+}
+
+/**
+ * What the parent asked for, for the editor: the other steps read it in the book's details, and the editor
+ * would otherwise mark a page changed to follow it as a page missing from the plan.
+ */
+function parentAsked(ctx: StoryContext): string[] {
+  const { options } = ctx;
+  const asked = [
+    options.instructions,
+    options.storyAbout && `What this story is about: ${options.storyAbout}`,
+    options.storyFeedback && `After reading an earlier draft: ${options.storyFeedback.note}`,
+    ...(ctx.cast ?? []).map((m) => m.part && `The part for ${m.nickname || m.name}: ${m.part}`),
+  ].filter((x): x is string => !!x);
+  return asked.length ? ["The parent asked for this. A page changed to follow it is correct, never a missing event:", ...asked.map((x) => `- ${x}`)] : [];
+}
 
 /**
  * The story maker's approved page plan, for every step that plans, writes or edits this book ("" when
@@ -502,6 +549,7 @@ const PLAN_STEP = {
 export function approvedPlan(ctx: StoryContext, step: keyof typeof PLAN_STEP): string {
   const plan = chosenStarter(ctx)?.plan;
   if (!plan || plan.pages.length !== ctx.options.length) return "";
+  const { attempts } = storyBudget(ctx.options.length, ctx.options.readingLevel);
   return [
     "APPROVED PAGE PLAN (the story's maker approved it page by page, and this book follows it):",
     ...plan.pages.map((line, i) => `Page ${i + 1}: ${fillPlanNames(line, ctx)}`),
@@ -513,7 +561,10 @@ export function approvedPlan(ctx: StoryContext, step: keyof typeof PLAN_STEP): s
         ]
       : []),
     ...(plan.notes.length ? ["Notes from the story's maker:", ...plan.notes.map((x) => `- ${fillPlanNames(x, ctx)}`)] : []),
-    `When rules disagree: the story budget and who the book is for come first (with more failed tries here than they allow, shorten or merge the one the notes say can go, and keep the page order), then the parent's own notes, then this plan, then the story idea and the story beats. Only the people in otherPeopleInTheStory are in the book: a line about anyone else goes to the child, or happens without them.`,
+    "When rules disagree: the parent's own notes come first, then this plan, then the story idea and the story beats. The reading level and who the book is for decide how a planned page is told (its words, its length, how much is on it), never whether it happens. Where they say no mystery or nothing to work out, keep the planned pages and tell each one so plainly that it makes sense on its own.",
+    `The story budget still counts the failed tries: ${attempts[0] === attempts[1] ? `exactly ${attempts[0]}` : `${attempts[0]} or ${attempts[1]}`}. If this plan holds more, shorten or merge the one the notes say can go, and keep the page order. If it holds fewer, count its own smaller failures as separate tries, whatever the notes count them as. Never add an event to reach the number.`,
+    ...planPeople(ctx),
+    ...(step === "edit" ? parentAsked(ctx) : []),
     PLAN_STEP[step],
   ].join("\n");
 }

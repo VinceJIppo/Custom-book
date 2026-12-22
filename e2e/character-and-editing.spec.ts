@@ -113,6 +113,17 @@ test("custom theme: a copy keeps every character and color, and picking a story 
   await page.getByTestId("theme-dragon-knight").click();
   await expect(voice("rhyming-mischief")).toBeChecked();
 
+  // A length picked by hand is for the story it was picked for: the next story brings its own.
+  await page.locator("select[name=length]").selectOption("12");
+  await page.getByTestId("theme-telling-the-moon").click();
+  await expect(page.locator("select[name=length]")).toHaveValue("20");
+  // A protected name is refused with a theme to try instead: trying it picks that theme's story too.
+  await page.locator("textarea[name=instructions], input[name=instructions]").fill("Make it all about Spider-Man");
+  await page.getByTestId("create-book").click();
+  await page.getByTestId("try-superhero-squad").click();
+  await expect(page.getByTestId("theme-superhero-squad")).toBeChecked();
+  await expect(page.getByTestId("starter-first-power")).toBeChecked();
+
   // A copy of a theme with six characters and five colors: all of them show, and all are kept.
   await page.goto("/themes");
   await page.locator("li, article, div").filter({ has: page.getByText("Pinecone Pond Campground", { exact: true }) }).last().getByRole("button", { name: /Duplicate/ }).click();

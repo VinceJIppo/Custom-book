@@ -1,7 +1,7 @@
 # Build Plan: The Admin Story Maker
 
 **Status on 2026-12-22** (written the same day, against that day's production code):
-- **Phase 1:** built. Every built-in story's prompts are unchanged. **The real test has not run:** cloud sessions refuse the writer's key. See `phase-1/run-the-test.md`.
+- **Phase 1:** built, and reviewed twice by a fresh reader. Every built-in story's prompts are unchanged. **The real test has not run:** cloud sessions refuse the writer's key. See `phase-1/run-the-test.md`.
 - **Phase 2:** only the two fixes that don't depend on the test are built. The theme editor keeps every character and color, and picking a story in All options sets its voice and length. The rest waits for the test.
 - **Phases 3 and 4:** not started. They wait for the test, as agreed.
 
@@ -109,7 +109,7 @@ It must be in the schema, because unknown fields are silently removed. It must b
 | `lib/providers/anthropic/storyPrompts.ts` | One helper, `approvedPlan(ctx)`, that returns nothing when there is no plan, or when its number of lines differs from the book's pages. Use it in `outlinePrompt`, `setupPrompt`, `manuscriptPrompt`, `fullRewritePrompt`, `rewritePrompt` and `editorPrompt`. `rewritePrompt` matters most: it makes the last change to most books, and its line that lets the writer change the plan (`storyPrompts.ts:855`) must not apply to an approved one. Never use it in `blindReadPrompt`: that reader must not know the plan. |
 | `scripts/sample-stories.ts` | An option to read a story from a file, so the plan can be tested before any screen exists. |
 
-**What wins when they disagree:** the page budget and the child's age first, then a parent's rewrite note, then the plan, then the idea. The editor is told never to ask for a change that undoes the plan or gives its secret away early.
+**What wins when they disagree:** a parent's rewrite note first, then the plan, then the idea. The child's age decides how simply a planned page is told, never whether it happens. The number of failed tries still follows the page budget: extra ones are merged, and nothing is added to reach the number. The editor is told never to ask for a change that undoes the plan or gives its secret away early.
 
 **The real test (needs the owner's OK).** First we write the 20-page outline of Telling the Moon in chat, with three sample pages and the notes, at no cost to the app. The owner corrects and approves it. Then three stories at about $1.06 each: age 5 as the app writes it today, age 5 with the outline, and age 3 with the outline. The age 3 story stars a girl, to check that "his" in a sample does not leak into her book.
 

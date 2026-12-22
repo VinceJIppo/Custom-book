@@ -20,10 +20,10 @@ const plan: StoryPlan = {
   notes: ["Never tell the secret before page 16.", "Keep word for word: \"There you are.\""],
 };
 const planned: ThemeConfig = { ...moon, starters: [{ ...moon.starters![0], plan }] };
-const ctxFor = (theme: ThemeConfig, over: { length?: 12 | 20; cast?: CastMemberSnapshot[] } = {}): StoryContext => ({
+const ctxFor = (theme: ThemeConfig, over: { length?: 12 | 20; cast?: CastMemberSnapshot[]; readingLevel?: "2-4" | "4-6" | "6-8"; starter?: number } = {}): StoryContext => ({
   child: { ...sampleChild, lesson: undefined },
   theme,
-  options: { ...sampleOptions, voice: "big-hearted", starterId: theme.starters![0].id, length: over.length ?? 20, includePet: false, includeFriend: false },
+  options: { ...sampleOptions, voice: "big-hearted", starterId: theme.starters![over.starter ?? 0].id, length: over.length ?? 20, readingLevel: over.readingLevel ?? "4-6", includePet: false, includeFriend: false },
   cast: over.cast ?? [mama],
 });
 const draft = [{ pageNumber: 1, text: "A line." }];
@@ -59,16 +59,32 @@ describe("an approved page plan", () => {
   it("is not something the last rewrite may change, but a parent's own change wins", async () => {
     const withPlan = await prompts(ctxFor(planned));
     expect(withPlan.rewrite).not.toContain("Change the plan where the editor's fixes need it");
-    expect(withPlan.edit).toContain("Never ask for a change that moves, removes or contradicts a planned page");
+    expect(withPlan.edit).toContain("Never ask for a change that adds an event to a planned page, or moves, removes or contradicts one");
     expect(withPlan.parent).toContain("The parent's change wins over the plan");
     expect((await prompts(ctxFor(moon))).rewrite).toContain("Change the plan where the editor's fixes need it");
   });
 
-  it("changes nothing for a story without one: no built-in story has a plan, and their prompts never mention it", async () => {
+  it("changes nothing for a story without one: for every built-in story, a plan only adds its own block to each prompt", async () => {
+    // What a plan swaps in the last rewrite: with one, the writer isn't told it may change the plan.
+    const free = " Change the plan where the editor's fixes need it, but keep the story's cause and effect";
+    const held = ", and keep the story's cause and effect";
+    const stepOf = { plan: "plan", setup: "setup", write: "write", fullRewrite: "rewrite", edit: "edit", rewrite: "rewrite", polish: "rewrite", parent: "parent" } as const;
     for (const theme of loadBuiltInThemeFiles()) {
-      for (const s of theme.starters ?? []) expect(s.plan, `${theme.id}: ${s.id}`).toBeUndefined();
+      for (const [i, s] of (theme.starters ?? []).entries()) {
+        expect(s.plan, `${theme.id}: ${s.id}`).toBeUndefined();
+        const withPlan = ctxFor({ ...theme, starters: theme.starters!.map((x) => ({ ...x, plan })) }, { starter: i });
+        const { listener, ...without } = await prompts(ctxFor(theme, { starter: i }));
+        const { listener: plannedListener, ...added } = await prompts(withPlan);
+        expect(plannedListener, theme.id).toBe(listener);
+        for (const step of Object.keys(stepOf) as Array<keyof typeof stepOf>) {
+          const block = `${approvedPlan(withPlan, stepOf[step])}\n`;
+          expect(without[step], `${theme.id} ${step}`).not.toContain(HEADER);
+          expect(added[step].split(block), `${theme.id} ${step}`).toHaveLength(2);
+          const rest = added[step].replace(block, "");
+          expect(step === "rewrite" ? rest.replace(`already works${held}`, `already works.${free}`) : rest, `${theme.id} ${step}`).toBe(without[step]);
+        }
+      }
     }
-    for (const [step, text] of Object.entries(await prompts(ctxFor(moon)))) expect(text, step).not.toContain(HEADER);
   });
 
   it("steps aside for a book with another number of pages", () => {
@@ -85,6 +101,61 @@ describe("an approved page plan", () => {
     expect(alone).toContain("A grown-up smiled. Teddy said goodnight to a grown-up.");
     for (const t of [text, alone]) expect(t).not.toMatch(/[{}]/);
     expect(alone).not.toMatch(/\b(Mama|Mom)\b/);
+  });
+
+  it("calls a grown-up we have no family word for by name, and starts sentences with a capital only where one starts", () => {
+    const godmother: CastMemberSnapshot = { id: "j", kind: "grownup", name: "Jess", pronouns: "she", relationship: "Godmother" };
+    expect(approvedPlan(ctxFor(planned, { cast: [godmother, mama] }), "write")).toContain("Every night, Teddy and Jess sat down.");
+    const called = (name: string, relationship: string) => approvedPlan(ctxFor(planned, { cast: [{ ...godmother, name, relationship }] }), "write").match(/Every night, Teddy and (.*?) sat down/)![1];
+    expect(called("Jess Smith", "Godmother")).toBe("Jess");
+    // A grandparent is never called by a bare first name.
+    expect(called("Frank", "Pop")).toBe("Pop");
+    expect(called("Rose", "Meemaw")).toBe("Meemaw");
+    const say = (text: string) => approvedPlan(ctxFor({ ...moon, starters: [{ ...moon.starters![0], plan: { ...plan, samples: [{ page: 1, text }] } }] }, { cast: [] }), "write").match(/tone:\nPage 1: (.*)/)![1];
+    expect(say('"Is it there?" {grownup} asked.')).toBe('"Is it there?" a grown-up asked.');
+    expect(say('"Look!" {grownup} took the lamp.')).toBe('"Look!" A grown-up took the lamp.');
+    expect(say('"{grownup} will look," said {child}.')).toBe('"A grown-up will look," said Teddy.');
+    expect(say('"I see it." {grownup} smiled at {child}.')).toBe('"I see it." A grown-up smiled at Teddy.');
+    expect(say("Nobody but {grownup} knew.")).toBe("Nobody but a grown-up knew.");
+  });
+
+  it("says what a planned grown-up becomes when none was added, to the editor too, and never sends the child instead", async () => {
+    const alone = await prompts(ctxFor(planned, { cast: [] }));
+    for (const step of ["plan", "write", "edit", "rewrite"] as const) {
+      expect(alone[step], step).toContain(`do this instead, and it is not a missing event: ${moon.familyParts!.withoutGrownUp}`);
+    }
+    expect((await prompts(ctxFor(planned))).edit).not.toContain("do this instead");
+  });
+
+  it("keeps the story's own characters and the friend and pet the book has, and never invents a friend or pet it hasn't", () => {
+    const without = approvedPlan(ctxFor(planned), "write");
+    expect(without).toContain("The story's own characters keep their planned part. If");
+    expect(without).toContain("the hero's own friend or pet, who is not in this book goes to the hero");
+    const ctx = ctxFor(planned);
+    const having = { ...ctx, child: { ...ctx.child, friends: ["Maya"], petName: "Biscuit" }, options: { ...ctx.options, includeFriend: true, includePet: true } };
+    expect(approvedPlan(having, "write")).toContain("keep their planned part, and so do Maya and Biscuit.");
+  });
+
+  it("asks nobody to say how another child is related, or how old they are", () => {
+    const oliver: CastMemberSnapshot = { id: "o", kind: "child", name: "Oliver", age: 3, pronouns: "he" };
+    expect(approvedPlan(ctxFor(planned, { cast: [mama, oliver] }), "edit")).toContain("Oliver is a real child in this book: the name, and what they do, is introduction enough.");
+    expect(approvedPlan(ctxFor(planned), "edit")).not.toContain("a real child in this book");
+  });
+
+  it("tells the editor what the parent asked for, so following the parent is never marked as a mistake", async () => {
+    const ctx = ctxFor(planned, { cast: [{ ...mama, part: "Tells her favorite by phone." }] });
+    const asked = { ...ctx, options: { ...ctx.options, instructions: "No fridge page.", storyAbout: "Missing someone", storyFeedback: { note: "Take out the streetlight." } } };
+    const { edit } = await prompts(asked);
+    for (const words of ["never a missing event:", "- No fridge page.", "Missing someone", "Take out the streetlight.", "The part for Mama: Tells her favorite by phone."]) expect(edit).toContain(words);
+    expect((await prompts(ctxFor(planned))).edit).not.toContain("The parent asked for this");
+  });
+
+  it("happens at every age: the age decides how a page is told, and the failed tries are the budget's number", () => {
+    const at = (readingLevel: "2-4" | "4-6" | "6-8") => approvedPlan(ctxFor(planned, { readingLevel }), "write");
+    for (const level of ["2-4", "4-6", "6-8"] as const) expect(at(level)).toContain("never whether it happens");
+    expect(at("2-4")).toContain("counts the failed tries: exactly 1.");
+    expect(at("4-6")).toContain("counts the failed tries: 1 or 2.");
+    expect(at("6-8")).toContain("counts the failed tries: exactly 2.");
   });
 
   it("is checked when a story is saved, survives being saved, and stays optional for older books", () => {
