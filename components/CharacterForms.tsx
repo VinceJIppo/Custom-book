@@ -81,18 +81,24 @@ export const UPLOAD_DROPPED = "The upload didn't go through, maybe because the c
 /** Said when a later photo got no answer: the ones before it were saved, the rest are back on the screen. */
 export const uploadDroppedPartway = (n: number) => `Photo ${n} didn't go through, maybe because the connection dropped. The photos before it were saved. The rest are still here: tap Upload to try again.`;
 
+/** Said once photo checks are paused on our side partway through: the photos after it weren't sent and are back on the screen. */
+export const UPLOAD_PAUSED_REST = "We didn't send your other photos. They're still here, so you can upload them later.";
+
 /**
  * Sends photos one request each, in order, and puts the answers together. Each request waits only for
  * its own photo check (the site's front door gives up on a request after about 100 seconds, and two
  * or three checks in a row could take longer). The character is drawn once, after the last photo:
  * every request but the last says more are coming, and the last says whether an earlier one was saved.
  * failedAt is the photo (from 0) that got no answer, with the error, or null when all were answered.
+ * Once photo checks are paused on our side (a result says unavailable), the photos after it aren't
+ * sent (each would get the same answer until it's fixed): unsentFrom is the first of them (from 0),
+ * so the form can put them back, else null.
  */
 export async function uploadOneByOne(
   send: (fd: FormData) => Promise<PhotoUploadState>,
   form: { childId: string; consent: boolean; files: File[]; holdIfRefused?: boolean },
   onPhoto?: (index: number) => void,
-): Promise<{ state: PhotoUploadState; failedAt: number | null; error?: unknown }> {
+): Promise<{ state: PhotoUploadState; failedAt: number | null; unsentFrom: number | null; error?: unknown }> {
   const state: PhotoUploadState = { results: [] };
   let saved = false;
   let refused = false;
@@ -109,15 +115,20 @@ export async function uploadOneByOne(
     try {
       const r = await send(fd);
       state.results.push(...r.results);
+      if (r.results.some((x) => x.unavailable)) {
+        if (r.drawing) state.drawing = true;
+        if (r.drawNote) state.drawNote = r.drawNote;
+        return { state, failedAt: null, unsentFrom: i + 1 < form.files.length ? i + 1 : null };
+      }
       saved ||= r.results.some((x) => x.ok);
       refused ||= r.results.some((x) => !x.ok);
       if (r.drawing) state.drawing = true;
       if (r.drawNote) state.drawNote = r.drawNote;
     } catch (error) {
-      return { state, failedAt: i, error };
+      return { state, failedAt: i, unsentFrom: null, error };
     }
   }
-  return { state, failedAt: null };
+  return { state, failedAt: null, unsentFrom: null };
 }
 
 export function PhotoUpload({
@@ -149,7 +160,7 @@ export function PhotoUpload({
   const [checking, setChecking] = useState<{ n: number; of: number } | null>(null);
   const [state, action, pending] = useActionState(async (prev: PhotoUploadState | null, fd: FormData): Promise<PhotoUploadState | null> => {
     const files = fd.getAll("photos").filter((f): f is File => f instanceof File);
-    const { state: done, failedAt, error } = await uploadOneByOne(
+    const { state: done, failedAt, unsentFrom, error } = await uploadOneByOne(
       (one) => uploadPhotosAction(prev, one),
       // On the family page a refused photo holds the drawing: its card stays, with why and how to fix it.
       { childId: String(fd.get("childId") ?? ""), consent: fd.get("consent") === "on", files, holdIfRefused: onFamilyPage },
@@ -158,6 +169,13 @@ export function PhotoUpload({
     setChecking(null);
     const items = sending.current;
     sending.current = [];
+    if (unsentFrom != null) {
+      // Photo checks are paused on our side: the photos after the one that said so weren't sent. They go
+      // back on the screen, with one note, instead of the same answer repeated for each.
+      const back = items.slice(unsentFrom);
+      setPicked((p) => [...back.filter((b) => !p.some((x) => x.id === b.id)), ...p]);
+      setNote(UPLOAD_PAUSED_REST);
+    }
     if (failedAt == null) return done;
     // Signed out (a redirect) and a page from before an update still go to Next.js and app/error.tsx.
     unstable_rethrow(error);

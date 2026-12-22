@@ -247,8 +247,8 @@ export interface PhotoUploadState {
   drawing?: boolean;
   /** Why drawing didn't start on its own (for example, credits). */
   drawNote?: string;
-  /** crop: suggested face box (fractions) when cropping would likely fix the photo. */
-  results: Array<{ name: string; ok: boolean; message?: string; problems?: string[]; crop?: { left: number; top: number; width: number; height: number } }>;
+  /** crop: suggested face box (fractions) when cropping would likely fix the photo. unavailable: photo checks are paused on our side (lib/ai/accountBlocked.ts): no point sending more now. */
+  results: Array<{ name: string; ok: boolean; message?: string; problems?: string[]; crop?: { left: number; top: number; width: number; height: number }; unavailable?: true }>;
 }
 
 export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: FormData): Promise<PhotoUploadState> {
@@ -270,7 +270,7 @@ export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: For
       const bytes = Buffer.from(await f.arrayBuffer());
       const r = await answerWithin("A photo check", () => addPhoto(user.id, childId, bytes, consent), { ...LATE, problems: [] } as PhotoResult, deadline - Date.now());
       const problems = [...(r.ok ? [] : r.problems), ...(!r.ok && admin && r.detail ? [`(Admin only) ${r.detail}`] : [])];
-      results.push(r.ok ? { name: f.name, ok: true, ...(r.note ? { message: r.note } : {}) } : { name: f.name, ok: false, message: r.message, problems, crop: r.crop });
+      results.push(r.ok ? { name: f.name, ok: true, ...(r.note ? { message: r.note } : {}) } : { name: f.name, ok: false, message: r.message, problems, crop: r.crop, ...(r.unavailable ? { unavailable: true as const } : {}) });
     } catch (err) {
       // Never send the parent to the error page over one photo: say what happened and keep the form.
       log.error("Photo upload failed", { childId, err: String(err) });

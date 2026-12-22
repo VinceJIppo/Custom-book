@@ -142,9 +142,9 @@ export const isBlocked = (s: PickerState, kind: CardKind, pick: Face, target?: n
 const faceOf = (f: Face): Face => ({ id: f.id, photo: f.photo, photoKey: f.photoKey, box: { ...f.box } });
 const newPick = (f: Face): Pick => ({ ...faceOf(f), status: "unchecked", cropId: null });
 
-/** A pick with a new status: the previous status's note, time and retry go. */
+/** A pick with a new status: the previous status's note, time, retry and paused go. */
 function withStatus(p: Pick, status: Pick["status"], extra: Partial<Pick> = {}): Pick {
-  const { note: _note, waitUntil: _waitUntil, retry: _retry, ...rest } = p;
+  const { note: _note, waitUntil: _waitUntil, retry: _retry, paused: _paused, ...rest } = p;
   return { ...rest, status, ...extra };
 }
 
@@ -566,7 +566,7 @@ function checked(s: PickerState, id: string, result: Extract<PickerAction, { typ
         case "waiting":
           return withStatus(p, "waiting", { waitUntil: result.until });
         case "error":
-          return withStatus(p, "error", { note: result.note, retry: result.retry });
+          return withStatus(p, "error", { note: result.note, retry: result.retry, ...(result.paused ? { paused: result.paused } : {}) });
       }
     }),
   }));

@@ -15,6 +15,14 @@ describe("why a book stopped", () => {
     expect(explainFailure("HTTP 403 API key not valid")).toMatch(/API key was refused/);
     expect(explainFailure("fetch failed")).toMatch(/busy or unreachable/);
     expect(explainFailure("something odd")).toMatch(/Try again/);
+    // Anthropic's spend limit is a 429 as well, as a job's error stores it: raise the limit, not lower the concurrency.
+    const spend = explainFailure('429 {"type":"error","error":{"type":"rate_limit_error","message":"You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."}}');
+    expect(spend).toMatch(/spend limit is reached/);
+    expect(spend).toMatch(/Anthropic Console \(Limits\)/);
+    expect(spend).not.toMatch(/WORKER_CONCURRENCY/);
+    expect(spend).not.toMatch(/[\u2013\u2014]/);
+    // An ordinary rate limit from Anthropic still gets the concurrency advice.
+    expect(explainFailure('429 {"type":"error","error":{"type":"rate_limit_error","message":"This request would exceed the rate limit for your organization of 50 requests per minute."}}')).toMatch(/WORKER_CONCURRENCY=1/);
     // A step stopped at its cost ceiling: advice for the admin, not the parent's wording.
     expect(explainFailure(new CostCeilingError("book.outline", 2, 2.4).message)).toMatch(/COST_CEILING_FACTOR/);
   });

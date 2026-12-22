@@ -75,7 +75,10 @@ export function cardCheck(c: Card, refused: RefusedFace[]): CardCheck {
   const passed = c.picks.some((p) => p.status === "passed");
   const refusedHere = refused.filter((r) => r.cardKey === c.key);
   const firstError = c.picks.find((p) => p.status === "error");
-  const pill: PillKind | null = busy ? "working" : passed ? "ready" : refusedHere.length || firstError ? "attention" : null;
+  // Photo checks are paused on our side: nothing is wrong with the photos, so no "Pick another photo".
+  const errors = c.picks.filter((p) => p.status === "error");
+  const paused = !busy && !passed && !refusedHere.length && errors.length > 0 && errors.every((p) => p.paused);
+  const pill: PillKind | null = busy ? "working" : passed ? "ready" : paused ? null : refusedHere.length || firstError ? "attention" : null;
 
   const lines: string[] = [];
   const n = refusedHere.length;
@@ -88,6 +91,7 @@ export function cardCheck(c: Card, refused: RefusedFace[]): CardCheck {
     pill,
     note: lines.length ? lines.join(" ") : null,
     canRetry: c.picks.some((p) => p.status === "error" && p.retry === true),
+    ...(paused ? { paused: true as const } : {}),
   };
 }
 

@@ -7,6 +7,15 @@ export const DEFAULT_POOL_SIZE = 5;
 export const DEFAULT_WORKER_POOL_SIZE = 3;
 /** How long a query waits for a free connection before it fails (DB_POOL_TIMEOUT_SECONDS). */
 export const DEFAULT_POOL_TIMEOUT_SECONDS = 20;
+/**
+ * How long one of the website's connections may sit unused before the next query opens a new one
+ * instead (Prisma's own limit is 5 minutes), so the first page after a quiet spell doesn't wait for
+ * its connections. Safe with Render Postgres: its log shows connections of the site that stayed open
+ * for hours, through long quiet spells, and still closed properly, and Prisma tests one that has been
+ * unused for 15 seconds before it uses it, so one lost to a database restart is replaced unnoticed.
+ * The worker keeps Prisma's 5 minutes.
+ */
+export const WEB_IDLE_SECONDS = 20 * 60;
 /** How long a save of several things together (a transaction) may run once it has its connection. */
 export const TRANSACTION_TIMEOUT_MS = 15_000;
 /** A query that takes longer than this (waiting for a connection included) is logged, with its model and action only. */
@@ -50,7 +59,8 @@ function param(url: string, name: string): string | undefined {
  * from DB_WORKER_POOL_SIZE (default 3) in the worker's process (DB_POOL_FOR is "worker"), and
  * pool_timeout from DB_POOL_TIMEOUT_SECONDS (default 20) for both, each added unless the URL already
  * sets it (a URL tuned by hand wins, in both processes). Without them Prisma sizes each pool from the
- * machine's core count and fails a query after 10 seconds of waiting. Each connection is also named
+ * machine's core count and fails a query after 10 seconds of waiting. The website's connections may
+ * also sit unused for WEB_IDLE_SECONDS (max_idle_connection_lifetime). Each connection is also named
  * (application_name storystar-web or storystar-worker), so the database's own views of its
  * connections and slow statements say which process they came from. A SQLite URL (file:) is left as
  * it is: it is a file on this computer, not a server with a connection limit.
@@ -70,6 +80,7 @@ export function poolSetup(url: string, env: Record<string, string | undefined> =
   const name = ownName === undefined ? (worker ? "storystar-worker" : "storystar-web") : decodeURIComponent(ownName);
   if (ownSize === undefined) add.push(`connection_limit=${size}`);
   if (ownWait === undefined) add.push(`pool_timeout=${wait}`);
+  if (!worker && param(url, "max_idle_connection_lifetime") === undefined) add.push(`max_idle_connection_lifetime=${WEB_IDLE_SECONDS}`);
   if (ownName === undefined) add.push(`application_name=${name}`);
   const joiner = !url.includes("?") ? "?" : /[?&]$/.test(url) ? "" : "&";
   return {
@@ -138,7 +149,7 @@ export function createClient(): PrismaClient {
       log.info(`Database pool: ${connections} connections, a query waits up to ${waitSeconds} seconds for one`, { connectionsFrom, waitFrom, name: setup.pool.name, pid: process.pid });
     }
   }
-  // An unchanged URL (SQLite, or one that sets all three itself) is left to Prisma exactly as before.
+  // An unchanged URL (SQLite, or one that sets everything itself) is left to Prisma exactly as before.
   const options: Prisma.PrismaClientOptions = { log: ["warn", "error"], transactionOptions: transactionOptions(setup) };
   if (setup.url !== raw) options.datasourceUrl = setup.url;
   return withSlowQueryLog(new PrismaClient(options));

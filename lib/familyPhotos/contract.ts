@@ -93,7 +93,8 @@ export interface CropHint {
   height: number;
 }
 
-export type CheckFailReason = "refused" | "unreadable" | "busy" | "hourly" | "daily" | "credits" | "failed" | "run" | "full";
+/** unavailable: photo checks are paused on our side (the AI service refused StoryStar's account): no "Check again", and the queue sends no more. */
+export type CheckFailReason = "refused" | "unreadable" | "busy" | "hourly" | "daily" | "credits" | "failed" | "unavailable" | "run" | "full";
 
 export type CheckCropResult =
   | { ok: true; cropId: string; plan: CheckPlan }
@@ -259,6 +260,8 @@ export interface Pick extends Face {
   note?: string;
   /** error: true when "Check again" can help (busy, failed, daily cap, credits, a failed cut); false for an ended, too old or full run and an unreadable crop. */
   retry?: boolean;
+  /** error: photo checks are paused on our side (CheckFailReason "unavailable"): nothing is wrong with the photo. */
+  paused?: true;
 }
 
 /** A face whose check said no in this visit: greyed out, so it is never paid for twice. */
@@ -328,7 +331,8 @@ export type PickResult =
   | { status: "passed"; cropId: string }
   | { status: "refused"; message: string }
   | { status: "waiting"; until: string }
-  | { status: "error"; note: string; retry: boolean };
+  /** paused: photo checks are paused on our side ("unavailable"), so the card doesn't ask for another photo. */
+  | { status: "error"; note: string; retry: boolean; paused?: true };
 
 export type PickerAction =
   | { type: "tap"; kind: CardKind; pick: Face; target?: number }
@@ -377,6 +381,8 @@ export interface CardCheck {
   note: string | null;
   /** Some pick couldn't be checked for a moment: show "Check again". */
   canRetry: boolean;
+  /** Photo checks are paused on our side and nothing on the card passed or was refused: no pill, and no call for more photos (each would get the same note). */
+  paused?: true;
 }
 
 // ---------------------------------------------------------------- the check queue (components/familyPhotos/checkQueue.ts)

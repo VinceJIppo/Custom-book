@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { Star, StarSymbol } from "@/components/brand/Star";
 import { preferredTheme, THEME_SCRIPT } from "@/components/brand/theme";
 import { pageBuild, reportErrorOnce } from "@/components/clientReport";
+import { CODE_ERRORS_KEY } from "@/components/brand/codeKeys";
+import { caughtError, type CaughtError } from "@/components/brand/codeReport";
 
 /**
  * Shown in place of the whole page when even the root layout (header and footer) couldn't be built,
@@ -12,7 +14,8 @@ import { pageBuild, reportErrorOnce } from "@/components/clientReport";
  * own <html> and <body>, the brand styles (globals.css, which loads the tokens and fonts) and the
  * theme script. A server error carries a digest, the number Next.js writes next to the real error
  * in the server log. Once shown, a small report goes to /api/client-report: kind "error" with the
- * digest, the path and the page's build, nothing else, so /admin/health counts these too.
+ * digest, the path and the page's build (and for an error in the browser what it said, cleaned as in
+ * components/brand/codeReport.ts), nothing else, so /admin/health counts these too.
  */
 export default function GlobalError({ error, reset, retry }: { error: unknown; reset?: () => void; retry?: () => void }) {
   const digest = error && typeof error === "object" && "digest" in error && typeof error.digest === "string" ? error.digest : "";
@@ -24,7 +27,12 @@ export default function GlobalError({ error, reset, retry }: { error: unknown; r
     } catch {}
   }, []);
   useEffect(() => {
-    reportErrorOnce(error, () => ({ kind: "error", digest: digest.slice(0, 64), path: location.pathname.slice(0, 200), pageBuild: pageBuild() }));
+    reportErrorOnce(error, () => {
+      const caught = caughtError(error);
+      // The page's guard (components/brand/codeGuard.ts) may still report what became of the page: give it the reason.
+      if (caught) (window as unknown as Record<string, CaughtError[] | undefined>)[CODE_ERRORS_KEY]?.unshift(caught);
+      return { kind: "error", digest: digest.slice(0, 64), path: location.pathname.slice(0, 200), pageBuild: pageBuild(), error: caught };
+    });
   }, [error, digest]);
   // retry (Next.js 16) fetches the page again before drawing it; reset only draws it again.
   const tryAgain = retry ?? reset;
@@ -34,6 +42,8 @@ export default function GlobalError({ error, reset, retry }: { error: unknown; r
       <head>
         <title>StoryStar</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* As in app/layout.tsx: the reference below is a long number, and not a phone number. */}
+        <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">

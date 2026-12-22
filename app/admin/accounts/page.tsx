@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
 import { decideAccountAction } from "./actions";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { EmailText } from "@/components/EmailText";
 import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
     return (
     <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <span className="min-w-0 break-words">
-        <span className="font-semibold">{a.email}</span>
+        <span className="font-semibold"><EmailText email={a.email} /></span>
         <span className="block text-sm text-ink-muted">signed up {times.moment(a.createdAt)}</span>
         {reasons.length > 0 && <span className="block text-sm text-ink">Held because: {reasons.join("; ")}</span>}
         {sameNetwork > 0 && (

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { authMode } from "@/lib/auth";
 import { safeNextPath, signInPathFor } from "@/lib/auth/next";
 import { verifyLinkAction } from "../actions";
+import { EmailText } from "@/components/EmailText";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
         <img src="/brand/logos/storystar-wordmark-cream.svg" alt="storystar" width={150} height={40} className="mx-auto hidden h-10 w-auto [[data-theme=bedtime]_&]:block" />
         <h1 className="heading">Almost there</h1>
         <p className="break-words text-ink-muted">
-          Sign in as <strong className="text-ink">{email}</strong>.
+          Sign in as <strong className="text-ink"><EmailText email={email} /></strong>.
         </p>
         <form action={verifyLinkAction}>
           <input type="hidden" name="email" value={email} />

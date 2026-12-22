@@ -82,6 +82,8 @@ export function PersonCard({
   const errors = problem?.errors ?? {};
   const n = card?.picks.length ?? 0;
   const check = baby ? null : cardCheck;
+  // Photo checks are paused on our side: never a call for more photos, as each would get the same note.
+  const paused = !!check?.paused;
   return (
     <li
       data-card={k}
@@ -100,7 +102,7 @@ export function PersonCard({
                 {PILL_TEXT[check.pill]}
               </span>
             )}
-            {open && !baby && (
+            {open && !baby && !(paused && n > 0 && n < target) && (
               <span className="body-s text-ink-muted">
                 {n === 0
                   ? `Tap a photo of ${label} below.`
@@ -327,7 +329,7 @@ export function PersonCard({
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-x-4">
-            {!baby && !open && n < target && (
+            {!baby && !open && !paused && n < target && (
               <button key="add-photo" type="button" className={quiet} onClick={() => act({ type: "open", key: k })} aria-label={`Add a photo of ${label}`} data-add-photo>
                 Add a photo
               </button>

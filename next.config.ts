@@ -1,11 +1,46 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_SERVER } from "next/constants";
 
-const nextConfig: NextConfig = {
+/** The id this build was made with (the deploymentId in the config Next.js saves with every build), or undefined when it has none. */
+function idOfThisBuild(): string | undefined {
+  try {
+    const saved = JSON.parse(readFileSync(path.join(process.cwd(), ".next", "required-server-files.json"), "utf8")) as { config?: { deploymentId?: string } };
+    return saved.config?.deploymentId || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Each Render deploy has its own id, the commit (RENDER_GIT_COMMIT). A page opened before a deploy then
+ * knows it's out of date: Next.js reloads it on the next navigation instead of calling code that no
+ * longer exists.
+ *
+ * The website always runs with the id it was BUILT with, whatever RENDER_GIT_COMMIT says by then. The
+ * build writes the addresses of a page's code files into the page's data, and the server writes the
+ * same addresses, with ?dpl=<id>, into its script tags. In December 2026 the Dockerfile built without
+ * the id and the server ran with it: the two no longer matched, so on nearly every signed-in page the
+ * browser waited for ever for code it already had, and its buttons never worked. Now the Dockerfile
+ * passes the id to the build, and if that ever stops working the site runs without an id and says so in
+ * the log and on /admin/health: pages work, only "this page is out of date" isn't noticed.
+ */
+export function deploymentIdFor(phase: string, commit = process.env.RENDER_GIT_COMMIT || undefined, builtWith = idOfThisBuild): string | undefined {
+  if (phase !== PHASE_PRODUCTION_SERVER) return commit;
+  const built = builtWith();
+  const g = globalThis as { __storystarBuildIdChecked?: boolean };
+  if (commit && built !== commit && !g.__storystarBuildIdChecked) {
+    g.__storystarBuildIdChecked = true;
+    console.error(`[error] This build was made ${built ? `with the id ${built}` : "without its id"}, not with RENDER_GIT_COMMIT (${commit}). The site runs ${built ? "with the build's id" : "without one"}. The Dockerfile must declare ARG RENDER_GIT_COMMIT before it builds.`);
+  }
+  return built;
+}
+
+const nextConfig = (phase: string): NextConfig => ({
   // Sharp and Prisma are server-only native deps.
   serverExternalPackages: ["sharp", "@prisma/client"],
-  // Each Render deploy has its own id (the commit). A page opened before a deploy then knows it's
-  // out of date: Next.js reloads it on the next navigation instead of calling code that no longer exists.
-  deploymentId: process.env.RENDER_GIT_COMMIT || undefined,
+  deploymentId: deploymentIdFor(phase),
   experimental: {
     serverActions: { bodySizeLimit: "25mb" },
     // proxy.ts runs on every request and buffers bodies only up to this size (10 MB by
@@ -34,6 +69,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-};
+});
 
 export default nextConfig;

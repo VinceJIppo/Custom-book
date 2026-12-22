@@ -76,9 +76,18 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
    `/admin/health` (linked as Site health on `/admin/users`) also lists every page that showed
    "This page didn't finish loading" or reloaded itself, with its likely cause: a deploy (the page's
    code came from the previous build) or a restart of the website. Below that, each start of the
-   website and the worker is marked Deploy or Restart; a Restart with no clean stop before it
-   usually means a crash or running out of memory. It reads the build from `RENDER_GIT_COMMIT`,
-   which Render sets on its own.
+   website and the worker is marked Deploy or Restart; a Restart in the same container as a start
+   that never stopped cleanly usually means a crash or running out of memory, and the page says so.
+   Each report also says what the page looked like and the first JavaScript errors. It reads the
+   build from `RENDER_GIT_COMMIT`, which Render sets on its own, both while it builds the image (the
+   `ARG RENDER_GIT_COMMIT` line in the `Dockerfile`) and while the site runs. The two must be the
+   same: if the build didn't get it, the log says so at every start and Site health shows a warning
+   under "This server".
+   If Anthropic refuses StoryStar's own account (a revoked `ANTHROPIC_API_KEY`, too few credits, the
+   spend limit reached, a missing model), every admin gets an email the first time (again at most
+   once every 6 hours for each reason while it lasts) and Site health shows "AI service: Blocked
+   since ..." with Anthropic's message and the fix. Parents see a short note that it's paused on
+   our side, and aren't charged. It clears by itself after the next AI call that works.
 
 ## 4. Your domain
 
@@ -190,7 +199,36 @@ paid-order list on the contact page, and the check that asks a parent with paid 
 order a message is about. These include test-card, refunded and disputed payments, since a parent
 may still need to ask about any of them; none of them gives credits or paying status.
 
+## What happens at a deploy
+
+Render builds the new version, applies the database migrations, starts the new copy next to the old
+one and sends visitors to it once it answers. A minute later it asks the old copy to stop:
+
+1. The website part answers the requests it already has and stops, within seconds.
+2. The worker part takes no new job and lets a running story, picture or print job finish, for a
+   little over 4 minutes (`maxShutdownDelaySeconds` in `render.yaml`). The new worker takes every new
+   job meanwhile.
+3. A job that still isn't done goes back in the queue, and the new worker starts it again about 20
+   seconds later. It doesn't count as a failed try, but the AI work in it so far is paid for again. An
+   order that was just being sent to the printer is looked up there first, so it isn't printed twice.
+
+So a deploy while a book is being made is safe, and with no job running the old copy is gone at once.
+In **storystar-web > Logs** every stop shows `Worker stopping` and then `Worker stopped`, with how many
+jobs it gave back. A line `[start] Out of time` means something didn't stop by itself in time and was
+killed.
+
+To change the time, change `maxShutdownDelaySeconds` (Render allows up to 300) and set
+`SHUTDOWN_SECONDS` to the same number.
+
 ## Updating the database later
+
+A migration may only **add** things: tables, columns, indexes. At every deploy the old version keeps
+running on the already changed database for 2 to 3 minutes, and up to 7 while it finishes a job, so
+removing or renaming something its code still uses would break the site for that long. First deploy the
+code that no longer uses it, and remove it in a later deploy. The same goes for going back to an earlier
+deploy with Render's Rollback: it brings back the code, never the database. To go back to
+a version from before 22 December 2026, first set the service's Docker Command to `npm run start:all`:
+those versions don't have `scripts/start-all.mjs`.
 
 Edit `prisma/schema.prisma` as usual and run `npm run db:push` locally. For production, add a
 migration with `SHADOW_DATABASE_URL=<an empty Postgres> npm run db:migration -- <name>`, commit it,

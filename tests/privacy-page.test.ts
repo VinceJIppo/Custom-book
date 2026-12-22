@@ -5,7 +5,7 @@ import { createElement, type ReactElement } from "react";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getConfig, resetConfigCache } from "@/lib/config";
-import { makeUser, resetDb } from "./helpers";
+import { emailInHtml, makeUser, resetDb } from "./helpers";
 
 // The account page reads the signed-in person; here it's whoever the test says.
 const session = vi.hoisted(() => ({ user: null as User | null }));
@@ -22,6 +22,7 @@ import { SiteFooter } from "@/components/brand/SiteFooter";
 import { Landing } from "@/components/Landing";
 import { FAMILY_CONSENT_HREF, FAMILY_CONSENT_WORDS } from "@/lib/familyPhotos/contract";
 import { TERMS } from "@/lib/legal/terms";
+import { PHASE_PRODUCTION_SERVER } from "next/constants";
 import nextConfig from "@/next.config";
 import { TIPS_COOKIE, TIPS_HIDDEN, tipsCookieOptions } from "@/lib/homeScreen/tips";
 
@@ -197,7 +198,7 @@ describe("the installed app, in the privacy policy", () => {
 
 describe("the old Photo privacy address", () => {
   it("redirects permanently to /privacy, with no #fragment of its own so an incoming one is kept", async () => {
-    const redirects = await nextConfig.redirects!();
+    const redirects = await nextConfig(PHASE_PRODUCTION_SERVER).redirects!();
     const r = redirects.find((x) => x.source === "/photo-privacy");
     expect(r).toMatchObject({ destination: "/privacy", permanent: true });
     expect(r!.destination).not.toContain("#");
@@ -369,7 +370,7 @@ describe("the account page", () => {
     expect(text(await account())).toContain("or write to us at [CONTACT EMAIL] for a refund");
     setEnv({ SUPPORT_EMAIL: SUPPORT });
     const html = await account();
-    expect(html).toContain(`write to us at <a href="mailto:${SUPPORT}" class="ss-link break-words">${SUPPORT}</a> for a refund`);
+    expect(html).toContain(`write to us at <a href="mailto:${SUPPORT}" class="ss-link break-words">${emailInHtml(SUPPORT)}</a> for a refund`);
     expect(html).not.toContain("[CONTACT EMAIL]");
   });
 });

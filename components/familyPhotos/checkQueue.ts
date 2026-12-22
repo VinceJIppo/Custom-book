@@ -3,7 +3,8 @@
  * it to the server's check (checkCropAction), and reports the result for its pick. It waits and
  * tries again when another paid call of the account is running, pauses for the hourly check limit
  * until the time the server gave (never a guessed one), and stops for the daily cap, credits, a run
- * that has ended and a full run. components/familyPhotos/useCheckQueue.ts drives it.
+ * that has ended, a full run, and photo checks paused on our side (never sent again on its own).
+ * components/familyPhotos/useCheckQueue.ts drives it.
  */
 import { CHECK_BUSY_NOTE, CUT_FAILED_NOTE } from "@/lib/familyPhotos/checks";
 import {
@@ -48,7 +49,7 @@ export function createCheckQueue(deps: CheckQueueDeps): CheckQueue {
   /** Paused for the hourly limit: the job to send again (null once cancelled) and the server's time. */
   let paused: { entry: Entry | null; until: string } | null = null;
   /** Stopped (daily cap, credits, run gone, full run): every new job gets this error at once. */
-  let stopped: { note: string; retry: boolean } | null = null;
+  let stopped: { note: string; retry: boolean; paused?: true } | null = null;
   let running = false;
   let disposed = false;
   let waiters: Array<() => void> = [];
@@ -66,9 +67,9 @@ export function createCheckQueue(deps: CheckQueueDeps): CheckQueue {
   }
 
   /** The daily cap, credits, a run that has ended or a full run: this job and every queued one get the error. */
-  function stop(job: CheckJob, note: string, retry: boolean) {
-    stopped = { note, retry };
-    const result: PickResult = { status: "error", note, retry };
+  function stop(job: CheckJob, note: string, retry: boolean, paused?: true) {
+    stopped = { note, retry, ...(paused ? { paused } : {}) };
+    const result: PickResult = { status: "error", note, retry, ...(paused ? { paused } : {}) };
     report(job.pickId, result);
     const rest = queue;
     queue = [];
@@ -184,6 +185,12 @@ export function createCheckQueue(deps: CheckQueueDeps): CheckQueue {
           // Another request would be refused again (RUN_GONE and CONSENT_STALE say to reload): no "Check again".
           stop(job, res.message, false);
           return;
+        case "unavailable":
+          // Photo checks are paused on our side (StoryStar's AI account was refused): every check would get
+          // the same answer until it's fixed, so nothing more is sent and there is no "Check again". Marked
+          // paused, so the card doesn't tell the parent to pick another photo.
+          stop(job, res.message, false, true);
+          return;
         case "unreadable":
           report(job.pickId, { status: "error", note: res.message, retry: false });
           return;
@@ -222,7 +229,7 @@ export function createCheckQueue(deps: CheckQueueDeps): CheckQueue {
     add(job) {
       if (disposed || has(job.pickId)) return;
       if (stopped) {
-        report(job.pickId, { status: "error", note: stopped.note, retry: stopped.retry });
+        report(job.pickId, { status: "error", note: stopped.note, retry: stopped.retry, ...(stopped.paused ? { paused: stopped.paused } : {}) });
         return;
       }
       if (paused) {

@@ -6,7 +6,9 @@ import { tokenCostUsd } from "../../cost/prices";
 import { ceilingReached, noteSpend } from "../../cost/ceiling";
 import { log } from "../../log";
 import { visitorCallLimits } from "../../visitorWait";
+import { markAccountBlocked, noteAccountBlocked, noteAiAnswered } from "../../ai/accountBlocked";
 import { EFFORTS, type Effort } from "./effort";
+import { anthropicAccountBlock } from "./accountBlocked";
 
 /**
  * Shared Claude caller for every Anthropic-backed feature: one request shape,
@@ -162,6 +164,8 @@ export class ClaudeJson {
         throw addCost(new CostCeilingError(stop.label, stop.capUsd, stop.spentUsd), usages);
       }
       let res: ModelCallResult;
+      // When this try was sent: only an answer to a try sent after the last refusal clears a recorded block.
+      const startedAt = new Date();
       try {
         res = await this.call({
           system: opts.system,
@@ -172,9 +176,19 @@ export class ClaudeJson {
           ...(opts.fallbacks === undefined ? {} : { fallbacks: opts.fallbacks }),
         });
       } catch (err) {
+        // StoryStar's account refused (a revoked key, no credits, the spend limit, a missing model):
+        // marked, so callers answer calmly and don't try again, and recorded and emailed once
+        // (lib/ai/accountBlocked.ts). Every Anthropic call comes through here.
+        const block = anthropicAccountBlock(err, this.opts.model);
+        if (block) {
+          markAccountBlocked(err, block);
+          await noteAccountBlocked(block);
+        }
         // A try that fails to connect after paid tries still owes those tries.
         throw addCost(err, usages);
       }
+      // An answer: the account works, so a recorded block clears (cheap: a look at most once a minute).
+      await noteAiAnswered(this.opts.model, startedAt);
       const cost = this.toUsage(res);
       usages.push(cost);
       noteSpend(cost.costUsd);

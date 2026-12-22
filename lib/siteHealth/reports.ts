@@ -10,6 +10,7 @@
 import { db } from "../db";
 import { DAY } from "../rateLimit";
 import { afterAnswer } from "../afterAnswer";
+import { packDetails, type CaughtError } from "../../components/brand/codeReport";
 import { healedCount, likelyCause, RESTART_WINDOW_MS, whyParts, type ReportKind, type ReportWhy } from "./describe";
 
 export const REPORT_KEEP_DAYS = 30;
@@ -24,6 +25,7 @@ export type ClientReportInput = {
   hiddenMs: number;
   readyState: string;
   pending: string[];
+  /** Code files that failed, after what the page's guard caught and saw, if anything (packDetails in components/brand/codeReport.ts). */
   failed: string[];
   nav?: string | null;
   conn?: string | null;
@@ -37,11 +39,13 @@ export type ClientReportInput = {
 
 /**
  * A page that couldn't load at all (app/global-error.tsx): only the error's digest (the number
- * Next.js logs next to the real error, empty for an error in the browser), the path and the builds.
+ * Next.js logs next to the real error, empty for an error in the browser, which says what it said
+ * instead, cleaned with tidyError), the path and the builds.
  */
 export type ErrorReportInput = {
   kind: "error";
   digest: string;
+  error?: CaughtError;
   path: string;
   pageBuild?: string | null;
   serverBuild: string | null;
@@ -50,11 +54,12 @@ export type ErrorReportInput = {
 /** Which of app/error.tsx's pages showed (see its isNoAnswer, isConnectionError and isStalePage). */
 export type PageErrorSort = "error" | "no-answer" | "offline" | "stale";
 
-/** A page showed app/error.tsx inside the header: which kind, the server error's digest (often empty), the path and the builds. */
+/** A page showed app/error.tsx inside the header: which kind, the server error's digest (often empty) or what a browser error said, the path and the builds. */
 export type PageErrorReportInput = {
   kind: "page-error";
   sort: PageErrorSort;
   digest: string;
+  error?: CaughtError;
   path: string;
   pageBuild?: string | null;
   serverBuild: string | null;
@@ -78,17 +83,18 @@ export type AnyReportInput = ClientReportInput | ErrorReportInput | PageErrorRep
  * Saves a report. The error, page-error and poll reports have no columns of their own: their few
  * words go in `why` (which says why for the other kinds: the digest; which error page, with the
  * digest after a colon; what was checked and why it failed, as "progress:timeout"), and the timings
- * and files are left empty. None of them names the account: they come when the server is
- * struggling, often with its database.
+ * and files are left empty, but for what a browser error said (packDetails). None of them names the
+ * account: they come when the server is struggling, often with its database.
  */
 export async function saveClientReport(r: AnyReportInput) {
   const bare = { ms: 0, hiddenMs: 0, readyState: "", pageBuild: r.pageBuild || null, serverBuild: r.serverBuild || null, userId: null };
+  const said = (error?: CaughtError) => packDetails({ errors: error ? [error] : [], marks: [], pageBuild: r.pageBuild || "", serverBuild: r.serverBuild || "" }, []);
   if (r.kind === "error") {
-    await db.clientReport.create({ data: { ...bare, kind: "error", why: r.digest.slice(0, 64), path: r.path, ua: "" } });
+    await db.clientReport.create({ data: { ...bare, kind: "error", why: r.digest.slice(0, 64), path: r.path, failed: said(r.error), ua: "" } });
     return;
   }
   if (r.kind === "page-error") {
-    await db.clientReport.create({ data: { ...bare, kind: "page-error", why: r.digest ? `${r.sort}:${r.digest.slice(0, 64)}` : r.sort, path: r.path, ua: "" } });
+    await db.clientReport.create({ data: { ...bare, kind: "page-error", why: r.digest ? `${r.sort}:${r.digest.slice(0, 64)}` : r.sort, path: r.path, failed: said(r.error), ua: "" } });
     return;
   }
   if (r.kind === "poll") {

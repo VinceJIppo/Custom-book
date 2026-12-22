@@ -15,11 +15,17 @@ services:
     runtime: docker
     region: oregon
     plan: 1c-2g
-    # The website only. Set here so a Blueprint sync replaces render.yaml's "npm run start:all", which
-    # would otherwise keep a second worker running inside the website.
-    dockerCommand: npm run start
+    # The website only ("npm run start", without npm, which doesn't pass Render's stop signal on). Set
+    # here so a Blueprint sync replaces render.yaml's command, which would otherwise keep a second worker
+    # running inside the website.
+    dockerCommand: node node_modules/next/dist/bin/next start --keepAliveTimeout 120000
     healthCheckPath: /api/health
-    # Apply database migrations before each deploy goes live.
+    # At a deploy the old copy answers the requests it already has before it stops (a photo check or a
+    # rewrite can take over a minute).
+    maxShutdownDelaySeconds: 120
+    # Apply database migrations before each deploy goes live. A migration may only add things (tables,
+    # columns, indexes): the old website and worker keep working on the changed database for a few
+    # minutes. Remove or rename something only in a later deploy, once no running code uses it.
     preDeployCommand: npm run db:deploy
     envVars:
       - fromGroup: storystar-shared
@@ -69,7 +75,7 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
-      # Fewer memory pools in the website's process, as start:all sets in render.yaml.
+      # Fewer memory pools in the website's process, as scripts/start-all.mjs sets with render.yaml.
       - key: MALLOC_ARENA_MAX
         value: "2"
 
@@ -78,7 +84,11 @@ services:
     runtime: docker
     region: oregon
     plan: 1c-2g
-    dockerCommand: npm run worker
+    # "npm run worker" without npm, so Render's stop signal reaches the worker.
+    dockerCommand: node --import tsx scripts/worker.ts
+    # As in render.yaml: a story, picture or print job running at a deploy gets just over 4 minutes to
+    # finish. If you change this number, set SHUTDOWN_SECONDS to it on this service too.
+    maxShutdownDelaySeconds: 270
     envVars:
       - fromGroup: storystar-shared
       - key: DATABASE_URL

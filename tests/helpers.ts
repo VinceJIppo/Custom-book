@@ -109,3 +109,6 @@ export class RecordingEmail implements EmailProvider {
     return this.sent.filter((m) => m.to === address);
   }
 }
+
+/** An email address as the server writes it into a page (components/EmailText.tsx): the "@" in an element of its own. */
+export const emailInHtml = (email: string) => email.replace("@", "<span>@</span>");

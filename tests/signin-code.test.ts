@@ -62,7 +62,7 @@ import { DAY, HOUR } from "@/lib/rateLimit";
 import { requestLinkAction, verifyCodeAction, verifyLinkAction } from "@/app/signin/actions";
 import { SignInForm } from "@/components/SignInForm";
 import SignInPage from "@/app/signin/page";
-import { makeUser, resetDb } from "./helpers";
+import { emailInHtml, makeUser, resetDb } from "./helpers";
 
 const ADMIN = "owner@example.com";
 
@@ -682,7 +682,7 @@ describe("the sign-in page's code box", () => {
   it("shows the code box with a clear label, a numeric one-time-code field and one persimmon Sign in button", () => {
     const html = renderToStaticMarkup(createElement(SignInForm, { pendingEmail: "parent@example.com" }));
     expect(html).toContain("We sent a sign-in link and a 6-digit code to <strong");
-    expect(html).toContain(">parent@example.com</strong>");
+    expect(html).toContain(`>${emailInHtml("parent@example.com")}</strong>`);
     expect(html).toContain("6-digit code from the email");
     const input = /<input[^>]*name="code"[^>]*>/.exec(html)![0];
     expect(input).toContain('inputMode="numeric"');
@@ -706,7 +706,7 @@ describe("the sign-in page's code box", () => {
     req.cookies.set(SIGNIN_EMAIL_COOKIE, { value: "parent@example.com" });
     const withCookie = await page();
     expect(withCookie).toContain('autoComplete="one-time-code"');
-    expect(withCookie).toContain(">parent@example.com</strong>");
+    expect(withCookie).toContain(`>${emailInHtml("parent@example.com")}</strong>`);
     expect(withCookie).not.toContain("Email me a sign-in link");
     // Something that isn't an address in the cookie is ignored.
     req.cookies.set(SIGNIN_EMAIL_COOKIE, { value: "<script>" });

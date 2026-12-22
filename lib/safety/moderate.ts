@@ -8,6 +8,7 @@ import { getConfig } from "../config";
 import { errorMessage, log } from "../log";
 import { whileVisitorWaits } from "../visitorWait";
 import type { ModerationResult } from "../providers/moderation/types";
+import { accountBlockOf, giveBackCheck, WORD_CHECKS_PAUSED } from "../ai/accountBlocked";
 
 /** High-side cost of one paid word check. */
 export const CHECK_USD = 0.02;
@@ -36,6 +37,17 @@ async function checkAndCharge(text: string, who: { userId: string; bookId?: stri
     // Every word check runs while someone waits on a save: the shorter time limits (lib/visitorWait.ts).
     res = await whileVisitorWaits(() => withCostCeiling("moderation.check", ceilingFor(CHECK_USD, oneTry), () => getModeration().check(text)));
   } catch (err) {
+    if (accountBlockOf(err)) {
+      // StoryStar's own AI account was refused (the key, credits, the spend limit): as with any failed
+      // check, the words are refused for now (never let through unchecked) and not remembered, so the
+      // next save checks them again. Calmly, with no "try again in a minute" (it won't help until it's
+      // fixed, and the admins were told: lib/ai/accountBlocked.ts). Not charged (only an earlier try of
+      // this check that got an answer was billed, and is), and the hour's limit gets the check back.
+      await recordFailedInlineSpend(who.userId, "moderation.check", err, { bookId: who.bookId });
+      await giveBackCheck("moderation.check", who.userId);
+      log.warn("Word check paused: the AI service refused StoryStar's account; refusing the words for now", { reason: accountBlockOf(err)?.reason });
+      return { ok: false, categories: [], message: WORD_CHECKS_PAUSED, limited: true };
+    }
     // The failed check still cost money: charge it like any other.
     await recordFailedInlineSpend(who.userId, "moderation.check", err, { bookId: who.bookId });
     if ((err as { permanent?: boolean }).permanent) {

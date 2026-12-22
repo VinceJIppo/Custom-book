@@ -1,6 +1,11 @@
 /**
  * Background worker: runs generation jobs from the DB queue.
- * Start with `npm run worker` (or `npm run dev`, which starts web + worker).
+ * Start with `npm run worker` (or `npm run dev`, which starts web + worker). In production
+ * scripts/start-all.mjs starts it beside the website.
+ *
+ * Asked to stop (a deploy sends SIGTERM), it takes no new job, lets the running ones finish for as
+ * long as the host allows (lib/jobs/shutdown.ts), gives back any still running so that the next worker
+ * starts them within seconds, closes the print browser and the database, and exits.
  */
 import nextEnv from "@next/env";
 nextEnv.loadEnvConfig(process.cwd());
@@ -9,30 +14,20 @@ nextEnv.loadEnvConfig(process.cwd());
 // smaller than the website's (DB_POOL_SIZE), so the small database keeps its connections for
 // visitors. Set before anything loads lib/db.ts.
 process.env.DB_POOL_FOR = "worker";
-// Its background thread pool (UV_THREADPOOL_SIZE=2) is set on its command line (package.json,
-// start:all): set here it would come too late, after tsx's loader has already started the pool.
+// Its background thread pool (UV_THREADPOOL_SIZE=2) is set where it is started (scripts/start-all.mjs):
+// set here it would come too late, after tsx's loader has already started the pool.
 
-import fs from "node:fs";
-
-// If the machine runs out of memory, the kernel stops the worker first and the website survives.
-// The print browsers the worker starts inherit this. Best effort: logged once in main().
-let oomNote: string | null = null;
-try {
-  fs.writeFileSync("/proc/self/oom_score_adj", "900");
-} catch (err) {
-  oomNote = err instanceof Error ? err.message : String(err);
-}
+/** Waits for `work`, but at most `ms`. Never throws. */
+const within = (work: Promise<unknown>, ms: number) => Promise.race([work.catch(() => undefined), new Promise((done) => setTimeout(done, ms))]);
 
 async function main() {
   const { getConfig } = await import("../lib/config");
-  const { tuneSqlite } = await import("../lib/db");
-  const { createWorkerLoop, reclaimEarlierWorkersJobs, workerIdFor } = await import("../lib/jobs/runner");
+  const { db, tuneSqlite } = await import("../lib/db");
+  const { createWorkerLoop, handBackJobs, reclaimEarlierWorkersJobs, workerIdFor } = await import("../lib/jobs/runner");
+  const { EXIT_SECONDS, finishMs, HAND_BACK_SECONDS } = await import("../lib/jobs/shutdown");
   const { activeProviderNames } = await import("../lib/providers/registry");
   const { log } = await import("../lib/log");
   const { scheduleOrderChecks } = await import("../lib/orders/service");
-
-  if (oomNote) log.info("Couldn't mark the worker to be stopped first when memory runs out", { err: oomNote });
-  else log.info("The worker is the first to be stopped when memory runs out (oom_score_adj 900)");
 
   const config = getConfig();
   await tuneSqlite();
@@ -55,15 +50,15 @@ async function main() {
   // The job slots (lib/jobs/runner.ts): an idle slot looks for work less often, up to every 5
   // seconds, and print renders run one at a time with only light jobs beside them.
   const loop = createWorkerLoop({ workerId, concurrency: config.WORKER_CONCURRENCY, leaseSeconds: config.JOB_LEASE_SECONDS, stopping: () => stopping, paused: () => !!memory?.high(), holdPrints: () => !!memory?.holdPrints() });
+  // Ends the wait for running jobs: the time to stop has run out, or a second signal came.
+  let giveUpWaiting = () => {};
+  const outOfTime = new Promise<void>((done) => (giveUpWaiting = done));
   const stop = () => {
-    // A second signal stops at once, once the stop note is written (it waits at most a second).
-    if (stopping) {
-      void (stopNoted ?? Promise.resolve()).then(() => process.exit(1));
-      return;
-    }
+    if (stopping) return giveUpWaiting();
     stopping = true;
     stopNoted = markStoppedWithin(boot);
-    log.info("Worker stopping after current jobs finish (Ctrl+C again to force)");
+    log.info("Worker stopping", { jobsRunning: loop.running(), letsThemFinishForSeconds: finishMs() / 1000 });
+    setTimeout(giveUpWaiting, finishMs()).unref();
     loop.wake(); // idle slots notice at once
   };
   process.on("SIGINT", stop);
@@ -74,7 +69,7 @@ async function main() {
     // Only near the container's own limit: a render often peaks above the watch's limit and then finishes.
     onCritical: () => closePrintBrowsers(),
     onLow: () => loop.wake(),
-    // Exits with 1, so start:all (or the host, for a worker of its own) starts it again.
+    // Exits with 1, so scripts/start-all.mjs (or the host, for a worker of its own) starts it again.
     onStuck: () => {
       exitCode = 1;
       stop();
@@ -180,13 +175,22 @@ async function main() {
     });
   }, 5 * 60_000);
 
-  await loop.run();
+  let finished = false;
+  await Promise.race([loop.run().then(() => (finished = true)), outOfTime]);
+  // Whatever happens from here, this process is gone well before a job it gives back may start.
+  setTimeout(() => process.exit(exitCode), EXIT_SECONDS * 1000);
   clearInterval(guardTimer);
   for (const t of housekeepingSoon) clearTimeout(t);
   if (copyTimer) clearTimeout(copyTimer);
   memory?.stop();
+  const handedBack = finished ? 0 : await handBackJobs(workerId, HAND_BACK_SECONDS * 1000).catch((err) => {
+    log.error("Giving running jobs back failed: they start again once their lease runs out", { err });
+    return 0;
+  });
   // The stop note was started when the signal came; it waits at most a second.
-  await stopNoted;
+  await within(Promise.all([stopNoted, closePrintBrowsers()]), 1500);
+  await within(db.$disconnect(), 1500);
+  log.info("Worker stopped", { jobsGivenBack: handedBack });
   process.exit(exitCode);
 }
 

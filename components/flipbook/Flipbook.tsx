@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import type { PageFlip } from "page-flip";
 import { BookPage, CoverBack, CoverFront, InsideCover } from "@/components/book/BookPage";
 import { coverWords, type BookView } from "@/lib/books/viewTypes";
+import { pageBuild, reportErrorOnce } from "@/components/clientReport";
+import { caughtError } from "@/components/brand/codeReport";
 import { PhoneReader, ReaderIcon } from "./PhoneReader";
 
 /**
@@ -34,6 +36,15 @@ export function Flipbook({ book }: { book: BookView }) {
   return phone ? <PhoneReader book={book} /> : <PageTurner book={book} />;
 }
 
+/** Why the page-turning book isn't there: its code file is gone (a deploy replaced it), the connection dropped, or it broke while opening. */
+type Problem = "stale" | "offline" | "error";
+
+const PROBLEM: Record<Problem, string> = {
+  stale: "StoryStar was just updated. Reload the page and try again.",
+  offline: "We couldn't reach StoryStar. Check your signal, then reload the page.",
+  error: "The preview didn't open. Reload the page and try again.",
+};
+
 function PageTurner({ book }: { book: BookView }) {
   const sourceRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -43,6 +54,7 @@ function PageTurner({ book }: { book: BookView }) {
   const [total, setTotal] = useState(0);
   const [landscape, setLandscape] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
   // False on the server and during hydration, true in browsers with speech synthesis.
   const canSpeak = useSyncExternalStore(
     noopSubscribe,
@@ -70,7 +82,13 @@ function PageTurner({ book }: { book: BookView }) {
     mount.className = "flip-host";
     host.appendChild(mount);
 
-    Promise.all([import("page-flip"), document.fonts?.ready]).then(([{ PageFlip }]) => {
+    // The preview says what happened instead of staying blank, and /admin/health counts it.
+    const failed = (err: unknown, sort: Problem) => {
+      if (cancelled) return;
+      setProblem(sort);
+      reportErrorOnce(err, () => ({ kind: "page-error", sort, digest: "", path: location.pathname.slice(0, 200), pageBuild: pageBuild(), error: caughtError(err) }));
+    };
+    const open = ({ PageFlip }: typeof import("page-flip")) => {
       if (cancelled) return;
       // Same text fitting as the print files, done on the hidden source pages before they're copied in.
       fitTextIn(source);
@@ -99,7 +117,18 @@ function PageTurner({ book }: { book: BookView }) {
       setLandscape(flip.getOrientation() === "landscape");
       setTotal(flip.getPageCount());
       setCurrent(flip.getCurrentPageIndex());
-    });
+      setProblem(null);
+    };
+    Promise.all([import("page-flip"), document.fonts?.ready]).then(
+      ([code]) => {
+        try {
+          open(code);
+        } catch (err) {
+          failed(err, "error");
+        }
+      },
+      (err) => failed(err, navigator.onLine === false ? "offline" : "stale"),
+    );
 
     return () => {
       cancelled = true;
@@ -158,7 +187,15 @@ function PageTurner({ book }: { book: BookView }) {
 
   return (
     <div className="w-full">
-      <div ref={stageRef} className="flip-stage mx-auto w-full max-w-5xl">
+      {problem && (
+        <div className="ss-note ss-note--warn mx-auto flex max-w-xl flex-wrap items-center justify-between gap-3" role="alert" data-testid="flipbook-problem">
+          <span>{PROBLEM[problem]}</span>
+          <button type="button" onClick={() => window.location.reload()} className="ss-link min-h-11">
+            Reload
+          </button>
+        </div>
+      )}
+      <div ref={stageRef} className={`flip-stage mx-auto w-full max-w-5xl${problem ? " hidden" : ""}`}>
         {/* A closed book (front or back cover alone) sits in the middle instead of on one half of the spread. */}
         <div
           ref={hostRef}

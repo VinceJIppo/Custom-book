@@ -15,13 +15,25 @@ services:
     runtime: docker
     region: oregon
     plan: 1c-2g
-    # Website and background worker in one container. If either one crashes it restarts on its
-    # own after 5 seconds, and the other keeps running (a failed PDF render never takes the site down).
+    # Website and background worker in one container (scripts/start-all.mjs). If either one stops by
+    # itself it is started again after 5 seconds, and the other keeps running. Running out of memory is
+    # different: Render then stops the whole container, website included, and starts it again. The
+    # worker's memory watch (lib/jobs/memoryWatch.ts) steps back before that.
     # The worker runs at lower CPU priority with one image thread, so the website stays responsive
     # (and passes Render's health check) while print files and pictures are being made.
-    dockerCommand: npm run start:all
+    # Run with node, not npm: npm doesn't pass Render's stop signal on.
+    dockerCommand: node scripts/start-all.mjs
     healthCheckPath: /api/health
-    # Apply database migrations before each deploy goes live.
+    # At a deploy the new copy takes over the visitors, and a minute later Render asks the old one to
+    # stop. The job it is running then gets just over 4 minutes to finish (a picture takes about half a
+    # minute, a book's print files about 2 and a story up to about 4), instead of being cut off and
+    # paid for twice. With no job running the old copy is gone within seconds. Render allows up to 300,
+    # and kills what is left after it. If you change this number, set SHUTDOWN_SECONDS to it too.
+    maxShutdownDelaySeconds: 270
+    # Apply database migrations before each deploy goes live. A migration may only add things (tables,
+    # columns, indexes): the old copy keeps working on the changed database for 2 to 3 minutes, and up
+    # to 7 while it finishes a job. Remove or rename something only in a later deploy, once no running
+    # code uses it.
     preDeployCommand: npm run db:deploy
     envVars:
       - fromGroup: storystar-shared

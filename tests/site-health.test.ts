@@ -14,7 +14,7 @@ import { BOOTS_PER_HOUR, holdExitUntil, latestBoots, markStopped, markStoppedWit
 import { bootLabel, deviceSummary, healedCount, likelyCause, shortWait, whatHappened } from "@/lib/siteHealth/describe";
 import { serverBuild, shortBuild } from "@/lib/siteHealth/build";
 import { deleteAccount, sweepDeletedAccount } from "@/lib/accounts/deleteAccount";
-import { makeUser, resetDb } from "./helpers";
+import { emailInHtml, makeUser, resetDb } from "./helpers";
 
 // The pages and the report route read the signed-in person; here it's whoever the test says.
 const session = vi.hoisted(() => ({ user: null as User | null }));
@@ -402,19 +402,19 @@ describe("starts and stops of the website and the worker", () => {
       expect(ours).toHaveLength(1);
       (ours[0] as () => void)();
       await vi.waitFor(async () => expect((await db.serverBoot.findUniqueOrThrow({ where: { id: id! } })).stoppedAt).toBeInstanceOf(Date));
-      // Once the note is written, process.exit is no longer held.
-      await vi.waitFor(() => expect(process.exit).toBe(realExit));
       // Its handlers are gone once used, and Next.js's stays.
       expect(process.listeners("SIGTERM")).toContain(nextHandler);
       expect(process.listeners("SIGTERM").filter((l) => !before.has(l) && l !== nextHandler)).toHaveLength(0);
     } finally {
+      // Held until Next.js calls it, which nothing does here.
+      process.exit = realExit;
       process.off("SIGTERM", nextHandler);
       for (const l of process.listeners("SIGINT").filter((l) => !before.has(l))) process.off("SIGINT", l as () => void);
       delete g.__storystarWebBoot;
     }
   });
 
-  it("on SIGTERM, Next.js's process.exit waits for the stop note, at most a second", async () => {
+  it("on SIGTERM, Next.js's process.exit waits for the stop note, at most a second, and closes the database", async () => {
     const g = globalThis as { __storystarWebBoot?: Promise<string | null> };
     delete g.__storystarWebBoot;
     const before = new Set(process.listeners("SIGTERM"));
@@ -428,6 +428,10 @@ describe("starts and stops of the website and the worker", () => {
       written = true;
       return out;
     }) as unknown as typeof db.serverBoot.updateMany);
+    let closed: { written: boolean } | null = null;
+    vi.spyOn(db, "$disconnect").mockImplementation((async () => {
+      closed = { written };
+    }) as unknown as typeof db.$disconnect);
     const exits: Array<{ code: unknown; written: boolean; at: number }> = [];
     const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
       exits.push({ code, written, at: Date.now() });
@@ -447,6 +451,8 @@ describe("starts and stops of the website and the worker", () => {
       // It exited as Next.js asked, once the stop was written, within the second.
       expect(exits[0]).toMatchObject({ code: 143, written: true });
       expect(exits[0].at - signalled).toBeLessThan(STOP_WAIT_MS + 200);
+      // The database connections were closed after the note was written, not cut off by the exit.
+      expect(closed).toEqual({ written: true });
       expect((await db.serverBoot.findUniqueOrThrow({ where: { id: id! } })).stoppedAt).toBeInstanceOf(Date);
       // process.exit is itself again.
       expect(process.exit).toBe(exit);
@@ -471,6 +477,20 @@ describe("starts and stops of the website and the worker", () => {
     expect(process.exit).toBe(exit);
     await new Promise((r) => setTimeout(r, 150));
     expect(exit).toHaveBeenCalledTimes(1);
+  });
+
+  it("an exit asked for long after the note still closes the database first, and never waits long for it", async () => {
+    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as typeof process.exit);
+    const last = vi.fn(() => new Promise<void>(() => {}));
+    holdExitUntil(Promise.resolve(), 100, last);
+    // The website answers its last requests meanwhile.
+    await new Promise((r) => setTimeout(r, 150));
+    expect(last).not.toHaveBeenCalled();
+    const asked = Date.now();
+    process.exit(143);
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(143), { timeout: 2000 });
+    expect(last).toHaveBeenCalledTimes(1);
+    expect(Date.now() - asked).toBeLessThan(1000);
   });
 
   it("instrumentation records the website's start (not while building)", async () => {
@@ -516,6 +536,24 @@ describe("starts and stops of the website and the worker", () => {
     expect(bootLabel(new Date(6), undefined)).toBe("Deploy");
     await markStopped(rows[0].id);
     expect((await latestBoots())[0].stoppedAt).toBeInstanceOf(Date);
+  });
+
+  it("calls only a second start in the same container a crash, never a new container's start beside or after the old one's", async () => {
+    const MIN = 60_000;
+    const at = (proc: string, instance: string | null, ago: number, stopped = false) =>
+      db.serverBoot.create({ data: { process: proc, build: "b", instance, startedAt: new Date(Date.now() - ago), stoppedAt: stopped ? new Date() : null } });
+    await at("worker", "srv-old", 90 * MIN); // the deploy; its worker is still finishing a job
+    const settings = await at("worker", "srv-new", 30 * MIN); // a settings change: same build, a new container
+    const crash = await at("worker", "srv-new", 20 * MIN, true); // ran out of memory there
+    const asked = await at("worker", "srv-new", 10 * MIN);
+    await at("web", null, 9 * MIN);
+    const unknown = await at("web", null, 8 * MIN); // no container name: nothing to go by
+    const rows = await latestBoots();
+    const flag = (r: { id: string }) => rows.find((b) => b.id === r.id)!;
+    expect(flag(settings)).toMatchObject({ label: "Restart", afterUncleanStop: false });
+    expect(flag(crash)).toMatchObject({ label: "Restart", afterUncleanStop: true });
+    expect(flag(asked)).toMatchObject({ label: "Restart", afterUncleanStop: false });
+    expect(flag(unknown)).toMatchObject({ label: "Restart", afterUncleanStop: false });
   });
 });
 
@@ -657,7 +695,7 @@ describe("the site health page", () => {
     expect(html).toContain("A code file didn&#x27;t load, so the page reloaded itself");
     expect(html).toContain("During a deploy: the page came from build abc1234 while the server was on def5678");
     expect(html).toContain("38 seconds after the website started");
-    expect(html).toContain("iPhone Safari · 3g connection · parent@example.com");
+    expect(html).toContain(`iPhone Safari · 3g connection · ${emailInHtml("parent@example.com")}`);
     expect(html).toContain("Android Chrome");
     expect(html).toContain("Code files (2)");
     expect(html).toContain("/_next/static/chunks/main-2.js");

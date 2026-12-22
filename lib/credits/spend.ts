@@ -3,6 +3,7 @@ import { db } from "../db";
 import { costOf, type Usage } from "../providers/types";
 import { errorMessage, log } from "../log";
 import { chargeUsage } from "./index";
+import { accountBlockOf, AI_PAUSED } from "../ai/accountBlocked";
 
 /**
  * Records an API call made outside the job queue (moderation, photo checks,
@@ -76,9 +77,11 @@ export async function recordFailedInlineSpend(
 
 /**
  * The message for a parent after an AI call they waited on failed. Errors whose message is
- * written for parents (a refusal, the cost ceiling) are shown as they are; anything else gets
- * `fallback`, so no provider detail reaches the page.
+ * written for parents (a refusal, the cost ceiling) are shown as they are; the AI service refusing
+ * StoryStar's own account gets the calm "paused on our side" note (lib/ai/accountBlocked.ts), never
+ * a hint to word it differently; anything else gets `fallback`, so no provider detail reaches the page.
  */
 export function failedCallMessage(err: unknown, fallback: string): string {
+  if (accountBlockOf(err)) return AI_PAUSED;
   return (err as { forParents?: boolean } | null)?.forParents && err instanceof Error ? err.message : fallback;
 }

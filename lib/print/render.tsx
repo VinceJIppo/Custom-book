@@ -346,7 +346,9 @@ export const PRINT_RENDER_LIMIT_MS = 10 * 60_000;
 export async function launchBrowser(): Promise<Browser> {
   const { chromium } = await import("playwright");
   try {
-    return await chromium.launch({ args: PRINT_BROWSER_ARGS });
+    // Playwright's own signal handlers close the browser as soon as the process is asked to stop: off, so
+    // a render running at a deploy can finish (scripts/worker.ts closes the browser if it runs out of time).
+    return await chromium.launch({ args: PRINT_BROWSER_ARGS, handleSIGTERM: false, handleSIGINT: false, handleSIGHUP: false });
   } catch (err) {
     throw new Error(
       `Couldn't start the PDF renderer (headless Chromium). Run "npx playwright install chromium" once, then try again. (${err instanceof Error ? err.message.split("\n")[0] : String(err)})`,

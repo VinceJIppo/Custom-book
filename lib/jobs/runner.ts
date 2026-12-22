@@ -22,6 +22,7 @@ import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { handlers } from "./handlers";
 import { errorMessage, log } from "../log";
 import { CostCeilingError, type Usage } from "../providers/types";
+import { accountBlockOf } from "../ai/accountBlocked";
 
 
 /**
@@ -108,12 +109,21 @@ export async function runJob(job: GenerationJob) {
     await complete(job, outcome.result, outcome.usage);
     log.info(`Job ${job.type} ${job.id} done in ${Date.now() - started}ms`);
   } catch (err) {
+    // The worker is stopping and gave this job back while it ran (handBackJobs): whatever ended it here
+    // (its print browser closing) isn't a failed try, and its place in the queue is no longer ours to change.
+    if (handedBack.has(job.id)) return;
     // A print render the memory watch stopped didn't fail: it waits for memory, without using a try.
     if ((err as { memoryStop?: boolean }).memoryStop && (await waitForMemory(job))) return;
     if (err instanceof CostCeilingError) {
       log.warn(`Job ${job.type} ${job.id} stopped at its cost ceiling`, { jobId: job.id, type: job.type, capUsd: err.capUsd, spentUsd: err.spentUsd, earlierTriesUsd: job.costUsd });
     }
-    const permanent = !!(err as { permanent?: boolean }).permanent;
+    // The AI service refused StoryStar's own account (a revoked key, no credits, the spend limit):
+    // the job's next tries, seconds apart, would be refused the same, so it fails now. The block was
+    // recorded and the admins emailed where the call failed (lib/providers/anthropic/client.ts,
+    // lib/ai/accountBlocked.ts); "Try again" works once it's fixed.
+    const blocked = accountBlockOf(err);
+    if (blocked) log.warn(`Job ${job.type} ${job.id} stopped: the AI service refused StoryStar's account (${blocked.reason})`, { jobId: job.id, requestId: blocked.requestId });
+    const permanent = !!(err as { permanent?: boolean }).permanent || !!blocked;
     // complete() charges even when its own write fails, so only a handler's cost comes through here.
     const usage = (err as { usage?: Usage }).usage;
     const willRetry = await fail(job, err, { permanent, usage });
@@ -144,6 +154,34 @@ async function waitForMemory(job: GenerationJob): Promise<boolean> {
   if (r.count !== 1) return false;
   log.warn(`Job ${job.type} ${job.id} was stopped to free memory: it starts again in ${MEMORY_STOP_WAIT_MS / 60_000} minutes`, { memoryStops: stops + 1 });
   return true;
+}
+
+/** Jobs this process gave back while they were still running here (handBackJobs). */
+const handedBack = new Set<string>();
+
+/**
+ * The worker is stopping and out of time: the jobs it still runs go back in the queue, without using
+ * one of their tries, so the next worker starts them within seconds instead of after their lease runs
+ * out. None may start before `delayMs` has passed: this process must be gone by then, so that two
+ * workers never run one job at the same time (lib/jobs/shutdown.ts sets both times). A job that still
+ * finishes in the moments before the process ends is recorded as done, as always.
+ *
+ * Sending an order to the printer (order.submit) keeps its try, as after a crash: the printer may
+ * already have the order with only its answer still on the way, and submitOrder (lib/orders/service.ts)
+ * asks the printer for it from the second try on. Counted as a first try again, a paid order would be
+ * printed and billed twice.
+ */
+export async function handBackJobs(workerId: string, delayMs: number): Promise<number> {
+  const held = await db.generationJob.findMany({ where: { status: "running", lockedBy: workerId }, select: { id: true, type: true } });
+  if (!held.length) return 0;
+  for (const job of held) handedBack.add(job.id);
+  const where = { id: { in: held.map((j) => j.id) }, status: "running", lockedBy: workerId };
+  const back = { status: "queued", runAfter: new Date(Date.now() + delayMs), lockedBy: null, lockedUntil: null };
+  const orders = await db.generationJob.updateMany({ where: { ...where, type: "order.submit" }, data: back });
+  const others = await db.generationJob.updateMany({ where: { ...where, type: { not: "order.submit" } }, data: { ...back, attempts: { decrement: 1 } } });
+  const count = orders.count + others.count;
+  log.warn(`Gave ${count} running job(s) back for the next worker`, { jobs: held.map((j) => `${j.type} ${j.id}`), startAfterSeconds: Math.round(delayMs / 1000) });
+  return count;
 }
 
 /**
@@ -387,6 +425,7 @@ export interface WorkerLoop {
  * - While `paused()` is true (the memory watch, lib/jobs/memoryWatch.ts) no slot claims a job; jobs
  *   already running carry on, and wake() ends the wait once it is false again. While `holdPrints()`
  *   is true, slots take anything but a print render.
+ * - Once `stopping()` is true no slot takes another job, not even one it was in the middle of taking.
  * - Every 30 seconds a claim also starts a look for abandoned jobs (reclaimAbandonedJobs), on its
  *   own and one at a time. Claims never wait for it: its clean-up for a job that used up its tries
  *   can send emails or make print files, and those may be slow.
@@ -445,7 +484,14 @@ export function createWorkerLoop(opts: {
   const claim = () => {
     reclaimSoon();
     const turn = claims.then(async () => {
+      if (opts.stopping()) return null;
       const job = await claimNext(opts.workerId, opts.leaseSeconds, claimFilter(printing > 0, !!opts.holdPrints?.()));
+      if (job && opts.stopping()) {
+        // The worker was asked to stop while this job was being taken: nothing of it has run, so it goes
+        // straight back to its place in the queue.
+        await db.generationJob.updateMany({ where: { id: job.id, status: "running", lockedBy: job.lockedBy }, data: { status: "queued", lockedBy: null, lockedUntil: null, attempts: { decrement: 1 } } });
+        return null;
+      }
       // Counted before the next claim starts, so that claim already skips a second print render.
       if (job) {
         running++;
@@ -466,6 +512,7 @@ export function createWorkerLoop(opts: {
         }
         const job = await claim();
         if (!job) {
+          if (opts.stopping()) break;
           const ms = idleMs;
           idleMs = Math.min(maxMs, idleMs * 2);
           await idle(ms);

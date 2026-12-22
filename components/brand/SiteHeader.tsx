@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CreditBadge } from "@/components/CreditBadge";
+import { EmailText } from "@/components/EmailText";
 import { preferredTheme, THEME_KEY } from "./theme";
 import { StarBand } from "./StarBand";
 
@@ -129,7 +130,7 @@ export function SiteHeader({
             <form action={signOut} className="contents">
               {email && (
                 <span className="ss-visually-hidden" data-testid="signed-in-as">
-                  {email}
+                  <EmailText email={email} />
                 </span>
               )}
               <button className="ss-wavy cursor-pointer text-left font-semibold" data-testid="sign-out" title={email ? `Signed in as ${email}` : undefined}>

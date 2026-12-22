@@ -8,6 +8,7 @@ import { approvalMode } from "@/lib/accounts/approval";
 import { freeReservedUsd, serverDay, startOfToday } from "@/lib/cost/siteBudget";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 import { CalendarDate } from "@/components/CalendarDate";
+import { EmailText } from "@/components/EmailText";
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +133,7 @@ export default async function AdminSpend() {
               return (
                 <li key={t.userId ?? "none"} className="flex flex-wrap justify-between gap-2 px-4 py-2">
                   <span className="min-w-0 break-words">
-                    {p ? (p.deletedAt ? "A deleted account" : p.email) : "No account"}
+                    {p ? (p.deletedAt ? "A deleted account" : <EmailText email={p.email} />) : "No account"}
                     {p?.approval === "rejected" && <span className="text-ink-muted"> (blocked)</span>}
                   </span>
                   <span className="tabular-nums">{money(t.usd)}</span>

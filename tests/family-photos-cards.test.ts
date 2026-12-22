@@ -4,7 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { FaceMenu, type FaceMenuProps } from "@/components/familyPhotos/FaceMenu";
 import { PersonCard, type PersonCardProps } from "@/components/familyPhotos/PersonCard";
 import { PILL_TEXT, type CardCheck, type PillKind } from "@/lib/familyPhotos/contract";
-import type { Card, Pick } from "@/lib/familyPhotos/picker";
+import { emptyPicker, pickerReducer, type Card, type Pick } from "@/lib/familyPhotos/picker";
+import { cardCheck } from "@/lib/familyPhotos/checks";
+import { PHOTO_CHECKS_PAUSED } from "@/lib/ai/accountBlocked";
 
 // The sorter's card and face menu as the server would first send them (fake props, no browser).
 
@@ -102,6 +104,39 @@ describe("the sorter's person card", () => {
     const refused: CardCheck = { pill: "attention", note: "1 photo didn’t pass: We found 2 faces.", canRetry: false };
     expect(cardHtml({ check: refused })).toContain("1 photo didn’t pass: We found 2 faces.");
     expect(cardHtml({ check: refused })).not.toContain("card-check-refresh");
+  });
+
+  it("says photo checks are paused on our side without blaming the photo or asking for more", () => {
+    // What the check queue reports for a pick once photo checks are paused (CheckFailReason "unavailable").
+    const paused = pick(0, { status: "error", note: PHOTO_CHECKS_PAUSED, retry: false, paused: true });
+    const leo = card({ picks: [paused] });
+    const check = cardCheck(leo, []);
+    expect(check).toEqual({ pill: null, note: PHOTO_CHECKS_PAUSED, canRetry: false, paused: true });
+    for (const open of [true, false]) {
+      const html = cardHtml({ card: leo, open, target: 3, check });
+      expect(text(html).replace(/&#x27;/g, "'")).toContain(PHOTO_CHECKS_PAUSED);
+      expect(html).not.toContain("card-pill");
+      expect(html).not.toContain(PILL_TEXT.attention);
+      expect(html).not.toContain("Tap up to");
+      expect(html).not.toContain("Add a photo");
+      expect(html).not.toContain("check-again");
+      expectHouseRules(html);
+    }
+    // A photo that passed, or one refused here, still shows as it did.
+    expect(cardCheck(card({ picks: [pick(1), paused] }), []).pill).toBe("ready");
+    expect(cardCheck(leo, [{ ...paused, id: "2-f0", cardKey: "c1", message: "We found 2 faces." }])).toMatchObject({ pill: "attention" });
+    expect(cardCheck(leo, [{ ...paused, id: "2-f0", cardKey: "c1", message: "We found 2 faces." }]).paused).toBeUndefined();
+    // Any other stop still asks for another photo.
+    expect(cardCheck(card({ picks: [pick(0, { status: "error", note: "This photo sort has ended.", retry: false })] }), [])).toEqual({ pill: "attention", note: "This photo sort has ended.", canRetry: false });
+  });
+
+  it("keeps the paused mark on the pick only while it is in error", () => {
+    let s = pickerReducer(emptyPicker(), { type: "tap", kind: "person", pick: { id: "0-f0", photo: 0, photoKey: "", box: { x: 10, y: 10, w: 200, h: 200 } } });
+    s = pickerReducer(s, { type: "checked", id: "0-f0", result: { status: "error", note: PHOTO_CHECKS_PAUSED, retry: false, paused: true } });
+    expect(s.cards[0].picks[0]).toMatchObject({ status: "error", note: PHOTO_CHECKS_PAUSED, retry: false, paused: true });
+    s = pickerReducer(s, { type: "checked", id: "0-f0", result: { status: "passed", cropId: "crop_1" } });
+    expect(s.cards[0].picks[0].paused).toBeUndefined();
+    expect(s.cards[0].picks[0]).toMatchObject({ status: "passed", cropId: "crop_1" });
   });
 
   it("counts the open card's photos against the target, not always 3", () => {

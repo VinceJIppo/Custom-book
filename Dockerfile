@@ -16,10 +16,14 @@ COPY . .
 # Render passes the service's settings to the build as build arguments. This one has to be the same
 # when building and running: it keeps the buttons of pages opened before a deploy working after it.
 ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
+# The commit being deployed, which Render sets for the build and for the running site alike. The build
+# writes it into the pages (deploymentIdFor in next.config.ts). Without this line the site has to run
+# without an id, and no longer notices that a page is from before a deploy.
+ARG RENDER_GIT_COMMIT
 RUN npm run build:production
 
 ENV NODE_ENV=production
 # Render sets PORT; Next.js listens on it.
 EXPOSE 10000
-# Web service default. The worker service overrides this with: npm run worker
+# The website alone. render.yaml and render.two-services.yaml each set their own command.
 CMD ["npm", "run", "start"]

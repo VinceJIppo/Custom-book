@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { createChild, deleteChildEverything } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
-import { drainQueue } from "@/lib/jobs/runner";
+import { createWorkerLoop, drainQueue, handBackJobs } from "@/lib/jobs/runner";
 import { getStorage } from "@/lib/storage";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getEmailProvider, getPaymentProvider, getPrintRouter, resetProviders } from "@/lib/providers/registry";
@@ -151,6 +151,37 @@ describe("print orders (mock printer and mock checkout)", () => {
     // The parent gets an order confirmation.
     const mail = (getPaymentProvider() && (await import("@/lib/providers/registry")).getEmailProvider()) as MockEmailProvider;
     expect(mail.lastTo("test@example.com")?.subject).toMatch(/^Order confirmed: /);
+  });
+
+  it("sends a paid order to the printer once, even when the worker stops while the printer's answer is on its way", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const printer = getPrintRouter().provider("mock");
+    const create = printer.createOrder.bind(printer);
+    // A printer that has the job, whose first answer never arrives, and that knows each job by the id it was sent with.
+    const has = new Map<string, Awaited<ReturnType<typeof create>>>();
+    let cutOff: (err: Error) => void = () => {};
+    const sent = vi.spyOn(printer, "createOrder").mockImplementation(async (input) => {
+      const state = await create(input);
+      has.set(input.externalId, state);
+      return sent.mock.calls.length === 1 ? new Promise<never>((_, reject) => (cutOff = reject)) : state;
+    });
+    const lookedFor = vi.spyOn(printer, "findOrderByExternalId").mockImplementation(async (id) => has.get(id) ?? null);
+    const { order } = await paidOrder();
+    await fulfillCheckout(order.checkoutSessionId!);
+    let stopping = false;
+    const loop = createWorkerLoop({ workerId: "w-old", concurrency: 1, leaseSeconds: 60, stopping: () => stopping, idleMs: 5, idleMaxMs: 20 });
+    const running = loop.run();
+    await vi.waitFor(() => expect(sent).toHaveBeenCalledTimes(1), { timeout: 10_000 });
+    // A deploy: out of time, so the job goes back in the queue, and the old worker is gone.
+    stopping = true;
+    expect(await handBackJobs("w-old", 0)).toBe(1);
+    cutOff(new Error("The process ended"));
+    await running;
+    await drainQueue();
+    expect(lookedFor).toHaveBeenCalledWith(order.id);
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(await db.order.findUniqueOrThrow({ where: { id: order.id } })).toMatchObject({ status: "created", providerOrderId: has.get(order.id)!.providerOrderId });
+    expect(await db.generationJob.findFirstOrThrow({ where: { type: "order.submit" } })).toMatchObject({ status: "succeeded", attempts: 2 });
   });
 
   it("status moves forward by polling and webhooks, with tracking", async () => {
