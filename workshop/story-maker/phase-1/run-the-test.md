@@ -1,8 +1,8 @@
 # Run the Three Test Stories
 
-**Status on 2026-12-22:** not run yet. No money was spent.
+**Status on 2026-12-22:** run once, for $2.16. The stories are in `results/run-1/read-the-stories.md` and the findings in `notes.md` beside it.
 
-**Why it waits.** The test uses StoryStar's own writer, with StoryStar's own key. Cloud sessions refuse a key that belongs to a different Claude account from the one running the session, so all three stories were turned away before a word was written. A new key doesn't help. GitHub runs the test instead.
+**Why GitHub runs it.** The test uses StoryStar's own writer, with StoryStar's own key. Cloud sessions refuse a key that belongs to a different Claude account from the one running the session, so all three stories were turned away before a word was written. A new key doesn't help. So GitHub runs the test.
 
 **What it costs.** About $3.20 for all three. That is an estimate, not a limit: past stories cost $0.67 to $1.07 each. A spending limit on the key itself, in the Claude Console, is the only hard limit. No pictures are drawn.
 
