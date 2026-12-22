@@ -474,6 +474,50 @@ export function openingPagesFor(ctx: StoryContext): number {
   return openingPageCount(ctx.options.length, chosenStarter(ctx)?.openingPages);
 }
 
+/** The names a plan's sample pages stand in for: the hero, and the first grown-up in the book (or "a grown-up"). */
+function fillPlanNames(text: string, ctx: StoryContext): string {
+  const grownup = (ctx.cast ?? []).find((m) => m.kind === "grownup");
+  const names: Record<string, string> = { child: heroCallName(ctx.child), grownup: (grownup && callThemFor(grownup, ctx.cast ?? [])) || "a grown-up" };
+  return text.replace(/([.!?]["\u201d]?\s+)?\{(child|grownup)\}/g, (_, before: string | undefined, who: string, at: number) => {
+    const startsSentence = at === 0 || before !== undefined;
+    return `${before ?? ""}${startsSentence ? names[who].charAt(0).toUpperCase() + names[who].slice(1) : names[who]}`;
+  });
+}
+
+/** What each step does with the approved plan, after the rules every step shares. */
+const PLAN_STEP = {
+  plan: "Plan each page to hold its planned event, in this order. Only the names, details and family parts change for this child.",
+  setup: "The opening is already planned too: your opening pages keep these events on these pages, and so does the rest of the book.",
+  write: "Write each page to hold its planned event, in this order, with nothing important left out and nothing added that changes the story.",
+  edit: "Flag as major any planned event that is missing or on the wrong page. Never ask for a change that moves, removes or contradicts a planned page, and never ask for a reason or an answer to be told before the notes allow it.",
+  rewrite: "Fix the problems without moving, removing or contradicting a planned page. If a fix would break the plan, leave the plan's page as it is and fix the words around it.",
+  parent: "The parent's change wins over the plan on the pages they asked about. Every other page keeps its planned event.",
+} as const;
+
+/**
+ * The story maker's approved page plan, for every step that plans, writes or edits this book ("" when
+ * the story has none, or when the book has another number of pages than the plan). The first-time
+ * listener never sees it (blindReadPrompt): that reader must not know the plan.
+ */
+export function approvedPlan(ctx: StoryContext, step: keyof typeof PLAN_STEP): string {
+  const plan = chosenStarter(ctx)?.plan;
+  if (!plan || plan.pages.length !== ctx.options.length) return "";
+  return [
+    "APPROVED PAGE PLAN (the story's maker approved it page by page, and this book follows it):",
+    ...plan.pages.map((line, i) => `Page ${i + 1}: ${fillPlanNames(line, ctx)}`),
+    ...(plan.samples.length
+      ? [
+          "Sample pages, approved for their tone:",
+          ...plan.samples.map((s) => `Page ${s.page}: ${fillPlanNames(s.text, ctx)}`),
+          "The samples show the sound of the story. Stay close to them where they fit, but this book's reading level comes first, and its own child's name and pronouns always win.",
+        ]
+      : []),
+    ...(plan.notes.length ? ["Notes from the story's maker:", ...plan.notes.map((x) => `- ${fillPlanNames(x, ctx)}`)] : []),
+    `When rules disagree: the story budget and who the book is for come first (with more failed tries here than they allow, shorten or merge the one the notes say can go, and keep the page order), then the parent's own notes, then this plan, then the story idea and the story beats. Only the people in otherPeopleInTheStory are in the book: a line about anyone else goes to the child, or happens without them.`,
+    PLAN_STEP[step],
+  ].join("\n");
+}
+
 export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
   const n = ctx.options.length;
   const starter = chosenStarter(ctx);
@@ -490,6 +534,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     starter
       ? `The parent chose this story idea. Build the spine on it: keep its problem, the detail it plants at the start, its failed tries (as many as the story budget allows) and the clever idea that solves it, but tell it with ${heroIsPet(ctx.child) ? `the family's ${heroSpecies(ctx.child)} as the hero (see PET HERO)` : heroIsGrownUp(ctx.child) ? `${starsOf(ctx)} as the hero${coStarsOf(ctx).length ? "es" : ""} (see GRANDPARENT HERO)` : "this child as the hero"} and give the people in otherPeopleInTheStory parts within the story budget. The STORY BUDGET and WHO IT'S FOR below come first: if the idea has more failed tries or more named characters than they allow, keep the ones the solution needs and drop or merge the rest (for a three-year-old, keep one failed try). Adapt names, details and the number of pages to this book.\nStory idea "${starter.title}": ${starter.idea}\n`
       : "",
+    approvedPlan(ctx, "plan"),
     budgetText(n, ctx.options.readingLevel),
     audienceTextFor(ctx),
     "",
@@ -542,6 +587,7 @@ export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: stri
     "Here is the story spine the writer will follow:",
     JSON.stringify(spine, null, 2),
     "",
+    approvedPlan(ctx, "setup"),
     budgetText(n, ctx.options.readingLevel),
     audienceTextFor(ctx),
     "",
@@ -573,6 +619,7 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
     "",
     voiceBlock(ctx),
     "",
+    approvedPlan(ctx, "write"),
     `Write the whole story now, as one continuous manuscript split into exactly ${n} pages. Write only the words a reader will read aloud; no picture instructions.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     outline.kidSummary.length
@@ -689,6 +736,7 @@ export function fullRewritePrompt(
     "The editor and a first-time listener found these problems:",
     issues.map((i) => `- ${i.page ? `Page ${i.page}` : "Whole book"}: ${i.problem} Fix: ${i.fix}`).join("\n"),
     "",
+    approvedPlan(ctx, "rewrite"),
     `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, ${lightReasons(ctx) ? "every reason a child needs to follow the plot is said once in the words" : "every reason is said in the words"}, and every sentence of kidSummary happens on a page.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     budgetText(ctx.options.length, ctx.options.readingLevel),
@@ -740,6 +788,7 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
     `This is a draft picture book for ${heroAgeWords(ctx)} (${readingRule(ctx)}), in the "${voiceFor(ctx.options).label}" voice.`,
     voiceFor(ctx.options).editorNote ? `About this voice: ${voiceFor(ctx.options).editorNote}` : "",
     ctx.theme.contentRules.length ? `This story's own rules (the draft must keep them; never ask for a change that breaks one): ${ctx.theme.contentRules.join("; ")}` : "",
+    approvedPlan(ctx, "edit"),
     audienceTextFor(ctx),
     // A newborn's book is meant to be babyish: it is judged by the NEWBORN HERO rules above instead.
     babyGrows(ctx)
@@ -843,16 +892,20 @@ export function rewritePrompt(
   ];
   if (mode === "parent") {
     if (!edit) throw new Error("rewritePrompt: parent mode needs the parent's edit.");
-    return [...head, ...parentEditLines(edit, n), namesReminder(ctx), `Reading level: ${readingRule(ctx)}`, retryNote(problems)].filter(Boolean).join("\n");
+    return [...head, approvedPlan(ctx, "parent"), ...parentEditLines(edit, n), namesReminder(ctx), `Reading level: ${readingRule(ctx)}`, retryNote(problems)].filter(Boolean).join("\n");
   }
+  const planned = approvedPlan(ctx, "rewrite");
   return [
     ...head,
     mode === "polish" ? "The editor's final notes:" : "The editor found these problems:",
     issues.map((i) => `- ${i.page ? `Page ${i.page}` : "Whole book"}: ${i.problem} Fix: ${i.fix}`).join("\n"),
     "",
+    planned,
     mode === "polish"
       ? "This is the final polish. Fix every note while changing as little as possible: keep every page that works exactly as it is."
-      : "Fix every problem while keeping what already works. Change the plan where the editor's fixes need it, but keep the story's cause and effect intact from start to finish.",
+      : planned
+        ? "Fix every problem while keeping what already works, and keep the story's cause and effect intact from start to finish."
+        : "Fix every problem while keeping what already works. Change the plan where the editor's fixes need it, but keep the story's cause and effect intact from start to finish.",
     namesReminder(ctx),
     `Return ONLY the pages you change, each with its complete new text (pages you leave out stay as they are). The book keeps exactly ${n} pages and the reading level (${readingRule(ctx)}).`,
     "Make sure the pages you change still fit the pages around them.",

@@ -14,6 +14,11 @@
  *   npm run sample-stories -- --stories hearthlight:long-way-home --hero Biscuit --hero-pet beagle --pronouns he --siblings "Mia:6:she" --json story-lab/saga.json
  *   npm run sample-stories -- --stories kettle-lane:superpower-called-helping --hero Linda --hero-grandparent Grandma --pronouns she --grownups "Joe:Grandpa:he,Bina:Mom:she" --siblings "Ava:4:she,Ben:7:he" --json story-lab/grand.json
  *
+ *   npm run sample-stories -- --file workshop/story-maker/phase-1/telling-the-moon-planned.json --siblings "Oliver:3:he" --grownup "Mom:Mama:she"
+ *
+ * --file writes a story from a story file on disk (one ready-made story) instead of a built-in one, to try a
+ * story, or an approved page plan, before it joins the app.
+ *
  * --grownups adds grown-ups the way the family screen saves them (name:relationship:pronouns, no nickname),
  * so the words have to call them what the child does ("Mom", "Grandma Rose"). --json also saves the result as data.
  *
@@ -47,6 +52,7 @@ async function main() {
       grownups: { type: "string", default: "" },
       json: { type: "string", default: "" },
       pet: { type: "string", default: "" },
+      file: { type: "string", default: "" },
       // The hero is the family's pet, of this kind ("beagle"), for the stories made for pets.
       "hero-pet": { type: "string", default: "" },
       "hero-about": { type: "string", default: "" },
@@ -66,6 +72,14 @@ async function main() {
   const { VOICES } = await import("../lib/schemas/voices");
 
   const themes = loadBuiltInThemeFiles();
+  if (values.file) {
+    const { ThemeConfigSchema } = await import("../lib/schemas/theme");
+    const own = ThemeConfigSchema.parse(JSON.parse(fs.readFileSync(values.file, "utf8")));
+    if (own.starters?.length !== 1) throw new Error(`${values.file} needs exactly one ready-made story.`);
+    if (themes.some((t) => t.id === own.id)) throw new Error(`${values.file} has the id of a built-in story (${own.id}). Give it its own.`);
+    themes.push(own);
+    values.stories = `${own.id}:${own.starters[0].id}`;
+  }
   const story = getStoryProvider();
   if (story.name === "mock") console.log("No ANTHROPIC_API_KEY found: using the offline mock writer (only useful to check the script).\n");
 

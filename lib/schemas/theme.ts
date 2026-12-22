@@ -53,6 +53,20 @@ export const CastMemberSchema = z.object({
 /** The most characters one story beat may have. */
 export const STORY_BEAT_MAX = 80;
 
+/**
+ * An approved page plan for a story: one line for each page, a few sample pages that set the tone, and
+ * short notes (what must not be told early, which failed try can go for little ones, any line to keep
+ * word for word). The writer follows it page by page (approvedPlan in storyPrompts.ts). Lines say "the
+ * child" and "a grown-up", and samples use {child} and {grownup}, filled in with the real family.
+ * Optional: a story without one is planned from its idea alone, and books made before it still open.
+ */
+export const StoryPlanSchema = z.object({
+  pages: z.array(z.string().min(2).max(200)).min(12).max(24),
+  samples: z.array(z.object({ page: z.number().int().min(1).max(24), text: z.string().min(2).max(400) })).max(3).default([]),
+  notes: z.array(z.string().min(2).max(160)).max(4).default([]),
+});
+export type StoryPlan = z.infer<typeof StoryPlanSchema>;
+
 export const ThemeConfigSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9-]+$/, "lowercase letters, numbers and dashes only").min(2).max(60),
@@ -101,6 +115,8 @@ export const ThemeConfigSchema = z
            * the book). For stories that bring in one new thing per page before anything goes wrong.
            */
           openingPages: z.number().int().min(2).max(8).optional(),
+          /** The approved page plan the book follows, when the story has one. */
+          plan: StoryPlanSchema.optional(),
         }),
       )
       .max(8)
