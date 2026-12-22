@@ -4,16 +4,17 @@
 
 **Why it waits.** The test uses StoryStar's own writer, with StoryStar's own key. Cloud sessions refuse a key that belongs to a different Claude account from the one running the session, so all three stories were turned away before a word was written. A new key doesn't help. GitHub runs the test instead.
 
-**What it costs.** About $3.20 for all three. No pictures are drawn.
+**What it costs.** About $3.20 for all three. That is an estimate, not a limit: past stories cost $0.67 to $1.07 each. A spending limit on the key itself, in the Claude Console, is the only hard limit. No pictures are drawn.
 
 ## The Way We Chose: GitHub Runs It
 
-`.github/workflows/story-test.yml` does the whole test. It checks the key first, for free, and it only starts when `run-number.txt` in this folder is changed on the `claude/voice-workshop` branch. A number is never paid for twice.
+`.github/workflows/story-test.yml` does the whole test. It checks the key first, for free, and it only starts when `run-number.txt` in this folder is changed on the `claude/voice-workshop` branch. A story already saved is never paid for twice: running the same number again writes only what is missing.
 
 1. The owner adds the key once, in a phone or computer browser: the repository on github.com, Settings, Secrets and variables, Actions, New repository secret. Name: `STORYSTAR_ANTHROPIC_API_KEY`. Never paste a key into a chat or a file.
 2. Claude puts the next number in `run-number.txt` and pushes it.
 3. The stories arrive in `results/run-<number>/` on the workshop branch.
-4. When the test is over, the owner deletes the secret, and Claude deletes the workflow.
+4. If one story fails, press Re-run on the run's page. It pays only for the missing one. If the step that saves the stories is the one that failed, don't press Re-run: take the stories from the run's `test-stories` file instead.
+5. When the test is over, the owner deletes the secret, and Claude deletes the workflow.
 
 **This repository is public.** Anyone can read the run's log and the finished stories. Nobody can read the key: GitHub hides it, and never gives it to a copy of the project made by someone else.
 

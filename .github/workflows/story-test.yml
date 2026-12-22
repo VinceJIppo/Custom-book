@@ -1,6 +1,7 @@
 # Writes the three test stories of the story maker's phase 1 with the real writer, and saves them on the
 # workshop branch. It spends about $3.20 of StoryStar's own AI credit each time, so it starts only when
-# workshop/story-maker/phase-1/run-number.txt is changed on that branch, and never twice for one number.
+# workshop/story-maker/phase-1/run-number.txt is changed on that branch. A story already saved for that number is
+# never written again: GitHub's own "Re-run" button pays only for what is missing.
 # This repository is public: anyone can read this run's log and the stories it saves.
 name: Story test
 
@@ -24,7 +25,7 @@ jobs:
       BRANCH: claude/voice-workshop
     steps:
       # The branch as it is now, not as it was when the run was asked for: a run repeated from GitHub's own
-      # "Re-run" button then sees the stories already saved, and stops before spending anything.
+      # "Re-run" button then sees the stories already saved, and writes only the missing ones.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: claude/voice-workshop
@@ -35,7 +36,7 @@ jobs:
           number=$(tr -dc '0-9' < workshop/story-maker/phase-1/run-number.txt)
           if [ -z "$number" ]; then echo "::error::run-number.txt needs a number."; exit 1; fi
           results="workshop/story-maker/phase-1/results/run-$number"
-          if [ -e "$results" ]; then echo "::error::Run $number is already saved. Use the next number."; exit 1; fi
+          if [ "$(ls "$results"/*.md 2>/dev/null | wc -l)" -ge 3 ]; then echo "::error::Run $number already has all three stories. Use the next number."; exit 1; fi
           echo "RESULTS=$results" >> "$GITHUB_ENV"
 
       # Free, and before anything slow: listing the models costs nothing.
