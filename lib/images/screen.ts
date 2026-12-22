@@ -22,6 +22,14 @@ export function screenKeyFor(key: string): string {
   return `${key.replace(/\.[a-z0-9]+$/i, "")}.screen.jpg`;
 }
 
+/** Where the small picture of a character's face lives: next to their drawing ("...-0.png" → "...-0.face.jpg", lib/images/face.ts). */
+export function faceKeyFor(key: string): string {
+  return `${key.replace(/\.[a-z0-9]+$/i, "")}.face.jpg`;
+}
+
+/** Whether a picture is a character drawing (keys.sheetImage in lib/storage): only those have a face picture. */
+const isDrawing = (key: string) => key.includes("/sheets/");
+
 /** The offline stand-in pictures (SVG) are already light: they never get a copy. */
 const light = (key: string) => key.endsWith(".svg");
 
@@ -35,18 +43,18 @@ export async function makeScreenCopy(data: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
-// Keys whose copy is known to exist (pictures never change under a key, so this never goes stale
-// except when the picture is deleted, and then nothing links to it any more), and keys found
-// without one a moment ago (asked again after a minute, by when the worker may have made it).
+// Copies known to exist (pictures never change under a key, so this never goes stale except when
+// the picture is deleted, and then nothing links to it any more), and copies found missing a
+// moment ago (asked again after a minute, by when the worker may have made them).
 const known = new Set<string>();
 const missing = new Map<string, number>();
 const KNOWN_MAX = 20_000;
 const MISSING_FOR_MS = 60_000;
 
-function remember(key: string) {
+function remember(copyKey: string) {
   if (known.size >= KNOWN_MAX) known.clear();
-  known.add(key);
-  missing.delete(key);
+  known.add(copyKey);
+  missing.delete(copyKey);
 }
 
 /**
@@ -54,42 +62,57 @@ function remember(key: string) {
  * matters). If the picture is deleted meanwhile, the copy is removed again, so none is left behind.
  */
 export async function storeScreenCopy(key: string, data: Buffer): Promise<boolean> {
+  return storeCopy(key, screenKeyFor(key), () => makeScreenCopy(data), "Couldn't make a screen copy of a picture: it is shown at print size until one is made");
+}
+
+/** Stores one kind of copy of the picture at `key` (see storeScreenCopy). `failed` is what the log says when it can't be made. */
+export async function storeCopy(key: string, copyKey: string, make: () => Promise<Buffer>, failed: string): Promise<boolean> {
   if (light(key)) return false;
   const storage = getStorage();
   try {
-    await storage.put(screenKeyFor(key), await makeScreenCopy(data), "image/jpeg");
+    await storage.put(copyKey, await make(), "image/jpeg");
     if (!(await storage.exists(key))) {
-      await storage.delete(screenKeyFor(key)).catch(() => undefined);
+      await storage.delete(copyKey).catch(() => undefined);
       return false;
     }
-    remember(key);
+    remember(copyKey);
     return true;
   } catch (err) {
-    log.warn("Couldn't make a screen copy of a picture: it is shown at print size until one is made", { key, err: errorMessage(err) });
+    log.warn(failed, { key, err: errorMessage(err) });
     return false;
   }
 }
 
-/** Deletes a picture and its screen copy (best effort). */
+/** Deletes a picture and its copies: the one for screens, and a drawing's face picture (best effort). */
 export async function deleteWithScreenCopy(key: string): Promise<void> {
   const storage = getStorage();
   await storage.delete(key).catch(() => undefined);
-  await storage.delete(screenKeyFor(key)).catch(() => undefined);
-  known.delete(key);
+  for (const copyKey of isDrawing(key) ? [screenKeyFor(key), faceKeyFor(key)] : [screenKeyFor(key)]) {
+    await storage.delete(copyKey).catch(() => undefined);
+    known.delete(copyKey);
+  }
 }
 
 /** Whether a picture has its screen copy (remembered once found). */
 export async function hasScreenCopy(key: string): Promise<boolean> {
-  if (light(key)) return false;
-  if (known.has(key)) return true;
-  const until = missing.get(key);
+  return !light(key) && hasCopy(screenKeyFor(key));
+}
+
+/** Whether a character drawing has its face picture (remembered once found). */
+export async function hasFaceCopy(key: string): Promise<boolean> {
+  return !light(key) && hasCopy(faceKeyFor(key));
+}
+
+async function hasCopy(copyKey: string): Promise<boolean> {
+  if (known.has(copyKey)) return true;
+  const until = missing.get(copyKey);
   if (until && until > Date.now()) return false;
-  if (await getStorage().exists(screenKeyFor(key)).catch(() => false)) {
-    remember(key);
+  if (await getStorage().exists(copyKey).catch(() => false)) {
+    remember(copyKey);
     return true;
   }
   if (missing.size >= KNOWN_MAX) missing.clear();
-  missing.set(key, Date.now() + MISSING_FOR_MS);
+  missing.set(copyKey, Date.now() + MISSING_FOR_MS);
   return false;
 }
 
@@ -105,19 +128,19 @@ let pausedUntil = 0;
 
 const TIMED_OUT = Symbol("timed out");
 
-async function copyToShow(key: string, limitMs: number): Promise<boolean> {
+async function copyToShow(key: string, copyKey: string, limitMs: number): Promise<boolean> {
   if (light(key)) return false;
-  if (known.has(key)) return true;
+  if (known.has(copyKey)) return true;
   if (pausedUntil > Date.now()) return false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const found = await Promise.race([
-    hasScreenCopy(key),
+    hasCopy(copyKey),
     new Promise<typeof TIMED_OUT>((resolve) => {
       timer = setTimeout(() => resolve(TIMED_OUT), limitMs);
     }),
   ]).finally(() => clearTimeout(timer));
   if (found !== TIMED_OUT) return found;
-  if (pausedUntil <= Date.now()) log.warn("Storage was slow to say whether a picture has a screen copy: pictures show at print size for a minute", { key, limitMs });
+  if (pausedUntil <= Date.now()) log.warn("Storage was slow to say whether a picture has its small copy (for screens, or of a face): the original pictures are shown for a minute", { key, limitMs });
   pausedUntil = Date.now() + PAUSE_MS;
   return false;
 }
@@ -125,7 +148,12 @@ async function copyToShow(key: string, limitMs: number): Promise<boolean> {
 /** The link a browser should use for a picture: its screen copy when there is one (and storage says so in time), otherwise the picture itself. */
 export async function screenUrl(key: string, ttlSeconds?: number, limitMs = CHECK_LIMIT_MS): Promise<string> {
   const storage = getStorage();
-  return (await copyToShow(key, limitMs)) ? storage.signedUrl(screenKeyFor(key), ttlSeconds) : storage.signedUrl(key, ttlSeconds);
+  return (await copyToShow(key, screenKeyFor(key), limitMs)) ? storage.signedUrl(screenKeyFor(key), ttlSeconds) : storage.signedUrl(key, ttlSeconds);
+}
+
+/** The link to a character's face picture, or null when their drawing has none yet (or storage doesn't say so in time). */
+export async function faceUrl(key: string, ttlSeconds?: number, limitMs = CHECK_LIMIT_MS): Promise<string | null> {
+  return (await copyToShow(key, faceKeyFor(key), limitMs)) ? getStorage().signedUrl(faceKeyFor(key), ttlSeconds) : null;
 }
 
 /** Forgets what this process knows about copies (tests). */

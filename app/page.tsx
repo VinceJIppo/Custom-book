@@ -126,7 +126,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                   >
                     {faces[c.id] ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={faces[c.id]} alt="" className="h-full w-full scale-[1.6] object-cover object-[20%_35%]" />
+                      <img
+                        src={faces[c.id].src}
+                        alt=""
+                        // Until the face picture is made (offline stand-in drawings never get one): the
+                        // drawing's close-up, which is in its right-hand third.
+                        className={faces[c.id].face ? "h-full w-full object-cover" : "absolute right-0 top-1/2 h-[185%] w-auto max-w-none -translate-y-[42%]"}
+                      />
                     ) : (
                       <span className={`flex h-full w-full items-center justify-center font-display text-2xl text-on-accent ${MONO[ci % MONO.length]}`}>{(c.nickname || c.firstName).slice(0, 1)}</span>
                     )}

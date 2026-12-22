@@ -387,8 +387,8 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
   const color = tryNumber === 2 && !opts.outfit && !opts.fromDrawing ? " in soft sage green" : "";
   if (opts.subject === "newborn") {
     // No photos: the baby is drawn from the parent's words. Always dressed and on their own (which keeps
-    // the image service's safety filter happy), never a toddler, and the front view on the left with the
-    // head at the top, so the home page's portrait crop finds the face. Eyes open so their color shows.
+    // the image service's safety filter happy), never a toddler, and the close-up on the right, where the
+    // bookshelf's round preview looks for the face (lib/images/findFace.ts). Eyes open so their color shows.
     const pose = ["", "This time: a tiny content smile and little fists up by the cheeks.", "This time: wide curious eyes and one tiny foot kicking."][tryNumber];
     return [
       `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,

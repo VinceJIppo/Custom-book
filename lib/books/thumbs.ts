@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { screenUrl } from "../images/screen";
+import { faceUrl, screenUrl } from "../images/screen";
 
 const TTL = 3600;
 
@@ -19,17 +19,26 @@ export async function bookThumbs(books: Array<{ id: string; coverImageKey: strin
   return out;
 }
 
-/** Each person's approved character picture, for round portraits. */
-export async function portraits(profiles: Array<{ id: string; activeCharacterSheetId: string | null }>): Promise<Record<string, string>> {
+/** A round preview's picture: just the face (`face`), or the whole character drawing until that is made. */
+export interface Portrait {
+  src: string;
+  face: boolean;
+}
+
+/** Each person's approved character, for the round previews. */
+export async function portraits(profiles: Array<{ id: string; activeCharacterSheetId: string | null }>): Promise<Record<string, Portrait>> {
   const ids = profiles.map((p) => p.activeCharacterSheetId).filter((x): x is string => !!x);
   if (!ids.length) return {};
   const sheets = await db.characterSheet.findMany({ where: { id: { in: ids }, selectedIndex: { not: null } }, select: { id: true, imageKeys: true, selectedIndex: true } });
-  const out: Record<string, string> = {};
+  const out: Record<string, Portrait> = {};
   await Promise.all(
     profiles.map(async (p) => {
       const s = sheets.find((x) => x.id === p.activeCharacterSheetId);
       const key = s ? (s.imageKeys as string[])[s.selectedIndex!] : null;
-      if (key) out[p.id] = await screenUrl(key, TTL);
+      if (!key) return;
+      // Asked together, so slow storage holds the page up once, not twice.
+      const [face, drawing] = await Promise.all([faceUrl(key, TTL), screenUrl(key, TTL)]);
+      out[p.id] = face ? { src: face, face: true } : { src: drawing, face: false };
     }),
   );
   return out;
