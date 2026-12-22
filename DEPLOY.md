@@ -51,7 +51,7 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
    |---|---|
    | `APP_URL` | `https://yourdomain.com` (your real address; it goes into sign-in links, and `yourdomain.com` is printed on the back of every book) |
    | `BOOK_SITE_ADDRESS` | optional: the web address printed on the back of every book, e.g. `yourdomain.com`, when it isn't `APP_URL`'s (for example while the site still runs on its onrender.com address). With the two-service file, set the same value on both services |
-   | `ADMIN_EMAILS` | your email. You get an email (at most one an hour) when new accounts are waiting; approve them at `/admin/accounts` (`NEW_ACCOUNT_APPROVAL` is on in `render.yaml`) |
+   | `ADMIN_EMAILS` | your email. You get an email (at most one an hour) when new accounts are waiting; approve them at `/admin/accounts` (`NEW_ACCOUNT_APPROVAL` is off in `render.yaml`, so only the few whose bot check couldn't run wait) |
    | `SUPPORT_EMAIL` | the public support address, e.g. `support@yourdomain.com`. It must receive mail: forward it to your own inbox (for example with Cloudflare Email Routing). Contact page messages arrive there with the parent as the reply-to, and parents' replies come back to it. Empty: they go to `ADMIN_EMAILS` |
    | `SUPPORT_RESPONSE_TIME` | optional: how soon you reply, as the contact page, the message sent page and the acknowledgement email put it ("we reply within 2 business days"). Empty: `within 2 business days` |
    | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | from step 1 (bucket `storystar`) |
@@ -170,10 +170,13 @@ many accounts could spend your money. Before you stop approving every account by
    before its next try and is charged for what it used. In the first week, search the web and
    worker logs for "cost ceiling". If real books stop there, raise it (to 3, say).
    Failed AI calls are charged like any other, so they show in `/admin/spend` too.
-4. **Switch.** Approve or decline everyone waiting at `/admin/accounts` (accounts already
-   waiting keep waiting in every mode), then set `NEW_ACCOUNT_APPROVAL=auto`. Accounts that look risky still wait for you, with the reason
-   shown. Watch `/admin/spend` for a week; block an account from `/admin/users` if it spends
-   oddly. Raise the daily number step by step.
+4. **Switch.** Set `NEW_ACCOUNT_APPROVAL` in `render.yaml` and push: Render copies the file, so a
+   change made only in the dashboard can be overwritten. `"off"` (what it is now) approves every new
+   account straight away, except the few whose bot check couldn't run. `auto` also holds accounts that
+   look risky or come after the day's number, with the reason shown, and `"all"` holds every one.
+   Accounts already waiting keep waiting in every mode, so approve or decline them at
+   `/admin/accounts`. Watch `/admin/spend` for a week; block an account from `/admin/users` if it
+   spends oddly.
 
 Credit packs and the credits that come with a printed book are only given for real payments:
 until `ALLOW_LIVE_ORDERS=true` with a live Stripe key, only admins get credits from test payments.

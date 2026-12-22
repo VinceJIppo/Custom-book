@@ -72,7 +72,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
       </div>
       {mode === "off" && (
         <p className="ss-note ss-note--warn">
-          Approval is off, so every new account is approved straight away. To approve most automatically and review the risky ones, set <code className="break-all">NEW_ACCOUNT_APPROVAL</code> to auto.
+          Approval is off, so new accounts are approved straight away. Only ones whose bot check couldn&apos;t run wait here. To review the risky ones too, set <code className="break-all">NEW_ACCOUNT_APPROVAL</code> to auto.
         </p>
       )}
       {mode === "auto" && (
