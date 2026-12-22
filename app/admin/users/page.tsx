@@ -9,6 +9,7 @@ import { creditsEnabled } from "@/lib/credits";
 import { addCreditsAction, resetDailyLimitAction } from "./actions";
 import { decideAccountAction } from "../accounts/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { EmailText } from "@/components/EmailText";
 import { startOfToday } from "@/lib/cost/siteBudget";
 import { getConfig } from "@/lib/config";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
@@ -116,7 +117,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             {rows.map(({ u, paid, reset }) => (
               <tr key={u.id} className="border-t border-line align-top">
                 <td className="p-3">
-                  {u.email}
+                  <EmailText email={u.email} />
                   <div className="text-ink-muted">joined {times.moment(u.createdAt, "date")}</div>
                   <div className="text-ink-muted tabular-nums" data-testid={`spend-${u.email}`}>
                     AI spend ${(spentToday.get(u.id) ?? 0).toFixed(2)} today, ${(spentTotal.get(u.id) ?? 0).toFixed(2)} in all

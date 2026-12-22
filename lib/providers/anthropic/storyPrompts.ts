@@ -7,7 +7,7 @@ import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
 import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
-import { ART_STYLES, VIGNETTE_STYLES, babyGrows, familyPartFor } from "../../schemas/theme";
+import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
 import { callThemFor, coStarCall, coStarNames, coStarsOf, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide, starsOf } from "../../books/familyNames";
@@ -985,7 +985,7 @@ Rules:
 - Everything must be original: invent the setting, characters and names. Never use or imitate trademarked or copyrighted characters, franchises, brands, or real celebrities, and never describe a lookalike of one. If the grown-up mentions one, capture the genre (for example "superheroes" or "space adventure") with your own original world.
 - Gentle, warm and G-rated: cartoon peril only, no weapons, nothing frightening.
 - A supporting cast of 2 to 4 friendly characters, each with a short name, a role, and a vivid one-line visual description an illustrator can follow.
-- 6 to 10 story beats that form a clear arc with a cozy ending.
+- 6 to 10 story beats that form a clear arc with a cozy ending, each one short phrase of at most ${STORY_BEAT_MAX} characters.
 - A palette of 4 hex colors that suit the mood, and a default art style from: ${ART_STYLES.join(", ")}.
 - 2 to 5 content rules specific to this theme that keep it gentle.
 - The name is a short title that starts with a capital letter and has no commas or dashes.

@@ -20,7 +20,7 @@ export const metadata = {
  * the code (lib/, app/, scripts/, prisma/schema.prisma, render.yaml, next.config.ts, PROVIDERS.md); the photo
  * sections were also checked against Google's and Anthropic's published terms (November 2026). What Render
  * itself keeps (logs and database recovery copies) is from Render's own documentation (December 2026).
- * Error reports (page address, timings, browser and device type, the signed-in account, kept 30 days) are
+ * Error reports (page address, technical error message, timings, browser and device type, the signed-in account, kept 30 days) are
  * described as the error report work defines them. "Adding your family from photos" (#family-photos, which the
  * sorter's permission words link to: lib/familyPhotos/contract.ts FAMILY_CONSENT_HREF) was checked against
  * components/familyPhotos/engine.ts (the finder and its settings), lib/familyPhotos/crops.ts, photoKey.ts and
@@ -240,7 +240,7 @@ export default function PrivacyPage() {
             <Label>Server logs:</Label> what our server did and when, such as an account, book or order number, a page address and any error. They never contain image data.
           </li>
           <li>
-            <Label>Error reports:</Label> when a page fails to load, your browser sends us a short report with the page address, how long each step took, the type of browser and device, and the account that
+            <Label>Error reports:</Label> when a page fails to load, your browser sends us a short report with the page address, any technical error message, how long each step took, the type of browser and device, and the account that
             was signed in, if any.
           </li>
           <li>

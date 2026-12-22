@@ -42,10 +42,9 @@ let backfill: Promise<void> | null = null;
 
 /**
  * Accounts made before the sign-up log existed get a row, so "same inbox" matching covers them
- * too. Runs once per deploy (scripts/backfill-signup-log.ts) and when the worker starts, never
- * while someone waits. Reads users in pages and only adds the missing rows. Deleted accounts
- * can't be added: their address is gone (their exact-address hash still blocks repeat
- * welcome credits).
+ * too. Runs each time the worker starts, never while someone waits. Reads users in pages and only
+ * adds the missing rows. Deleted accounts can't be added: their address is gone (their exact-address
+ * hash still blocks repeat welcome credits).
  */
 export function backfillSignupEvents(): Promise<void> {
   backfill ??= (async () => {

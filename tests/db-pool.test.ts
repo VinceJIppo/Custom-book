@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
-import { DEFAULT_POOL_SIZE, DEFAULT_POOL_TIMEOUT_SECONDS, DEFAULT_WORKER_POOL_SIZE, db, poolSetup } from "@/lib/db";
+import { DEFAULT_POOL_SIZE, DEFAULT_POOL_TIMEOUT_SECONDS, DEFAULT_WORKER_POOL_SIZE, db, poolSetup, WEB_IDLE_SECONDS } from "@/lib/db";
 
 const PG = "postgresql://storystar:secret@db.internal:5432/storystar";
 
@@ -9,21 +9,27 @@ describe("the database pool settings", () => {
     expect(DEFAULT_POOL_SIZE).toBe(5);
     expect(DEFAULT_POOL_TIMEOUT_SECONDS).toBe(20);
     expect(poolSetup(PG, {})).toEqual({
-      url: `${PG}?connection_limit=5&pool_timeout=20&application_name=storystar-web`,
+      url: `${PG}?connection_limit=5&pool_timeout=20&max_idle_connection_lifetime=1200&application_name=storystar-web`,
       pool: { connections: 5, waitSeconds: 20, connectionsFrom: "DB_POOL_SIZE", waitFrom: "DB_POOL_TIMEOUT_SECONDS", name: "storystar-web" },
       problems: [],
     });
     // After the URL's own settings, and with blank settings (copied from .env.example) as unset.
-    expect(poolSetup(`${PG}?sslmode=require`, { DB_POOL_SIZE: " ", DB_POOL_TIMEOUT_SECONDS: "" }).url).toBe(`${PG}?sslmode=require&connection_limit=5&pool_timeout=20&application_name=storystar-web`);
-    expect(poolSetup(`${PG}?`, {}).url).toBe(`${PG}?connection_limit=5&pool_timeout=20&application_name=storystar-web`);
+    expect(poolSetup(`${PG}?sslmode=require`, { DB_POOL_SIZE: " ", DB_POOL_TIMEOUT_SECONDS: "" }).url).toBe(`${PG}?sslmode=require&connection_limit=5&pool_timeout=20&max_idle_connection_lifetime=1200&application_name=storystar-web`);
+    expect(poolSetup(`${PG}?`, {}).url).toBe(`${PG}?connection_limit=5&pool_timeout=20&max_idle_connection_lifetime=1200&application_name=storystar-web`);
+  });
+
+  it("keeps the website's unused connections for 20 minutes, and leaves the worker's at Prisma's 5", () => {
+    expect(WEB_IDLE_SECONDS).toBe(20 * 60);
+    expect(poolSetup(PG, {}).url).toContain("&max_idle_connection_lifetime=1200");
+    expect(poolSetup(PG, { DB_POOL_FOR: "worker" }).url).not.toContain("max_idle_connection_lifetime");
   });
 
   it("takes DB_POOL_SIZE and DB_POOL_TIMEOUT_SECONDS", () => {
-    expect(poolSetup(PG, { DB_POOL_SIZE: "3", DB_POOL_TIMEOUT_SECONDS: "30" })).toMatchObject({ url: `${PG}?connection_limit=3&pool_timeout=30&application_name=storystar-web`, pool: { connections: 3, waitSeconds: 30 }, problems: [] });
+    expect(poolSetup(PG, { DB_POOL_SIZE: "3", DB_POOL_TIMEOUT_SECONDS: "30" })).toMatchObject({ url: `${PG}?connection_limit=3&pool_timeout=30&max_idle_connection_lifetime=1200&application_name=storystar-web`, pool: { connections: 3, waitSeconds: 30 }, problems: [] });
   });
 
   it("keeps a connection name the URL sets", () => {
-    expect(poolSetup(`${PG}?application_name=by%20hand`, {})).toMatchObject({ url: `${PG}?application_name=by%20hand&connection_limit=5&pool_timeout=20`, pool: { name: "by hand" } });
+    expect(poolSetup(`${PG}?application_name=by%20hand`, {})).toMatchObject({ url: `${PG}?application_name=by%20hand&connection_limit=5&pool_timeout=20&max_idle_connection_lifetime=1200`, pool: { name: "by hand" } });
   });
 
   it("gives the worker's process its own size: DB_WORKER_POOL_SIZE, 3 by default, never the website's DB_POOL_SIZE", () => {
@@ -48,11 +54,11 @@ describe("the database pool settings", () => {
 
   it("never overrides a URL that sets its own pool", () => {
     expect(poolSetup(`${PG}?connection_limit=10`, { DB_POOL_SIZE: "3" })).toEqual({
-      url: `${PG}?connection_limit=10&pool_timeout=20&application_name=storystar-web`,
+      url: `${PG}?connection_limit=10&pool_timeout=20&max_idle_connection_lifetime=1200&application_name=storystar-web`,
       pool: { connections: 10, waitSeconds: 20, connectionsFrom: "connection_limit in DATABASE_URL", waitFrom: "DB_POOL_TIMEOUT_SECONDS", name: "storystar-web" },
       problems: [],
     });
-    const both = `${PG}?pool_timeout=15&schema=public&connection_limit=7&application_name=storystar-web`;
+    const both = `${PG}?pool_timeout=15&schema=public&connection_limit=7&max_idle_connection_lifetime=60&application_name=storystar-web`;
     expect(poolSetup(both, { DB_POOL_SIZE: "3", DB_POOL_TIMEOUT_SECONDS: "30" })).toMatchObject({ url: both, pool: { connections: 7, waitSeconds: 15 } });
   });
 

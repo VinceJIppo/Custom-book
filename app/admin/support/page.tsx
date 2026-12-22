@@ -5,6 +5,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { listSupportRequests, SUPPORT_LIST_LIMIT } from "@/lib/support/service";
 import { CATEGORIES, isCategory, STATUS_LABELS, SUPPORT_STATUSES, type SupportStatus } from "@/lib/support/categories";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { EmailText } from "@/components/EmailText";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
                 </span>
                 <span className="mt-1 block break-words text-ink">{r.message.length > 140 ? `${r.message.slice(0, 137)}...` : r.message}</span>
                 <span className="block break-words text-sm text-ink-muted">
-                  {r.email}
+                  <EmailText email={r.email} />
                   {r.order ? ` · order ${r.order.id.slice(-8).toUpperCase()} (${r.order.status})` : ""}
                   {(r.photoKeys as string[]).length ? ` · ${(r.photoKeys as string[]).length} photos` : ""}
                 </span>

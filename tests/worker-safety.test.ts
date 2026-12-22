@@ -5,7 +5,7 @@ import path from "node:path";
 import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
 import { claimNext } from "@/lib/jobs/queue";
-import { claimFilter, createWorkerLoop, LIGHT_JOBS, MEMORY_STOPS_PER_JOB, parseWorkerId, PRINT_RENDER_JOBS, reclaimEarlierWorkersJobs, runJob, workerIdFor } from "@/lib/jobs/runner";
+import { claimFilter, createWorkerLoop, handBackJobs, LIGHT_JOBS, MEMORY_STOPS_PER_JOB, parseWorkerId, PRINT_RENDER_JOBS, reclaimEarlierWorkersJobs, runJob, workerIdFor } from "@/lib/jobs/runner";
 import { handlers } from "@/lib/jobs/handlers";
 import { PrintMemoryStopError } from "@/lib/jobs/handlers/export";
 import type { JobHandler } from "@/lib/jobs/types";
@@ -211,6 +211,117 @@ describe("a print render stopped to free memory", () => {
     const last = await runOnce();
     expect(last.status).toBe("failed");
     expect(last.error).toMatch(/Please press Make print files again later/);
+  });
+});
+
+describe("a worker asked to stop", () => {
+  let userId: string;
+  const saved: Partial<Record<keyof typeof handlers, JobHandler>> = {};
+  const patch = (type: keyof typeof handlers, fn: JobHandler) => {
+    saved[type] ??= handlers[type];
+    handlers[type] = fn;
+  };
+  beforeEach(async () => {
+    await resetDb();
+    userId = (await makeUser()).id;
+  });
+  afterEach(() => {
+    for (const [type, fn] of Object.entries(saved)) handlers[type as keyof typeof handlers] = fn!;
+    vi.restoreAllMocks();
+  });
+  const row = (id: string) => db.generationJob.findUniqueOrThrow({ where: { id } });
+
+  it("gives back a job still running, without using a try, and no other worker may start it before this one is gone", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let fail: (err: Error) => void = () => {};
+    let started = 0;
+    patch("book.finalize", async () => {
+      started++;
+      return new Promise<never>((_, reject) => (fail = reject));
+    });
+    const mine = await enqueue("book.finalize", {}, { userId, maxAttempts: 1 });
+    const other = await enqueue("book.finalize", {}, { userId });
+    await db.generationJob.update({ where: { id: other.id }, data: { status: "running", attempts: 1, lockedBy: "w-new", lockedUntil: new Date(Date.now() + 60_000) } });
+    let stopping = false;
+    const loop = createWorkerLoop({ workerId: "w-old", concurrency: 1, leaseSeconds: 60, stopping: () => stopping, idleMs: 5, idleMaxMs: 20 });
+    const running = loop.run();
+    await until(() => started === 1);
+    stopping = true;
+    loop.wake();
+    // Out of time: the job goes back in the queue, for a moment when this worker is surely gone.
+    const before = Date.now();
+    expect(await handBackJobs("w-old", 20_000)).toBe(1);
+    const back = await row(mine.id);
+    expect(back).toMatchObject({ status: "queued", attempts: 0, lockedBy: null, lockedUntil: null });
+    expect(back.runAfter.getTime()).toBeGreaterThanOrEqual(before + 20_000);
+    expect(await claimNext("w-new", 60)).toBeNull();
+    // Its print browser closing (or anything else ending it here now) is not a failed try.
+    fail(new Error("Target page, context or browser has been closed"));
+    await running;
+    expect(await row(mine.id)).toEqual(back);
+    // Another worker's job is never touched.
+    expect(await row(other.id)).toMatchObject({ status: "running", lockedBy: "w-new", attempts: 1 });
+    // The new worker takes it when its time has come, as its first try.
+    await db.generationJob.update({ where: { id: mine.id }, data: { runAfter: new Date() } });
+    expect(await claimNext("w-new", 60)).toMatchObject({ id: mine.id, attempts: 1 });
+  });
+
+  it("counts the try of an order it gives back, so the next one asks the printer for it before sending it again", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const held = { status: "running", attempts: 1, lockedBy: "w-old", lockedUntil: new Date(Date.now() + 60_000) };
+    const order = await enqueue("order.submit", { orderId: "o1" }, { userId, maxAttempts: 5 });
+    const picture = await enqueue("page.illustrate", {}, { userId });
+    await db.generationJob.updateMany({ data: held });
+    expect(await handBackJobs("w-old", 0)).toBe(2);
+    expect(await row(order.id)).toMatchObject({ status: "queued", attempts: 1, lockedBy: null, lockedUntil: null });
+    expect(await row(picture.id)).toMatchObject({ status: "queued", attempts: 0, lockedBy: null, lockedUntil: null });
+    // submitOrder looks for the print job from its second try on.
+    expect(await claimNext("w-new", 60, { only: ["order.submit"] })).toMatchObject({ id: order.id, attempts: 2 });
+  });
+
+  it("records a job that still finishes after it was given back as done, so nobody does it again", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let finish: () => void = () => {};
+    const done = new Promise<void>((r) => (finish = r));
+    let started = false;
+    patch("book.finalize", async () => {
+      started = true;
+      await done;
+      return {};
+    });
+    const job = await enqueue("book.finalize", {}, { userId });
+    let stopping = false;
+    const loop = createWorkerLoop({ workerId: "w-old", concurrency: 1, leaseSeconds: 60, stopping: () => stopping, idleMs: 5, idleMaxMs: 20 });
+    const running = loop.run();
+    await until(() => started);
+    stopping = true;
+    await handBackJobs("w-old", 20_000);
+    finish();
+    await running;
+    expect((await row(job.id)).status).toBe("succeeded");
+    expect(await handBackJobs("w-old", 20_000)).toBe(0);
+  });
+
+  it("puts a job it was just taking back in its place at once, and stops without waiting out an idle spell", async () => {
+    let ran = 0;
+    patch("book.finalize", async () => (ran++, {}));
+    const job = await enqueue("book.finalize", {}, { userId });
+    let stopping = false;
+    // The signal comes while the claim is on its way to the database.
+    const updateMany = db.generationJob.updateMany.bind(db.generationJob);
+    const spy = vi.spyOn(db.generationJob, "updateMany").mockImplementation(((args: Parameters<typeof updateMany>[0]) => {
+      if ((args.data as { status?: string }).status === "running") stopping = true;
+      return updateMany(args);
+    }) as unknown as typeof db.generationJob.updateMany);
+    const loop = createWorkerLoop({ workerId: "w-old", concurrency: 2, leaseSeconds: 60, stopping: () => stopping, idleMs: 5000, idleMaxMs: 5000 });
+    const asked = Date.now();
+    await loop.run();
+    spy.mockRestore();
+    expect(Date.now() - asked).toBeLessThan(3000);
+    expect(ran).toBe(0);
+    expect(loop.running()).toBe(0);
+    expect(await row(job.id)).toMatchObject({ status: "queued", attempts: 0, lockedBy: null, runAfter: job.runAfter });
+    expect(await claimNext("w-new", 60)).toMatchObject({ id: job.id, attempts: 1 });
   });
 });
 

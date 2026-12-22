@@ -6,11 +6,15 @@
  * - In production the website watches the background worker and emails the admins if it stops
  *   checking in (lib/jobs/heartbeat.ts). It is off in development, where the website often runs
  *   without the worker (npm run dev:web).
- * - Every request slower than 5 seconds is logged (lib/siteHealth/slowRequests.ts).
+ * - Every HTML page tells Cloudflare to pass it on unchanged (lib/noTransform.ts).
+ * - Every request slower than 5 seconds, and every form post that is refused, is logged
+ *   (lib/siteHealth/slowRequests.ts).
  * None of them runs while building.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NEXT_PHASE !== "phase-production-build") {
+    const { sendPagesUnchanged } = await import("./lib/noTransform");
+    sendPagesUnchanged();
     const { watchSlowRequests } = await import("./lib/siteHealth/slowRequests");
     watchSlowRequests();
     try {

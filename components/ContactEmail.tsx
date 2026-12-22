@@ -1,4 +1,5 @@
 import { getConfig } from "@/lib/config";
+import { EmailText } from "@/components/EmailText";
 
 /** What a page shows for the contact email until SUPPORT_EMAIL is set. */
 export const CONTACT_EMAIL_PLACEHOLDER = "[CONTACT EMAIL]";
@@ -17,7 +18,7 @@ export function ContactEmail({ email }: { email?: string | null }) {
   if (!email) return <>{CONTACT_EMAIL_PLACEHOLDER}</>;
   return (
     <a href={`mailto:${email}`} className="ss-link break-words">
-      {email}
+      <EmailText email={email} />
     </a>
   );
 }

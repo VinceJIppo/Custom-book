@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { deletionBlockers, type DeletionBlocker } from "@/lib/accounts/deleteAccount";
 import { isApproved } from "@/lib/accounts/approval";
 import { ContactEmail, contactEmail } from "@/components/ContactEmail";
+import { EmailText } from "@/components/EmailText";
 import { HOME_SCREEN_PATH } from "@/lib/homeScreen/device";
 import { InstallButton } from "@/components/homeScreen/InstallButton";
 import { deleteAccountAction } from "./actions";
@@ -70,7 +71,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <section className="ss-card ss-card--piped space-y-2">
         <h2 className="title">Signed in as</h2>
         <p className="break-words font-semibold" data-testid="account-email">
-          {user.email}
+          <EmailText email={user.email} />
         </p>
         {emailLinks && <p className="body-s text-ink-muted">You sign in with a link or a code we email to this address. There&apos;s no password to remember.</p>}
         <p className="body-s flex flex-wrap gap-x-5">
@@ -173,7 +174,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <form action={deleteAccountAction} className="space-y-3" data-testid="delete-account-form">
             <label className="block">
               <span className="label break-words">
-                Type <span className="font-semibold">{user.email}</span> to confirm
+                Type <span className="font-semibold"><EmailText email={user.email} /></span> to confirm
               </span>
               <input
                 name="confirmEmail"

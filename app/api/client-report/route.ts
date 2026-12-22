@@ -4,6 +4,11 @@ import { errorMessage, log } from "@/lib/log";
 import { getOptionalUser } from "@/lib/auth";
 import { serverBuild } from "@/lib/siteHealth/build";
 import { saveClientReportSoon } from "@/lib/siteHealth/reports";
+import { errorLine, packDetails, tidyError } from "@/components/brand/codeReport";
+
+/** An error in the browser: what it said and where (components/brand/codeReport.ts), cleaned again here. */
+const CAUGHT = z.object({ what: z.string().max(500), at: z.string().max(100) });
+const caught = (e: z.infer<typeof CAUGHT>) => ({ what: tidyError(e.what), at: tidyError(e.at, 60) });
 
 /**
  * Where a browser reports that a page's code didn't start (components/brand/codeGuard.ts): still
@@ -16,7 +21,8 @@ import { saveClientReportSoon } from "@/lib/siteHealth/reports";
  * the answer has gone out (a busy database never holds up the browser), with the build of the
  * page's code files and of this server, so a deploy switchover, a restart of the website and a
  * slow connection can be told apart. No names or page content: the path, timings, short code file
- * names, the browser and (when signed in, for the code reports) the account.
+ * names, the first JavaScript errors and what the page looked like (components/brand/codeReport.ts), the
+ * browser and (when signed in, for the code reports) the account.
  * Open to every visitor (signed-out pages have the guard too), so it takes small bodies and at most
  * 30 a minute, plus one note from each tab whose reload it took just before (see `retried`).
  */
@@ -37,13 +43,18 @@ const Report = z.object({
   // The tab's retry marker while it is set (a reload's time and a random part), or empty: ties a
   // note to the reload before it in the same tab.
   tab: z.string().regex(/^[A-Za-z0-9-]{0,40}$/).optional(),
+  // What helps to find the cause (components/brand/codeReport.ts). Pages built earlier send none, and
+  // anything odd in them never costs the report itself.
+  errors: z.array(CAUGHT).max(3).default([]).catch([]),
+  marks: z.array(z.string().regex(/^[\w.:~-]{1,80}$/)).max(20).default([]).catch([]),
   ua: z.string().max(250),
 });
 
 /**
  * The whole page couldn't load (app/global-error.tsx). The digest is the number Next.js logs next to
- * the real error on the server (empty for an error in the browser). No account is looked up for it:
- * these come when the server is struggling, often with its database.
+ * the real error on the server. It is empty for an error in the browser, whose own words then come
+ * instead. No account is looked up for it: these come when the server is struggling, often with its
+ * database.
  */
 const DIGEST = z.string().regex(/^[A-Za-z0-9@_-]{0,64}$/).default("");
 const PAGE_BUILD = z.string().regex(/^[A-Za-z0-9]{0,64}$/).optional();
@@ -53,6 +64,7 @@ const ErrorReport = z.object({
   digest: DIGEST,
   path: z.string().max(200),
   pageBuild: PAGE_BUILD,
+  error: CAUGHT.optional().catch(undefined),
 });
 
 /**
@@ -66,6 +78,7 @@ const PageErrorReport = z.object({
   digest: DIGEST,
   path: z.string().max(200),
   pageBuild: PAGE_BUILD,
+  error: CAUGHT.optional().catch(undefined),
 });
 
 /**
@@ -142,10 +155,11 @@ export async function POST(req: NextRequest) {
     const e = ErrorReport.safeParse(body);
     if (!e.success) return quiet();
     const path = clean(e.data.path);
-    log.warn("A page couldn't load and showed the error page", { digest: e.data.digest || undefined, path, pageBuild: e.data.pageBuild || undefined });
+    const error = e.data.error && caught(e.data.error);
+    log.warn("A page couldn't load and showed the error page", { digest: e.data.digest || undefined, path, pageBuild: e.data.pageBuild || undefined, error: error && errorLine(error) });
     // Saved for /admin/health, best effort: a database problem never changes the answer.
     saveClientReportSoon(
-      () => ({ kind: "error", digest: e.data.digest, path, pageBuild: e.data.pageBuild || null, serverBuild: serverBuild() }),
+      () => ({ kind: "error", digest: e.data.digest, error, path, pageBuild: e.data.pageBuild || null, serverBuild: serverBuild() }),
       (err) => log.warn("Couldn't save a page's error report", { err: errorMessage(err) }),
     );
     return quiet();
@@ -155,9 +169,10 @@ export async function POST(req: NextRequest) {
     const e = PageErrorReport.safeParse(body);
     if (!e.success) return quiet();
     const path = clean(e.data.path);
-    log.warn("A page showed the error page", { sort: e.data.sort, digest: e.data.digest || undefined, path, pageBuild: e.data.pageBuild || undefined });
+    const error = e.data.error && caught(e.data.error);
+    log.warn("A page showed the error page", { sort: e.data.sort, digest: e.data.digest || undefined, path, pageBuild: e.data.pageBuild || undefined, error: error && errorLine(error) });
     saveClientReportSoon(
-      () => ({ kind: "page-error", sort: e.data.sort, digest: e.data.digest, path, pageBuild: e.data.pageBuild || null, serverBuild: serverBuild() }),
+      () => ({ kind: "page-error", sort: e.data.sort, digest: e.data.digest, error, path, pageBuild: e.data.pageBuild || null, serverBuild: serverBuild() }),
       (err) => log.warn("Couldn't save a page's error report", { err: errorMessage(err) }),
     );
     return quiet();
@@ -180,6 +195,7 @@ export async function POST(req: NextRequest) {
   const followUp = r.kind !== "retry" && !!r.tab && takeFollowUp(r.tab, now);
   if (over && !followUp) return quiet();
   if (r.kind === "retry" && r.tab) rememberRetry(r.tab, now);
+  const details = { errors: r.errors.map(caught), marks: r.marks, pageBuild: r.pageBuild ?? "", serverBuild: serverBuild() ?? "" };
   log.warn("A page's code didn't start in the browser", {
     why: r.why,
     path: clean(r.path),
@@ -190,6 +206,10 @@ export async function POST(req: NextRequest) {
     failed: r.failed.map(clean),
     nav: r.nav ? clean(r.nav) : undefined,
     connection: r.conn ? clean(r.conn) : undefined,
+    errors: details.errors.length ? details.errors.map(errorLine) : undefined,
+    marks: details.marks.length ? details.marks : undefined,
+    pageBuild: details.pageBuild || undefined,
+    serverBuild: details.serverBuild || undefined,
     browser: browser(r.ua),
   });
   // Saved for /admin/health once the answer is out, with the account (its lookup waits too).
@@ -204,7 +224,7 @@ export async function POST(req: NextRequest) {
         hiddenMs: r.hiddenMs,
         readyState: clean(r.readyState),
         pending: r.pending.map(clean),
-        failed: r.failed.map(clean),
+        failed: packDetails(details, r.failed.map(clean)),
         nav: r.nav ? clean(r.nav) : null,
         conn: r.conn ? clean(r.conn) : null,
         pageBuild: r.pageBuild || null,

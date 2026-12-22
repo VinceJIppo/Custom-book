@@ -46,7 +46,8 @@ describe("emails in the website's look", () => {
 
   it("lets mail apps use the site's font files (fonts from another site need the cross-site header)", async () => {
     const { default: nextConfig } = await import("@/next.config");
-    const rule = (await nextConfig.headers!()).find((h) => h.source === "/brand/fonts/:path*");
+    const { PHASE_PRODUCTION_SERVER } = await import("next/constants");
+    const rule = (await nextConfig(PHASE_PRODUCTION_SERVER).headers!()).find((h) => h.source === "/brand/fonts/:path*");
     expect(rule?.headers).toContainEqual({ key: "Access-Control-Allow-Origin", value: "*" });
   });
 

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { AnthropicVisionProvider } from "@/lib/providers/anthropic/vision";
 import { AnthropicModerationProvider, MAX_CHARS } from "@/lib/providers/anthropic/moderation";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
-import { DESCRIBE_CHARACTER_PROMPT, DESCRIBE_PET_PROMPT } from "@/lib/providers/anthropic/storyPrompts";
+import { DESCRIBE_CHARACTER_PROMPT, DESCRIBE_PET_PROMPT, THEME_SYSTEM_PROMPT } from "@/lib/providers/anthropic/storyPrompts";
+import { ThemeConfigSchema } from "@/lib/schemas/theme";
 import { ClaudeJson, retryNote, type ModelCaller, type ModelCallResult } from "@/lib/providers/anthropic/client";
 import { CostCeilingError } from "@/lib/providers/types";
 import { withCostCeiling } from "@/lib/cost/ceiling";
@@ -212,6 +213,26 @@ describe("Claude vision and moderation (no network)", () => {
     const r = await s.draftTheme({ description: "loves space" });
     expect(r.value.supportingCast[0].name).toBe("Pip Comet");
     expect(JSON.stringify(seen[1].content)).toMatch(/Remove Star Wars/);
+  });
+
+  it("theme drafting asks for beats of at most 80 characters, and cuts a longer one at a phrase or a word instead of paying for a second draft", async () => {
+    const long = "Luma follows the glowing footprints through the whispering reeds, past the sleepy frogs and on";
+    const noComma = "Everyone climbs the tall windy hill together to find the last lost lantern before the sun goes";
+    expect(Math.min(long.length, noComma.length)).toBeGreaterThan(80);
+    const draft = {
+      id: "lantern-hill", name: "Lantern Hill", genre: "cozy adventure", ageRange: [3, 7], pitch: "The child lights the lanterns with friends.",
+      setting: "A tiny hill village with lantern houses", supportingCast: [{ name: "Luma", role: "guide", look: "small silver firefly" }],
+      storyBeats: ["morning", long, noComma, "idea", "teamwork", "home"], powerIdeas: "", artDirection: { defaultStyle: "soft-3d", palette: ["#111111", "#222222", "#333333", "#444444"], mood: "calm" },
+      contentRules: ["gentle"],
+    };
+    const { caller, seen } = scripted([draft]);
+    const s = new AnthropicStoryProvider({ ...opts, caller });
+    const r = await s.draftTheme({ description: "loves lanterns" });
+    expect(seen).toHaveLength(1);
+    expect(THEME_SYSTEM_PROMPT).toContain("each one short phrase of at most 80 characters");
+    expect(r.value.storyBeats).toEqual(["morning", "Luma follows the glowing footprints through the whispering reeds", "Everyone climbs the tall windy hill together to find the last lost lantern", "idea", "teamwork", "home"]);
+    // An admin's own words are never cut: the editor says which are too long.
+    expect(ThemeConfigSchema.safeParse({ ...draft, licensed: false }).success).toBe(false);
   });
 });
 

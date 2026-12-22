@@ -26,9 +26,9 @@ import {
   type StoryPage,
   type StoryPagesResult,
 } from "../../schemas/story";
-import { note } from "../../schemas/story";
+import { note, phrase } from "../../schemas/story";
 import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
-import { ART_STYLES, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
+import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
@@ -390,6 +390,17 @@ const WireTheme = z.object({
   artDirection: z.object({ defaultStyle: z.enum(ART_STYLES), palette: z.array(z.string()), mood: z.string() }),
   contentRules: z.array(z.string()),
 });
+
+/**
+ * A drafted theme as the app keeps it. A story beat a few words too long is cut to a whole phrase
+ * here, before the draft is checked: refusing it would mean paying, and the admin waiting, for a
+ * second draft. What an admin types in the editor stays strict (ThemeConfigSchema).
+ */
+const BEAT = phrase(STORY_BEAT_MAX);
+const DraftedThemeSchema = z.preprocess((raw) => {
+  const beats = (raw as { storyBeats?: unknown } | null)?.storyBeats;
+  return Array.isArray(beats) ? { ...(raw as object), storyBeats: beats.map((b) => (typeof b === "string" ? BEAT.parse(b) : b)) } : raw;
+}, ThemeConfigSchema);
 
 /** Named made-up characters in a plan: everyone in the character guide who isn't the hero or one of the real people. */
 export function madeUpCharacters(o: Pick<Outline, "characters">, ctx: StoryContext): string[] {
@@ -894,7 +905,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       system: THEME_SYSTEM_PROMPT,
       build: (p) => themePrompt(req, p),
       wire: WireTheme,
-      schema: ThemeConfigSchema as unknown as z.ZodType<ThemeConfig>,
+      schema: DraftedThemeSchema as unknown as z.ZodType<ThemeConfig>,
       extraCheck: (t) => {
         // The model must never put protected characters into an original theme.
         const text = JSON.stringify(t);

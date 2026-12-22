@@ -50,6 +50,9 @@ export const CastMemberSchema = z.object({
   look: z.string().min(1).max(240),
 });
 
+/** The most characters one story beat may have. */
+export const STORY_BEAT_MAX = 80;
+
 export const ThemeConfigSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9-]+$/, "lowercase letters, numbers and dashes only").min(2).max(60),
@@ -59,7 +62,7 @@ export const ThemeConfigSchema = z
     setting: z.string().min(10).max(400),
     /** Characters this world brings; a real-world story may have none. */
     supportingCast: z.array(CastMemberSchema).max(6),
-    storyBeats: z.array(z.string().min(2).max(80)).min(4).max(12),
+    storyBeats: z.array(z.string().min(2).max(STORY_BEAT_MAX)).min(4).max(12),
     powerIdeas: z.string().max(300).optional(),
     artDirection: z.object({
       defaultStyle: ArtStyleSchema,

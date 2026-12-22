@@ -6,6 +6,7 @@ import { isAdmin, quoteOf } from "@/lib/orders/service";
 import { formatMoney } from "@/lib/orders/pricing";
 import { isReversed, STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
 import { OrderStatusBadge } from "@/components/OrderStatus";
+import { EmailText } from "@/components/EmailText";
 import { checkStatusAction, closeDisputeAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
 import type { ShippingAddress } from "@/lib/providers/print/types";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
@@ -110,7 +111,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     <div className="text-ink-muted">{times.moment(o.createdAt)}</div>
                   </td>
                   <td className="p-3">
-                    <div>{o.user.deletedAt ? <span className="text-ink-muted">Deleted account</span> : o.user.email}</div>
+                    <div>{o.user.deletedAt ? <span className="text-ink-muted">Deleted account</span> : <EmailText email={o.user.email} />}</div>
                     <div className="text-ink-muted">
                       {a?.name}, {a?.city} {a?.countryCode}
                     </div>

@@ -27,6 +27,9 @@ for (const theme of ["daytime", "bedtime"] as const) {
 
     test("reloads once when its code is missing after a deploy, then says so with a Reload button", async ({ page }) => {
       test.setTimeout(180_000);
+      // A freshly started development server still has to build the report route: the two reports below
+      // would then wait for it together and be saved in either order.
+      await page.request.post("/api/client-report", { data: "" });
       // Every code file 404s, as after a deploy replaced them (the stylesheet still loads).
       await page.route("**/_next/static/**", (route) => (route.request().resourceType() === "script" ? route.fulfill({ status: 404, body: "" }) : route.fallback()));
       // Every report the browser sends.
@@ -62,6 +65,10 @@ for (const theme of ["daytime", "bedtime"] as const) {
       expect(sent.path).toBe(new URL(page.url()).pathname);
       expect(sent.failed.length).toBeGreaterThan(0);
       expect(JSON.stringify(sent)).not.toContain("?");
+      // What the page looked like, to find the cause: none of its code ran, and nothing had replaced it.
+      expect(sent.marks).toContain("start:none");
+      expect((sent.marks as string[]).filter((m) => /error|mixed|ran-before|no-theme|cf:/.test(m))).toEqual([]);
+      expect(sent.errors).toEqual([]);
       // No deploymentId on a development server, so no build on the code files.
       expect(sent.pageBuild).toBe("");
       // It reloaded once on its own first (the marker is set only when it reloads), and not again.
@@ -103,6 +110,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
         expect(texts[mine + 1]).toContain("A code file didn't load, so the page reloaded itself");
       }).toPass({ timeout: 90_000 });
       await expect(page.getByTestId("health-report").nth(mine)).toContainText("Code files");
+      await expect(page.getByTestId("health-report").nth(mine)).toContainText("None of the page's code had started");
       // The reload didn't help (its own tab sent a note), and the counts say so.
       await expect(page.getByText(/reloads? didn't help \(a note followed\)/).first()).toBeVisible();
       await expect(page.getByTestId("health-boot").first()).toBeVisible();

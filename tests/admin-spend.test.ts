@@ -111,7 +111,7 @@ describe("the AI spend page (app/admin/spend)", () => {
     ]);
     // Today's top spenders, most first (a call with no account too).
     const top = /data-testid="top-spenders">(.*?)<\/ul>/s.exec(html)?.[1] ?? "";
-    expect([...top.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map((m) => m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())).toEqual([
+    expect([...top.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map((m) => m[1].replace("<span>@</span>", "@").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())).toEqual([
       "payer@example.com $2.00",
       "free@example.com $1.00",
       `${ADMIN} $0.50`,

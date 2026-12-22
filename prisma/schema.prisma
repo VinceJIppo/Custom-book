@@ -787,7 +787,8 @@ model ClientReport {
   /// The browser's guess at the connection: slow-2g | 2g | 3g | 4g
   conn        String?
   readyState  String
-  /// Short code file names still downloading, and ones that failed (at most 10 each).
+  /// Short code file names still downloading, and ones that failed (at most 10 each). What the page's guard
+  /// caught and saw may come first in `failed`, as one "details:" entry (components/brand/codeReport.ts).
   pending     Json     @default("[]")
   failed      Json     @default("[]")
   /// The build the page's code files belong to (their dpl= value), or null.

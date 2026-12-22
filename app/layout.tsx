@@ -46,6 +46,10 @@ export const metadata: Metadata = {
   // above the header's dark ceiling in each (delft in Daytime, the deep wash in Bedtime). The page never
   // goes under it, as it would with "black-translucent", whose white text would sit on a light page.
   appleWebApp: { title: "StoryStar", capable: true, statusBarStyle: "black" },
+  // iPhone turns words that look like a phone number, a date or an address into links while the page
+  // loads. That changes the page before React starts, which then draws the whole page again, and an order
+  // number or an error's reference isn't a phone number. A real phone or email link is written as one.
+  formatDetection: { telephone: false, date: false, address: false, email: false },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

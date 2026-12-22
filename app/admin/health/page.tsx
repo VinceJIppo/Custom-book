@@ -12,6 +12,8 @@ import { latestReports, reportCounts, type ReportCounts, type ReportView } from 
 import { latestBoots, type BootView } from "@/lib/siteHealth/boots";
 import { deviceSummary, shortWait, whatHappened } from "@/lib/siteHealth/describe";
 import { Disclosure } from "@/components/Disclosure";
+import { EmailText } from "@/components/EmailText";
+import { errorLine, markCause, markWords, unpackDetails } from "@/components/brand/codeReport";
 import { REPORT_AFTER_FAILURES } from "@/components/clientReport";
 import { viewerTimes, type ViewerTimes } from "@/lib/time";
 import { aiBlockedState, BLOCK_AFFECTS, BLOCK_FIX, type AccountBlockReason } from "@/lib/ai/accountBlocked";
@@ -146,6 +148,8 @@ const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 /** The website process answering this page: its build, how long it has run, and its memory. */
 function ThisServer() {
   const build = serverBuild();
+  // The id this build was made with: next build writes it in here (deploymentIdFor in next.config.ts).
+  const madeWith = process.env.NEXT_DEPLOYMENT_ID || "";
   const mem = process.memoryUsage();
   const rows: Array<[string, string]> = [
     ["Build", build ? shortBuild(build) : "local (not a Render deploy)"],
@@ -156,6 +160,11 @@ function ThisServer() {
   return (
     <section className="ss-card space-y-3" data-testid="health-server">
       <h2 className="title">This server</h2>
+      {build && madeWith !== build && (
+        <p className="ss-note ss-note--warn" data-testid="health-build-id">
+          The pages weren&apos;t built with this deploy&apos;s id. They work, but a page left open during a deploy may not notice the update. The Dockerfile must have the line ARG RENDER_GIT_COMMIT before it builds.
+        </p>
+      )}
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 body-s">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
@@ -194,9 +203,14 @@ function Counts({ label, c }: { label: string; c: ReportCounts }) {
 }
 
 function ReportItem({ r, times }: { r: ReportView; times: ViewerTimes }) {
-  // A page that couldn't load reports no browser (only its error's digest, path and build).
-  const details = [r.ua ? deviceSummary(r.ua) : "", r.conn ? `${r.conn} connection` : "", r.email ?? ""].filter(Boolean).join(" · ");
-  const files = [...r.failed.map((f) => ({ f, state: "didn't load" })), ...r.pending.map((f) => ({ f, state: "still downloading" }))];
+  // A page that couldn't load reports no browser (only its error's digest or words, path and build).
+  const from = [r.ua ? deviceSummary(r.ua) : "", r.conn ? `${r.conn} connection` : ""].filter(Boolean).join(" · ");
+  // What the page's guard caught and saw (components/brand/codeReport.ts). Reports from before it kept that have none.
+  const { details, files: failed } = unpackDetails(r.failed);
+  const files = [...failed.map((f) => ({ f, state: "didn't load" })), ...r.pending.map((f) => ({ f, state: "still downloading" }))];
+  const cause = markCause(details?.marks ?? []) ?? r.cause;
+  // An error page took the page's place (and the note's with it), and the guard noticed the page's own code was gone.
+  const replaced = r.kind === "stuck" && !!details?.marks.some((m) => m === "next-error" || m === "global-error");
   return (
     <li className="space-y-1 px-4 py-3" data-testid="health-report">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -204,15 +218,40 @@ function ReportItem({ r, times }: { r: ReportView; times: ViewerTimes }) {
         {times.moment(r.createdAt, "dayTime", "body-s text-ink-muted")}
       </div>
       <p className="body-s">
-        {whatHappened(r.kind, r.why)}
-        {r.kind === "stuck" && ` (the note showed after ${shortWait(Math.max(0, r.ms - r.hiddenMs))} on screen)`}
+        {replaced ? "An error page had taken the page's place" : whatHappened(r.kind, r.why)}
+        {r.kind === "stuck" && !replaced && ` (the note showed after ${shortWait(Math.max(0, r.ms - r.hiddenMs))} on screen)`}
       </p>
-      {r.cause && (
+      {cause && (
         <p className="body-s">
-          <span className="font-semibold">Likely cause:</span> {r.cause}
+          <span className="font-semibold">Likely cause:</span> {cause}
         </p>
       )}
-      {details && <p className="body-s break-words text-ink-muted">{details}</p>}
+      {details?.errors.map((e, i) => (
+        <p key={i} className="body-s break-words" data-testid="health-report-error">
+          <span className="font-semibold">JavaScript error:</span> {errorLine(e)}
+        </p>
+      ))}
+      {(from || r.email) && (
+        <p className="body-s break-words text-ink-muted">
+          {from}
+          {from && r.email && " · "}
+          {r.email && <EmailText email={r.email} />}
+        </p>
+      )}
+      {!!details?.marks.length && (
+        <Disclosure summary="What the page looked like" summaryClassName="ss-summary body-s font-semibold">
+          <ul className="body-s space-y-1 pb-1" data-testid="health-report-marks">
+            {details.marks.map((m) => (
+              <li key={m} className="break-words">
+                {markWords(m)}
+              </li>
+            ))}
+            <li>
+              Page from build {details.pageBuild ? shortBuild(details.pageBuild) : "unknown"} and server on build {details.serverBuild ? shortBuild(details.serverBuild) : "unknown"}
+            </li>
+          </ul>
+        </Disclosure>
+      )}
       {files.length > 0 && (
         <Disclosure summary={`Code files (${files.length})`} summaryClassName="ss-summary body-s font-semibold">
           <ul className="body-s space-y-1 pb-1">

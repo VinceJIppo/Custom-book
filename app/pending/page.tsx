@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getOptionalUser } from "@/lib/auth";
 import { isApproved } from "@/lib/accounts/approval";
 import { signOutAction } from "@/app/signin/actions";
+import { EmailText } from "@/components/EmailText";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function PendingPage() {
           <p className="text-ink-muted">We&apos;re opening StoryStar to a small number of families at a time. If you think this is a mistake, just reply to any of our emails.</p>
         ) : (
           <p className="break-words text-ink-muted">
-            We&apos;re welcoming new families a few at a time. Your account (<strong className="text-ink">{user.email}</strong>) is waiting for approval, and we&apos;ll email you as soon as it&apos;s ready, usually within a day.
+            We&apos;re welcoming new families a few at a time. Your account (<strong className="text-ink"><EmailText email={user.email} /></strong>) is waiting for approval, and we&apos;ll email you as soon as it&apos;s ready, usually within a day.
           </p>
         )}
         <form action={signOutAction}>

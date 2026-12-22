@@ -2,6 +2,7 @@
 
 import { useActionState, useState, type ClipboardEvent, type FormEvent } from "react";
 import { requestLinkAction, verifyCodeAction, type CodeState, type SignInState } from "@/app/signin/actions";
+import { EmailText } from "@/components/EmailText";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 /**
@@ -76,11 +77,11 @@ function CodeScreen({ email, codes, next, devLink, devCode, onAskAgain }: { emai
       <p className="break-words text-ink-muted">
         {codes ? (
           <>
-            We sent a sign-in link and a 6-digit code to <strong className="text-ink">{email}</strong>. Tap the link, or type the code here. They work once and expire in 15 minutes.
+            We sent a sign-in link and a 6-digit code to <strong className="text-ink"><EmailText email={email} /></strong>. Tap the link, or type the code here. They work once and expire in 15 minutes.
           </>
         ) : (
           <>
-            We sent a sign-in link to <strong className="text-ink">{email}</strong>. Tap it to sign in. It works once and expires in 15 minutes.
+            We sent a sign-in link to <strong className="text-ink"><EmailText email={email} /></strong>. Tap it to sign in. It works once and expires in 15 minutes.
           </>
         )}
       </p>

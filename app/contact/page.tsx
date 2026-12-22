@@ -8,6 +8,7 @@ import { CATEGORIES, isCategory, SUPPORT_CATEGORIES, type SupportCategory } from
 import { MAX_SUPPORT_PHOTOS, turnstileEnabled } from "@/lib/support/service";
 import { ContactForm } from "@/components/ContactForm";
 import { CalendarDate } from "@/components/CalendarDate";
+import { EmailText } from "@/components/EmailText";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Contact us | StoryStar", description: "Questions about a book, an order, your account or your privacy: the quickest answer first, then a message straight to us." };
@@ -268,7 +269,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <p className="body-s text-ink-muted">
           You can also email us at{" "}
           <a href={`mailto:${cfg.SUPPORT_EMAIL}`} className="ss-link">
-            {cfg.SUPPORT_EMAIL}
+            <EmailText email={cfg.SUPPORT_EMAIL} />
           </a>
           .
         </p>

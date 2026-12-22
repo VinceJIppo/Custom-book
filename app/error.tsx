@@ -5,6 +5,7 @@ import Link from "next/link";
 import { unstable_isUnrecognizedActionError, usePathname } from "next/navigation";
 import { Star } from "@/components/brand/Star";
 import { pageBuild, reportErrorOnce } from "@/components/clientReport";
+import { caughtError } from "@/components/brand/codeReport";
 
 /**
  * A form on a page opened before StoryStar was redeployed points at the old server code, so the
@@ -34,7 +35,8 @@ function isNoAnswer(error: unknown) {
 /**
  * Friendly page for unexpected errors. The technical details stay in the server log (matched by the
  * reference). Once shown, a small report goes to /api/client-report: kind "page-error" with which
- * of these it was, the digest, the path and the page's build, so /admin/health counts these too.
+ * of these it was, the digest, the path and the page's build (and for an error in the browser what it
+ * said, cleaned as in components/brand/codeReport.ts), so /admin/health counts these too.
  */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   const digest = error instanceof Error ? (error as Error & { digest?: string }).digest : undefined;
@@ -45,7 +47,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   const contact = `/contact?${new URLSearchParams({ topic: "other", ...(digest ? { ref: digest } : {}), ...(path ? { from: path } : {}) }).toString()}#help`;
   const sort = stale ? "stale" : noAnswer ? "no-answer" : offline ? "offline" : "error";
   useEffect(() => {
-    reportErrorOnce(error, () => ({ kind: "page-error", sort, digest: (digest ?? "").slice(0, 64), path: location.pathname.slice(0, 200), pageBuild: pageBuild() }));
+    reportErrorOnce(error, () => ({ kind: "page-error", sort, digest: (digest ?? "").slice(0, 64), path: location.pathname.slice(0, 200), pageBuild: pageBuild(), error: caughtError(error) }));
   }, [error, digest, sort]);
   return (
     <div className="ss-card mx-auto w-full max-w-md space-y-4 p-6 text-center sm:p-8" data-testid={stale ? "error-stale-page" : noAnswer ? "error-no-answer" : offline ? "error-connection" : "error-page"}>

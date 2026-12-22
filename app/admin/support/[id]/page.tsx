@@ -7,6 +7,7 @@ import { getSupportRequest, luluClaimText, supportPhotoUrls } from "@/lib/suppor
 import { CATEGORIES, isCategory, PRIORITY_LABELS, STATUS_LABELS, SUPPORT_STATUSES, type SupportPriority, type SupportStatus } from "@/lib/support/categories";
 import { resendSupportEmailAction, updateSupportAction } from "../actions";
 import { viewerTimes } from "@/lib/time";
+import { EmailText } from "@/components/EmailText";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export default async function AdminSupportRequest({ params, searchParams }: { pa
         <p className="body-s mt-1 text-ink-muted">
           {times.moment(r.createdAt)} · {r.name ? `${r.name} ` : ""}
           <a href={`mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(`Re: your message (${r.reference})`)}`} className="ss-link">
-            {r.email}
+            <EmailText email={r.email} />
           </a>
           {r.userId ? "" : " (not signed in, address not checked)"}
           {r.user?.deletedAt ? " (account deleted)" : ""}
