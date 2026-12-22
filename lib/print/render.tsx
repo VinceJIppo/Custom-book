@@ -33,11 +33,11 @@ const FONT_CSS = [
   ["andika", "latin-700.css"],
   ["fredoka", "latin-500.css"],
   ["fredoka", "latin-600.css"],
-  // The brand's sans, for StoryStar's plate on the back cover. One file per weight: the site's
+  // The brand's sans, for the "Our story" page that closes every book. One file per weight: the site's
   // variable Figtree would be embedded as Type 3 glyphs, which printers handle poorly.
   ["figtree", "latin-500.css"],
   ["figtree", "latin-600.css"],
-  // The brand's display and script faces, for the "Our story" page that closes every book.
+  // The brand's display and script faces, for the same page.
   ["young-serif", "latin-400.css"],
   // Both Latin sets (the bookplate writes names like Zoë or Łukasz in it).
   ["sacramento", "400.css"],

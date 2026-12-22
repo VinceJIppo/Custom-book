@@ -162,10 +162,10 @@
   border-radius: calc(var(--in) * 0.25);
   padding: calc(var(--in) * 0.2);
 }
-/* StoryStar's colors for its own printed pages: the back cover's plate and blurb panel, and the
-   "Our story" page that closes every book. A printed book doesn't change with the site's Daytime
-   and Bedtime themes, so these are the brand's Daytime token values, fixed (paper-raised, paper,
-   delft, ink, ballet, ballet-deep; a test keeps them equal to tokens.json). */
+/* StoryStar's colors for its own printed pages: the back cover's web address, the bookplate that
+   opens every book and the "Our story" page that closes it. A printed book doesn't change with the
+   site's Daytime and Bedtime themes, so these are the brand's Daytime token values, fixed
+   (paper-raised, paper, delft, ink, ballet, ballet-deep; a test keeps them equal to tokens.json). */
 .bk-back,
 .bk-ourstory,
 .bk-plate {
@@ -177,81 +177,64 @@
   --bk-brand-ballet-deep: #a8425e;
   --bk-brand-buttercup: #f2c64b;
 }
-.bk-back {
-  color: #fff;
+
+/* ---------- The back cover ----------
+ * A fine drawn frame on the book's own paper, with the title and the words inside and StoryStar's
+ * name at the foot (BackCover.tsx places it all, in inches). Opaque throughout: print files carry no
+ * transparency.
+ */
+.bk-back > *,
+.bk-back-frame {
+  position: absolute;
+}
+.bk-back-words,
+.bk-back-foot {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 }
-/* The blurb takes the open space above the plate, centered in it. */
-.bk-back-blurb {
-  position: static;
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  align-items: center;
+.bk-back-words {
   justify-content: center;
 }
-
-/* When neither white nor dark words read well enough on the book's colors, the blurb sits on
-   a cream panel (opaque: print files carry no transparency). */
-.bk-back-panel {
-  position: static;
-  max-width: 100%;
-  background: var(--bk-brand-paper);
-  color: var(--bk-brand-ink);
-  border: calc(var(--in) * 0.012) solid var(--bk-brand-ballet);
-  border-radius: calc(var(--in) * 0.18);
-  padding: calc(var(--in) * 0.18) calc(var(--in) * 0.26);
+.bk-back-words h2 {
+  max-width: calc(var(--in) * 4.95);
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: 1.1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-
-/* StoryStar's plate at the foot of every back cover. It copies the brand's piping: a delft
-   edge, a cream gap and a ballet pink line. */
-.bk-brand {
-  position: static;
-  flex: none;
-  margin-top: calc(var(--in) * 0.3);
-  margin-bottom: calc(var(--in) * 0.05);
-  padding: calc(var(--in) * 0.05);
-  background: var(--bk-brand-paper);
-  border: calc(var(--in) * 0.02) solid var(--bk-brand-delft);
-  border-radius: calc(var(--in) * 0.16);
-  color: var(--bk-brand-ink);
-  font-family: "Figtree", "Andika", ui-sans-serif, system-ui, sans-serif;
-  font-style: normal;
-  line-height: 1.3;
-  text-align: center;
-}
-.bk-brand-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--in) * 0.05);
-  padding: calc(var(--in) * 0.18) calc(var(--in) * 0.34) calc(var(--in) * 0.16);
-  border: calc(var(--in) * 0.012) solid var(--bk-brand-ballet);
-  border-radius: calc(var(--in) * 0.12);
-}
-/* 1.75 in wide; the height keeps the wordmark's own 345 x 92 shape. The brand asks for clear
-   space of at least the height of the "s" (33.92 of the 345 viewBox units) on every side: the
-   plate's padding gives it above and at the sides, and below, this margin plus the 0.05 in gap
-   give it measured from the mark's own box (so the "y" descender is covered too). */
-.bk-brand-mark {
+.bk-back-rule {
   display: block;
-  width: calc(var(--in) * 1.75);
-  height: calc(var(--in) * 1.75 * 92 / 345);
-  margin-bottom: calc(var(--in) * 1.75 * 33.92 / 345 - var(--in) * 0.05);
+  flex: none;
+  width: calc(var(--in) * 1.2);
+  height: calc(var(--in) * 0.2);
+  margin: calc(var(--in) * 0.13) 0 calc(var(--in) * 0.12);
 }
-.bk-brand-line {
-  font-size: calc(var(--in) * 0.125);
-  font-weight: 500;
-  color: var(--bk-brand-ink);
+.bk-back-blurb {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: calc(var(--in) * 5.3);
+  padding: calc(var(--in) * 0.06) 0;
+  white-space: pre-line;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.bk-brand-url {
-  font-size: calc(var(--in) * 0.165);
-  font-weight: 600;
-  letter-spacing: 0.01em;
+.bk-back-mark {
+  display: block;
+  flex: none;
+  position: relative;
+}
+/* The brand asks for clear space of at least the height of the wordmark's "s" (33.92 of its 345
+   units: 0.167 in at 1.7 in wide), measured here from the foot of the mark's own box. */
+.bk-back-url {
+  margin-top: calc(var(--in) * 0.14);
+  font-size: calc(var(--in) * 0.195);
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  /* One line, however long the address: it stays centered past the ends of its box. */
+  white-space: nowrap;
   color: var(--bk-brand-delft);
 }
 .bk-folio {
@@ -369,7 +352,7 @@
 
 /* ---------- "Our story": the last page of every book ----------
  * The website's story in a few lines, in the brand's own colors and faces on every book: the
- * back cover plate's piping (a delft edge, a cream gap, a ballet pink line), Young Serif for the
+ * brand's piping (a delft edge, a cream gap, a ballet pink line), Young Serif for the
  * heading, Figtree for the words, Sacramento for the sign-off (the brand keeps its script for
  * names and sign-offs) and the wordmark at the foot. Centered on the page, inside the safe area.
  */

@@ -22,7 +22,7 @@ export function ourStoryAddress(siteAddress: string) {
 
 /**
  * The "Our story" page. It keeps the brand's own paper, ink, delft and ballet pink on every book,
- * whatever the story's colors, like the back cover's plate: the same piped frame, the brand's
+ * whatever the story's colors, like the bookplate that opens it: the same piped frame, the brand's
  * display face for the heading, its script face for the sign-off and the wordmark at the foot.
  */
 export function OurStoryContent({ siteAddress }: { siteAddress: string }) {

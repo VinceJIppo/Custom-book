@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { BLEED_IN, COVER_TITLE_BAND, IMAGE_TOP_FRACTION, SPOT_FRACTION, safeBox, type Box, type TrimSize } from "@/lib/print/geometry";
+import { BLEED_IN, COVER_TITLE_BAND, GUTTER_IN, IMAGE_TOP_FRACTION, SPOT_FRACTION, safeBox, type Box, type TrimSize } from "@/lib/print/geometry";
 import type { BookView, PageView } from "@/lib/books/viewTypes";
 import { PAPER_COLORS, VIGNETTE_STYLES } from "@/lib/schemas/theme";
 import { BackCoverContent } from "./BackCover";
@@ -284,14 +284,17 @@ export function InsideCover({ book, mode, label }: { book: BookView; mode: PageM
   );
 }
 
+/** Back cover, for the flipbook: the same paper, look and contents as the printed one. */
 export function CoverBack({ book, mode }: { book: BookView; mode: PageMode }) {
-  const safe = safeBox(book.trim as unknown as TrimSize, 2);
-  const [c1, c2] = book.palette;
+  const page = safeBox(book.trim as unknown as TrimSize, 2);
+  // No fold or hinge beside it on screen, so it is centered on its page.
+  const safe: Box = { ...page, x: page.x + GUTTER_IN / 2 };
+  const look = lookFor(book.style);
+  const paper = paperOf(book.style);
   return (
-    <PageFrame trim={book.trim} mode={mode} label="Back cover">
-      <div className="bk-tint" style={{ background: `linear-gradient(200deg, ${c1}, ${c2 ?? c1})` }} />
+    <PageFrame trim={book.trim} mode={mode} label="Back cover" look={look}>
       <div className="bk-back" style={boxStyle(safe)}>
-        <BackCoverContent blurb={book.backBlurb} siteAddress={book.siteAddress} palette={book.palette} />
+        <BackCoverContent book={book} look={look} paper={paper} color={readableOn(book.palette[0], [paper])} safe={safe} />
       </div>
     </PageFrame>
   );

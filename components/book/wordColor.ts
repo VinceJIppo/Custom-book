@@ -64,9 +64,10 @@ function fromHsl(h: number, s: number, l: number): Rgb {
 
 /**
  * `hex` as words can wear it on every one of the `grounds` (the paper, or a few points along a wash).
- * An unreadable `hex` or ground is left out of it: the color comes back as it was given.
+ * An unreadable `hex` or ground is left out of it: the color comes back as it was given. `vivid` caps
+ * how saturated a darkened pastel may be (0 to 1): a fine drawing wants it calmer than words do.
  */
-export function readableOn(hex: string, grounds: string[], min = WORD_CONTRAST): string {
+export function readableOn(hex: string, grounds: string[], min = WORD_CONTRAST, vivid = 0.45): string {
   const color = rgb(hex);
   const under = grounds.map(rgb).filter((g): g is Rgb => g !== null);
   if (!color || !under.length) return hex;
@@ -74,7 +75,7 @@ export function readableOn(hex: string, grounds: string[], min = WORD_CONTRAST):
   if (reads(color)) return hex;
   const [h, saturation, l] = toHsl(color);
   // A pastel counts as strongly saturated only because it is so light: darkened as it is, blush pink turns crimson.
-  const s = l > PALE ? Math.min(saturation, 0.45) : saturation;
+  const s = l > PALE ? Math.min(saturation, vivid) : saturation;
   for (let step = Math.floor(l * 100); step >= 0; step--) {
     const darker = fromHsl(h, s, step / 100);
     if (reads(darker)) return toHex(darker);
