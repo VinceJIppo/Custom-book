@@ -8,10 +8,11 @@ import { WORDMARK_SVG_INNER, WORDMARK_VIEWBOX } from "@/lib/brand/wordmark";
 import { BRAND_TAGLINE, backBlurbLook } from "@/components/book/BackCover";
 import { BUILT_IN_THEME_FILES } from "@/themes";
 import { CoverSpread } from "@/components/book/CoverSpread";
-import { BookPage, CoverBack, storyWorld } from "@/components/book/BookPage";
+import { BookPage, CoverBack, CoverFront, paperOf, storyWorld } from "@/components/book/BookPage";
 import { OUR_STORY, ourStoryAddress } from "@/components/book/OurStory";
 import { coverLayout } from "@/lib/print/cover";
 import { getTrim } from "@/lib/print/geometry";
+import { contrast, readableOn, rgb } from "@/components/book/wordColor";
 import type { BookView } from "@/lib/books/viewTypes";
 
 const view = (over: Partial<BookView> = {}): BookView => ({
@@ -168,5 +169,54 @@ describe("the title page", () => {
       expect(html, name).not.toMatch(/A The /);
       expect(html, name).toContain(`A ${storyWorld(name)} story starring`);
     }
+  });
+});
+
+describe("words in the story's own color", () => {
+  const page = (layout: "title" | "theEnd" | "drawYourOwn" | "dedication") => ({ number: 3, side: "recto", layout, pageId: "p", kind: layout, text: "For Isla", textZone: "top", imageUrl: null, imageStatus: "none", storyNumber: null }) as const;
+  /** The color set right on the element that holds `words`, or on the nearest one around it. */
+  const colorOf = (html: string, words: string) => {
+    const before = html.slice(0, html.indexOf(`>${words}`) + 1);
+    return [...before.matchAll(/[";]color:(#[0-9a-fA-F]{6})/g)].at(-1)![1];
+  };
+  const reads = (color: string, ground: string) => contrast(rgb(color)!, rgb(ground)!);
+  const themes = Object.values(BUILT_IN_THEME_FILES) as Array<{ id: string; artDirection: { palette: string[] } }>;
+
+  it("keeps a color that already reads well, and darkens a pale one without changing its hue", () => {
+    expect(readableOn("#2F3B5C", ["#fbf6ee"])).toBe("#2F3B5C");
+    const rose = rgb(readableOn("#F2C6CF", ["#fbf6ee"]))!;
+    expect(contrast(rose, rgb("#fbf6ee")!)).toBeGreaterThanOrEqual(4.5);
+    // Still a pink: red leads, and blue stays above green.
+    expect(rose[0]).toBeGreaterThan(rose[2]);
+    expect(rose[2]).toBeGreaterThan(rose[1]);
+    expect(readableOn("#ffffff", ["#ffffff"])).toMatch(/^#([0-9a-f]{2})\1\1$/);
+    expect(readableOn("not a color", ["#ffffff"])).toBe("not a color");
+  });
+
+  it("prints the front cover's line, the title page's title, The End and the drawing page readably for every built-in story", () => {
+    const layout = coverLayout({ trim: getTrim("square-8.5"), widthIn: 18.75, heightIn: 10, spineIn: 0.25, binding: "hardcover", spineText: false });
+    for (const style of ["painted-whimsy", "watercolor-storybook"]) {
+      const paper = paperOf(style);
+      for (const theme of themes) {
+        const book = view({ style, palette: theme.artDirection.palette });
+        const html = (layoutName: Parameters<typeof page>[0]) => renderToStaticMarkup(createElement(BookPage, { page: page(layoutName), book, mode: "print" }));
+        const lines = [renderToStaticMarkup(createElement(CoverSpread, { book, layout, mode: "print" })), renderToStaticMarkup(createElement(CoverFront, { book, mode: "screen" }))];
+        for (const cover of lines) expect(reads(colorOf(cover, "starring Isla"), paper), `${theme.id} cover line`).toBeGreaterThanOrEqual(4.5);
+        expect(reads(colorOf(html("theEnd"), "The End"), paper), `${theme.id} The End`).toBeGreaterThanOrEqual(4.5);
+        expect(reads(colorOf(html("theEnd"), "★"), paper), `${theme.id} stars`).toBeGreaterThanOrEqual(2);
+        expect(reads(colorOf(html("drawYourOwn"), "Draw your favorite"), paper), `${theme.id} drawing page`).toBeGreaterThanOrEqual(4.5);
+        expect(reads(html("drawYourOwn").match(/border-color:(#[0-9a-fA-F]{6})/)![1], paper), `${theme.id} drawing frame`).toBeGreaterThanOrEqual(3);
+        const title = html("title");
+        const wash = title.match(/linear-gradient\(160deg, (#[0-9a-f]{6}), (#[0-9a-f]{6})\)/)!;
+        for (const ground of wash.slice(1)) expect(reads(colorOf(title, book.title.replace("'", "&#x27;")), ground), `${theme.id} title page`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("writes on a pale spine in dark ink and on a dark one in white", () => {
+    const layout = coverLayout({ trim: getTrim("square-8.5"), widthIn: 19, heightIn: 10, spineIn: 0.5, binding: "hardcover", spineText: true });
+    const spine = (palette: string[]) => renderToStaticMarkup(createElement(CoverSpread, { book: view({ palette }), layout, mode: "print" })).match(/bk-spine-text" style="[^"]*?;color:(#[0-9a-f]{6})/)![1];
+    expect(spine(["#E4ECF2", "#A9BFD3"])).toBe("#2b2140");
+    expect(spine(["#2F3B5C", "#E8E2C8"])).toBe("#ffffff");
   });
 });

@@ -1,4 +1,5 @@
 import { WORDMARK_SVG_INNER, WORDMARK_VIEWBOX } from "@/lib/brand/wordmark";
+import { WORD_CONTRAST, contrast, rgb, type Rgb } from "./wordColor";
 
 /** The tagline under the wordmark: the same words as the site's footer. */
 export const BRAND_TAGLINE = "Picture books where your child is the star.";
@@ -6,27 +7,8 @@ export const BRAND_TAGLINE = "Picture books where your child is the star.";
 const inch = (n: number) => `calc(var(--in) * ${n.toFixed(4)})`;
 
 /** The two colors the blurb can be: white, or the book's own dark text color. */
-const LIGHT_TEXT = "#ffffff";
-const DARK_TEXT = "#2b2140";
-/** Normal-size text needs 4.5:1; the blurb is that small on a phone. */
-const MIN_CONTRAST = 4.5;
-
-type Rgb = [number, number, number];
-const rgb = (hex: string | undefined): Rgb | null => {
-  const m = /^#?([0-9a-f]{6})$/i.exec((hex ?? "").trim());
-  return m ? ([0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) as Rgb) : null;
-};
-const luminance = (c: Rgb) => {
-  const [r, g, b] = c.map((v) => {
-    const x = v / 255;
-    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrast = (a: Rgb, b: Rgb) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
+export const LIGHT_TEXT = "#ffffff";
+export const DARK_TEXT = "#2b2140";
 
 /**
  * How the blurb reads on the back cover's color wash. The wash fades from the first palette
@@ -45,7 +27,7 @@ export function backBlurbLook(palette: string[]): { color: string; panel: boolea
   });
   const worst = (text: string) => Math.min(...under.map((c) => contrast(rgb(text)!, c)));
   const [light, dark] = [worst(LIGHT_TEXT), worst(DARK_TEXT)];
-  if (Math.max(light, dark) < MIN_CONTRAST) return { color: DARK_TEXT, panel: true };
+  if (Math.max(light, dark) < WORD_CONTRAST) return { color: DARK_TEXT, panel: true };
   return { color: light >= dark ? LIGHT_TEXT : DARK_TEXT, panel: false };
 }
 
