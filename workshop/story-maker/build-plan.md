@@ -1,6 +1,9 @@
 # Build Plan: The Admin Story Maker
 
-**Status:** a plan only. Nothing is built. Written 2026-12-22 against the production code of that day.
+**Status on 2026-12-22** (written the same day, against that day's production code):
+- **Phase 1:** built. Every built-in story's prompts are unchanged. **The real test has not run:** cloud sessions refuse the writer's key. See `phase-1/run-the-test.md`.
+- **Phase 2:** only the two fixes that don't depend on the test are built. The theme editor keeps every character and color, and picking a story in All options sets its voice and length. The rest waits for the test.
+- **Phases 3 and 4:** not started. They wait for the test, as agreed.
 
 ## The Short Version
 
@@ -88,7 +91,7 @@ Outlines take a minute or two, so each step runs in the background. You can clos
 - The editor never sees the page plan (`editorPrompt`, `storyPrompts.ts:738`). In the last workshop test, four of the seven slips we noted came from the editor's own suggested fixes (giant pages 1 and 7, moon page 6, dog page 3).
 
 **The new field.** One optional `plan` on a starter in `ThemeConfigSchema` (`lib/schemas/theme.ts:76`):
-- `pages`: one line per story page, up to 160 characters each. That is 20 lines for a new book.
+- `pages`: one line per story page, up to 200 characters each. That is 20 lines for a new book.
 - `samples`: up to 3, each a page number and up to 400 characters.
 - `notes`: up to 4 lines of 160 characters, for what must not be told early, which failed try can be dropped for little ones, and any line to keep word for word.
 

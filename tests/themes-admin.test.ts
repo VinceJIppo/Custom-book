@@ -73,8 +73,8 @@ function editorForm(themeId: string, c: ThemeConfig, changes: Partial<Record<str
     defaultStyle: c.artDirection.defaultStyle,
     mood: c.artDirection.mood,
   };
-  c.supportingCast.slice(0, 4).forEach((m, i) => Object.assign(fields, { [`cast${i}name`]: m.name, [`cast${i}role`]: m.role, [`cast${i}look`]: m.look }));
-  c.artDirection.palette.slice(0, 4).forEach((p, i) => (fields[`palette${i}`] = p));
+  c.supportingCast.forEach((m, i) => Object.assign(fields, { [`cast${i}name`]: m.name, [`cast${i}role`]: m.role, [`cast${i}look`]: m.look }));
+  c.artDirection.palette.forEach((p, i) => (fields[`palette${i}`] = p));
   return form({ ...fields, ...changes } as Record<string, string>);
 }
 const pages = {
@@ -368,6 +368,51 @@ describe("a copy of a theme", () => {
     expect(again.config.houseOrder).toBeUndefined();
     expect(again.config.hidden).toBeUndefined();
     expect(houseStories(await listThemesForUser(admin.id), { pet: true }).every((s) => s.theme.isBuiltIn)).toBe(true);
+  });
+
+  /** What a browser would send for the editor page as shown: every box with its value. */
+  function shownForm(html: string): FormData {
+    const text = (v: string) => v.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    const editor = /<form[^>]*data-testid="theme-editor"[\s\S]*?<\/form>/.exec(html)![0];
+    const fd = new FormData();
+    for (const [tag] of editor.matchAll(/<input[^>]*>/g)) fd.set(/ name="([^"]*)"/.exec(tag)![1], text(/ value="([^"]*)"/.exec(tag)?.[1] ?? ""));
+    for (const [, name, value] of editor.matchAll(/<textarea[^>]* name="([^"]*)"[^>]*>([\s\S]*?)<\/textarea>/g)) fd.set(name, text(value));
+    for (const [, name, options] of editor.matchAll(/<select[^>]* name="([^"]*)"[^>]*>([\s\S]*?)<\/select>/g)) fd.set(name, /<option[^>]* value="([^"]*)"[^>]*selected/.exec(options)![1]);
+    return fd;
+  }
+
+  it("opened in the editor and saved untouched, loses nothing and gains nothing, for every built-in theme", async () => {
+    session.user = admin;
+    // The free word list as it runs on the live site (the offline one also refuses words Claude would allow).
+    resetProviders({ moderation: new MockModerationProvider({ firstPassOnly: true }) });
+    const listed = await listThemesForUser(admin.id);
+    // The one that showed the bug: more characters and colors than the four boxes the editor had.
+    const pond = listed.find((t) => t.slug === "pinecone-pond")!.config;
+    expect([pond.supportingCast.length, pond.artDirection.palette.length]).toEqual([6, 5]);
+    for (const source of listed) {
+      const dup = await duplicateTheme(admin.id, source.id);
+      if (!dup.ok) throw new Error(dup.message);
+      const before = (await getOwnTheme(admin.id, dup.themeId))!.config;
+      expect(await saveThemeAction(null, shownForm(await pages.edit(dup.themeId))), source.slug).toMatchObject({ ok: true });
+      expect((await getOwnTheme(admin.id, dup.themeId))!.config, source.slug).toEqual(before);
+    }
+  });
+
+  it("with only two colors shows two color boxes, and a color added but never picked is not saved", async () => {
+    session.user = admin;
+    const dup = await duplicateTheme(admin.id, (await listThemesForUser(admin.id)).find((t) => t.slug === "pinecone-pond")!.id);
+    if (!dup.ok) throw new Error(dup.message);
+    const copy = (await getOwnTheme(admin.id, dup.themeId))!;
+    const two = { ...copy.config, artDirection: { ...copy.config.artDirection, palette: ["#112233", "#445566"] } };
+    expect(await saveCustomTheme(admin.id, copy.id, two)).toMatchObject({ ok: true });
+    const html = await pages.edit(copy.id);
+    expect(html.match(/type="color"/g)).toHaveLength(2);
+    // Two is the fewest a theme may have, so neither can be removed.
+    expect(html).not.toContain("Remove palette color");
+    const fd = shownForm(html);
+    fd.set("palette2", "#445566");
+    expect(await saveThemeAction(null, fd)).toMatchObject({ ok: true });
+    expect((await getOwnTheme(admin.id, copy.id))!.config.artDirection.palette).toEqual(["#112233", "#445566"]);
   });
 
   it("saving a copy of the pet story or the grandparent story says it can't be used for a book yet, and that is true", async () => {

@@ -25,7 +25,8 @@
  * Family members get the story's own part for them (as when a parent leaves the part blank), and
  * --pet adds the family pet as a member of the cast (name:kind:pronouns).
  *
- * Needs ANTHROPIC_API_KEY in .env.local (in a cloud session: STORYSTAR_ANTHROPIC_API_KEY in the environment) (about $0.30 to $0.60 per story).
+ * Needs ANTHROPIC_API_KEY in .env.local (about $0.30 to $1.10 per story). A cloud session may refuse the key when it
+ * belongs to another Claude account ("Access restricted by network policy"): run it on your own computer instead.
  * Without it, the offline mock writer is used (free, formulaic: only for checking the script).
  * Output: story-lab/sample-stories-<time>.md (not committed).
  */

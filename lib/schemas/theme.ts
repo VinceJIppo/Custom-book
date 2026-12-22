@@ -50,6 +50,11 @@ export const CastMemberSchema = z.object({
   look: z.string().min(1).max(240),
 });
 
+/** The most supporting characters and palette colors a theme may have. The theme editor has a box for each. */
+export const THEME_CAST_MAX = 6;
+export const THEME_PALETTE_MIN = 2;
+export const THEME_PALETTE_MAX = 6;
+
 /** The most characters one story beat may have. */
 export const STORY_BEAT_MAX = 80;
 
@@ -75,12 +80,12 @@ export const ThemeConfigSchema = z
     pitch: z.string().min(10).max(400),
     setting: z.string().min(10).max(400),
     /** Characters this world brings; a real-world story may have none. */
-    supportingCast: z.array(CastMemberSchema).max(6),
+    supportingCast: z.array(CastMemberSchema).max(THEME_CAST_MAX),
     storyBeats: z.array(z.string().min(2).max(STORY_BEAT_MAX)).min(4).max(12),
     powerIdeas: z.string().max(300).optional(),
     artDirection: z.object({
       defaultStyle: ArtStyleSchema,
-      palette: z.array(hexColor).min(2).max(6),
+      palette: z.array(hexColor).min(THEME_PALETTE_MIN).max(THEME_PALETTE_MAX),
       mood: z.string().min(2).max(200),
     }),
     contentRules: z.array(z.string().min(2).max(160)).max(12),

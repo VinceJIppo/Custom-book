@@ -1,8 +1,8 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { draftThemeAction, saveThemeAction } from "@/app/actions";
-import { ART_STYLES, ART_STYLE_LABELS, type ThemeConfig } from "@/lib/schemas/theme";
+import { ART_STYLES, ART_STYLE_LABELS, THEME_CAST_MAX, THEME_PALETTE_MAX, THEME_PALETTE_MIN, type ThemeConfig } from "@/lib/schemas/theme";
 import { Star } from "@/components/brand/Star";
 
 const input = "ss-input mt-1";
@@ -54,10 +54,48 @@ export function DraftThemeForm() {
   );
 }
 
+/**
+ * The theme's own colors, each with its picker. A color picker always holds a color, so there is one
+ * only for each color the theme really has: an empty spare one would be saved as white.
+ */
+function PaletteFields({ palette }: { palette: string[] }) {
+  const [colors, setColors] = useState(() => palette.map((hex, i) => ({ key: i, hex })));
+  return (
+    <>
+      <div className="mt-2 flex flex-wrap gap-3">
+        {colors.map((c, i) => (
+          <div key={c.key} className="flex flex-col items-center">
+            <input
+              type="color"
+              name={`palette${i}`}
+              aria-label={`Palette color ${i + 1}`}
+              value={c.hex}
+              onChange={(e) => setColors((all) => all.map((x) => (x.key === c.key ? { ...x, hex: e.target.value } : x)))}
+              className="h-12 w-16 cursor-pointer rounded-[var(--radius-sm)] border-[1.5px] border-ink-muted bg-paper-raised p-1"
+            />
+            {colors.length > THEME_PALETTE_MIN && (
+              <button type="button" onClick={() => setColors((all) => all.filter((x) => x.key !== c.key))} aria-label={`Remove palette color ${i + 1}`} className="ss-link min-h-11 px-1 text-sm">
+                Remove
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {colors.length < THEME_PALETTE_MAX && (
+        // Starts as a copy of the last color; left that way, it isn't saved twice (saveThemeAction).
+        <button type="button" onClick={() => setColors((all) => [...all, { key: Math.max(...all.map((x) => x.key)) + 1, hex: all[all.length - 1].hex }])} className="ss-link min-h-11 text-sm" data-testid="add-color">
+          Add a color
+        </button>
+      )}
+    </>
+  );
+}
+
 export function ThemeEditor({ themeId, config }: { themeId: string; config: ThemeConfig }) {
   const [state, action, pending] = useActionState(saveThemeAction, null);
   const err = state?.errors ?? {};
-  const cast = [...config.supportingCast, ...Array(Math.max(0, 4 - config.supportingCast.length)).fill({ name: "", role: "", look: "" })].slice(0, 4);
+  // A box for every character a theme may have: one with no box would be lost on save.
+  const cast = Array.from({ length: THEME_CAST_MAX }, (_, i) => config.supportingCast[i] ?? { name: "", role: "", look: "" });
   return (
     <form onSubmit={keep(action)} className="space-y-6" data-testid="theme-editor">
       <input type="hidden" name="themeId" value={themeId} />
@@ -96,7 +134,7 @@ export function ThemeEditor({ themeId, config }: { themeId: string; config: Them
 
       <section className="ss-card">
         <p className="title">Supporting cast</p>
-        <p className="mt-1 text-sm text-ink-muted">Original characters only. &quot;Look&quot; is what the illustrator draws.</p>
+        <p className="mt-1 text-sm text-ink-muted">Original characters only, up to {THEME_CAST_MAX}. &quot;Look&quot; is what the illustrator draws.</p>
         <div className="mt-3 space-y-3">
           {cast.map((c, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_2fr]">
@@ -143,11 +181,7 @@ export function ThemeEditor({ themeId, config }: { themeId: string; config: Them
         </label>
         <fieldset className="min-w-0 sm:col-span-2">
           <legend className="font-semibold">Palette</legend>
-          <div className="mt-2 flex flex-wrap gap-3">
-            {[0, 1, 2, 3].map((i) => (
-              <input key={i} type="color" name={`palette${i}`} aria-label={`Palette color ${i + 1}`} defaultValue={config.artDirection.palette[i] ?? "#FFFFFF"} className="h-12 w-16 cursor-pointer rounded-[var(--radius-sm)] border-[1.5px] border-ink-muted bg-paper-raised p-1" />
-            ))}
-          </div>
+          <PaletteFields palette={config.artDirection.palette} />
           <FieldError errors={err} k="artDirection.palette" />
         </fieldset>
       </section>

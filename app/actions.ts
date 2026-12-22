@@ -17,7 +17,7 @@ import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/re
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme } from "@/lib/customThemes";
 import { startExport, startValidation } from "@/lib/books/export";
-import { HOUSE_STYLE } from "@/lib/schemas/theme";
+import { HOUSE_STYLE, THEME_CAST_MAX, THEME_PALETTE_MAX } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
 import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
@@ -470,7 +470,7 @@ const lines = (v: FormDataEntryValue | null) =>
 export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
   const user = await themeAdmin();
   const themeId = String(fd.get("themeId") ?? "");
-  const cast = [0, 1, 2, 3]
+  const cast = Array.from({ length: THEME_CAST_MAX }, (_, i) => i)
     .map((i) => ({ name: String(fd.get(`cast${i}name`) ?? "").trim(), role: String(fd.get(`cast${i}role`) ?? "").trim(), look: String(fd.get(`cast${i}look`) ?? "").trim() }))
     .filter((c) => c.name || c.role || c.look);
   const res = await saveCustomTheme(user.id, themeId, {
@@ -484,7 +484,8 @@ export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData
     powerIdeas: opt(fd.get("powerIdeas")),
     artDirection: {
       defaultStyle: String(fd.get("defaultStyle") ?? ""),
-      palette: [0, 1, 2, 3].map((i) => String(fd.get(`palette${i}`) ?? "").toUpperCase()).filter(Boolean),
+      // A color added but left as the copy it starts as (PaletteFields) is not a new color.
+      palette: [...new Set(Array.from({ length: THEME_PALETTE_MAX }, (_, i) => String(fd.get(`palette${i}`) ?? "").toUpperCase()).filter(Boolean))],
       mood: String(fd.get("mood") ?? "").trim(),
     },
     contentRules: lines(fd.get("contentRules")),
