@@ -3,28 +3,76 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getOwnTheme } from "@/lib/customThemes";
 import { ThemeEditor } from "@/components/ThemeForms";
+import { CopyBox } from "@/components/CopyBox";
+import { Disclosure } from "@/components/Disclosure";
 import { deleteThemeAction, duplicateThemeAction } from "@/app/actions";
 import { isAdminEmail } from "@/lib/admin";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
-import { storyProblems } from "@/lib/schemas/storyRules";
-import { onlyStory } from "@/lib/storyEdit";
+import { finishedStory, type FinishedStory } from "@/lib/storyFile";
+import { storyForTheme } from "@/lib/storyMaker";
 import { testStoryOf } from "@/lib/books/testBook";
 
 export const dynamic = "force-dynamic";
 
+function Lines({ lines }: { lines: string[] }) {
+  return (
+    <ul className="body-s mt-2 list-disc space-y-1 break-words pl-5">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** What the story still needs before parents can pick it, and the file it becomes (lib/storyFile.ts). Nothing here publishes it. */
+function ReadyForParents({ story, canTest }: { story: FinishedStory; canTest: boolean }) {
+  const { left, settled } = story;
+  return (
+    <section className="ss-card ss-card--sunk space-y-4" data-testid="ready-for-parents">
+      <h2 className="title">Ready for parents</h2>
+      {left.length === 0 ? (
+        <p data-testid="story-ready">Your story is ready for parents, and it joins their list through a reviewed update, not from here.</p>
+      ) : (
+        <div data-testid="things-to-know">
+          <h3 className="text-[19px] leading-[26px]">Before parents can pick it</h3>
+          <Lines lines={left} />
+          <p className="body-s mt-2 text-ink-muted">None of it stops you from saving{canTest && " or making a test book"}.</p>
+        </div>
+      )}
+      {settled.length > 0 && (
+        <div data-testid="settled-later">
+          <h3 className="text-[19px] leading-[26px]">Fixed when it joins the app</h3>
+          <Lines lines={settled} />
+          <p className="body-s mt-2 text-ink-muted">There is nothing for you to do about this. The finished story file already has a new short name.</p>
+        </div>
+      )}
+      <Disclosure className="border-t border-line pt-2" summary="The finished story file" summaryClassName="ss-summary font-semibold" testId="finished-file">
+        <div className="space-y-3 pt-2">
+          <p className="body-s break-words">
+            This is your story as you last saved it, in a file called <strong className="font-semibold">{story.path}</strong>. Whoever adds it to the app will find the steps in README.md, under &quot;Add a story made in the story maker&quot;.
+          </p>
+          {left.length > 0 && <p className="ss-note ss-note--warn">There is still something on the list above. Fix it and save first, then copy the file.</p>}
+          <CopyBox text={story.text} label="What goes in the file" testId="story-file" />
+        </div>
+      </Disclosure>
+    </section>
+  );
+}
+
 /** Editing one of the admin's own themes (admins only, like the rest of the theme builder). */
-export default async function EditTheme({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ drafted?: string; deleteError?: string }> }) {
+export default async function EditTheme({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ drafted?: string; saved?: string; deleteError?: string }> }) {
   const user = await requireOnboardedUser();
   if (!isAdminEmail(user.email)) notFound();
   const theme = await getOwnTheme(user.id, (await params).id);
   if (!theme) notFound();
   const sp = await searchParams;
   const { config } = theme;
-  const story = onlyStory(config);
-  // The house rules this story still breaks, next to the stories parents can pick. They never stop a save.
-  const toKnow = story ? [...new Set(storyProblems(config, loadBuiltInThemeFiles().filter((t) => !t.hidden)))] : [];
+  // Only for a theme with one story. The house rules it still breaks never stop a save.
+  const story = finishedStory(config, loadBuiltInThemeFiles());
   // The same rule as the page it opens: one story, with a child as its star.
   const canTest = !!testStoryOf(theme);
+  // The outline it was saved from, if it was made in the story maker.
+  const madeFrom = await storyForTheme(user.id, theme.id);
   return (
     <div className="space-y-6">
       <Link href="/themes" className="ss-link body-s inline-flex min-h-11 items-center">
@@ -36,22 +84,22 @@ export default async function EditTheme({ params, searchParams }: { params: Prom
           Here&apos;s your draft. Change anything you like, then save.
         </p>
       )}
-      {toKnow.length > 0 && (
-        <section className="ss-card ss-card--sunk" data-testid="things-to-know">
-          <h2 className="title">Things to know</h2>
-          <p className="body-s mt-1 text-ink-muted">What this story would still need before parents could pick it. None of it stops you from saving.</p>
-          <ul className="body-s mt-3 list-disc space-y-1 break-words pl-5">
-            {toKnow.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </section>
+      {sp.saved && (
+        <p className="ss-note ss-note--success" role="status">
+          Story saved. Make a test book to read it with a real child&apos;s name.
+        </p>
       )}
+      {story && <ReadyForParents story={story} canTest={canTest} />}
       <ThemeEditor themeId={theme.id} config={config} />
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
         {canTest && (
           <Link href={`/books/new?story=${theme.id}`} className="ss-btn ss-btn--secondary" data-testid="make-test-book">
             Make test book
+          </Link>
+        )}
+        {madeFrom && (
+          <Link href={`/themes/stories/${madeFrom.projectId}`} className="ss-btn ss-btn--secondary" data-testid="ask-for-changes">
+            Ask for changes
           </Link>
         )}
         <form action={duplicateThemeAction}>
