@@ -55,7 +55,7 @@ export function themeSavedMessage(config: Pick<ThemeConfig, "forPets" | "forGran
 }
 
 /** Admins only, checked before anything is read, checked or spent. */
-async function isThemeAdmin(userId: string): Promise<boolean> {
+export async function isThemeAdmin(userId: string): Promise<boolean> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   return !!user && isAdminEmail(user.email);
 }
@@ -90,7 +90,7 @@ function slugify(s: string) {
   );
 }
 
-async function uniqueSlug(base: string, ownerId: string) {
+export async function uniqueSlug(base: string, ownerId: string) {
   const root = slugify(base);
   for (let i = 0; i < 50; i++) {
     const slug = i === 0 ? root : `${root}-${i + 1}`;
@@ -121,7 +121,7 @@ const THEME_DRAFT_USD = 0.1;
  * Protected-name and moderation checks over every text field of a theme. `couldntCheck`: the word
  * check failed for a moment (no judgement on the words).
  */
-async function checkThemeText(
+export async function checkThemeText(
   config: ThemeConfig,
   userId?: string,
   opts: { reserved?: boolean } = {},

@@ -30,6 +30,7 @@ const NOTE: Record<string, string> = {
   "book.artdirect": "Planning the pictures",
   "book.set": "Painting the story's main place",
   "book.check": "Checking all the pictures together",
+  "story.draft": "Planning a new story",
 };
 
 /**

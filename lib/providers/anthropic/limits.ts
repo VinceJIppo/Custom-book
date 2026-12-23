@@ -18,6 +18,8 @@ export const MAX_TOKENS = {
   revise: 8_000,
   describeCharacter: 8_000,
   draftTheme: 16_000,
+  planStory: 32_000,
+  suggestStories: 8_000,
   /** The picture and photo checks. At 4,000 a careful check could be cut off before answering. */
   check: 8_000,
   /** The whole-book check (every story page at once): room for careful thinking over up to 32 pictures. */
@@ -44,6 +46,8 @@ export const INPUT_TOKENS = {
   revise: 6_000,
   describeCharacter: 4_000,
   draftTheme: 4_000,
+  planStory: 15_000,
+  suggestStories: 6_000,
   /** A vision check: two pictures (the sheet and the page) and the prompt. */
   check: 6_000,
   /** The whole-book check at 32 pages: the pictures (about 17,000), the words (about 7,000), the plans (about 6,000), the set picture and the instructions. */

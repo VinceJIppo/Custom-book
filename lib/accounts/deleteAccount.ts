@@ -3,7 +3,8 @@
  *
  * What goes: every child, grown-up and pet with all their photos, characters, books,
  * pages and print files (in storage and in the database), overnight picture
- * batches still waiting at the image provider, custom themes, credits,
+ * batches still waiting at the image provider, custom themes and the story
+ * maker's stories, credits,
  * unfinished checkouts, sessions and sign-in links, and the email address.
  *
  * What stays, with no email or phone attached: records of paid print orders
@@ -207,6 +208,8 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         await tx.familyPhotoRun.deleteMany({ where: { userId } });
         await tx.consentRecord.deleteMany({ where: { userId } });
         await tx.book.deleteMany({ where: { userId } });
+        // The admin story maker's stories: the ideas and notes typed there, and every outline.
+        await tx.storyProject.deleteMany({ where: { userId } });
         // Custom themes. One still used by a book elsewhere (shouldn't happen) is kept but no longer linked to the account.
         await tx.theme.deleteMany({ where: { ownerId: userId, isBuiltIn: false, books: { none: {} } } });
         await tx.theme.updateMany({ where: { ownerId: userId }, data: { ownerId: null } });
@@ -265,6 +268,7 @@ export async function sweepDeletedAccount(userId: string, jobId: string) {
     db.familyPhotoRun.deleteMany({ where: { userId } }),
     db.consentRecord.deleteMany({ where: { userId } }),
     db.book.deleteMany({ where: { userId } }),
+    db.storyProject.deleteMany({ where: { userId } }),
     db.theme.deleteMany({ where: { ownerId: userId, isBuiltIn: false, books: { none: {} } } }),
     db.order.deleteMany({ where: { userId, paidAt: null, status: { in: UNPAID_ORDER_STATUSES } } }),
     db.creditPurchase.deleteMany({ where: { userId, paidAt: null } }),
