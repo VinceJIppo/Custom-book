@@ -12,7 +12,7 @@
 2. Theo's favorites are loud ones, like the biggest puddle, jumped in twice.
 3. Mama's favorites are small ones, like the first sip of warm tea. The moon listens to both.
 4. Oliver squeezes in. He is three, and his favorite part is the same every single night: "Snack."
-5. After the telling, Theo draws the moon just the way it looks that night and tapes the drawing to his bedroom wall.
+5. After the telling, Theo draws the moon just the way it looks that night and tapes the drawing to his bedroom wall. The dark blue crayon always stays in the box.
 6. Every night there is one more drawing, taped next to the last. The row goes past the lamp and all the way to the door.
 7. One clear night they climb onto the window seat, ready to tell. The stars are there. The rooftops are there. The moon is not.
 8. Theo has a very good favorite part saved up and nobody to tell it to, so he gets up to look for the moon.
@@ -26,7 +26,7 @@
 16. Theo walks along the row and touches every moon: round, then a little thinner, then thinner, then a tiny sliver by the door.
 17. Theo works it out. The moon did not go anywhere. It got thinner every night, and tonight it is too thin to see.
 18. Theo goes back to the window seat and tells the dark sky his very good favorite part anyway. Mama tells hers. "Snack," says Oliver.
-19. Then Theo draws tonight: a whole page of dark blue, taped up at the end of the row.
+19. Then Theo takes the dark blue crayon out of the box at last and draws tonight: a whole page of dark blue, taped up at the end of the row.
 20. The next evening there is a thin silver smile, low over the rooftops. "There you are," says Theo. Tonight, his favorite part of the day is easy. It is the moon.
 
 ## Sample Pages
