@@ -1,16 +1,10 @@
 import type { ModerationProvider, ModerationResult } from "./types";
+import { ALWAYS_BLOCKED, wordsIn } from "../../safety/blockedWords";
 
 /**
  * Offline moderation: a small word list that keeps parent free text G-rated.
  * In front of the Claude check it runs as a free first pass (firstPassOnly).
  */
-
-/** Never fine in a children's book: blocked for free, before any paid check. */
-const ALWAYS_BLOCKED = [
-  "murder", "gore", "corpse", "kill", "gun", "rifle", "pistol", "knife", "stab",
-  "drug", "drunk", "vodka", "cigarette", "vape", "nude", "sexy", "sex",
-  "damn", "hell", "crap",
-];
 
 /**
  * Fine in many gentle books ("our dog is dead", "root beer floats", "a blood test", "a volcano
@@ -34,8 +28,7 @@ export class MockModerationProvider implements ModerationProvider {
   }
 
   async check(text: string): Promise<ModerationResult> {
-    const lower = ` ${text.toLowerCase().replace(/[^a-z\s']/g, " ")} `;
-    const hits = this.words.filter((w) => lower.includes(` ${w} `) || lower.includes(` ${w}s `));
+    const hits = wordsIn(text, this.words);
     return hits.length ? { ok: false, message: MESSAGE, categories: hits } : { ok: true, categories: [] };
   }
 }

@@ -20,6 +20,9 @@ export const STORY_MAKER_PAGES = 20;
 export const IDEA_MIN = 10;
 export const IDEA_MAX = 1000;
 export const NOTE_MAX = 600;
+/** Steps in a row that may fail before the story rests for TRY_REST_MS: every try is paid for. */
+export const MAX_TRIES = 3;
+export const TRY_REST_MS = 3600_000;
 
 export const StoryVoiceSchema = z.enum(HOUSE_VOICES);
 export type StoryVoice = z.infer<typeof StoryVoiceSchema>;
@@ -61,6 +64,8 @@ export const StoryVersionSchema = z.object({
   /** Page numbers whose planned line changed, and whose sample changed, since the version before. */
   changedPages: z.array(z.number().int()).default([]),
   changedSamples: z.array(z.number().int()).default([]),
+  /** Everything else that changed (a rule taken out, a new note, a character), one plain line each, found by code. */
+  alsoChanged: z.array(z.string().max(400)).max(40).default([]),
   /** Things for the admin to check, in plain words. */
   check: z.array(z.string().max(300)).max(6).default([]),
   /** The complete story file. */
@@ -128,6 +133,19 @@ export interface StoryListItem {
 /** Stand-ins for the page only: a plan says "the child" and "a grown-up", and samples use {child} and {grownup}. */
 export const STAND_IN = { child: "Theo", grownup: "Mama" } as const;
 /** `grownup: false` leaves a grown-up as one: what happens in a book with no family grown-up in it is never Mama's doing. */
+/**
+ * The other way round, for words copied from the outline page into the editor: Theo and Mama go back to
+ * "the child" and "a grown-up" ({child} and {grownup} in a sample), so no stand-in name reaches a book.
+ */
+export function fromStandIns(text: string, sample = false): string {
+  const put = (name: string, word: string, token: string, s: string) =>
+    s.replace(new RegExp(`\\b${name}\\b`, "g"), (_, at: number) => {
+      if (sample) return token;
+      const startsSentence = /(^|[.!?:]["\u201d]?\s+|["\u201c])$/.test(s.slice(0, at));
+      return startsSentence ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+    });
+  return put(STAND_IN.grownup, "a grown-up", "{grownup}", put(STAND_IN.child, "the child", "{child}", text));
+}
 export function withStandIns(text: string, { grownup = true }: { grownup?: boolean } = {}): string {
   const child = text.replace(/\{child\}/g, STAND_IN.child).replace(/\b[Tt]he child\b/g, STAND_IN.child);
   return grownup ? child.replace(/\{grownup\}/g, STAND_IN.grownup).replace(/\b(?:[Aa]|[Tt]he) grown-up\b/g, STAND_IN.grownup) : child;

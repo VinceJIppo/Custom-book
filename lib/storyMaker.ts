@@ -332,6 +332,7 @@ function withHandEdits(project: StoryProject, stored: StoryVersion[], theme: The
   if (!theme || !config) return { versions: stored, keep: () => ({}) };
   const edited: StoryVersion = {
     kind: "saved",
+    alsoChanged: [],
     note: null,
     changed: EDITED_BY_HAND,
     ...planChanges(stored[project.savedVersion ?? -1]?.theme, config),

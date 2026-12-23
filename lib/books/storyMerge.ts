@@ -340,7 +340,7 @@ export function outlineOf(req: Pick<StoryPlanRequest, "card" | "voice" | "used">
     ...(oneOf(req.card.trait, req.used.traits) ? [`Another story already has the trait ${req.card.trait}. This one needs its own before parents can pick it.`] : []),
     ...(oneOf(req.card.title, req.used.titles) ? ["Another story already has this title. Ask for a new one before parents can pick it."] : []),
   ];
-  return { theme: outlineTheme(req, a), changed: null, changedPages: [], changedSamples: [], check: checks(taken, a.check) };
+  return { theme: outlineTheme(req, a), changed: null, changedPages: [], changedSamples: [], alsoChanged: [], check: checks(taken, a.check) };
 }
 
 /* ---------- A round of changes ---------- */
@@ -481,5 +481,5 @@ export function changeOf(current: ThemeConfig, a: ChangeAnswer): PlannedStory {
     ...(now.summary !== was.summary ? ["The summary on the story card is new. Read it again."] : []),
     ...now.plan!.samples.filter((s) => changedPages.includes(s.page) && !changedSamples.includes(s.page)).map((s) => `Page ${s.page} changed and its sample page did not. Read the two together.`),
   ];
-  return { theme, changed: note(300).parse(oneLine(a.changed)), changedPages, changedSamples, check: checks(own, a.check) };
+  return { theme, changed: note(300).parse(oneLine(a.changed)), changedPages, changedSamples, alsoChanged: [], check: checks(own, a.check) };
 }

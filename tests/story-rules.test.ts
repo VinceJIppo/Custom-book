@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { houseStories, ThemeConfigSchema, type ThemeConfig } from "@/lib/schemas/theme";
 import { FAMILY_WORDS, storyProblems } from "@/lib/schemas/storyRules";
-import { IdeaSetSchema, StoryVersionSchema, withStandIns } from "@/lib/schemas/storyMaker";
+import { fromStandIns, IdeaSetSchema, StoryVersionSchema, withStandIns } from "@/lib/schemas/storyMaker";
+import { blockedWordMessage } from "@/lib/safety/blockedWords";
+import { findProtectedNames, matchedWordsMessage } from "@/lib/safety/protectedNames";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 
 const files = loadBuiltInThemeFiles();
@@ -85,5 +87,27 @@ describe("the offline story maker", () => {
     expect(withStandIns("The child and a grown-up wait. {grownup} waves at {child}.")).toBe("Theo and Mama wait. Mama waves at Theo.");
     expect(withStandIns("A grown-up's flashlight finds the child's sock.")).toBe("Mama's flashlight finds Theo's sock.");
     expect(FAMILY_WORDS.test("a grown-up")).toBe(false);
+  });
+});
+
+describe("words an admin copies or types", () => {
+  it("turns the stand-ins back into the child and a grown-up, at the start of a sentence too", () => {
+    expect(fromStandIns("Theo finds a red hat. Theo's boat is there, and Mama laughs with Theo.")).toBe("The child finds a red hat. The child's boat is there, and a grown-up laughs with the child.");
+    expect(fromStandIns('"Mama will look," says Theo. "Theo!"')).toBe('"A grown-up will look," says the child. "The child!"');
+    expect(fromStandIns("Theo waves. Mama's hat falls off.", true)).toBe("{child} waves. {grownup}'s hat falls off.");
+    // Only the names themselves: nothing inside another word, and a line without them stays as it is.
+    expect(fromStandIns("Theodore and the mamas wait.")).toBe("Theodore and the mamas wait.");
+  });
+
+  it("goes there and back without changing a plan's line", () => {
+    const line = "The child and a grown-up sit down. A grown-up's lamp is lit.";
+    expect(fromStandIns(withStandIns(line))).toBe(line);
+  });
+
+  it("names the word that is the trouble", () => {
+    expect(blockedWordMessage("Only a grown-up uses the oven or a knife.")).toBe('StoryStar never uses the word "knife" in a book. Say it another way.');
+    expect(blockedWordMessage("They skill up on the hello hill.")).toBeNull();
+    const [hit] = findProtectedNames("A child helps a big bird that has lost its nest");
+    expect(matchedWordsMessage(hit)).toMatch(/^The words "Big Bird" are also a trademarked name \(.+\), so no book can use them\. Say it another way\.$/);
   });
 });

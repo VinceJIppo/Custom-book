@@ -10,6 +10,7 @@ CREATE TABLE "StoryProject" (
     "versions" JSONB NOT NULL DEFAULT '[]',
     "outlinesUsed" INTEGER NOT NULL DEFAULT 0,
     "changesUsed" INTEGER NOT NULL DEFAULT 0,
+    "tries" INTEGER NOT NULL DEFAULT 0,
     "jobId" TEXT,
     "savedJobId" TEXT,
     "themeId" TEXT,

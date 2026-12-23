@@ -91,6 +91,8 @@ export interface StoryPlanRequest {
   voice: StoryVoice;
   feel: StoryFeel;
   card: StoryCard;
+  /** The note that asked for this card's set ("more adventurous"), if any: it outranks the feel. */
+  cardNote?: string | null;
   used: UsedInStories;
   change?: { current: ThemeConfig; note: string; earlierNotes: string[] };
 }
@@ -102,6 +104,8 @@ export interface PlannedStory {
   changed: string | null;
   changedPages: number[];
   changedSamples: number[];
+  /** Everything else that changed, one plain line each ("A rule was taken out: ..."), found by code. */
+  alsoChanged: string[];
   check: string[];
 }
 

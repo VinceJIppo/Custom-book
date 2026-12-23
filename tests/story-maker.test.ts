@@ -481,7 +481,7 @@ describe("when a step fails", () => {
   it("an answer that isn't a proper outline is never stored, and is still charged", async () => {
     const id = await withOutline();
     const paid = await spent(admin.id);
-    vi.spyOn(writer, "planStory").mockResolvedValue({ value: { theme: { name: "?" } as ThemeConfig, changed: "x", changedPages: [], changedSamples: [], check: [] }, usage: { provider: "fake", costUsd: 0.11 } });
+    vi.spyOn(writer, "planStory").mockResolvedValue({ value: { theme: { name: "?" } as ThemeConfig, changed: "x", changedPages: [], changedSamples: [], alsoChanged: [], check: [] }, usage: { provider: "fake", costUsd: 0.11 } });
     await change(id, 0, "Add a goat");
     expect(await jobOf(id)).toMatchObject({ status: "queued", attempts: 1, costUsd: 0.11 });
     expect(await spent(admin.id)).toBeCloseTo(paid + 0.11, 6);

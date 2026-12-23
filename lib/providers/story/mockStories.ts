@@ -93,7 +93,7 @@ export function mockPlanStory(req: StoryPlanRequest): PlannedStory {
       theme: { ...current, starters: [{ ...s, plan: { ...plan, pages } }] },
       changed: `Page ${page} now does what you asked.`,
       changedPages: [page],
-      changedSamples: [],
+      changedSamples: [], alsoChanged: [],
       check: [`Read page ${page} again: it is new.`],
     };
   }
@@ -132,5 +132,5 @@ export function mockPlanStory(req: StoryPlanRequest): PlannedStory {
     },
     licensed: false,
   };
-  return { theme, changed: null, changedPages: [], changedSamples: [], check: ["Is one failed try enough for this story?", "The hen on page 9 is only a joke. Is it a good one?"] };
+  return { theme, changed: null, changedPages: [], changedSamples: [], alsoChanged: [], check: ["Is one failed try enough for this story?", "The hen on page 9 is only a joke. Is it a good one?"] };
 }
