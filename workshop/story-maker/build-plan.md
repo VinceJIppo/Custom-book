@@ -1,9 +1,9 @@
 # Build Plan: The Admin Story Maker
 
 **Status on 2026-12-22** (written the same day, against that day's production code):
-- **Phase 1:** built, and reviewed twice by a fresh reader. Every built-in story's prompts are unchanged. The real test ran once for $2.16: the outlined story was clearly better, and three things need fixing. See `phase-1/results/run-1/notes.md`. **The owner has not chosen yet.**
-- **Phase 2:** only the two fixes that don't depend on the test are built. The theme editor keeps every character and color, and picking a story in All options sets its voice and length. The rest waits for the test.
-- **Phases 3 and 4:** not started. They wait for the test, as agreed.
+- **Phase 1:** built, and reviewed twice by a fresh reader. Every built-in story's prompts are unchanged. The real test ran twice, for $3.67 in all. The owner chose the outlined story, and the fixes from the first round worked. See the `notes.md` files in `phase-1/results/`. **Phase 1 is done.**
+- **Phase 2:** only the two fixes that don't depend on the test are built. The theme editor keeps every character and color, and picking a story in All options sets its voice and length. The rest can start.
+- **Phases 3 and 4:** not started.
 
 ## The Short Version
 
@@ -27,7 +27,7 @@
 
 A story usually costs $0.63 to $0.82 up to the first save. Each save opens three more rounds (about $0.33 more), and each extra test book adds about $1.06. Pictures are extra (the same book with pictures is about $5.77) and never start until you approve the words.
 
-The $1.06 is the app's own estimate. Our last 12-page tests really cost $0.67 to $1.07 for the words alone, so treat it as a middle figure, not a ceiling.
+The $1.06 is the app's own estimate. Our last 12-page tests really cost $0.67 to $1.07 for the words alone, so treat it as a middle figure, not a ceiling. The four 20-page stories written from the outline cost $0.54 to $0.97 for the words.
 
 **The four phases:**
 

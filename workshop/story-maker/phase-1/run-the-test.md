@@ -1,6 +1,6 @@
 # Run the Three Test Stories
 
-**Status on 2026-12-22:** run once, for $2.16. The stories are in `results/run-1/read-the-stories.md` and the findings in `notes.md` beside it.
+**Status on 2026-12-23:** run twice, for $3.67 in all. The stories are in `results/`, in each run's `read-the-stories.md`, with the findings in `notes.md` beside it.
 
 **Why GitHub runs it.** The test uses StoryStar's own writer, with StoryStar's own key. Cloud sessions refuse a key that belongs to a different Claude account from the one running the session, so all three stories were turned away before a word was written. A new key doesn't help. So GitHub runs the test.
 
