@@ -3,6 +3,25 @@ import { continuityProblems, petSpeechProblems } from "../../books/continuity";
 import { heroIsPet, heroSpecies } from "../../schemas/child";
 import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, PlannedStory, StoryContext, StoryIdeasRequest, StoryPlanRequest, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
 import type { StoryCard } from "../../schemas/storyMaker";
+import {
+  cannotChange,
+  cardsOf,
+  changeNotes,
+  changeOf,
+  changeProblems,
+  ChangeAnswerSchema,
+  ideaNotes,
+  ideaProblems,
+  IdeasAnswerSchema,
+  IdeasWireSchema,
+  OUT_OF_REACH,
+  OutlineAnswerSchema,
+  outlineNotes,
+  outlineOf,
+  outlineProblems,
+  outOfReach,
+} from "../../books/storyMerge";
+import { OUTLINE_SYSTEM_PROMPT, STORY_IDEAS_SYSTEM_PROMPT, storyChangePrompt, storyIdeasPrompt, storyPlanPrompt } from "./storyMakerPrompts";
 import type { Effort } from "./client";
 import type { StepEffort, StoryStep } from "./effort";
 import {
@@ -31,7 +50,7 @@ import { note, phrase } from "../../schemas/story";
 import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
 import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
-import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
+import { addCost, afterPaid, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
 import { MAX_TOKENS } from "./limits";
 import {
@@ -900,12 +919,62 @@ export class AnthropicStoryProvider implements StoryProvider {
     });
   }
 
-  suggestStories(_req: StoryIdeasRequest): Promise<WithUsage<{ cards: StoryCard[] }>> {
-    throw new Error("Not built yet");
+  /** Story maker: three ideas that differ in kind, checked against the other stories and every card shown before. */
+  async suggestStories(req: StoryIdeasRequest): Promise<WithUsage<{ cards: StoryCard[] }>> {
+    const res = await this.claude.generate({
+      label: "suggestStories",
+      system: STORY_IDEAS_SYSTEM_PROMPT,
+      build: (p) => storyIdeasPrompt(req, p),
+      wire: IdeasWireSchema,
+      schema: IdeasAnswerSchema,
+      extraCheck: (a) => ideaProblems(a.cards, req),
+      softCheck: (a) => ideaNotes(a.cards, req),
+      maxTokens: MAX_TOKENS.suggestStories,
+      effort: this.effortFor("theme"),
+    });
+    return { usage: res.usage, value: { cards: cardsOf(res.value) } };
   }
 
-  planStory(_req: StoryPlanRequest): Promise<WithUsage<PlannedStory>> {
-    throw new Error("Not built yet");
+  /**
+   * Story maker: a card's first outline with its complete story file, or (with `change`) only what the
+   * admin's note changes, merged onto the story as it stands. Code, not the model, sets the id, title,
+   * summary, trait, voice and art style (lib/books/storyMerge.ts).
+   */
+  async planStory(req: StoryPlanRequest): Promise<WithUsage<PlannedStory>> {
+    if (req.change) return this.changeStory({ ...req, change: req.change });
+    const res = await this.claude.generate({
+      label: "planStory",
+      system: OUTLINE_SYSTEM_PROMPT,
+      build: (p) => storyPlanPrompt(req, p),
+      wire: OutlineAnswerSchema,
+      schema: OutlineAnswerSchema,
+      extraCheck: (a) => outlineProblems(req, a),
+      softCheck: (a) => outlineNotes(req, a),
+      maxTokens: MAX_TOKENS.planStory,
+      effort: this.effortFor("theme"),
+    });
+    return { usage: res.usage, value: outlineOf(req, res.value) };
+  }
+
+  /** A round of changes. A story that can't take one, or a note about what never changes here, is refused in plain words. */
+  private async changeStory(req: StoryPlanRequest & { change: NonNullable<StoryPlanRequest["change"]> }): Promise<WithUsage<PlannedStory>> {
+    const { current } = req.change;
+    const refused = cannotChange(current);
+    if (refused) throw new PermanentProviderError(refused);
+    const res = await this.claude.generate({
+      label: "planStory change",
+      system: OUTLINE_SYSTEM_PROMPT,
+      build: (p) => storyChangePrompt(req, p),
+      wire: ChangeAnswerSchema,
+      schema: ChangeAnswerSchema,
+      extraCheck: (a) => changeProblems(req, current, a),
+      softCheck: (a) => changeNotes(current, a),
+      maxTokens: MAX_TOKENS.planStory,
+      effort: this.effortFor("theme"),
+    });
+    // The answer was paid for, so the refusal carries what it cost.
+    if (outOfReach(current, res.value)) throw addCost(new PermanentProviderError(OUT_OF_REACH), res.usage);
+    return { usage: res.usage, value: changeOf(current, res.value) };
   }
 
   draftTheme(req: ThemeDraftRequest): Promise<WithUsage<ThemeConfig>> {
