@@ -66,7 +66,9 @@ How the pages work:
 - Every page of looking or trying has its own small joke or turn. If two of these pages could swap places and nobody would notice, one of them is not finished.
 - A failed try fails for a reason a child can see. For children of 4 to 6, one failed try may be several small looks. The notes say how the tries count and which small one can go for little ones.
 - Give the answer room. Just before it, a quiet page is welcome. Then the child sees it, looks closer and works it out alone, over two or three pages.
-- What was set up pays off: a joke, a missing sock, a habit from page 4.
+- Whoever does the thing that settles it, an animal too, was seen wanting it or doing it on an earlier page, so nobody listening asks "How did they know?"
+- What was set up pays off: a joke, a missing sock, a habit from page 4. When something the child lost turns up, the child sees that it is theirs.
+- Someone the child helps is glad where a child can see it, in a thing they say or do, on the page where it comes right.
 - End warm, on something particular that a child can picture: a thing, a sound, a few words someone says. Never end on a vague "it" with nothing to point to. The last page echoes the first: the same place, habit or words, a little changed.
 
 Keeping the secret:
@@ -230,7 +232,7 @@ export function storyPlanPrompt(req: StoryPlanRequest, problems?: string[], last
     `- storyBeats: 6 to 10 of the story's moments in order, each a short phrase under ${ASK.beat} characters.`,
     `- contentRules: 4 to 6 rules on safety and tone, each under ${ASK.rule} characters: what keeps this story safe, true and gentle.`,
     `- genre: two or three words, under ${ASK.genre} characters. ageRange: the youngest and oldest age it suits, as two numbers.`,
-    "- check: up to six things for the writer to look at, one plain sentence each: a choice of taste, a fact you are not sure of, a moment whose safety depends on how it is drawn, the page you think is weakest. No praise.",
+    "- check: up to six things for the writer to look at, one plain sentence each: a choice of taste, a fact you are not sure of, a moment whose safety depends on how it is drawn, the page you think is weakest. No praise, and nothing about these instructions or how you followed them: the writer has not read them.",
     "",
     `CHARACTERS ALREADY USED in other stories, so none of these names: ${listOf(req.used.characters)}`,
     "",

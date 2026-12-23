@@ -61,6 +61,11 @@ describe("an approved page plan", () => {
     expect(withPlan.rewrite).not.toContain("Change the plan where the editor's fixes need it");
     expect(withPlan.edit).toContain("Never ask for a change that adds an event to a planned page, or moves, removes or contradicts one");
     expect(withPlan.parent).toContain("The parent's change wins over the plan");
+    // The first real story from the story maker explained why the child did each thing; the plan never had.
+    for (const step of ["write", "fullRewrite", "rewrite"] as const) expect(withPlan[step], step).toContain("Never put a motive in front of an event");
+    expect(withPlan.edit).toContain("Flag as minor any motive or explanation the words put on a planned event");
+    // Its family parts were pasted in as they stood ("Mama clapped, the first to admire them").
+    expect(withPlan.write).toContain("is a direction for you, never words to copy");
     expect((await prompts(ctxFor(moon))).rewrite).toContain("Change the plan where the editor's fixes need it");
   });
 

@@ -501,13 +501,21 @@ export function fillPlanNames(text: string, ctx: StoryContext): string {
   });
 }
 
+/**
+ * The general rules ask for a reason and a link on every page. On a planned story that put a motive in front
+ * of events the plan simply states ("It was too pretty to leave behind, so...") and an explanation behind
+ * its jokes, which the owner dislikes.
+ */
+const NO_ADDED_MOTIVES =
+  "The planned lines already follow from one another: wherever these instructions ask for a reason, or for a link between pages, what the plan says is enough. Never put a motive in front of an event. When the plan says a child puts the lid back on, write that the child put the lid back on, never that it looked untidy, so the child put it back on. Never add a line after an event or a joke to say what it meant. When a planned line has a joke or a turn, keep it whole and end the page on it.";
+
 /** What each step does with the approved plan, after the rules every step shares. */
 const PLAN_STEP = {
   plan: "Plan each page to hold its planned event, in this order. Only the names, details and family parts change for this child.",
   setup: "The opening is already planned too: your opening pages keep these events on these pages, and so does the rest of the book. Add no new event, conversation or reason to a planned page.",
-  write: "Write each page to hold its planned event, in this order, with nothing important left out, nothing added that changes the story, and no reason explained that the plan leaves out.",
-  edit: "Flag as major any planned event that is missing or on the wrong page, unless the rules just above change or merge it. Never ask for a change that adds an event to a planned page, or moves, removes or contradicts one, and never ask for a reason or an answer to be told before the notes allow it.",
-  rewrite: "Fix the problems without adding an event to a planned page, or moving, removing or contradicting one. If a fix would break the plan, leave the plan's page as it is and fix the words around it. If a fix asks for a reason, a guess or a hint the plan does not have, make the page clearer without it.",
+  write: `Write each page to hold its planned event, in this order, with nothing important left out, nothing added that changes the story, and no reason explained that the plan leaves out. ${NO_ADDED_MOTIVES}`,
+  edit: "Flag as major any planned event that is missing or on the wrong page, unless the rules just above change or merge it. Never ask for a change that adds an event to a planned page, or moves, removes or contradicts one, and never ask for a reason or an answer to be told before the notes allow it. Flag as minor any motive or explanation the words put on a planned event that the plan does not have (\"It looked untidy, so...\"), and ask for it to be cut.",
+  rewrite: `Fix the problems without adding an event to a planned page, or moving, removing or contradicting one. If a fix would break the plan, leave the plan's page as it is and fix the words around it. If a fix asks for a reason, a guess or a hint the plan does not have, make the page clearer without it. ${NO_ADDED_MOTIVES}`,
   parent: "The parent's change wins over the plan on the pages they asked about. Every other page keeps its planned event.",
 } as const;
 
@@ -529,6 +537,7 @@ function planPeople(ctx: StoryContext): string[] {
   return [
     `A planned line about a relative, or about the hero's own friend or pet, who is not in this book goes to the hero, or happens without them. The story's own characters keep their planned part${own.length ? `, and so ${own.length > 1 ? "do" : "does"} ${own.join(" and ")}` : ""}. If that is more characters than the story budget allows, the extra ones do less on their page, and that is not a missing event.`,
     ...(kids.length ? [`${kids.join(" and ")} ${kids.length > 1 ? "are real children" : "is a real child"} in this book: the name, and what they do, is introduction enough. Never state or ask for an age or how they are related, unless the parent's own words say it.`] : []),
+    ...(cast.some((m) => m.kind !== "pet") ? ["What the book's details give a relative to do is a direction for you, never words to copy. Show them doing it in plain words, only where they could really do it or see it from where they are, and before the page's own joke or turn, not after it. What they pick up or hold for someone, they give back."] : []),
     ...(noGrownUp ? [`No grown-up from the family is in this book. Wherever the plan, a sample or a note has a grown-up, do this instead, and it is not a missing event: ${noGrownUp}`] : []),
   ];
 }
