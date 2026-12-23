@@ -1,0 +1,93 @@
+# One step of a real story in the admin story maker, with the real writer (scripts/story-trial.ts), saved on the
+# workshop branch. It spends StoryStar's own AI credit (about $0.05 to $1 a step), so it starts only when
+# workshop/story-maker/trial/next.json is changed on that branch, and a step already done is never run again.
+# This repository is public: anyone can read this run's log and the story it saves.
+name: Story trial
+
+on:
+  push:
+    branches: [claude/voice-workshop]
+    paths: [workshop/story-maker/trial/next.json]
+
+permissions:
+  contents: write # to save the story on the workshop branch
+
+concurrency:
+  group: story-trial
+  cancel-in-progress: false
+
+jobs:
+  one-step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BRANCH: claude/voice-workshop
+      TRIAL: workshop/story-maker/trial
+    steps:
+      # The branch as it is now: a run repeated from GitHub's own "Re-run" button then sees that its step is done.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: claude/voice-workshop
+          persist-credentials: false
+
+      # Free, and before anything slow: listing the models costs nothing.
+      - name: Check the writer's key
+        env:
+          KEY: ${{ secrets.STORYSTAR_ANTHROPIC_API_KEY }}
+        run: |
+          key=$(printf %s "$KEY" | tr -d '[:space:]')
+          if [ -z "$key" ]; then echo "::error::No key yet. Add the secret STORYSTAR_ANTHROPIC_API_KEY in the repository's settings."; exit 1; fi
+          code=$(printf 'x-api-key: %s\n' "$key" | curl -sS -o /dev/null -w '%{http_code}' -H @- -H 'anthropic-version: 2023-06-01' https://api.anthropic.com/v1/models) || true
+          if [ "$code" != 200 ]; then echo "::error::The AI service refused the key (answer $code). Nothing was spent."; exit 1; fi
+          echo "The key works."
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install the app
+        run: |
+          npm ci --no-audit --no-fund
+          cp .env.example .env.local
+          npm run db:push
+
+      - name: Do the step
+        id: step
+        env:
+          KEY: ${{ secrets.STORYSTAR_ANTHROPIC_API_KEY }}
+          # Never the practice writer or the practice word check: without a working key these fail instead.
+          STORY_PROVIDER: anthropic
+          MODERATION_PROVIDER: anthropic
+          IMAGE_PROVIDER: mock
+          STORY_REVIEW: "true"
+        run: |
+          ANTHROPIC_API_KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          export ANTHROPIC_API_KEY
+          unset KEY
+          npx tsx scripts/story-trial.ts "$TRIAL/next.json" "$TRIAL"
+
+      # A second copy, in case saving to the branch fails: the step is already paid for.
+      - name: Keep a copy with the run
+        if: always() && steps.step.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: story-trial
+          path: workshop/story-maker/trial
+          if-no-files-found: ignore
+
+      - name: Save the step on the workshop branch
+        if: always() && steps.step.outcome != 'skipped'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$TRIAL"
+          if git diff --cached --quiet; then echo "Nothing to save."; exit 0; fi
+          git commit -qm "Story trial: a step the real writer did"
+          remote="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          for try in 1 2 3; do
+            git push -q "$remote" "HEAD:$BRANCH" && exit 0
+            git pull -q --rebase "$remote" "$BRANCH"
+          done
+          exit 1
