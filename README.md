@@ -56,9 +56,11 @@ made earlier keep their theme and style.
 5. **Read the book** (page-turning on computers, swipe on phones). **Edit pages** stays available.
 6. **Order:** hardcover only. The print files are made automatically when the book is finished
    (`AUTO_PRINT_FILES`) and the print checks fix what they can, so **Order** goes straight to the
-   address, shipping and payment. The Print files page is for admins. There, **Make FedEx booklet**
-   lays a finished book out as a stapled booklet on 11 x 17 paper, to print at a shop's counter
-   (`lib/print/booklet.ts`; the page says what to tell them).
+   address, shipping and payment. The Print files page is for admins. There, each of an
+   admin's own books also has a FedEx booklet: the book laid out as a stapled booklet on 11 x 17
+   paper, to print at a shop's counter (`lib/print/booklet.ts`; the page says what to tell them).
+   The worker makes both for every finished book of the accounts in `ADMIN_EMAILS`, and again when a
+   book changes, one book at a time while nothing else waits (`lib/books/printPackets.ts`).
 
 After payment the app freezes a copy of the exact PDFs and creates the print job. Status updates
 arrive by webhook, with polling as a fallback. **Orders** lists your orders; **/admin/orders**

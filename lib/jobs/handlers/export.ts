@@ -15,7 +15,8 @@ import { getTrim } from "../../print/geometry";
 import { inspectPdf } from "../../print/pdfInspect";
 import { makeBooklet } from "../../print/booklet";
 import { PAPER_COLORS } from "../../schemas/theme";
-import type { BookletFiles } from "../../books/export";
+import { startBooklet, type BookletFiles } from "../../books/export";
+import { errorMessage, log } from "../../log";
 import { runPreflight } from "../../print/preflight";
 import type { JobOutcome } from "../types";
 import { isPrivateUrl, publicUrlHelp } from "../../print/publicUrl";
@@ -49,6 +50,7 @@ export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
   const exportId = (job.payload as { exportId?: string }).exportId;
   const exp = exportId ? await db.bookExport.findUnique({ where: { id: exportId } }) : null;
   if (!exp) throw new PermanentProviderError("Export no longer exists");
+  const cfg = getConfig();
   const book = await db.book.findUniqueOrThrow({ where: { id: exp.bookId }, include: { pages: true } });
   const router = getPrintRouter();
   const { provider, product } = await router.choose(exp.productId);
@@ -122,6 +124,9 @@ export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
     error: null,
   });
   if (!saved) return { result: { deleted: true } };
+  // An admin's book gets its booklet for a print shop as well (startBooklet refuses everyone else). The
+  // files are fine whatever happens to it: lib/books/printPackets.ts makes a missing one later.
+  if (report.ok && cfg.AUTO_PRINT_FILES) await startBooklet(book.userId, exp.id).catch((err) => log.warn("Couldn't start the booklet", { exportId: exp.id, err: errorMessage(err) }));
   return { result: { pageCount, preflightOk: report.ok, errors: report.errors, warnings: report.warnings } };
 }
 

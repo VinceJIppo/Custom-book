@@ -129,6 +129,19 @@ async function main() {
       .finally(() => (copying = false));
   };
   copyTimer = setTimeout(fillCopies, 60_000);
+  // Print files and a FedEx booklet for every finished book in the admins' own accounts
+  // (lib/books/printPackets.ts): two minutes after start, then an hour after each pass ends.
+  const { makePrintPackets } = await import("../lib/books/printPackets");
+  let packetTimer: ReturnType<typeof setTimeout> | null = null;
+  const makePackets = () => {
+    packetTimer = null;
+    makePrintPackets({ stopping: () => stopping, busy: () => loop.running() > 0 || !!memory?.high() || !!memory?.holdPrints() })
+      .catch((err) => log.error("Making print files for the admins' books failed", { err }))
+      .finally(() => {
+        if (!stopping) packetTimer = setTimeout(makePackets, 3600_000);
+      });
+  };
+  packetTimer = setTimeout(makePackets, 120_000);
   // "Add your family from photos": runs nobody came back to, and their checked crops. One pass at a time.
   let pruningRuns = false;
   // Finished jobs older than 90 days, emptied once a day at a quiet hour (lib/jobs/housekeeping.ts).
@@ -183,6 +196,7 @@ async function main() {
   clearInterval(guardTimer);
   for (const t of housekeepingSoon) clearTimeout(t);
   if (copyTimer) clearTimeout(copyTimer);
+  if (packetTimer) clearTimeout(packetTimer);
   memory?.stop();
   const handedBack = finished ? 0 : await handBackJobs(workerId, HAND_BACK_SECONDS * 1000).catch((err) => {
     log.error("Giving running jobs back failed: they start again once their lease runs out", { err });

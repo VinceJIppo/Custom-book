@@ -98,7 +98,7 @@ describe("print export (real headless Chromium)", () => {
   it("makes new print files when the web address on the back changes, so every book printed after carries it", async () => {
     await ensurePrintFiles(userId, bookId);
     await drainQueue();
-    expect(await ensurePrintFiles(userId, bookId)).toEqual({ state: "ready" });
+    expect(await ensurePrintFiles(userId, bookId)).toMatchObject({ state: "ready" });
     process.env.BOOK_SITE_ADDRESS = "storystar.example";
     resetConfigCache();
     let exportId: string;

@@ -45,7 +45,7 @@ describe("ordering straight from the book", () => {
     expect(exp[0]).toMatchObject({ productId: "hardcover-square-8.5", status: "ready", preflightOk: true });
     const { exports } = await orderableExports(userId, bookId);
     expect(exports).toHaveLength(1);
-    expect(await ensurePrintFiles(userId, bookId)).toEqual({ state: "ready" });
+    expect(await ensurePrintFiles(userId, bookId)).toMatchObject({ state: "ready" });
   }, 120_000);
 
   it("the order page makes them if they're missing, and doesn't start a second copy", async () => {
@@ -55,7 +55,7 @@ describe("ordering straight from the book", () => {
     expect(await ensurePrintFiles(userId, bookId)).toMatchObject({ state: "making" });
     await drainQueue();
     expect(await db.bookExport.count({ where: { bookId } })).toBe(1);
-    expect(await ensurePrintFiles(userId, bookId)).toEqual({ state: "ready" });
+    expect(await ensurePrintFiles(userId, bookId)).toMatchObject({ state: "ready" });
   }, 120_000);
 
   it("print files stuck 'being made' with no job behind them are started again, not waited on forever", async () => {
@@ -69,6 +69,6 @@ describe("ordering straight from the book", () => {
     expect((await db.bookExport.findUniqueOrThrow({ where: { id: stuck.id } })).status).toBe("failed");
     expect(await db.bookExport.count({ where: { bookId, status: "rendering" } })).toBe(1);
     await drainQueue();
-    expect(await ensurePrintFiles(userId, bookId)).toEqual({ state: "ready" });
+    expect(await ensurePrintFiles(userId, bookId)).toMatchObject({ state: "ready" });
   }, 180_000);
 });

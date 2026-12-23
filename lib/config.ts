@@ -120,7 +120,10 @@ const EnvSchema = z.object({
    * picture still gets the set's land, place and prop lines.
    */
   SET_PICTURE: bool.default(true),
-  /** Make the hardcover print files as soon as a book is finished, so parents can order straight away. */
+  /**
+   * Make the hardcover print files as soon as a book is finished, so parents can order straight away.
+   * Admins' own books also get a booklet for a print shop, and are kept up to date (lib/books/printPackets.ts).
+   */
   AUTO_PRINT_FILES: bool.default(true),
   /** How often to check on an overnight (batch) picture job, in seconds. */
   BATCH_POLL_SECONDS: z.coerce.number().int().min(0).default(300),

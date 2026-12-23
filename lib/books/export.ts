@@ -24,14 +24,18 @@ export async function productsForBook(trimSize: string, opts: { offeredOnly?: bo
   return all;
 }
 
-export type PrintFilesState = { state: "ready" } | { state: "making"; since: Date } | { state: "failed"; message: string };
+export type PrintFilesState = { state: "ready"; exportId: string } | { state: "making"; since: Date } | { state: "failed"; message: string; /** Making them broke off: nothing says the book itself needs a fix. */ brokeOff?: true };
 
 /**
  * Parents never make print files themselves: when a book is finished (and again
  * whenever it changes), this makes the hardcover files in the background. The
  * print checks fix what they can on their own.
+ *
+ * A version of the book whose files failed twice isn't tried again here. `retryBefore` replaces that
+ * rule: it is tried again when its last failed try started before that moment. With `evenIfRefused`,
+ * files that passed our own checks count as ready also when the printer's check turned them down.
  */
-export async function ensurePrintFiles(userId: string, bookId: string): Promise<PrintFilesState> {
+export async function ensurePrintFiles(userId: string, bookId: string, opts: { retryBefore?: Date; evenIfRefused?: boolean } = {}): Promise<PrintFilesState> {
   const book = await db.book.findFirst({ where: { id: bookId, userId }, include: { pages: true } });
   if (!book || book.status !== "ready" || !book.pages.length) return { state: "failed", message: "The book isn't finished yet." };
   const product = (await productsForBook(book.trimSize, { offeredOnly: true }))[0];
@@ -47,12 +51,16 @@ export async function ensurePrintFiles(userId: string, bookId: string): Promise<
     await db.bookExport.updateMany({ where: { id: rendering.id, status: "rendering" }, data: { status: "failed", error: "Making the print files stopped before it finished." } });
     exports = await db.bookExport.findMany({ where: { bookId, productId: product.id }, orderBy: { createdAt: "desc" }, take: 5 });
   }
+  // Good files for this version, also when a later try at the same files failed (orders use them too).
+  const good = await db.bookExport.findFirst({ where: { bookId, productId: product.id, contentKey: currentKey, status: "ready", preflightOk: true, ...(opts.evenIfRefused ? {} : { validationStatus: { not: "failed" } }) }, orderBy: { createdAt: "desc" }, select: { id: true } });
+  if (good) return { state: "ready", exportId: good.id };
   const current = exports.find((e) => e.contentKey === currentKey);
-  if (current?.status === "ready" && current.preflightOk && current.validationStatus !== "failed") return { state: "ready" };
   if (current?.status === "ready" && !current.preflightOk) return { state: "failed", message: "A page still needs a fix before it can print. Open Edit pages, or ask us for help." };
   // The latest try for this version failed: try once more, then ask for help.
-  const failedTries = exports.filter((e) => e.contentKey === currentKey && e.status === "failed").length;
-  if (failedTries >= 2) return { state: "failed", message: current?.error ?? "We couldn't prepare the book for printing. Please try again later." };
+  const failed = exports.filter((e) => e.contentKey === currentKey && e.status === "failed");
+  const { retryBefore } = opts;
+  const tooSoon = retryBefore ? failed.some((e) => e.createdAt >= retryBefore) : failed.length >= 2;
+  if (tooSoon) return { state: "failed", message: current?.error ?? "We couldn't prepare the book for printing. Please try again later.", brokeOff: true };
   const started = await startExport(userId, bookId, product.id);
   return started.ok ? { state: "making", since: new Date() } : { state: "failed", message: started.message };
 }
