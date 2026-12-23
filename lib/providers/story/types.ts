@@ -2,6 +2,7 @@ import type { CastMemberSnapshot, ChildSnapshot, ProfileSubject } from "../../sc
 import type { BookOptions } from "../../schemas/book";
 import type { ThemeConfig } from "../../schemas/theme";
 import type { CharacterBible, EditorReport, Outline, Scene, SetSheet, StoryLayout, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
+import type { StoryCard, StoryFeel, StoryVoice } from "../../schemas/storyMaker";
 import type { ImageData, WithUsage } from "../types";
 
 export interface StoryContext {
@@ -65,6 +66,45 @@ export interface ThemeDraftRequest {
   childAge?: number;
 }
 
+/** What the other stories already use, so a new one is different. */
+export interface UsedInStories {
+  titles: string[];
+  traits: string[];
+  characters: string[];
+}
+
+/** Story maker: three ideas from an admin's description (already checked for words and protected names). */
+export interface StoryIdeasRequest {
+  idea: string;
+  voice: StoryVoice;
+  feel: StoryFeel;
+  /** The admin's note with "Show new ideas" ("more adventurous"), if any. */
+  note: string | null;
+  /** Every card shown so far for this story, so none comes back. */
+  shown: StoryCard[];
+  used: UsedInStories;
+}
+
+/** Story maker: a first outline from a card, or a round of changes to an outline (`change`). */
+export interface StoryPlanRequest {
+  idea: string;
+  voice: StoryVoice;
+  feel: StoryFeel;
+  card: StoryCard;
+  used: UsedInStories;
+  change?: { current: ThemeConfig; note: string; earlierNotes: string[] };
+}
+
+/** An outline as the story maker keeps it: the complete story file, already merged and checked. */
+export interface PlannedStory {
+  theme: ThemeConfig;
+  /** One sentence on what changed (null for a first outline). */
+  changed: string | null;
+  changedPages: number[];
+  changedSamples: number[];
+  check: string[];
+}
+
 /** How well a finished story comes across to a first-time listener (the story scorecard). */
 export interface StoryScore {
   /** 0 to 1: how much of the plan's kid summary a listener who never saw the plan retold. */
@@ -107,4 +147,8 @@ export interface StoryProvider {
   describeCharacter(sheet: ImageData, subject?: ProfileSubject): Promise<WithUsage<CharacterBible>>;
   /** Custom Theme Builder: draft a full original theme config from a description. */
   draftTheme(req: ThemeDraftRequest): Promise<WithUsage<ThemeConfig>>;
+  /** Story maker: three different ideas. */
+  suggestStories(req: StoryIdeasRequest): Promise<WithUsage<{ cards: StoryCard[] }>>;
+  /** Story maker: the outline of a card, or the same outline with only what the note asks for changed. */
+  planStory(req: StoryPlanRequest): Promise<WithUsage<PlannedStory>>;
 }

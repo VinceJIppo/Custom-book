@@ -29,7 +29,8 @@ export type JobType =
   | "export.validate"
   | "order.submit"
   | "order.status"
-  | "account.sweep";
+  | "account.sweep"
+  | "story.draft";
 
 export interface EnqueueOptions {
   userId: string;

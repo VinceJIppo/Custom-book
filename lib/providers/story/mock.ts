@@ -1,4 +1,6 @@
-import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, ThemeDraftRequest } from "./types";
+import type { ArtDirection, ArtInputPage, ManuscriptOptions, ManuscriptResult, PageSurroundings, PlannedStory, StoryContext, StoryIdeasRequest, StoryPlanRequest, StoryProvider, ThemeDraftRequest } from "./types";
+import { mockPlanStory, mockStoryCards } from "./mockStories";
+import type { StoryCard } from "../../schemas/storyMaker";
 import type { ThemeConfig } from "../../schemas/theme";
 import { heroIsGrownUp, heroIsPet, heroSpecies, type ProfileSubject } from "../../schemas/child";
 import { heroCallName } from "../../books/familyNames";
@@ -670,6 +672,14 @@ export class MockStoryProvider implements StoryProvider {
 
   async draftTheme(req: ThemeDraftRequest): Promise<WithUsage<ThemeConfig>> {
     return { value: mockDraftTheme(req), usage: mockUsage() };
+  }
+
+  async suggestStories(req: StoryIdeasRequest): Promise<WithUsage<{ cards: StoryCard[] }>> {
+    return { value: mockStoryCards(req), usage: mockUsage() };
+  }
+
+  async planStory(req: StoryPlanRequest): Promise<WithUsage<PlannedStory>> {
+    return { value: mockPlanStory(req), usage: mockUsage() };
   }
 
   async describeCharacter(_sheet: ImageData, subject?: ProfileSubject): Promise<WithUsage<CharacterBible>> {

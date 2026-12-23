@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { continuityProblems, petSpeechProblems } from "../../books/continuity";
 import { heroIsPet, heroSpecies } from "../../schemas/child";
-import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
+import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, PlannedStory, StoryContext, StoryIdeasRequest, StoryPlanRequest, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
+import type { StoryCard } from "../../schemas/storyMaker";
 import type { Effort } from "./client";
 import type { StepEffort, StoryStep } from "./effort";
 import {
@@ -897,6 +898,14 @@ export class AnthropicStoryProvider implements StoryProvider {
       schema: CharacterBibleSchema,
       maxTokens: MAX_TOKENS.describeCharacter,
     });
+  }
+
+  suggestStories(_req: StoryIdeasRequest): Promise<WithUsage<{ cards: StoryCard[] }>> {
+    throw new Error("Not built yet");
+  }
+
+  planStory(_req: StoryPlanRequest): Promise<WithUsage<PlannedStory>> {
+    throw new Error("Not built yet");
   }
 
   draftTheme(req: ThemeDraftRequest): Promise<WithUsage<ThemeConfig>> {

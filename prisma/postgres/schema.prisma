@@ -76,6 +76,7 @@ model User {
   supportRequests SupportRequest[]
   consentRecords  ConsentRecord[]
   familyPhotoRuns FamilyPhotoRun[]
+  storyProjects   StoryProject[]
 
   @@index([deletedEmailHash])
 }
@@ -306,6 +307,39 @@ model ConsentRecord {
 
 /// One visit to "Add your family from photos": counts only, the draft (names, chips, crop ids,
 /// opaque photo keys and boxes) until the final Make, and when it is cleaned up.
+/// A story an admin is making in the story maker (/themes/stories). It outlives the saved theme's first save, so
+/// changes can be asked for after reading a test book. Shapes: lib/schemas/storyMaker.ts.
+model StoryProject {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idea         String
+  /// StoryVoice, StoryFeel
+  voice        String
+  feel         String
+  /// IdeaSet[]: every set of three cards shown
+  ideaSets     Json     @default("[]")
+  /// { set, card }: the card the outline was written from
+  chosen       Json?
+  /// StoryVersion[], oldest first
+  versions     Json     @default("[]")
+  /// First outlines written, and changes made since the last save: each goes up only when its answer is stored
+  outlinesUsed Int      @default(0)
+  changesUsed  Int      @default(0)
+  /// The latest step's job (working or failed is read from it), and the job whose answer is already stored
+  jobId        String?
+  savedJobId   String?
+  /// The saved theme (it may since be deleted), the version saved, and a hash of the theme as it was saved: a
+  /// different hash means it was edited by hand
+  themeId      String?
+  savedVersion Int?
+  savedHash    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
 model FamilyPhotoRun {
   id            String        @id @default(cuid())
   userId        String

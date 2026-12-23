@@ -1,0 +1,120 @@
+/**
+ * The admin story maker (/themes/stories): what one story in progress holds, and its limits.
+ * An admin describes an idea, picks one of three cards, shapes the outline in their own words and saves
+ * it as one of their own themes. Every version holds the complete story file (ThemeConfig), so what the
+ * admin approves is exactly what is saved. The steps that write run in the background (story.draft).
+ * Pure: no database and no provider imports, so pages, the service and both writers share it.
+ */
+import { z } from "zod";
+import { ThemeConfigSchema } from "./theme";
+import { HOUSE_VOICES } from "./storyRules";
+
+/** Rounds of changes for a story; three fresh ones each time it is saved. */
+export const MAX_CHANGES = 3;
+/** Sets of three ideas for a story, the first one included. */
+export const MAX_IDEA_SETS = 3;
+/** First outlines for a story (choosing another card writes a new one). */
+export const MAX_OUTLINES = 3;
+/** Pages of every story made here. */
+export const STORY_MAKER_PAGES = 20;
+export const IDEA_MIN = 10;
+export const IDEA_MAX = 1000;
+export const NOTE_MAX = 600;
+
+export const StoryVoiceSchema = z.enum(HOUSE_VOICES);
+export type StoryVoice = z.infer<typeof StoryVoiceSchema>;
+
+export const STORY_FEELS = ["surprise", "cozy", "adventure"] as const;
+export const StoryFeelSchema = z.enum(STORY_FEELS);
+export type StoryFeel = z.infer<typeof StoryFeelSchema>;
+export const STORY_FEEL_LABELS: Record<StoryFeel, string> = { surprise: "Surprise me", cozy: "Cozy and everyday", adventure: "Big adventure" };
+
+/** One idea, as its card shows it. `plot` is for the outline writer and is not shown. */
+export const StoryCardSchema = z.object({
+  title: z.string().min(2).max(60),
+  summary: z.string().min(10).max(200),
+  trait: z.string().min(2).max(24),
+  whimsy: z.number().int().min(1).max(5),
+  /** One line on what makes it fun. */
+  fun: z.string().min(5).max(160),
+  plot: z.string().min(40).max(800),
+});
+export type StoryCard = z.infer<typeof StoryCardSchema>;
+
+/** Three ideas shown together, with the note that asked for them (null for the first set). */
+export const IdeaSetSchema = z.object({ note: z.string().max(NOTE_MAX).nullable(), cards: z.array(StoryCardSchema).length(3) });
+export type IdeaSet = z.infer<typeof IdeaSetSchema>;
+
+export const StoryVersionSchema = z.object({
+  /** outline: the first writing of a card. change: a round of changes. saved: the saved theme as edited by hand. */
+  kind: z.enum(["outline", "change", "saved"]),
+  /** The admin's own words that asked for it (null for a first outline or a hand edit). */
+  note: z.string().max(NOTE_MAX).nullable(),
+  /** One sentence on what changed. */
+  changed: z.string().max(300).nullable(),
+  /** Page numbers whose planned line changed, and whose sample changed, since the version before. */
+  changedPages: z.array(z.number().int()).default([]),
+  changedSamples: z.array(z.number().int()).default([]),
+  /** Things for the admin to check, in plain words. */
+  check: z.array(z.string().max(300)).max(6).default([]),
+  /** The complete story file. */
+  theme: ThemeConfigSchema,
+  /** When it arrived (ISO). */
+  at: z.string(),
+});
+export type StoryVersion = z.infer<typeof StoryVersionSchema>;
+
+/** The story.draft job's payload. The note stays here, so "Try again" asks for the same thing. */
+export const StoryDraftPayloadSchema = z.discriminatedUnion("step", [
+  z.object({ step: z.literal("ideas"), projectId: z.string(), note: z.string().nullable() }),
+  z.object({ step: z.literal("outline"), projectId: z.string(), set: z.number().int(), card: z.number().int() }),
+  z.object({ step: z.literal("change"), projectId: z.string(), version: z.number().int(), note: z.string() }),
+]);
+export type StoryDraftPayload = z.infer<typeof StoryDraftPayloadSchema>;
+export type StoryStepName = StoryDraftPayload["step"];
+
+/** Everything a story's page shows. Working, failed or ready is read from the job, never stored. */
+export interface StoryView {
+  id: string;
+  idea: string;
+  voice: StoryVoice;
+  feel: StoryFeel;
+  state: "working" | "failed" | "ready";
+  /** The step under way, or the one that failed. */
+  step: StoryStepName | null;
+  /** A plain sentence when the last step failed. */
+  problem: string | null;
+  ideaSets: IdeaSet[];
+  ideaSetsLeft: number;
+  /** The card the outline was written from. */
+  chosen: { set: number; card: number } | null;
+  outlinesLeft: number;
+  /** Oldest first. Ends with the saved theme as it stands now when it was edited by hand since. */
+  versions: StoryVersion[];
+  changesLeft: number;
+  /** The saved theme, when there is one and it still exists. */
+  theme: { id: string; name: string } | null;
+  /** The version last saved, if any (its index in versions). */
+  savedVersion: number | null;
+}
+
+/** A story on the Themes page's list. */
+export interface StoryListItem {
+  id: string;
+  /** The outline's title, or the start of the idea before there is one. */
+  title: string;
+  state: StoryView["state"];
+  step: StoryStepName | null;
+  themeId: string | null;
+  updatedAt: Date;
+}
+
+/** Stand-ins for the page only: a plan says "the child" and "a grown-up", and samples use {child} and {grownup}. */
+export const STAND_IN = { child: "Theo", grownup: "Mama" } as const;
+export function withStandIns(text: string): string {
+  return text
+    .replace(/\{child\}/g, STAND_IN.child)
+    .replace(/\{grownup\}/g, STAND_IN.grownup)
+    .replace(/\b[Tt]he child\b/g, STAND_IN.child)
+    .replace(/\b(?:[Aa]|[Tt]he) grown-up\b/g, STAND_IN.grownup);
+}
