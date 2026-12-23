@@ -299,6 +299,43 @@ spoons). A base story's
 starter can set its own `length` (these are 12 pages) and `openingPages` for a slow opening; with
 no lesson from the parent, the story builds the trait shown on its card.
 
+## Add a story made in the story maker
+
+A story an admin makes, or a copy they edit, never reaches parents by itself. Its page
+(`/themes/<id>`) says under **Ready for parents** what is still left, and holds the finished file to
+copy (`lib/storyFile.ts`). When nothing is left, add it like this:
+
+1. **Save the file** under the name the page gives, `themes/<id>.json`. The name must match the `id`
+   inside, or the app stops with an error. Every book's title page says "A `name` story" (a leading
+   "The" is left out), so take anything like "(my version)" out of `name`.
+2. **Register it** in `themes/index.ts`: one `import`, and one line in `BUILT_IN_THEME_FILES`. The
+   database copy is made by the app (`syncBuiltInThemes`).
+3. **Give it a place in the parents' list:** add `"houseOrder": <number>` after `starters`. The four
+   original stories (`wishing-garden`, `sunny-classroom`, `cottage-hens`, `first-big-snow`) stay last.
+   A Big-hearted adventures story goes just before them, and a Quiet wisdom story just before
+   `giant-who-flipped-the-board`. Then add 1 to the `houseOrder` of every children's story after the
+   new one. No test looks for two stories with the same number, so check that yourself. The highest
+   number allowed is 20 (`ThemeConfigSchema` in `lib/schemas/theme.ts`), and the 16 children's stories
+   in the app now use 1 to 16, so there is room for 4 more before that limit must be raised. The
+   stories made only for newborns, pets and grandparents (`welcome-little-one`, `hearthlight` and
+   `kettle-lane`) have lists of their own, so leave their numbers as they are.
+4. **Update the pinned lists:**
+   - `tests/base-stories.test.ts`: a Big-hearted adventures story's id goes in the `bigHearted` list. In
+     the test "are offered after the quiet wisdom stories and before the four original stories...", it
+     also goes at the end of the expected list, with `slice(-10, -4)` and `ids.length - 11` each
+     reaching one further back (`-11` and `12`). A Quiet wisdom story takes the place of
+     `puddle-full-of-sky` there, and nothing else in the file changes.
+   - `tests/story-plan.test.ts`, only for the first story added with a page plan: "changes nothing for
+     a story without one..." expects no built-in story to have a plan. Skip the ones that do, by
+     putting `if (s.plan) continue;` in place of its `toBeUndefined()` line.
+   - `e2e/book.spec.ts`: the number of story cards (`toHaveCount(16)`) and the comment above it.
+5. **Paint its sample pictures:** `npm run theme-samples -- <id>` paints three (two of its world and one
+   for its story card) into `public/theme-samples/<id>/`, for about $0.03 each. It needs
+   `GEMINI_API_KEY` in `.env.local`. Look at them, then commit them with the story.
+6. **Run the tests:** `npm test`, `npm run typecheck`, `npm run lint` and `npm run test:e2e`.
+   `tests/base-stories.test.ts` holds the story to the same rules as its page did
+   (`lib/schemas/storyRules.ts`). Then have it reviewed and deploy it.
+
 ## Scripts
 
 | Command | What it does |
@@ -375,6 +412,7 @@ lib/storage/          local encrypted driver, S3 stub
 lib/characters/       photos, character sheets, Character Bible
 lib/images/           photo intake (HEIC, rotation, metadata stripping), references
 lib/customThemes.ts   Custom Theme Builder (admins only, at /themes)
+lib/storyFile.ts      a saved story as its finished file, and what is left before parents can pick it
 lib/safety/           protected names
 lib/cost/             prices and estimates
 prisma/               schema and seed

@@ -622,7 +622,7 @@ describe("the story sections of the editor", () => {
     const told = text(/data-testid="things-to-know"[\s\S]*?<\/section>/.exec(await pages.edit(ownId))![0]);
     expect(told).toContain("There is no summary for the story card.");
     expect(told).toContain('"Mama" names a family member');
-    expect(told).toContain("None of it stops you from saving.");
+    expect(told).toContain("None of it stops you from saving or making a test book.");
   });
 
   it("lead to a test book for a story a child stars in, and not for a newborn, a pet or a grandparent", async () => {
