@@ -1,6 +1,6 @@
 "use server";
 
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -21,6 +21,7 @@ import { startExport, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE, THEME_CAST_MAX, THEME_PALETTE_MAX } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
+import { themeAdmin } from "@/lib/themeAdmin";
 import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 
 // Paid actions that wait on AI (a page rewrite, a photo check, a theme draft or save) answer within
@@ -442,16 +443,6 @@ export interface ThemeFormState {
   message?: string;
   errors?: Record<string, string>;
   ok?: boolean;
-}
-
-/**
- * The theme builder is for admins only (lib/adminPages.ts): anyone else gets "not found", as on its
- * pages and the admin pages, before the form is read or anything is checked, drafted or charged.
- */
-async function themeAdmin() {
-  const user = await getCurrentUser();
-  if (!isAdminEmail(user.email)) notFound();
-  return user;
 }
 
 export async function draftThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {

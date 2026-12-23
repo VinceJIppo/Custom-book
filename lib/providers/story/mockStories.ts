@@ -25,13 +25,21 @@ const CARDS: Array<Omit<StoryCard, "plot">> = [
   { title: "The Cloud in the Garden", summary: "A small cloud comes down in the garden and will not go home.", trait: "Tenderness", whimsy: 5, fun: "It rains only on the washing." },
 ];
 
+/** Cards nobody has used yet. When they run out (a developer's own database keeps every story), the same ones come round again, numbered. */
+function* unusedCards(req: StoryIdeasRequest) {
+  const lower = (list: string[]) => new Set(list.map((t) => t.toLowerCase()));
+  const titles = lower([...req.shown.map((c) => c.title), ...req.used.titles]);
+  const traits = lower([...req.shown.map((c) => c.trait), ...req.used.traits]);
+  yield* CARDS.filter((c) => !titles.has(c.title.toLowerCase()) && !traits.has(c.trait.toLowerCase()));
+  for (let round = 2; ; round++) yield* CARDS.map((c) => ({ ...c, title: `${c.title} ${round}` })).filter((c) => !titles.has(c.title.toLowerCase()));
+}
+
 export function mockStoryCards(req: StoryIdeasRequest): { cards: StoryCard[] } {
-  const taken = new Set([...req.shown.map((c) => c.title), ...req.used.titles].map((t) => t.toLowerCase()));
-  const traits = new Set([...req.shown.map((c) => c.trait), ...req.used.traits].map((t) => t.toLowerCase()));
-  const free = CARDS.filter((c) => !taken.has(c.title.toLowerCase()) && !traits.has(c.trait.toLowerCase()));
   const about = words(req.idea, 12);
+  const next = unusedCards(req);
+  const three = Array.from({ length: 3 }, () => next.next().value!);
   return {
-    cards: free.slice(0, 3).map((c) => ({
+    cards: three.map((c) => ({
       ...c,
       fun: req.note ? `${c.fun} (${words(req.note, 8)})`.slice(0, 160) : c.fun,
       plot: `The child starts from this idea: ${about}. Something small goes wrong, one try fails, and the child puts it right with something from page five.`,

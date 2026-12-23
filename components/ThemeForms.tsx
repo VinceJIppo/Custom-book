@@ -2,10 +2,10 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { draftThemeAction, saveThemeAction } from "@/app/actions";
-import { ART_STYLES, ART_STYLE_LABELS, THEME_CAST_MAX, THEME_PALETTE_MAX, THEME_PALETTE_MIN, WHIMSY_LABELS, type FamilyParts, type ThemeConfig } from "@/lib/schemas/theme";
+import { ART_STYLES, ART_STYLE_LABELS, THEME_CAST_MAX, THEME_PALETTE_MAX, THEME_PALETTE_MIN, WHIMSY_LABELS, type ThemeConfig } from "@/lib/schemas/theme";
 import { HOUSE_VOICES } from "@/lib/schemas/storyRules";
 import { VOICES } from "@/lib/schemas/voices";
-import { ALL_SECTIONS, FAMILY_PARTS, notesText, onlyStory, planText, SAMPLE_ROWS, SECTIONS_FIELD, storyPages, type Starter } from "@/lib/storyEdit";
+import { ALL_SECTIONS, FAMILY_PART_LABELS, FAMILY_PARTS, notesText, onlyStory, planText, SAMPLE_ROWS, SECTIONS_FIELD, storyPages, type Starter } from "@/lib/storyEdit";
 import { Star } from "@/components/brand/Star";
 
 const input = "ss-input mt-1";
@@ -94,14 +94,6 @@ function PaletteFields({ palette }: { palette: string[] }) {
   );
 }
 
-const PART_LABELS: Record<keyof FamilyParts, string> = {
-  grownUp: "A grown-up",
-  partner: "The other grandparent",
-  youngerChild: "A younger child",
-  olderChild: "An older child",
-  withoutGrownUp: "A book with no grown-up",
-};
-
 /** The theme's one ready-made story: its card and idea, the family's parts, and the page plan its books follow. */
 function StorySections({ config, starter, errors }: { config: ThemeConfig; starter: Starter; errors: Record<string, string> }) {
   const { plan } = starter;
@@ -176,7 +168,7 @@ function StorySections({ config, starter, errors }: { config: ThemeConfig; start
         </div>
         {parts.map((k) => (
           <label key={k} className="block">
-            <span className="font-semibold">{PART_LABELS[k]}</span>
+            <span className="font-semibold">{FAMILY_PART_LABELS[k]}</span>
             <textarea name={`part_${k}`} defaultValue={config.familyParts?.[k] ?? ""} rows={4} maxLength={220} className={input} />
             <FieldError errors={errors} k={`familyParts.${k}`} />
           </label>

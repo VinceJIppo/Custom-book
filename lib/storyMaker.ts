@@ -156,11 +156,14 @@ function problemFor(step: StoryStepName | null, error: string | null): string {
 }
 
 /** Working, failed or ready, read from the story's job. A job that is gone, or whose answer is already stored, leaves the story ready. */
-function whereItIs(project: Pick<StoryProject, "savedJobId">, job: StoryJob | null | undefined): Pick<StoryView, "state" | "step" | "problem"> {
+function whereItIs(project: Pick<StoryProject, "savedJobId">, job: StoryJob | null | undefined): Pick<StoryView, "state" | "step" | "problem" | "asked" | "canTryAgain"> {
   const live = isLive(job);
-  if (!job || !(live || (job.status === "failed" && project.savedJobId !== job.id))) return { state: "ready", step: null, problem: null };
-  const step = StoryDraftPayloadSchema.safeParse(job.payload).data?.step ?? null;
-  return live ? { state: "working", step, problem: null } : { state: "failed", step, problem: problemFor(step, job.error) };
+  if (!job || !(live || (job.status === "failed" && project.savedJobId !== job.id))) return { state: "ready", step: null, problem: null, asked: null, canTryAgain: false };
+  const payload = StoryDraftPayloadSchema.safeParse(job.payload).data;
+  const step = payload?.step ?? null;
+  const asked = payload && "note" in payload ? payload.note : null;
+  if (live) return { state: "working", step, problem: null, asked, canTryAgain: false };
+  return { state: "failed", step, problem: problemFor(step, job.error), asked, canTryAgain: !job.error?.includes(OUT_OF_REACH) };
 }
 
 /** A story this admin may work on now, with what it holds, or why not. Free: nothing here is paid. */
@@ -263,6 +266,11 @@ export async function planFromCard(userId: string, projectId: string, pick: { se
   });
 }
 
+/** Why a version can't be changed page by page, in plain words, or null when it can. The story's page asks too, so it never shows a box that would be refused. */
+export function changeProblem(theme: ThemeConfig): string | null {
+  return theme.starters && theme.starters.length > 1 ? "This version has more than one story in it. Pick an earlier one." : cannotChange(theme);
+}
+
 /** Queues a round of changes to a version (its place in the view's versions), in the admin's own words. */
 export async function askForChange(userId: string, projectId: string, input: { version: number; note: string }): Promise<StoryResult> {
   return asAdmin<StoryResult>(userId, async () => {
@@ -275,7 +283,7 @@ export async function askForChange(userId: string, projectId: string, input: { v
     const { versions, keep } = withHandEdits(found.project, found.versions, await savedThemeOf(found.project));
     const picked = placeIn(versions, input.version);
     if (!picked) return refuse(VERSION_GONE);
-    const cannot = picked.theme.starters && picked.theme.starters.length > 1 ? "This version has more than one story in it. Pick an earlier one." : cannotChange(picked.theme);
+    const cannot = changeProblem(picked.theme);
     if (cannot) return refuse(cannot);
     const problem = nameProblem(note) ?? (await wordProblem(note, userId));
     if (problem) return refuse(problem);
@@ -415,28 +423,35 @@ export async function storyView(userId: string, projectId: string): Promise<Stor
   const ideaSets = readIdeaSets(project);
   const versions = readVersions(project);
   // A story that can't be read any more shows what it can, and offers nothing that would be refused.
-  const left = (max: number, used: number) => (ideaSets && versions ? Math.max(0, max - used) : 0);
+  const readable = !!ideaSets && !!versions;
+  const left = (max: number, used: number) => (readable ? Math.max(0, max - used) : 0);
+  const shown = versions ? withHandEdits(project, versions, theme).versions : [];
+  const edited = !!versions && shown.length > versions.length;
+  // A theme edited by hand that can't be read is none of the versions.
+  const themeVersion = !theme || !versions ? null : edited ? versions.length : configHash(theme.config) === project.savedHash ? project.savedVersion : null;
   return {
     id: project.id,
     idea: project.idea,
     voice: StoryVoiceSchema.parse(project.voice),
     feel: StoryFeelSchema.parse(project.feel),
     ...whereItIs(project, job),
+    readable,
     ideaSets: ideaSets ?? [],
     ideaSetsLeft: left(MAX_IDEA_SETS, ideaSets?.length ?? 0),
     chosen: readChosen(project),
     outlinesLeft: left(MAX_OUTLINES, project.outlinesUsed),
-    versions: versions ? withHandEdits(project, versions, theme).versions : [],
+    versions: shown,
     changesLeft: left(MAX_CHANGES, project.changesUsed),
     theme: theme && { id: theme.id, name: theme.name },
     savedVersion: project.savedVersion,
+    themeVersion,
   };
 }
 
-/** The start of an idea as a card's title: at most 60 characters, cut between words. */
+/** The start of an idea as a card's title: at most 60 characters, cut between words and never just after a full stop. */
 function ideaTitle(idea: string): string {
   const line = cleanHeading(idea.replace(/\s+/g, " "));
-  return line.length <= 60 ? line : `${line.slice(0, 57).replace(/\s+\S*$/, "")}...`;
+  return line.length <= 60 ? line : `${line.slice(0, 57).replace(/\s+\S*$/, "").replace(/[.;:!?]+$/, "")}...`;
 }
 
 /** The admin's stories, latest first, for the Themes page. */
@@ -446,7 +461,7 @@ export async function listStories(userId: string): Promise<StoryListItem[]> {
     where: { userId },
     orderBy: { updatedAt: "desc" },
     take: LISTED,
-    select: { id: true, idea: true, versions: true, jobId: true, savedJobId: true, themeId: true, updatedAt: true },
+    select: { id: true, idea: true, ideaSets: true, versions: true, jobId: true, savedJobId: true, themeId: true, updatedAt: true },
   });
   const ids = (list: Array<string | null>) => list.filter((x): x is string => !!x);
   const [jobs, themes] = await Promise.all([
@@ -455,8 +470,10 @@ export async function listStories(userId: string): Promise<StoryListItem[]> {
   ]);
   return projects.map((p) => {
     const { state, step } = whereItIs(p, jobs.find((j) => j.id === p.jobId));
-    const title = cleanHeading(readVersions(p)?.at(-1)?.theme.starters?.[0]?.title ?? "") || ideaTitle(p.idea);
-    return { id: p.id, title, state, step, themeId: themes.some((t) => t.id === p.themeId) ? p.themeId : null, updatedAt: p.updatedAt };
+    const versions = readVersions(p);
+    const title = cleanHeading(versions?.at(-1)?.theme.starters?.[0]?.title ?? "") || ideaTitle(p.idea);
+    const has = versions?.length ? "outline" : readIdeaSets(p)?.length ? "ideas" : null;
+    return { id: p.id, title, state, step, has, themeId: themes.some((t) => t.id === p.themeId) ? p.themeId : null, updatedAt: p.updatedAt };
   });
 }
 

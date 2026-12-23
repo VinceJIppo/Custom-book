@@ -2,8 +2,8 @@
  * Every page for running the site, in one place: the Admin hub (/admin) lists them with their
  * purpose, and the header's menu shows them as its Admin group for admins (components/brand).
  * Each page checks for an admin itself (lib/admin.ts), and anyone else gets "not found". Themes is
- * the one that isn't under /admin: the theme builder (/themes, /themes/new, /themes/[id] and its
- * actions) is for admins only, like the rest.
+ * the one that isn't under /admin: the theme builder (/themes, /themes/new, /themes/[id]), the story
+ * maker (/themes/stories) and their actions are for admins only, like the rest.
  */
 export interface AdminPage {
   href: string;

@@ -23,6 +23,13 @@ export const ALL_SECTIONS = "story familyParts plan";
 
 /** Every part a family member can play, in the order the editor shows them. */
 export const FAMILY_PARTS = ["grownUp", "partner", "youngerChild", "olderChild", "withoutGrownUp"] as const satisfies ReadonlyArray<keyof FamilyParts>;
+export const FAMILY_PART_LABELS: Record<keyof FamilyParts, string> = {
+  grownUp: "A grown-up",
+  partner: "The other grandparent",
+  youngerChild: "A younger child",
+  olderChild: "An older child",
+  withoutGrownUp: "A book with no grown-up",
+};
 
 /** Sample pages a plan may have (StoryPlanSchema). The editor has a row for each. */
 export const SAMPLE_ROWS = 3;

@@ -28,6 +28,12 @@ export const STORY_FEELS = ["surprise", "cozy", "adventure"] as const;
 export const StoryFeelSchema = z.enum(STORY_FEELS);
 export type StoryFeel = z.infer<typeof StoryFeelSchema>;
 export const STORY_FEEL_LABELS: Record<StoryFeel, string> = { surprise: "Surprise me", cozy: "Cozy and everyday", adventure: "Big adventure" };
+/** One line on what each feel means, as the writer is told it (IDEA_FEEL in storyMakerPrompts.ts). */
+export const STORY_FEEL_LINES: Record<StoryFeel, string> = {
+  surprise: "One cozy story, one adventure and one that is neither.",
+  cozy: "Close to home, with a small wish or a small puzzle. No mission and no danger.",
+  adventure: "A mission, a race against the clock and one tense moment that ends well.",
+};
 
 /** One idea, as its card shows it. `plot` is for the outline writer and is not shown. */
 export const StoryCardSchema = z.object({
@@ -84,6 +90,12 @@ export interface StoryView {
   step: StoryStepName | null;
   /** A plain sentence when the last step failed. */
   problem: string | null;
+  /** The admin's own words that asked for that step, when it had any. */
+  asked: string | null;
+  /** The step failed, and asking for the same thing again might work. */
+  canTryAgain: boolean;
+  /** False when what the story holds can't be read any more: every step on it would be refused. */
+  readable: boolean;
   ideaSets: IdeaSet[];
   ideaSetsLeft: number;
   /** The card the outline was written from. */
@@ -96,6 +108,8 @@ export interface StoryView {
   theme: { id: string; name: string } | null;
   /** The version last saved, if any (its index in versions). */
   savedVersion: number | null;
+  /** The version the saved theme is right now: the one last saved, or the hand edits at the end. Null with no saved theme. */
+  themeVersion: number | null;
 }
 
 /** A story on the Themes page's list. */
@@ -105,16 +119,16 @@ export interface StoryListItem {
   title: string;
   state: StoryView["state"];
   step: StoryStepName | null;
+  /** The furthest it has got: an outline, ideas to pick from, or nothing yet. */
+  has: "outline" | "ideas" | null;
   themeId: string | null;
   updatedAt: Date;
 }
 
 /** Stand-ins for the page only: a plan says "the child" and "a grown-up", and samples use {child} and {grownup}. */
 export const STAND_IN = { child: "Theo", grownup: "Mama" } as const;
-export function withStandIns(text: string): string {
-  return text
-    .replace(/\{child\}/g, STAND_IN.child)
-    .replace(/\{grownup\}/g, STAND_IN.grownup)
-    .replace(/\b[Tt]he child\b/g, STAND_IN.child)
-    .replace(/\b(?:[Aa]|[Tt]he) grown-up\b/g, STAND_IN.grownup);
+/** `grownup: false` leaves a grown-up as one: what happens in a book with no family grown-up in it is never Mama's doing. */
+export function withStandIns(text: string, { grownup = true }: { grownup?: boolean } = {}): string {
+  const child = text.replace(/\{child\}/g, STAND_IN.child).replace(/\b[Tt]he child\b/g, STAND_IN.child);
+  return grownup ? child.replace(/\{grownup\}/g, STAND_IN.grownup).replace(/\b(?:[Aa]|[Tt]he) grown-up\b/g, STAND_IN.grownup) : child;
 }
