@@ -92,6 +92,11 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   if (child.kind === "grownup" && !theme.config.forGrandparents) {
     return { ok: false, message: `${heroName} is a grown-up, so ${heroName}'s book needs a story made for grandparents. Please pick one of those.` };
   }
+  // The story picked is one of this theme's own (none is fine: a brand-new story in its world). Without this
+  // the writer never finds the story, and quietly writes a different one.
+  if (options.starterId && !theme.config.starters?.some((s) => s.id === options.starterId)) {
+    return { ok: false, message: "We can't find that story any more. Refresh the page and pick a story again." };
+  }
 
   const character = await approvedSheetFor(child.id, options.style);
   if (!character && imageProviderChoice() !== "mock") {
