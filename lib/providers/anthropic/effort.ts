@@ -20,7 +20,7 @@ export const STORY_STEPS = [
   "art", // (art direction)
   "revisePages", // (rewrite pages: a parent's change to a range of pages)
   "reviseText", // (revise: a parent's change to one page)
-  "theme", // (draftTheme)
+  "theme", // (draftTheme, and the story maker: suggestStories, planStory, planStory change)
 ] as const;
 export type StoryStep = (typeof STORY_STEPS)[number];
 export type StepEffort = Partial<Record<StoryStep, Effort>>;
