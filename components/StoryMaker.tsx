@@ -11,7 +11,7 @@ import { cleanHeading } from "@/lib/schemas/storyText";
 import { WHIMSY_LABELS, type ThemeConfig } from "@/lib/schemas/theme";
 import { VOICES } from "@/lib/schemas/voices";
 import { FAMILY_PART_LABELS, FAMILY_PARTS, onlyStory } from "@/lib/storyEdit";
-import { pickValue, stepLabel, versionLabels, type ShownCard, type ShownIdeaSet, type StoryScreen } from "@/lib/storyPage";
+import { editsLeftOut, firstShown, isAnotherStory, lineOf, pickValue, seenOf, stepLabel, versionLabels, type ShownCard, type ShownIdeaSet, type StoryScreen } from "@/lib/storyPage";
 
 /**
  * One story in the story maker, in every state it can be in (/themes/stories/[id]): its idea cards, or
@@ -28,8 +28,13 @@ const TAP = "ss-link inline-flex min-h-11 items-center";
 const INLINE = `${TAP} -my-2.5`;
 const more = (n: number, one: string, many: string) => `${n} more ${n === 1 ? one : many}`;
 
-/** Nothing on its way and everything readable: the service would take a next step. */
+/** Nothing on its way and everything readable: the service would take a save. */
 const canAct = (s: StoryScreen) => s.readable && s.state !== "working";
+/** And a step that writes, unless the story rests after failing again and again. */
+const canWrite = (s: StoryScreen) => canAct(s) && !s.resting;
+
+/** One version's own address. The one the story opens on needs no ?v=. */
+const versionPage = (s: StoryScreen, version: number) => `/themes/stories/${s.id}${version === firstShown(s) ? "" : `?v=${version}`}`;
 
 function Quote({ children }: { children: ReactNode }) {
   return <q className="whitespace-pre-line [overflow-wrap:anywhere]">{children}</q>;
@@ -70,7 +75,14 @@ function Progress({ story, main }: { story: StoryScreen; main: boolean }) {
       <div role="alert" className="space-y-1">
         <h2 className="title">That didn&apos;t work</h2>
         <p>{story.problem}</p>
+        {story.resting && <p data-testid="story-resting">{story.resting}</p>}
       </div>
+      {/* The box it was typed in is away until then, so the words can be read, and copied, here. */}
+      {story.resting && story.asked && (
+        <p>
+          You asked: <Quote>{story.asked}</Quote>
+        </p>
+      )}
       {story.canTryAgain && <StoryForm action={tryStoryAgainAction} hidden={{ projectId: story.id }} button="Try again" busy="Starting..." look={main ? "primary" : "secondary"} testId="try-again" />}
     </section>
   );
@@ -185,7 +197,7 @@ const Ideas = ({ story, children }: { story: StoryScreen; children: ReactNode })
 export function StoryIdeas({ story }: { story: StoryScreen }) {
   const { ideaSets } = story;
   const act = canAct(story);
-  const pickable = act && ideaSets.length > 0 && story.outlinesLeft > 0;
+  const pickable = canWrite(story) && ideaSets.length > 0 && story.outlinesLeft > 0;
   const none = act && ideaSets.length === 0;
   const outlined = story.versions.length > 0;
   return (
@@ -225,7 +237,7 @@ export function StoryIdeas({ story }: { story: StoryScreen }) {
       )}
       {!pickable && ideaSets.length > 0 && (
         <div className="space-y-6">
-          {act && (
+          {act && story.outlinesLeft === 0 && (
             <p className="ss-note" data-testid="no-outlines-left">
               You&apos;ve had all {MAX_OUTLINES} outlines for this story. Ask for changes to one of them, or{" "}
               <Link href={NEW_STORY} className={INLINE}>
@@ -304,6 +316,42 @@ function BulletCard({ title, lines, testId, intro }: { title: string; lines: str
           <li key={line}>{withStandIns(line)}</li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** What is new in a version, all of it: the pages below mark only their own lines. And what it doesn't have, when it was written from an older copy. */
+function WhatChanged({ story, shown }: { story: StoryScreen; shown: number }) {
+  const { changed, alsoChanged, note, kind } = story.versions[shown];
+  if (!changed && !alsoChanged.length) return null;
+  const without = kind === "change" ? editsLeftOut(story.versions.slice(0, shown + 1), shown) : null;
+  return (
+    <section className="ss-card" data-testid="what-changed">
+      <h2 className="title">What changed</h2>
+      {changed && <p className="mt-2">{withStandIns(changed)}</p>}
+      {alsoChanged.length > 0 && (
+        <div className="mt-3" data-testid="also-changed">
+          <p>These changed too:</p>
+          <ul className="mt-2 list-disc space-y-2 pl-5">
+            {alsoChanged.map((line, i) => (
+              <li key={i}>{withStandIns(line)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {note && (
+        <p className="mt-2 text-ink-muted">
+          You asked: <Quote>{note}</Quote>
+        </p>
+      )}
+      {without !== null && (
+        <p className="ss-note ss-note--warn mt-3" data-testid="without-edits">
+          Your own edits from the theme editor are not in this version, because it was written from an older copy. To have both, open your edits and ask for the change there.{" "}
+          <Link href={versionPage(story, without)} className={INLINE}>
+            Open your edits
+          </Link>
+        </p>
+      )}
     </section>
   );
 }
@@ -413,8 +461,8 @@ function FamilyAndWorld({ theme }: { theme: ThemeConfig }) {
 }
 
 /** Saving, or what to do with a story that is saved as it stands. Holds the outline's one main button. */
-function Save({ story, shown, label, canTest }: { story: StoryScreen; shown: number; label: string; canTest: boolean }) {
-  const { theme } = story;
+function Save({ story, shown, labels, canTest }: { story: StoryScreen; shown: number; labels: string[]; canTest: boolean }) {
+  const { theme, versions } = story;
   if (theme && shown === story.themeVersion) {
     const edit = `/themes/${theme.id}`;
     return (
@@ -438,12 +486,25 @@ function Save({ story, shown, label, canTest }: { story: StoryScreen; shown: num
       </section>
     );
   }
-  const older = shown !== story.versions.length - 1;
+  const older = shown !== versions.length - 1;
+  const another = isAnotherStory(story, shown);
+  // Hand edits the theme has now and this version doesn't.
+  const dropped = theme && !another && story.themeVersion !== null ? lineOf(versions, story.themeVersion).find((i) => versions[i].kind === "saved" && !lineOf(versions, shown).includes(i)) : undefined;
   return (
     <section className="ss-card ss-card--piped space-y-4" data-testid="save-story">
       <div className="space-y-2">
         <h2 className="title">{theme ? "Not saved yet" : "Happy with it?"}</h2>
-        {theme ? (
+        {!theme && <p>Saving makes it one of your themes. Then you can change any word by hand and make a test book.{story.savedVersion !== null && " The theme you saved before was deleted, so this makes a new one."}</p>}
+        {theme && another && (
+          <p data-testid="another-story">
+            This is {titleOf(versions[shown].theme) === theme.name ? "another outline of" : "a different story from"}{" "}
+            <Link href={`/themes/${theme.id}`} className={INLINE}>
+              {theme.name}
+            </Link>
+            , which stays in your themes. Saving makes this one a theme too, with a story page of its own.
+          </p>
+        )}
+        {theme && !another && (
           <p>
             Saving updates{" "}
             <Link href={`/themes/${theme.id}`} className={INLINE}>
@@ -451,26 +512,27 @@ function Save({ story, shown, label, canTest }: { story: StoryScreen; shown: num
             </Link>
             . Books you already made keep the old version. Make a new test book to see changes.
           </p>
-        ) : (
-          <p>Saving makes it one of your themes. Then you can change any word by hand and make a test book.{story.savedVersion !== null && " The theme you saved before was deleted, so this makes a new one."}</p>
         )}
-        {older && <p>You&apos;re saving the version shown here: {label}.</p>}
+        {dropped !== undefined && <p data-testid="edits-dropped">Your own edits from the theme editor are not in this version, so saving it takes them out of your theme. They stay here under Versions: {labels[dropped]}.</p>}
+        {older && <p>You&apos;re saving the version shown here: {labels[shown]}.</p>}
       </div>
-      <StoryForm action={saveStoryAction} hidden={{ projectId: story.id, version: shown }} button="Save this story" busy="Saving..." look="primary" star />
+      <StoryForm action={saveStoryAction} hidden={{ projectId: story.id, version: shown, seen: seenOf(versions) }} button="Save this story" busy="Saving..." look="primary" star />
     </section>
   );
 }
 
 function AskForChanges({ story, shown, label }: { story: StoryScreen; shown: number; label: string }) {
   const older = shown !== story.versions.length - 1;
+  const hidden = { projectId: story.id, version: shown, seen: seenOf(story.versions) };
   return (
     <section className="ss-card space-y-3" data-testid="ask-for-changes">
       <h2 className="title">Ask for changes</h2>
-      {story.changesLeft > 0 ? (
+      {story.resting && <p>{story.resting}</p>}
+      {!story.resting && story.changesLeft > 0 && (
         <>
           <p>Say what to change in your own words. Only the lines that need to change are written again.</p>
           {older && <p>Your change starts from the version shown here: {label}.</p>}
-          <StoryForm action={askForChangeAction} hidden={{ projectId: story.id, version: shown }} button="Make this change" busy="Starting..." after={`${story.changesLeft} of ${MAX_CHANGES} changes left. Saving the story gives you ${MAX_CHANGES} new ones.`}>
+          <StoryForm action={askForChangeAction} hidden={hidden} button="Make this change" busy="Starting..." after={`${story.changesLeft} of ${MAX_CHANGES} changes left. Saving the story gives you ${MAX_CHANGES} new ones.`}>
             {/* What was asked for last time comes back when it didn't work, so it can be said another way. */}
             <WordsBox
               name="note"
@@ -484,10 +546,21 @@ function AskForChanges({ story, shown, label }: { story: StoryScreen; shown: num
             />
           </StoryForm>
         </>
-      ) : (
-        <p data-testid="no-changes-left">
-          You&apos;ve used all {MAX_CHANGES} changes. Save the story to get {MAX_CHANGES} more.
-        </p>
+      )}
+      {!story.resting && story.changesLeft === 0 && (
+        <div className="space-y-3" data-testid="no-changes-left">
+          {/* Each save gives new changes. The saved version has no Save button, so it says so here instead. */}
+          {story.theme && shown === story.themeVersion ? (
+            <>
+              <p>You&apos;ve used all {MAX_CHANGES} changes. You can have {MAX_CHANGES} more, starting from this version: it is the one in your themes.</p>
+              <StoryForm action={saveStoryAction} hidden={{ ...hidden, then: "ask" }} button={`Start ${MAX_CHANGES} new changes`} busy="Starting..." testId="new-changes" />
+            </>
+          ) : (
+            <p>
+              You&apos;ve used all {MAX_CHANGES} changes. Save the story to get {MAX_CHANGES} more.
+            </p>
+          )}
+        </div>
       )}
     </section>
   );
@@ -498,7 +571,7 @@ function Versions({ story, shown, labels }: { story: StoryScreen; shown: number;
   return (
     <section className="ss-card" data-testid="versions">
       <h2 className="title">Versions</h2>
-      {/* Newest first. The newest is the page's own address, so a link to the story never points at an old one. */}
+      {/* Newest first. */}
       <ol className="mt-2 divide-y divide-line">
         {story.versions
           .map((version, i) => (
@@ -509,7 +582,7 @@ function Versions({ story, shown, labels }: { story: StoryScreen; shown: number;
                     {labels[i]}
                   </span>
                 ) : (
-                  <Link href={`/themes/stories/${story.id}${i === story.versions.length - 1 ? "" : `?v=${i}`}`} className={TAP}>
+                  <Link href={versionPage(story, i)} className={TAP}>
                     {labels[i]}
                   </Link>
                 )}
@@ -526,13 +599,45 @@ function Versions({ story, shown, labels }: { story: StoryScreen; shown: number;
   );
 }
 
+/** Which version this is, when it isn't both the newest and the saved one, with a way to the other. */
+function WhichVersion({ story, shown, labels, canAsk }: { story: StoryScreen; shown: number; labels: string[]; canAsk: boolean }) {
+  const newest = story.versions.length - 1;
+  const saved = story.theme && story.themeVersion;
+  const open = (version: number, words: string) => (
+    <Link href={versionPage(story, version)} className={INLINE}>
+      {words}
+    </Link>
+  );
+  if (shown !== newest) {
+    return (
+      <p className="ss-note" data-testid="earlier-version">
+        {shown === saved ? (
+          <>
+            This is the version in your themes: {labels[shown]}. There is a newer one that isn&apos;t saved.{canAsk && " Asking for a change works on this one."}
+          </>
+        ) : (
+          <>
+            You&apos;re looking at an earlier version: {labels[shown]}.{canAct(story) && (canAsk ? " Saving, or asking for a change, works on this one." : " Saving works on this one.")}
+          </>
+        )}{" "}
+        {open(newest, "Open the newest")}
+      </p>
+    );
+  }
+  if (saved === null || saved === newest) return null;
+  return (
+    <p className="ss-note" data-testid="not-the-saved-one">
+      This version isn&apos;t saved yet. The one in your themes is {isAnotherStory(story, shown) ? story.theme!.name : labels[saved]}. {open(saved, "Open the saved one")}
+    </p>
+  );
+}
+
 /** The outline: what happens on every page, what to check, and what to do with it. */
 export function StoryOutline({ story, shown, cannotChange, canTest }: { story: StoryScreen; shown: number; cannotChange: string | null; canTest: boolean }) {
   const version = story.versions[shown];
   const { theme } = version;
   const starter = onlyStory(theme);
   const labels = versionLabels(story.versions);
-  const newest = story.versions.length - 1;
   const act = canAct(story);
   const voice = starter?.voice ?? (starter && story.voice);
   return (
@@ -555,28 +660,11 @@ export function StoryOutline({ story, shown, cannotChange, canTest }: { story: S
 
       <Progress story={story} main={false} />
 
-      {shown !== newest && (
-        <p className="ss-note" data-testid="earlier-version">
-          You&apos;re looking at an earlier version: {labels[shown]}.{act && " Saving, or asking for a change, works on this one."}{" "}
-          <Link href={`/themes/stories/${story.id}`} className={INLINE}>
-            Open the newest
-          </Link>
-        </p>
-      )}
+      <WhichVersion story={story} shown={shown} labels={labels} canAsk={canWrite(story) && !cannotChange} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
         <div className="min-w-0 space-y-6">
-          {version.changed && (
-            <section className="ss-card" data-testid="what-changed">
-              <h2 className="title">What changed</h2>
-              <p className="mt-2">{withStandIns(version.changed)}</p>
-              {version.note && (
-                <p className="mt-2 text-ink-muted">
-                  You asked: <Quote>{version.note}</Quote>
-                </p>
-              )}
-            </section>
-          )}
+          <WhatChanged story={story} shown={shown} />
           <BulletCard title="Things to check" lines={version.check} testId="things-to-check" intro="Worth a second look. Ask for a change if one bothers you." />
           {cannotChange && (
             <p className="ss-note ss-note--warn" data-testid="nothing-to-change">
@@ -592,15 +680,16 @@ export function StoryOutline({ story, shown, cannotChange, canTest }: { story: S
           )}
           <Pages version={version} />
           <BulletCard title="Notes for the writer" lines={starter?.plan?.notes ?? []} testId="writer-notes" intro="The writer follows these in every book." />
+          <BulletCard title="Story rules" lines={theme.contentRules} testId="story-rules" intro="These keep the story safe and gentle. They go into every book too." />
           <FamilyAndWorld theme={theme} />
         </div>
 
         <div id="next" className="min-w-0 scroll-mt-4 space-y-6">
-          {act && <Save story={story} shown={shown} label={labels[shown]} canTest={canTest} />}
+          {act && <Save story={story} shown={shown} labels={labels} canTest={canTest} />}
           {/* A new version empties the box. Opening an earlier one doesn't, so a half-written note is safe. */}
           {act && !cannotChange && <AskForChanges key={story.versions.length} story={story} shown={shown} label={labels[shown]} />}
           <Versions story={story} shown={shown} labels={labels} />
-          {act && story.outlinesLeft > 0 && (
+          {canWrite(story) && story.outlinesLeft > 0 && (
             <p>
               <Link href={`/themes/stories/${story.id}?ideas=1`} className={TAP} data-testid="other-ideas">
                 Write another idea&apos;s outline instead

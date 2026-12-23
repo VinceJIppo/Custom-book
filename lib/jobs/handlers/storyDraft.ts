@@ -3,9 +3,10 @@ import { db } from "../../db";
 import { getStoryProvider } from "../../providers/registry";
 import type { UsedInStories } from "../../providers/story/types";
 import { afterPaid, PermanentProviderError, type Usage } from "../../providers/types";
-import { IdeaSetSchema, StoryDraftPayloadSchema, StoryFeelSchema, StoryVersionSchema, StoryVoiceSchema, type IdeaSet, type StoryCard, type StoryVersion } from "../../schemas/storyMaker";
+import { IdeaSetSchema, StoryDraftPayloadSchema, StoryFeelSchema, StoryVersionSchema, StoryVoiceSchema, type IdeaSet, type StoryVersion } from "../../schemas/storyMaker";
 import { ThemeConfigSchema, type ThemeConfig } from "../../schemas/theme";
-import { cardAt, ideaSetsJson, readChosen, readIdeaSets, readVersions, versionsJson } from "../../storyMaker";
+import { cardAt, cardPlaceOf, ideaSetsJson, readChosen, readIdeaSets, readVersions, sameWords, savedThemeOf, versionsJson, withHandEdits } from "../../storyMaker";
+import { lineOf } from "../../storyPage";
 import { loadBuiltInThemeFiles } from "../../themes";
 import type { JobOutcome } from "../types";
 
@@ -16,8 +17,6 @@ function held(project: StoryProject): { ideaSets: IdeaSet[]; versions: StoryVers
   if (!ideaSets || !versions) throw new PermanentProviderError("The story's stored ideas or outlines can't be read");
   return { ideaSets, versions };
 }
-
-const same = (a: string | undefined, b: string | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
  * What every other story already uses: the ones parents pick from, and this admin's own themes and
@@ -35,7 +34,7 @@ async function usedElsewhere(project: StoryProject, current?: ThemeConfig): Prom
     ...stories.flatMap((s) => readVersions(s)?.at(-1)?.theme ?? []),
   ];
   const own = current?.starters?.[0];
-  const list = (words: Array<string | undefined>, ours: Array<string | undefined>) => [...new Set(words.filter((w): w is string => !!w && !ours.some((o) => same(o, w))))];
+  const list = (words: Array<string | undefined>, ours: Array<string | undefined>) => [...new Set(words.filter((w): w is string => !!w && !ours.some((o) => sameWords(o, w))))];
   return {
     // A theme with no ready-made story is known by its name.
     titles: list(others.flatMap((t) => (t.starters?.length ? t.starters.map((s) => s.title) : [t.name])), [own?.title]),
@@ -44,23 +43,17 @@ async function usedElsewhere(project: StoryProject, current?: ThemeConfig): Prom
   };
 }
 
-/** The card a version was written from. Another card's outline may have been written since, so its title, or its trait, says which. */
-function cardOf(theme: ThemeConfig, ideaSets: IdeaSet[], chosen: { set: number; card: number } | null): StoryCard | undefined {
-  const cards = ideaSets.flatMap((s) => s.cards);
-  const s = theme.starters?.[0];
-  return cards.find((c) => same(c.title, s?.title)) ?? cards.find((c) => same(c.trait, s?.trait)) ?? (chosen ? cardAt(ideaSets, chosen) : undefined);
-}
-
 /** The notes that led to a version, oldest first, since the first outline it came from. */
-function notesUpTo(versions: StoryVersion[], version: number): string[] {
-  const before = versions.slice(0, version + 1);
-  return before.slice(before.map((v) => v.kind).lastIndexOf("outline") + 1).flatMap((v) => v.note ?? []);
-}
+const notesUpTo = (versions: StoryVersion[], version: number): string[] =>
+  lineOf(versions, version)
+    .reverse()
+    .flatMap((i) => versions[i].note ?? []);
 
 /**
  * Stores a step's answer, once: only while this job is still the story's own and its answer isn't in
  * yet. The answer joins what the story holds at that moment, so nothing saved while it was written is
- * lost. False when there is nothing to store it in: the story was deleted or has moved on, or a second
+ * lost: hand edits made meanwhile are stored first, as a version of their own, and the answer goes last.
+ * With an answer in, the count of steps that failed in a row starts over. False when there is nothing to store it in: the story was deleted or has moved on, or a second
  * copy of this job got there first. What the call cost is charged either way.
  */
 async function storeAnswer(
@@ -71,9 +64,11 @@ async function storeAnswer(
   for (let tries = 0; tries < 5; tries++) {
     const now = await db.storyProject.findUnique({ where: { id: projectId } });
     if (!now || now.jobId !== job.id || now.savedJobId === job.id) return false;
+    const { ideaSets, versions: stored } = held(now);
+    const { versions, keep } = withHandEdits(now, stored, await savedThemeOf(now));
     const r = await db.storyProject.updateMany({
       where: { id: projectId, jobId: job.id, updatedAt: now.updatedAt, OR: [{ savedJobId: null }, { savedJobId: { not: job.id } }] },
-      data: { ...add(held(now)), savedJobId: job.id },
+      data: { ...keep(), ...add({ ideaSets, versions }), savedJobId: job.id, tries: 0 },
     });
     if (r.count === 1) return true;
   }
@@ -105,20 +100,28 @@ export async function storyDraftHandler(job: GenerationJob): Promise<JobOutcome>
       const chosen = { set: payload.set, card: payload.card };
       const card = cardAt(ideaSets, chosen);
       if (!card) throw new PermanentProviderError("The story has no such card");
-      const res = await provider.planStory({ ...about, card, used: await usedElsewhere(project) });
+      const res = await provider.planStory({ ...about, card, cardNote: ideaSets[chosen.set].note, used: await usedElsewhere(project) });
       usages.push(res.usage);
       const version = StoryVersionSchema.parse({ ...res.value, kind: "outline", note: null, at: new Date().toISOString() });
       stored = await storeAnswer(job, project.id, (now) => ({ versions: versionsJson([...now.versions, version]), chosen, outlinesUsed: { increment: 1 } }));
     } else {
-      const from = versions[payload.version];
-      const card = from && cardOf(from.theme, ideaSets, readChosen(project));
+      const current = versions[payload.version];
+      const place = current && cardPlaceOf(versions, payload.version, ideaSets, readChosen(project));
+      const card = place && cardAt(ideaSets, place);
       if (!card) throw new PermanentProviderError("The story has no such version");
-      const change = { current: from.theme, note: payload.note, earlierNotes: notesUpTo(versions, payload.version) };
-      const res = await provider.planStory({ ...about, card, used: await usedElsewhere(project, from.theme), change });
+      // Told in the voice this version has now: it may have been changed in the theme editor since the story began.
+      const voice = StoryVoiceSchema.safeParse(current.theme.starters?.[0]?.voice).data ?? about.voice;
+      const change = { current: current.theme, note: payload.note, earlierNotes: notesUpTo(versions, payload.version) };
+      const res = await provider.planStory({ ...about, voice, card, cardNote: ideaSets[place.set].note, used: await usedElsewhere(project, current.theme), change });
       usages.push(res.usage);
-      // A new version at the end: the one it was made from stays as it was, and can be opened again.
-      const version = StoryVersionSchema.parse({ ...res.value, kind: "change", note: payload.note, at: new Date().toISOString() });
-      stored = await storeAnswer(job, project.id, (now) => ({ versions: versionsJson([...now.versions, version]), changesUsed: { increment: 1 } }));
+      const at = new Date().toISOString();
+      // A new version at the end: the one it was made from stays as it was, and can be opened again. Another
+      // story may have been saved out of this one meanwhile, so that one's place is looked up again.
+      stored = await storeAnswer(job, project.id, (now) => {
+        const from = now.versions.findIndex((v) => v.kind === current.kind && v.at === current.at);
+        const version = StoryVersionSchema.parse({ ...res.value, kind: "change", ...(from < 0 ? {} : { from }), note: payload.note, at });
+        return { versions: versionsJson([...now.versions, version]), changesUsed: { increment: 1 } };
+      });
     }
     return { usage: usages[0], result: { step: payload.step, stored } };
   });

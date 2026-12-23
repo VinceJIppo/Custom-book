@@ -24,6 +24,8 @@ const LATE = { ok: false as const, message: TAKING_LONGER };
 const words = (fd: FormData, name: string) => String(fd.get(name) ?? "");
 /** A version's place in the list. Anything but a number is no place, never the first one. */
 const place = (fd: FormData, name: string) => (/^\d+$/.test(words(fd, name)) ? Number(words(fd, name)) : -1);
+/** What the page showed when it was drawn (seenOf). A form without it can't tell, so it never counts as up to date. */
+const seen = (fd: FormData) => words(fd, "seen");
 const storyPage = (projectId: string) => `/themes/stories/${projectId}`;
 
 export async function startStoryAction(_prev: StoryFormState | null, fd: FormData): Promise<StoryFormState> {
@@ -55,18 +57,26 @@ export async function planFromCardAction(_prev: StoryFormState | null, fd: FormD
 
 export async function askForChangeAction(_prev: StoryFormState | null, fd: FormData): Promise<StoryFormState> {
   const user = await themeAdmin();
-  const res = await answerWithin("A story change", () => askForChange(user.id, words(fd, "projectId"), { version: place(fd, "version"), note: words(fd, "note") }), LATE);
+  const res = await answerWithin("A story change", () => askForChange(user.id, words(fd, "projectId"), { version: place(fd, "version"), note: words(fd, "note"), seen: seen(fd) }), LATE);
   if (!res.ok) return { message: res.message };
   // Without ?v=, so the page shows the new version when it comes, also after a change to an earlier one.
+  // Until then, and when the change fails, that address shows the version it was asked of (firstShown).
   redirect(storyPage(res.projectId));
 }
 
 export async function saveStoryAction(_prev: StoryFormState | null, fd: FormData): Promise<StoryFormState> {
   const user = await themeAdmin();
-  const res = await answerWithin("A story save", () => saveStory(user.id, words(fd, "projectId"), place(fd, "version")), LATE);
+  const res = await answerWithin("A story save", () => saveStory(user.id, words(fd, "projectId"), place(fd, "version"), seen(fd)), LATE);
   if (!res.ok) return { message: res.message };
   revalidatePath("/themes");
   revalidatePath(`/themes/${res.themeId}`);
+  if (words(fd, "then") === "ask") {
+    // Saved again only for its new changes: the same page, drawn again, with the box to ask in.
+    revalidatePath(storyPage(res.projectId));
+    return {};
+  }
+  // Another story from the same idea has left this one's versions (saveStory).
+  if (res.projectId !== words(fd, "projectId")) revalidatePath(storyPage(words(fd, "projectId")));
   redirect(`/themes/${res.themeId}?saved=1`);
 }
 
