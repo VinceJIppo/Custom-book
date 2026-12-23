@@ -2,7 +2,10 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { draftThemeAction, saveThemeAction } from "@/app/actions";
-import { ART_STYLES, ART_STYLE_LABELS, THEME_CAST_MAX, THEME_PALETTE_MAX, THEME_PALETTE_MIN, type ThemeConfig } from "@/lib/schemas/theme";
+import { ART_STYLES, ART_STYLE_LABELS, THEME_CAST_MAX, THEME_PALETTE_MAX, THEME_PALETTE_MIN, WHIMSY_LABELS, type FamilyParts, type ThemeConfig } from "@/lib/schemas/theme";
+import { HOUSE_VOICES } from "@/lib/schemas/storyRules";
+import { VOICES } from "@/lib/schemas/voices";
+import { ALL_SECTIONS, FAMILY_PARTS, notesText, onlyStory, planText, SAMPLE_ROWS, SECTIONS_FIELD, storyPages, type Starter } from "@/lib/storyEdit";
 import { Star } from "@/components/brand/Star";
 
 const input = "ss-input mt-1";
@@ -91,11 +94,137 @@ function PaletteFields({ palette }: { palette: string[] }) {
   );
 }
 
+const PART_LABELS: Record<keyof FamilyParts, string> = {
+  grownUp: "A grown-up",
+  partner: "The other grandparent",
+  youngerChild: "A younger child",
+  olderChild: "An older child",
+  withoutGrownUp: "A book with no grown-up",
+};
+
+/** The theme's one ready-made story: its card and idea, the family's parts, and the page plan its books follow. */
+function StorySections({ config, starter, errors }: { config: ThemeConfig; starter: Starter; errors: Record<string, string> }) {
+  const { plan } = starter;
+  const pages = storyPages(starter);
+  // The two voices of the parents' stories, and the story's own if it is told in another.
+  const voices = [...new Set([...HOUSE_VOICES, ...(starter.voice ? [starter.voice] : [])])];
+  const parts = FAMILY_PARTS.filter((k) => k !== "partner" || config.forGrandparents || config.familyParts?.partner);
+  return (
+    <>
+      {/* Which boxes this form has: a form without this line leaves the story exactly as it is. */}
+      <input type="hidden" name={SECTIONS_FIELD} value={ALL_SECTIONS} />
+      <section className={card} data-testid="story-section">
+        <div className="sm:col-span-2">
+          <h2 className="title">Story</h2>
+          <p className="mt-1 text-sm text-ink-muted">The title, summary, trait and make-believe are what parents see on a story&apos;s card.</p>
+        </div>
+        <label className="block">
+          <span className="font-semibold">Title</span>
+          <input name="storyTitle" defaultValue={starter.title} required maxLength={60} className={input} />
+          <FieldError errors={errors} k="starters.0.title" />
+        </label>
+        <label className="block">
+          <span className="font-semibold">Trait</span> <span className="text-sm text-ink-muted">the one thing the story builds</span>
+          <input name="storyTrait" defaultValue={starter.trait ?? ""} maxLength={24} className={input} />
+          <FieldError errors={errors} k="starters.0.trait" />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="font-semibold">Summary</span> <span className="text-sm text-ink-muted">one or two sentences that give nothing away</span>
+          <textarea name="storySummary" defaultValue={starter.summary ?? ""} rows={2} maxLength={200} className={input} />
+          <FieldError errors={errors} k="starters.0.summary" />
+        </label>
+        <label className="block">
+          <span className="font-semibold">Voice</span>
+          <select name="storyVoice" defaultValue={starter.voice ?? ""} className={input}>
+            {!starter.voice && <option value="">Not chosen yet</option>}
+            {voices.map((v) => (
+              <option key={v} value={v}>
+                {VOICES[v].label}
+              </option>
+            ))}
+          </select>
+          <FieldError errors={errors} k="starters.0.voice" />
+        </label>
+        <label className="block">
+          <span className="font-semibold">Make-believe</span>
+          <select name="storyWhimsy" defaultValue={String(starter.whimsy ?? "")} className={input}>
+            {!starter.whimsy && <option value="">Not chosen yet</option>}
+            {Object.entries(WHIMSY_LABELS).map(([level, label]) => (
+              <option key={level} value={level}>
+                {level} of 5: {label}
+              </option>
+            ))}
+          </select>
+          <FieldError errors={errors} k="starters.0.whimsy" />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="font-semibold">Idea</span> <span className="text-sm text-ink-muted">the whole story in a few sentences, ending included</span>
+          <textarea name="storyIdea" defaultValue={starter.idea} rows={6} required maxLength={600} className={input} />
+          <FieldError errors={errors} k="starters.0.idea" />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="font-semibold">Pages before the adventure starts</span> <span className="text-sm text-ink-muted">2 to 8, or leave it empty for the usual</span>
+          <input name="storyOpeningPages" type="number" min={2} max={8} defaultValue={starter.openingPages ?? ""} className={`${input} max-w-40`} />
+          <FieldError errors={errors} k="starters.0.openingPages" />
+        </label>
+      </section>
+
+      <section className={card} data-testid="family-parts-section">
+        <div className="sm:col-span-2">
+          <h2 className="title">Family parts</h2>
+          <p className="mt-1 text-sm text-ink-muted">What each person does when they are added to a book. The story itself never needs them.</p>
+        </div>
+        {parts.map((k) => (
+          <label key={k} className="block">
+            <span className="font-semibold">{PART_LABELS[k]}</span>
+            <textarea name={`part_${k}`} defaultValue={config.familyParts?.[k] ?? ""} rows={4} maxLength={220} className={input} />
+            <FieldError errors={errors} k={`familyParts.${k}`} />
+          </label>
+        ))}
+      </section>
+
+      <section className="ss-card space-y-4" data-testid="page-plan-section">
+        <div>
+          <h2 className="title">Page plan</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Say &quot;the child&quot; and &quot;a grown-up&quot; here. In the samples write {"{child}"} and {"{grownup}"}.
+          </p>
+        </div>
+        <label className="block">
+          <span className="font-semibold">What happens on each page</span> <span className="text-sm text-ink-muted">{pages} lines, one for each page, or none for no plan. The numbers only help you count.</span>
+          <textarea name="planPages" defaultValue={planText(plan)} rows={pages} className={input} />
+          <FieldError errors={errors} k="starters.0.plan.pages" />
+        </label>
+        <fieldset className="min-w-0">
+          <legend className="font-semibold">
+            Sample pages <span className="text-sm font-normal text-ink-muted">optional, up to {SAMPLE_ROWS}, written the way the book should sound</span>
+          </legend>
+          <div className="mt-1 space-y-3">
+            {Array.from({ length: SAMPLE_ROWS }, (_, i) => (
+              <div key={i} className="grid gap-2 sm:grid-cols-[7rem_1fr] sm:items-start">
+                <input name={`sample${i}page`} type="number" min={1} max={pages} defaultValue={plan?.samples[i]?.page ?? ""} placeholder="Page" aria-label={`Sample ${i + 1} page number`} className={`${input} max-w-28`} />
+                <textarea name={`sample${i}text`} defaultValue={plan?.samples[i]?.text ?? ""} rows={3} maxLength={400} placeholder="The words on that page" aria-label={`Sample ${i + 1} words`} className={input} />
+              </div>
+            ))}
+          </div>
+          <FieldError errors={errors} k="starters.0.plan.samples" />
+        </fieldset>
+        <label className="block">
+          <span className="font-semibold">Notes</span> <span className="text-sm text-ink-muted">optional, up to 4, one per line, like what must not be told early or a line to keep word for word</span>
+          <textarea name="planNotes" defaultValue={notesText(plan)} rows={4} className={input} />
+          <FieldError errors={errors} k="starters.0.plan.notes" />
+        </label>
+      </section>
+    </>
+  );
+}
+
 export function ThemeEditor({ themeId, config }: { themeId: string; config: ThemeConfig }) {
   const [state, action, pending] = useActionState(saveThemeAction, null);
   const err = state?.errors ?? {};
   // A box for every character a theme may have: one with no box would be lost on save.
   const cast = Array.from({ length: THEME_CAST_MAX }, (_, i) => config.supportingCast[i] ?? { name: "", role: "", look: "" });
+  const starter = onlyStory(config);
   return (
     <form onSubmit={keep(action)} className="space-y-6" data-testid="theme-editor">
       <input type="hidden" name="themeId" value={themeId} />
@@ -132,8 +261,10 @@ export function ThemeEditor({ themeId, config }: { themeId: string; config: Them
         <FieldError errors={err} k="ageRange" />
       </section>
 
+      {starter && <StorySections config={config} starter={starter} errors={err} />}
+
       <section className="ss-card">
-        <p className="title">Supporting cast</p>
+        <h2 className="title">Supporting cast</h2>
         <p className="mt-1 text-sm text-ink-muted">Original characters only, up to {THEME_CAST_MAX}. &quot;Look&quot; is what the illustrator draws.</p>
         <div className="mt-3 space-y-3">
           {cast.map((c, i) => (

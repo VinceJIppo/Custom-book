@@ -5,7 +5,9 @@ import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from ".
 import { addCost, afterPaid, type Usage } from "./providers/types";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "./cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "./providers/anthropic/limits";
+import { MAX_CHARS } from "./providers/anthropic/moderation";
 import type { Prisma } from "@prisma/client";
+import type { z } from "zod";
 import { db } from "./db";
 import { ThemeConfigSchema, type ThemeConfig } from "./schemas/theme";
 import { cleanHeading } from "./schemas/storyText";
@@ -15,7 +17,8 @@ import { dailyUsage, heldToDailyLimit } from "./cost/usage";
 import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "./cost/inlineGuard";
 import { CHECK_USD, moderateReserved } from "./safety/moderate";
 import { getConfig } from "./config";
-import { listThemesForUser } from "./themes";
+import { listThemesForUser, loadBuiltInThemeFiles } from "./themes";
+import { onlyStory, planProblems, storyPages, type Starter, type StoryEdit } from "./storyEdit";
 import { isAdminEmail } from "./admin";
 import { ALL_OPTIONS_LABEL } from "./adminPages";
 import { whileVisitorWaits } from "./visitorWait";
@@ -55,7 +58,7 @@ export function themeSavedMessage(config: Pick<ThemeConfig, "forPets" | "forGran
 }
 
 /** Admins only, checked before anything is read, checked or spent. */
-async function isThemeAdmin(userId: string): Promise<boolean> {
+export async function isThemeAdmin(userId: string): Promise<boolean> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   return !!user && isAdminEmail(user.email);
 }
@@ -67,9 +70,10 @@ async function isThemeAdmin(userId: string): Promise<boolean> {
 const NEVER_ON_A_CUSTOM_THEME = ["houseOrder", "hidden"] as const;
 
 /**
- * What the editor has no box for, kept from the theme as it was when it is saved: the ready-made
- * story ideas (starters), the parts family members play, and the rules of who the story is written
- * for and how it is drawn (the book service holds every account to these, admins too).
+ * What a save keeps from the theme as it was, unless the form says otherwise: the ready-made story ideas
+ * (starters) and the parts family members play, which the editor has boxes for only when the theme has
+ * exactly one story (StoryEdit), and the rules of who the story is written for and how it is drawn, which
+ * never have one (the book service holds every account to these, admins too).
  */
 const KEPT_ON_SAVE = ["starters", "familyParts", "journey", "maxCast", "forNewborns", "newbornGrows", "forPets", "forGrandparents"] as const;
 
@@ -90,7 +94,8 @@ function slugify(s: string) {
   );
 }
 
-async function uniqueSlug(base: string, ownerId: string) {
+/** A short name no built-in theme and none of this admin's own themes has yet. */
+export async function uniqueSlug(base: string, ownerId: string): Promise<string> {
   const root = slugify(base);
   for (let i = 0; i < 50; i++) {
     const slug = i === 0 ? root : `${root}-${i + 1}`;
@@ -100,7 +105,7 @@ async function uniqueSlug(base: string, ownerId: string) {
   return `${root}-${Date.now().toString(36)}`;
 }
 
-/** Every text field of a theme, joined into the one text the word checks read. */
+/** Every text field of a theme but its story's own (storyCheckTexts), joined into the one text the word checks read. */
 export function themeCheckText(config: ThemeConfig): string {
   return [
     config.name,
@@ -114,23 +119,62 @@ export function themeCheckText(config: ThemeConfig): string {
   ].join(". ");
 }
 
+/** The most text in one piece of a story: comfortably under what one word check reads. */
+const PIECE_CHARS = MAX_CHARS - 500;
+
+/**
+ * The story's own words, for the word checks: every ready-made story (its card, idea and page plan) and
+ * every family part. In pieces, because one check refuses more than MAX_CHARS. A line is never cut in two,
+ * so no word or name can hide in a cut. Empty for a theme with no story, such as a new draft.
+ */
+export function storyCheckTexts(config: ThemeConfig): string[] {
+  const lines = [
+    ...(config.starters ?? []).flatMap((s) => [s.title, s.summary, s.trait, s.idea, ...(s.plan ? [...s.plan.pages, ...s.plan.samples.map((x) => x.text), ...s.plan.notes] : [])]),
+    ...Object.values(config.familyParts ?? {}),
+  ].filter((l): l is string => !!l?.trim());
+  const pieces: string[] = [];
+  for (const line of lines) {
+    const last = pieces.at(-1);
+    if (last !== undefined && last.length + 1 + line.length <= PIECE_CHARS) pieces[pieces.length - 1] = `${last}\n${line}`;
+    else pieces.push(line);
+  }
+  return pieces;
+}
+
+let builtInPieces: Set<string> | undefined;
+/**
+ * True for a piece that is word for word a built-in story's own. Those were reviewed before they shipped,
+ * so an untouched copy isn't paid for on every save. Nothing else is skipped: a stored theme doesn't say
+ * whether its words were ever checked, so any other story is sent again (moderate remembers recent answers).
+ */
+function isBuiltInPiece(piece: string): boolean {
+  builtInPieces ??= new Set(loadBuiltInThemeFiles().flatMap(storyCheckTexts));
+  return builtInPieces.has(piece);
+}
+
 /** A high-side figure for one theme draft (the daily cap check and its cost ceiling). */
 const THEME_DRAFT_USD = 0.1;
 
 /**
- * Protected-name and moderation checks over every text field of a theme. `couldntCheck`: the word
- * check failed for a moment (no judgement on the words).
+ * Protected-name and moderation checks over every text field of a theme and its story: the free name check
+ * over all of it first, then a paid check of each piece in turn, stopping at the first problem.
+ * `reserved`: the caller took one check's place in the limits and holds oneAtATime. A draft has no story,
+ * so it makes just that one. `couldntCheck`: the word check failed for a moment (no judgement on the words).
  */
-async function checkThemeText(
+export async function checkThemeText(
   config: ThemeConfig,
   userId?: string,
   opts: { reserved?: boolean } = {},
 ): Promise<{ message: string; suggestedThemeIds?: string[]; couldntCheck?: boolean } | null> {
   const text = themeCheckText(config);
-  const hits = findProtectedNames(text);
+  const story = storyCheckTexts(config);
+  const hits = findProtectedNames([text, ...story].join("\n"));
   if (hits.length) return { message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };
-  const mod = userId && opts.reserved ? await moderateReserved(text, { userId }) : await moderate(text, userId ? { userId } : undefined);
-  return mod.ok ? null : { message: mod.message ?? "Please keep the theme gentle and G-rated.", couldntCheck: mod.limited };
+  for (const piece of [text, ...story.filter((p) => !isBuiltInPiece(p))]) {
+    const mod = userId && opts.reserved ? await moderateReserved(piece, { userId }) : await moderate(piece, userId ? { userId } : undefined);
+    if (!mod.ok) return { message: mod.message ?? "Please keep the theme gentle and G-rated.", couldntCheck: mod.limited };
+  }
+  return null;
 }
 
 export async function draftCustomTheme(userId: string, input: { description: string; childAge?: number }): Promise<ThemeResult> {
@@ -245,23 +289,64 @@ async function unfinishedDraft(userId: string, description: string, childAge?: n
 /** A save that worked also says what to tell the admin (themeSavedMessage). */
 export type SaveThemeResult = { ok: true; themeId: string; message: string } | Extract<ThemeResult, { ok: false }>;
 
-export async function saveCustomTheme(userId: string, themeId: string, raw: unknown): Promise<SaveThemeResult> {
+/** What an editor's save changes on an object: an empty box takes its field off, and a field with no box stays. */
+function changed<T extends object>(was: T | undefined, boxes: object): T {
+  return Object.fromEntries(Object.entries({ ...was, ...boxes }).filter(([, v]) => v !== undefined)) as T;
+}
+
+/**
+ * The stored theme with the editor's story sections put onto it. Only what a section has a box for changes
+ * (never the story's id or length), a section the form didn't send changes nothing, and a theme without
+ * exactly one story has no such boxes, so it is left as it is.
+ */
+function withStoryEdit(stored: ThemeConfig, { story, familyParts, plan }: StoryEdit): ThemeConfig {
+  const starter = onlyStory(stored);
+  if (!starter) return stored;
+  const planned = plan && (plan.pages.length || plan.samples.length || plan.notes.length);
+  const next = changed<Starter>(starter, {
+    // A title is a heading: cleaned like a theme's name.
+    ...(story && { ...story, title: cleanHeading(story.title) }),
+    ...(plan && { plan: planned ? { ...starter.plan, ...plan } : undefined }),
+  });
+  const parts = changed<NonNullable<ThemeConfig["familyParts"]>>(stored.familyParts, familyParts ?? {});
+  return { ...stored, starters: [next], familyParts: Object.keys(parts).length ? parts : undefined };
+}
+
+/** What the theme schema found wrong, in plain words: on which line, for a box with one thing on each, and how much fits. */
+function plainIssue(i: z.core.$ZodIssue): string {
+  const at = i.path.at(-1);
+  const what = typeof at === "number" ? `${i.path.at(-2) === "pages" ? "Page" : "Line"} ${at + 1}` : "This";
+  if (i.code === "too_big") {
+    if (i.origin === "string") return `${what} is too long. It can have up to ${i.maximum} characters.`;
+    if (i.origin === "array") return `There are too many here. Please keep it to ${i.maximum}.`;
+    return `This can be ${i.maximum} at most.`;
+  }
+  if (i.code === "too_small") {
+    if (i.origin === "string") return Number(i.minimum) > 1 ? `${what} is too short. It needs at least ${i.minimum} characters.` : `${what} can't be empty.`;
+    if (i.origin === "array") return `There are too few here. Please add at least ${i.minimum}.`;
+    return `This must be at least ${i.minimum}.`;
+  }
+  return i.message;
+}
+
+/** Saves the editor's form: `raw` holds the theme's own fields, and `edit` the story sections it showed, if any. */
+export async function saveCustomTheme(userId: string, themeId: string, raw: unknown, edit: StoryEdit = {}): Promise<SaveThemeResult> {
   if (!(await isThemeAdmin(userId))) return { ok: false, message: THEMES_ADMIN_ONLY };
   const theme = await db.theme.findFirst({ where: { id: themeId, ownerId: userId, isBuiltIn: false } });
   if (!theme) return { ok: false, message: "You can only edit your own themes. Duplicate a built-in theme to customize it." };
   // The editor sends only the fields it shows: the rest (KEPT_ON_SAVE) stay as the theme had them.
-  const stored = ThemeConfigSchema.safeParse(theme.config);
-  const kept = stored.success ? Object.fromEntries(KEPT_ON_SAVE.filter((k) => stored.data[k] !== undefined).map((k) => [k, stored.data[k]])) : {};
+  const parsedBefore = ThemeConfigSchema.safeParse(theme.config);
+  const stored = parsedBefore.success ? withStoryEdit(parsedBefore.data, edit) : null;
+  const kept = stored ? Object.fromEntries(KEPT_ON_SAVE.filter((k) => stored[k] !== undefined).map((k) => [k, stored[k]])) : {};
   const input = { ...kept, ...(raw as object), id: theme.slug, licensed: false } as Record<string, unknown>;
   for (const k of NEVER_ON_A_CUSTOM_THEME) delete input[k];
   // The admin's own name is a heading too: cleaned the same way as a drafted one.
   if (typeof input.name === "string") input.name = cleanHeading(input.name);
+  const story = stored && onlyStory(stored);
+  const errors: Record<string, string> = story && edit.plan ? planProblems(edit.plan, storyPages(story)) : {};
   const parsed = ThemeConfigSchema.safeParse(input);
-  if (!parsed.success) {
-    const errors: Record<string, string> = {};
-    for (const i of parsed.error.issues) errors[i.path.join(".")] ??= i.message;
-    return { ok: false, message: "Please fix the highlighted fields.", errors };
-  }
+  if (!parsed.success) for (const i of parsed.error.issues) errors[i.path.join(".")] ??= plainIssue(i);
+  if (!parsed.success || Object.keys(errors).length) return { ok: false, message: "Please fix the highlighted fields.", errors };
   const problem = await checkThemeText(parsed.data, userId);
   if (problem) return { ok: false, message: problem.message, suggestedThemeIds: problem.suggestedThemeIds };
   await db.theme.update({ where: { id: theme.id }, data: { name: parsed.data.name, config: parsed.data as unknown as Prisma.InputJsonValue } });

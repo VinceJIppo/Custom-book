@@ -16,13 +16,14 @@ import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme } from "@/lib/customThemes";
+import { storyEditFrom } from "@/lib/storyEdit";
 import { startExport, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE, THEME_CAST_MAX, THEME_PALETTE_MAX } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
 import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 
-// Paid actions that wait on AI (a page rewrite, a photo check, a theme draft) answer within
+// Paid actions that wait on AI (a page rewrite, a photo check, a theme draft or save) answer within
 // ACTION_LIMIT_MS (lib/visitorWait.ts): after that the parent is told it is taking longer and the
 // work finishes on its own, saved and charged once.
 const LATE = { ok: false as const, message: TAKING_LONGER };
@@ -473,7 +474,7 @@ export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData
   const cast = Array.from({ length: THEME_CAST_MAX }, (_, i) => i)
     .map((i) => ({ name: String(fd.get(`cast${i}name`) ?? "").trim(), role: String(fd.get(`cast${i}role`) ?? "").trim(), look: String(fd.get(`cast${i}look`) ?? "").trim() }))
     .filter((c) => c.name || c.role || c.look);
-  const res = await saveCustomTheme(user.id, themeId, {
+  const fields = {
     name: String(fd.get("name") ?? "").trim(),
     genre: opt(fd.get("genre")),
     ageRange: [Number(fd.get("ageMin")), Number(fd.get("ageMax"))],
@@ -489,9 +490,13 @@ export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData
       mood: String(fd.get("mood") ?? "").trim(),
     },
     contentRules: lines(fd.get("contentRules")),
-  });
+  };
+  // A story's words take a few word checks, one after another.
+  const res = await answerWithin("A theme save", () => saveCustomTheme(user.id, themeId, fields, storyEditFrom(fd)), LATE);
   if (!res.ok) return { message: res.message, errors: res.errors };
   revalidatePath("/themes");
+  // The editor's own page too: its name and its "Things to know" follow what was saved.
+  revalidatePath(`/themes/${res.themeId}`);
   return { ok: true, message: res.message };
 }
 
