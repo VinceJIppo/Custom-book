@@ -57,6 +57,8 @@ export type IdeaSet = z.infer<typeof IdeaSetSchema>;
 export const StoryVersionSchema = z.object({
   /** outline: the first writing of a card. change: a round of changes. saved: the saved theme as edited by hand. */
   kind: z.enum(["outline", "change", "saved"]),
+  /** The version it was made from (its place in the list): the one a change was asked of, or the saved one a hand edit was made to. */
+  from: z.number().int().optional(),
   /** The admin's own words that asked for it (null for a first outline or a hand edit). */
   note: z.string().max(NOTE_MAX).nullable(),
   /** One sentence on what changed. */
@@ -97,8 +99,12 @@ export interface StoryView {
   problem: string | null;
   /** The admin's own words that asked for that step, when it had any. */
   asked: string | null;
+  /** The version the change under way, or the one that failed, starts from. */
+  askedOf: number | null;
   /** The step failed, and asking for the same thing again might work. */
   canTryAgain: boolean;
+  /** Why nothing more can be written for this story just now, in a plain sentence: its steps kept failing. */
+  resting: string | null;
   /** False when what the story holds can't be read any more: every step on it would be refused. */
   readable: boolean;
   ideaSets: IdeaSet[];

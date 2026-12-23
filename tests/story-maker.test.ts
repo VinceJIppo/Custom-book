@@ -9,7 +9,7 @@ import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import type { StoryIdeasRequest, StoryPlanRequest } from "@/lib/providers/story/types";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
-import { PermanentProviderError, RefusalError } from "@/lib/providers/types";
+import { CostCeilingError, PermanentProviderError, RefusalError } from "@/lib/providers/types";
 import { OUT_OF_REACH } from "@/lib/books/storyMerge";
 import { chargeUsage } from "@/lib/credits";
 import { heldUsd, jobCeilingUsd, jobEstimate } from "@/lib/credits/hold";
@@ -21,9 +21,10 @@ import { AI_JOB_SET, stopAccountWork } from "@/lib/jobs/aiJobs";
 import { handlers } from "@/lib/jobs/handlers";
 import { storyDraftHandler } from "@/lib/jobs/handlers/storyDraft";
 import { drainQueue, LIGHT_JOBS, reclaimAbandonedJobs } from "@/lib/jobs/runner";
-import { IDEA_MAX, IDEA_MIN, MAX_CHANGES, MAX_IDEA_SETS, MAX_OUTLINES, NOTE_MAX, type StoryVersion } from "@/lib/schemas/storyMaker";
+import { IDEA_MAX, IDEA_MIN, MAX_CHANGES, MAX_IDEA_SETS, MAX_OUTLINES, MAX_TRIES, NOTE_MAX, TRY_REST_MS, type StoryVersion } from "@/lib/schemas/storyMaker";
 import { houseStories, type ThemeConfig } from "@/lib/schemas/theme";
 import { askForChange, configHash, deleteStory, listStories, moreIdeas, planFromCard, saveStory, startStory, STORIES_ADMIN_ONLY, STORY_WORKING, storyForTheme, storyView, tryStoryAgain } from "@/lib/storyMaker";
+import { editsLeftOut, seenOf } from "@/lib/storyPage";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { watchStamp } from "@/lib/watch/stamps";
 import { makeUser, resetDb } from "./helpers";
@@ -217,9 +218,10 @@ describe("starting a story", () => {
     expect(await start({ voice: "classic" })).toMatch(/voice/);
     expect(await start({ feel: "scary" })).toMatch(/feel/);
     expect(await start({ idea: "A day out with Spider-Man and his web" })).toMatch(/Spider-Man/);
+    expect(await start({ idea: "A pirate with a big gun and a boat" })).toMatch(/the word "gun"/);
     expect(checks).not.toHaveBeenCalled();
     // Then the paid one.
-    expect(await start({ idea: "A pirate with a big gun and a boat" })).toMatch(/G-rated/);
+    expect(await start({ idea: "A pirate with a horror story and a boat" })).toMatch(/G-rated/);
     expect(checks).toHaveBeenCalledTimes(1);
     expect(await db.storyProject.count()).toBe(0);
     expect(await jobs()).toEqual([]);
@@ -304,12 +306,12 @@ describe("each step has its limit, held before anything is paid", () => {
     expect(await ask("  \r\n ")).toMatch(/what you'd like to change/);
     expect(await ask("a".repeat(NOTE_MAX + 1))).toMatch(/600 characters/);
     expect(await refused(moreIdeas(admin.id, id, "a".repeat(NOTE_MAX + 1)))).toMatch(/600 characters/);
-    expect(await ask("Put Batman in it")).toMatch(/can't use/);
-    expect(await refused(moreIdeas(admin.id, id, "Like Paw Patrol please"))).toMatch(/can't use/);
+    expect(await ask("Put Batman in it")).toMatch(/The words "Batman"/);
+    expect(await refused(moreIdeas(admin.id, id, "Like Paw Patrol please"))).toMatch(/The words "Paw Patrol"/);
     for (const version of [1, -1, 0.5]) expect(await ask("Add a goat", version)).toMatch(/couldn't find that version/);
     expect(checks).not.toHaveBeenCalled();
-    expect(await ask("The hen has a gun")).toMatch(/G-rated/);
-    expect(await refused(moreIdeas(admin.id, id, "with a gun"))).toMatch(/G-rated/);
+    expect(await ask("The hen is a zombie")).toMatch(/G-rated/);
+    expect(await refused(moreIdeas(admin.id, id, "with a zombie"))).toMatch(/G-rated/);
     expect(checks).toHaveBeenCalledTimes(2);
     expect(await row(id)).toEqual(before);
     expect(await jobs()).toHaveLength(2);
@@ -594,7 +596,7 @@ describe("saving a story", () => {
     expect(await row(id)).toMatchObject({ themeId, savedVersion: 1, changesUsed: 0, savedHash: configHash(saved.config) });
     expect(await view(id)).toMatchObject({ theme: { id: themeId, name: saved.name }, savedVersion: 1, changesLeft: MAX_CHANGES });
     expect((await view(id)).versions).toHaveLength(2);
-    expect(await storyForTheme(admin.id, themeId)).toEqual({ projectId: id });
+    expect(await storyForTheme(admin.id, themeId)).toEqual({ projectId: id, version: 1 });
     // Again, from the first outline: the same theme.
     expect((await ok(saveStory(admin.id, id, 0))).themeId).toBe(themeId);
     expect(planOf((await getOwnTheme(admin.id, themeId))!.config).pages).toEqual(planOf(first).pages);
@@ -795,6 +797,441 @@ describe("hand edits are never lost", () => {
     expect(await refused(planFromCard(admin.id, id, { set: 0, card: 1 }))).toMatch(/can't be opened any more/);
     expect((await listStories(admin.id))[0].title).toBe(IDEA);
     expect(await deleteStory(admin.id, id)).toEqual({ ok: true });
+  });
+});
+
+/** Another card's outline, at the end of the versions. */
+async function outlineOf(id: string, card: number) {
+  await ok(planFromCard(admin.id, id, { set: 0, card }));
+  await drainQueue();
+}
+const kinds = (v: { versions: StoryVersion[] }) => v.versions.map((x) => x.kind);
+const titleOf = (v: StoryVersion) => v.theme.starters![0].title;
+const FED = "The child feeds the hen.";
+
+describe("a new answer is always the newest version", () => {
+  it("another idea's outline comes after the hand edits, and their number stays theirs", async () => {
+    const { id, themeId } = await withTheme();
+    await editByHand(themeId, (c) => withLine(c, 6, FED));
+    const page = await view(id);
+    expect(kinds(page)).toEqual(["outline", "saved"]);
+    await ok(planFromCard(admin.id, id, { set: 0, card: 1 }));
+    // Kept with the job, so nothing on a page left open moves.
+    expect(await row(id)).toMatchObject({ savedVersion: 1 });
+    await drainQueue();
+    const v = await view(id);
+    expect(kinds(v)).toEqual(["outline", "saved", "outline"]);
+    expect(titleOf(v.versions[2])).toBe(v.ideaSets[0].cards[1].title);
+    expect(v).toMatchObject({ themeVersion: 1, savedVersion: 1 });
+    // The page left open showed the hand edits as version 1: that is still what 1 is.
+    await change(id, 1, "On page 9 add a goat");
+    expect(planOf(writer.plans.at(-1)!.change!.current).pages[5]).toBe(FED);
+    expect(titleOf((await view(id)).versions[3])).toBe(titleOf(page.versions[0]));
+  });
+
+  it("so does a set of ideas, and a hand edit made while a change is written", async () => {
+    const { id, themeId } = await withTheme();
+    writer.during = () => editByHand(themeId, (c) => withLine(c, 6, FED));
+    await change(id, 0, "On page 9 add a goat");
+    const v = await view(id);
+    expect(kinds(v)).toEqual(["outline", "saved", "change"]);
+    expect(v).toMatchObject({ themeVersion: 1, savedVersion: 1, changesLeft: MAX_CHANGES - 1 });
+    expect(planOf(v.versions[1]).pages[5]).toBe(FED);
+    // It was written from the copy before them, and the version says so.
+    expect(planOf(v.versions[2]).pages[5]).not.toBe(FED);
+    expect(v.versions[2].from).toBe(0);
+    expect(editsLeftOut(v.versions, 2)).toBe(1);
+    // Asked of the edits, it has them.
+    await change(id, 1, "On page 9 add a duck");
+    const after = await view(id);
+    expect(after.versions[3].from).toBe(1);
+    expect(editsLeftOut(after.versions, 3)).toBeNull();
+    await editByHand(themeId, (c) => withLine(c, 7, "The hen says thank you."));
+    writer.during = () => editByHand(themeId, (c) => withLine(c, 8, "The hen waves."));
+    await ok(moreIdeas(admin.id, id));
+    expect(kinds(await view(id))).toEqual(["outline", "saved", "change", "change", "saved"]);
+    await drainQueue();
+    expect(kinds(await view(id))).toEqual(["outline", "saved", "change", "change", "saved", "saved"]);
+    expect(readVersionsOf(await row(id))).toHaveLength(6);
+  });
+
+  it("Try again on a change starts from hand edits made since to the version it was asked of", async () => {
+    const { id, themeId } = await withTheme();
+    writer.fail = new RefusalError();
+    await change(id, 0, "On page 9 add a goat");
+    await editByHand(themeId, (c) => withLine(c, 6, FED));
+    expect(await view(id)).toMatchObject({ state: "failed", askedOf: 1 });
+    await ok(tryStoryAgain(admin.id, id));
+    expect(await jobOf(id)).toMatchObject({ status: "queued", payload: { step: "change", version: 1, note: "On page 9 add a goat" } });
+    // Fails again, with one more edit after that.
+    await drainQueue();
+    await editByHand(themeId, (c) => withLine(c, 7, "The hen says thank you."));
+    writer.fail = null;
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+    const v = await view(id);
+    expect(kinds(v)).toEqual(["outline", "saved", "saved", "change"]);
+    const { pages } = planOf(v.versions[3]);
+    expect(pages[5]).toBe(FED);
+    expect(pages[6]).toBe("The hen says thank you.");
+    expect(pages[8]).toMatch(/goat/);
+    expect(editsLeftOut(v.versions, 3)).toBeNull();
+  });
+
+  it("but not when it was asked of the outline with the hand edits already there, or of another version", async () => {
+    const { id, themeId } = await withTheme();
+    await editByHand(themeId, (c) => withLine(c, 6, FED));
+    writer.fail = new RefusalError();
+    await change(id, 0, "On page 9 add a goat");
+    expect(await view(id)).toMatchObject({ state: "failed", askedOf: 0 });
+    writer.fail = null;
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+    const v = await view(id);
+    expect(v.versions.at(-1)).toMatchObject({ kind: "change", from: 0 });
+    expect(planOf(v.versions.at(-1)!).pages[5]).not.toBe(FED);
+    expect(v.askedOf).toBeNull();
+    // An edit that left nothing to change page by page is not somewhere a change can start.
+    writer.fail = new RefusalError();
+    await change(id, 1, "On page 9 add a duck");
+    const { config } = (await getOwnTheme(admin.id, themeId))!;
+    await tick();
+    await db.theme.update({ where: { id: themeId }, data: { config: JSON.parse(JSON.stringify({ ...config, starters: [{ ...config.starters![0], plan: undefined }] })) as Prisma.InputJsonValue } });
+    expect(await view(id)).toMatchObject({ askedOf: 1 });
+  });
+});
+
+describe("a page left open", () => {
+  it("is refused before anything is paid when hand edits or a new version have come since", async () => {
+    const { id, themeId } = await withTheme();
+    const open = seenOf((await view(id)).versions);
+    // Nothing has: it works as it stands.
+    await ok(saveStory(admin.id, id, 0, open));
+    await editByHand(themeId, (c) => withLine(c, 6, FED));
+    const [before, theme] = [await row(id), await getOwnTheme(admin.id, themeId)];
+    checks.mockClear();
+    const calls = writer.calls;
+    for (const press of [() => askForChange(admin.id, id, { version: 0, note: "On page 9 add a goat", seen: open }), () => saveStory(admin.id, id, 0, open)]) expect(await refused(press())).toMatch(/^This story changed in the meantime, so nothing was saved\. Refresh the page, then try again\./);
+    expect(checks).not.toHaveBeenCalled();
+    expect(await row(id)).toEqual(before);
+    expect(await getOwnTheme(admin.id, themeId)).toEqual(theme);
+    // A second hand edit is as many versions as before, and still not what that page showed.
+    const once = seenOf((await view(id)).versions);
+    await editByHand(themeId, (c) => withLine(c, 7, "The hen says thank you."));
+    expect((await view(id)).versions).toHaveLength(2);
+    expect(await refused(askForChange(admin.id, id, { version: 1, note: "Add a goat", seen: once }))).toMatch(/changed in the meantime/);
+    // Drawn again, the page works, and a change that came in another window is noticed too.
+    const now = seenOf((await view(id)).versions);
+    await ok(askForChange(admin.id, id, { version: 1, note: "On page 9 add a goat", seen: now }));
+    await drainQueue();
+    expect(writer.calls).toBe(calls + 1);
+    expect(await refused(saveStory(admin.id, id, 1, now))).toMatch(/changed in the meantime/);
+    await ok(saveStory(admin.id, id, 2, seenOf((await view(id)).versions)));
+    expect(planOf((await getOwnTheme(admin.id, themeId))!.config).pages[5]).toBe(FED);
+  });
+
+  it("a hand edit saved while the note is checked stops the change before the writer is asked", async () => {
+    const { id, themeId } = await withTheme();
+    const before = await row(id);
+    void whileChecking(() => editByHand(themeId, (c) => withLine(c, 6, FED)));
+    expect(await refused(askForChange(admin.id, id, { version: 0, note: "On page 9 add a goat" }))).toMatch(/changed in the meantime/);
+    expect(await row(id)).toEqual(before);
+    expect(await jobs()).toHaveLength(2);
+  });
+});
+
+describe("what the writer is told about the version it changes", () => {
+  it("the voice it has now, not the one the story started in", async () => {
+    const { id, themeId } = await withTheme();
+    expect((await row(id)).voice).toBe("big-hearted");
+    await editByHand(themeId, (c) => ({ starters: [{ ...c.starters![0], voice: "quiet-wisdom" }] }));
+    await change(id, 1, "Make page 9 funnier");
+    expect(writer.plans.at(-1)).toMatchObject({ voice: "quiet-wisdom", change: { note: "Make page 9 funnier" } });
+    // The outline before it is still told in the first one, and so is a version with no voice.
+    await change(id, 0, "Make page 9 funnier");
+    expect(writer.plans.at(-1)!.voice).toBe("big-hearted");
+    await editByHand(themeId, (c) => ({ starters: [{ ...c.starters![0], voice: undefined }] }));
+    await change(id, (await view(id)).versions.length - 1, "Make page 9 funnier");
+    expect(writer.plans.at(-1)!.voice).toBe("big-hearted");
+  });
+
+  it("the note that asked for its card's ideas, for the outline and for every change after it", async () => {
+    const id = await withIdeas();
+    await ok(moreIdeas(admin.id, id, "More adventurous, and funnier."));
+    await drainQueue();
+    await ok(planFromCard(admin.id, id, { set: 1, card: 1 }));
+    await drainQueue();
+    expect(writer.plans.at(-1)).toMatchObject({ feel: "cozy", cardNote: "More adventurous, and funnier." });
+    await outlineOf(id, 0);
+    expect(writer.plans.at(-1)!.cardNote).toBeNull();
+    await change(id, 0, "On page 9 add a goat");
+    expect(writer.plans.at(-1)!.cardNote).toBe("More adventurous, and funnier.");
+    await change(id, 1, "On page 9 add a goat");
+    expect(writer.plans.at(-1)!.cardNote).toBeNull();
+  });
+
+  it("only the notes of its own line of versions, however they are mixed", async () => {
+    const id = await withOutline();
+    await change(id, 0, "On page 9 add a goat");
+    await outlineOf(id, 1);
+    await change(id, 2, "On page 3 add a hat");
+    await change(id, 1, "On page 12 add a puddle");
+    expect(writer.plans.at(-1)!.change!.earlierNotes).toEqual(["On page 9 add a goat"]);
+    // The save only gives three more changes. The hat belongs to the other outline.
+    await ok(saveStory(admin.id, id, 4));
+    await change(id, 4, "One more");
+    expect(writer.plans.at(-1)!.change!.earlierNotes).toEqual(["On page 9 add a goat", "On page 12 add a puddle"]);
+  });
+});
+
+describe("two stories from one idea", () => {
+  it("another idea's outline is saved as a story of its own, and the first keeps its theme, its page and its versions", async () => {
+    const { id, themeId } = await withTheme();
+    await outlineOf(id, 1);
+    await change(id, 1, "On page 9 add a goat");
+    // A change to the first one after that: it moves up when the second leaves.
+    await change(id, 0, "On page 3 add a hat");
+    await ok(saveStory(admin.id, id, 3));
+    await editByHand(themeId, (c) => withLine(c, 6, FED));
+    const [before, first] = [await view(id), await getOwnTheme(admin.id, themeId)];
+    expect(kinds(before)).toEqual(["outline", "outline", "change", "change", "saved"]);
+
+    const saved = await ok(saveStory(admin.id, id, 2, seenOf(before.versions)));
+    expect(saved.projectId).not.toBe(id);
+    expect(saved.themeId).not.toBe(themeId);
+    // My themes hold both, and nothing touched the first.
+    expect(await getOwnTheme(admin.id, themeId)).toEqual(first);
+    const second = (await getOwnTheme(admin.id, saved.themeId))!;
+    expect(second).toMatchObject({ name: titleOf(before.versions[1]), slug: second.config.id });
+    expect(planOf(second.config).pages[8]).toMatch(/goat/);
+    expect(await db.theme.count({ where: { ownerId: admin.id } })).toBe(2);
+
+    const a = await view(id);
+    expect(kinds(a)).toEqual(["outline", "change", "saved"]);
+    expect(a).toMatchObject({ theme: { id: themeId }, savedVersion: 2, themeVersion: 2, chosen: { set: 0, card: 0 }, outlinesLeft: MAX_OUTLINES - 2, state: "ready" });
+    expect(a.versions.map((v) => v.from)).toEqual([undefined, 0, 1]);
+    expect(planOf(a.versions[2]).pages[5]).toBe(FED);
+    const b = await view(saved.projectId);
+    expect(kinds(b)).toEqual(["outline", "change"]);
+    expect(b).toMatchObject({ idea: IDEA, voice: before.voice, feel: before.feel, theme: { id: saved.themeId }, savedVersion: 1, themeVersion: 1, chosen: { set: 0, card: 1 }, changesLeft: MAX_CHANGES, state: "ready" });
+    expect(b.versions[1].from).toBe(0);
+    expect(b.ideaSets).toEqual(before.ideaSets);
+    // The limits don't start over.
+    expect([b.outlinesLeft, b.ideaSetsLeft]).toEqual([before.outlinesLeft, before.ideaSetsLeft]);
+    // Each theme leads to its own story, at the version it is.
+    expect(await storyForTheme(admin.id, themeId)).toEqual({ projectId: id, version: 2 });
+    expect(await storyForTheme(admin.id, saved.themeId)).toEqual({ projectId: saved.projectId, version: 1 });
+
+    // Both go on as before, each from its own card and with its own notes.
+    const cards = before.ideaSets[0].cards;
+    await change(saved.projectId, 1, "On page 12 add a puddle");
+    expect(writer.plans.at(-1)).toMatchObject({ card: cards[1], change: { earlierNotes: ["On page 9 add a goat"] } });
+    expect((await ok(saveStory(admin.id, saved.projectId, 2))).projectId).toBe(saved.projectId);
+    await change(id, 2, "On page 12 add a puddle");
+    expect(writer.plans.at(-1)).toMatchObject({ card: cards[0], change: { earlierNotes: ["On page 3 add a hat"] } });
+    expect((await ok(saveStory(admin.id, id, 3))).themeId).toBe(themeId);
+    expect(await db.theme.count({ where: { ownerId: admin.id } })).toBe(2);
+    expect(await db.storyProject.count()).toBe(2);
+  });
+
+  it("a change to the saved story still updates it, and a deleted theme leaves nothing to keep apart from", async () => {
+    const { id, themeId } = await withTheme();
+    await change(id, 0, "On page 9 add a goat");
+    expect(await ok(saveStory(admin.id, id, 1))).toMatchObject({ projectId: id, themeId });
+    await outlineOf(id, 1);
+    await ok(deleteCustomTheme(admin.id, themeId) as Promise<{ ok: true }>);
+    const again = await ok(saveStory(admin.id, id, 2));
+    expect(again.projectId).toBe(id);
+    expect(await view(id)).toMatchObject({ savedVersion: 2, theme: { id: again.themeId } });
+    // Now it is the first outline that would be the other story, and its change goes with it.
+    const back = await ok(saveStory(admin.id, id, 0));
+    expect(kinds(await view(back.projectId))).toEqual(["outline", "change"]);
+    expect(await view(id)).toMatchObject({ savedVersion: 0, chosen: { set: 0, card: 1 } });
+  });
+
+  it("is all or nothing, and refused words make no story", async () => {
+    const { id } = await withTheme();
+    await outlineOf(id, 1);
+    const before = await row(id);
+    checks.mockResolvedValueOnce({ ok: false, message: "Please rephrase.", categories: ["x"] } as never);
+    expect(await refused(saveStory(admin.id, id, 1))).toBe("Please rephrase.");
+    void whileChecking(() => db.storyProject.update({ where: { id }, data: { idea: "Changed meanwhile" } }));
+    expect(await refused(saveStory(admin.id, id, 1))).toMatch(/changed in the meantime/);
+    expect(await db.theme.count({ where: { ownerId: admin.id } })).toBe(1);
+    expect(await db.storyProject.count()).toBe(1);
+    expect((await row(id)).versions).toEqual(before.versions);
+  });
+
+  it("a change that failed goes with the version it was asked of, note and all", async () => {
+    const { id } = await withTheme();
+    await outlineOf(id, 1);
+    writer.fail = new RefusalError();
+    await change(id, 1, "On page 9 add a goat");
+    const { projectId } = await ok(saveStory(admin.id, id, 1));
+    expect(await view(id)).toMatchObject({ state: "ready", askedOf: null });
+    expect(await view(projectId)).toMatchObject({ state: "failed", asked: "On page 9 add a goat", askedOf: 0, canTryAgain: true });
+    writer.fail = null;
+    await ok(tryStoryAgain(admin.id, projectId));
+    await drainQueue();
+    expect(kinds(await view(projectId))).toEqual(["outline", "change"]);
+    expect(kinds(await view(id))).toEqual(["outline"]);
+    // One asked of the story that stays, stays, and its place moves with the version.
+    await outlineOf(id, 2);
+    await change(id, 0, "On page 3 add a hat");
+    writer.fail = new RefusalError();
+    await change(id, 2, "On page 4 add a hat");
+    await ok(saveStory(admin.id, id, 1));
+    expect(await view(id)).toMatchObject({ state: "failed", asked: "On page 4 add a hat", askedOf: 1 });
+    writer.fail = null;
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+    expect((await view(id)).versions.map((v) => v.from)).toEqual([undefined, 0, 1]);
+  });
+});
+
+describe("the version a saved theme is", () => {
+  it("is where its page leads back to: the one saved, the hand edits after it, or none that can be told", async () => {
+    const { id, themeId } = await withTheme();
+    await change(id, 0, "On page 9 add a goat");
+    expect(await storyForTheme(admin.id, themeId)).toEqual({ projectId: id, version: 0 });
+    await editByHand(themeId, (c) => withLine(c, 6, FED));
+    expect(await storyForTheme(admin.id, themeId)).toEqual({ projectId: id, version: 2 });
+    await db.theme.update({ where: { id: themeId }, data: { config: { name: 7 } } });
+    expect(await storyForTheme(admin.id, themeId)).toEqual({ projectId: id, version: null });
+    await db.storyProject.update({ where: { id }, data: { versions: [{ kind: "outline" }] } });
+    expect(await storyForTheme(admin.id, themeId)).toEqual({ projectId: id, version: null });
+  });
+});
+
+describe("steps that keep failing", () => {
+  const lastFailed = async (id: string, msAgo: number) => db.generationJob.update({ where: { id: (await row(id)).jobId! }, data: { finishedAt: new Date(Date.now() - msAgo) } });
+
+  it("rest after three tries: nothing more is paid for an hour, and then the count starts over", async () => {
+    const id = await withOutline();
+    expect((await row(id)).tries).toBe(0);
+    writer.fail = new RefusalError();
+    await change(id, 0, "On page 9 add a goat");
+    expect(await view(id)).toMatchObject({ canTryAgain: true, resting: null });
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+    // Any step counts, not only the same one again.
+    await change(id, 0, "On page 9 add a duck");
+    expect((await row(id)).tries).toBe(MAX_TRIES);
+    const paid = [await spent(admin.id), writer.calls, (await jobs()).length];
+    checks.mockClear();
+    const v = await view(id);
+    expect(v).toMatchObject({ state: "failed", canTryAgain: false, asked: "On page 9 add a duck" });
+    expect(v.resting).toMatch(/3 times in a row, and each try costs a little\. You can try again in about an hour\.$/);
+    expect(v.problem).not.toMatch(/try again/i);
+    for (const press of [() => tryStoryAgain(admin.id, id), () => askForChange(admin.id, id, { version: 0, note: "Add a goat" }), () => moreIdeas(admin.id, id, "sillier"), () => planFromCard(admin.id, id, { set: 0, card: 1 })]) expect(await refused(press())).toBe(v.resting);
+    expect(checks).not.toHaveBeenCalled();
+    expect([await spent(admin.id), writer.calls, (await jobs()).length]).toEqual(paid);
+    // What it has can still be saved.
+    await ok(saveStory(admin.id, id, 0));
+    await lastFailed(id, TRY_REST_MS - 5 * 60_000 + 1000);
+    expect((await view(id)).resting).toMatch(/in 5 minutes\.$/);
+    await lastFailed(id, TRY_REST_MS - 20_000);
+    expect((await view(id)).resting).toMatch(/in 1 minute\.$/);
+    await lastFailed(id, TRY_REST_MS + 1000);
+    expect(await view(id)).toMatchObject({ resting: null, canTryAgain: true });
+    await ok(tryStoryAgain(admin.id, id));
+    expect((await row(id)).tries).toBe(1);
+    await drainQueue();
+    writer.fail = null;
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+    expect(await row(id)).toMatchObject({ tries: 0, changesUsed: 1 });
+  });
+
+  it("counts from the very first ideas, and an answer of any kind clears it", async () => {
+    writer.fail = new RefusalError();
+    const { projectId: id } = await ok(startStory(admin.id, { idea: IDEA, voice: "big-hearted", feel: "cozy" }));
+    await drainQueue();
+    for (let i = 1; i < MAX_TRIES; i++) {
+      await ok(tryStoryAgain(admin.id, id));
+      await drainQueue();
+    }
+    expect(await refused(tryStoryAgain(admin.id, id))).toMatch(/3 times in a row/);
+    expect(writer.calls).toBe(MAX_TRIES);
+    await lastFailed(id, TRY_REST_MS + 1000);
+    writer.fail = null;
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+    expect((await row(id)).tries).toBe(0);
+    await ok(planFromCard(admin.id, id, { set: 0, card: 0 }));
+    expect((await row(id)).tries).toBe(1);
+    await drainQueue();
+    expect((await row(id)).tries).toBe(0);
+  });
+
+  it("a step stopped by the cost ceiling says so, and what to do instead", async () => {
+    const id = await withIdeas();
+    const stopped = async (step: Promise<unknown>) => {
+      writer.fail = new CostCeilingError("story.draft", 0.52, 0.68);
+      await step;
+      await drainQueue();
+      writer.fail = null;
+      const { problem, canTryAgain } = await view(id);
+      expect(canTryAgain).toBe(true);
+      expect(problem).toMatch(/longer than usual, so we stopped it to keep costs down\./);
+      expect(problem).not.toMatch(/Please try again|[\u2013\u2014]/);
+      return problem;
+    };
+    expect(await stopped(moreIdeas(admin.id, id, "sillier"))).toMatch(/simpler/);
+    expect(await stopped(planFromCard(admin.id, id, { set: 0, card: 0 }))).toMatch(/It didn't use up one of your outlines\. .*pick another idea\.$/);
+    await ok(planFromCard(admin.id, id, { set: 0, card: 0 }));
+    await drainQueue();
+    expect(await stopped(askForChange(admin.id, id, { version: 0, note: "Change every page" }))).toMatch(/Ask for less at a time/);
+  });
+
+  it("one that asked for what never changes here is not paid for again, from any page", async () => {
+    const id = await withOutline();
+    writer.fail = new PermanentProviderError(OUT_OF_REACH);
+    await change(id, 0, "Make it rhyme");
+    const calls = writer.calls;
+    expect(await refused(tryStoryAgain(admin.id, id))).toContain(OUT_OF_REACH);
+    expect(await jobOf(id)).toMatchObject({ status: "failed" });
+    await drainQueue();
+    expect(writer.calls).toBe(calls);
+    expect(await row(id)).toMatchObject({ tries: 1 });
+  });
+
+  it("nor is a step whose answer is already in", async () => {
+    const id = await withOutline();
+    await db.generationJob.update({ where: { id: (await jobOf(id)).id }, data: { status: "failed" } });
+    expect(await refused(tryStoryAgain(admin.id, id))).toMatch(/nothing to try again/);
+  });
+});
+
+describe("words no book can use", () => {
+  it("are named in the idea and in a note, before the paid check", async () => {
+    const start = (idea: string) => refused(startStory(admin.id, { idea, voice: "big-hearted", feel: "cozy" }));
+    expect(await start("A child helps the baker, who has lost her best knife")).toMatch(/the word "knife"/);
+    expect(await start("A child helps a big bird that has lost its nest in the storm")).toMatch(/^The words "Big Bird" are also a trademarked name \(Sesame Street\)/i);
+    const id = await withOutline();
+    checks.mockClear();
+    expect(await refused(askForChange(admin.id, id, { version: 0, note: "On page 7 take out the knife" }))).toMatch(/the word "knife"/);
+    expect(await refused(moreIdeas(admin.id, id, "with the flash of lightning"))).toMatch(/The Flash/i);
+    expect(checks).not.toHaveBeenCalled();
+  });
+
+  it("are named with every place they are in when a version is saved", async () => {
+    const id = await withOutline();
+    const stored = readVersionsOf(await row(id)) as StoryVersion[];
+    const put = (edit: (c: ThemeConfig) => object) => db.storyProject.update({ where: { id }, data: { versions: [{ ...stored[0], theme: { ...stored[0].theme, ...edit(stored[0].theme) } }] as unknown as Prisma.InputJsonValue } });
+    checks.mockClear();
+    const plan = (c: ThemeConfig, p: object) => ({ starters: [{ ...c.starters![0], plan: { ...planOf(c), ...p } }] });
+    await put((c) => ({ ...withLine(c, 8, "The child levels it with a knife."), contentRules: [...c.contentRules, "Only a grown-up uses the oven or a knife"] }));
+    expect(await refused(saveStory(admin.id, id, 0))).toBe('StoryStar never uses the word "knife" in a book. Say it another way. You\'ll find it on page 8 and in the story rules. Ask for a change, then save again.');
+    await put((c) => plan(c, { samples: [{ page: 1, text: "{child} saw a big bird." }, ...planOf(c).samples.slice(1)], notes: ["Say what the big bird is on page 3."] }));
+    expect(await refused(saveStory(admin.id, id, 0))).toMatch(/^The words "Big Bird" .*You'll find it in the sample for page 1 and in the notes for the writer\. Ask for a change, then save again\.$/i);
+    await put((c) => ({ familyParts: { ...c.familyParts, olderChild: "Holds the gun of the water pistol." }, supportingCast: [{ ...c.supportingCast[0], look: "a gardener with a knife in her belt" }] }));
+    const both = await refused(saveStory(admin.id, id, 0));
+    for (const part of [/the word "gun".*in the family part for an older child\./, /the word "pistol"/, /the word "knife".*in what Old Tansy \S+ is like\./]) expect(both).toMatch(part);
+    expect(checks).not.toHaveBeenCalled();
+    expect(await db.theme.count({ where: { ownerId: admin.id } })).toBe(0);
+    await put(() => ({}));
+    await ok(saveStory(admin.id, id, 0));
   });
 });
 

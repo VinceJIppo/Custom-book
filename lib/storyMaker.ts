@@ -8,8 +8,14 @@
  *
  * Admins skip the app's credit and daily limits, so the story's own limits are the only brakes. They
  * are held here, before anything is paid, and one step at a time: a set of ideas, an outline or a round
- * of changes counts only once its answer is stored. The order is always the same: admins only, the money
- * lock, the free checks, the paid word check, then the save and the job in one transaction.
+ * of changes counts only once its answer is stored. A step that fails is paid for all the same, so after
+ * MAX_TRIES of them in a row the story rests for a while. The order is always the same: admins only, the
+ * money lock, the free checks, the paid word check, then the save and the job in one transaction.
+ *
+ * A version is known by its place in the list, so places never move under a page that is open: hand edits
+ * made in the theme editor are stored as a version of their own whenever a step starts, and once more when
+ * its answer comes, and that answer always goes last. Only a second story saved out of the same idea takes
+ * its versions with it (saveStory), and a page that showed them before is refused (movedOn).
  */
 import crypto from "node:crypto";
 import type { GenerationJob, Prisma, StoryProject, Theme } from "@prisma/client";
@@ -18,9 +24,12 @@ import { LOCK_BUSY, withMoneyLock } from "./credits/lock";
 import { asCustomTheme, checkThemeText, isThemeAdmin, uniqueSlug } from "./customThemes";
 import { db } from "./db";
 import { enqueue, retryJob } from "./jobs/queue";
+import { CostCeilingError } from "./providers/types";
+import { alwaysBlockedIn, blockedWordMessage } from "./safety/blockedWords";
 import { moderate } from "./safety/moderate";
-import { findProtectedNames } from "./safety/protectedNames";
+import { findProtectedNames, matchedWordsMessage } from "./safety/protectedNames";
 import { cannotChange, OUT_OF_REACH } from "./books/storyMerge";
+import { firstOutline, isAnotherStory, lineOf, seenOf, storyPlaces } from "./storyPage";
 import {
   IDEA_MAX,
   IDEA_MIN,
@@ -28,11 +37,13 @@ import {
   MAX_CHANGES,
   MAX_IDEA_SETS,
   MAX_OUTLINES,
+  MAX_TRIES,
   NOTE_MAX,
   StoryDraftPayloadSchema,
   StoryFeelSchema,
   StoryVersionSchema,
   StoryVoiceSchema,
+  TRY_REST_MS,
   type IdeaSet,
   type StoryDraftPayload,
   type StoryFeel,
@@ -57,6 +68,7 @@ const STORY_GONE = "We couldn't find that story. It may have been deleted.";
 const STORY_MOVED = "This story changed in the meantime, so nothing was saved. Refresh the page, then try again.";
 const STORY_UNREADABLE = "This story can't be opened any more. Please start a new one.";
 const VERSION_GONE = "We couldn't find that version. Refresh the page, then try again.";
+const NOTHING_TO_TRY = "There's nothing to try again here. Refresh the page to see where this story is.";
 const REPHRASE = "Please say that another way, so it suits a children's book.";
 /** What the page says about a version that is the saved theme as the admin edited it. */
 const EDITED_BY_HAND = "Your own edits from the theme editor.";
@@ -131,12 +143,31 @@ export function configHash(config: unknown): string {
 
 // ---------------------------------------------------------------- the step under way
 
-type StoryJob = Pick<GenerationJob, "id" | "status" | "payload" | "error">;
-const JOB_FIELDS = { id: true, status: true, payload: true, error: true } as const;
+type StoryJob = Pick<GenerationJob, "id" | "status" | "payload" | "error" | "createdAt" | "finishedAt">;
+const JOB_FIELDS = { id: true, status: true, payload: true, error: true, createdAt: true, finishedAt: true } as const;
 const isLive = (job: Pick<GenerationJob, "status"> | null | undefined) => job?.status === "queued" || job?.status === "running";
 
 async function jobOf(project: Pick<StoryProject, "jobId">): Promise<StoryJob | null> {
   return project.jobId ? db.generationJob.findUnique({ where: { id: project.jobId }, select: JOB_FIELDS }) : null;
+}
+
+/** The story's last step, when it failed without storing an answer. */
+const failedStep = (project: Pick<StoryProject, "savedJobId">, job: StoryJob | null | undefined): StoryJob | null => (job?.status === "failed" && project.savedJobId !== job.id ? job : null);
+
+/** What a job was asked to do, or undefined when that can't be read. */
+const askedIn = (job: Pick<StoryJob, "payload"> | null | undefined): StoryDraftPayload | undefined => StoryDraftPayloadSchema.safeParse(job?.payload).data;
+
+/**
+ * Why nothing more can be written for this story just now, in plain words, or null when it can: its last
+ * MAX_TRIES steps all failed, the latest less than TRY_REST_MS ago. Every one of them was paid for.
+ */
+function restProblem(project: Pick<StoryProject, "savedJobId" | "tries">, job: StoryJob | null | undefined): string | null {
+  const failed = failedStep(project, job);
+  const left = failed?.finishedAt && project.tries >= MAX_TRIES ? failed.finishedAt.getTime() + TRY_REST_MS - Date.now() : 0;
+  if (left <= 0) return null;
+  const minutes = Math.ceil(left / 60_000);
+  const wait = minutes > 55 ? "about an hour" : minutes === 1 ? "1 minute" : `${minutes} minutes`;
+  return `That didn't work ${MAX_TRIES} times in a row, and each try costs a little. You can try again in ${wait}.`;
 }
 
 const FAILED: Record<StoryStepName, string> = {
@@ -145,35 +176,65 @@ const FAILED: Record<StoryStepName, string> = {
   change: "We couldn't make that change just now. It didn't use up one of your changes.",
 };
 
-/** What didn't work, in plain words. The job's own error is for the logs and never reaches the page. */
-function problemFor(step: StoryStepName | null, error: string | null): string {
+/** How a job stopped by its cost ceiling reads (lib/cost/ceiling.ts), and what to ask for instead. */
+const STOPPED_FOR_COST = new CostCeilingError("", 0, 0).message;
+const ASK_FOR_LESS: Record<StoryStepName, string> = {
+  ideas: "Try again, or ask for something simpler.",
+  outline: "Try again, or pick another idea.",
+  change: "Ask for less at a time, such as one or two pages.",
+};
+
+/** What didn't work, in plain words, and what to do about it unless the story rests (`resting`). The job's own error is for the logs and never reaches the page. */
+function problemFor(step: StoryStepName | null, error: string | null, resting: boolean): string {
   const what = step ? FAILED[step] : "That didn't work just now.";
+  const next = (advice: string) => (resting ? "" : ` ${advice}`);
   // What was asked for can never change (rhyme, 12 pages): trying again would only be paid for again.
   if (error?.includes(OUT_OF_REACH)) return `${OUT_OF_REACH} It didn't use up one of your changes.`;
+  if (error?.includes(STOPPED_FOR_COST)) return `${what} It was taking much longer than usual, so we stopped it to keep costs down.${next(ASK_FOR_LESS[step ?? "ideas"])}`;
   // Turned down for its words: the same words again may well end the same way.
-  if (/declined/i.test(error ?? "")) return `${what} Try again, or ${step === "outline" ? "pick another idea" : "say it in different words"}.`;
-  return `${what} Please try again.`;
+  if (/declined/i.test(error ?? "")) return `${what}${next(`Try again, or ${step === "outline" ? "pick another idea" : "say it in different words"}.`)}`;
+  return `${what}${next("Please try again.")}`;
 }
 
 /** Working, failed or ready, read from the story's job. A job that is gone, or whose answer is already stored, leaves the story ready. */
-function whereItIs(project: Pick<StoryProject, "savedJobId">, job: StoryJob | null | undefined): Pick<StoryView, "state" | "step" | "problem" | "asked" | "canTryAgain"> {
+function whereItIs(project: Pick<StoryProject, "savedJobId" | "tries">, job: StoryJob | null | undefined): Pick<StoryView, "state" | "step" | "problem" | "asked" | "canTryAgain" | "resting"> {
   const live = isLive(job);
-  if (!job || !(live || (job.status === "failed" && project.savedJobId !== job.id))) return { state: "ready", step: null, problem: null, asked: null, canTryAgain: false };
-  const payload = StoryDraftPayloadSchema.safeParse(job.payload).data;
+  if (!job || !(live || failedStep(project, job))) return { state: "ready", step: null, problem: null, asked: null, canTryAgain: false, resting: null };
+  const payload = askedIn(job);
   const step = payload?.step ?? null;
   const asked = payload && "note" in payload ? payload.note : null;
-  if (live) return { state: "working", step, problem: null, asked, canTryAgain: false };
-  return { state: "failed", step, problem: problemFor(step, job.error), asked, canTryAgain: !job.error?.includes(OUT_OF_REACH) };
+  if (live) return { state: "working", step, problem: null, asked, canTryAgain: false, resting: null };
+  const resting = restProblem(project, job);
+  return { state: "failed", step, problem: problemFor(step, job.error, !!resting), asked, canTryAgain: !resting && !job.error?.includes(OUT_OF_REACH), resting };
+}
+
+/** A story as it was read: its job, what it holds, and the theme it was saved as (`versions`, `keep` and `themeVersion`: withHandEdits). */
+interface OpenStory extends WithHandEdits {
+  project: StoryProject;
+  job: StoryJob | null;
+  ideaSets: IdeaSet[];
+  theme: Theme | null;
 }
 
 /** A story this admin may work on now, with what it holds, or why not. Free: nothing here is paid. */
-async function openStory(userId: string, projectId: string): Promise<{ project: StoryProject; ideaSets: IdeaSet[]; versions: StoryVersion[] } | { problem: string }> {
+async function openStory(userId: string, projectId: string): Promise<OpenStory | { problem: string }> {
   const project = await db.storyProject.findFirst({ where: { id: projectId, userId } });
   if (!project) return { problem: STORY_GONE };
-  if (isLive(await jobOf(project))) return { problem: STORY_WORKING };
+  const job = await jobOf(project);
+  if (isLive(job)) return { problem: STORY_WORKING };
   const ideaSets = readIdeaSets(project);
   const versions = readVersions(project);
-  return ideaSets && versions ? { project, ideaSets, versions } : { problem: STORY_UNREADABLE };
+  if (!ideaSets || !versions) return { problem: STORY_UNREADABLE };
+  const theme = await savedThemeOf(project);
+  return { project, job, ideaSets, theme, ...withHandEdits(project, versions, theme) };
+}
+
+/** The same for a step that writes: refused too while the story rests. */
+async function openForStep(userId: string, projectId: string): Promise<OpenStory | { problem: string }> {
+  const found = await openStory(userId, projectId);
+  if ("problem" in found) return found;
+  const problem = restProblem(found.project, found.job);
+  return problem ? { problem } : found;
 }
 
 /**
@@ -185,13 +246,21 @@ async function updateStory(tx: Prisma.TransactionClient, project: StoryProject, 
   if (r.count !== 1) throw new StoryMovedError();
 }
 
-/** Queues a step as the story's job, with anything else the step saves, in one transaction. */
-async function queueStep(project: StoryProject, payload: StoryDraftPayload, also: Prisma.StoryProjectUpdateManyMutationInput = {}): Promise<StoryResult> {
+/** What every step saves as it starts: the hand edits as a version of their own, and one more try (the first one again after a rest). */
+async function startStep(tx: Prisma.TransactionClient, { project, theme, keep }: OpenStory, also: Prisma.StoryProjectUpdateManyMutationInput = {}) {
+  // Hand edits saved while the note was being checked aren't in what was read, so the step would be paid for on an old copy.
+  if (theme && !(await tx.theme.count({ where: { id: theme.id, updatedAt: theme.updatedAt } }))) throw new StoryMovedError();
+  await updateStory(tx, project, { ...keep(), ...also, tries: project.tries >= MAX_TRIES ? 1 : project.tries + 1 });
+}
+
+/** Queues a step as the story's job, in one transaction with what it saves. */
+async function queueStep(found: OpenStory, payload: StoryDraftPayload): Promise<StoryResult> {
+  const { id: projectId, userId } = found.project;
   await db.$transaction(async (tx) => {
-    const job = await enqueue("story.draft", payload, { userId: project.userId }, tx);
-    await updateStory(tx, project, { ...also, jobId: job.id });
+    const job = await enqueue("story.draft", payload, { userId }, tx);
+    await startStep(tx, found, { jobId: job.id });
   });
-  return { ok: true, projectId: project.id };
+  return { ok: true, projectId };
 }
 
 // ---------------------------------------------------------------- what the admin types
@@ -199,14 +268,35 @@ async function queueStep(project: StoryProject, payload: StoryDraftPayload, also
 /** Typed text without the spaces around it. A browser sends each line break as two characters, which would count twice. */
 const tidy = (raw: string | undefined) => (raw ?? "").replace(/\r\n?/g, "\n").trim();
 
-/** The free check: a protected name. */
-const nameProblem = (text: string): string | null => findProtectedNames(text)[0]?.message ?? null;
+/** The free checks of what was typed: a word no book uses, or a protected name. Each says which word it is. */
+function freeProblem(text: string): string | null {
+  const [name] = findProtectedNames(text);
+  return blockedWordMessage(text) ?? (name ? matchedWordsMessage(name) : null);
+}
+
+/** The same over every part of a story being saved, with every place each word is in, so one change can put it all right. */
+function wordsInStory(theme: ThemeConfig): string | null {
+  const found = new Map<string, Set<string>>();
+  for (const { where, text } of storyPlaces(theme)) {
+    for (const message of [...alwaysBlockedIn(text).map((word) => blockedWordMessage(word)!), ...findProtectedNames(text).map(matchedWordsMessage)]) found.set(message, (found.get(message) ?? new Set()).add(where));
+  }
+  if (!found.size) return null;
+  const places = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]);
+  return `${[...found].map(([message, where]) => `${message} You'll find it ${places([...where])}.`).join(" ")} Ask for a change, then save again.`;
+}
 
 /** The paid check. Always the last one before a step is queued. */
 async function wordProblem(text: string, userId: string): Promise<string | null> {
   const mod = await moderate(text, { userId });
   return mod.ok ? null : (mod.message ?? REPHRASE);
 }
+
+/**
+ * Why a page that was open for a while can't be used as it stands, or null when it can: hand edits, or a
+ * new version, have come since. `seen` is what that page showed (seenOf in lib/storyPage.ts), and the
+ * actions always send it: undefined is for a caller with no page.
+ */
+const movedOn = (versions: StoryVersion[], seen: string | undefined): string | null => (seen === undefined || seen === seenOf(versions) ? null : STORY_MOVED);
 
 const tooLong = (max: number) => `Please keep it to ${max.toLocaleString("en-US")} characters.`;
 
@@ -222,15 +312,15 @@ export async function startStory(userId: string, input: { idea: string; voice: S
     if (!voice) return refuse("Choose a voice for the story.");
     const feel = StoryFeelSchema.safeParse(input.feel).data;
     if (!feel) return refuse("Choose how the story should feel.");
-    const named = nameProblem(idea);
-    if (named) return refuse(named);
+    const plain = freeProblem(idea);
+    if (plain) return refuse(plain);
     // The same idea sent twice, the second one just after the first was saved: the story already on its way.
     const twin = await db.storyProject.findFirst({ where: { userId, idea, voice, feel }, orderBy: { createdAt: "desc" }, select: { id: true, jobId: true } });
     if (twin && isLive(await jobOf(twin))) return { ok: true, projectId: twin.id };
     const problem = await wordProblem(idea, userId);
     if (problem) return refuse(problem);
     const projectId = await db.$transaction(async (tx) => {
-      const { id } = await tx.storyProject.create({ data: { userId, idea, voice, feel } });
+      const { id } = await tx.storyProject.create({ data: { userId, idea, voice, feel, tries: 1 } });
       const payload: StoryDraftPayload = { step: "ideas", projectId: id, note: null };
       const job = await enqueue("story.draft", payload, { userId }, tx);
       await tx.storyProject.update({ where: { id }, data: { jobId: job.id } });
@@ -245,24 +335,24 @@ export async function moreIdeas(userId: string, projectId: string, rawNote?: str
   return asAdmin<StoryResult>(userId, async () => {
     const note = tidy(rawNote);
     if (note.length > NOTE_MAX) return refuse(tooLong(NOTE_MAX));
-    const found = await openStory(userId, projectId);
+    const found = await openForStep(userId, projectId);
     if ("problem" in found) return refuse(found.problem);
     if (found.ideaSets.length >= MAX_IDEA_SETS) return refuse(`You've had all ${MAX_IDEA_SETS} sets of ideas for this story. Pick one of them, or start a new story.`);
-    const problem = note ? (nameProblem(note) ?? (await wordProblem(note, userId))) : null;
+    const problem = note ? (freeProblem(note) ?? (await wordProblem(note, userId))) : null;
     if (problem) return refuse(problem);
-    return queueStep(found.project, { step: "ideas", projectId, note: note || null });
+    return queueStep(found, { step: "ideas", projectId, note: note || null });
   });
 }
 
 /** Queues the first outline of a card (set and card are places in ideaSets). */
 export async function planFromCard(userId: string, projectId: string, pick: { set: number; card: number }): Promise<StoryResult> {
   return asAdmin<StoryResult>(userId, async () => {
-    const found = await openStory(userId, projectId);
+    const found = await openForStep(userId, projectId);
     if ("problem" in found) return refuse(found.problem);
     if (found.project.outlinesUsed >= MAX_OUTLINES) return refuse(`You've had all ${MAX_OUTLINES} outlines for this story. Ask for changes to one of them, or start a new story.`);
     // Only the card's place comes from the browser: its words are the stored ones.
     if (!cardAt(found.ideaSets, pick)) return refuse("We couldn't find that idea. Refresh the page, then try again.");
-    return queueStep(found.project, { step: "outline", projectId, set: pick.set, card: pick.card });
+    return queueStep(found, { step: "outline", projectId, set: pick.set, card: pick.card });
   });
 }
 
@@ -271,43 +361,67 @@ export function changeProblem(theme: ThemeConfig): string | null {
   return theme.starters && theme.starters.length > 1 ? "This version has more than one story in it. Pick an earlier one." : cannotChange(theme);
 }
 
-/** Queues a round of changes to a version (its place in the view's versions), in the admin's own words. */
-export async function askForChange(userId: string, projectId: string, input: { version: number; note: string }): Promise<StoryResult> {
+/** Queues a round of changes to a version (its place in the view's versions), in the admin's own words. `seen`: what the page showed. */
+export async function askForChange(userId: string, projectId: string, input: { version: number; note: string; seen?: string }): Promise<StoryResult> {
   return asAdmin<StoryResult>(userId, async () => {
     const note = tidy(input.note);
     if (!note) return refuse("Tell us what you'd like to change.");
     if (note.length > NOTE_MAX) return refuse(tooLong(NOTE_MAX));
-    const found = await openStory(userId, projectId);
+    const found = await openForStep(userId, projectId);
     if ("problem" in found) return refuse(found.problem);
     if (found.project.changesUsed >= MAX_CHANGES) return refuse(`You've used all ${MAX_CHANGES} changes. Save the story to get ${MAX_CHANGES} more.`);
-    const { versions, keep } = withHandEdits(found.project, found.versions, await savedThemeOf(found.project));
-    const picked = placeIn(versions, input.version);
+    const moved = movedOn(found.versions, input.seen);
+    if (moved) return refuse(`${moved} Copy your words first, because refreshing empties the box.`);
+    const picked = placeIn(found.versions, input.version);
     if (!picked) return refuse(VERSION_GONE);
     const cannot = changeProblem(picked.theme);
     if (cannot) return refuse(cannot);
-    const problem = nameProblem(note) ?? (await wordProblem(note, userId));
+    const problem = freeProblem(note) ?? (await wordProblem(note, userId));
     if (problem) return refuse(problem);
-    return queueStep(found.project, { step: "change", projectId, version: input.version, note }, keep());
+    return queueStep(found, { step: "change", projectId, version: input.version, note });
   });
+}
+
+/**
+ * Where a change starts when it is tried again: from the version it was asked of, or from the hand edits
+ * made to that version since, while the theme still has them. Edits that were there already when it was
+ * asked are left out, as they were then, and so are edits that leave nothing to change page by page.
+ */
+function startsFrom({ versions, themeVersion }: Pick<WithHandEdits, "versions" | "themeVersion">, version: number, asked: Date): number {
+  const inTheme = themeVersion === null ? [] : lineOf(versions, themeVersion);
+  let at = version;
+  versions.forEach((v, i) => {
+    if (v.kind === "saved" && v.from === at && v.at > asked.toISOString() && inTheme.includes(i) && !changeProblem(v.theme)) at = i;
+  });
+  return at;
 }
 
 /** Puts a failed step back in the queue, with the same note. */
 export async function tryStoryAgain(userId: string, projectId: string): Promise<StoryResult> {
   return asAdmin<StoryResult>(userId, async () => {
-    const project = await db.storyProject.findFirst({ where: { id: projectId, userId }, select: { jobId: true } });
-    if (!project) return refuse(STORY_GONE);
-    if (project.jobId && (await retryJob(project.jobId, userId)).count) return { ok: true, projectId };
-    return refuse(isLive(await jobOf(project)) ? STORY_WORKING : "There's nothing to try again here. Refresh the page to see where this story is.");
+    const found = await openForStep(userId, projectId);
+    if ("problem" in found) return refuse(found.problem);
+    const job = failedStep(found.project, found.job);
+    if (!job) return refuse(NOTHING_TO_TRY);
+    if (job.error?.includes(OUT_OF_REACH)) return refuse(OUT_OF_REACH);
+    const payload = askedIn(job);
+    await db.$transaction(async (tx) => {
+      if (payload?.step === "change") {
+        const version = startsFrom(found, payload.version, job.createdAt);
+        await tx.generationJob.updateMany({ where: { id: job.id, status: "failed" }, data: { payload: { ...payload, version } } });
+      }
+      await startStep(tx, found);
+    });
+    return (await retryJob(job.id, userId)).count ? { ok: true, projectId } : refuse(NOTHING_TO_TRY);
   });
 }
 
 // ---------------------------------------------------------------- the saved theme
 
 /** The theme this story was saved as, while it still exists and is still this admin's. */
-async function savedThemeOf(project: Pick<StoryProject, "themeId" | "userId">): Promise<Theme | null> {
+export async function savedThemeOf(project: Pick<StoryProject, "themeId" | "userId">): Promise<Theme | null> {
   return project.themeId ? db.theme.findFirst({ where: { id: project.themeId, ownerId: project.userId, isBuiltIn: false } }) : null;
 }
-
 
 /** The pages whose planned line, and whose sample, are not the same in both. */
 function planChanges(before: ThemeConfig | undefined, after: ThemeConfig): Pick<StoryVersion, "changedPages" | "changedSamples"> {
@@ -319,19 +433,32 @@ function planChanges(before: ThemeConfig | undefined, after: ThemeConfig): Pick<
   };
 }
 
+interface WithHandEdits {
+  /** The versions as the page shows them. */
+  versions: StoryVersion[];
+  /** What stores the hand edits among them for real. */
+  keep: () => Prisma.StoryProjectUpdateManyMutationInput;
+  /** The version the saved theme is right now, or null when there is none, or when it can't be told. */
+  themeVersion: number | null;
+}
+
 /**
  * The versions as the page shows them: the stored ones and, when the saved theme was edited by hand since
  * it was saved, that theme as it stands now as one more at the end. Nothing is written here. `keep()` is
- * what stores that one for real, in the same transaction as the change or save that comes next, so the
- * number the page showed for it stays right and no hand edit is ever written over; the theme then counts
- * as last saved from it. It is empty when there is no hand edit, or the theme can't be read any more.
+ * what stores that one for real, in the same write as whatever comes next (a step that starts, its answer,
+ * a save), so the number the page showed for it stays right and no hand edit is ever written over; the
+ * theme then counts as last saved from it. It is empty when there is no hand edit, or the theme can't be
+ * read any more.
  */
-function withHandEdits(project: StoryProject, stored: StoryVersion[], theme: Theme | null): { versions: StoryVersion[]; keep: () => Prisma.StoryProjectUpdateManyMutationInput } {
+export function withHandEdits(project: StoryProject, stored: StoryVersion[], theme: Theme | null): WithHandEdits {
   const hash = theme && configHash(theme.config);
-  const config = theme && hash !== project.savedHash ? ThemeConfigSchema.safeParse(theme.config).data : undefined;
-  if (!theme || !config) return { versions: stored, keep: () => ({}) };
-  const edited: StoryVersion = {
+  const edited = hash !== null && hash !== project.savedHash;
+  const config = theme && edited ? ThemeConfigSchema.safeParse(theme.config).data : undefined;
+  // A theme edited by hand that can't be read is none of the versions.
+  if (!theme || !config) return { versions: stored, keep: () => ({}), themeVersion: theme && !edited ? project.savedVersion : null };
+  const edits: StoryVersion = {
     kind: "saved",
+    ...(project.savedVersion === null ? {} : { from: project.savedVersion }),
     alsoChanged: [],
     note: null,
     changed: EDITED_BY_HAND,
@@ -340,8 +467,22 @@ function withHandEdits(project: StoryProject, stored: StoryVersion[], theme: The
     theme: config,
     at: theme.updatedAt.toISOString(),
   };
-  const versions = [...stored, edited];
-  return { versions, keep: () => ({ versions: versionsJson(versions), savedVersion: stored.length, savedHash: hash }) };
+  const versions = [...stored, edits];
+  return { versions, keep: () => ({ versions: versionsJson(versions), savedVersion: stored.length, savedHash: hash }), themeVersion: stored.length };
+}
+
+/** Two words that a reader would call the same, whatever the letter case. False when either is missing. */
+export const sameWords = (a: string | undefined, b: string | undefined) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The place of the card a version was written from: its first outline still has the card's own title and
+ * trait. For one that has neither, the card of the latest outline (`chosen`).
+ */
+export function cardPlaceOf(versions: StoryVersion[], version: number, ideaSets: IdeaSet[], chosen: { set: number; card: number } | null): { set: number; card: number } | null {
+  const s = versions[firstOutline(versions, version)]?.theme.starters?.[0];
+  const cards = ideaSets.flatMap(({ cards }, set) => cards.map(({ title, trait }, card) => ({ set, card, title, trait })));
+  const written = cards.find((c) => sameWords(c.title, s?.title)) ?? cards.find((c) => sameWords(c.trait, s?.trait));
+  return written ? { set: written.set, card: written.card } : chosen;
 }
 
 /**
@@ -355,37 +496,98 @@ function nameFor(theme: ThemeConfig, versions: StoryVersion[]): string {
   return theirs || title.length < 2 ? theme.name : title;
 }
 
-/** Saves a version as the admin's own theme (a new one, or the one it was saved as before). */
-export async function saveStory(userId: string, projectId: string, version: number): Promise<SaveStoryResult> {
+/** Some of the versions as a list of their own (`places`, in order), each still knowing which one it was made from. */
+const onlyThese = (versions: StoryVersion[], places: number[]): StoryVersion[] =>
+  places.map((i) => {
+    const { from, ...version } = versions[i];
+    return { ...version, ...(from === undefined ? {} : { from: places.indexOf(from) }) };
+  });
+
+/**
+ * Two stories from one idea: the version being saved comes from another first outline than the saved one,
+ * so its outline and every version made from it move to a story of their own, with the same idea and cards,
+ * and with `saved` as its theme. The limits don't start over: only the changes do, as after any save. The
+ * first story keeps its theme and everything else, and its versions move up. A change that failed goes with
+ * the version it was asked of, so its note and "Try again" stay on the right story.
+ */
+async function moveOut(tx: Prisma.TransactionClient, found: OpenStory, version: number, saved: { themeId: string; savedHash: string }): Promise<string> {
+  const { project, versions, ideaSets, keep } = found;
+  const outline = firstOutline(versions, version);
+  const places = versions.map((_, i) => i);
+  const own = places.filter((i) => firstOutline(versions, i) === outline);
+  const rest = places.filter((i) => !own.includes(i));
+  const chosen = readChosen(project);
+  const cardOf = (at: number) => cardPlaceOf(versions, at, ideaSets, chosen) ?? undefined;
+  const job = failedStep(project, found.job);
+  const asked = askedIn(job);
+  const change = job && asked?.step === "change" ? asked : null;
+  const goes = !!change && own.includes(change.version);
+  const { id } = await tx.storyProject.create({
+    data: {
+      userId: project.userId,
+      idea: project.idea,
+      voice: project.voice,
+      feel: project.feel,
+      ideaSets: ideaSetsJson(ideaSets),
+      chosen: cardOf(outline),
+      versions: versionsJson(onlyThese(versions, own)),
+      outlinesUsed: project.outlinesUsed,
+      ...saved,
+      savedVersion: own.indexOf(version),
+      ...(goes ? { jobId: project.jobId, tries: project.tries } : {}),
+    },
+  });
+  await updateStory(tx, project, {
+    ...keep(),
+    versions: versionsJson(onlyThese(versions, rest)),
+    chosen: cardOf(rest.findLast((i) => versions[i].kind === "outline") ?? rest[0]),
+    savedVersion: rest.indexOf(found.themeVersion ?? project.savedVersion!),
+    ...(goes ? { jobId: null, tries: 0 } : {}),
+  });
+  if (change) {
+    const payload: StoryDraftPayload = { ...change, projectId: goes ? id : project.id, version: (goes ? own : rest).indexOf(change.version) };
+    await tx.generationJob.updateMany({ where: { id: job!.id, status: "failed" }, data: { payload } });
+  }
+  return id;
+}
+
+/**
+ * Saves a version as the admin's own theme: the one it was saved as before, or a new one, also for another
+ * story from the same idea (moveOut), and then `projectId` is that story's own. `seen`: what the page showed.
+ */
+export async function saveStory(userId: string, projectId: string, version: number, seen?: string): Promise<SaveStoryResult> {
   return asAdmin<SaveStoryResult>(userId, async () => {
     const found = await openStory(userId, projectId);
     if ("problem" in found) return refuse(found.problem);
-    const theme = await savedThemeOf(found.project);
-    const { versions, keep } = withHandEdits(found.project, found.versions, theme);
+    const { project, versions, keep } = found;
+    const moved = movedOn(versions, seen);
+    if (moved) return refuse(moved);
     const picked = placeIn(versions, version);
     if (!picked) return refuse(VERSION_GONE);
+    const another = isAnotherStory({ versions, theme: found.theme, savedVersion: project.savedVersion }, version);
+    const theme = another ? null : found.theme;
     const name = nameFor(picked.theme, versions);
     // The theme's own short name is new. The story's (its starter's id) stays: books look their story up by it.
     const slug = theme?.slug ?? (await uniqueSlug(name, userId));
     const parsed = ThemeConfigSchema.safeParse(asCustomTheme(picked.theme, { id: slug, name }));
     if (!parsed.success) return refuse("We couldn't save this version. Try another one.");
     const config = parsed.data;
-    const problem = await checkThemeText(config, userId);
-    if (problem) return refuse(problem.message);
-    const themeId = await db.$transaction(async (tx) => {
+    const problem = wordsInStory(config) ?? (await checkThemeText(config, userId))?.message;
+    if (problem) return refuse(problem);
+    const savedHash = configHash(config);
+    const saved = await db.$transaction(async (tx) => {
       const data = { name, config: json(config) };
-      let id = theme?.id;
       if (theme) {
         // Only over the theme as it was read: an edit saved in another window during the word check isn't written over.
         const r = await tx.theme.updateMany({ where: { id: theme.id, ownerId: userId, isBuiltIn: false, updatedAt: theme.updatedAt }, data });
         if (r.count !== 1) throw new StoryMovedError();
-      } else {
-        id = (await tx.theme.create({ data: { ...data, slug, ownerId: userId, isBuiltIn: false } })).id;
       }
-      await updateStory(tx, found.project, { ...keep(), themeId: id, savedVersion: version, savedHash: configHash(config), changesUsed: 0 });
-      return id!;
+      const themeId = theme?.id ?? (await tx.theme.create({ data: { ...data, slug, ownerId: userId, isBuiltIn: false } })).id;
+      if (another) return { projectId: await moveOut(tx, found, version, { themeId, savedHash }), themeId };
+      await updateStory(tx, project, { ...keep(), themeId, savedVersion: version, savedHash, changesUsed: 0 });
+      return { projectId, themeId };
     });
-    return { ok: true, projectId, themeId };
+    return { ok: true, ...saved };
   });
 }
 
@@ -426,16 +628,19 @@ export async function storyView(userId: string, projectId: string): Promise<Stor
   // A story that can't be read any more shows what it can, and offers nothing that would be refused.
   const readable = !!ideaSets && !!versions;
   const left = (max: number, used: number) => (readable ? Math.max(0, max - used) : 0);
-  const shown = versions ? withHandEdits(project, versions, theme).versions : [];
-  const edited = !!versions && shown.length > versions.length;
-  // A theme edited by hand that can't be read is none of the versions.
-  const themeVersion = !theme || !versions ? null : edited ? versions.length : configHash(theme.config) === project.savedHash ? project.savedVersion : null;
+  const { versions: shown, themeVersion }: Pick<WithHandEdits, "versions" | "themeVersion"> = versions ? withHandEdits(project, versions, theme) : { versions: [], themeVersion: null };
+  const at = whereItIs(project, job);
+  const asked = at.state === "ready" ? undefined : askedIn(job);
+  const change = asked?.step === "change" && placeIn(shown, asked.version) ? asked : null;
+  // The one the writer is working from now, or the one "Try again" would start from.
+  const askedOf = change && (at.state === "failed" ? startsFrom({ versions: shown, themeVersion }, change.version, job!.createdAt) : change.version);
   return {
     id: project.id,
     idea: project.idea,
     voice: StoryVoiceSchema.parse(project.voice),
     feel: StoryFeelSchema.parse(project.feel),
-    ...whereItIs(project, job),
+    ...at,
+    askedOf,
     readable,
     ideaSets: ideaSets ?? [],
     ideaSetsLeft: left(MAX_IDEA_SETS, ideaSets?.length ?? 0),
@@ -462,7 +667,7 @@ export async function listStories(userId: string): Promise<StoryListItem[]> {
     where: { userId },
     orderBy: { updatedAt: "desc" },
     take: LISTED,
-    select: { id: true, idea: true, ideaSets: true, versions: true, jobId: true, savedJobId: true, themeId: true, updatedAt: true },
+    select: { id: true, idea: true, ideaSets: true, versions: true, jobId: true, savedJobId: true, tries: true, themeId: true, updatedAt: true },
   });
   const ids = (list: Array<string | null>) => list.filter((x): x is string => !!x);
   const [jobs, themes] = await Promise.all([
@@ -478,9 +683,11 @@ export async function listStories(userId: string): Promise<StoryListItem[]> {
   });
 }
 
-/** The story a saved theme came from, if it was made in the story maker. */
-export async function storyForTheme(userId: string, themeId: string): Promise<{ projectId: string } | null> {
+/** The story a saved theme came from, if it was made in the story maker, and the version that theme is now, when it can be told. */
+export async function storyForTheme(userId: string, themeId: string): Promise<{ projectId: string; version: number | null } | null> {
   if (!themeId || !(await isThemeAdmin(userId))) return null;
-  const project = await db.storyProject.findFirst({ where: { userId, themeId }, orderBy: { updatedAt: "desc" }, select: { id: true } });
-  return project && { projectId: project.id };
+  const project = await db.storyProject.findFirst({ where: { userId, themeId }, orderBy: { updatedAt: "desc" } });
+  if (!project) return null;
+  const versions = readVersions(project);
+  return { projectId: project.id, version: versions && withHandEdits(project, versions, await savedThemeOf(project)).themeVersion };
 }

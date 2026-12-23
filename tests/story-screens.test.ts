@@ -11,12 +11,12 @@ import { PermanentProviderError, RefusalError } from "@/lib/providers/types";
 import { OUT_OF_REACH } from "@/lib/books/storyMerge";
 import { getOwnTheme, saveCustomTheme } from "@/lib/customThemes";
 import { drainQueue } from "@/lib/jobs/runner";
-import { IDEA_MAX, NOTE_MAX, STORY_FEEL_LABELS, STORY_FEEL_LINES, STORY_FEELS, withStandIns, type StoryVersion } from "@/lib/schemas/storyMaker";
+import { IDEA_MAX, MAX_TRIES, NOTE_MAX, STORY_FEEL_LABELS, STORY_FEEL_LINES, STORY_FEELS, withStandIns, type StoryVersion } from "@/lib/schemas/storyMaker";
 import { HOUSE_VOICES } from "@/lib/schemas/storyRules";
 import { VOICES } from "@/lib/schemas/voices";
 import type { ThemeConfig } from "@/lib/schemas/theme";
-import { askForChange, moreIdeas, planFromCard, saveStory, startStory, storyView, STORY_WORKING } from "@/lib/storyMaker";
-import { readPick, shownVersion, storyStatus, versionLabels } from "@/lib/storyPage";
+import { askForChange, moreIdeas, planFromCard, saveStory, startStory, storyForTheme, storyView, STORY_WORKING, tryStoryAgain } from "@/lib/storyMaker";
+import { firstOutline, readPick, seenOf, shownVersion, storyStatus, versionLabels } from "@/lib/storyPage";
 import { syncBuiltInThemes } from "@/lib/themes";
 import { answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 import { makeUser, resetDb } from "./helpers";
@@ -149,6 +149,8 @@ async function ok<T extends { ok: boolean }>(res: Promise<T>): Promise<Extract<T
   return r as Extract<T, { ok: true }>;
 }
 const view = async (id: string) => (await storyView(admin.id, id))!;
+/** What the story's page shows now, as its forms send it back. */
+const seen = async (id: string) => seenOf((await view(id)).versions);
 const started = async (idea = IDEA) => (await ok(startStory(admin.id, { idea, voice: "big-hearted", feel: "cozy" }))).projectId;
 async function withIdeas(idea?: string) {
   const id = await started(idea);
@@ -175,6 +177,23 @@ const putTheme = async (themeId: string, edit: (c: ThemeConfig) => object) => {
   const { config } = (await getOwnTheme(admin.id, themeId))!;
   await db.theme.update({ where: { id: themeId }, data: { config: JSON.parse(JSON.stringify({ ...config, ...edit(config) })) as Prisma.InputJsonValue } });
 };
+/** A planned line changed by hand in the theme editor. */
+async function editByHand(themeId: string, page: number, line: string) {
+  await new Promise((r) => setTimeout(r, 5));
+  const { config } = (await getOwnTheme(admin.id, themeId))!;
+  const s = config.starters![0];
+  await ok(saveCustomTheme(admin.id, themeId, { ...config, starters: [{ ...s, plan: { ...s.plan!, pages: s.plan!.pages.map((l, i) => (i === page - 1 ? line : l)) } }] }));
+}
+/** Asks for changes that all fail, until the story rests. */
+async function untilItRests(id: string, version = 0) {
+  const plan = vi.spyOn(MockStoryProvider.prototype, "planStory").mockRejectedValue(new RefusalError());
+  await change(id, version, "Make the bucket sing");
+  for (let i = 1; i < MAX_TRIES; i++) {
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+  }
+  plan.mockRestore();
+}
 const setVersions = (id: string, versions: StoryVersion[]) => db.storyProject.update({ where: { id }, data: { versions: versions as unknown as Prisma.InputJsonValue } });
 
 describe("the story maker's screens are for admins only", () => {
@@ -236,10 +255,10 @@ describe("the story maker's actions", () => {
     await drainQueue();
     expect((await view(id)).chosen).toEqual({ set: 1, card: 2 });
     // A change to any version ends on the page of the newest one.
-    expect(await outcome(() => actions.askForChangeAction(null, form({ projectId: id, version: "0", note: "On page 9 make it a goat" })))).toBe(`/themes/stories/${id}`);
+    expect(await outcome(async () => actions.askForChangeAction(null, form({ projectId: id, version: "0", note: "On page 9 make it a goat", seen: await seen(id) })))).toBe(`/themes/stories/${id}`);
     await drainQueue();
     expect((await view(id)).versions.at(-1)).toMatchObject({ kind: "change", note: "On page 9 make it a goat" });
-    const saved = (await outcome(() => actions.saveStoryAction(null, form({ projectId: id, version: "1" })))) as string;
+    const saved = (await outcome(async () => actions.saveStoryAction(null, form({ projectId: id, version: "1", seen: await seen(id) })))) as string;
     const { theme, themeVersion } = await view(id);
     expect(saved).toBe(`/themes/${theme!.id}?saved=1`);
     expect(themeVersion).toBe(1);
@@ -261,10 +280,13 @@ describe("the story maker's actions", () => {
     expect(await actions.planFromCardAction(null, form({ projectId: id, pick: "7-7" }))).toEqual({ message: expect.stringMatching(/couldn't find that idea/) });
     expect(await actions.askForChangeAction(null, form({ projectId: id, version: "0", note: "  " }))).toEqual({ message: "Tell us what you'd like to change." });
     // A form with no version in it, or a wrong one, never means the first version.
+    const now = await seen(id);
     for (const version of ["", "-1", "0.5", "first", "7"]) {
-      expect(await actions.askForChangeAction(null, form({ projectId: id, version, note: "Add a goat" })), version).toEqual({ message: expect.stringMatching(/couldn't find that version/) });
-      expect(await actions.saveStoryAction(null, form({ projectId: id, version })), version).toEqual({ message: expect.stringMatching(/couldn't find that version/) });
+      expect(await actions.askForChangeAction(null, form({ projectId: id, version, note: "Add a goat", seen: now })), version).toEqual({ message: expect.stringMatching(/couldn't find that version/) });
+      expect(await actions.saveStoryAction(null, form({ projectId: id, version, seen: now })), version).toEqual({ message: expect.stringMatching(/couldn't find that version/) });
     }
+    // Nor does one that doesn't say what its page showed count as up to date.
+    for (const action of [actions.askForChangeAction, actions.saveStoryAction]) expect(await action(null, form({ projectId: id, version: "0", note: "Add a goat" }))).toEqual({ message: expect.stringMatching(/changed in the meantime/) });
     expect(await actions.tryStoryAgainAction(null, form({ projectId: id }))).toEqual({ message: expect.stringMatching(/nothing to try again/) });
     expect(await db.generationJob.count()).toBe(jobs);
     expect(await db.theme.count({ where: { ownerId: admin.id } })).toBe(0);
@@ -518,6 +540,10 @@ describe("an outline", () => {
     for (const line of check) expect(words(part(html, "things-to-check"))).toContain(line);
     expect(html.indexOf("Things to check")).toBeLessThan(html.indexOf("Page by page"));
     expect(words(part(html, "writer-notes"))).toContain("Never say who lights the lantern before page 17.");
+    // The safety rules go into every book, so they can be read here too.
+    const rules = part(html, "story-rules");
+    expect(words(rules)).toMatch(/^Story rules These keep the story safe and gentle\. They go into every book too\./);
+    for (const rule of theme.contentRules) expect(words(rules)).toContain(withStandIns(rule));
     // A first outline has nothing new in it, and nothing to go back to.
     expect(words(part(html, "page-by-page"))).not.toContain("New");
     for (const no of ["what-changed", "versions", "earlier-version", "story-failed", "story-working", "nothing-to-change"]) expect(has(html, no), no).toBe(false);
@@ -553,6 +579,21 @@ describe("an outline", () => {
     // The admin's own words are quoted, not told.
     expect(part(html, "what-changed")).toMatch(/<q [^>]*>On page 9 make the hen a goat<\/q>/);
     expectHouseRules(html, "Save this story");
+  });
+
+  it("lists everything else a change moved, also when nothing on the pages did", async () => {
+    const id = await withOutline();
+    await change(id, 0, "On page 9 make the hen a goat");
+    expect(has(await story(id), "also-changed")).toBe(false);
+    const { versions } = await view(id);
+    const alsoChanged = ["A rule was taken out: the child never goes out alone in the evening", "The character Old Tansy was replaced by Captain Wick."];
+    await setVersions(id, [versions[0], { ...versions[1], changed: "Page 9 has a goat now.", alsoChanged }]);
+    const html = await story(id);
+    expect(words(part(html, "what-changed"))).toBe("What changed Page 9 has a goat now. These changed too: A rule was taken out: Theo never goes out alone in the evening The character Old Tansy was replaced by Captain Wick. You asked: On page 9 make the hen a goat");
+    expect(part(html, "also-changed").match(/<li/g)).toHaveLength(2);
+    expectHouseRules(html, "Save this story");
+    await setVersions(id, [versions[0], { ...versions[1], changed: null, alsoChanged }]);
+    expect(words(part(await story(id), "what-changed"))).toMatch(/^What changed These changed too:/);
   });
 
   it("takes a change with an example to go by, and says how many are left", async () => {
@@ -674,10 +715,7 @@ describe("saving, and what comes after", () => {
 
   it("hand edits show as the newest version, and as saved", async () => {
     const { id, themeId } = await withTheme();
-    const { config } = (await getOwnTheme(admin.id, themeId))!;
-    const s = config.starters![0];
-    await new Promise((r) => setTimeout(r, 5));
-    await ok(saveCustomTheme(admin.id, themeId, { ...config, starters: [{ ...s, plan: { ...s.plan!, pages: s.plan!.pages.map((l, i) => (i === 5 ? "The child whistles at the moon." : l)) } }] }));
+    await editByHand(themeId, 6, "The child whistles at the moon.");
     const html = await story(id);
     expectHouseRules(html, "Make test book");
     expect(words(part(html, "page-6"))).toBe("Page 6 New Theo whistles at the moon.");
@@ -773,11 +811,208 @@ describe("versions", () => {
   it("are counted so that no two have the same name", () => {
     const of = (...kinds: StoryVersion["kind"][]) => versionLabels(kinds.map((kind) => ({ kind })));
     expect(of("outline", "change", "outline", "change", "saved", "outline")).toEqual(["First outline", "Change 1", "Second outline", "Change 2", "Edited by hand", "Third outline"]);
+    expect(of("outline", "saved", "change", "saved")).toEqual(["First outline", "Edited by hand", "Change 1", "Edited by hand 2"]);
     expect(shownVersion([1, 2, 3], "0")).toBe(0);
     expect(shownVersion([1, 2, 3], undefined)).toBe(2);
     expect(shownVersion([1, 2, 3], ["0"])).toBe(2);
+    expect(shownVersion([1, 2, 3], undefined, 1)).toBe(1);
+    expect(shownVersion([1, 2, 3], "2", 1)).toBe(2);
     expect(readPick("2-1")).toEqual({ set: 2, card: 1 });
     for (const bad of [null, "", "2", "2-", "a-b", "-1-0", "1-1-1"]) expect(readPick(bad), String(bad)).toBeNull();
+  });
+
+  it("belong to the outline they come from, also when one doesn't say, or says something impossible", () => {
+    const of = (...list: Array<[StoryVersion["kind"], number?]>) => list.map(([kind, from]) => ({ kind, ...(from === undefined ? {} : { from }) }));
+    const mixed = of(["outline"], ["outline"], ["change", 0], ["saved", 2], ["change", 1], ["change", 3]);
+    expect(mixed.map((_, i) => firstOutline(mixed, i))).toEqual([0, 1, 0, 0, 1, 0]);
+    const old = of(["outline"], ["change"], ["outline"], ["change", 9], ["change", -1], ["change", 5]);
+    expect(old.map((_, i) => firstOutline(old, i))).toEqual([0, 0, 2, 2, 2, 2]);
+  });
+});
+
+describe("a saved story and the versions around it", () => {
+  it("a change that isn't saved says so near the top, and leads to the one that is", async () => {
+    const { id, themeId } = await withTheme();
+    expect(has(await story(id), "not-the-saved-one")).toBe(false);
+    await change(id, 0, "On page 3 add a hat");
+    const html = await story(id);
+    const top = part(html, "not-the-saved-one");
+    expect(words(top)).toBe("This version isn't saved yet. The one in your themes is First outline. Open the saved one");
+    expect(top).toContain(`href="/themes/stories/${id}?v=0"`);
+    expect(html.indexOf("not-the-saved-one")).toBeLessThan(html.indexOf("Page by page"));
+    // Where the saved theme's own page leads: the version it is, which says which one it is.
+    const { version } = (await storyForTheme(admin.id, themeId))!;
+    const saved = await story(id, { v: String(version) });
+    expect(words(part(saved, "earlier-version"))).toBe("This is the version in your themes: First outline. There is a newer one that isn't saved. Asking for a change works on this one. Open the newest");
+    expect(hidden(part(saved, "ask-for-changes"), "version")).toBe("0");
+    expectHouseRules(saved, "Make test book");
+  });
+
+  it("another idea's outline says before the save that both stories stay, and saving it does that", async () => {
+    const { id, themeId } = await withTheme();
+    await ok(planFromCard(admin.id, id, { set: 0, card: 1 }));
+    await drainQueue();
+    const html = await story(id);
+    const [first, second] = (await view(id)).versions.map((v) => v.theme.starters![0].title);
+    expect(words(part(html, "another-story"))).toBe(`This is a different story from ${first}, which stays in your themes. Saving makes this one a theme too, with a story page of its own.`);
+    expect(words(part(html, "not-the-saved-one"))).toBe(`This version isn't saved yet. The one in your themes is ${first}. Open the saved one`);
+    expect(words(html)).not.toContain("Saving updates");
+    expectHouseRules(html, "Save this story");
+    const save = part(html, "save-story");
+    const address = (await outcome(() => actions.saveStoryAction(null, form({ projectId: id, version: hidden(save, "version")!, seen: hidden(save, "seen")! })))) as string;
+    expect(address).toMatch(/^\/themes\/[a-z0-9]+\?saved=1$/);
+    expect(address).not.toContain(themeId);
+    const list = words(await themes());
+    for (const title of [first, second]) expect(list.match(new RegExp(title, "g"))!.length).toBeGreaterThanOrEqual(2);
+    // The first one's page is as it was before the second outline.
+    expectHouseRules(await story(id), "Make test book");
+    expect(has(await story(id), "versions")).toBe(false);
+    // The same card written twice is another outline of it, not a different story.
+    await ok(planFromCard(admin.id, id, { set: 0, card: 0 }));
+    await drainQueue();
+    expect(words(part(await story(id), "another-story"))).toMatch(new RegExp(`^This is another outline of ${first}, which stays`));
+  });
+
+  it("the forms of a page left open are refused, and say to keep what was typed", async () => {
+    const { id, themeId } = await withTheme();
+    await change(id, 0, "On page 3 add a hat");
+    const open = await story(id, { v: "0" });
+    const ask = part(open, "ask-for-changes");
+    const old = await story(id);
+    const save = part(old, "save-story");
+    await editByHand(themeId, 6, "The child whistles at the moon.");
+    const jobs = await db.generationJob.count();
+    checks.mockClear();
+    const sent = (html: string) => ({ projectId: id, version: hidden(html, "version")!, seen: hidden(html, "seen")! });
+    expect(await actions.askForChangeAction(null, form({ ...sent(ask), note: "On page 9 add a goat" }))).toEqual({ message: "This story changed in the meantime, so nothing was saved. Refresh the page, then try again. Copy your words first, because refreshing empties the box." });
+    expect(await actions.saveStoryAction(null, form(sent(save)))).toEqual({ message: "This story changed in the meantime, so nothing was saved. Refresh the page, then try again." });
+    expect(checks).not.toHaveBeenCalled();
+    expect(await db.generationJob.count()).toBe(jobs);
+    // Drawn again, the same buttons work.
+    expect(await outcome(async () => actions.askForChangeAction(null, form({ ...sent(part(await story(id, { v: "2" }), "ask-for-changes")), note: "On page 9 add a goat" })))).toBe(`/themes/stories/${id}`);
+  });
+
+  it("a change written while the theme was edited by hand is shown, and says what it doesn't have", async () => {
+    const { id, themeId } = await withTheme();
+    await ok(askForChange(admin.id, id, { version: 0, note: "On page 9 add a goat" }));
+    await editByHand(themeId, 6, "The child whistles at the moon.");
+    await drainQueue();
+    const html = await story(id);
+    // The page opens on the answer that was paid for, not on the edits.
+    expect(words(part(html, "what-changed"))).toContain("You asked: On page 9 add a goat");
+    const without = part(html, "without-edits");
+    expect(words(without)).toBe("Your own edits from the theme editor are not in this version, because it was written from an older copy. To have both, open your edits and ask for the change there. Open your edits");
+    expect(without).toContain(`href="/themes/stories/${id}?v=1"`);
+    expect(words(part(html, "edits-dropped"))).toBe("Your own edits from the theme editor are not in this version, so saving it takes them out of your theme. They stay here under Versions: Edited by hand.");
+    expectHouseRules(html, "Save this story");
+    // The outline they were made to is an earlier version: only saving it would take them out.
+    const first = await story(id, { v: "0" });
+    expect(has(first, "without-edits")).toBe(false);
+    expect(has(first, "edits-dropped")).toBe(true);
+    // Asked of the edits, a change has them.
+    await change(id, 1, "On page 9 add a goat");
+    const both = await story(id);
+    for (const no of ["without-edits", "edits-dropped"]) expect(has(both, no), no).toBe(false);
+    expect(words(part(both, "page-6"))).toContain("Theo whistles at the moon.");
+  });
+
+  it("a change asked of an earlier version stays on that version while it is made, and when it fails", async () => {
+    const id = await withOutline();
+    await change(id, 0, "On page 3 add a hat");
+    await ok(askForChange(admin.id, id, { version: 0, note: "Make the bucket sing" }));
+    const working = await story(id);
+    expect(words(part(working, "earlier-version"))).toBe("You're looking at an earlier version: First outline. Open the newest");
+    expect(part(working, "earlier-version")).toContain(`href="/themes/stories/${id}?v=1"`);
+    expectHouseRules(working, null);
+    const plan = vi.spyOn(MockStoryProvider.prototype, "planStory").mockRejectedValueOnce(new RefusalError());
+    await drainQueue();
+    const failed = await story(id);
+    const ask = part(failed, "ask-for-changes");
+    expect(ask).toMatch(/<textarea[^>]*>Make the bucket sing<\/textarea>/);
+    expect(hidden(ask, "version")).toBe("0");
+    expect(words(ask)).toContain("Your change starts from the version shown here: First outline.");
+    // The newest is one tap away, and so is the way back.
+    const newest = await story(id, { v: "1" });
+    expect(hidden(part(newest, "ask-for-changes"), "version")).toBe("1");
+    expect(part(newest, "versions")).toContain(`href="/themes/stories/${id}"`);
+    expect(has(newest, "earlier-version")).toBe(false);
+    // Once it works, the story opens on what is new.
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+    expect(plan).toHaveBeenCalled();
+    expect(words(part(await story(id), "what-changed"))).toContain("Make the bucket sing");
+  });
+
+  it("with no changes left, the saved version starts three new ones right there", async () => {
+    const { id, themeId } = await withTheme();
+    for (const n of [3, 4, 5]) await change(id, 0, `On page ${n} add a hat`);
+    // A version that isn't saved has a Save button to press.
+    const newest = await story(id);
+    expect(words(part(newest, "no-changes-left"))).toBe("You've used all 3 changes. Save the story to get 3 more.");
+    expect(buttons(part(newest, "ask-for-changes"))).toEqual([]);
+    const html = await story(id, { v: "0" });
+    const none = part(html, "no-changes-left");
+    expect(words(none)).toBe("You've used all 3 changes. You can have 3 more, starting from this version: it is the one in your themes. Start 3 new changes");
+    expect(none).toMatch(/<button class="ss-btn ss-btn--secondary/);
+    expect(none).not.toMatch(/Save the story/);
+    expectHouseRules(html, "Make test book");
+    const theme = await getOwnTheme(admin.id, themeId);
+    // It stays on the page, and the box is there.
+    expect(await outcome(() => actions.saveStoryAction(null, form({ projectId: id, version: hidden(none, "version")!, seen: hidden(none, "seen")!, then: hidden(none, "then")! })))).toEqual({});
+    const after = await story(id, { v: "0" });
+    expect(words(part(after, "ask-for-changes"))).toContain("3 of 3 changes left");
+    expect((await getOwnTheme(admin.id, themeId))!.config).toEqual(theme!.config);
+    expect((await view(id)).versions).toHaveLength(4);
+    // The same after a hand edit: the edited version is the saved one.
+    for (const n of [6, 7, 8]) await change(id, 0, `On page ${n} add a hat`);
+    await editByHand(themeId, 6, "The child whistles at the moon.");
+    const edited = part(await story(id), "no-changes-left");
+    expect(buttons(edited)).toEqual(["Start 3 new changes"]);
+    expect(await outcome(() => actions.saveStoryAction(null, form({ projectId: id, version: hidden(edited, "version")!, seen: hidden(edited, "seen")!, then: "ask" })))).toEqual({});
+    expect(await view(id)).toMatchObject({ changesLeft: 3, themeVersion: 7 });
+  });
+});
+
+describe("a story whose steps keep failing", () => {
+  it("rests: the outline page says why and until when, instead of any button that would be refused", async () => {
+    const id = await withOutline();
+    await untilItRests(id);
+    const html = await story(id);
+    const REST = "That didn't work 3 times in a row, and each try costs a little. You can try again in about an hour.";
+    const failed = part(html, "story-failed");
+    expect(words(failed)).toBe(`That didn't work We couldn't make that change just now. It didn't use up one of your changes. ${REST} You asked: Make the bucket sing`);
+    expect(buttons(failed)).toEqual([]);
+    expect(words(part(html, "ask-for-changes"))).toBe(`Ask for changes ${REST}`);
+    expect(has(html, "other-ideas")).toBe(false);
+    // What is there can still be saved.
+    expect(buttons(html)).toEqual(["Save this story", "Yes, delete it"]);
+    expectHouseRules(html, "Save this story");
+    const cards = await story(id, { ideas: "1" });
+    expect(words(part(cards, "story-failed"))).toContain(REST);
+    expect(cards.match(/data-testid="idea-card"/g)).toHaveLength(3);
+    expect(cards).not.toMatch(/type="radio"|You&#x27;ve had all/);
+    expect(buttons(cards)).toEqual(["Yes, delete it"]);
+    expectHouseRules(cards, null);
+    // An hour later everything is back, with the note still in the box.
+    await db.generationJob.updateMany({ where: { status: "failed" }, data: { finishedAt: new Date(Date.now() - 3601_000) } });
+    const later = await story(id);
+    expect(buttons(part(later, "story-failed"))).toEqual(["Try again"]);
+    expect(part(later, "ask-for-changes")).toMatch(/<textarea[^>]*>Make the bucket sing<\/textarea>/);
+  });
+
+  it("with no ideas yet, leads to a new story instead", async () => {
+    const suggest = vi.spyOn(MockStoryProvider.prototype, "suggestStories").mockRejectedValue(new RefusalError());
+    const id = await withIdeas();
+    for (let i = 1; i < MAX_TRIES; i++) {
+      await ok(tryStoryAgain(admin.id, id));
+      await drainQueue();
+    }
+    expect(suggest).toHaveBeenCalledTimes(MAX_TRIES);
+    const html = await story(id);
+    expect(words(part(html, "story-resting"))).toMatch(/^That didn't work 3 times in a row/);
+    expect(buttons(html)).toEqual(["Yes, delete it"]);
+    expect(html).toContain('href="/themes/stories/new"');
+    expectHouseRules(html, null);
   });
 });
 
