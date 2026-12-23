@@ -21,6 +21,8 @@ export function jobEstimate(type: string): number {
   if (type === "book.artdirect") return 0.25;
   // The whole-book check: one careful look at every story page.
   if (type === "book.check") return BOOK_CHECK_USD.anthropic ?? 0.2;
+  // The admin story maker: a first outline or a round of changes, the dearer of its steps (three ideas cost less).
+  if (type === "story.draft") return 0.17;
   const pic = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration + (VISION_CHECK_USD.anthropic ?? 0.03);
   // The set picture: up to 2 draws at 1K and 2 checks, inside one page's figure.
   if (type === "page.illustrate" || type === "page.edit" || type === "book.cover" || type === "book.set") return pic;
@@ -59,6 +61,8 @@ export async function jobCeilingUsd(job: Pick<GenerationJob, "type" | "bookId">)
     if (job.type === "character.bible") return ceilingFor(jobEstimate(job.type), storyTryUsd(MAX_TOKENS.describeCharacter, INPUT_TOKENS.describeCharacter));
     // The whole-book check, for all its automatic tries together (about $0.52 at Sonnet prices).
     if (job.type === "book.check") return ceilingFor(jobEstimate(job.type), oneTryUsd(getConfig().VISION_MODEL, MAX_TOKENS.bookCheck, INPUT_TOKENS.bookCheck));
+    // The admin story maker, for all of a step's automatic tries together. Admins have no other limit on what a step may cost.
+    if (job.type === "story.draft") return ceilingFor(jobEstimate(job.type), storyTryUsd(MAX_TOKENS.planStory, INPUT_TOKENS.planStory));
     if (job.type !== "book.pages" && job.type !== "book.artdirect") return null;
     const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, select: { options: true, castSnapshot: true } }) : null;
     const castSize = Array.isArray(book?.castSnapshot) ? book.castSnapshot.length : 0;

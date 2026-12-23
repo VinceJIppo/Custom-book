@@ -305,11 +305,11 @@ const isPrintRender = (job: Pick<GenerationJob, "type">) => PRINT_RENDER_JOBS.in
  * The only jobs a worker starts while a print render runs. A render keeps the processor busy for
  * minutes and takes about a gigabyte with its browser, on the machine the website uses too, so the
  * other slots keep to work that mostly waits on another service: the story's words and picture
- * plans, order and clean-up steps, and the printer's check of finished files. Pictures, drawings,
+ * plans, the admin story maker's steps, order and clean-up steps, and the printer's check of finished files. Pictures, drawings,
  * the whole-book check and collecting overnight pictures (all image work) wait until it is done.
  * PRINT_RENDER_SIDE_JOBS "all" lifts this (anything but a second render).
  */
-export const LIGHT_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep"];
+export const LIGHT_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep", "story.draft"];
 
 /** What a slot may claim now: beside a print render, while print renders wait for memory, or anything. */
 export function claimFilter(printing: boolean, holdPrints: boolean): { only?: JobType[]; skip?: JobType[] } {
