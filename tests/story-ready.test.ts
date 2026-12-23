@@ -356,7 +356,7 @@ describe("the story's page (/themes/<id>)", () => {
     await project((await makeUser("someone@example.com")).id);
     expect(await link()).toBeUndefined();
     const mine = await project(admin.id);
-    expect(await link()).toContain(`href="/themes/stories/${mine.id}"`);
+    expect(await link()).toContain(`href="/themes/stories/${mine.id}?v=0"`);
     expect(await link()).toContain('class="ss-btn ss-btn--secondary"');
     expect(await link()).toContain(">Ask for changes<");
     expectHouseRules(await open(id));
