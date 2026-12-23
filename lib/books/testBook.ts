@@ -20,6 +20,15 @@ export function testStoryOf<T extends { config: ThemeConfig }>(theme: T): HouseS
 }
 
 /**
+ * Where the story behind a book is changed: the admin's own theme it was made from (`own`, read and checked by
+ * the caller), or null when that theme isn't theirs, is gone, or the book wasn't written from its one story.
+ */
+export function storyHrefOf(book: Pick<Book, "options">, own: { id: string; config: ThemeConfig } | null): string | null {
+  const { starterId } = book.options as { starterId?: string };
+  return own && starterId && testStoryOf(own) ? `/themes/${own.id}` : null;
+}
+
+/**
  * The planned line of each story page, in page order, with the family's names as the writer saw them.
  * Null when the book's own frozen story has no page plan, or a plan with another number of pages (the
  * writer steps past such a plan too: approvedPlan in storyPrompts.ts). For admins only: the caller checks.

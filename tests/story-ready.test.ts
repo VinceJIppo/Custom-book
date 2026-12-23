@@ -28,6 +28,7 @@ import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import { duplicateTheme, getOwnTheme } from "@/lib/customThemes";
 import { storyProblems } from "@/lib/schemas/storyRules";
 import { houseStories, ThemeConfigSchema, type ThemeConfig } from "@/lib/schemas/theme";
+import { outlineHref } from "@/lib/storyEdit";
 import { finishedStory } from "@/lib/storyFile";
 import { listThemesForUser, loadBuiltInThemeFiles, syncBuiltInThemes } from "@/lib/themes";
 import { BUILT_IN_THEME_FILES } from "@/themes";
@@ -359,6 +360,10 @@ describe("the story's page (/themes/<id>)", () => {
     expect(await link()).toContain('class="ss-btn ss-btn--secondary"');
     expect(await link()).toContain(">Ask for changes<");
     expectHouseRules(await open(id));
+    // The version the theme was saved from, when it is known: the newest one may be a change that was turned down.
+    expect(outlineHref({ projectId: "p1", version: 0 })).toBe("/themes/stories/p1?v=0");
+    expect(outlineHref({ projectId: "p1", version: 3 })).toBe("/themes/stories/p1?v=3");
+    expect(outlineHref({ projectId: "p1", version: null })).toBe("/themes/stories/p1");
     await db.storyProject.delete({ where: { id: mine.id } });
     expect(await link()).toBeUndefined();
   });

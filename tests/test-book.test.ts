@@ -13,7 +13,7 @@ import { HOUSE_STYLE, type StoryPlan, type ThemeConfig } from "@/lib/schemas/the
 import { createChild, createGrownUp, createPet } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { storyContextFor } from "@/lib/books/context";
-import { plannedLines, testStoryOf } from "@/lib/books/testBook";
+import { plannedLines, storyHrefOf, testStoryOf } from "@/lib/books/testBook";
 import { safeReturnTo } from "@/lib/family";
 import { drainQueue } from "@/lib/jobs/runner";
 import { SimpleBookForm } from "@/components/SimpleBookForm";
@@ -368,6 +368,33 @@ describe("the planned lines on the review screen", () => {
     expectHouseRules(html);
   });
 
+  it("come with a way back to the story, for a book made from one of the admin's own", async () => {
+    const note = (html: string) => /<p[^>]*data-testid="story-note"[\s\S]*?<\/p>/.exec(html)?.[0];
+    const id = await reviewed(admin);
+    const { themeId } = await db.book.findUniqueOrThrow({ where: { id } });
+    const open = async () => renderToStaticMarkup(await bookPage(admin, id));
+    const html = await open();
+    const said = note(html)!;
+    expect(said.replace(/<[^>]*>/g, "")).toBe("Changes here are only for this book. To change the story itself, open the story.");
+    expect(said).toMatch(new RegExp(`<a class="[^"]*min-h-11[^"]*" href="/themes/${themeId}">open the story</a>`));
+    expect(html.indexOf(said)).toBeLessThan(html.indexOf('data-testid="review-page-1"'));
+    expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
+    // A story without a plan has no planned lines, and what is changed here stays here all the same.
+    const bare = await ownStory(admin, {}, {}, "no-plan");
+    const plain = renderToStaticMarkup(await bookPage(admin, await reviewed(admin, { theme: bare })));
+    expect(plain).not.toContain('data-testid="planned-note"');
+    expect(note(plain)).toContain(`href="/themes/${bare}"`);
+    // A built-in story, and a brand-new one written in the world of their theme, have no story of theirs behind them.
+    expect(note(renderToStaticMarkup(await bookPage(admin, await reviewed(admin, { theme: moon.id }))))).toBeUndefined();
+    const book = await db.book.findUniqueOrThrow({ where: { id } });
+    expect(storyHrefOf(book, { id: themeId, config: moon.config })).toBe(`/themes/${themeId}`);
+    expect(storyHrefOf(book, null)).toBeNull();
+    expect(storyHrefOf({ options: { ...(book.options as object), starterId: undefined } }, { id: themeId, config: moon.config })).toBeNull();
+    // Theirs no longer: the theme now belongs to someone else.
+    await db.theme.update({ where: { id: themeId }, data: { ownerId: otherAdmin.id } });
+    expect(note(await open())).toBeUndefined();
+  });
+
   it("never reach a parent, in the page or in what the browser is sent", async () => {
     // A parent's book of a story with a plan, as every book of a published one will be.
     const id = await reviewed(parent);
@@ -375,8 +402,10 @@ describe("the planned lines on the review screen", () => {
     const page = await bookPage(parent, id);
     const html = renderToStaticMarkup(page);
     expect(html).toContain('data-testid="review-page-20"');
-    expect(html).not.toMatch(/planned|outline/i);
+    expect(html).not.toMatch(/planned|outline|open the story|only for this book|href="\/themes/i);
     expect(html).not.toContain(SECRET);
+    // The parent's own old theme, even: the way to it is for admins.
+    expect(sent(page)).not.toMatch(/storyHref|\/themes/);
     // Every prop on the page, and StoryReview's own: the pages carry nothing but their words.
     expect(sent(page)).toContain('"storyNumber":20');
     expect(sent(page)).not.toContain(SECRET);

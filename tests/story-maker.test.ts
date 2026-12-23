@@ -594,7 +594,7 @@ describe("saving a story", () => {
     expect(await row(id)).toMatchObject({ themeId, savedVersion: 1, changesUsed: 0, savedHash: configHash(saved.config) });
     expect(await view(id)).toMatchObject({ theme: { id: themeId, name: saved.name }, savedVersion: 1, changesLeft: MAX_CHANGES });
     expect((await view(id)).versions).toHaveLength(2);
-    expect(await storyForTheme(admin.id, themeId)).toEqual({ projectId: id });
+    expect(await storyForTheme(admin.id, themeId)).toMatchObject({ projectId: id });
     // Again, from the first outline: the same theme.
     expect((await ok(saveStory(admin.id, id, 0))).themeId).toBe(themeId);
     expect(planOf((await getOwnTheme(admin.id, themeId))!.config).pages).toEqual(planOf(first).pages);

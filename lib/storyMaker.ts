@@ -479,8 +479,8 @@ export async function listStories(userId: string): Promise<StoryListItem[]> {
 }
 
 /** The story a saved theme came from, if it was made in the story maker. */
-export async function storyForTheme(userId: string, themeId: string): Promise<{ projectId: string } | null> {
+export async function storyForTheme(userId: string, themeId: string): Promise<{ projectId: string; version: number | null } | null> {
   if (!themeId || !(await isThemeAdmin(userId))) return null;
   const project = await db.storyProject.findFirst({ where: { userId, themeId }, orderBy: { updatedAt: "desc" }, select: { id: true } });
-  return project && { projectId: project.id };
+  return project && { projectId: project.id, version: null };
 }
