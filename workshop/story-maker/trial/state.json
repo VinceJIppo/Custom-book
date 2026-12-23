@@ -1,0 +1,62 @@
+{
+  "project": {
+    "id": "cmy0j6jlc0009ox1ns2h1n1ws",
+    "userId": "cmy0j6hmf0000ox1nldd73vjc",
+    "idea": "A child finds a tiny door at the bottom of the garden, and somebody very small has lost the key.",
+    "voice": "big-hearted",
+    "feel": "surprise",
+    "ideaSets": [
+      {
+        "note": null,
+        "cards": [
+          {
+            "title": "Tea at the Bottom of the Garden",
+            "summary": "Your child finds a door no taller than a teacup at the end of the garden, and a very small gardener who has lost her key.",
+            "trait": "Patience",
+            "whimsy": 2,
+            "fun": "Tea from a thimble, one crumb for a feast, and a very small kettle that whistles very politely.",
+            "plot": "A tiny door sits in the roots of the old fence, and Miss Pim, a very small gardener, waits on her step with no key and a kettle she cannot reach. A grown-up weeds the far flower bed. Early on, the child is shown lying on the lawn each afternoon to watch the low sun make the grass sparkle. Digging and poking would only squash the clover, so the child sits still and waits for that light. One small glint shines out, and the key is found. Inside there is tea in a thimble, and a knock on the fence each afternoon."
+          },
+          {
+            "title": "The Lantern Rule",
+            "summary": "Your child finds a tiny key in the grass. Somewhere in the garden is the door it fits, and a very small someone is waiting outside it as the light fades.",
+            "trait": "Noticing",
+            "whimsy": 4,
+            "fun": "Every tiny door has its own leaf doormat, and the lantern flickers on at the worst possible moment.",
+            "plot": "The child finds a tiny key with a clover-shaped head while a grown-up pegs washing nearby. Mr. Tock, a very small postman, is locked out, and the rule of the garden is that a tiny door not opened by lantern-light stays shut until spring. The child checks the doors by the fence, the shed and the flowerpots, and each has a doormat with a different leaf. The lantern glows, the first door is wrong, and time is short. Then the child remembers the key's clover head, finds the clover mat, and the door opens. Mr. Tock delivers a tiny letter of thanks."
+          },
+          {
+            "title": "Who Took the Tiny Key",
+            "summary": "A tiny door stands at the end of the garden, and its key is gone. Your child finds muddy prints, a shiny feather and a puzzle to solve.",
+            "trait": "Fairness",
+            "whimsy": 3,
+            "fun": "A bird's nest full of odd treasures, and a swap that is fairer than anyone expected.",
+            "plot": "Mr. Dapple, a very small cobbler, stands at his shut door with no key. The child follows clues: tiny muddy prints that stop at the fence, a shiny feather, and a silver bottle top gone from the path. The child works out that a magpie in the old pear tree takes shiny things for its nest. Early on, the child is shown keeping a tin of bottle tops and old buttons. From the back step, giving the bird plenty of room, the child leaves a bright bottle top on a fence post, and the magpie swaps the key for it. The door opens on a room full of tiny shoes."
+          }
+        ]
+      }
+    ],
+    "chosen": null,
+    "versions": [],
+    "outlinesUsed": 0,
+    "changesUsed": 0,
+    "tries": 0,
+    "jobId": "cmy0j6jlc000box1nf0xr86ve",
+    "savedJobId": "cmy0j6jlc000box1nf0xr86ve",
+    "themeId": null,
+    "savedVersion": null,
+    "savedHash": null,
+    "createdAt": "2026-12-23T19:33:47.568Z",
+    "updatedAt": "2026-12-23T19:34:38.464Z"
+  },
+  "theme": null,
+  "done": [
+    {
+      "number": 1,
+      "step": "ideas",
+      "seconds": 53,
+      "costUsd": 0.067,
+      "problem": null
+    }
+  ]
+}
