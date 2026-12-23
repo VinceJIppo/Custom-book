@@ -184,9 +184,12 @@ async function editByHand(themeId: string, page: number, line: string) {
   const s = config.starters![0];
   await ok(saveCustomTheme(admin.id, themeId, { ...config, starters: [{ ...s, plan: { ...s.plan!, pages: s.plan!.pages.map((l, i) => (i === page - 1 ? line : l)) } }] }));
 }
+/** A failure that was paid for: one that cost nothing doesn't count as a try. */
+const paidRefusal = () => Object.assign(new RefusalError(), { usage: { provider: "fake", costUsd: 0.1 } });
+
 /** Asks for changes that all fail, until the story rests. */
 async function untilItRests(id: string, version = 0) {
-  const plan = vi.spyOn(MockStoryProvider.prototype, "planStory").mockRejectedValue(new RefusalError());
+  const plan = vi.spyOn(MockStoryProvider.prototype, "planStory").mockRejectedValue(paidRefusal());
   await change(id, version, "Make the bucket sing");
   for (let i = 1; i < MAX_TRIES; i++) {
     await ok(tryStoryAgain(admin.id, id));
@@ -1001,7 +1004,7 @@ describe("a story whose steps keep failing", () => {
   });
 
   it("with no ideas yet, leads to a new story instead", async () => {
-    const suggest = vi.spyOn(MockStoryProvider.prototype, "suggestStories").mockRejectedValue(new RefusalError());
+    const suggest = vi.spyOn(MockStoryProvider.prototype, "suggestStories").mockRejectedValue(paidRefusal());
     const id = await withIdeas();
     for (let i = 1; i < MAX_TRIES; i++) {
       await ok(tryStoryAgain(admin.id, id));
