@@ -11,7 +11,7 @@
 `.github/workflows/story-test.yml` does the whole test. It checks the key first, for free, and it only starts when `run-number.txt` in this folder is changed on the `claude/voice-workshop` branch. A story already saved is never paid for twice: running the same number again writes only what is missing.
 
 1. The owner adds the key once, in a phone or computer browser: the repository on github.com, Settings, Secrets and variables, Actions, New repository secret. Name: `STORYSTAR_ANTHROPIC_API_KEY`. Never paste a key into a chat or a file.
-2. Claude puts the next number in `run-number.txt` and pushes it.
+2. Claude puts the next number in `run-number.txt` and pushes it. A second line, such as `b c`, picks the stories.
 3. The stories arrive in `results/run-<number>/` on the workshop branch.
 4. If one story fails, press Re-run on the run's page. It pays only for the missing one. If the step that saves the stories is the one that failed, don't press Re-run: take the stories from the run's `test-stories` file instead.
 5. When the test is over, the owner deletes the secret, and Claude deletes the workflow.

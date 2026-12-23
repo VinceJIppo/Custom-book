@@ -65,7 +65,7 @@ Phase 1 is a test and changes nothing you can see in the app. From phase 2 on, e
 - The parts for family members, and a short "Things to check" list.
 - Theo and Mama stand in on screen. The page says so.
 
-You approve what happens on each page. The words are written fresh for each child, and the sample pages set the tone. If a line must stay word for word, say so, and it is kept in the story's notes.
+You approve what happens on each page. The words are written fresh for each child. The sample pages set the tone, and each one's joke and last line are kept. If a line must stay word for word, say so, and it is kept in the story's notes.
 
 The last page is always sampled for a reason. Your corrections to the moon, Big Cup and dog stories all fell on pages the outline had not shown in full, two of them the last page.
 

@@ -80,7 +80,8 @@ describe("an approved page plan", () => {
           const block = `${approvedPlan(withPlan, stepOf[step])}\n`;
           expect(without[step], `${theme.id} ${step}`).not.toContain(HEADER);
           expect(added[step].split(block), `${theme.id} ${step}`).toHaveLength(2);
-          const rest = added[step].replace(block, "");
+          // The editor also gets a last word after the listener's questions.
+          const rest = added[step].replace(block, "").replace(/This story's pages were approved one by one, .*\n/, "");
           expect(step === "rewrite" ? rest.replace(`already works${held}`, `already works.${free}`) : rest, `${theme.id} ${step}`).toBe(without[step]);
         }
       }
@@ -111,7 +112,7 @@ describe("an approved page plan", () => {
     // A grandparent is never called by a bare first name.
     expect(called("Frank", "Pop")).toBe("Pop");
     expect(called("Rose", "Meemaw")).toBe("Meemaw");
-    const say = (text: string) => approvedPlan(ctxFor({ ...moon, starters: [{ ...moon.starters![0], plan: { ...plan, samples: [{ page: 1, text }] } }] }, { cast: [] }), "write").match(/tone:\nPage 1: (.*)/)![1];
+    const say = (text: string) => approvedPlan(ctxFor({ ...moon, starters: [{ ...moon.starters![0], plan: { ...plan, samples: [{ page: 1, text }] } }] }, { cast: [] }), "write").match(/sound here:\nPage 1: (.*)/)![1];
     expect(say('"Is it there?" {grownup} asked.')).toBe('"Is it there?" a grown-up asked.');
     expect(say('"Look!" {grownup} took the lamp.')).toBe('"Look!" A grown-up took the lamp.');
     expect(say('"{grownup} will look," said {child}.')).toBe('"A grown-up will look," said Teddy.');
@@ -134,6 +135,17 @@ describe("an approved page plan", () => {
     const ctx = ctxFor(planned);
     const having = { ...ctx, child: { ...ctx.child, friends: ["Maya"], petName: "Biscuit" }, options: { ...ctx.options, includeFriend: true, includePet: true } };
     expect(approvedPlan(having, "write")).toContain("keep their planned part, and so do Maya and Biscuit.");
+  });
+
+  it("has the last word with the editor, after the first-time listener's questions, so none becomes an added reason", async () => {
+    const ctx = ctxFor(planned);
+    const o = (await new MockStoryProvider().generateOutline(ctx)).value;
+    const blind = { whatTheHeroWanted: "to tell the moon", whatWentWrong: "no moon", whyItWentWrong: "not said", tries: [], howItWasSolved: "the drawings", howItEnded: "it came back", confusing: [{ page: 9, question: "Why look there?" }] };
+    const withListener = editorPrompt(ctx, o, draft, blind);
+    const lastWord = withListener.indexOf("Never ask for a reason, a guess, a hint or an explanation the plan does not have.");
+    expect(lastWord).toBeGreaterThan(withListener.indexOf("trust the listener"));
+    expect(withListener.indexOf("trust the listener")).toBeGreaterThan(0);
+    expect(editorPrompt(ctxFor(moon), o, draft)).not.toContain("approved one by one");
   });
 
   it("asks nobody to say how another child is related, or how old they are", () => {

@@ -33,11 +33,15 @@ jobs:
 
       - name: Pick the results folder
         run: |
-          number=$(tr -dc '0-9' < workshop/story-maker/phase-1/run-number.txt)
+          # First line: the run's number. Second line, if there is one: which stories, such as "b c".
+          number=$(sed -n 1p workshop/story-maker/phase-1/run-number.txt | tr -dc '0-9')
+          stories=$(sed -n 2p workshop/story-maker/phase-1/run-number.txt | tr -dc 'abc ')
+          stories=${stories:-a b c}
           if [ -z "$number" ]; then echo "::error::run-number.txt needs a number."; exit 1; fi
           results="workshop/story-maker/phase-1/results/run-$number"
-          if [ "$(ls "$results"/*.md 2>/dev/null | wc -l)" -ge 3 ]; then echo "::error::Run $number already has all three stories. Use the next number."; exit 1; fi
+          if [ "$(ls "$results"/*.md 2>/dev/null | wc -l)" -ge "$(echo $stories | wc -w)" ]; then echo "::error::Run $number already has all its stories. Use the next number."; exit 1; fi
           echo "RESULTS=$results" >> "$GITHUB_ENV"
+          echo "STORIES=$stories" >> "$GITHUB_ENV"
 
       # Free, and before anything slow: listing the models costs nothing.
       - name: Check the writer's key
@@ -60,7 +64,7 @@ jobs:
           cp .env.example .env.local
           npm run db:push
 
-      - name: Write the three stories
+      - name: Write the stories
         env:
           KEY: ${{ secrets.STORYSTAR_ANTHROPIC_API_KEY }}
           # Never the practice writer: without a working key this fails instead.
@@ -69,7 +73,7 @@ jobs:
           ANTHROPIC_API_KEY=$(printf %s "$KEY" | tr -d '[:space:]')
           export ANTHROPIC_API_KEY
           unset KEY
-          bash workshop/story-maker/phase-1/run-test.sh "$RESULTS"
+          bash workshop/story-maker/phase-1/run-test.sh "$RESULTS" "$STORIES"
 
       # A second copy, in case saving to the branch fails: the stories are already paid for.
       - name: Keep a copy with the run

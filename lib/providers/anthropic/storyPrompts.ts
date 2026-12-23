@@ -505,11 +505,18 @@ function fillPlanNames(text: string, ctx: StoryContext): string {
 const PLAN_STEP = {
   plan: "Plan each page to hold its planned event, in this order. Only the names, details and family parts change for this child.",
   setup: "The opening is already planned too: your opening pages keep these events on these pages, and so does the rest of the book. Add no new event, conversation or reason to a planned page.",
-  write: "Write each page to hold its planned event, in this order, with nothing important left out and nothing added that changes the story.",
+  write: "Write each page to hold its planned event, in this order, with nothing important left out, nothing added that changes the story, and no reason explained that the plan leaves out.",
   edit: "Flag as major any planned event that is missing or on the wrong page, unless the rules just above change or merge it. Never ask for a change that adds an event to a planned page, or moves, removes or contradicts one, and never ask for a reason or an answer to be told before the notes allow it.",
-  rewrite: "Fix the problems without adding an event to a planned page, or moving, removing or contradicting one. If a fix would break the plan, leave the plan's page as it is and fix the words around it.",
+  rewrite: "Fix the problems without adding an event to a planned page, or moving, removing or contradicting one. If a fix would break the plan, leave the plan's page as it is and fix the words around it. If a fix asks for a reason, a guess or a hint the plan does not have, make the page clearer without it.",
   parent: "The parent's change wins over the plan on the pages they asked about. Every other page keeps its planned event.",
 } as const;
+
+/**
+ * The editor's last word on a planned story, after the first-time listener's questions: without it, the
+ * editor turned those questions into reasons and hints the approved plan leaves out on purpose.
+ */
+const PLAN_AND_LISTENER =
+  "This story's pages were approved one by one, so hold each of the listener's questions against the approved page plan before it becomes an issue. A question the plan answers on a later page, or leaves open, is not an issue. Never ask for a reason, a guess, a hint or an explanation the plan does not have. When a page is confusing, ask for plainer words for what already happens on it. Check that each fix agrees with every other page, and keeps each sample's joke and the whole ending.";
 
 /** Who the plan's lines may be about in this book, and what happens to a line about anyone else. */
 function planPeople(ctx: StoryContext): string[] {
@@ -555,12 +562,13 @@ export function approvedPlan(ctx: StoryContext, step: keyof typeof PLAN_STEP): s
     ...plan.pages.map((line, i) => `Page ${i + 1}: ${fillPlanNames(line, ctx)}`),
     ...(plan.samples.length
       ? [
-          "Sample pages, approved for their tone:",
+          "Sample pages, approved as they sound here:",
           ...plan.samples.map((s) => `Page ${s.page}: ${fillPlanNames(s.text, ctx)}`),
-          "The samples show the sound of the story. Stay close to them where they fit, but this book's reading level comes first, and its own child's name and pronouns always win.",
+          "On a sample's own page, keep its joke or turn whole, and its last line; tell the rest fresh. Elsewhere, match its sound. This book's reading level comes first, so when a page must be shorter, cut the description and keep the joke, the turn and the last line. The book's own child's name and pronouns always win.",
         ]
       : []),
     ...(plan.notes.length ? ["Notes from the story's maker:", ...plan.notes.map((x) => `- ${fillPlanNames(x, ctx)}`)] : []),
+    "The last page keeps every part of its planned event. Words the notes keep need the sentence that gives them their meaning: never cut that one to save space.",
     "When rules disagree: the parent's own notes come first, then this plan, then the story idea and the story beats. The reading level and who the book is for decide how a planned page is told (its words, its length, how much is on it), never whether it happens. Where they say no mystery or nothing to work out, keep the planned pages and tell each one so plainly that it makes sense on its own.",
     `The story budget still counts the failed tries: ${attempts[0] === attempts[1] ? `exactly ${attempts[0]}` : `${attempts[0]} or ${attempts[1]}`}. If this plan holds more, shorten or merge the one the notes say can go, and keep the page order. If it holds fewer, count its own smaller failures as separate tries, whatever the notes count them as. Never add an event to reach the number.`,
     ...planPeople(ctx),
@@ -871,6 +879,7 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
           "retellingMatch: 0 to 1, how much of kidSummary came through in their retelling (1 = all of it, clearly).",
         ].join("\n")
       : "retellingMatch: 1 if a child would retell kidSummary from the words alone, lower if not.",
+    approvedPlan(ctx, "edit") ? PLAN_AND_LISTENER : "",
     "Review the draft against your checklist and return your verdict, a one or two sentence overall read, retellingMatch, and the issues.",
   ].filter(Boolean).join("\n");
 }

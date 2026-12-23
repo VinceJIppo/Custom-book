@@ -25,7 +25,7 @@
 15. Mama puts the flashlight down on the shelf, and its light lands on the wall, on the long row of moon drawings.
 16. Theo walks along the row and touches every moon: round, then a little thinner, then thinner, then a tiny sliver by the door.
 17. Theo works it out. The moon did not go anywhere. It got thinner every night, and tonight it is too thin to see.
-18. Theo goes back to the window seat and tells the dark sky his very good favorite part anyway. Mama tells hers. Oliver tells his.
+18. Theo goes back to the window seat and tells the dark sky his very good favorite part anyway. Mama tells hers. "Snack," says Oliver.
 19. Then Theo draws tonight: a whole page of dark blue, taped up at the end of the row.
 20. The next evening there is a thin silver smile, low over the rooftops. "There you are," says Theo. Tonight, his favorite part of the day is easy. It is the moon.
 
