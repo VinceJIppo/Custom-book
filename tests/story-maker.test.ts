@@ -765,12 +765,13 @@ describe("hand edits are never lost", () => {
     const put = (config: object) => db.theme.update({ where: { id: themeId }, data: { config: config as Prisma.InputJsonValue } });
     // No story, two stories, or no page plan: kept as a version, but there is nothing to change page by page.
     const s = good.starters![0];
-    for (const starters of [[], [s, { ...s, id: "two" }], [{ ...s, plan: undefined }]]) {
+    const why: Array<[object[], RegExp]> = [[[], /no story in it/], [[s, { ...s, id: "two" }], /more than one story/], [[{ ...s, plan: undefined }], /no page plan/]];
+    for (const [starters, reason] of why) {
       await put(JSON.parse(JSON.stringify({ ...good, starters })));
       const v = await view(id);
       expect(v.versions.at(-1)).toMatchObject({ kind: "saved", changedPages: [], changedSamples: [] });
       checks.mockClear();
-      expect(await refused(askForChange(admin.id, id, { version: v.versions.length - 1, note: "Add a goat" }))).toMatch(/no page plan/);
+      expect(await refused(askForChange(admin.id, id, { version: v.versions.length - 1, note: "Add a goat" }))).toMatch(reason);
       expect(checks).not.toHaveBeenCalled();
       expect(await listStories(admin.id)).toHaveLength(1);
       // Saved as it stands, and under the name it had.
