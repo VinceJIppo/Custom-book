@@ -305,8 +305,6 @@ model ConsentRecord {
   @@index([userId])
 }
 
-/// One visit to "Add your family from photos": counts only, the draft (names, chips, crop ids,
-/// opaque photo keys and boxes) until the final Make, and when it is cleaned up.
 /// A story an admin is making in the story maker (/themes/stories). It outlives the saved theme's first save, so
 /// changes can be asked for after reading a test book. Shapes: lib/schemas/storyMaker.ts.
 model StoryProject {
@@ -340,6 +338,8 @@ model StoryProject {
   @@index([userId, updatedAt])
 }
 
+/// One visit to "Add your family from photos": counts only, the draft (names, chips, crop ids,
+/// opaque photo keys and boxes) until the final Make, and when it is cleaned up.
 model FamilyPhotoRun {
   id            String        @id @default(cuid())
   userId        String

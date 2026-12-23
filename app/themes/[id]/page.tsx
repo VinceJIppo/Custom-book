@@ -8,6 +8,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { storyProblems } from "@/lib/schemas/storyRules";
 import { onlyStory } from "@/lib/storyEdit";
+import { testStoryOf } from "@/lib/books/testBook";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,8 @@ export default async function EditTheme({ params, searchParams }: { params: Prom
   const story = onlyStory(config);
   // The house rules this story still breaks, next to the stories parents can pick. They never stop a save.
   const toKnow = story ? [...new Set(storyProblems(config, loadBuiltInThemeFiles().filter((t) => !t.hidden)))] : [];
-  // A child stars in every test book, so there is none for a story only a newborn, a pet or a grandparent stars in.
-  const canTest = !!story && !config.forNewborns && !config.forPets && !config.forGrandparents;
+  // The same rule as the page it opens: one story, with a child as its star.
+  const canTest = !!testStoryOf(theme);
   return (
     <div className="space-y-6">
       <Link href="/themes" className="ss-link body-s inline-flex min-h-11 items-center">

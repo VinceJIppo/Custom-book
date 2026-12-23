@@ -20,6 +20,7 @@ import { db } from "./db";
 import { enqueue, retryJob } from "./jobs/queue";
 import { moderate } from "./safety/moderate";
 import { findProtectedNames } from "./safety/protectedNames";
+import { cannotChange, OUT_OF_REACH } from "./books/storyMerge";
 import {
   IDEA_MAX,
   IDEA_MIN,
@@ -147,6 +148,8 @@ const FAILED: Record<StoryStepName, string> = {
 /** What didn't work, in plain words. The job's own error is for the logs and never reaches the page. */
 function problemFor(step: StoryStepName | null, error: string | null): string {
   const what = step ? FAILED[step] : "That didn't work just now.";
+  // What was asked for can never change (rhyme, 12 pages): trying again would only be paid for again.
+  if (error?.includes(OUT_OF_REACH)) return `${OUT_OF_REACH} It didn't use up one of your changes.`;
   // Turned down for its words: the same words again may well end the same way.
   if (/declined/i.test(error ?? "")) return `${what} Try again, or ${step === "outline" ? "pick another idea" : "say it in different words"}.`;
   return `${what} Please try again.`;
@@ -272,7 +275,8 @@ export async function askForChange(userId: string, projectId: string, input: { v
     const { versions, keep } = withHandEdits(found.project, found.versions, await savedThemeOf(found.project));
     const picked = placeIn(versions, input.version);
     if (!picked) return refuse(VERSION_GONE);
-    if (!hasOutline(picked.theme)) return refuse("This version has no page plan to change. Pick an earlier one.");
+    const cannot = picked.theme.starters && picked.theme.starters.length > 1 ? "This version has more than one story in it. Pick an earlier one." : cannotChange(picked.theme);
+    if (cannot) return refuse(cannot);
     const problem = nameProblem(note) ?? (await wordProblem(note, userId));
     if (problem) return refuse(problem);
     return queueStep(found.project, { step: "change", projectId, version: input.version, note }, keep());
@@ -296,8 +300,6 @@ async function savedThemeOf(project: Pick<StoryProject, "themeId" | "userId">): 
   return project.themeId ? db.theme.findFirst({ where: { id: project.themeId, ownerId: project.userId, isBuiltIn: false } }) : null;
 }
 
-/** Whether a version can be changed page by page. A theme edited by hand may have lost its story or its plan. */
-const hasOutline = (theme: ThemeConfig) => theme.starters?.length === 1 && !!theme.starters[0].plan;
 
 /** The pages whose planned line, and whose sample, are not the same in both. */
 function planChanges(before: ThemeConfig | undefined, after: ThemeConfig): Pick<StoryVersion, "changedPages" | "changedSamples"> {

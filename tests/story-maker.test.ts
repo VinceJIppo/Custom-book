@@ -9,7 +9,8 @@ import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import type { StoryIdeasRequest, StoryPlanRequest } from "@/lib/providers/story/types";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
-import { RefusalError } from "@/lib/providers/types";
+import { PermanentProviderError, RefusalError } from "@/lib/providers/types";
+import { OUT_OF_REACH } from "@/lib/books/storyMerge";
 import { chargeUsage } from "@/lib/credits";
 import { heldUsd, jobCeilingUsd, jobEstimate } from "@/lib/credits/hold";
 import { LOCK_BUSY } from "@/lib/credits/lock";
@@ -903,5 +904,22 @@ describe("the lists every kind of job must be in", () => {
     const sweep = await db.generationJob.findFirstOrThrow({ where: { userId: admin.id, type: "account.sweep" } });
     await sweepDeletedAccount(admin.id, sweep.id);
     expect(await db.storyProject.findMany({ select: { userId: true } })).toEqual([{ userId: parent.id }]);
+  });
+});
+
+describe("a change that can never be made", () => {
+  it("is explained instead of offered again as if it might work", async () => {
+    const started = await startStory(admin.id, { idea: "A tiny door in the garden wall that hums", voice: "big-hearted", feel: "cozy" });
+    if (!started.ok) throw new Error(started.message);
+    await drainQueue();
+    await planFromCard(admin.id, started.projectId, { set: 0, card: 0 });
+    await drainQueue();
+    resetProviders({ story: Object.assign(new MockStoryProvider(), { planStory: async () => { throw new PermanentProviderError(OUT_OF_REACH); } }) });
+    expect(await askForChange(admin.id, started.projectId, { version: 0, note: "Make it rhyme" })).toMatchObject({ ok: true });
+    await drainQueue();
+    const view = (await storyView(admin.id, started.projectId))!;
+    expect(view).toMatchObject({ state: "failed", step: "change", changesLeft: 3 });
+    expect(view.problem).toContain(OUT_OF_REACH);
+    expect(view.problem).not.toMatch(/try again/i);
   });
 });
