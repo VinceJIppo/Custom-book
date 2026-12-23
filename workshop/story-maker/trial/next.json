@@ -1,6 +1,10 @@
 {
-  "number": 3,
-  "step": "change",
-  "version": 0,
-  "note": "Three things. On page 18 I do not understand why the magpie would bring the key. Let it fly down with the key already in its beak, and when it opens its beak to take the bottle top, the key falls out. On page 15 Theo is too close to the bird. Theo can hold the feather up from down on the path and see it is the same shine. And page 12 is boring, nothing happens. Give us something funny that Mr. Dapple tries on his own while they are stuck."
+  "number": 4,
+  "step": "book",
+  "version": 1,
+  "hero": {
+    "name": "Theo",
+    "age": 5,
+    "pronouns": "he"
+  }
 }
