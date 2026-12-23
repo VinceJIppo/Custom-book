@@ -13,6 +13,9 @@ import { CLOSING_LAYOUTS, planPadding } from "../../print/padding";
 import { coverLayout } from "../../print/cover";
 import { getTrim } from "../../print/geometry";
 import { inspectPdf } from "../../print/pdfInspect";
+import { makeBooklet } from "../../print/booklet";
+import { PAPER_COLORS } from "../../schemas/theme";
+import type { BookletFiles } from "../../books/export";
 import { runPreflight } from "../../print/preflight";
 import type { JobOutcome } from "../types";
 import { isPrivateUrl, publicUrlHelp } from "../../print/publicUrl";
@@ -29,6 +32,16 @@ export class PrintMemoryStopError extends Error {
     super("The print files were stopped because the machine was short of memory. Please press Make print files again later.");
     this.name = "PrintMemoryStopError";
   }
+}
+
+/**
+ * Saves what was made on the export. When the book was deleted meanwhile there is nothing to save it on:
+ * the files just stored are removed again, so nothing of a deleted child stays behind.
+ */
+async function saveOrRemove(exportId: string, files: string[], data: Prisma.BookExportUpdateManyMutationInput): Promise<boolean> {
+  if ((await db.bookExport.updateMany({ where: { id: exportId }, data })).count) return true;
+  await Promise.all(files.map((key) => getStorage().delete(key)));
+  return false;
 }
 
 /** The job: render, inspect, preflight, store. */
@@ -98,19 +111,17 @@ export async function exportHandler(job: GenerationJob): Promise<JobOutcome> {
   const coverKey = keys.exportFile(book.userId, book.childId, book.id, exp.id, "cover");
   await storage.put(interiorKey, interior.pdf, "application/pdf");
   await storage.put(coverKey, cover.pdf, "application/pdf");
-  await db.bookExport.update({
-    where: { id: exp.id },
-    data: {
-      status: "ready",
-      pageCount,
-      interiorKey,
-      coverKey,
-      coverDims: dims as unknown as Prisma.InputJsonValue,
-      preflight: report as unknown as Prisma.InputJsonValue,
-      preflightOk: report.ok,
-      error: null,
-    },
+  const saved = await saveOrRemove(exp.id, [interiorKey, coverKey], {
+    status: "ready",
+    pageCount,
+    interiorKey,
+    coverKey,
+    coverDims: dims as unknown as Prisma.InputJsonValue,
+    preflight: report as unknown as Prisma.InputJsonValue,
+    preflightOk: report.ok,
+    error: null,
   });
+  if (!saved) return { result: { deleted: true } };
   return { result: { pageCount, preflightOk: report.ok, errors: report.errors, warnings: report.warnings } };
 }
 
@@ -148,11 +159,37 @@ export async function validateHandler(job: GenerationJob): Promise<JobOutcome> {
   return { result: { ok: result.ok, problems: result.problems.length } };
 }
 
+/** The job: lay the finished print files out as a stapled booklet for a print shop, and store its two files. */
+export async function bookletHandler(job: GenerationJob): Promise<JobOutcome> {
+  const exportId = (job.payload as { exportId?: string }).exportId;
+  const exp = exportId ? await db.bookExport.findUnique({ where: { id: exportId }, include: { book: { select: { userId: true, childId: true, trimSize: true, style: true } } } }) : null;
+  const storage = getStorage();
+  const [interior, cover] = await Promise.all([exp?.interiorKey, exp?.coverKey].map((key) => (key ? storage.get(key) : null)));
+  if (!exp || !interior || !cover) throw new PermanentProviderError("The print files are missing. Make new print files.");
+  const { book } = exp;
+  const made = await makeBooklet({
+    interior: interior.data,
+    cover: cover.data,
+    trim: getTrim(book.trimSize),
+    coverDims: exp.coverDims as { widthIn: number; heightIn: number; spineIn: number },
+    paper: PAPER_COLORS[book.style] ?? "#ffffff",
+  });
+  const coverKey = keys.exportFile(book.userId, book.childId, exp.bookId, exp.id, "booklet-cover");
+  const insideKey = keys.exportFile(book.userId, book.childId, exp.bookId, exp.id, "booklet-inside");
+  await storage.put(coverKey, made.cover, "application/pdf");
+  await storage.put(insideKey, made.inside, "application/pdf");
+  const files: BookletFiles = { coverKey, insideKey, insideSheets: made.insideSheets, widthIn: made.widthIn, heightIn: made.heightIn };
+  const saved = await saveOrRemove(exp.id, [coverKey, insideKey], { bookletStatus: "ready", booklet: files as unknown as Prisma.InputJsonValue });
+  if (!saved) return { result: { deleted: true } };
+  return { result: { insideSheets: made.insideSheets } };
+}
+
 /** Marks exports as failed when their job gives up (called by the runner). */
 export async function exportJobGaveUp(job: GenerationJob, message: string) {
   const exportId = (job.payload as { exportId?: string }).exportId;
   if (!exportId) return;
   if (job.type === "book.export") await db.bookExport.updateMany({ where: { id: exportId }, data: { status: "failed", error: message } });
   if (job.type === "export.validate") await db.bookExport.updateMany({ where: { id: exportId }, data: { validationStatus: "failed", validationProgress: null, error: message } });
+  if (job.type === "export.booklet") await db.bookExport.updateMany({ where: { id: exportId }, data: { bookletStatus: "failed", booklet: { error: message } } });
 }
 

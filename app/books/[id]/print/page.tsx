@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
-import { listExports, preflightOf, productsForBook } from "@/lib/books/export";
+import { bookletOf, listExports, preflightOf, productsForBook } from "@/lib/books/export";
 import { getStorage } from "@/lib/storage";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { ExportForm } from "@/components/ExportForm";
 import { AutoRefresh } from "@/components/AutoRefresh";
-import { validateExportAction } from "@/app/actions";
+import { makeBookletAction, validateExportAction } from "@/app/actions";
+import { BookletSection } from "@/components/BookletSection";
+import { DownloadIcon } from "@/components/DownloadIcon";
 import type { FileValidation } from "@/lib/providers/print/types";
 import { Star } from "@/components/brand/Star";
 import { viewerTimes } from "@/lib/time";
@@ -19,19 +21,16 @@ export const dynamic = "force-dynamic";
 const ICON = { error: "✕", warning: "!", pass: "✓" } as const;
 const COLOR = { error: "text-persimmon", warning: "text-ink", pass: "text-delft" } as const;
 
-/** Rounded line download icon (1.75px stroke, currentColor), decorative. */
-function DownloadIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className="shrink-0">
-      <path d="M12 4v11" />
-      <path d="m7 10 5 5 5-5" />
-      <path d="M5 19h14" />
-    </svg>
-  );
-}
-
 function slug(s: string) {
   return s.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "book";
+}
+
+/** The booklet for a print shop, with its two download links once it is made. */
+async function bookletFor(e: Parameters<typeof bookletOf>[0], name: string) {
+  const b = await bookletOf(e);
+  if (b.state !== "ready") return b;
+  const link = (key: string, part: string) => getStorage().signedUrl(key, 600, { downloadName: `${name}-booklet-${part}.pdf` });
+  return { ...b, coverUrl: await link(b.coverKey, "cover"), insideUrl: await link(b.insideKey, "inside") };
 }
 
 export default async function PrintFiles({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
@@ -39,13 +38,13 @@ export default async function PrintFiles({ params, searchParams }: { params: Pro
   const book = await getBookForUser(user.id, (await params).id);
   if (!book) notFound();
   const sp = await searchParams;
-  const products = await productsForBook(book.trimSize, { offeredOnly: !isAdminEmail(user.email) });
+  const admin = isAdminEmail(user.email);
+  const products = await productsForBook(book.trimSize, { offeredOnly: !admin });
   const exports = await listExports(user.id, book.id);
   const times = await viewerTimes();
   const storage = getStorage();
   const currentKey = book.pages.length ? (await buildBookView(book)).contentKey : "";
   const providerName = activeProviderNames().print;
-  const busy = exports.some((e) => e.status === "rendering" || e.validationStatus === "running");
   const notReady = book.status !== "ready" ? "The book is still being made." : book.pages.some((p) => p.imageStatus === "pending") ? "A picture is still being drawn." : undefined;
 
   const rows = await Promise.all(
@@ -60,9 +59,12 @@ export default async function PrintFiles({ params, searchParams }: { params: Pro
         stale: e.contentKey !== currentKey,
         validation: e.validation as unknown as FileValidation | null,
         dims: e.coverDims as { widthIn: number; heightIn: number; spineIn: number; approximate?: boolean } | null,
+        // Only the owner of the site prints at a shop: nobody else sees the booklet.
+        booklet: admin && e.status === "ready" ? await bookletFor(e, name) : null,
       };
     }),
   );
+  const busy = rows.some(({ e, booklet }) => e.status === "rendering" || e.validationStatus === "running" || booklet?.state === "making");
 
   return (
     <div className="space-y-6">
@@ -92,16 +94,16 @@ export default async function PrintFiles({ params, searchParams }: { params: Pro
         />
       </section>
 
-      {rows.map(({ e, report, interiorUrl, coverUrl, product, stale, validation, dims }) => (
+      {rows.map(({ e, report, interiorUrl, coverUrl, product, stale, validation, dims, booklet }) => (
         <section key={e.id} className="ss-card min-w-0 space-y-4" data-testid="export">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="title min-w-0">{product?.label ?? e.productId}</h2>
             <span className="body-s min-w-0 wrap-anywhere text-ink-muted">
               {times.moment(e.createdAt)}
-              {isAdminEmail(user.email) && ` · printer code ${e.sku}`}
+              {admin && ` · printer code ${e.sku}`}
             </span>
           </div>
-          {stale && e.status === "ready" && <p className="ss-note ss-note--warn">The book changed after these files were made. Make new files before ordering.</p>}
+          {stale && e.status === "ready" && <p className="ss-note ss-note--warn">These files are out of date. Make new files before ordering.</p>}
           {e.status === "rendering" && <p className="animate-pulse text-delft">Making the PDFs. This takes about a minute...</p>}
           {e.status === "failed" && <p className="ss-note ss-note--error">Making the files failed: {e.error}</p>}
 
@@ -187,6 +189,8 @@ export default async function PrintFiles({ params, searchParams }: { params: Pro
                   </div>
                 )}
               </div>
+
+              {booklet && (!stale || booklet.state === "ready") && <BookletSection bookId={book.id} exportId={e.id} booklet={booklet} canMake={e.preflightOk} action={makeBookletAction} />}
             </>
           )}
         </section>

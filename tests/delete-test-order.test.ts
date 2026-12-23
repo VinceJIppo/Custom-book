@@ -184,8 +184,9 @@ describe("deleting a test order", () => {
     await storage.put(frozen, Buffer.from("%PDF-order"), "application/pdf");
     await storage.put(exported, Buffer.from("%PDF-book"), "application/pdf");
     await db.orderItem.update({ where: { id: test.items[0].id }, data: { interiorPdfKey: frozen } });
-    // Before: the book counts the failed checks as work that went wrong.
-    expect((await getBookProgress(book.id, 12)).failedJobs).toBe(2);
+    // Before: two of its checks failed. The book itself is finished, so its page never counts them.
+    expect(await db.generationJob.count({ where: { bookId: book.id, type: "order.status", status: "failed" } })).toBe(2);
+    expect((await getBookProgress(book.id, 12)).failedJobs).toBe(0);
 
     const logged = vi.spyOn(console, "log").mockImplementation(() => {});
     const r = await deleteTestOrder(test.id);

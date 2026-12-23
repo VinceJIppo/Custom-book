@@ -68,17 +68,18 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
         where: { id, userId },
         select: {
           status: true,
-          exports: { orderBy: { createdAt: "desc" }, take: 5, select: { id: true, status: true, validationStatus: true, updatedAt: true } },
-          jobs: { where: { type: { in: ["book.export", "export.validate"] }, status: { in: LIVE } }, select: { id: true, type: true, status: true } },
+          exports: { orderBy: { createdAt: "desc" }, take: 5, select: { id: true, status: true, validationStatus: true, bookletStatus: true, updatedAt: true } },
+          jobs: { where: { type: { in: ["book.export", "export.validate", "export.booklet"] }, status: { in: LIVE } }, select: { id: true, type: true, status: true } },
         },
       });
       if (!book) return null;
-      // Files are being made only while a job is on them (lib/books/export.ts ensurePrintFiles), or checked by the printer.
+      // Files (and a print shop's booklet) are being made only while a job is on them (lib/books/export.ts ensurePrintFiles, bookletOf), or checked by the printer.
       const making = book.exports.some((e) => e.status === "rendering") && book.jobs.some((j) => j.type === "book.export");
       const checking = book.exports.some((e) => e.validationStatus === "running");
+      const booklet = book.exports.some((e) => e.bookletStatus === "making") && book.jobs.some((j) => j.type === "export.booklet");
       return {
-        busy: making || checking,
-        stamp: stampOf([book.status, ...book.exports.map((e) => `${e.id}:${e.status}:${e.validationStatus}:${ms(e.updatedAt)}`), ...book.jobs.map((j) => `${j.id}:${j.status}`)]),
+        busy: making || checking || booklet,
+        stamp: stampOf([book.status, ...book.exports.map((e) => `${e.id}:${e.status}:${e.validationStatus}:${e.bookletStatus}:${ms(e.updatedAt)}`), ...book.jobs.map((j) => `${j.id}:${j.status}`)]),
       };
     }
     case "drawing": {

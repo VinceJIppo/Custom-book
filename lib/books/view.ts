@@ -8,6 +8,7 @@ import { storyContextFor } from "./context";
 import type { Layout, TextZone } from "../schemas/story";
 import type { BookView, PageView } from "./viewTypes";
 import type { PageCountRules } from "../print/padding";
+import { PAPER_COLORS } from "../schemas/theme";
 import { voiceFor } from "../schemas/voices";
 import { printedSiteAddress } from "../brand/siteAddress";
 import { coStarNames, coStarsOf, heroCallName, starsOf } from "./familyNames";
@@ -19,6 +20,14 @@ import { coStarNames, coStarsOf, heroCallName, starsOf } from "./familyNames";
  * files for books ordered after it.
  */
 export const BACK_COVER_DESIGN = "keepsake-frame-5";
+
+/**
+ * How printed pictures blend into cream paper (lib/print/render.tsx featherToWhite and joinPaper). Part of
+ * the content key of books on colored paper only, so books ordered after a change to it get fresh print
+ * files (the first one: a white box showed around every picture). An order already placed keeps the files
+ * it was placed with. White paper never showed the box, so those books keep their files.
+ */
+export const PAPER_FADE = "faded-to-paper-2";
 
 export interface BookViewOptions {
   /** Page-count rules of the product being printed (defaults to the hardcover for this size). */
@@ -85,7 +94,7 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
   // A whole family (a grandparent's book with every grandkid) would not fit on the cover: the stars and "the whole family".
   const starring = names.length > 4 ? `${starsOf(ctx)} and the whole family` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : childName;
   const siteAddress = opts.siteAddress ?? printedSiteAddress();
-  const contentKey = [book.id, book.version, book.title, book.coverImageKey, BACK_COVER_DESIGN, siteAddress, ...pages.map((p) => `${p.id}:${p.version}:${p.imageStatus}:${p.imageKey ?? ""}:${p.text.length}`)].join("|");
+  const contentKey = [book.id, book.version, book.title, book.coverImageKey, BACK_COVER_DESIGN, siteAddress, ...(PAPER_COLORS[book.style] ? [PAPER_FADE] : []), ...pages.map((p) => `${p.id}:${p.version}:${p.imageStatus}:${p.imageKey ?? ""}:${p.text.length}`)].join("|");
   return {
     id: book.id,
     title: book.title ?? "Your story",

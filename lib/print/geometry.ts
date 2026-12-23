@@ -11,6 +11,8 @@ export const SAFE_IN = 0.5;
 /** Extra margin on the binding side, on top of SAFE_IN. */
 export const GUTTER_IN = 0.25;
 export const PRINT_PPI = 300;
+/** The sheet a booklet for a print shop is laid out on (lib/print/booklet.ts): the largest one FedEx Office lists, on its side. */
+export const BOOKLET_SHEET = { widthIn: 17, heightIn: 11 } as const;
 
 export const TRIM_SIZES = {
   "square-8.5": { id: "square-8.5", label: "8.5 x 8.5 in square", widthIn: 8.5, heightIn: 8.5 },

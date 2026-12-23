@@ -15,7 +15,7 @@ import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
-import { enqueue } from "../jobs/queue";
+import { enqueue, NOT_BOOK_JOBS } from "../jobs/queue";
 import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
 import { artDirectionUsd, bookSpentSoFar } from "../credits/hold";
 import { estimateWholeRedraw, type CostEstimate } from "../cost/estimate";
@@ -37,9 +37,6 @@ export type WholeRedrawResult = { ok: true; pictures: number; estimateUsd: numbe
 
 export const ADMIN_ONLY = "Only admins can redraw a whole book.";
 const ALREADY = "This book is already being redrawn, or was just redrawn. Refresh the page to see where it is.";
-
-/** Jobs that never stop a whole-book redraw: print files (they go stale and are made again), orders and clean-up. */
-const NOT_PICTURE_JOBS = ["book.export", "export.validate", "order.submit", "order.status", "account.sweep"];
 
 /** The book's whole-book redraw record, or null when it has never had one. */
 export function wholeRedrawOf(book: Pick<Book, "outline">): WholeRedraw | null {
@@ -70,7 +67,7 @@ export async function wholeRedrawBlocker(book: Pick<Book, "id" | "status">, tx: 
   if (book.status === "story_review") return "This book's pictures haven't been drawn yet.";
   if (book.status === "failed") return "This book didn't finish. Use Try again on the book's page first.";
   if (book.status !== "ready") return "Only a finished book can be redrawn.";
-  const active = await tx.generationJob.count({ where: { bookId: book.id, status: { in: ["queued", "running"] }, type: { notIn: NOT_PICTURE_JOBS } } });
+  const active = await tx.generationJob.count({ where: { bookId: book.id, status: { in: ["queued", "running"] }, type: { notIn: NOT_BOOK_JOBS } } });
   return active ? "A picture in this book is being drawn right now. Try again once it's done." : null;
 }
 

@@ -9,7 +9,8 @@ test("make print files, check them, then order a printed copy and follow its sta
     await page.getByRole("button", { name: "Continue" }).click();
   }
   await page.goto("/children/new");
-  const name = `Pia${"abcdefghij"[Date.now() % 10]}`;
+  // Four letters from the time: earlier runs' children stay in the local database.
+  const name = `Pi${[...String(Date.now() % 10_000).padStart(4, "0")].map((d) => "abcdefghij"[Number(d)]).join("")}`;
   await page.locator("input[name=firstName]").fill(name);
   await page.locator("input[name=age]").fill("4");
   await page.locator("input[value=she]").check();
@@ -34,6 +35,17 @@ test("make print files, check them, then order a printed copy and follow its sta
 
   await exportCard.getByTestId("validate").click();
   await expect(page.getByTestId("validation-passed").first()).toBeVisible({ timeout: 60_000 });
+
+  // The same book as a stapled booklet for a print shop: two files, and what to say at the counter.
+  await exportCard.getByTestId("make-booklet").click();
+  await expect(exportCard.getByTestId("download-booklet-inside")).toContainText(/\(\d+ sheets\)/, { timeout: 60_000 });
+  await expect(exportCard.getByTestId("booklet-steps")).toContainText("Finished size 8 x 8 inches.");
+  for (const part of ["cover", "inside"]) {
+    const file = await page.request.get((await exportCard.getByTestId(`download-booklet-${part}`).getAttribute("href"))!);
+    expect(file.status()).toBe(200);
+    expect(file.headers()["content-disposition"]).toContain(`-booklet-${part}.pdf`);
+    expect((await file.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  }
 
   // Phase 4: order it (mock printer, offline test checkout).
   await page.getByTestId("order-from-print").first().click();

@@ -16,7 +16,7 @@ import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme } from "@/lib/customThemes";
-import { startExport, startValidation } from "@/lib/books/export";
+import { startExport, startBooklet, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
@@ -521,6 +521,14 @@ export async function validateExportAction(fd: FormData) {
   const user = await getCurrentUser();
   const bookId = String(fd.get("bookId") ?? "");
   const res = await startValidation(user.id, String(fd.get("exportId") ?? ""));
+  redirect(`/books/${bookId}/print${res.ok ? "" : `?error=${encodeURIComponent(res.message)}`}`);
+}
+
+/** Admins only (startBooklet checks): the print files as a stapled booklet for a print shop. */
+export async function makeBookletAction(fd: FormData) {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const res = await startBooklet(user.id, String(fd.get("exportId") ?? ""));
   redirect(`/books/${bookId}/print${res.ok ? "" : `?error=${encodeURIComponent(res.message)}`}`);
 }
 

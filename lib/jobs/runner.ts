@@ -234,7 +234,7 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
       where: { id: job.bookId },
       data: { status: "failed" },
     });
-  } else if (job.type === "book.export" || job.type === "export.validate") {
+  } else if (job.type === "book.export" || job.type === "export.validate" || job.type === "export.booklet") {
     const { exportJobGaveUp } = await import("./handlers/export");
     await exportJobGaveUp(job, errorMessage(_err));
   } else if (job.type === "character.sheet") {

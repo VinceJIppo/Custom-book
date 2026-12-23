@@ -2,7 +2,7 @@
  * Test orders: placed with a test card (the offline test checkout, or Stripe in test mode), so no
  * real money was taken. An admin can delete one (deleteTestOrder) to clear what it leaves behind
  * once the site takes real orders: its print job lives at the printer's sandbox, so the worker's
- * status checks for it keep failing, and the failed checks show on its book as unfinished work.
+ * status checks for it keep failing.
  *
  * What a test is: the order isn't `live` (Stripe's own answer, recorded when it was paid) AND its
  * payment says so by itself: the offline checkout ("mock"), or a Stripe checkout made with test
@@ -58,9 +58,8 @@ export function testPaymentOf(order: PaymentFields): "mock" | "stripe-test" | nu
 
 /**
  * Admin: deletes a test order (see testPaymentProblem), its books list (OrderItem rows) and its
- * printer jobs (GenerationJob rows whose payload.orderId is this order), so its book stops counting
- * them as unfinished work and the worker stops asking the printer about it. Contact messages about
- * it stay, without the link. Never touches the book, its print files, the account's credits (any
+ * printer jobs (GenerationJob rows whose payload.orderId is this order), so the worker stops asking
+ * the printer about it. Contact messages about it stay, without the link. Never touches the book, its print files, the account's credits (any
  * credit the order added or used stays as it is; the credit history keeps the order's id as text),
  * or anything at the printer or the payment service: a print job there is left as it is.
  * Refused while one of its jobs is running (it would finish against a missing order), also when the

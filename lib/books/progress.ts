@@ -1,4 +1,5 @@
 import { db } from "../db";
+import { NOT_BOOK_JOBS } from "../jobs/queue";
 
 export type StepState = "waiting" | "working" | "done" | "failed";
 
@@ -52,7 +53,7 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const known = opts.book;
   const [book, jobs, pages] = await Promise.all([
     known ?? db.book.findUnique({ where: { id: bookId }, select: { status: true, outline: true } }),
-    db.generationJob.findMany({ where: { bookId }, orderBy: { createdAt: "asc" }, select: { type: true, status: true, costUsd: true, error: true, attempts: true, maxAttempts: true, createdAt: true } }),
+    db.generationJob.findMany({ where: { bookId, type: { notIn: NOT_BOOK_JOBS } }, orderBy: { createdAt: "asc" }, select: { type: true, status: true, costUsd: true, error: true, attempts: true, maxAttempts: true, createdAt: true } }),
     known ? known.pages.filter((p) => p.kind === "story") : db.page.findMany({ where: { bookId, kind: "story" }, select: { imageStatus: true } }),
   ]);
   const of = (t: string) => jobs.filter((j) => j.type === t);

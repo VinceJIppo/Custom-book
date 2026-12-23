@@ -5,7 +5,7 @@ import { moderate } from "../safety/moderate";
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
-import { enqueue, retryJob } from "../jobs/queue";
+import { enqueue, NOT_BOOK_JOBS, retryJob } from "../jobs/queue";
 import { BookOptionsSchema, GRANDPARENT_STAR_READING_LEVEL, type BookOptions } from "../schemas/book";
 import { DEFAULT_VOICE } from "../schemas/voices";
 import { getThemeForUser } from "../themes";
@@ -262,7 +262,7 @@ export async function getBookForUser(userId: string, bookId: string) {
  * get FREE_RETRIES_PER_BOOK_PER_DAY tries per book a day.
  */
 export async function retryProblem(userId: string, bookId: string): Promise<string | null> {
-  const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed" }, select: { type: true, costUsd: true, usage: true } });
+  const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { type: true, costUsd: true, usage: true } });
   if (!failedJobs.length) return null;
   const budget = await underBudget(userId, failedJobs.reduce((s, j) => s + jobEstimate(j.type), 0));
   if (budget) return budget;
@@ -301,7 +301,7 @@ export async function retryBook(userId: string, bookId: string): Promise<{ ok: t
 export async function retryFailedJobs(userId: string, bookId: string) {
   const book = await db.book.findFirst({ where: { id: bookId, userId } });
   if (!book) return 0;
-  const failedJobs = await db.generationJob.findMany({ where: { bookId, status: "failed" }, select: { id: true } });
+  const failedJobs = await db.generationJob.findMany({ where: { bookId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { id: true } });
   const failed = failedJobs.length;
   if (!failed) return 0;
   // Each job gets a fresh picture budget; earlier draws stay on record.

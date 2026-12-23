@@ -7,7 +7,7 @@ import { bookCheckHandler } from "./bookCheck";
 import { batchHandler, batchPollHandler } from "./batch";
 import { artDirectHandler } from "../../books/review";
 import { bibleHandler, sheetHandler } from "./characters";
-import { exportHandler, validateHandler } from "./export";
+import { bookletHandler, exportHandler, validateHandler } from "./export";
 import { orderStatusHandler, orderSubmitHandler } from "./orders";
 import { sweepDeletedAccount } from "../../accounts/deleteAccount";
 
@@ -29,6 +29,7 @@ export const handlers: Record<JobType, JobHandler> = {
   "character.sheet": sheetHandler,
   "book.export": exportHandler,
   "export.validate": validateHandler,
+  "export.booklet": bookletHandler,
   "character.bible": bibleHandler,
   "order.submit": orderSubmitHandler,
   "order.status": orderStatusHandler,

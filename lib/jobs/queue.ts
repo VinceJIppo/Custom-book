@@ -27,9 +27,18 @@ export type JobType =
   | "character.bible"
   | "book.export"
   | "export.validate"
+  | "export.booklet"
   | "order.submit"
   | "order.status"
   | "account.sweep";
+
+/**
+ * Jobs on a book that don't make it: print files, a shop's booklet, orders and clean-up. When one fails
+ * the book is still finished: the Print files page or the order says so instead. The book page never
+ * counts them as part of the book that didn't finish, and its Try again never touches them (it would
+ * set the finished book back to being made, with nothing left to finish it).
+ */
+export const NOT_BOOK_JOBS: JobType[] = ["book.export", "export.validate", "export.booklet", "order.submit", "order.status", "account.sweep"];
 
 export interface EnqueueOptions {
   userId: string;

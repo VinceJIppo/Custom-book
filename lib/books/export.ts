@@ -2,7 +2,8 @@
  * Print export: render interior + cover PDFs for one product, run preflight,
  * store the files, and (on request) have the print provider validate them.
  */
-import type { BookExport } from "@prisma/client";
+import { Prisma, type BookExport } from "@prisma/client";
+import { isAdminEmail } from "../admin";
 import { db } from "../db";
 import { enqueue } from "../jobs/queue";
 import { getPrintRouter } from "../providers/registry";
@@ -85,6 +86,51 @@ export async function startValidation(userId: string, exportId: string): Promise
   await db.$transaction(async (tx) => {
     await tx.bookExport.update({ where: { id: exp.id }, data: { validationStatus: "running", validationProgress: "Queued", validation: undefined } });
     await enqueue("export.validate", { exportId: exp.id }, { userId, bookId: exp.bookId, maxAttempts: 2 }, tx);
+  });
+  return { ok: true, exportId: exp.id };
+}
+
+/** A finished booklet (BookExport.booklet once bookletStatus is "ready"). */
+export interface BookletFiles {
+  coverKey: string;
+  insideKey: string;
+  insideSheets: number;
+  /** Page size after cutting. */
+  widthIn: number;
+  heightIn: number;
+}
+
+/** A booklet is being made only while a job is on it: a worker that stopped for good must not leave the page waiting. */
+const bookletJobs = (exportId: string, bookId: string) =>
+  db.generationJob.findMany({ where: { bookId, type: "export.booklet", status: { in: ["queued", "running"] } }, select: { payload: true } }).then((jobs) => jobs.some((j) => (j.payload as { exportId?: string }).exportId === exportId));
+
+export type BookletState = { state: "none" } | { state: "making" } | { state: "failed"; message: string } | ({ state: "ready" } & BookletFiles);
+
+export async function bookletOf(read: BookExport): Promise<BookletState> {
+  let exp: Pick<BookExport, "bookletStatus" | "booklet"> = read;
+  if (exp.bookletStatus === "making") {
+    if (await bookletJobs(read.id, read.bookId)) return { state: "making" };
+    // No job: it stopped for good, or it finished since this row was read.
+    exp = (await db.bookExport.findUnique({ where: { id: read.id }, select: { bookletStatus: true, booklet: true } })) ?? exp;
+  }
+  const saved = exp.booklet as (Partial<BookletFiles> & { error?: string }) | null;
+  if (exp.bookletStatus === "ready" && saved?.coverKey && saved.insideKey) return { state: "ready", ...(saved as BookletFiles) };
+  if (exp.bookletStatus === "none") return { state: "none" };
+  return { state: "failed", message: saved?.error ?? "Making the booklet stopped before it finished." };
+}
+
+/** Admins: lay these print files out as a stapled booklet to print at a shop such as FedEx Office (lib/print/booklet.ts). */
+export async function startBooklet(userId: string, exportId: string): Promise<ExportResult> {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!user || !isAdminEmail(user.email)) return { ok: false, message: "Only admins can make a booklet." };
+  const exp = await db.bookExport.findFirst({ where: { id: exportId, userId } });
+  if (!exp || exp.status !== "ready") return { ok: false, message: "Make the print files first." };
+  if (!exp.preflightOk) return { ok: false, message: "Fix the preflight problems first." };
+  if ((await bookletOf(exp)).state === "making") return { ok: false, message: "The booklet is already being made." };
+  await db.$transaction(async (tx) => {
+    // Two taps at once: only the one that finds the row as it was read starts a job.
+    const mine = await tx.bookExport.updateMany({ where: { id: exp.id, bookletStatus: exp.bookletStatus, updatedAt: exp.updatedAt }, data: { bookletStatus: "making", booklet: Prisma.DbNull } });
+    if (mine.count) await enqueue("export.booklet", { exportId: exp.id }, { userId, bookId: exp.bookId, maxAttempts: 2 }, tx);
   });
   return { ok: true, exportId: exp.id };
 }
