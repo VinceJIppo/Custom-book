@@ -1,9 +1,9 @@
 # Build Plan: The Admin Story Maker
 
-**Status on 2026-12-22** (written the same day, against that day's production code):
+**Status on 2026-12-23:**
 - **Phase 1:** built, and reviewed twice by a fresh reader. Every built-in story's prompts are unchanged. The real test ran twice, for $3.67 in all. The owner chose the outlined story, and the fixes from the first round worked. See the `notes.md` files in `phase-1/results/`. **Phase 1 is done.**
-- **Phase 2:** only the two fixes that don't depend on the test are built. The theme editor keeps every character and color, and picking a story in All options sets its voice and length. The rest can start.
-- **Phases 3 and 4:** not started.
+- **Phases 2, 3 and 4:** built on the workshop branch on 2026-12-23, reviewed twice by fresh readers, and tested offline on desktop and phone, in Daytime and Bedtime. **Not on the live site.**
+- **Still to do, with the owner's OK:** one real story from idea to test book (about $1.70). The new instructions for ideas and outlines have only met the free offline writer, so their quality, cost and speed are not known yet.
 
 ## The Short Version
 
