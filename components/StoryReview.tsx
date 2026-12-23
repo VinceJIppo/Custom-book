@@ -7,6 +7,8 @@ export interface ReviewPage {
   id: string;
   storyNumber: number;
   text: string;
+  /** What the story's outline planned for this page. Only an admin's page has it (app/books/[id]/page.tsx). */
+  planned?: string;
 }
 
 const input = "ss-input";
@@ -105,6 +107,11 @@ function PageCard({ bookId, page }: { bookId: string; page: ReviewPage }) {
           {saved && !saved.ok && <Status state={saved} />}
         </div>
       </form>
+      )}
+      {page.planned && (
+        <p className="mt-2 max-w-[60ch] text-sm text-ink-muted" data-testid={`planned-${page.storyNumber}`}>
+          Planned: {page.planned}
+        </p>
       )}
       {editing && asking && (
         <form onSubmit={submitWith(revise)} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -238,6 +245,12 @@ export function StoryReview({
         </p>
         {dedication && <p className="mt-2 italic text-ink-muted">Dedication: {dedication}</p>}
       </div>
+
+      {pages.some((p) => p.planned) && (
+        <p className="max-w-2xl text-sm text-ink-muted" data-testid="planned-note">
+          Planned lines are from this story&apos;s outline. Only admins see them. The words are written fresh for each child, so they follow the outline&apos;s events and not its exact words.
+        </p>
+      )}
 
       <ol className="space-y-3">
         {pages.map((p) => (

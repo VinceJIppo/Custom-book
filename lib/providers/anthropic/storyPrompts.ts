@@ -488,7 +488,7 @@ function startsSentence(before: string, after: string): boolean {
 }
 
 /** The names a plan's sample pages stand in for: the hero, and the first grown-up in the book (or "a grown-up"). */
-function fillPlanNames(text: string, ctx: StoryContext): string {
+export function fillPlanNames(text: string, ctx: StoryContext): string {
   const cast = ctx.cast ?? [];
   const grownup = cast.find((m) => m.kind === "grownup");
   // A grandparent goes by what the grandkids call them ("Pop"). Anyone we have no family word for ("Godmother")

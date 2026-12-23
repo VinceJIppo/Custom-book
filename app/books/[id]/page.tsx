@@ -12,6 +12,7 @@ import { StoryReview } from "@/components/StoryReview";
 import { pictureSpeedOf } from "@/lib/books/pictures";
 import { canEmail, emailsWhenPicturesDone } from "@/lib/books/notify";
 import { newerDrawingsToShow } from "@/lib/books/currentDrawing";
+import { plannedLines } from "@/lib/books/testBook";
 import { NewerDrawing } from "@/components/NewerDrawing";
 import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
 
@@ -29,7 +30,11 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     ));
   if (book.status === "story_review") {
     const [newer, sp] = await Promise.all([newerDrawingsToShow(user.id, book), searchParams]);
-    const pages = book.pages.filter((p) => p.kind === "story").map((p) => ({ id: p.id, storyNumber: p.storyNumber ?? p.index, text: p.text }));
+    const story = book.pages.filter((p) => p.kind === "story").map((p) => ({ id: p.id, storyNumber: p.storyNumber ?? p.index, text: p.text }));
+    // Admins see the outline's line under each page. Everything passed to StoryReview reaches the browser,
+    // so for anyone else the plan stays here.
+    const planned = isAdminEmail(user.email) ? plannedLines(book, story.length) : null;
+    const pages = planned ? story.map((p) => ({ ...p, planned: planned[p.storyNumber - 1] })) : story;
     return (
       <div className="space-y-4">
         <Link href={`/children/${book.childId}/character`} className="ss-link body-s inline-flex min-h-11 items-center">
