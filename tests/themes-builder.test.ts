@@ -101,7 +101,12 @@ describe("custom theme builder", () => {
   it("blocks protected names in the description and in saved fields", async () => {
     const blocked = await draftCustomTheme(userId, { description: "Make it all about Paw Patrol please" });
     expect(blocked).toMatchObject({ ok: false });
-    if (!blocked.ok) expect(blocked.suggestedThemeIds).toContain("construction-crew");
+    if (!blocked.ok) {
+      expect(blocked.suggestedThemeIds).toContain("construction-crew");
+      // Said by the words that were typed, so an everyday phrase can be put another way.
+      expect(blocked.message).toBe('The words "Paw Patrol" are also a trademarked name, so no book can use them. Say it another way.');
+    }
+    expect(await draftCustomTheme(userId, { description: "She loves whittling with her pocket knife" })).toMatchObject({ ok: false, message: 'StoryStar never uses the word "knife" in a book. Say it another way.' });
 
     const r = await draftCustomTheme(userId, { description: "She loves the ocean and seashells" });
     if (!r.ok) throw new Error(r.message);

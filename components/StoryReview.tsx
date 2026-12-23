@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { approveStoryAction, changeStoryAction, reviewReviseAction, reviewTextAction, undoStoryChangeAction, type EditState } from "@/app/actions";
 
@@ -221,6 +222,7 @@ export function StoryReview({
   speed,
   emailsWhenDone = false,
   error,
+  storyHref,
 }: {
   bookId: string;
   title: string;
@@ -230,6 +232,8 @@ export function StoryReview({
   /** We email this account when the pictures are finished (so it can say there's no need to wait). */
   emailsWhenDone?: boolean;
   error?: string;
+  /** Where the story itself is changed. Only an admin's page of a book made from their own story has it (app/books/[id]/page.tsx). */
+  storyHref?: string;
 }) {
   const [choice, setChoice] = useState(speed);
   const [approving, setApproving] = useState(false);
@@ -249,6 +253,15 @@ export function StoryReview({
       {pages.some((p) => p.planned) && (
         <p className="max-w-2xl text-sm text-ink-muted" data-testid="planned-note">
           Planned lines are from this story&apos;s outline. Only admins see them. The words are written fresh for each child, so they follow the outline&apos;s events and not its exact words.
+        </p>
+      )}
+      {storyHref && (
+        <p className="max-w-2xl" data-testid="story-note">
+          Changes here are only for this book. To change the story itself,{" "}
+          <Link href={storyHref} className="ss-link -my-2.5 inline-flex min-h-11 items-center">
+            open the story
+          </Link>
+          .
         </p>
       )}
 

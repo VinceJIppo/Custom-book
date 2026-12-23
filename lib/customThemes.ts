@@ -11,7 +11,8 @@ import type { z } from "zod";
 import { db } from "./db";
 import { ThemeConfigSchema, type ThemeConfig } from "./schemas/theme";
 import { cleanHeading } from "./schemas/storyText";
-import { findProtectedNames } from "./safety/protectedNames";
+import { blockedWordMessage } from "./safety/blockedWords";
+import { findProtectedNames, matchedWordsMessage } from "./safety/protectedNames";
 import { getStoryProvider } from "./providers/registry";
 import { dailyUsage, heldToDailyLimit } from "./cost/usage";
 import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "./cost/inlineGuard";
@@ -19,6 +20,9 @@ import { CHECK_USD, moderateReserved } from "./safety/moderate";
 import { getConfig } from "./config";
 import { listThemesForUser, loadBuiltInThemeFiles } from "./themes";
 import { onlyStory, planProblems, storyPages, type Starter, type StoryEdit } from "./storyEdit";
+// The story maker's service uses this file too: each only calls the other's functions, never while loading.
+import { configHash } from "./configHash";
+import { becauseTurned, boxCount, boxErrors, braceProblems, firstProblem, ownWords, storyTexts, themeTexts, turnedBack, type BoxProblem } from "./themeBoxes";
 import { isAdminEmail } from "./admin";
 import { ALL_OPTIONS_LABEL } from "./adminPages";
 import { whileVisitorWaits } from "./visitorWait";
@@ -107,16 +111,9 @@ export async function uniqueSlug(base: string, ownerId: string): Promise<string>
 
 /** Every text field of a theme but its story's own (storyCheckTexts), joined into the one text the word checks read. */
 export function themeCheckText(config: ThemeConfig): string {
-  return [
-    config.name,
-    config.pitch,
-    config.setting,
-    config.powerIdeas ?? "",
-    config.artDirection.mood,
-    ...config.supportingCast.flatMap((c) => [c.name, c.role, c.look]),
-    ...config.storyBeats,
-    ...config.contentRules,
-  ].join(". ");
+  return themeTexts(config)
+    .map((t) => t.text)
+    .join(". ");
 }
 
 /** The most text in one piece of a story: comfortably under what one word check reads. */
@@ -128,10 +125,9 @@ const PIECE_CHARS = MAX_CHARS - 500;
  * so no word or name can hide in a cut. Empty for a theme with no story, such as a new draft.
  */
 export function storyCheckTexts(config: ThemeConfig): string[] {
-  const lines = [
-    ...(config.starters ?? []).flatMap((s) => [s.title, s.summary, s.trait, s.idea, ...(s.plan ? [...s.plan.pages, ...s.plan.samples.map((x) => x.text), ...s.plan.notes] : [])]),
-    ...Object.values(config.familyParts ?? {}),
-  ].filter((l): l is string => !!l?.trim());
+  const lines = storyTexts(config)
+    .map((t) => t.text)
+    .filter((l) => l.trim());
   const pieces: string[] = [];
   for (const line of lines) {
     const last = pieces.at(-1);
@@ -155,21 +151,38 @@ function isBuiltInPiece(piece: string): boolean {
 /** A high-side figure for one theme draft (the daily cap check and its cost ceiling). */
 const THEME_DRAFT_USD = 0.1;
 
+/** The word or name no book can have in a text, and what to do about it, or null: the free checks. */
+function wordProblem(text: string): string | null {
+  const [name] = findProtectedNames(text);
+  return blockedWordMessage(text) ?? (name ? matchedWordsMessage(name) : null);
+}
+
+/** Why a theme's words were refused. `problems`: the places they are in, when code can tell. */
+interface TextRefusal {
+  message: string;
+  problems?: BoxProblem[];
+  suggestedThemeIds?: string[];
+  couldntCheck?: boolean;
+}
+
 /**
- * Protected-name and moderation checks over every text field of a theme and its story: the free name check
- * over all of it first, then a paid check of each piece in turn, stopping at the first problem.
+ * Protected-name and moderation checks over every text field of a theme and its story: the free checks
+ * over all of it first, each trouble named with the box and the line it is in, then a paid check of each
+ * piece in turn, stopping at the first problem.
  * `reserved`: the caller took one check's place in the limits and holds oneAtATime. A draft has no story,
  * so it makes just that one. `couldntCheck`: the word check failed for a moment (no judgement on the words).
  */
-export async function checkThemeText(
-  config: ThemeConfig,
-  userId?: string,
-  opts: { reserved?: boolean } = {},
-): Promise<{ message: string; suggestedThemeIds?: string[]; couldntCheck?: boolean } | null> {
+export async function checkThemeText(config: ThemeConfig, userId?: string, opts: { reserved?: boolean } = {}): Promise<TextRefusal | null> {
   const text = themeCheckText(config);
   const story = storyCheckTexts(config);
-  const hits = findProtectedNames([text, ...story].join("\n"));
-  if (hits.length) return { message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };
+  const [hit] = findProtectedNames([text, ...story].join("\n"));
+  const problems = [...themeTexts(config), ...storyTexts(config)].flatMap((t) => {
+    const said = wordProblem(t.text);
+    return said ? [{ at: t.at, text: said }] : [];
+  });
+  if (problems.length) return { message: firstProblem(problems, config), problems, suggestedThemeIds: hit?.suggestedThemeIds };
+  // A name that is only there when two boxes are read one after the other.
+  if (hit) return { message: matchedWordsMessage(hit), suggestedThemeIds: hit.suggestedThemeIds };
   for (const piece of [text, ...story.filter((p) => !isBuiltInPiece(p))]) {
     const mod = userId && opts.reserved ? await moderateReserved(piece, { userId }) : await moderate(piece, userId ? { userId } : undefined);
     if (!mod.ok) return { message: mod.message ?? "Please keep the theme gentle and G-rated.", couldntCheck: mod.limited };
@@ -188,8 +201,8 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   const description = input.description.trim();
   if (description.length < 10) return { ok: false, message: "Tell us a little more: a sentence or two about what the child loves." };
   if (description.length > 1000) return { ok: false, message: "Please keep it under 1,000 characters." };
-  const hits = findProtectedNames(description);
-  if (hits.length) return { ok: false, message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };
+  const named = wordProblem(description);
+  if (named) return { ok: false, message: named, suggestedThemeIds: findProtectedNames(description)[0]?.suggestedThemeIds };
   // The free checks first, then the (paid) word check and the draft.
   const overLimit = await creditProblem(userId, 0.05);
   if (overLimit) return { ok: false, message: overLimit };
@@ -286,8 +299,15 @@ async function unfinishedDraft(userId: string, description: string, childAge?: n
   return null;
 }
 
-/** A save that worked also says what to tell the admin (themeSavedMessage). */
-export type SaveThemeResult = { ok: true; themeId: string; message: string } | Extract<ThemeResult, { ok: false }>;
+/**
+ * A save that worked also says what to tell the admin, and the fingerprint (configHash) of what is stored
+ * now, which the next save from the same page starts from. `changed`: refused because the theme isn't the one
+ * the page was filled from any more.
+ */
+export type SaveThemeResult = { ok: true; themeId: string; message: string; hash: string } | { ok: false; message: string; errors?: Record<string, string>; suggestedThemeIds?: string[]; changed?: true };
+
+/** An editor left open while the theme was saved from another window, or from the story maker. */
+export const THEME_CHANGED = "This theme changed after you opened it here, so nothing was saved. Everything you typed is still on this page. Open the theme as it is now, then copy over the words you want to keep.";
 
 /** What an editor's save changes on an object: an empty box takes its field off, and a field with no box stays. */
 function changed<T extends object>(was: T | undefined, boxes: object): T {
@@ -312,25 +332,46 @@ function withStoryEdit(stored: ThemeConfig, { story, familyParts, plan }: StoryE
   return { ...stored, starters: [next], familyParts: Object.keys(parts).length ? parts : undefined };
 }
 
-/** What the theme schema found wrong, in plain words: on which line, for a box with one thing on each, and how much fits. */
-function plainIssue(i: z.core.$ZodIssue): string {
-  const at = i.path.at(-1);
-  const what = typeof at === "number" ? `${i.path.at(-2) === "pages" ? "Page" : "Line"} ${at + 1}` : "This";
+/** What a box that holds a list has too many or too few of. */
+const LIST_OF: Record<string, string> = { palette: "colors", supportingCast: "characters" };
+
+/** What the theme schema found wrong, in plain words. `value`: what was in the box. `names`: the stand-in names turned back in it. */
+function plainIssue(i: z.core.$ZodIssue, value: unknown, names?: string[]): BoxProblem {
+  const at = i.path.join(".");
+  const many = LIST_OF[String(i.path.at(-1))] ?? "lines";
+  const say = (text: string): BoxProblem => ({ at, text });
   if (i.code === "too_big") {
-    if (i.origin === "string") return `${what} is too long. It can have up to ${i.maximum} characters.`;
-    if (i.origin === "array") return `There are too many here. Please keep it to ${i.maximum}.`;
-    return `This can be ${i.maximum} at most.`;
+    if (i.origin === "string") return say(`This is too long${becauseTurned(names)}. It can have up to ${i.maximum} characters.`);
+    if (i.origin === "array") return say(`This has too many ${many}. It can have up to ${i.maximum}.`);
+    return say(`This can be ${i.maximum} at most.`);
   }
   if (i.code === "too_small") {
-    if (i.origin === "string") return Number(i.minimum) > 1 ? `${what} is too short. It needs at least ${i.minimum} characters.` : `${what} can't be empty.`;
-    if (i.origin === "array") return `There are too few here. Please add at least ${i.minimum}.`;
-    return `This must be at least ${i.minimum}.`;
+    if (i.origin === "string") return say(value ? `This is too short. It needs at least ${i.minimum} characters.` : "This can't be empty.");
+    if (i.origin === "array") return say(`This has too few ${many}. It needs at least ${i.minimum}.`);
+    return say(`This must be at least ${i.minimum}.`);
   }
-  return i.message;
+  if (at === "ageRange" && i.code === "custom") return say("This needs the younger age first.");
+  return say("This isn't something we can use. Please choose it again.");
 }
 
-/** Saves the editor's form: `raw` holds the theme's own fields, and `edit` the story sections it showed, if any. */
-export async function saveCustomTheme(userId: string, themeId: string, raw: unknown, edit: StoryEdit = {}): Promise<SaveThemeResult> {
+/** What was sent at a place the schema names. */
+const sentAt = (input: unknown, path: PropertyKey[]) => path.reduce<unknown>((o, key) => (o as Record<PropertyKey, unknown> | undefined)?.[key], input);
+
+/** A save refused for what is in its boxes: the first problem on the page by name, and each one for its own box. */
+function refusedFor(problems: BoxProblem[], theme: Parameters<typeof boxErrors>[1]): Extract<SaveThemeResult, { ok: false }> {
+  const more = boxCount(problems) - 1;
+  const others = more > 0 ? ` ${more} more ${more === 1 ? "box is" : "boxes are"} outlined too.` : "";
+  return { ok: false, message: `${firstProblem(problems, theme)}${others} Nothing was saved yet.`, errors: boxErrors(problems, theme) };
+}
+
+/**
+ * Saves the editor's form: `raw` holds the theme's own fields, and `edit` the story sections it showed, if any.
+ * `filledFrom` is the fingerprint (configHash) of the theme the form was filled from. When the theme is another
+ * one by now, nothing is saved: the form holds all of it, so it would undo whatever was changed since. The
+ * fingerprint is of the words and not of the time, so only a theme that really changed is refused. The save
+ * itself also only goes over the theme as it was read here, so nothing saved during the word check is lost.
+ */
+export async function saveCustomTheme(userId: string, themeId: string, raw: unknown, edit: StoryEdit = {}, filledFrom?: string): Promise<SaveThemeResult> {
   if (!(await isThemeAdmin(userId))) return { ok: false, message: THEMES_ADMIN_ONLY };
   const theme = await db.theme.findFirst({ where: { id: themeId, ownerId: userId, isBuiltIn: false } });
   if (!theme) return { ok: false, message: "You can only edit your own themes. Duplicate a built-in theme to customize it." };
@@ -342,15 +383,36 @@ export async function saveCustomTheme(userId: string, themeId: string, raw: unkn
   for (const k of NEVER_ON_A_CUSTOM_THEME) delete input[k];
   // The admin's own name is a heading too: cleaned the same way as a drafted one.
   if (typeof input.name === "string") input.name = cleanHeading(input.name);
+  const typed = ThemeConfigSchema.safeParse(input);
+  // Words copied from the outline page: its stand-in names go back to "the child" and "a grown-up".
+  const own = typed.success ? ownWords(typed.data) : null;
+  const parsed = own?.turned.size ? ThemeConfigSchema.safeParse(own.config) : typed;
+  const config = own?.config;
+
+  const now = configHash(theme.config);
+  const message = config && themeSavedMessage(config) + turnedBack(own.turned);
+  if (filledFrom !== undefined && filledFrom !== now) {
+    // The same words as this form's: its own save, which finished after the page was told it was taking longer.
+    if (parsed.success && message && configHash(config) === now) return { ok: true, themeId: theme.id, message, hash: now };
+    return { ok: false, message: THEME_CHANGED, changed: true };
+  }
+
   const story = stored && onlyStory(stored);
-  const errors: Record<string, string> = story && edit.plan ? planProblems(edit.plan, storyPages(story)) : {};
-  const parsed = ThemeConfigSchema.safeParse(input);
-  if (!parsed.success) for (const i of parsed.error.issues) errors[i.path.join(".")] ??= plainIssue(i);
-  if (!parsed.success || Object.keys(errors).length) return { ok: false, message: "Please fix the highlighted fields.", errors };
-  const problem = await checkThemeText(parsed.data, userId);
-  if (problem) return { ok: false, message: problem.message, suggestedThemeIds: problem.suggestedThemeIds };
-  await db.theme.update({ where: { id: theme.id }, data: { name: parsed.data.name, config: parsed.data as unknown as Prisma.InputJsonValue } });
-  return { ok: true, themeId: theme.id, message: themeSavedMessage(parsed.data) };
+  const problems = [...(story && edit.plan ? planProblems(edit.plan, storyPages(story)) : []), ...(config ? braceProblems(config) : [])];
+  for (const i of parsed.error?.issues ?? []) {
+    const at = i.path.join(".");
+    // One sentence for each box: the page plan's own says more than the schema's.
+    if (!problems.some((p) => p.at === at)) problems.push(plainIssue(i, sentAt(input, i.path), own?.turned.get(at)));
+  }
+  if (!parsed.success || !config || !message || problems.length) return refusedFor(problems, config ?? input);
+  const problem = await checkThemeText(config, userId);
+  if (problem) return { ...(problem.problems ? refusedFor(problem.problems, config) : { ok: false, message: problem.message }), suggestedThemeIds: problem.suggestedThemeIds };
+  const saved = await db.theme.updateMany({
+    where: { id: theme.id, ownerId: userId, isBuiltIn: false, updatedAt: theme.updatedAt },
+    data: { name: config.name, config: config as unknown as Prisma.InputJsonValue },
+  });
+  if (saved.count !== 1) return { ok: false, message: THEME_CHANGED, changed: true };
+  return { ok: true, themeId: theme.id, message, hash: configHash(config) };
 }
 
 /**
@@ -380,9 +442,10 @@ export async function deleteCustomTheme(userId: string, themeId: string): Promis
   return { ok: true };
 }
 
+/** One of the user's own themes, with the fingerprint (configHash) of it as it is stored. */
 export async function getOwnTheme(userId: string, themeId: string) {
   const t = await db.theme.findFirst({ where: { id: themeId, ownerId: userId, isBuiltIn: false } });
   if (!t) return null;
   const parsed = ThemeConfigSchema.safeParse(t.config);
-  return parsed.success ? { ...t, config: parsed.data } : null;
+  return parsed.success ? { ...t, config: parsed.data, hash: configHash(t.config) } : null;
 }

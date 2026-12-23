@@ -15,8 +15,8 @@ import { updateTitleAndCover } from "@/lib/books/cover";
 import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
-import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme } from "@/lib/customThemes";
-import { storyEditFrom } from "@/lib/storyEdit";
+import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme, type SaveThemeResult } from "@/lib/customThemes";
+import { errorsByRow, FILLED_FROM_FIELD, storyEditFrom } from "@/lib/storyEdit";
 import { startExport, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE, THEME_CAST_MAX, THEME_PALETTE_MAX } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
@@ -443,6 +443,10 @@ export interface ThemeFormState {
   message?: string;
   errors?: Record<string, string>;
   ok?: boolean;
+  /** The save worked: the theme as it is stored now, which the page's next save starts from. */
+  filledFrom?: string;
+  /** Refused because the theme isn't the one the form was filled from any more. */
+  changed?: boolean;
 }
 
 export async function draftThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
@@ -482,13 +486,15 @@ export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData
     },
     contentRules: lines(fd.get("contentRules")),
   };
+  // A form that doesn't say which theme it was filled from may be an old one, and is refused like one.
+  const filledFrom = String(fd.get(FILLED_FROM_FIELD) ?? "");
   // A story's words take a few word checks, one after another.
-  const res = await answerWithin("A theme save", () => saveCustomTheme(user.id, themeId, fields, storyEditFrom(fd)), LATE);
-  if (!res.ok) return { message: res.message, errors: res.errors };
+  const res = await answerWithin<SaveThemeResult>("A theme save", () => saveCustomTheme(user.id, themeId, fields, storyEditFrom(fd), filledFrom), LATE);
+  if (!res.ok) return { message: res.message, errors: res.errors && errorsByRow(res.errors, fd), changed: res.changed };
   revalidatePath("/themes");
   // The editor's own page too: its name and its "Things to know" follow what was saved.
   revalidatePath(`/themes/${res.themeId}`);
-  return { ok: true, message: res.message };
+  return { ok: true, message: res.message, filledFrom: res.hash };
 }
 
 export async function duplicateThemeAction(fd: FormData) {

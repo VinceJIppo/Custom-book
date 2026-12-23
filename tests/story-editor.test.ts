@@ -11,9 +11,10 @@ import { oneAtATime } from "@/lib/cost/inlineGuard";
 import { COULDNT_CHECK } from "@/lib/safety/moderate";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { ThemeConfigSchema, type ThemeConfig } from "@/lib/schemas/theme";
-import { checkThemeText, getOwnTheme, isThemeAdmin, saveCustomTheme, storyCheckTexts, themeCheckText, THEMES_ADMIN_ONLY } from "@/lib/customThemes";
+import { checkThemeText, getOwnTheme, isThemeAdmin, saveCustomTheme, storyCheckTexts, THEME_CHANGED, themeCheckText, THEMES_ADMIN_ONLY } from "@/lib/customThemes";
 import { FAMILY_PARTS, planLines, planText, SAMPLE_ROWS, type StoryEdit } from "@/lib/storyEdit";
-import { makeUser, resetDb } from "./helpers";
+import { approvedPlan } from "@/lib/providers/anthropic/storyPrompts";
+import { makeUser, resetDb, sampleChild, sampleOptions } from "./helpers";
 
 const ADMIN = "owner@storystar.test";
 const files = loadBuiltInThemeFiles();
@@ -60,6 +61,8 @@ async function store(config: ThemeConfig, ownerId = adminId): Promise<string> {
   return t.id;
 }
 const saved = async (id: string) => (await getOwnTheme(adminId, id))!.config;
+/** What an editor opened now is filled from. */
+const opened = async (id: string) => (await getOwnTheme(adminId, id))!.hash;
 /** The theme's own fields as the editor's form sends them: everything it always has a box for. */
 function fieldsOf(c: ThemeConfig) {
   const { name, genre, ageRange, pitch, setting, supportingCast, storyBeats, powerIdeas, artDirection, contentRules } = c;
@@ -234,16 +237,16 @@ describe("saving the story sections", () => {
       const r = await saveCustomTheme(adminId, themeId, fieldsOf(planned), { plan: { ...plan, ...over } });
       return r.ok ? null : { ...r.errors };
     };
-    expect(await send(id, { pages: plan.pages.slice(0, 19) })).toEqual({ [key]: "The page plan has 19 lines and this story needs 20, one for each page." });
-    expect(await send(id, { pages: [...plan.pages, "One more page."] })).toEqual({ [key]: "The page plan has 21 lines and this story needs 20, one for each page." });
+    expect(await send(id, { pages: plan.pages.slice(0, 19) })).toEqual({ [key]: "This has 19 lines and needs 20, one for each page." });
+    expect(await send(id, { pages: [...plan.pages, "One more page."] })).toEqual({ [key]: "This has 21 lines and needs 20, one for each page." });
     // Fewer than any story has: still our words, not the schema's.
-    expect(await send(id, { pages: ["Just this."] })).toEqual({ [key]: "The page plan has 1 line and this story needs 20, one for each page." });
+    expect(await send(id, { pages: ["Just this."] })).toEqual({ [key]: "This has 1 line and needs 20, one for each page." });
     // Samples or notes without a plan would be lost: refused, never dropped.
-    expect(await send(id, { pages: [] })).toEqual({ [key]: "The page plan has 0 lines and this story needs 20. Add them, or clear the sample pages and notes too." });
+    expect(await send(id, { pages: [] })).toEqual({ [key]: "This has 0 lines and needs 20, one for each page. Add them, or empty the sample pages and notes too." });
     expect((await saved(id)).starters![0].plan).toEqual(plan);
     // A 24-page story needs 24.
     const saga = await store({ ...planned, id: "longer", starters: [{ ...starter, id: "longer", length: 24, plan: undefined }] });
-    expect(await send(saga, {})).toEqual({ [key]: "The page plan has 20 lines and this story needs 24, one for each page." });
+    expect(await send(saga, {})).toEqual({ [key]: "This has 20 lines and needs 24, one for each page." });
     expect(await send(saga, { pages: Array.from({ length: 24 }, (_, i) => `The child does thing ${i + 1}.`) })).toBeNull();
     expect((await saved(saga)).starters![0]).toMatchObject({ length: 24, plan: { pages: { length: 24 } } });
     // Nothing in any of its boxes: no plan, and the rest of the story stays.
@@ -261,8 +264,8 @@ describe("saving the story sections", () => {
     };
     expect(await errorsFor({ plan: { ...plan, pages: plan.pages.map((l, i) => (i === 6 ? "x".repeat(201) : l)) } })).toEqual({ "starters.0.plan.pages.6": "Page 7 is too long. It can have up to 200 characters." });
     expect(await errorsFor({ plan: { ...plan, notes: ["Fine.", "x".repeat(161)] } })).toEqual({ "starters.0.plan.notes.1": "Line 2 is too long. It can have up to 160 characters." });
-    expect(await errorsFor({ plan: { ...plan, notes: ["One.", "Two.", "Three.", "Four.", "Five."] } })).toEqual({ "starters.0.plan.notes": "There are too many here. Please keep it to 4." });
-    for (const page of [0, 21, 1.5]) expect(await errorsFor({ plan: { ...plan, samples: [{ page, text: "The moon was round." }] } }), String(page)).toMatchObject({ "starters.0.plan.samples": "Every sample page needs its page number, from 1 to 20." });
+    expect(await errorsFor({ plan: { ...plan, notes: ["One.", "Two.", "Three.", "Four.", "Five."] } })).toEqual({ "starters.0.plan.notes": "This has too many lines. It can have up to 4." });
+    for (const page of [0, 21, 1.5]) expect(await errorsFor({ plan: { ...plan, samples: [{ page, text: "The moon was round." }] } }), String(page)).toEqual({ "starters.0.plan.samples.0.page": "This needs its page number, from 1 to 20." });
     expect(await errorsFor({ story: { ...storyBoxes(starter), title: "A," } })).toEqual({ "starters.0.title": "This is too short. It needs at least 2 characters." });
     expect(await errorsFor({ story: { ...storyBoxes(starter), openingPages: 9 } })).toEqual({ "starters.0.openingPages": "This can be 8 at most." });
     expect(await errorsFor({ familyParts: { grownUp: "Waits." } })).toEqual({ "familyParts.grownUp": "This is too short. It needs at least 10 characters." });
@@ -281,6 +284,239 @@ describe("saving the story sections", () => {
     expect(await saveCustomTheme(adminId, id, fieldsOf(planned), { story: { ...storyBoxes(starter), title: "Taken over" } })).toMatchObject({ ok: false });
     expect(seen).toEqual([]);
     expect((await db.theme.findUniqueOrThrow({ where: { id } })).config).toEqual(planned);
+  });
+});
+
+describe("an editor left open while the theme changed", () => {
+  const page9 = (line: string) => ({ plan: { ...plan, pages: plan.pages.map((l, i) => (i === 8 ? line : l)) } });
+
+  it("is refused before the word check, and what was saved since stays", async () => {
+    const id = await store(planned);
+    const old = await opened(id);
+    // Page 9 changes in another window.
+    const other = await saveCustomTheme(adminId, id, fieldsOf(planned), page9("The kitchen window has a very polite goat in it."), old);
+    expect(other).toMatchObject({ ok: true });
+    const now = await saved(id);
+    const seen = wordCheck();
+    // The first window still holds the old page 9, and only the pitch was touched.
+    const late = await saveCustomTheme(adminId, id, { ...fieldsOf(planned), pitch: "The child waves at the moon, and one night it waves back." }, { plan }, old);
+    expect(late).toEqual({ ok: false, message: THEME_CHANGED, changed: true });
+    expect(THEME_CHANGED).toBe("This theme changed after you opened it here, so nothing was saved. Everything you typed is still on this page. Open the theme as it is now, then copy over the words you want to keep.");
+    expect(seen).toEqual([]);
+    expect(await saved(id)).toEqual(now);
+    // A refusal comes before what is wrong with the boxes: those are the old theme's.
+    expect(await saveCustomTheme(adminId, id, { ...fieldsOf(planned), pitch: "" }, {}, old)).toEqual({ ok: false, message: THEME_CHANGED, changed: true });
+  });
+
+  it("goes on saving in the window that saved last: each save says what the next one starts from", async () => {
+    const id = await store(planned);
+    const first = await saveCustomTheme(adminId, id, fieldsOf(planned), page9("One."), await opened(id));
+    if (!first.ok) throw new Error(first.message);
+    expect(first.hash).toBe(await opened(id));
+    expect(await saveCustomTheme(adminId, id, fieldsOf(planned), page9("Two."), first.hash)).toMatchObject({ ok: true });
+    expect((await saved(id)).starters![0].plan!.pages[8]).toBe("Two.");
+  });
+
+  it("is refused too when the theme changes while its words are being checked", async () => {
+    const id = await store(planned);
+    const from = await opened(id);
+    const theirs = { ...planned, name: "Saved in between" };
+    wordCheck(() => ({ ok: true }));
+    let done = false;
+    resetProviders({
+      moderation: {
+        name: "anthropic",
+        async check() {
+          if (!done) await db.theme.update({ where: { id }, data: { name: theirs.name, config: theirs as unknown as Prisma.InputJsonValue } });
+          done = true;
+          return { ok: true, categories: [] };
+        },
+      },
+    });
+    // The save may be the first thing in the same millisecond as the theme was made.
+    await new Promise((r) => setTimeout(r, 5));
+    expect(await saveCustomTheme(adminId, id, { ...fieldsOf(planned), name: "Mine" }, {}, from)).toEqual({ ok: false, message: THEME_CHANGED, changed: true });
+    expect(done).toBe(true);
+    expect(await saved(id)).toEqual(theirs);
+  });
+
+  it("is not told off for its own save that finished late: the same words again are already saved", async () => {
+    const id = await store(planned);
+    const from = await opened(id);
+    const mine = { ...fieldsOf(planned), name: "Rocket Hill" };
+    expect(await saveCustomTheme(adminId, id, mine, {}, from)).toMatchObject({ ok: true });
+    const seen = wordCheck();
+    expect(await saveCustomTheme(adminId, id, mine, {}, from)).toMatchObject({ ok: true, hash: await opened(id) });
+    expect(seen).toEqual([]);
+  });
+});
+
+describe("the outline page's stand-in names", () => {
+  const withPage6 = (line: string) => ({ ...plan, pages: plan.pages.map((l, i) => (i === 5 ? line : l)) });
+
+  it("copied into the editor go back to the child and a grown-up, everywhere in the story, and the admin is told", async () => {
+    const id = await store(planned);
+    const r = await saveCustomTheme(
+      adminId,
+      id,
+      { ...fieldsOf(planned), pitch: "Theo waves at the moon every night.", contentRules: ["Only Mama uses the oven."] },
+      {
+        story: { ...storyBoxes(starter), idea: "Every night Theo tells the moon about the day, and Mama listens from the door." },
+        familyParts: { grownUp: "Mama holds the curtain open for Theo." },
+        plan: { pages: withPage6("Theo plays the note, and Theo's lantern winks at Mama.").pages, samples: [{ page: 2, text: "Theo laughed. Mama laughed too." }], notes: ['Secret until page 16: Theo never says it. Keep word for word: "Good night, Theo," says Mama.'] },
+      },
+    );
+    expect(r).toMatchObject({ ok: true, message: expect.stringMatching(/^Theme saved\. .+ We turned Theo back into "the child" and Mama back into "a grown-up"\. Those names are only for the outline page: each book uses the real ones\.$/) });
+    const now = await saved(id);
+    expect(now.pitch).toBe("The child waves at the moon every night.");
+    expect(now.contentRules).toEqual(["Only a grown-up uses the oven."]);
+    expect(now.familyParts!.grownUp).toBe("A grown-up holds the curtain open for the child.");
+    const s = now.starters![0];
+    expect(s.idea).toBe("Every night the child tells the moon about the day, and a grown-up listens from the door.");
+    expect(s.plan!.pages[5]).toBe("The child plays the note, and the child's lantern winks at a grown-up.");
+    expect(s.plan!.samples).toEqual([{ page: 2, text: "{child} laughed. {grownup} laughed too." }]);
+    // Words to keep word for word are words of the book, so they take the name the book will have.
+    expect(s.plan!.notes).toEqual(['Secret until page 16: The child never says it. Keep word for word: "Good night, {child}," says a grown-up.']);
+    // What the writer of another child's book is told.
+    const told = approvedPlan({ child: { ...sampleChild, nickname: null, firstName: "Emma" }, cast: [], theme: now, options: { ...sampleOptions, length: 20, starterId: s.id } } as unknown as Parameters<typeof approvedPlan>[0], "write");
+    expect(told).toContain("Page 6: The child plays the note");
+    expect(told).toContain("Page 2: Emma laughed. A grown-up laughed too.");
+    expect(told).toContain('"Good night, Emma,"');
+    expect(told).not.toMatch(/Theo|Mama/);
+  });
+
+  it("are named one at a time when only one was there, and a save without them says nothing about it", async () => {
+    const id = await store(planned);
+    const say = async (line: string) => {
+      const r = await saveCustomTheme(adminId, id, fieldsOf(planned), { plan: withPage6(line) });
+      return r.message.replace(/^Theme saved\. .+ story list\./, "");
+    };
+    expect(await say("Theo finds a red hat behind the gate.")).toBe(' We turned Theo back into "the child". That name is only for the outline page: each book uses the real one.');
+    expect(await say("The hat is Mama's.")).toBe(' We turned Mama back into "a grown-up". That name is only for the outline page: each book uses the real one.');
+    expect(await say("The child finds a red hat. Theodore the cat looks on.")).toBe("");
+  });
+
+  it("stay when the story has a character of that name", async () => {
+    const mouse = { name: "Theo", role: "A mouse with plans", look: "Small and gray, in a yellow scarf" };
+    const duck = { name: "Mama Duck", role: "Leads the way", look: "White, with orange feet" };
+    const id = await store(planned);
+    const line = "Theo and Mama Duck cross the yard, and the child waits.";
+    const r = await saveCustomTheme(adminId, id, { ...fieldsOf(planned), supportingCast: [mouse, duck] }, { plan: withPage6(line) });
+    expect(r).toMatchObject({ ok: true });
+    expect(r.message).not.toMatch(/turned/);
+    expect((await saved(id)).starters![0].plan!.pages[5]).toBe(line);
+    expect((await saved(id)).supportingCast).toEqual([mouse, duck]);
+    // Only the name that is a character's: the other one still goes back.
+    const mama = await saveCustomTheme(adminId, id, { ...fieldsOf(planned), supportingCast: [mouse] }, { plan: withPage6("Theo squeaks at Mama.") });
+    expect(mama.message).toContain('We turned Mama back into "a grown-up".');
+    expect((await saved(id)).starters![0].plan!.pages[5]).toBe("Theo squeaks at a grown-up.");
+  });
+
+  it("stay in the theme's own name, which is the admin's label for it and no part of the story", async () => {
+    const id = await store(planned);
+    const r = await saveCustomTheme(adminId, id, { ...fieldsOf(planned), name: "Test copy for Theo" });
+    expect(r).toMatchObject({ ok: true, message: expect.not.stringContaining("turned") });
+    expect((await saved(id)).name).toBe("Test copy for Theo");
+  });
+
+  it("are left alone in a theme that never had an outline page: one without exactly one story", async () => {
+    const own = { ...mockDraftTheme({ description: "loves rockets" }), id: "rockets", pitch: "Theo flies to the stars with a robot." };
+    const id = await store(ThemeConfigSchema.parse(own));
+    expect(await saveCustomTheme(adminId, id, fieldsOf(await saved(id)))).toMatchObject({ ok: true });
+    expect((await saved(id)).pitch).toBe(own.pitch);
+  });
+
+  it("that make a line too long once they are turned back are said to be the reason", async () => {
+    const id = await store(planned);
+    const line = `Theo ${"x".repeat(193)}.`;
+    expect(line).toHaveLength(199);
+    const r = await saveCustomTheme(adminId, id, fieldsOf(planned), { plan: withPage6(line) });
+    expect(r).toMatchObject({ ok: false, errors: { "starters.0.plan.pages.5": 'Page 6 is too long, because Theo is saved as "the child". It can have up to 200 characters.' } });
+    expect(await saved(id)).toEqual(planned);
+  });
+
+  it("aside, only {child} and {grownup} can be in braces: any other is refused on its own box", async () => {
+    const id = await store(planned);
+    const seen = wordCheck();
+    const say = "has curly brackets that no book can fill in. Only {child} and {grownup} work.";
+    const r = await saveCustomTheme(adminId, id, fieldsOf(planned), {
+      story: { ...storyBoxes(starter), summary: "Your {star} waves at the moon." },
+      plan: { ...withPage6("The child and {friend} wave."), samples: [{ page: 20, text: "Good night, {child." }] },
+    });
+    expect(r).toMatchObject({ ok: false, message: `Story summary: it ${say} 2 more boxes are outlined too. Nothing was saved yet.` });
+    expect(r.ok ? null : r.errors).toEqual({ "starters.0.summary": `This ${say}`, "starters.0.plan.pages.5": `Page 6 ${say}`, "starters.0.plan.samples.0.text": `Page 20 ${say}` });
+    expect(seen).toEqual([]);
+    // The two that work do, however they are typed.
+    expect(await saveCustomTheme(adminId, id, fieldsOf(planned), { story: { ...storyBoxes(starter), idea: "{Child} waves at the moon, and {Grown-up} waves too." } })).toMatchObject({ ok: true });
+    expect((await saved(id)).starters![0].idea).toBe("{child} waves at the moon, and {grownup} waves too.");
+  });
+});
+
+describe("a word that can't be in a book", () => {
+  it("is named, with its section and line, before anything is paid", async () => {
+    const id = await store(planned);
+    const seen = wordCheck();
+    const say = 'StoryStar never uses the word "knife" in a book. Say it another way.';
+    const r = await saveCustomTheme(adminId, id, { ...fieldsOf(planned), contentRules: ["Gentle all the way.", "Only a grown-up uses a knife."] }, { plan: { ...plan, pages: plan.pages.map((l, i) => (i === 7 ? "The child levels it with a knife." : l)) } });
+    expect(r).toEqual({
+      ok: false,
+      message: `Page plan, page 8: ${say} 1 more box is outlined too. Nothing was saved yet.`,
+      errors: { "starters.0.plan.pages.7": `Page 8: ${say}`, "contentRules.1": `Line 2: ${say}` },
+    });
+    expect(seen).toEqual([]);
+    expect(await saved(id)).toEqual(planned);
+  });
+
+  it("is named with the words that matched when it is a protected name, whoever's name it is", async () => {
+    const say = async (config: ThemeConfig) => (await checkThemeText(config, adminId))?.message;
+    const samples = [{ page: 20, text: "A big bird lands on the fence." }];
+    expect(await say(withStarter({ plan: { ...plan, samples } }))).toMatch(/^Sample pages, page 20: The words "Big Bird" are also a trademarked name \(Sesame Street\), so no book can use them\. Say it another way\.$/);
+    expect(await say({ ...planned, supportingCast: [{ name: "Pip", role: "friend", look: "yellow, like Pikachu" }] })).toMatch(/^Supporting cast, Pip's look: The words "Pikachu" are/);
+    expect(await say({ ...planned, familyParts: { ...planned.familyParts, olderChild: "Hums the flash of lightning song from The Flash." } })).toMatch(/^Family parts, an older child: The words "/);
+    expect(await say({ ...planned, setting: "A house where Pikachu lives." })).toMatch(/^Setting: The words "Pikachu"/);
+  });
+
+  it("is looked for in every text the paid check reads, and in no built-in story by mistake", async () => {
+    wordCheck();
+    for (const t of files) expect(await checkThemeText(t), t.id).toBeNull();
+    // A name in two halves, one box after the other, is still caught, without a box to blame.
+    const halves = { ...planned, supportingCast: [{ name: "Pip", role: "Best friend of Paw", look: "Patrol hat and a red scarf" }] };
+    expect((await checkThemeText(halves, adminId))?.message).toMatch(/^The words "Paw Patrol" are/);
+  });
+});
+
+describe("a save that is refused", () => {
+  const refusal = async (raw: object, edit: StoryEdit = {}) => {
+    const r = await saveCustomTheme(adminId, await store({ ...planned, id: `t${await db.theme.count()}` }), { ...fieldsOf(planned), ...raw }, edit);
+    if (r.ok) throw new Error("saved");
+    return r;
+  };
+
+  it("says what the first problem on the page is, and in which section", async () => {
+    const still = " Nothing was saved yet.";
+    const cases: Array<[object, StoryEdit, string]> = [
+      [{}, { plan: { ...plan, pages: plan.pages.slice(0, 19) } }, "Page plan: it has 19 lines and needs 20, one for each page."],
+      [{ genre: "a" }, {}, "Genre: it is too short. It needs at least 2 characters."],
+      [{ artDirection: { ...planned.artDirection, mood: "" } }, {}, "Mood: it can't be empty."],
+      [{ ageRange: [7, 3] }, {}, "Ages: it needs the younger age first."],
+      [{ ageRange: [0, 5] }, {}, "Ages: it must be at least 1."],
+      [{}, { familyParts: { youngerChild: "Hums." } }, "Family parts, a younger child: it is too short. It needs at least 10 characters."],
+      [{ supportingCast: [{ name: "Pip", role: "friend", look: "" }] }, {}, "Supporting cast, Pip's look: it can't be empty."],
+      [{ supportingCast: [{ name: "", role: "lantern keeper", look: "tall" }] }, {}, 'Supporting cast, the name of the character with the role "lantern keeper": it can\'t be empty.'],
+      [{ storyBeats: ["morning", "x", "noon", "night"] }, {}, "Story beats, line 2: it is too short. It needs at least 2 characters."],
+      [{ storyBeats: ["morning"] }, {}, "Story beats: it has too few lines. It needs at least 4."],
+      [{ artDirection: { ...planned.artDirection, defaultStyle: "neon" } }, {}, "Default art style: it isn't something we can use. Please choose it again."],
+    ];
+    for (const [raw, edit, message] of cases) expect((await refusal(raw, edit)).message).toBe(message + still);
+    // In the order of the page, not of the checks, and how many more there are to look for.
+    const many = await refusal({ genre: "a", supportingCast: [{ name: "Pip", role: "", look: "" }] }, { plan: { ...plan, pages: plan.pages.slice(0, 19) } });
+    expect(many.message).toBe(`Genre: it is too short. It needs at least 2 characters. 3 more boxes are outlined too.${still}`);
+    expect(many.errors).toEqual({
+      genre: "This is too short. It needs at least 2 characters.",
+      "starters.0.plan.pages": "This has 19 lines and needs 20, one for each page.",
+      "supportingCast.0.role": "Pip's role can't be empty.",
+      "supportingCast.0.look": "Pip's look can't be empty.",
+    });
   });
 });
 

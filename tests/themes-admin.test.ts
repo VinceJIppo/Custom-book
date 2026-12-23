@@ -9,8 +9,9 @@ import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import { listThemesForUser, loadBuiltInThemeFiles, syncBuiltInThemes } from "@/lib/themes";
 import { houseStories, ThemeConfigSchema, type ThemeConfig } from "@/lib/schemas/theme";
-import { asCustomTheme, deleteCustomTheme, draftCustomTheme, duplicateTheme, getOwnTheme, saveCustomTheme, THEME_SAVED, THEME_SAVED_FOR_GRANDPARENTS, THEME_SAVED_FOR_PETS, THEMES_ADMIN_ONLY, themeSavedMessage } from "@/lib/customThemes";
+import { asCustomTheme, deleteCustomTheme, draftCustomTheme, duplicateTheme, getOwnTheme, saveCustomTheme, THEME_SAVED, THEME_SAVED_FOR_GRANDPARENTS, THEME_CHANGED, THEME_SAVED_FOR_PETS, THEMES_ADMIN_ONLY, themeSavedMessage } from "@/lib/customThemes";
 import { createAndStartBook } from "@/lib/books/service";
+import { configHash } from "@/lib/configHash";
 import { ALL_OPTIONS_LABEL } from "@/lib/adminPages";
 import { createChild } from "@/lib/children/service";
 import { makeUser, resetDb } from "./helpers";
@@ -62,6 +63,7 @@ const form = (fields: Record<string, string>) => {
 function editorForm(themeId: string, c: ThemeConfig, changes: Partial<Record<string, string>> = {}) {
   const fields: Record<string, string> = {
     themeId,
+    filledFrom: configHash(c),
     name: c.name,
     genre: c.genre ?? "",
     ageMin: String(c.ageRange[0]),
@@ -206,7 +208,7 @@ describe("the theme builder is for admins only", () => {
     expect(await db.generationJob.count({ where: { userId: admin.id, type: "theme.draft" } })).toBe(1);
     // Save, with the new words.
     const theme = (await getOwnTheme(admin.id, themeId!))!;
-    expect(await saveThemeAction(null, editorForm(themeId!, theme.config, { name: "Red Rail Railway" }))).toEqual({ ok: true, message: THEME_SAVED });
+    expect(await saveThemeAction(null, editorForm(themeId!, theme.config, { name: "Red Rail Railway" }))).toEqual({ ok: true, message: THEME_SAVED, filledFrom: expect.any(String) });
     expect((await getOwnTheme(admin.id, themeId!))?.name).toBe("Red Rail Railway");
     // Duplicate a built-in theme and their own.
     const builtIn = (await listThemesForUser(admin.id)).find((t) => t.slug === "wishing-garden")!;
@@ -435,7 +437,7 @@ describe("a copy of a theme", () => {
       if (!dup.ok) throw new Error(dup.message);
       const copy = (await getOwnTheme(admin.id, dup.themeId))!;
       expect(copy.config[c.flag], c.slug).toBe(true);
-      expect(await saveThemeAction(null, editorForm(copy.id, copy.config))).toEqual({ ok: true, message: c.message });
+      expect(await saveThemeAction(null, editorForm(copy.id, copy.config))).toMatchObject({ ok: true, message: c.message });
       // A child can't star in it (the service holds admins to this too), and a pet or grandparent
       // only gets the parents' story list, which skips custom themes.
       const book = await createAndStartBook(admin.id, { childId: child.id, themeId: copy.id, options: { length: 12, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false } });
@@ -447,7 +449,7 @@ describe("a copy of a theme", () => {
     const dup = await duplicateTheme(admin.id, garden.id);
     if (!dup.ok) throw new Error(dup.message);
     const copy = (await getOwnTheme(admin.id, dup.themeId))!;
-    expect(await saveThemeAction(null, editorForm(copy.id, copy.config))).toEqual({ ok: true, message: THEME_SAVED });
+    expect(await saveThemeAction(null, editorForm(copy.id, copy.config))).toEqual({ ok: true, message: THEME_SAVED, filledFrom: expect.any(String) });
   });
 
   it("a copy of a hidden theme shows in the admin's own list on Themes", async () => {
@@ -574,18 +576,64 @@ describe("the story sections of the editor", () => {
     fd.set("planPages", String(fd.get("planPages")).split("\r\n").slice(0, 19).join("\r\n"));
     fd.set("storyTitle", "Another title");
     expect(await saveThemeAction(null, fd)).toEqual({
-      message: "Please fix the highlighted fields.",
-      errors: { "starters.0.plan.pages": "The page plan has 19 lines and this story needs 20, one for each page." },
+      message: "Page plan: it has 19 lines and needs 20, one for each page. Nothing was saved yet.",
+      errors: { "starters.0.plan.pages": "This has 19 lines and needs 20, one for each page." },
     });
     expect(await saved(themeId)).toEqual(before);
     // Words for a sample with no page number are never dropped quietly; a row with only a number is no sample.
     const sample = shownForm(await pages.edit(themeId));
     sample.set("sample0page", "");
-    expect((await saveThemeAction(null, sample)).errors).toEqual(expect.objectContaining({ "starters.0.plan.samples": "Every sample page needs its page number, from 1 to 20." }));
+    expect((await saveThemeAction(null, sample)).errors).toEqual({ "starters.0.plan.samples.0.page": "This needs its page number, from 1 to 20." });
     sample.set("sample0text", " ");
     sample.set("sample1text", "");
     expect(await saveThemeAction(null, sample)).toMatchObject({ ok: true });
     expect((await saved(themeId)).starters![0].plan!.samples.map((x) => x.page)).toEqual([20]);
+  });
+
+  it("say what is wrong on the row it was typed in, however many empty rows stand above it", async () => {
+    const themeId = await store(planned);
+    const fd = shownForm(await pages.edit(themeId));
+    for (const box of ["sample0page", "sample0text", "sample1page", "sample1text"]) fd.set(box, "");
+    fd.set("sample2page", "");
+    fd.set("sample2text", "The moon was round.");
+    fd.set("cast0name", "Pip");
+    fd.set("cast0role", "friend");
+    fd.set("cast0look", "a red scarf");
+    fd.set("cast4name", "Moss");
+    fd.set("cast4role", "gardener");
+    expect(await saveThemeAction(null, fd)).toEqual({
+      message: "Sample pages: it needs its page number, from 1 to 20. 1 more box is outlined too. Nothing was saved yet.",
+      errors: { "starters.0.plan.samples.2.page": "This needs its page number, from 1 to 20.", "supportingCast.4.look": "Moss's look can't be empty." },
+    });
+  });
+
+  it("left open while the theme changed never undo it: the save is refused, and what was typed is still in its boxes", async () => {
+    const themeId = await store(planned);
+    const first = shownForm(await pages.edit(themeId));
+    const second = shownForm(await pages.edit(themeId));
+    // Page 9 changes in one window, as a round of changes saved from the outline does.
+    second.set("planPages", String(second.get("planPages")).replace(/^9\. .*$/m, "9. The kitchen window has a very polite goat in it."));
+    expect(await saveThemeAction(null, second)).toMatchObject({ ok: true });
+    const now = await saved(themeId);
+    expect(now.starters![0].plan!.pages[8]).toBe("The kitchen window has a very polite goat in it.");
+    checks.mockClear();
+    first.set("pitch", "The child waves at the moon, and one night it waves back.");
+    expect(await saveThemeAction(null, first)).toEqual({ message: THEME_CHANGED, changed: true });
+    expect(checks).not.toHaveBeenCalled();
+    expect(await saved(themeId)).toEqual(now);
+    // A page from before the form said which theme it holds can't tell, so it is held to the same.
+    first.delete("filledFrom");
+    expect(await saveThemeAction(null, first)).toMatchObject({ changed: true });
+    // Opened again, the same words are saved.
+    const again = shownForm(await pages.edit(themeId));
+    again.set("pitch", String(first.get("pitch")));
+    const res = await saveThemeAction(null, again);
+    expect(res).toMatchObject({ ok: true });
+    // And the page goes on from what it saved.
+    again.set("filledFrom", res.filledFrom!);
+    again.set("genre", "bedtime");
+    expect(await saveThemeAction(null, again)).toMatchObject({ ok: true });
+    expect(await saved(themeId)).toEqual({ ...now, pitch: first.get("pitch"), genre: "bedtime" });
   });
 
   it("can't erase anything from a form that doesn't say it shows them", async () => {
@@ -617,12 +665,36 @@ describe("the story sections of the editor", () => {
     // One that breaks two of them is told so, and saves all the same.
     const fd = shownForm(await pages.edit(ownId));
     fd.set("storySummary", "");
-    fd.set("storyIdea", "The child and Mama wave at the moon every night until it waves back.");
+    fd.set("storyIdea", "The child and Grandma wave at the moon every night until it waves back.");
     expect(await saveThemeAction(null, fd)).toMatchObject({ ok: true });
     const told = text(/data-testid="things-to-know"[\s\S]*?<\/section>/.exec(await pages.edit(ownId))![0]);
     expect(told).toContain("There is no summary for the story card.");
-    expect(told).toContain('"Mama" names a family member');
+    expect(told).toContain('"Grandma" names a family member');
     expect(told).toContain("None of it stops you from saving or making a test book.");
+  });
+
+  it("have what comes next above them, so nobody scrolls past every box for it, and Duplicate and Delete below", async () => {
+    const themeId = await store(planned);
+    const at = (html: string, what: string) => {
+      expect(html.split(what), what).toHaveLength(2);
+      return html.indexOf(what);
+    };
+    const html = await pages.edit(themeId);
+    const order = ["<h1", 'data-testid="make-test-book"', 'data-testid="ready-for-parents"', 'data-testid="theme-editor"', 'data-testid="save-theme"', ">Duplicate<", ">Delete theme<"].map((what) => at(html, what));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(text(/<div[^>]*data-testid="next-steps"[\s\S]*?<\/p>/.exec(html)![0])).toContain("A test book uses the story as you last saved it.");
+    // A story made in the story maker has both, and just saved, the note itself leads on.
+    await db.storyProject.create({ data: { userId: admin.id, idea: "A moon that waves", voice: "big-hearted", feel: "cozy", themeId } });
+    const made = await pages.edit(themeId, { saved: "1" });
+    expect(at(made, 'data-testid="ask-for-changes"')).toBeLessThan(at(made, 'data-testid="theme-editor"'));
+    expect(text(/<div[^>]*data-testid="next-steps"[\s\S]*?<\/p>/.exec(made)![0])).toContain("Make test book Ask for changes Both use the story as you last saved it.");
+    const note = /<p class="ss-note ss-note--success"[\s\S]*?<\/p>/.exec(made)![0];
+    expect(note).toMatch(new RegExp(`<a class="[^"]*min-h-11[^"]*"[^>]* href="/books/new\\?story=${themeId}">Make a test book</a>`));
+    expect(at(made, note)).toBeLessThan(at(made, 'data-testid="next-steps"'));
+    expectHouseRules(made);
+    // A story that can't be tested has no such link, and a theme with no story has nothing to go on to.
+    expect(text(/<p class="ss-note ss-note--success"[\s\S]*?<\/p>/.exec(await pages.edit(await copyOf("kettle-lane"), { saved: "1" }))![0]).trim()).toBe("Story saved.");
+    expect(await pages.edit(await copyOf("ocean-deep"))).not.toContain("next-steps");
   });
 
   it("lead to a test book for a story a child stars in, and not for a newborn, a pet or a grandparent", async () => {

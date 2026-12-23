@@ -11,6 +11,7 @@ import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { finishedStory, type FinishedStory } from "@/lib/storyFile";
 import { storyForTheme } from "@/lib/storyMaker";
 import { testStoryOf } from "@/lib/books/testBook";
+import { outlineHref } from "@/lib/storyEdit";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +72,7 @@ export default async function EditTheme({ params, searchParams }: { params: Prom
   const story = finishedStory(config, loadBuiltInThemeFiles());
   // The same rule as the page it opens: one story, with a child as its star.
   const canTest = !!testStoryOf(theme);
+  const testBook = `/books/new?story=${theme.id}`;
   // The outline it was saved from, if it was made in the story maker.
   const madeFrom = await storyForTheme(user.id, theme.id);
   return (
@@ -86,22 +88,40 @@ export default async function EditTheme({ params, searchParams }: { params: Prom
       )}
       {sp.saved && (
         <p className="ss-note ss-note--success" role="status">
-          Story saved. Make a test book to read it with a real child&apos;s name.
+          Story saved.
+          {canTest && (
+            <>
+              {" "}
+              <Link href={testBook} className="ss-link -my-2.5 inline-flex min-h-11 items-center" data-testid="saved-test-book">
+                Make a test book
+              </Link>{" "}
+              to read it with a real child&apos;s name.
+            </>
+          )}
         </p>
       )}
+      {/* What comes after a save, before the long editor: on a phone the bottom of this page is many screens away. */}
+      {(canTest || madeFrom) && (
+        <div className="space-y-2" data-testid="next-steps">
+          <div className="flex flex-wrap items-center gap-3">
+            {canTest && (
+              <Link href={testBook} className="ss-btn ss-btn--secondary" data-testid="make-test-book">
+                Make test book
+              </Link>
+            )}
+            {madeFrom && (
+              <Link href={outlineHref(madeFrom)} className="ss-btn ss-btn--secondary" data-testid="ask-for-changes">
+                Ask for changes
+              </Link>
+            )}
+          </div>
+          <p className="body-s text-ink-muted">{canTest && madeFrom ? "Both use the story as you last saved it." : canTest ? "A test book uses the story as you last saved it." : "Changes start from the story as you last saved it."}</p>
+        </div>
+      )}
       {story && <ReadyForParents story={story} canTest={canTest} />}
-      <ThemeEditor themeId={theme.id} config={config} />
+      {/* Its own key: a duplicate opens on this same page, and must not keep the boxes of the theme before it. */}
+      <ThemeEditor key={theme.id} themeId={theme.id} config={config} filledFrom={theme.hash} />
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
-        {canTest && (
-          <Link href={`/books/new?story=${theme.id}`} className="ss-btn ss-btn--secondary" data-testid="make-test-book">
-            Make test book
-          </Link>
-        )}
-        {madeFrom && (
-          <Link href={`/themes/stories/${madeFrom.projectId}`} className="ss-btn ss-btn--secondary" data-testid="ask-for-changes">
-            Ask for changes
-          </Link>
-        )}
         <form action={duplicateThemeAction}>
           <input type="hidden" name="themeId" value={theme.id} />
           <button className="ss-btn ss-btn--secondary">Duplicate</button>
@@ -115,7 +135,6 @@ export default async function EditTheme({ params, searchParams }: { params: Prom
             Books use this theme, so it can&apos;t be deleted.
           </p>
         )}
-        {canTest && <p className="body-s w-full text-ink-muted">A test book uses the story as you last saved it.</p>}
       </div>
     </div>
   );

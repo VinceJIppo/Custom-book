@@ -1,11 +1,13 @@
 /**
  * The story sections of the theme editor (Story, Family parts and Page plan), shown for a theme with one
  * ready-made story: what their boxes are called, and what the form they send means. Nothing is checked
- * here: saveCustomTheme (lib/customThemes.ts) puts the answers onto the stored theme and checks them.
+ * here but the page plan's own shape: saveCustomTheme (lib/customThemes.ts) puts the answers onto the stored
+ * theme and checks them.
  * Pure: no database and no provider imports, so the form, its action and the service share it.
  */
 import { DEFAULT_STORY_LENGTH } from "./schemas/book";
-import type { FamilyParts, StoryPlan, ThemeConfig } from "./schemas/theme";
+import { THEME_CAST_MAX, type FamilyParts, type StoryPlan, type ThemeConfig } from "./schemas/theme";
+import type { BoxProblem } from "./themeBoxes";
 
 export type Starter = NonNullable<ThemeConfig["starters"]>[number];
 
@@ -48,7 +50,7 @@ const number = (v: FormDataEntryValue | null) => (words(v) ? Number(words(v)) : 
 const oneLine = (s: string) => s.replace(/\s*\n\s*/g, " ");
 
 /** {Child}, {grown-up} and the like, as the writer's prompts fill them in ({child} and {grownup}). */
-const tags = (s: string) => s.replace(/\{\s*child\s*\}/gi, "{child}").replace(/\{\s*grown[\s-]?up\s*\}/gi, "{grownup}");
+export const tags = (s: string) => s.replace(/\{\s*child\s*\}/gi, "{child}").replace(/\{\s*grown[\s-]?up\s*\}/gi, "{grownup}");
 
 /**
  * The number in front of a planned line: "1. ", "2) ", "Page 3: ", or a number with nothing after it.
@@ -101,15 +103,38 @@ export function storyEditFrom(fd: FormData): StoryEdit {
 }
 
 /**
- * What is wrong with a posted page plan, in plain words by field (empty when nothing is): a line for every
- * page of the story, and every sample on one of those pages. A plan with nothing in it is no plan, and fine.
+ * What is wrong with a posted page plan (nothing, when nothing is): a line for every page of the story, and
+ * every sample on one of those pages. A plan with nothing in it is no plan, and fine.
  */
-export function planProblems(plan: StoryPlan, pages: number): Record<string, string> {
-  const errors: Record<string, string> = {};
+export function planProblems(plan: StoryPlan, pages: number): BoxProblem[] {
+  const out: BoxProblem[] = [];
   const n = plan.pages.length;
-  if (!n && !plan.samples.length && !plan.notes.length) return errors;
-  if (!n) errors["starters.0.plan.pages"] = `The page plan has 0 lines and this story needs ${pages}. Add them, or clear the sample pages and notes too.`;
-  else if (n !== pages) errors["starters.0.plan.pages"] = `The page plan has ${n} ${n === 1 ? "line" : "lines"} and this story needs ${pages}, one for each page.`;
-  if (plan.samples.some((s) => !Number.isInteger(s.page) || s.page < 1 || s.page > pages)) errors["starters.0.plan.samples"] = `Every sample page needs its page number, from 1 to ${pages}.`;
-  return errors;
+  if (!n && !plan.samples.length && !plan.notes.length) return out;
+  if (n !== pages) out.push({ at: "starters.0.plan.pages", text: `This has ${n} ${n === 1 ? "line" : "lines"} and needs ${pages}, one for each page.${n ? "" : " Add them, or empty the sample pages and notes too."}` });
+  plan.samples.forEach((s, i) => {
+    if (!Number.isInteger(s.page) || s.page < 1 || s.page > pages) out.push({ at: `starters.0.plan.samples.${i}.page`, text: `This needs its page number, from 1 to ${pages}.` });
+  });
+  return out;
 }
+
+/** The form's hidden box that says which theme its boxes were filled from. */
+export const FILLED_FROM_FIELD = "filledFrom";
+
+/** The rows of the form with something in them. The service only counts those, so its third may stand further down. */
+const filledRows = (fd: FormData, rows: number, boxes: (row: number) => string[]) => Array.from({ length: rows }, (_, i) => i).filter((i) => boxes(i).some((name) => words(fd.get(name))));
+
+/** The service's errors by the rows of the form: a character or a sample is counted without the empty rows above it. */
+export function errorsByRow(errors: Record<string, string>, fd: FormData): Record<string, string> {
+  const rows: Record<string, number[]> = {
+    supportingCast: filledRows(fd, THEME_CAST_MAX, (i) => [`cast${i}name`, `cast${i}role`, `cast${i}look`]),
+    "starters.0.plan.samples": filledRows(fd, SAMPLE_ROWS, (i) => [`sample${i}text`]),
+  };
+  const place = (at: string) => at.replace(/^(supportingCast|starters\.0\.plan\.samples)\.(\d+)/, (_, list: string, i: string) => `${list}.${rows[list][Number(i)] ?? i}`);
+  return Object.fromEntries(Object.entries(errors).map(([at, text]) => [place(at), text]));
+}
+
+/**
+ * Where "Ask for changes" on a saved theme leads: the outline of the version the theme was saved from, not
+ * the newest one, which may be a change the admin turned down.
+ */
+export const outlineHref = ({ projectId, version }: { projectId: string; version: number | null }): string => `/themes/stories/${projectId}${version === null ? "" : `?v=${version}`}`;
