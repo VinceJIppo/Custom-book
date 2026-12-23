@@ -1,7 +1,7 @@
 {
   "project": {
     "id": "cmy0j6jlc0009ox1ns2h1n1ws",
-    "userId": "cmy0j6hmf0000ox1nldd73vjc",
+    "userId": "cmy0j8yvp00002v391t75c88v",
     "idea": "A child finds a tiny door at the bottom of the garden, and somebody very small has lost the key.",
     "voice": "big-hearted",
     "feel": "surprise",
@@ -36,18 +36,153 @@
         ]
       }
     ],
-    "chosen": null,
-    "versions": [],
-    "outlinesUsed": 0,
+    "chosen": {
+      "set": 0,
+      "card": 2
+    },
+    "versions": [
+      {
+        "kind": "outline",
+        "note": null,
+        "changed": null,
+        "changedPages": [],
+        "changedSamples": [],
+        "alsoChanged": [],
+        "check": [
+          "Bottle tops can have sharp rims, so draw smooth flat ones and keep the child's hands the only ones touching them.",
+          "The post stands near the pear tree, so draw the grown-up close behind the child and the magpie high up, far from the child.",
+          "A magpie that swaps one shiny thing for another is make-believe, and page 18 should play it as pretend.",
+          "I added the bottle tops on the stones on page 3 so the missing silver top is seen early and plainly.",
+          "Page 12 is the quiet page and has the least happening, so it may be the weakest.",
+          "The card has no mission and no clock, so none was added and there is no tense page."
+        ],
+        "theme": {
+          "id": "who-took-the-tiny-key",
+          "name": "Who Took the Tiny Key",
+          "ageRange": [
+            3,
+            7
+          ],
+          "pitch": "Every morning a child takes a tin of bottle tops and buttons out into a short garden. Today, at the very bottom of it, there is a tiny door, a very small man, and a key that has gone missing.",
+          "setting": "A short back garden with a back step, a path of flat stones, a wooden fence with one tall post and an old pear tree leaning over it. By the post, a tiny round blue door with a brass keyhole. Inside, rows of tiny shoes.",
+          "supportingCast": [
+            {
+              "name": "Mr. Dapple",
+              "role": "A very small cobbler locked out of his own shop",
+              "look": "No taller than a thumb, round glasses, leather apron, floppy brown hat with a thimble inside, small boots with a star on each heel."
+            },
+            {
+              "name": "Flick",
+              "role": "A magpie in the old pear tree who collects shiny things",
+              "look": "Black and white feathers, a long tail that shines blue and green, a bright dark eye, a nest of sticks with glints in it."
+            }
+          ],
+          "storyBeats": [
+            "Morning in the garden with the tin of bottle tops",
+            "A tiny blue door by the fence post",
+            "Mr. Dapple has lost his key",
+            "The child promises to help him",
+            "Prints, a feather and an empty stone",
+            "A quiet wait on the back step",
+            "A magpie and a nest of shiny things",
+            "A fair swap: a bottle top for the key",
+            "The door opens on rows of tiny shoes"
+          ],
+          "powerIdeas": "A child's favorite color can be the color of the brightest bottle top, the door or the apron. A favorite thing to collect can fill the tin: shells, beads or buttons.",
+          "artDirection": {
+            "defaultStyle": "painted-whimsy",
+            "palette": [
+              "#6FA06B",
+              "#2F5DA8",
+              "#C9A16B",
+              "#E9E4D4"
+            ],
+            "mood": "Soft morning light in a small green garden, dewy and warm, with bright glints of silver and blue."
+          },
+          "contentRules": [
+            "Outdoors, a grown-up stays a few steps from the child the whole time and never finds the key.",
+            "Nobody climbs the tree or a ladder, or goes near the nest. The magpie gets plenty of room.",
+            "Only grown-up hands touch anything sharp. The bottle tops are smooth and flat, with no rough rim.",
+            "Nothing from the garden or the tin goes near food or mouths.",
+            "Nobody is laughed at. Mr. Dapple is sad with tenderness, and the magpie is not blamed for liking shiny things."
+          ],
+          "genre": "Gentle garden mystery",
+          "starters": [
+            {
+              "id": "who-took-the-tiny-key",
+              "title": "Who Took the Tiny Key",
+              "idea": "A child finds a tiny blue door at the bottom of the garden. Mr. Dapple, a very small cobbler, has lost the key. Three-toed muddy prints, a shiny feather and a missing bottle top lead the child to a magpie that loves shiny things. The child will not take from the nest and trades the best bottle top for the key. The door opens on a room of tiny shoes.",
+              "summary": "A tiny door stands at the end of the garden, and its key is gone. Your child finds muddy prints, a shiny feather and a puzzle to solve.",
+              "voice": "big-hearted",
+              "trait": "Fairness",
+              "whimsy": 3,
+              "openingPages": 7,
+              "plan": {
+                "pages": [
+                  "Every morning after breakfast, the child carries a round tin out to the back step. It is full of bottle tops and old buttons.",
+                  "A grown-up comes out too, with a warm cup, and sits close by. The garden is short, so the grown-up is only ever a few steps behind.",
+                  "The path is made of flat stones. The child pretends they lead to a castle and puts a bottle top on each one, with a silver one on the last.",
+                  "At the end of the path stands a wooden fence with one tall post. Behind it, an old pear tree leans over the garden.",
+                  "In the grass beside the post, the child finds a tiny round door, no bigger than a matchbox. It is painted blue and has a tiny brass keyhole.",
+                  "A very small man in a leather apron stands at the door, patting his pockets. He is Mr. Dapple, the cobbler. His key is gone, and his shoes are shut inside.",
+                  "Mr. Dapple sits down on an old button with his hat in his hands. The child kneels and says, 'I will help you find it.'",
+                  "The child lifts a leaf and finds a sleepy snail. Mr. Dapple looks inside his hat and finds only a thimble.",
+                  "Tiny muddy prints with three toes cross the path. Mr. Dapple shows his boot, which has a star on the heel. These prints have no star.",
+                  "The prints go to the fence post and stop. Beside the post lies a long feather that shines blue and green. The child tucks it into a pocket.",
+                  "Back on the path, the child counts the stones. The last stone is empty. The silver bottle top is gone.",
+                  "The child sits on the back step with the tin. Mr. Dapple sits beside it, swinging his small boots. Nobody says anything for a while.",
+                  "A magpie lands on the fence post. It tilts its head and looks at the tin. Its long tail shines blue and green.",
+                  "The magpie hops up into the pear tree. In its nest of sticks, small things glint: a spoon handle, a blue bead and a silver bottle top. The child looks closer.",
+                  "The child holds the feather up beside the magpie's tail. The same shine. A magpie takes shiny things, so the key must be in that nest.",
+                  "Mr. Dapple asks for a ladder. The child says no. The nest is the magpie's home, and the magpie should get something shiny back.",
+                  "The child picks the brightest bottle top from the tin, the one the child likes best, and sets it on the post. The grown-up stays close behind.",
+                  "Back on the step, the child waits. The magpie comes down, looks at the bottle top, looks at the child, and takes it. Something falls on the post with a clink.",
+                  "The child carries the tiny key to the door. Mr. Dapple turns it, and the door swings open on a room full of tiny shoes in rows.",
+                  "The next morning, the child carries the tin to the back step. A pair of tiny shoes waits on the last stone, and the child sets one bottle top on the fence post."
+                ],
+                "samples": [
+                  {
+                    "page": 1,
+                    "text": "Every morning after breakfast, {child} carried a round tin out to the back step. It was full of bottle tops and old buttons, and {child} loved every one."
+                  },
+                  {
+                    "page": 18,
+                    "text": "{child} waited on the step. The magpie came down and looked at the bottle top. It looked at {child}. Then it took the top, and something fell on the post with a tiny clink."
+                  },
+                  {
+                    "page": 20,
+                    "text": "The next morning, {child} carried the tin out to the back step. A pair of tiny shoes waited on the last stone. {child} set one bottle top on the fence post and sat down."
+                  }
+                ],
+                "notes": [
+                  "Secret until page 13: no bird, nest or thief hint before it. The feather only shines blue and green. Pictures may show more.",
+                  "Pages 8 to 11 are one search of small looks and count as one failed try. For little ones, the snail and the empty stone can be very short.",
+                  "Keep the words 'a fair swap'. Page 16 gives them meaning: the magpie gets something shiny back, and nothing is simply taken."
+                ]
+              }
+            }
+          ],
+          "familyParts": {
+            "grownUp": "Sits on the back step with a warm cup, hums, and stays a few steps behind. Never looks for the key, but is the first to admire the tiny shoes at the end.",
+            "youngerChild": "Carries a few buttons in a small pocket, counts the stones out loud (and gets it wrong), and holds Mr. Dapple's hat while he waits.",
+            "olderChild": "Lines up the buttons by size on the step and announces which one is the roundest. Never finds the key, but keeps the tin tidy.",
+            "withoutGrownUp": "A grown-up a few steps behind with a warm cup, seen from the back, close by the whole time and never named."
+          },
+          "licensed": false
+        },
+        "at": "2026-12-23T19:37:56.329Z"
+      }
+    ],
+    "outlinesUsed": 1,
     "changesUsed": 0,
     "tries": 0,
-    "jobId": "cmy0j6jlc000box1nf0xr86ve",
-    "savedJobId": "cmy0j6jlc000box1nf0xr86ve",
+    "jobId": "cmy0j8yw600022v39ezdzhmzl",
+    "savedJobId": "cmy0j8yw600022v39ezdzhmzl",
     "themeId": null,
     "savedVersion": null,
     "savedHash": null,
     "createdAt": "2026-12-23T19:33:47.568Z",
-    "updatedAt": "2026-12-23T19:34:38.464Z"
+    "updatedAt": "2026-12-23T19:37:56.333Z"
   },
   "theme": null,
   "done": [
@@ -56,6 +191,13 @@
       "step": "ideas",
       "seconds": 53,
       "costUsd": 0.067,
+      "problem": null
+    },
+    {
+      "number": 2,
+      "step": "outline",
+      "seconds": 136,
+      "costUsd": 0.1832,
       "problem": null
     }
   ]
