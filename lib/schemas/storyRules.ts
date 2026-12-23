@@ -44,10 +44,15 @@ export function quoteLine(line: string, trouble = ""): string {
 /* ---------- No family but the parent's own ---------- */
 
 const ANIMAL =
-  "animal|creature|dinosaur|triceratops|dragon|monster|unicorn|ducks?|duckling|hen|chick|chicken|rooster|goose|geese|gosling|swan|cygnet|bird|robin|sparrow|wren|crow|raven|magpie|owl|owlet|eagle|hawk|falcon|heron|stork|crane|gull|seagull|pigeon|dove|parrot|penguin|puffin|flamingo|peacock|turkey|horse|foal|mare|stallion|colt|filly|pony|ponies|donkey|mule|cow|calf|calves|bull|ox|oxen|sheep|lamb|ewe|goat|pig|piglet|dog|puppy|puppies|pup|cat|kitten|rabbit|bunny|bunnies|hare|mouse|mice|rat|hamster|hedgehog|squirrel|chipmunk|beaver|otter|badger|mole|skunk|raccoon|possum|opossum|fox|foxes|wolf|wolves|cub|bear|panda|lion|lioness|tiger|leopard|cheetah|elephant|giraffe|zebra|hippo|hippopotamus|rhino|rhinoceros|monkey|ape|gorilla|chimpanzee|orangutan|sloth|kangaroo|wallaby|joey|koala|wombat|platypus|camel|llama|alpaca|deer|fawn|stag|moose|elk|reindeer|caribou|bison|buffalo|whale|dolphin|porpoise|seal|walrus|manatee|narwhal|shark|fish|salmon|octopus|crab|turtle|tortoise|frog|tadpole|toad|newt|lizard|gecko|snake|crocodile|alligator|spider|bee|ant|beetle|butterfly|butterflies|caterpillar|moth|ladybug|snail|bat|hatchling|nestling|fledgling|nest|herd|flock";
+  "animal|creature|dinosaur|triceratops|dragon|monster|unicorn|ducks?|duckling|hen|chick|chicken|rooster|goose|geese|gosling|swan|cygnet|bird|robin|sparrow|wren|crow|raven|magpie|owl|owlet|eagle|hawk|falcon|heron|stork|crane|gull|seagull|pigeon|dove|parrot|penguin|puffin|flamingo|peacock|turkey|horse|foal|mare|stallion|colt|filly|pony|ponies|donkey|mule|cow|calf|calves|bull|ox|oxen|sheep|lamb|ewe|goat|pig|piglet|dog|puppy|puppies|pup|cat|kitten|rabbit|bunny|bunnies|hare|mouse|mice|rat|hamster|hedgehog|squirrel|chipmunk|beaver|otter|badger|mole|skunk|raccoon|possum|opossum|fox|foxes|wolf|wolves|cub|bear|panda|lion|lioness|tiger|leopard|cheetah|elephant|giraffe|zebra|hippo|hippopotamus|rhino|rhinoceros|monkey|ape|gorilla|chimpanzee|orangutan|sloth|kangaroo|wallaby|joey|koala|wombat|platypus|camel|llama|alpaca|deer|fawn|stag|moose|elk|reindeer|caribou|bison|buffalo|whale|dolphin|porpoise|seal|walrus|manatee|narwhal|shark|fish|salmon|octopus|crab|turtle|tortoise|frog|tadpole|toad|newt|lizard|gecko|snake|crocodile|alligator|spider|bee|ant|beetle|butterfly|butterflies|caterpillar|moth|ladybug|snail|bat|hummingbird|woodpecker|porcupine|ostrich|ostriches|swallow|dragonfly|dragonflies|seahorse|jellyfish|starfish|lobster|emu|pelican|toucan|kingfisher|finch|finches|nightingale|blackbird|cuckoo|quail|pheasant|partridge|ferret|weasel|stoat|lemur|meerkat|jaguar|lynx|bobcat|coyote|antelope|gazelle|yak|firefly|fireflies|grasshopper|cricket|worm|chameleon|hatchling|nestling|fledgling|nest|herd|flock";
 const ANIMALS = new RegExp(`\\b(?:${ANIMAL})s?\\b`, "gi");
-/** "the mother duck", "the father sea lion", the few mothers and fathers that are nobody's, and "the parent adds" (whoever makes the book). */
-const NOT_FAMILY_NEXT = new RegExp(`^[ -](?:(?:sea|polar|brown|baby) )?(?:${ANIMAL}|nature|earth|christmas|time|add|added)s?\\b`, "i");
+/** "the mother duck", "the father sea lion". */
+const ANIMAL_NEXT = new RegExp(`^[ -](?:(?:sea|polar|brown|baby) )?(?:${ANIMAL})s?\\b`, "i");
+/** The few mothers and fathers that are nobody's. */
+const NOBODYS_NEXT = /^[ -](?:nature|earth|christmas|time)\b/i;
+/** Whoever makes the book or reads it aloud: "the parent added", "a careful parent would be glad". They are in no story. */
+const READER_NEXT = /^ (?:adds?|added|chose|chooses|picks?|picked|types?|typed|would|reading|who reads)\b/i;
+const READER_BEFORE = /\b(?:careful|any|every) $/i;
 /** One of them, or a few in a row: "mother and father", "a cousin, the parents". */
 const RELATIVES = new RegExp(`${RELATIVE_WORDS.source}(?:(?:,? (?:and|or) |, )(?:(?:the|an?) )?${RELATIVE_WORDS.source})*`, "gi");
 /** The child, another child or a grown-up: a relative of any of these is family. */
@@ -80,26 +85,29 @@ const anyOf = (names: string[]) => (names.length ? new RegExp(`\\b(?:${names.map
 /** Where a pattern is last seen in a text, or -1. */
 const lastAt = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].at(-1)?.index ?? -1;
 
-/** Every mother, father, parent, grandparent and cousin in a line, and whether each is the child's or somebody else's. */
-function relativesIn(line: string, cast: Cast): Array<{ word: string; childs: boolean }> {
+/** Every mother, father, parent, grandparent and cousin in a line, and whose each one is (nobody: not a person in the story). */
+function relativesIn(line: string, cast: Cast): Array<{ word: string; whose: "child" | "other" | "nobody" }> {
   const animalNear = line.search(ANIMALS) >= 0 || line.search(anyOf(cast.animals)) >= 0;
   return [...line.matchAll(RELATIVES)].map((m) => {
     const [word] = m[0].split(/,| /);
     const [before, after] = [line.slice(0, m.index), line.slice(m.index + m[0].length)];
-    const childs = () => {
-      if (NOT_FAMILY_NEXT.test(after) || ITS.test(before) || (cast.grandparent && /^grandparent/i.test(word))) return false;
+    const whose = () => {
+      if (ANIMAL_NEXT.test(after) || ITS.test(before)) return "other";
+      if (NOBODYS_NEXT.test(after) || (cast.grandparent && /^grandparent/i.test(word))) return "nobody";
       const owner = OWNER.exec(before)?.[1] ?? OWNER_AFTER.exec(after)?.[1];
-      if (owner) return IS_CHILD.test(owner);
+      if (owner) return IS_CHILD.test(owner) ? "child" : "other";
       if (PRONOUN.test(before)) {
         // He, she or they: whoever was named last.
         const [child, other] = [lastAt(before, CHILDREN), Math.max(lastAt(before, ANIMALS), lastAt(before, anyOf(cast.names)))];
-        return child === other ? !animalNear : child > other;
+        return (child === other ? !animalNear : child > other) ? "child" : "other";
       }
-      if (NONE.test(before) || (cast.introduced && THE.test(before))) return false;
+      if (/^parent/i.test(word) && (READER_NEXT.test(after) || READER_BEFORE.test(before))) return "nobody";
+      if (NONE.test(before)) return "nobody";
+      if (cast.introduced && THE.test(before)) return "other";
       // Nobody is said to own them. "Mother waves" is a name for the child's own, whoever else is in the line.
-      return !animalNear || /^(?:Mother|Father)\b/.test(m[0]);
+      return !animalNear || /^(?:Mother|Father)\b/.test(m[0]) ? "child" : "nobody";
     };
-    return { word, childs: childs() };
+    return { word, whose: whose() };
   });
 }
 
@@ -111,7 +119,7 @@ function castOf(config: ThemeConfig, lines: string[]): Cast {
     introduced: false,
     grandparent: !!config.forGrandparents,
   };
-  return { ...cast, introduced: lines.some((l) => !NONE.test(l) && relativesIn(l, cast).some((r) => !r.childs)) };
+  return { ...cast, introduced: lines.some((l) => !NONE.test(l) && relativesIn(l, cast).some((r) => r.whose === "other")) };
 }
 
 /**
@@ -121,9 +129,9 @@ function castOf(config: ThemeConfig, lines: string[]): Cast {
  */
 export function familyProblem(line: string, cast: Cast = NOBODY): string | null {
   const named = FAMILY_WORDS.exec(line)?.[0];
-  const word = named ?? relativesIn(line, cast).find((r) => r.childs)?.word;
+  const word = named ?? relativesIn(line, cast).find((r) => r.whose === "child")?.word;
   if (!word) return null;
-  return `"${word}" names a family member in ${quoteLine(line, word)}. Say "a grown-up" or "a younger child", and use the family parts.${named ? "" : ' An animal may have its own, said plainly: "the mother duck".'}`;
+  return `"${word}" names a family member in ${quoteLine(line, word)}. Say "a grown-up" or "a younger child", and use the family parts.${named ? "" : ` An animal may have its own, said plainly: "the foal's mother".`}`;
 }
 
 /* ---------- Words that only belong on the outline page ---------- */
@@ -168,7 +176,11 @@ export function storyProblems(config: ThemeConfig, others: ThemeConfig[] = []): 
   for (const line of [config.name, s?.title ?? "", s?.summary ?? ""]) if (CUTE_NAMES.test(line)) out.push(`Say "your star" or "your child" instead in ${quoteLine(line)}.`);
   const lines = storyLines(config);
   const cast = castOf(config, lines);
-  out.push(...lines.flatMap((line) => familyProblem(line, cast) ?? []));
+  // Nobody the story makes up is the child's own family, and neither is the grown-up of a book with none added.
+  const madeUp = [...config.supportingCast.flatMap((c) => [c.name, c.role, c.look]), config.familyParts?.withoutGrownUp ?? ""];
+  out.push(...[...lines, ...madeUp].flatMap((line) => familyProblem(line, cast) ?? []));
+  // The theme's name is printed on the title page of every book.
+  out.push(...standInProblems([config.name], cast.names));
   // Mama in the story's own lines is a family word, so it is in the list already.
   out.push(...standInProblems(lines, [...cast.names, "Mama"]));
   const rest = [...config.supportingCast.flatMap((c) => [c.role, c.look]), ...Object.values(config.familyParts ?? {})];

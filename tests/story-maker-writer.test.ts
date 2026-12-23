@@ -11,7 +11,7 @@ import { costOf, CostCeilingError, PermanentProviderError, RefusalError } from "
 import { tokenCostUsd } from "@/lib/cost/prices";
 import { spentUnderCeiling, withCostCeiling } from "@/lib/cost/ceiling";
 import { alwaysBlockedIn } from "@/lib/safety/blockedWords";
-import { alsoChanged, changeNotes, changeProblems, mergeChange, outlineNotes, ChangeAnswerSchema, ideaProblems, outlineProblems, titleSlug, type ChangeAnswer, type OutlineAnswer } from "@/lib/books/storyMerge";
+import { alsoChanged, ChangeAnswerSchema, changeNotes, changeOf, changeProblems, ideaProblems, mergeChange, outlineNotes, outlineProblems, titleSlug, type ChangeAnswer, type OutlineAnswer } from "@/lib/books/storyMerge";
 import { IDEA_MAX, IdeaSetSchema, NOTE_MAX, StoryCardSchema, StoryVersionSchema, type StoryCard, type StoryFeel } from "@/lib/schemas/storyMaker";
 import { storyProblems } from "@/lib/schemas/storyRules";
 import { HOUSE_STYLE, ThemeConfigSchema, type ThemeConfig } from "@/lib/schemas/theme";
@@ -700,6 +700,26 @@ describe("a round of changes", () => {
       const own = mergeChange(at13, { ...a, samples: [{ page: 11, text: "" }], notes: [{ number: 1, line: "Secret until page 15: who lights the lantern." }] }).theme.starters![0].plan!;
       expect(own.samples.map((s) => [s.page, s.text])).toEqual([[1, plan.samples[0].text], [11, "Nobody said anything for a while."], [20, plan.samples[2].text]]);
       expect(own.notes[0]).toBe("Secret until page 15: who lights the lantern.");
+    });
+
+    it("moves a run of pages in a note as one, whatever changed places inside it", () => {
+      const note = (line: string) => edited({}, {}, { notes: [line] });
+      const swapped = (order: Record<number, number>) => change({ pages: Object.entries(order).map(([to, from]) => ({ page: Number(to), line: plan.pages[from - 1] })) });
+      const notesAfter = (line: string, order: Record<number, number>) => {
+        const { theme, check } = mergeChange(note(line), swapped(order));
+        return [theme.starters![0].plan!.notes[0], ...check];
+      };
+      const search = "Pages 9 to 13 are one search and count as one failed try.";
+      // The last look comes first, or two looks change places: it is still the same five pages.
+      expect(notesAfter(search, { 9: 13, 10: 9, 11: 10, 12: 11, 13: 12 })).toEqual([search]);
+      expect(notesAfter(search, { 9: 10, 10: 9 })).toEqual([search]);
+      expect(notesAfter(search, { 12: 13, 13: 12 })).toEqual([search]);
+      // The whole run a page earlier, written with a hyphen too.
+      const earlier = { 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 8 };
+      expect(notesAfter("Pages 9-13 are one search, and page 8 comes before them.", earlier)).toEqual(["Pages 8-12 are one search, and page 13 comes before them."]);
+      // One of them goes to the end of the book: no two numbers say it, so the admin is asked to look.
+      expect(notesAfter(search, { 11: 18, 18: 11 })).toEqual([search, "Some pages moved. Read the note about pages 9 to 13 again."]);
+      expect(changeOf(note(search), { ...swapped({ 11: 18, 18: 11 }), changed: "Page 11 is later now." }).check).toContain("Some pages moved. Read the note about pages 9 to 13 again.");
     });
 
     it("moves the page where the child decides too, and never past page 8", () => {

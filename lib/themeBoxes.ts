@@ -58,8 +58,9 @@ const QUOTED = /["\u201c][^"\u201c\u201d]*["\u201d]/g;
  * A story in its own words: lines are easily copied from the outline page, where Theo and Mama stand in,
  * and neither name may reach a book. Both go back to "the child" and "a grown-up", or to {child} and
  * {grownup} where the words are the book's own (a sample, and what a note puts in quotation marks). A name
- * one of the story's characters has is that character's, and stays. So does the theme's own name, which is the
- * admin's label for it ("Test copy for Theo"). `turned`: the names turned back, by place.
+ * one of the story's characters has is that character's, and stays. The theme's own name stays too ("Test copy for
+ * Theo"), unless it is the story's title, which it then follows; "Ready for parents" lists one that is left
+ * (it is printed in every book). `turned`: the names turned back, by place.
  * A theme without exactly one story never had an outline page, and is left as it is.
  */
 export function ownWords(config: ThemeConfig): { config: ThemeConfig; turned: Map<string, string[]> } {
@@ -84,6 +85,7 @@ export function ownWords(config: ThemeConfig): { config: ThemeConfig; turned: Ma
     const box = path.pop()!;
     path.reduce((o, key) => o[key] as Record<string, unknown>, out as unknown as Record<string, unknown>)[box] = words;
   }
+  if (config.name === config.starters![0].title) out.name = out.starters![0].title;
   return { config: out, turned };
 }
 

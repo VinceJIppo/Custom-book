@@ -411,9 +411,45 @@ function movedPages(before: string[], after: string[]): (page: number) => number
   };
 }
 
-/** A note's page numbers, brought up to date ("Pages 9 to 13 are one search"). */
-const renumber = (note: string, movedTo: (page: number) => number) =>
-  note.replace(/\bpages? \d+(?:(?:,|,? (?:to|and|or|through)) \d+)*/gi, (run) => run.replace(/\d+/g, (n) => String(movedTo(Number(n)))));
+/** Page numbers in a note: "page 16", "pages 9 to 13", "pages 9-13 and 16". */
+const PAGE_RUN = /\bpages? \d+(?:(?:(?:,|,? (?:to|and|or|through)) |-)\d+)*/gi;
+
+/**
+ * Where a run of pages is now, as its first and last page. The lines in it may have changed places among
+ * themselves, and one may be gone or new. Null when they are apart: a line from outside the run is between them.
+ */
+function movedRun(before: string[], after: string[], from: number, to: number): [number, number] | null {
+  const [was, now] = [before.map(inWords), after.map(inWords)];
+  const isNew = (page: number) => !was.includes(now[page - 1]);
+  const moved = movedPages(before, after);
+  const inRun = (line: string) => was.slice(from - 1, to).includes(line);
+  // A line written anew on its own page is still that page. One that isn't anywhere any more is gone.
+  const places = Array.from({ length: to - from + 1 }, (_, i) => from + i).flatMap((page) => (now.includes(was[page - 1]) ? [moved(page)] : isNew(page) ? [page] : []));
+  if (!places.length) return null;
+  const [first, last] = [Math.min(...places), Math.max(...places)];
+  for (let page = first; page <= last; page++) if (!isNew(page) && !inRun(now[page - 1])) return null;
+  return [first, last];
+}
+
+/**
+ * A note's page numbers, brought up to date ("Pages 9 to 13 are one search" is about all five pages, which
+ * move together). When its pages are no longer side by side, no two numbers say it: the note stays as it
+ * is, and `apart` holds the pages it names.
+ */
+function renumber(note: string, before: string[], after: string[]): { note: string; apart: string | null } {
+  let apart: string | null = null;
+  const moved = note.replace(PAGE_RUN, (run) =>
+    run.replace(/(\d+)(?:( to | through |-)(\d+))?/g, (all, first: string, to: string | undefined, last: string | undefined) => {
+      if (!to) return String(movedPages(before, after)(Number(first)));
+      const [from, until] = [Number(first), Number(last)];
+      if (from < 1 || from >= until || until > before.length) return all;
+      const now = movedRun(before, after, from, until);
+      if (!now) apart = `${from} to ${until}`;
+      return now ? `${now[0]}${to}${now[1]}` : all;
+    }),
+  );
+  return { note: moved, apart };
+}
 
 function editSamples(plan: StoryPlan, answered: ChangeAnswer["samples"], problems: string[]): StoryPlan["samples"] {
   const n = plan.pages.length;
@@ -438,7 +474,7 @@ function editSamples(plan: StoryPlan, answered: ChangeAnswer["samples"], problem
  * The answer put onto the story as it stands. Whatever it leaves out, or only repeats, is the very same as
  * before, except that what belongs to a line goes along with it to its new page (movedPages).
  */
-export function mergeChange(current: ThemeConfig, a: ChangeAnswer): { theme: ThemeConfig; changedPages: number[]; changedSamples: number[]; problems: string[] } {
+export function mergeChange(current: ThemeConfig, a: ChangeAnswer): { theme: ThemeConfig; changedPages: number[]; changedSamples: number[]; problems: string[]; check: string[] } {
   const story = current.starters![0];
   const plan = story.plan!;
   const n = plan.pages.length;
@@ -456,7 +492,9 @@ export function mergeChange(current: ThemeConfig, a: ChangeAnswer): { theme: The
   const taken = [1, n, ...plan.samples.map((s) => s.page)];
   const sampled = plan.samples.map((s) => (s.page === 1 || s.page === n || taken.includes(movedTo(s.page)) ? s : { ...s, page: movedTo(s.page) }));
   const samples = editSamples({ ...plan, samples: sampled }, a.samples, problems);
-  const notes = editLines(plan.notes.map((x) => renumber(x, movedTo)), a.notes, "notes", oneLine, problems);
+  const kept = plan.notes.map((x) => renumber(x, plan.pages, pages));
+  const check = kept.flatMap(({ apart }, i) => (apart && !a.notes.some((x) => x.number === i + 1) ? [`Some pages moved. Read the note about pages ${apart} again.`] : []));
+  const notes = editLines(kept.map((x) => x.note), a.notes, "notes", oneLine, problems);
 
   const starter = { ...story, title: keepOr(story.title, a.title, cleanHeading), idea: keepOr(story.idea, a.idea, inWords), plan: { ...plan, pages, samples, notes } };
   if (a.summary.trim()) starter.summary = keepOr(story.summary, a.summary, oneLine);
@@ -497,6 +535,7 @@ export function mergeChange(current: ThemeConfig, a: ChangeAnswer): { theme: The
     changedPages: pages.flatMap((line, i) => (line === plan.pages[i] ? [] : [i + 1])),
     changedSamples: samples.filter((s) => sampleOn.get(s.page) !== s.text).map((s) => s.page),
     problems,
+    check,
   };
 }
 
@@ -542,8 +581,9 @@ export function changeNotes(current: ThemeConfig, a: ChangeAnswer): string[] {
 }
 
 export function changeOf(current: ThemeConfig, a: ChangeAnswer): PlannedStory {
-  const { theme, changedPages, changedSamples } = mergeChange(current, a);
+  const { theme, changedPages, changedSamples, check } = mergeChange(current, a);
   const own = [
+    ...check,
     ...theme.starters![0].plan!.samples.filter((s) => changedPages.includes(s.page) && !changedSamples.includes(s.page)).map((s) => `Page ${s.page} changed and its sample page did not. Read the two together.`),
     ...softInChange(current, theme, changedSamples).map((f) => f.check),
   ];

@@ -70,7 +70,7 @@ describe("the house rules for a story", () => {
       const found = storyProblems(planned([line]));
       expect(found, line).toHaveLength(1);
       expect(found[0]).toContain(`"${word}" names a family member in "${line}"`);
-      expect(found[0]).toMatch(/An animal may have its own, said plainly: "the mother duck"/);
+      expect(found[0]).toMatch(/An animal may have its own, said plainly: "the foal's mother"/);
     }
   });
 
@@ -96,6 +96,23 @@ describe("the house rules for a story", () => {
     expect(storyProblems(planned(["Pebble runs to her mother.", "The mother nudges Pebble."], { supportingCast: cast }))).toEqual([]);
     // Any other family word is for people only, in an animal's mouth too.
     expect(storyProblems(planned(["Mama duck counts her ducklings."]))[0]).toMatch(/"Mama" names a family member/);
+  });
+
+  it("tell the reader's own parent, and every animal's, from a family the story made up", () => {
+    for (const line of ["Every moment is one a careful parent would be glad to see copied", "a favorite color is the crayon the parent chose", "The mother hummingbird is back on the branch.", "The father seahorse carries all of them."])
+      expect(storyProblems(planned([line])), line).toEqual([]);
+    // A line about whoever makes the book doesn't bring a mother or parents into the story.
+    const adds = { powerIdeas: "If a parent adds a favorite color, it is the crayon." };
+    expect(storyProblems(planned(["The mother calls the child in for supper."], adds))).toHaveLength(1);
+    expect(storyProblems(planned(["The parents wave from the step."], adds))).toHaveLength(1);
+    // Nor is anybody the story makes up the child's own family, or the grown-up of a book with none added.
+    const tansy = [{ name: "Old Tansy", role: "the child's grandmother, who keeps the bees", look: "a green coat" }];
+    expect(storyProblems({ ...moon, supportingCast: tansy })[0]).toMatch(/"grandmother" names a family member/);
+    expect(storyProblems({ ...moon, familyParts: { ...moon.familyParts, withoutGrownUp: "The child's mother calls from the doorway." } })[0]).toMatch(/"mother" names a family member/);
+  });
+
+  it("find a stand-in name in the theme's own name, which every book prints", () => {
+    expect(storyProblems({ ...moon, name: "Theo and the Lantern" })).toEqual([expect.stringMatching(/^Theo is only a stand-in.*"Theo and the Lantern"/)]);
   });
 
   it("find the stand-in names from the outline page, and braces no book can fill in, and say in which line", () => {

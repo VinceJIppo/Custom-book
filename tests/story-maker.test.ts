@@ -1144,6 +1144,27 @@ describe("steps that keep failing", () => {
     expect(await row(id)).toMatchObject({ tries: 0, changesUsed: 1 });
   });
 
+  it("don't count while they cost nothing, such as when the AI service refuses StoryStar's own account", async () => {
+    const id = await withOutline();
+    // Paid for twice, and then the service is down: free failures neither add to the count nor make the story rest.
+    writer.fail = new RefusalError();
+    await change(id, 0, "On page 9 add a goat");
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+    writer.fail = null;
+    const down = vi.spyOn(writer, "planStory").mockRejectedValue(new PermanentProviderError("The service is down"));
+    for (let i = 0; i < 4; i++) {
+      await ok(tryStoryAgain(admin.id, id));
+      await drainQueue();
+      expect(await view(id), String(i)).toMatchObject({ state: "failed", canTryAgain: true, resting: null });
+    }
+    expect((await row(id)).tries).toBe(MAX_TRIES);
+    down.mockRestore();
+    await ok(tryStoryAgain(admin.id, id));
+    await drainQueue();
+    expect(await row(id)).toMatchObject({ tries: 0, changesUsed: 1 });
+  });
+
   it("counts from the very first ideas, and an answer of any kind clears it", async () => {
     writer.fail = new RefusalError();
     const { projectId: id } = await ok(startStory(admin.id, { idea: IDEA, voice: "big-hearted", feel: "cozy" }));

@@ -23,7 +23,7 @@ import { z } from "zod";
 import { LOCK_BUSY, withMoneyLock } from "./credits/lock";
 import { asCustomTheme, checkThemeText, isThemeAdmin, uniqueSlug } from "./customThemes";
 import { db } from "./db";
-import { enqueue, retryJob } from "./jobs/queue";
+import { enqueue, retryJob, type RecordedUsage } from "./jobs/queue";
 import { CostCeilingError } from "./providers/types";
 import { alwaysBlockedIn, blockedWordMessage } from "./safety/blockedWords";
 import { moderate } from "./safety/moderate";
@@ -129,8 +129,8 @@ export const cardAt = (sets: IdeaSet[], pick: { set: number; card: number }) => 
 
 // ---------------------------------------------------------------- the step under way
 
-type StoryJob = Pick<GenerationJob, "id" | "status" | "payload" | "error" | "createdAt" | "finishedAt">;
-const JOB_FIELDS = { id: true, status: true, payload: true, error: true, createdAt: true, finishedAt: true } as const;
+type StoryJob = Pick<GenerationJob, "id" | "status" | "payload" | "error" | "createdAt" | "finishedAt" | "costUsd" | "usage">;
+const JOB_FIELDS = { id: true, status: true, payload: true, error: true, createdAt: true, finishedAt: true, costUsd: true, usage: true } as const;
 const isLive = (job: Pick<GenerationJob, "status"> | null | undefined) => job?.status === "queued" || job?.status === "running";
 
 async function jobOf(project: Pick<StoryProject, "jobId">): Promise<StoryJob | null> {
@@ -143,13 +143,16 @@ const failedStep = (project: Pick<StoryProject, "savedJobId">, job: StoryJob | n
 /** What a job was asked to do, or undefined when that can't be read. */
 const askedIn = (job: Pick<StoryJob, "payload"> | null | undefined): StoryDraftPayload | undefined => StoryDraftPayloadSchema.safeParse(job?.payload).data;
 
+/** True when a failed job's last try cost nothing (the AI service was down, or refused StoryStar's account): it doesn't count as a try. */
+const wasFree = (job: StoryJob) => job.costUsd <= ((job.usage as RecordedUsage | null)?.earlierCostUsd ?? 0);
+
 /**
  * Why nothing more can be written for this story just now, in plain words, or null when it can: its last
  * MAX_TRIES steps all failed, the latest less than TRY_REST_MS ago. Every one of them was paid for.
  */
 function restProblem(project: Pick<StoryProject, "savedJobId" | "tries">, job: StoryJob | null | undefined): string | null {
   const failed = failedStep(project, job);
-  const left = failed?.finishedAt && project.tries >= MAX_TRIES ? failed.finishedAt.getTime() + TRY_REST_MS - Date.now() : 0;
+  const left = failed?.finishedAt && project.tries >= MAX_TRIES && !wasFree(failed) ? failed.finishedAt.getTime() + TRY_REST_MS - Date.now() : 0;
   if (left <= 0) return null;
   const minutes = Math.ceil(left / 60_000);
   const wait = minutes > 55 ? "about an hour" : minutes === 1 ? "1 minute" : `${minutes} minutes`;
@@ -233,10 +236,12 @@ async function updateStory(tx: Prisma.TransactionClient, project: StoryProject, 
 }
 
 /** What every step saves as it starts: the hand edits as a version of their own, and one more try (the first one again after a rest). */
-async function startStep(tx: Prisma.TransactionClient, { project, theme, keep }: OpenStory, also: Prisma.StoryProjectUpdateManyMutationInput = {}) {
+async function startStep(tx: Prisma.TransactionClient, { project, job, theme, keep }: OpenStory, also: Prisma.StoryProjectUpdateManyMutationInput = {}) {
   // Hand edits saved while the note was being checked aren't in what was read, so the step would be paid for on an old copy.
   if (theme && !(await tx.theme.count({ where: { id: theme.id, updatedAt: theme.updatedAt } }))) throw new StoryMovedError();
-  await updateStory(tx, project, { ...keep(), ...also, tries: project.tries >= MAX_TRIES ? 1 : project.tries + 1 });
+  const failed = failedStep(project, job);
+  const paid = failed && wasFree(failed) ? project.tries - 1 : project.tries;
+  await updateStory(tx, project, { ...keep(), ...also, tries: paid >= MAX_TRIES ? 1 : Math.max(0, paid) + 1 });
 }
 
 /** Queues a step as the story's job, in one transaction with what it saves. */

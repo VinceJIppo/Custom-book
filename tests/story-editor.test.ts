@@ -15,6 +15,7 @@ import { checkThemeText, getOwnTheme, isThemeAdmin, saveCustomTheme, storyCheckT
 import { FAMILY_PARTS, planLines, planText, SAMPLE_ROWS, type StoryEdit } from "@/lib/storyEdit";
 import { approvedPlan } from "@/lib/providers/anthropic/storyPrompts";
 import { makeUser, resetDb, sampleChild, sampleOptions } from "./helpers";
+import { ownWords } from "@/lib/themeBoxes";
 
 const ADMIN = "owner@storystar.test";
 const files = loadBuiltInThemeFiles();
@@ -412,7 +413,15 @@ describe("the outline page's stand-in names", () => {
     expect((await saved(id)).starters![0].plan!.pages[5]).toBe("Theo squeaks at a grown-up.");
   });
 
-  it("stay in the theme's own name, which is the admin's label for it and no part of the story", async () => {
+  it("leave the theme's own name too when it is the story's title", async () => {
+    const lantern = "Theo and the Lantern";
+    const theme = ThemeConfigSchema.parse({ ...planned, name: lantern, starters: [{ ...planned.starters![0], title: lantern }] });
+    const { config } = ownWords(theme);
+    expect([config.name, config.starters![0].title]).toEqual(["The child and the Lantern", "The child and the Lantern"]);
+    expect(ownWords({ ...theme, name: "Test copy for Theo" }).config.name).toBe("Test copy for Theo");
+  });
+
+  it("stay in a name the admin gave the theme, which Ready for parents then asks about", async () => {
     const id = await store(planned);
     const r = await saveCustomTheme(adminId, id, { ...fieldsOf(planned), name: "Test copy for Theo" });
     expect(r).toMatchObject({ ok: true, message: expect.not.stringContaining("turned") });
