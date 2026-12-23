@@ -7,10 +7,10 @@ import type { PlannedStory, StoryIdeasRequest, StoryPlanRequest } from "./types"
 import type { StoryCard } from "../../schemas/storyMaker";
 import { HOUSE_STYLE, type StoryPlan, type ThemeConfig } from "../../schemas/theme";
 import { cleanHeading } from "../../schemas/storyText";
-import { FAMILY_WORDS } from "../../schemas/storyRules";
+import { FAMILY_WORDS, RELATIVE_WORDS } from "../../schemas/storyRules";
 
 /** The first words of what the admin typed, with any family word left out (a story never names one). */
-const words = (s: string, n: number) => s.replace(new RegExp(FAMILY_WORDS.source, "gi"), "").replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, n).join(" ");
+const words = (s: string, n: number) => s.replace(new RegExp(`${FAMILY_WORDS.source}|${RELATIVE_WORDS.source}`, "gi"), "").replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, n).join(" ");
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "story";
 
 const CARDS: Array<Omit<StoryCard, "plot">> = [

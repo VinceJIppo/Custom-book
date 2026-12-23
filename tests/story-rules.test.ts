@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { houseStories, ThemeConfigSchema, type ThemeConfig } from "@/lib/schemas/theme";
-import { FAMILY_WORDS, storyProblems } from "@/lib/schemas/storyRules";
-import { fromStandIns, IdeaSetSchema, StoryVersionSchema, withStandIns } from "@/lib/schemas/storyMaker";
+import { FAMILY_WORDS, standInProblems, storyProblems } from "@/lib/schemas/storyRules";
+import { fromStandIns, IdeaSetSchema, STAND_IN, StoryVersionSchema, withStandIns } from "@/lib/schemas/storyMaker";
 import { blockedWordMessage } from "@/lib/safety/blockedWords";
 import { findProtectedNames, matchedWordsMessage } from "@/lib/safety/protectedNames";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
@@ -44,6 +44,92 @@ describe("the house rules for a story", () => {
     // The page plan is part of the story too.
     const plan = { pages: Array.from({ length: 20 }, () => "The child waits for Grandpa."), samples: [], notes: [] };
     expect(storyProblems(withStarter({ plan }))[0]).toMatch(/Grandpa/);
+  });
+
+  const planned = (lines: string[], patch: Partial<ThemeConfig> = {}): ThemeConfig => ({
+    ...moon,
+    ...patch,
+    starters: [{ ...starter, plan: { pages: Array.from({ length: 20 }, (_, i) => lines[i] ?? "The child waits."), samples: [], notes: [] } }],
+  });
+
+  it("find a mother, a father, a parent, a grandparent or a cousin that is the child's", () => {
+    const childs = [
+      ["The child's mother and father tell theirs.", "mother"],
+      ["{child}'s father waves from the step.", "father"],
+      ["A cousin and the grandparents laugh, and so does the whole family.", "cousin"],
+      ["The grandparents laugh.", "grandparents"],
+      ["The child waves to their parents.", "parents"],
+      ["The child's own dear mother sings to the duck.", "mother"],
+      ["The duck follows the child and her mother home.", "mother"],
+      ["Mother feeds the ducks.", "Mother"],
+      ["The other children hug their parents at the gate.", "parents"],
+      ["The mother of the child laughs.", "mother"],
+      ["The child can't find her cousins.", "cousins"],
+    ];
+    for (const [line, word] of childs) {
+      const found = storyProblems(planned([line]));
+      expect(found, line).toHaveLength(1);
+      expect(found[0]).toContain(`"${word}" names a family member in "${line}"`);
+      expect(found[0]).toMatch(/An animal may have its own, said plainly: "the mother duck"/);
+    }
+  });
+
+  it("leave an animal's own mother and father alone, and a line that says there is none", () => {
+    const fine = [
+      "The mother duck counts her ducklings.",
+      "The foal's mother calls from the gate.",
+      "The child helps the ducklings find their mother.",
+      "The duckling follows its mother and father into the reeds.",
+      "A mother hen and six chicks cross the road, and the child waits.",
+      "The mother and father ducks take turns on the nest.",
+      "The giant's cousin has an even bigger hat.",
+      "Nobody has seen the mother of the smallest duckling.",
+      "a grown-up from outside the family is never an invented parent",
+      "a queen is only ever a grown-up the parent added",
+      "The transparent motorboat belongs to Mother Nature.",
+    ];
+    for (const line of fine) expect(storyProblems(planned([line])), line).toEqual([]);
+    // Once the foal's mother is in the story, "the mother" is hers, and so is an animal character's.
+    expect(storyProblems(planned(["The foal's mother calls from the gate.", "Far away, the mother calls again."]))).toEqual([]);
+    expect(storyProblems(planned(["Far away, the mother calls again."]))).toHaveLength(1);
+    const cast = [{ name: "Pebble", role: "the lost one", look: "a small grey foal with a white star" }];
+    expect(storyProblems(planned(["Pebble runs to her mother.", "The mother nudges Pebble."], { supportingCast: cast }))).toEqual([]);
+    // Any other family word is for people only, in an animal's mouth too.
+    expect(storyProblems(planned(["Mama duck counts her ducklings."]))[0]).toMatch(/"Mama" names a family member/);
+  });
+
+  it("find the stand-in names from the outline page, and braces no book can fill in, and say in which line", () => {
+    const cases: Array<[ThemeConfig, RegExp]> = [
+      [planned([, , , , , "Theo plays the note, and the lantern winks once."] as string[]), /^Theo is only a stand-in on the outline page.*"Theo plays the note, and the lantern winks once\." Say "the child", or \{child\} in a sample page\.$/],
+      [{ ...moon, familyParts: { ...moon.familyParts, olderChild: "Holds the bucket for Theo." } }, /^Theo is only a stand-in/],
+      [{ ...moon, familyParts: { ...moon.familyParts, grownUp: "Mama carries the flashlight." } }, /^Mama is only a stand-in.*Say "a grown-up", or \{grownup\}/],
+      [planned(["{friend} waves at the moon."]), /^Only \{child\} and \{grownup\} can be filled in.*"\{friend\} waves/],
+      [{ ...moon, familyParts: { ...moon.familyParts, youngerChild: "Waves at {name} from the bed." } }, /^Only \{child\} and \{grownup\}/],
+    ];
+    for (const [config, expected] of cases) {
+      const found = storyProblems(config);
+      expect(found, String(expected)).toHaveLength(1);
+      expect(found[0]).toMatch(expected);
+    }
+    expect(storyProblems(withStarter({ plan: { pages: planned([]).starters![0].plan!.pages, samples: [{ page: 1, text: "{child} waves. {grownup} waves too." }], notes: ['Keep word for word: "Good night, {child}."'] } }))).toEqual([]);
+    // A story may have somebody who is truly called Theo.
+    const theo = { name: "Theo the bear", role: "a sleepy bear", look: "a round brown bear in a blue scarf" };
+    expect(storyProblems(planned(["Theo snores under the hill."], { supportingCast: [theo] }))).toEqual([]);
+  });
+
+  it("names the words that are the trouble, however far along the line they are", () => {
+    const long = `The child looks ${"under the bed and behind the door and ".repeat(4)}and there is Theo with a hat.`;
+    const [found] = storyProblems(planned([long]));
+    expect(found).toMatch(/there is Theo with a hat\." Say/);
+    expect(found.length).toBeLessThan(260);
+  });
+
+  it("find a copy that still goes by its copied name", () => {
+    expect(storyProblems({ ...moon, name: "Telling the Moon (my version)" })).toEqual(['The name still ends in "(my version)". Give the story a name of its own.']);
+  });
+
+  it("know the page's own stand-ins", () => {
+    for (const [name, line] of Object.values(STAND_IN).map((n) => [n, `${n} waves.`])) expect(standInProblems([line])[0]).toContain(`${name} is only a stand-in`);
   });
 
   it("compare a story with the others, and never with itself", () => {

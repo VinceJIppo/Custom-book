@@ -50,7 +50,7 @@ import { note, phrase } from "../../schemas/story";
 import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
 import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
-import { addCost, afterPaid, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
+import { addCost, afterPaid, costOf, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
 import { MAX_TOKENS } from "./limits";
 import {
@@ -74,6 +74,7 @@ import {
   revisePrompt,
   rewritePrompt,
   themePrompt, chosenStarter, openingPagesFor } from "./storyPrompts";
+import { errorMessage, log } from "../../log";
 import { findProtectedNames } from "../../safety/protectedNames";
 import { setupProblems } from "../../books/setup";
 import { budgetProblems, storyBudget } from "../../books/budget";
@@ -921,16 +922,15 @@ export class AnthropicStoryProvider implements StoryProvider {
 
   /** Story maker: three ideas that differ in kind, checked against the other stories and every card shown before. */
   async suggestStories(req: StoryIdeasRequest): Promise<WithUsage<{ cards: StoryCard[] }>> {
-    const res = await this.claude.generate({
+    const res = await this.storyMakerStep({
       label: "suggestStories",
       system: STORY_IDEAS_SYSTEM_PROMPT,
-      build: (p) => storyIdeasPrompt(req, p),
+      prompt: (p, last) => storyIdeasPrompt(req, p, last),
       wire: IdeasWireSchema,
       schema: IdeasAnswerSchema,
-      extraCheck: (a) => ideaProblems(a.cards, req),
-      softCheck: (a) => ideaNotes(a.cards, req),
+      hard: (a) => ideaProblems(a.cards, req),
+      soft: (a) => ideaNotes(a.cards, req),
       maxTokens: MAX_TOKENS.suggestStories,
-      effort: this.effortFor("theme"),
     });
     return { usage: res.usage, value: { cards: cardsOf(res.value) } };
   }
@@ -942,16 +942,15 @@ export class AnthropicStoryProvider implements StoryProvider {
    */
   async planStory(req: StoryPlanRequest): Promise<WithUsage<PlannedStory>> {
     if (req.change) return this.changeStory({ ...req, change: req.change });
-    const res = await this.claude.generate({
+    const res = await this.storyMakerStep({
       label: "planStory",
       system: OUTLINE_SYSTEM_PROMPT,
-      build: (p) => storyPlanPrompt(req, p),
+      prompt: (p, last) => storyPlanPrompt(req, p, last),
       wire: OutlineAnswerSchema,
       schema: OutlineAnswerSchema,
-      extraCheck: (a) => outlineProblems(req, a),
-      softCheck: (a) => outlineNotes(req, a),
+      hard: (a) => outlineProblems(req, a),
+      soft: (a) => outlineNotes(req, a),
       maxTokens: MAX_TOKENS.planStory,
-      effort: this.effortFor("theme"),
     });
     return { usage: res.usage, value: outlineOf(req, res.value) };
   }
@@ -961,20 +960,65 @@ export class AnthropicStoryProvider implements StoryProvider {
     const { current } = req.change;
     const refused = cannotChange(current);
     if (refused) throw new PermanentProviderError(refused);
-    const res = await this.claude.generate({
+    const res = await this.storyMakerStep({
       label: "planStory change",
       system: OUTLINE_SYSTEM_PROMPT,
-      build: (p) => storyChangePrompt(req, p),
+      prompt: (p, last) => storyChangePrompt(req, p, last),
       wire: ChangeAnswerSchema,
       schema: ChangeAnswerSchema,
-      extraCheck: (a) => changeProblems(req, current, a),
-      softCheck: (a) => changeNotes(current, a),
+      hard: (a) => changeProblems(req, current, a),
+      soft: (a) => changeNotes(current, a),
       maxTokens: MAX_TOKENS.planStory,
-      effort: this.effortFor("theme"),
     });
     // The answer was paid for, so the refusal carries what it cost.
     if (outOfReach(current, res.value)) throw addCost(new PermanentProviderError(OUT_OF_REACH), res.usage);
     return { usage: res.usage, value: changeOf(current, res.value) };
+  }
+
+  /**
+   * One step of the story maker, so that a small slip never costs a whole answer. A new try is shown the
+   * last answer and mends only what was wrong with it. And the first answer that kept every hard rule is
+   * held on to: when the tries after it (for a `soft` fault) fail, or the step's cost ceiling stops them,
+   * it is used, with what every try cost.
+   */
+  private async storyMakerStep<T>(step: {
+    label: string;
+    system: string;
+    prompt: (problems?: string[], last?: T) => string;
+    wire: z.ZodType;
+    schema: z.ZodType<T>;
+    hard: (answer: T) => string[];
+    soft: (answer: T) => string[];
+    maxTokens: number;
+  }): Promise<WithUsage<T>> {
+    let last: { answer: T; problems: string[] } | undefined;
+    let kept: { answer: T } | undefined;
+    try {
+      return await this.claude.generate({
+        label: step.label,
+        system: step.system,
+        // A try that couldn't be read (cut off, say) leaves the answer before it to mend, with its own problems.
+        build: (problems) => step.prompt(problems && [...new Set([...problems, ...(last?.problems ?? [])])], last?.answer),
+        wire: step.wire,
+        schema: step.schema,
+        extraCheck: (answer) => {
+          last = { answer, problems: step.hard(answer) };
+          if (!last.problems.length) kept ??= { answer };
+          return last.problems;
+        },
+        softCheck: (answer) => {
+          last = { answer, problems: step.soft(answer) };
+          return last.problems;
+        },
+        maxTokens: step.maxTokens,
+        effort: this.effortFor("theme"),
+      });
+    } catch (err) {
+      const usage = costOf(err);
+      if (!kept || !usage) throw err;
+      log.warn(`${step.label}: the tries after a good answer failed, so it is used`, { err: errorMessage(err) });
+      return { value: kept.answer, usage };
+    }
   }
 
   draftTheme(req: ThemeDraftRequest): Promise<WithUsage<ThemeConfig>> {

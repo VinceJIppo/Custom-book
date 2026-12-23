@@ -4,23 +4,34 @@ import { z } from "zod";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import type { ModelCaller } from "@/lib/providers/anthropic/client";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
-import { ASK, OUTLINE_SYSTEM_PROMPT, STORY_IDEAS_SYSTEM_PROMPT, storyChangePrompt, storyIdeasPrompt, storyPlanPrompt } from "@/lib/providers/anthropic/storyMakerPrompts";
+import { ASK, NEVER, OUTLINE_SYSTEM_PROMPT, STORY_IDEAS_SYSTEM_PROMPT, storyChangePrompt, storyIdeasPrompt, storyPlanPrompt } from "@/lib/providers/anthropic/storyMakerPrompts";
 import { mockPlanStory } from "@/lib/providers/story/mockStories";
 import type { StoryIdeasRequest, StoryPlanRequest, UsedInStories } from "@/lib/providers/story/types";
-import { costOf, PermanentProviderError } from "@/lib/providers/types";
-import { changeNotes, changeProblems, mergeChange, outlineNotes, outlineProblems, titleSlug, type ChangeAnswer, type OutlineAnswer } from "@/lib/books/storyMerge";
+import { costOf, CostCeilingError, PermanentProviderError, RefusalError } from "@/lib/providers/types";
+import { tokenCostUsd } from "@/lib/cost/prices";
+import { spentUnderCeiling, withCostCeiling } from "@/lib/cost/ceiling";
+import { alwaysBlockedIn } from "@/lib/safety/blockedWords";
+import { alsoChanged, changeNotes, changeProblems, mergeChange, outlineNotes, ChangeAnswerSchema, ideaProblems, outlineProblems, titleSlug, type ChangeAnswer, type OutlineAnswer } from "@/lib/books/storyMerge";
 import { IDEA_MAX, IdeaSetSchema, NOTE_MAX, StoryCardSchema, StoryVersionSchema, type StoryCard, type StoryFeel } from "@/lib/schemas/storyMaker";
 import { storyProblems } from "@/lib/schemas/storyRules";
 import { HOUSE_STYLE, ThemeConfigSchema, type ThemeConfig } from "@/lib/schemas/theme";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 
-/** A story provider answering from a list, in order, and everything it was sent. */
+/** Something other than a good answer: an answer that was cut off or refused, or a call that never came back. */
+class Bad {
+  constructor(readonly what: "cut off" | "refused" | "no connection") {}
+}
+
+/** A story provider answering from a list, in order, and everything it was sent. No two answers cost the same, so a cost left out shows. */
 function scripted(...answers: unknown[]) {
   const sent: Array<{ system: string; content: string; maxTokens: number; effort?: string }> = [];
   const caller: ModelCaller = async ({ system, content, maxTokens, effort }) => {
     sent.push({ system, content: String(content), maxTokens, effort });
     if (!answers.length) throw new Error("no more answers");
-    return { text: JSON.stringify(answers.shift()), stopReason: "end_turn", model: "test-model", usage: { input_tokens: 1000, output_tokens: 1000 } };
+    const answer = answers.shift();
+    const what = answer instanceof Bad ? answer.what : null;
+    if (what === "no connection") throw new Error("no connection");
+    return { text: JSON.stringify(answer), stopReason: what === "cut off" ? "max_tokens" : what === "refused" ? "refusal" : "end_turn", model: "test-model", usage: { input_tokens: 1000, output_tokens: 1000 * 2 ** (sent.length - 1) } };
   };
   const story = new AnthropicStoryProvider({ model: "test-model", effort: "high", fallbacks: false, caller, stepEffort: { theme: "medium" } });
   return { story, sent };
@@ -31,7 +42,7 @@ const idea = "A small door in the garden wall that nobody has ever opened";
 
 /* ---------- Ideas ---------- */
 
-const card = (over: Partial<StoryCard> & { angle?: string; bigFriend?: boolean } = {}) => ({
+const card = (over: Partial<StoryCard> & { angle?: string; bigFriend?: boolean; buildsOn?: string } = {}) => ({
   angle: "It stays close to the door itself.",
   title: "The Door Behind the Ivy",
   summary: "There is a very small door in the garden wall. Today your child hears somebody knocking on it from the other side.",
@@ -40,8 +51,11 @@ const card = (over: Partial<StoryCard> & { angle?: string; bigFriend?: boolean }
   fun: "The knocking turns out to be terribly polite.",
   plot: "Somebody knocks on the little door and the child cannot find the key. The child has a blue ribbon from page two, and it turns out to hold the key. The door opens on the garden next door.",
   bigFriend: false,
+  buildsOn: "",
   ...over,
 });
+/** What a try cost, by its place in the list: 1,000 tokens in, and twice as many out each time. */
+const costs = (...tries: number[]) => tries.reduce((sum, n) => sum + tokenCostUsd("test-model", { inputTokens: 1000, outputTokens: 1000 * 2 ** (n - 1) }), 0);
 const three = (over: Parameters<typeof card>[0] = {}) => ({
   cards: [card(over), card({ title: "Knock Three Times", trait: "Patience", angle: "Someone else has the door." }), card({ title: "The Key in the Teapot", trait: "Tidiness", angle: "The key comes first.", bigFriend: true })],
 });
@@ -70,7 +84,9 @@ describe("the real writer's three ideas", () => {
     ["a title already shown, with a word in front", three({ title: "The Lost Kite" }), /title is already taken/],
     ["the same title twice", three({ title: "Knock three times" }), /Two cards have the same title/],
     ["the same trait twice", three({ trait: "patience" }), /Two cards have the trait Patience/],
-    ["a protected name", three({ plot: `${card().plot} Pikachu is behind it.` }), /Remove Pok/],
+    ["a family of the child's own", three({ plot: `${card().plot} The child's mother laughs.` }), /"mother" names a family member/],
+    ["a word no book can have", three({ fun: "Nobody can find the butter knife." }), /The word "knife" can never be in a book, so say it another way in "Nobody can find the butter knife\."/],
+    ["a protected name", three({ plot: `A big bird sits on the wall. ${card().plot}` }), /The words "Big Bird" are also a trademarked name \(Sesame Street\).*The line: "A big bird sits on the wall/],
     ["a stand-in name", three({ summary: "Theo hears knocking behind the little door, and so does your child." }), /Theo is only a stand-in/],
     ["a cute name for the child", three({ summary: "Your little one hears knocking. So does your child." }), /Say "your star" or "your child"/],
     ["two cards", { cards: three().cards.slice(1) }, /cards: Too small/],
@@ -103,7 +119,7 @@ describe("the real writer's three ideas", () => {
 
   it("are asked for with the idea, the note, everything used or shown, and the rules", () => {
     const text = storyIdeasPrompt(ideasReq({ shown, note: "more adventurous" }));
-    for (const part of [idea, '"more adventurous"', "Telling the Moon", "Gratitude; Courage", "Grumbold; Pip", "- Lost Kite (Sharing)", "not reworded", "exactly three", "says \"your child\"", "No spoiler", "differ in kind"]) expect(text, part).toContain(part);
+    for (const part of [idea, '"more adventurous"', "Telling the Moon", "Gratitude; Courage", "Grumbold; Pip", "Set 1, card 1: Lost Kite (Sharing)", "not reworded", "exactly three", "says \"your child\"", "No spoiler", "differ in kind"]) expect(text, part).toContain(part);
     // This overrides the guide, which is there in full.
     expect(text).toContain("Most stories have one big creature");
     expect(text).toContain("The guide says most stories have one big creature. That does not hold here");
@@ -115,6 +131,41 @@ describe("the real writer's three ideas", () => {
     expect(feel("cozy")).toMatch(/No mission, no clock, no race, no danger/);
     expect(feel("adventure")).toMatch(/a mission the child chooses, a clock .* one tense moment that ends in relief/);
     expect(feel("surprise")).toMatch(/Mix them/);
+    expect(storyIdeasPrompt(ideasReq())).toMatch(/two or three sentences, 200 to 650 characters in all/);
+  });
+
+  describe('when the note asks for more of one shown before ("like the second one, but...")', () => {
+    const plot = `The child has a red kite and a ball of string. ${"The wind takes it over one more roof. ".repeat(9)}In the end the string from page two is long enough.`;
+    const before = ["Lost Kite", "The Snoring Shed", "Rain on Tuesday", "A Hat for the Moon", "Nine Umbrellas", "The Quiet Drum"].map((title, i) => StoryCardSchema.parse(card({ title, trait: `Trait ${i + 1}`, plot })));
+    const req = ideasReq({ shown: before, note: "I like the second one, but set it at school" });
+    const builds = three({ title: "The Snoring Cupboard", trait: "Trait 5", buildsOn: "Nine Umbrellas" });
+
+    it("tells the writer which card is which, with its whole plot", () => {
+      const text = storyIdeasPrompt(req);
+      for (const part of ["Set 1, card 2: The Snoring Shed (Trait 2).", "Set 2, card 2: Nine Umbrellas (Trait 5).", "one of your three builds on it, with a new title", '"The second one" is card 2 of set 2, the last three they read']) expect(text, part).toContain(part);
+      expect(plot.length).toBeGreaterThan(300);
+      expect(text.split(plot)).toHaveLength(7);
+      // With no note there is nothing to build on.
+      expect(storyIdeasPrompt({ ...req, note: null })).not.toMatch(/exception/);
+    });
+
+    it("lets one card keep that card's trait, under a new title", async () => {
+      const { story, sent } = scripted(builds);
+      const { value } = await story.suggestStories(req);
+      expect(sent).toHaveLength(1);
+      expect(value.cards[0]).toMatchObject({ title: "The Snoring Cupboard", trait: "Trait 5" });
+      expect(value.cards[0]).not.toHaveProperty("buildsOn");
+    });
+
+    it("still sends back the old title, any other trait, and a second card that builds on one", () => {
+      const problems = (cards: ReturnType<typeof three>["cards"], over: Partial<StoryIdeasRequest> = {}) => ideaProblems(cards, { ...req, ...over }).join(" ");
+      expect(problems(builds.cards)).toBe("");
+      expect(problems(three({ title: "Nine Umbrellas", trait: "Trait 5", buildsOn: "Nine Umbrellas" }).cards)).toMatch(/already taken\. Give it a new one/);
+      expect(problems(three({ title: "The Snoring Cupboard", trait: "Trait 4", buildsOn: "Nine Umbrellas" }).cards)).toMatch(/The trait Trait 4 is already taken/);
+      expect(problems([...builds.cards.slice(0, 2), card({ title: "A Drum at School", trait: "Trait 6", buildsOn: "The Quiet Drum" })])).toMatch(/^Card 3 .*The trait Trait 6 is already taken/);
+      expect(problems(builds.cards, { note: null })).toMatch(/The trait Trait 5 is already taken/);
+      expect(problems(builds.cards, { used: { ...used, traits: ["Trait 5"] } })).toMatch(/The trait Trait 5 is already taken/);
+    });
   });
 });
 
@@ -122,6 +173,9 @@ describe("the real writer's three ideas", () => {
 
 const chosen = StoryCardSchema.parse(card());
 const planReq = (over: Partial<StoryPlanRequest> = {}): StoryPlanRequest => ({ idea, voice: "big-hearted", feel: "cozy", card: chosen, used, ...over });
+
+/** A scripted call with the ceiling a job runs under, and what it spent in all, by the meter every paid call goes through. */
+const metered = async <T>(capUsd: number, run: () => Promise<T>) => withCostCeiling("test", capUsd, async () => ({ res: await run().catch((err: unknown) => err as Error), spent: spentUnderCeiling() }));
 
 /** What the writer would have answered to get this story file. */
 function answerFor(theme: ThemeConfig, over: Partial<OutlineAnswer> = {}): OutlineAnswer {
@@ -191,11 +245,12 @@ describe("the real writer's first outline", () => {
 
   it("tidies small slips itself instead of paying for another answer", async () => {
     const answer = withLine(3, "{child} waves \u2014 twice. {grownup} waves too.");
-    const { story, sent } = scripted({ ...answer, storyBeats: [...good.storyBeats.slice(1), `the longest walk up the hill of all the walks, ${"on and on ".repeat(12)}`] });
+    const { story, sent } = scripted({ ...answer, palette: ["2F3B5C", " e8e2c8 ", "#C9A23A", "6B7F5E"], storyBeats: [...good.storyBeats.slice(1), `the longest walk up the hill of all the walks, ${"on and on ".repeat(12)}`] });
     const { value } = await story.planStory(planReq());
     expect(sent).toHaveLength(1);
     expect(value.theme.starters![0].plan!.pages[2]).toBe("The child waves, twice. A grown-up waves too.");
     expect(value.theme.storyBeats.at(-1)).toBe("the longest walk up the hill of all the walks");
+    expect(value.theme.artDirection.palette).toEqual(["#2F3B5C", "#e8e2c8", "#C9A23A", "#6B7F5E"]);
   });
 
   const wrong: Array<[string, OutlineAnswer, RegExp]> = [
@@ -214,10 +269,15 @@ describe("the real writer's first outline", () => {
     ["a decision before the trouble", { ...good, troublePage: 8 }, /trouble comes on page 8 and the child decides on page 8/],
     ["a decision that comes too late", { ...good, troublePage: 8, decidingPage: 9 }, /to a page from 2 to 8/],
     ["another story's character", { ...good, supportingCast: [{ name: "grumbold", role: "the neighbor", look: "a very tall man in a green coat" }] }, /grumbold is already a character in another story/],
-    ["a protected name", withLine(9, "Behind the first gate there is a Pikachu."), /Remove Pok/],
+    ["a protected name", withLine(9, "A big bird sits on the back fence."), /The words "Big Bird" are also a trademarked name \(Sesame Street\).*The line: "A big bird sits on the back fence\."/],
+    ["a mother of the child's own", withLine(9, "Behind the first gate is the child's mother."), /"mother" names a family member in "Behind the first gate/],
+    ["a word no book can have in a page line", withLine(9, "A grown-up levels it with a knife."), /The word "knife" can never be in a book, so say it another way in "A grown-up levels it with a knife\."/],
+    ["a word no book can have in a rule", { ...good, contentRules: [...good.contentRules, "Only a grown-up uses the oven or a knife"] }, /"knife" can never be in a book.*"Only a grown-up uses the oven or a knife"/],
+    ["a word no book can have in a note", { ...good, notes: [...good.notes, "Page 9: somebody shouts \"Water guns!\""] }, /"gun" can never be in a book/],
+    ["a color that isn't one", { ...good, palette: ["#2F3B5C", "blue"] }, /palette\.1: Use a 6-digit hex color/],
     ["an empty family part", { ...good, familyParts: { ...good.familyParts, olderChild: "" } }, /familyParts\.olderChild|no family part for an older child/],
     ["a page line that is too long", withLine(9, "The child looks. ".repeat(13)), /page 9's line: Too big/],
-    ["five notes", { ...good, notes: ["One note.", "Two notes.", "Three notes.", "Four notes.", "Five notes."] }, /notes: Too big/],
+    ["five notes", { ...good, notes: ["One note.", "Two notes.", "Three notes.", "Four notes.", "Five notes."] }, /There is room for 4 notes, and these are 5\. Join two of them into one, and never drop the one that keeps the secret/],
   ];
   it.each(wrong)("is sent back for %s", async (_what, bad, expected) => {
     const { story, sent } = scripted(bad, good);
@@ -236,6 +296,106 @@ describe("the real writer's first outline", () => {
     expect(sent[1].content).toMatch(/sample for page 20 ends on the word "it"/);
     expect(sent[1].content).toMatch(/sample for page 9 names the story's trait \(Noticing\)/);
     expect(value.theme.starters![0].plan!.samples[1].text).toContain("noticing");
+    // Whatever is still there after that is hers to look at.
+    expect(value.check).toEqual([expect.stringMatching(/The sample for page 9 names the trait \(Noticing\)/), expect.stringMatching(/ends on the word "it"\. Check that a child knows what it is/), "Is one failed try enough?"]);
+  });
+
+  it("is not thrown away for a sample a word too long: one more try, then it is hers to check", async () => {
+    const long = withSample(20, `${"word ".repeat(40)}end.`);
+    const { story, sent } = scripted(long, long);
+    const { value } = await story.planStory(planReq());
+    expect(sent).toHaveLength(2);
+    expect(sent[1].content).toMatch(/The samples: Page 20 has 41 words; keep it to 40/);
+    expect(value.theme.starters![0].plan!.samples[2].text).toMatch(/end\.$/);
+    expect(value.check[0]).toMatch(/The sample for page 20 is longer than this voice's pages are/);
+  });
+
+  it("is asked once for a note that keeps the secret, unless it says there is none", async () => {
+    const none = { ...good, notes: ["The two gates and the wrong path count as one failed try."] };
+    const { story, sent } = scripted(none, none);
+    const { value } = await story.planStory(planReq());
+    expect(sent).toHaveLength(2);
+    expect(sent[1].content).toMatch(/No note says what must not be told early and on which page it is learned/);
+    expect(value.check[0]).toMatch(/No note says what must not be told early/);
+    const said = scripted({ ...none, check: ["There is no secret in this story."] });
+    const plain = await said.story.planStory(planReq());
+    expect(said.sent).toHaveLength(1);
+    expect(plain.value.check).toEqual(["There is no secret in this story."]);
+    // The notes of the mock and of the approved moon outline both keep one.
+    expect(outlineNotes(planReq(), good)).toEqual([]);
+  });
+
+  it("is shown its last answer when it is sent back, to mend only what was wrong with it", async () => {
+    const bad = withLine(9, "The child's sister opens the gate.");
+    const { story, sent } = scripted(bad, new Bad("cut off"), good);
+    await story.planStory(planReq());
+    expect(sent[0].content).not.toMatch(/YOUR LAST ANSWER/);
+    for (const { content } of sent.slice(1)) {
+      expect(content).toContain(`YOUR LAST ANSWER: ${JSON.stringify(bad)}`);
+      expect(content).toMatch(/Mend this in it, and nothing else:[\s\S]*"sister" names a family member[\s\S]*Every other word stays as it is/);
+    }
+    // The try in between was cut off: that is said too, and the answer to mend is still the one before it.
+    expect(sent[2].content).toMatch(/cut off because it was too long/);
+    // An answer that ran away isn't sent back whole: the call would cost more than it is priced for.
+    const runaway = { ...bad, idea: "on and on ".repeat(6000) };
+    const again = scripted(runaway, good);
+    await again.story.planStory(planReq());
+    expect(again.sent[1].content).toMatch(/Your previous answer had these problems/);
+    expect(again.sent[1].content).not.toContain("on and on on and on");
+  });
+
+  describe("keeps the first answer that broke no hard rule", () => {
+    // It only ends on "it", which is worth one more try.
+    const fine = withSample(20, "{child} looked at the last cracker, smiled and ate it.");
+    const broken = withLine(9, "The child's sister opens the gate.");
+    const after: Array<[string, unknown[], number, number]> = [
+      ["when the tries after it break one", [broken, broken], 3, 100],
+      ["when the next try never comes back", [new Bad("no connection")], 1, 100],
+      ["when the next try is refused", [new Bad("refused")], 2, 100],
+      ["when the tries after it are cut off", [new Bad("cut off"), new Bad("cut off")], 3, 100],
+      ["when its cost ceiling stops the next try", [good], 1, 0.000001],
+      ["when the ceiling stops the try after the next", [broken, good], 2, costs(1) + 0.000001],
+    ];
+    it.each(after)("%s, with what every try cost", async (_what, rest, paid, cap) => {
+      const { story } = scripted(fine, ...rest);
+      const { res, spent } = await metered(cap, () => story.planStory(planReq()));
+      if (res instanceof Error) throw res;
+      expect(res.value.theme.starters![0].plan!.samples[2].text).toMatch(/ate it\.$/);
+      expect(res.value.check[0]).toMatch(/ends on the word "it"/);
+      const all = costs(...Array.from({ length: paid }, (_, i) => i + 1));
+      expect(res.usage.costUsd).toBeCloseTo(all, 6);
+      expect(res.usage.costUsd).toBeCloseTo(spent, 6);
+      expect(res.usage.attempts).toBe(paid);
+    });
+
+    it("and still fails, owing every try, when no answer was good enough", async () => {
+      const after: Array<[unknown[], number, number, unknown]> = [
+        [[broken, broken, broken], 3, 100, Error],
+        [[broken, new Bad("refused")], 2, 100, RefusalError],
+        [[broken, new Bad("no connection")], 1, 100, Error],
+        [[broken, fine], 1, 0.000001, CostCeilingError],
+      ];
+      for (const [answers, paid, cap, kind] of after) {
+        const { story } = scripted(...answers);
+        const { res, spent } = await metered(cap, () => story.planStory(planReq()));
+        expect(res).toBeInstanceOf(kind as ErrorConstructor);
+        expect(costOf(res)?.costUsd).toBeCloseTo(costs(...Array.from({ length: paid }, (_, i) => i + 1)), 6);
+        expect(costOf(res)?.costUsd).toBeCloseTo(spent, 6);
+      }
+    });
+
+    it("for ideas and for a round of changes too", async () => {
+      const two = three({ bigFriend: true });
+      const ideas = scripted(two, new Bad("no connection"));
+      const cards = await ideas.story.suggestStories(ideasReq());
+      expect(cards.value.cards).toHaveLength(3);
+      expect(cards.usage.costUsd).toBeCloseTo(costs(1), 6);
+      const itGoat = change({ pages: [goat], samples: [{ page: 20, text: "They all looked at it." }] });
+      const round = scripted(itGoat, change({}), change({}));
+      const changed = await round.story.planStory(changeReq());
+      expect(changed.value.changedPages).toEqual([9]);
+      expect(changed.usage.costUsd).toBeCloseTo(costs(1, 2, 3), 6);
+    });
   });
 
   it("points out a card whose trait or title another story has taken since, because no answer could mend that", async () => {
@@ -280,11 +440,30 @@ describe("the real writer's first outline", () => {
       /At most 40 words/,
     ];
     for (const rule of rules) expect(text).toMatch(rule);
-    expect(text).toMatch(/It never gets a mission, a clock, a race or a danger/);
-    expect(storyPlanPrompt(planReq({ feel: "adventure" }))).toMatch(/It has a mission, and a clock/);
-    expect(storyPlanPrompt(planReq({ feel: "surprise" }))).toMatch(/If its plot has no mission and no clock, add neither/);
+    // A book with no grown-up from the family has a safe one outdoors too.
+    expect(text).toMatch(/withoutGrownUp:.*indoors, a voice from a doorway or a pair of hands; outdoors, a grown-up a few steps behind or close by, seen from the back\. Never named, and never a parent/);
+    expect(text).toMatch(/On a journey, one of the story's own characters \(a guide, a ranger\) may be that grown-up, who never solves the problem/);
+    expect(text).toMatch(/No family for the child, in any word: no mother, father, parent/);
+    expect(text).toMatch(/An animal in the story may have its own mother or father.*"the mother duck".*never "Mama"/);
+    expect(text).toMatch(/with nothing to find out, say in check: "There is no secret in this story\."/);
     // The voice's guide has names from other books in its examples.
     expect(text).toMatch(/names and lines in its examples belong to other books: use none of them/);
+  });
+
+  it("keeps the stakes of the card, whatever feel the story began with", () => {
+    const tide = { ...chosen, title: "Before the Tide Comes In", plot: "The child's boat has drifted to the far rocks, and the tide comes back before dark. The long kelp rope from page three turns out to reach. The child gets the boat home as the first wave arrives." };
+    for (const feel of ["cozy", "adventure", "surprise"] as const) {
+      const text = `${OUTLINE_SYSTEM_PROMPT}\n${storyPlanPrompt(planReq({ feel, card: tide, cardNote: "More adventurous, and funnier." }))}`;
+      expect(text).toMatch(/THE STAKES: keep the ones the card has\. If it has no mission and no clock, add neither\. If it has them/);
+      expect(text).toMatch(/is only the tone of the telling/);
+      expect(text).toContain('THE NOTE that asked for this card: "More adventurous, and funnier."\nWhere it disagrees with the feel, follow the note.');
+      expect(text).not.toMatch(/never gets a mission|This is a cozy story|It has a mission|No mission/);
+    }
+    for (const cardNote of [undefined, null, ""]) expect(storyPlanPrompt(planReq({ cardNote }))).not.toMatch(/THE NOTE/);
+    // A round of changes keeps what the story has, and the feel it began with has no say in it.
+    const round = storyChangePrompt(changeReq());
+    expect(round).toMatch(/Keep the stakes the story has, unless the note asks for others/);
+    expect(round).not.toMatch(/THE FEEL|cozy story|never gets a mission/);
   });
 });
 
@@ -348,7 +527,8 @@ describe("a round of changes", () => {
   const wrong: Array<[string, Partial<ChangeAnswer>, RegExp]> = [
     ["a family word", { pages: [{ page: 9, line: "The child's big brother finds a goat." }] }, /"brother" names a family member/],
     ["a stand-in name from the admin's screen", { pages: [{ page: 9, line: "Theo finds a goat." }] }, /Theo is only a stand-in/],
-    ["a protected name", { setting: "A quiet village where Pikachu lives." }, /Remove Pok/],
+    ["a protected name", { setting: "A quiet village where Pikachu lives." }, /"Pikachu" are also a trademarked name.*The line: "A quiet village where Pikachu lives\."/],
+    ["a word no book can have", { familyParts: { ...nothing.familyParts, grownUp: "Cuts the pie with a big knife." } }, /"knife" can never be in a book.*"Cuts the pie with a big knife\."/],
     ["a page that isn't there", { pages: [{ page: 21, line: "The child sleeps." }] }, /Only pages 1 to 20 exist/],
     ["an empty page", { pages: [{ page: 9, line: " " }, { page: 10, line: "The child waits." }] }, /Every page keeps a line: write one for page 9/],
     ["the same page twice", { pages: [goat, { ...goat, line: "The child waits." }] }, /Return each page once/],
@@ -356,7 +536,7 @@ describe("a round of changes", () => {
     ["a sample over the voice's words", { samples: [{ page: 9, text: "word ".repeat(41) }] }, /Page 9 has 41 words/],
     ["another story's character", { supportingCast: [{ number: 2, name: "Pip", role: "a goat", look: "a small white goat" }] }, /Pip is already a character/],
     ["another story's title", { title: "Telling the Moon" }, /already called Telling the Moon/],
-    ["a fifth note", { notes: [3, 4, 5].map((number) => ({ number, line: `Note number ${number}.` })) }, /notes: Too big/],
+    ["a fifth note", { notes: [3, 4, 5].map((number) => ({ number, line: `Note number ${number}.` })) }, /There is room for 4 notes, and these are 5\. Join two/],
     ["a decision with no trouble before it", { decidingPage: 7, pages: [goat] }, /which page the trouble comes/],
     ["no word on what changed", { pages: [goat], changed: "" }, /Say in one sentence what changed/],
   ];
@@ -403,15 +583,161 @@ describe("a round of changes", () => {
     const { value } = await story.planStory(changeReq(current, "Give it a title with a goat in it"));
     expect(value.theme).toMatchObject({ id: current.id, name: "The goat at the gate" });
     expect(value.theme.starters![0]).toMatchObject({ id: current.starters![0].id, title: "The goat at the gate", summary: chosen.summary });
-    expect(value.check).toEqual(["The title is new: The goat at the gate."]);
+    expect(value.alsoChanged).toEqual([`The title changed: "${chosen.title}" is now "The goat at the gate".`]);
+    expect(value.check).toEqual([]);
     // A name the admin gave the theme by hand stays.
     expect(mergeChange(edited({ name: "My goat book" }), answer).theme.name).toBe("My goat book");
+  });
+
+  describe("says everything else it moved, found by comparing the two stories", () => {
+    it("when a goat arrives and a rule, the secret and a character go without a word", async () => {
+      const answer = change({
+        pages: [goat],
+        samples: [{ page: 9, text: "Behind the first gate, there was a goat. So was {child}." }],
+        contentRules: [{ number: 2, line: "" }],
+        notes: [{ number: 1, line: "" }],
+        supportingCast: [{ number: 1, name: "Captain Wick", role: "the keeper of the boats", look: "a tall sailor in a yellow hat" }],
+        setting: "A noisy harbour full of boats, at the edge of the morning.",
+        familyParts: { ...nothing.familyParts, grownUp: "Carries the lunch, and hums the whole way." },
+        troublePage: 6,
+        decidingPage: 7,
+        changed: "Page 9 has a goat now.",
+      });
+      const { story, sent } = scripted(answer, answer);
+      const { value } = await story.planStory(changeReq());
+      const said = value.alsoChanged.join("\n");
+      for (const line of [
+        'A story rule was taken out: "the child never goes out alone in the evening".',
+        `A note was taken out: "${plan.notes[0]}"`,
+        `The character ${current.supportingCast[0].name} was taken out (the gardener on the hill).`,
+        'The character Captain Wick is new: "the keeper of the boats".',
+        "The child decides on page 7 now, not page 8.",
+      ]) expect(value.alsoChanged, line).toContain(line);
+      expect(said).toMatch(/The setting changed: ".*village.*" is now ".*harbour.*"\./);
+      expect(said).toMatch(/The family part for a grown-up changed: "Comes along.*" is now "Carries the lunch, and hums the whole way"\./);
+      expect(value.alsoChanged).toHaveLength(7);
+      // The secret was asked for once more, and it is hers to check now that it is gone.
+      expect(sent).toHaveLength(2);
+      expect(sent[1].content).toMatch(/The note that keeps the secret is gone: "Never say who lights the lantern before page 17\."/);
+      expect(value.check[0]).toMatch(/The note that kept the secret was taken out/);
+      StoryVersionSchema.parse({ kind: "change", note: "x", ...value, at: new Date().toISOString() });
+    });
+
+    /** One change to every part an answer can touch, and the line it must leave. */
+    const parts: Array<[keyof ChangeAnswer, Partial<ChangeAnswer>, RegExp]> = [
+      ["title", { title: "The Goat at the Gate" }, /^The title changed: "The Door Behind the Ivy" is now "The Goat at the Gate"\.$/],
+      ["summary", { summary: chosen.summary.replace("very small door", "goat") }, /^The summary on the story card changed: "very small door" is now "goat"\.$/],
+      ["idea", { idea: `${current.starters![0].idea} The goat stays.` }, /^The idea has new words: "The goat stays"\.$/],
+      ["pitch", { pitch: current.pitch.replace(" very small", "") }, /^The pitch lost these words: "very small"\.$/],
+      ["setting", { setting: current.setting.replace("round hill", "steep hill") }, /^The setting changed: "round" is now "steep"\.$/],
+      ["powerIdeas", { powerIdeas: "The child's favorite snack can be what the goat eats." }, /^The special-talent idea changed: /],
+      ["mood", { mood: "early morning light, a round green hill, gentle comedy" }, /^The mood of the pictures changed: "soft evening" is now "early morning"\.$/],
+      ["palette", { palette: ["#2F3B5C", "ffffff"] }, /^The colors changed: "#2F3B5C, #E8E2C8, #C9A23A, #6B7F5E" is now "#2F3B5C, #ffffff"\.$/],
+      ["notes", { notes: [{ number: 3, line: "Keep the goat's name out of it." }] }, /^A note is new: "Keep the goat's name out of it\."$/],
+      ["contentRules", { contentRules: [{ number: 1, line: "the dark is cozy, and always a little funny" }] }, /^A story rule changed: "the dark is cozy, never frightening" is now "the dark is cozy, and always a little funny"\.$/],
+      ["storyBeats", { storyBeats: [{ number: 5, line: "" }] }, /^A story beat was taken out: "one small wink"\.$/],
+      ["supportingCast", { supportingCast: [{ number: 1, ...current.supportingCast[0], look: "a small old gardener in a yellow coat and round spectacles" }] }, /^How Old Tansy Ivy looks changed: "patched green" is now "yellow"\.$/],
+      ["familyParts", { familyParts: { ...nothing.familyParts, olderChild: "Reads the signs on the gates, and holds the goat." } }, /^The family part for an older child changed: "bucket" is now "goat"\.$/],
+      ["decidingPage", { troublePage: 5, decidingPage: 6 }, /^The child decides on page 6 now, not page 8\.$/],
+    ];
+    it.each(parts)("%s", async (_field, over, expected) => {
+      const { story } = scripted(change(over), change(over));
+      const { value } = await story.planStory(changeReq());
+      expect(value.alsoChanged).toEqual([expect.stringMatching(expected)]);
+      expect(value.changedPages).toEqual([]);
+    });
+
+    it("covers every field an answer has, apart from the marked pages and what the answer says about itself", () => {
+      const marked = ["pages", "samples", "troublePage", "outOfReach", "changed", "check"];
+      expect(parts.map(([field]) => field).sort()).toEqual(Object.keys(ChangeAnswerSchema.shape).filter((k) => !marked.includes(k)).sort());
+    });
+
+    it("tells a character under a new name from somebody else, and a new part from a changed one", () => {
+      const cast = [{ ...current.supportingCast[0], name: "Clementina" }];
+      expect(alsoChanged(current, { ...current, supportingCast: cast })).toEqual([`The character ${current.supportingCast[0].name} is now called Clementina.`]);
+      expect(alsoChanged({ ...current, familyParts: undefined }, { ...current, familyParts: { grownUp: "Carries the lunch." } })).toEqual(['The family part for a grown-up is new: "Carries the lunch."']);
+      expect(alsoChanged(current, { ...current, contentRules: [...current.contentRules].reverse() })).toEqual(["A story rule moved to another place in the list."]);
+      expect(alsoChanged(current, structuredClone(current))).toEqual([]);
+    });
+
+    it("always fits in a stored version, however much moved", () => {
+      const fill = (n: number, i: number) => `${i} ${`w${i}x `.repeat(n)}`.slice(0, n - 1) + ".";
+      const full = (from: number): ThemeConfig => ({
+        ...edited({}, { title: fill(60, from), summary: fill(200, from), idea: fill(600, from), openingPages: from }, { notes: [1, 2, 3, 4].map((i) => fill(160, from * 100 + i)) }),
+        pitch: fill(400, from), setting: fill(400, from), powerIdeas: fill(300, from),
+        contentRules: Array.from({ length: 12 }, (_, i) => fill(160, from * 100 + i)),
+        storyBeats: Array.from({ length: 12 }, (_, i) => fill(80, from * 100 + i)),
+        supportingCast: Array.from({ length: 6 }, (_, i) => ({ name: fill(60, from * 100 + i), role: fill(80, from * 100 + i), look: fill(240, from * 100 + i) })),
+        familyParts: { grownUp: fill(220, from), youngerChild: fill(220, from), olderChild: fill(220, from), withoutGrownUp: fill(220, from) },
+      });
+      const lines = alsoChanged(full(2), full(3));
+      expect(lines).toHaveLength(40);
+      expect(lines.at(-1)).toMatch(/^And \d+ more\./);
+      StoryVersionSchema.parse({ kind: "change", note: "x", changed: "x", alsoChanged: lines, theme: current, at: "now" });
+    });
+  });
+
+  describe('for "give it one more page"', () => {
+    // Pages 10 and 11 become one, everything after them moves up, and the end has two pages.
+    const roomy = [...plan.pages.slice(0, 9), "They look behind the second gate. There is a bucket, and the path splits in two.", ...plan.pages.slice(11, 19), plan.pages[19], "The child and the lantern say good night."];
+    const lines = roomy.flatMap((line, i) => (line === plan.pages[i] ? [] : [{ page: i + 1, line }]));
+
+    it("keeps 20 pages, and moves what belongs to a line along with it", () => {
+      const at13 = edited({}, {}, { samples: [plan.samples[0], { page: 13, text: "Nobody said anything for a while." }, plan.samples[2]], notes: [plan.notes[0], "Pages 9 to 13 are one search. Page 4 is a joke."] });
+      const a = change({ pages: lines, samples: [{ page: 20, text: "\"Good night,\" said {child}. The lantern winked." }] });
+      expect(changeProblems({ used }, at13, a)).toEqual([]);
+      const { theme, changedSamples } = mergeChange(at13, a);
+      const after = theme.starters![0].plan!;
+      expect(after.pages).toEqual(roomy);
+      expect(after.pages).toHaveLength(20);
+      expect(after.samples.map((s) => s.page)).toEqual([1, 12, 20]);
+      expect(after.samples[1].text).toBe("Nobody said anything for a while.");
+      expect(changedSamples).toEqual([12, 20]);
+      expect(after.notes).toEqual(["Never say who lights the lantern before page 16.", "Pages 9 to 12 are one search. Page 4 is a joke."]);
+      expect(theme.starters![0].openingPages).toBe(8);
+      expect(changeNotes(at13, a)).toEqual([]);
+      // What the answer says itself comes first.
+      const own = mergeChange(at13, { ...a, samples: [{ page: 11, text: "" }], notes: [{ number: 1, line: "Secret until page 15: who lights the lantern." }] }).theme.starters![0].plan!;
+      expect(own.samples.map((s) => [s.page, s.text])).toEqual([[1, plan.samples[0].text], [11, "Nobody said anything for a while."], [20, plan.samples[2].text]]);
+      expect(own.notes[0]).toBe("Secret until page 15: who lights the lantern.");
+    });
+
+    it("moves the page where the child decides too, and never past page 8", () => {
+      const shift = (from: number, to: number) => {
+        const pages = [...plan.pages];
+        const [line] = pages.splice(from - 1, 1, );
+        pages.splice(to - 1, 0, line);
+        return pages.flatMap((l, i) => (l === plan.pages[i] ? [] : [{ page: i + 1, line: l }]));
+      };
+      // Page 2 goes to page 12, so page 8 is page 7 now.
+      const earlier = change({ pages: shift(2, 12) });
+      expect(changeProblems({ used }, current, earlier)).toEqual([]);
+      expect(mergeChange(current, earlier).theme.starters![0].openingPages).toBe(7);
+      // Page 12 goes to page 2, so page 8 is page 9 now: too late.
+      expect(changeProblems({ used }, current, change({ pages: shift(12, 2) }))).toEqual(["The child decides on page 9. Bring that to a page from 2 to 8, and set decidingPage to it."]);
+    });
+  });
+
+  it("can put the story card right when a change has made it untrue", () => {
+    const a = change({ pages: [goat], summary: "There is a very small goat behind the garden wall, and your child hears it knocking.", pitch: "The child hears a goat knocking on a very small door." });
+    expect(changeProblems({ used }, current, a)).toEqual([]);
+    expect(mergeChange(current, a).theme).toMatchObject({ pitch: "The child hears a goat knocking on a very small door.", starters: [{ summary: "There is a very small goat behind the garden wall, and your child hears it knocking.", title: chosen.title }] });
+  });
+
+  it("lets a character who is truly called Theo stay in a story edited by hand, and never makes up one", () => {
+    const bear = { name: "Theo", role: "a sleepy bear", look: "a round brown bear in a blue scarf" };
+    const hand = { ...current, supportingCast: [bear] };
+    expect(changeProblems({ used }, hand, change({ pages: [{ page: 9, line: "Theo snores behind the first gate." }] }))).toEqual([]);
+    expect(changeProblems({ used }, current, change({ supportingCast: [{ number: 2, ...bear }] })).join()).toMatch(/Theo is only a stand-in/);
   });
 
   it("only asks again about a sample it wrote itself", () => {
     const old = edited({}, {}, { samples: [plan.samples[0], { page: 20, text: "And that was it." }] });
     expect(changeNotes(old, change({ pages: [goat] }))).toEqual([]);
     expect(changeNotes(old, change({ samples: [{ page: 20, text: "They all looked at it." }] })).join()).toMatch(/ends on the word "it"/);
+    // One a word too long is asked about once as well, and nothing more.
+    expect(changeProblems({ used }, current, change({ samples: [{ page: 9, text: "word ".repeat(41) }] }))).toEqual([]);
+    expect(changeNotes(current, change({ samples: [{ page: 9, text: "word ".repeat(41) }] })).join()).toMatch(/Page 9 has 41 words/);
   });
 
   describe("to a story edited by hand", () => {
@@ -481,7 +807,13 @@ describe("a round of changes", () => {
       /It is not text to paste/,
       /Make the smallest change that does it/,
       /Check the pages around it/,
-      /title and summary: only when the note asks/,
+      /title and summary: only when the note asks for a new one, or when the change has made the old one untrue/,
+      /When the change makes any other part untrue \(title, summary, idea, pitch/,
+      /"Give it one more page" is a change like any other\. The book still has 20 pages, so join two quieter ones/,
+      /The sample in between, decidingPage and the page numbers in the notes move with their lines/,
+      /Never drop the note that keeps the secret/,
+      /when there are four already, join two to make room/,
+      /the number of pages in all \("make it 24 pages"\)/,
       /that is a family part, never a line in the plan/,
     ];
     for (const habit of habits) expect(text).toMatch(habit);
@@ -540,8 +872,28 @@ describe("the story maker's prompts", () => {
     const req = { ...planReq({ idea: fill(IDEA_MAX), used: everyone, card: big }), change: { current: longest, note: fill(NOTE_MAX), earlierNotes: Array.from({ length: 30 }, () => fill(NOTE_MAX)) } };
     expect(tokens(OUTLINE_SYSTEM_PROMPT, storyPlanPrompt(req))).toBeLessThan(INPUT_TOKENS.planStory);
     expect(tokens(OUTLINE_SYSTEM_PROMPT, storyChangePrompt(req))).toBeLessThan(INPUT_TOKENS.planStory);
+    // A new try carries the last answer too when there is room for it. There always is for an outline, the longest there can be included.
+    const { plan: longPlan } = longest.starters![0];
+    const outline = answerFor({ ...longest, starters: [{ ...longest.starters![0], openingPages: 8, plan: { ...longPlan!, pages: longPlan!.pages.slice(0, 20) } }] });
+    for (const prompt of [storyPlanPrompt(req, ["x"], outline), storyChangePrompt(req, ["x"], outline)]) {
+      expect(prompt).toContain("YOUR LAST ANSWER");
+      expect(tokens(OUTLINE_SYSTEM_PROMPT, prompt)).toBeLessThanOrEqual(INPUT_TOKENS.planStory);
+    }
+    // For ideas there is with everything as it usually is, and with everything as long as it can be the answer stays home.
+    const answer = (c: StoryCard) => ({ cards: [1, 2, 3].map(() => ({ ...c, angle: fill(150), bigFriend: false, buildsOn: "" })) });
+    const usual = StoryCardSchema.parse(card());
+    const usually = { ...ideas, idea: fill(400), note: fill(150), shown: Array.from({ length: 6 }, () => ({ ...usual, plot: fill(600) })) };
+    expect(storyIdeasPrompt(usually, ["x"], answer({ ...usual, plot: fill(600) }))).toContain("YOUR LAST ANSWER");
+    const full = storyIdeasPrompt(ideas, ["x"], answer(big));
+    expect(full).toMatch(/Your previous answer had these problems/);
+    expect(tokens(STORY_IDEAS_SYSTEM_PROMPT, full)).toBeLessThan(INPUT_TOKENS.suggestStories);
     expect(MAX_TOKENS).toMatchObject({ suggestStories: 8_000, planStory: 32_000 });
     expect(INPUT_TOKENS).toMatchObject({ suggestStories: 6_000, planStory: 15_000 });
+  });
+
+  it("name the words a gentle story might reach for that would keep it from being saved", () => {
+    for (const word of NEVER) expect(alwaysBlockedIn(word)).toEqual([word]);
+    for (const text of [STORY_IDEAS_SYSTEM_PROMPT, OUTLINE_SYSTEM_PROMPT]) expect(text).toContain(`No book can have the words ${NEVER.join(", ")}`);
   });
 
   it("have no long dashes, since the writer copies what it reads", () => {
