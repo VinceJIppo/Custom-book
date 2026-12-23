@@ -393,9 +393,13 @@ describe("a newborn drawn from a description", () => {
     expect(p).toMatch(/Never a toddler: never standing, sitting up alone, crawling or holding anything\./);
     expect(p).toContain("Outfit: a soft plain long-sleeved sleepsuit.");
     expect(p).toMatch(/Always fully dressed\. No grown-ups, hands, toys or bottles/);
-    // The home page's portrait crop expects the front view on the left with the head at the top; eyes open for their color.
+    // The front view on the left is what a family line-up is made from (lib/images/lineup.ts); eyes open for their color.
     expect(p).toMatch(/on the left a front view .* with the head at the top/);
     expect(p).toMatch(/eyes open so their color shows/);
+    // The bookshelf's round preview looks for the face on the right (lib/images/findFace.ts).
+    expect(p).toMatch(/on the right a close-up portrait of the face/);
+    // A pet's too: a side view of an animal is as wide as its close-up, so the order matters.
+    expect(buildCharacterSheetPrompt({ style: "painted-whimsy", variant: 0, subject: "pet", description: "a small gray cat" })).toMatch(/on the right a close-up of the face/);
   });
 
   it("names its own pose on each try, and a typed outfit replaces the sleepsuit", () => {

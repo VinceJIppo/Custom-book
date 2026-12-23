@@ -77,13 +77,16 @@ describe("print export (real headless Chromium)", () => {
     expect(interior.pageSizesIn.every((s) => s.width === 8.75 && s.height === 8.75)).toBe(true);
     expect(interior.fonts.length).toBeGreaterThan(0);
     expect(interior.fonts.every((f) => f.embedded)).toBe(true);
+    // The Our story page keeps the brand's own Figtree.
+    expect(interior.fonts.some((f) => /Figtree/.test(f.name))).toBe(true);
     expect(interior.transparency).toEqual([]);
     expect(interior.encrypted).toBe(false);
     const cover = await inspectPdf((await getStorage().get(exp.coverKey!))!.data);
     expect(cover.pageCount).toBe(1);
     expect(cover.pageSizesIn[0]).toEqual({ width: 18.75, height: 10 });
-    // StoryStar's plate on the back: the brand's Figtree, embedded as a real font (not Type 3 glyphs).
-    expect(cover.fonts.some((f) => /Figtree/.test(f.name))).toBe(true);
+    // The back is set in the book's own faces, like the front, embedded as real fonts (not Type 3 glyphs).
+    expect(cover.fonts.some((f) => /Fredoka/.test(f.name))).toBe(true);
+    expect(cover.fonts.some((f) => /Andika/.test(f.name))).toBe(true);
     expect(cover.fonts.every((f) => f.embedded && f.subtype !== "Type3")).toBe(true);
     expect(cover.transparency).toEqual([]);
 

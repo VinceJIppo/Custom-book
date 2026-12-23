@@ -126,7 +126,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                   >
                     {faces[c.id] ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={faces[c.id]} alt="" className="h-full w-full scale-[1.6] object-cover object-[20%_35%]" />
+                      <img
+                        src={faces[c.id].src}
+                        alt=""
+                        // Until the face picture is made (offline stand-in drawings never get one): the
+                        // drawing's close-up, which is in its right-hand third.
+                        className={faces[c.id].face ? "h-full w-full object-cover" : "absolute right-0 top-1/2 h-[185%] w-auto max-w-none -translate-y-[42%]"}
+                      />
                     ) : (
                       <span className={`flex h-full w-full items-center justify-center font-display text-2xl text-on-accent ${MONO[ci % MONO.length]}`}>{(c.nickname || c.firstName).slice(0, 1)}</span>
                     )}
@@ -146,39 +152,30 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                   New book
                 </Link>
               </div>
-              <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-5">
-                {c.books.map((b) => (
-                  <li key={b.id} className="min-w-0">
-                    <Link href={`/books/${b.id}`} className="group block">
-                      <span className="relative block transition-transform group-hover:-translate-y-1">
-                        <span className="block aspect-square overflow-hidden rounded-[var(--radius-book)] bg-paper-sunk">
-                          {thumbs[b.id] ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={thumbs[b.id]} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            <span className="flex h-full w-full items-center justify-center p-3 text-center font-display text-sm text-ink-muted">{b.status === "story_review" ? "Story ready to read" : "Painting..."}</span>
-                          )}
+              {c.books.length > 0 && (
+                <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-5">
+                  {c.books.map((b) => (
+                    <li key={b.id} className="min-w-0">
+                      <Link href={`/books/${b.id}`} className="group block">
+                        <span className="relative block transition-transform group-hover:-translate-y-1">
+                          <span className="block aspect-square overflow-hidden rounded-[var(--radius-book)] bg-paper-sunk">
+                            {thumbs[b.id] ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={thumbs[b.id]} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <span className="flex h-full w-full items-center justify-center p-3 text-center font-display text-sm text-ink-muted">{b.status === "story_review" ? "Story ready to read" : "Painting..."}</span>
+                            )}
+                          </span>
+                          {/* Spine and resting shadow, drawn over the picture. */}
+                          <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[var(--radius-book)] shadow-book" />
                         </span>
-                        {/* Spine and resting shadow, drawn over the picture. */}
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[var(--radius-book)] shadow-book" />
-                      </span>
-                      <span className="mt-3 block font-display text-[17px] leading-[22px] break-words group-hover:text-delft">{b.title ?? "New story"}</span>
-                      <span className={`mt-1.5 ${bookStatusPill(b.status)}`}>{bookStatusLabel(b.status)}</span>
-                    </Link>
-                  </li>
-                ))}
-                <li className="min-w-0">
-                  <Link
-                    href={`/books/new?childId=${c.id}`}
-                    className="flex aspect-square flex-col items-center justify-center gap-1 rounded-[var(--radius-book)] border-[1.5px] border-dashed border-delft p-3 text-center text-[15px] font-semibold text-delft transition-colors hover:bg-delft-wash"
-                  >
-                    <span className="text-2xl leading-none" aria-hidden="true">
-                      +
-                    </span>
-                    {c.books.length ? "Another book" : "Their first book"}
-                  </Link>
-                </li>
-              </ul>
+                        <span className="mt-3 block font-display text-[17px] leading-[22px] break-words group-hover:text-delft">{b.title ?? "New story"}</span>
+                        <span className={`mt-1.5 ${bookStatusPill(b.status)}`}>{bookStatusLabel(b.status)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           ))}
           {/* Hidden inside the home screen app (ss-home-tip). "Make a new book" stays the one persimmon button. */}

@@ -102,12 +102,13 @@ async function main() {
   const { pruneSiteHealth } = await import("../lib/siteHealth/reports");
   const { emptyOldJobsIfDue, emptyOldJobs } = await import("../lib/jobs/housekeeping");
   backfillSignupEvents().catch((err) => log.error("Sign-up log backfill failed", { err }));
-  // Light screen copies of pictures drawn before copies existed (lib/images/screenBackfill.ts): once,
-  // until it has been through every picture, here at the worker's low priority. It starts a minute
-  // after start, carries on from where it stopped, and once it has finished it only reads that it has.
-  // It works only while no job is running, a few copies at a time with a rest between. A pass that
-  // fails (the database was busy) tries again an hour later.
-  const { fillMissingScreenCopies } = await import("../lib/images/screenBackfill");
+  // Light screen copies of pictures drawn before copies existed, and then the face pictures of older
+  // character drawings (lib/images/screenBackfill.ts): each once, until it has been through every
+  // picture, here at the worker's low priority. They start a minute after start, carry on from where
+  // they stopped, and once finished only read that they have. They work only while no job is running,
+  // a few copies at a time with a rest between. A pass that fails (the database was busy) tries again
+  // an hour later.
+  const { fillMissingCopies } = await import("../lib/images/screenBackfill");
   let copying = false;
   let copyTimer: ReturnType<typeof setTimeout> | null = null;
   const fillCopies = () => {
@@ -117,12 +118,12 @@ async function main() {
     const again = () => {
       if (!stopping) copyTimer = setTimeout(fillCopies, 3600_000);
     };
-    fillMissingScreenCopies({ stopping: () => stopping, busy: () => loop.running() > 0 || !!memory?.high() })
-      .then((r) => {
-        if (!r.done) again();
+    fillMissingCopies({ stopping: () => stopping, busy: () => loop.running() > 0 || !!memory?.high() })
+      .then((done) => {
+        if (!done) again();
       })
       .catch((err) => {
-        log.error("Screen copy catch-up failed", { err });
+        log.error("The catch-up for picture copies failed", { err });
         again();
       })
       .finally(() => (copying = false));

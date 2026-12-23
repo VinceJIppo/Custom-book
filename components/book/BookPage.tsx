@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
-import { BLEED_IN, COVER_TITLE_BAND, IMAGE_TOP_FRACTION, SPOT_FRACTION, safeBox, type Box, type TrimSize } from "@/lib/print/geometry";
+import { BLEED_IN, COVER_TITLE_BAND, GUTTER_IN, IMAGE_TOP_FRACTION, SPOT_FRACTION, safeBox, type Box, type TrimSize } from "@/lib/print/geometry";
 import type { BookView, PageView } from "@/lib/books/viewTypes";
-import { VIGNETTE_STYLES } from "@/lib/schemas/theme";
+import { PAPER_COLORS, VIGNETTE_STYLES } from "@/lib/schemas/theme";
 import { BackCoverContent } from "./BackCover";
 import { OurStoryContent } from "./OurStory";
 import { BookplateContent } from "./Bookplate";
+import { LINE_CONTRAST, STAR_CONTRAST, halfway, readableOn } from "./wordColor";
 
 /**
  * "vignette": the quiet look (serif text, small pictures fading into a white page).
@@ -13,6 +14,11 @@ import { BookplateContent } from "./Bookplate";
 export function lookFor(style: string) {
   if (style === "painted-whimsy") return "painted";
   return VIGNETTE_STYLES.has(style) ? "vignette" : "classic";
+}
+
+/** The paper a book is printed on: cream for Hand-painted whimsy, white for every other style. */
+export function paperOf(style: string) {
+  return PAPER_COLORS[style] ?? "#ffffff";
 }
 
 /**
@@ -148,6 +154,10 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
   const trim = book.trim as unknown as TrimSize;
   const safe = safeBox(trim, page.number);
   const [c1, c2, c3] = book.palette;
+  const paper = paperOf(book.style);
+  // The story's color for words, and for lines and ornaments, dark enough to read on this paper.
+  const words = readableOn(c1, [paper]);
+  const lines = readableOn(c1, [paper], LINE_CONTRAST);
   switch (page.layout) {
     case "belongsTo":
       // The brand's bookplate, whatever the story's colors: the name written by hand.
@@ -155,7 +165,7 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
     case "dedication":
       return (
         <div className="bk-center" style={boxStyle(safe)}>
-          <div style={{ color: c1, fontSize: inch(0.5) }} aria-hidden>
+          <div style={{ color: lines, fontSize: inch(0.5) }} aria-hidden>
             ✦
           </div>
           <p className="bk-dedication" style={{ fontSize: inch(0.27) }}>
@@ -163,35 +173,38 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
           </p>
         </div>
       );
-    case "title":
+    case "title": {
+      const wash = [tint(c1, 0.18), tint(c2 ?? c1, 0.28)];
+      const grounds = [...wash, halfway(wash[0], wash[1])];
       return (
         <>
-          <div className="bk-tint" style={{ background: `linear-gradient(160deg, ${tint(c1, 0.18)}, ${tint(c2 ?? c1, 0.28)})` }} />
+          <div className="bk-tint" style={{ background: `linear-gradient(160deg, ${wash[0]}, ${wash[1]})` }} />
           <div className="bk-center" style={boxStyle(safe)}>
-            <h1 className="bk-display" style={{ fontSize: inch(0.62), color: c1 }}>
+            <h1 className="bk-display" style={{ fontSize: inch(0.62), color: readableOn(c1, grounds) }}>
               {book.title}
             </h1>
             <p style={{ fontSize: inch(0.26), marginTop: inch(0.3) }}>
               A {storyWorld(book.themeName)} story starring <strong>{book.starring}</strong>
             </p>
-            <Stars color={c3 ?? c1} />
+            <Stars color={readableOn(c3 ?? c1, grounds, STAR_CONTRAST)} />
           </div>
         </>
       );
+    }
     case "theEnd":
       return (
         <div className="bk-center" style={boxStyle(safe)}>
-          <div className="bk-display" style={{ fontSize: inch(0.9), color: c1 }}>
+          <div className="bk-display" style={{ fontSize: inch(0.9), color: words }}>
             The End
           </div>
-          <Stars color={c3 ?? c1} />
+          <Stars color={readableOn(c3 ?? c1, [paper], STAR_CONTRAST)} />
         </div>
       );
     case "drawYourOwn":
       return (
         <>
-          <div className="bk-frame bk-frame-dashed" style={{ ...boxStyle(safe), borderColor: c1 }}>
-            <div className="bk-display" style={{ fontSize: inch(0.36), color: c1 }}>
+          <div className="bk-frame bk-frame-dashed" style={{ ...boxStyle(safe), borderColor: lines }}>
+            <div className="bk-display" style={{ fontSize: inch(0.36), color: words }}>
               Draw your favorite part of the story!
             </div>
           </div>
@@ -249,7 +262,7 @@ export function CoverFront({ book, mode }: { book: BookView; mode: PageMode }) {
           left: inch(safe.x - 0.2),
           top: inch(safe.y),
           width: inch(safe.width + 0.4),
-          color: book.palette[0],
+          color: readableOn(book.palette[0], [paperOf(book.style)]),
           ...(band ? { height: inch(band - safe.y), display: "flex", flexDirection: "column", justifyContent: "center", background: "transparent" } : {}),
         }}>
         <h1 className="bk-display" style={{ fontSize: inch(0.62) }}>
@@ -271,14 +284,17 @@ export function InsideCover({ book, mode, label }: { book: BookView; mode: PageM
   );
 }
 
+/** Back cover, for the flipbook: the same paper, look and contents as the printed one. */
 export function CoverBack({ book, mode }: { book: BookView; mode: PageMode }) {
-  const safe = safeBox(book.trim as unknown as TrimSize, 2);
-  const [c1, c2] = book.palette;
+  const page = safeBox(book.trim as unknown as TrimSize, 2);
+  // No fold or hinge beside it on screen, so it is centered on its page.
+  const safe: Box = { ...page, x: page.x + GUTTER_IN / 2 };
+  const look = lookFor(book.style);
+  const paper = paperOf(book.style);
   return (
-    <PageFrame trim={book.trim} mode={mode} label="Back cover">
-      <div className="bk-tint" style={{ background: `linear-gradient(200deg, ${c1}, ${c2 ?? c1})` }} />
+    <PageFrame trim={book.trim} mode={mode} label="Back cover" look={look}>
       <div className="bk-back" style={boxStyle(safe)}>
-        <BackCoverContent blurb={book.backBlurb} siteAddress={book.siteAddress} palette={book.palette} />
+        <BackCoverContent book={book} look={look} paper={paper} color={readableOn(book.palette[0], [paper])} safe={safe} />
       </div>
     </PageFrame>
   );

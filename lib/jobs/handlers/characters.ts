@@ -1,4 +1,5 @@
-import { deleteWithScreenCopy, storeScreenCopy } from "../../images/screen";
+import { storeFaceCopy } from "../../images/face";
+import { deleteWithScreenCopy, hasFaceCopy, storeScreenCopy } from "../../images/screen";
 import type { GenerationJob, Prisma } from "@prisma/client";
 import { db } from "../../db";
 import { getStorage, keys } from "../../storage";
@@ -98,8 +99,9 @@ export async function sheetHandler(job: GenerationJob): Promise<JobOutcome> {
     for (const [i, img] of value.entries()) {
       const key = keys.sheetImage(sheet.child.userId, sheet.childId, sheet.id, i, extFor(img.mimeType));
       await getStorage().put(key, img.data, img.mimeType);
-      // A light copy for the character pages and portraits (lib/images/screen.ts).
+      // A light copy for the character pages (lib/images/screen.ts), and the face for the round previews.
       await storeScreenCopy(key, img.data);
+      await storeFaceCopy(key, img.data);
       imageKeys.push(key);
     }
     const saved = await db.characterSheet.updateMany({
@@ -150,7 +152,11 @@ async function asReference(img: ImageData): Promise<ImageData> {
 export async function bibleHandler(job: GenerationJob): Promise<JobOutcome> {
   const sheet = await loadSheet(job);
   if (sheet.selectedIndex == null) throw new PermanentProviderError("No option selected");
-  const image = await loadImage((sheet.imageKeys as string[])[sheet.selectedIndex]);
+  const key = (sheet.imageKeys as string[])[sheet.selectedIndex];
+  const image = await loadImage(key);
+  // The chosen drawing is the one the round previews show: if its face couldn't be made when it was
+  // stored (storage was down for a moment, or an older version of the site stored it), it is made now.
+  if (!(await hasFaceCopy(key))) await storeFaceCopy(key, image.data);
   // Placeholder (SVG) art can't be read by a vision model; describe it with the mock.
   const provider = image.mimeType === "image/svg+xml" ? new MockStoryProvider() : getStoryProvider();
   const { value, usage } = await provider.describeCharacter(await toReference(image), profileSubject(sheet.child));

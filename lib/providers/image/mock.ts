@@ -53,12 +53,15 @@ function zoneRect(zone: IllustrationRequest["textZone"], w: number, h: number) {
   }
 }
 
-function svg(opts: { width: number; height: number; palette: string[]; title: string; lines: string[]; style: string; zone: IllustrationRequest["textZone"]; seed: number }) {
+/** Where a real character drawing has its close-up, which the bookshelf's round preview shows (as a share of the width). */
+const CLOSE_UP_X = 0.82;
+
+function svg(opts: { width: number; height: number; palette: string[]; title: string; lines: string[]; style: string; zone: IllustrationRequest["textZone"]; seed: number; figureX?: number }) {
   const { width: w, height: h, palette } = opts;
   const [c1, c2, c3, c4] = [palette[0], palette[1] ?? palette[0], palette[2] ?? "#FFD54F", palette[3] ?? "#FFFFFF"];
   const zr = zoneRect(opts.zone, w, h);
   // Keep the character away from the text zone.
-  const cx = opts.zone === "left" ? w * 0.65 : opts.zone === "right" ? w * 0.35 : w * (0.35 + ((opts.seed % 30) / 100));
+  const cx = opts.figureX ? w * opts.figureX : opts.zone === "left" ? w * 0.65 : opts.zone === "right" ? w * 0.35 : w * (0.35 + ((opts.seed % 30) / 100));
   const cy = opts.zone === "top" ? h * 0.62 : opts.zone === "bottom" ? h * 0.38 : h * 0.5;
   const s = Math.min(w, h) / 1024;
   const blobs = Array.from({ length: 6 }, (_, i) => {
@@ -122,7 +125,7 @@ export class MockImageProvider implements ImageProvider, BatchImageProvider {
     const value = Array.from({ length: input.count }, (_, i) => {
       const { width, height } = dims(1.5);
       return toImage(
-        svg({ width, height, palette: palettes[i % 3], title: `Character option ${i + 1}`, lines: ["Front · three-quarter · portrait", input.photos.length ? `from ${input.photos.length} photo(s)` : input.drawing ? "from the chosen character" : "from a description"], style: input.style, zone: null, seed: hash(`sheet${i}${seed}`) }),
+        svg({ width, height, palette: palettes[i % 3], title: `Character option ${i + 1}`, lines: ["Front · three-quarter · portrait", input.photos.length ? `from ${input.photos.length} photo(s)` : input.drawing ? "from the chosen character" : "from a description"], style: input.style, zone: null, seed: hash(`sheet${i}${seed}`), figureX: CLOSE_UP_X }),
         width,
         height,
       );

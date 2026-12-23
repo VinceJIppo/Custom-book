@@ -159,11 +159,12 @@ envVarGroups:
         value: production
       - key: AUTH_MODE
         value: email
-      # "auto": new accounts are approved straight away (up to SIGNUP_AUTO_APPROVE_PER_DAY a day);
-      # only ones that look risky wait at /admin/accounts. "true" makes every account wait for you
-      # again; "false" turns review off completely. See DEPLOY.md, "Opening sign-ups".
+      # "off": new accounts are approved straight away; only ones whose bot check couldn't run wait at
+      # /admin/accounts. "auto" also holds the ones that look risky, and any past
+      # SIGNUP_AUTO_APPROVE_PER_DAY in a day; "all" makes every account wait for you. A change made
+      # here is the one that lasts: Render copies this file. See DEPLOY.md, "Opening sign-ups".
       - key: NEW_ACCOUNT_APPROVAL
-        value: auto
+        value: "off"
       - key: STORAGE_DRIVER
         value: s3
       - key: S3_REGION
