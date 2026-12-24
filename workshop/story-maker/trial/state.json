@@ -1,7 +1,7 @@
 {
   "project": {
     "id": "cmy0j6jlc0009ox1ns2h1n1ws",
-    "userId": "cmy1x853000002vx72fohkja7",
+    "userId": "cmy1xbkrg00002v2jlc37drrv",
     "idea": "A child finds a tiny door at the bottom of the garden, and somebody very small has lost the key.",
     "voice": "big-hearted",
     "feel": "surprise",
@@ -462,15 +462,15 @@
       }
     ],
     "outlinesUsed": 1,
-    "changesUsed": 1,
+    "changesUsed": 0,
     "tries": 0,
-    "jobId": "cmy1x86iz00092vx73ra9784e",
-    "savedJobId": "cmy1x86iz00092vx73ra9784e",
+    "jobId": null,
+    "savedJobId": null,
     "themeId": "cmy0jfzmx000e2vx01axadtpj",
-    "savedVersion": 1,
-    "savedHash": "7facd013b7198a362d9d0f64304ae9ded6c97f542d2d232ede282af00f6fda14",
+    "savedVersion": 2,
+    "savedHash": "0371a969e77dcc87b3d320f6dc04c4d60283cb4c68644a6378ed2a13ef8fd79b",
     "createdAt": "2026-12-23T19:33:47.568Z",
-    "updatedAt": "2026-12-24T18:56:22.279Z"
+    "updatedAt": "2026-12-24T18:57:26.620Z"
   },
   "theme": {
     "id": "cmy0jfzmx000e2vx01axadtpj",
@@ -493,7 +493,7 @@
         },
         {
           "name": "Flick",
-          "role": "A magpie in the old pear tree who collects shiny things",
+          "role": "A magpie who swaps: it leaves a thing for each one it takes",
           "look": "Black and white feathers, a long tail that shines blue and green, a bright dark eye, a nest of sticks with glints in it."
         }
       ],
@@ -502,9 +502,9 @@
         "A tiny blue door by the fence post",
         "Mr. Dapple has lost his key",
         "The child promises to help him",
-        "Prints, a feather and an empty stone",
+        "Prints to the post, then an empty stone and a feather",
         "Mr. Dapple tries to wriggle under his door",
-        "A magpie and a nest of shiny things",
+        "A magpie, its nest and the child's own bottle top",
         "A fair swap: a bottle top for the key",
         "The door opens on rows of tiny shoes"
       ],
@@ -531,7 +531,7 @@
         {
           "id": "who-took-the-tiny-key",
           "title": "Who Took the Tiny Key",
-          "idea": "A child finds a tiny blue door at the bottom of the garden. Mr. Dapple, a very small cobbler, has lost the key. Three-toed muddy prints, a shiny feather and a missing bottle top lead the child to a magpie that loves shiny things. The child will not take from the nest and trades the best bottle top for the key. The door opens on a room of tiny shoes.",
+          "idea": "A child finds a tiny blue door at the bottom of the garden. Mr. Dapple, a very small cobbler, has lost the key and found a blue bead on his step. Muddy three-toed prints end at the post, and a feather lies on the child's empty stone. A magpie that always swaps has the key, and its nest holds the child's own bottle top. The child will not disturb the nest and offers the best bottle top for the key. The door opens on a room of tiny shoes.",
           "summary": "A tiny door stands at the end of the garden, and its key is gone. Your child finds muddy prints, a shiny feather and a puzzle to solve.",
           "voice": "big-hearted",
           "trait": "Fairness",
@@ -541,23 +541,23 @@
             "pages": [
               "Every morning after breakfast, the child carries a round tin out to the back step. It is full of bottle tops and old buttons.",
               "A grown-up comes out too, with a warm cup, and sits close by. The garden is short, so the grown-up is only ever a few steps behind.",
-              "The path is made of flat stones. The child pretends they lead to a castle and puts a bottle top on each one, with a silver one on the last.",
+              "The path is made of flat stones. The child pretends they lead to a castle and puts a bottle top on each. The last is silver, with a scratched smile.",
               "At the end of the path stands a wooden fence with one tall post. Behind it, an old pear tree leans over the garden.",
               "In the grass beside the post, the child finds a tiny round door, no bigger than a matchbox. It is painted blue and has a tiny brass keyhole.",
               "A very small man in a leather apron stands at the door, patting his pockets. He is Mr. Dapple, the cobbler. His key is gone, and his shoes are shut inside.",
-              "Mr. Dapple sits down on an old button with his hat in his hands. The child kneels and says, 'I will help you find it.'",
+              "Mr. Dapple sits on a button, holding a blue bead. He found it on his doorstep, where he left his key. The child kneels and says, 'I will help you find it.'",
               "The child lifts a leaf and finds a sleepy snail. Mr. Dapple looks inside his hat and finds only a thimble.",
               "Tiny muddy prints with three toes cross the path. Mr. Dapple shows his boot, which has a star on the heel. These prints have no star.",
-              "The prints go to the fence post and stop. Beside the post lies a long feather that shines blue and green. The child tucks it into a pocket.",
-              "Back on the path, the child counts the stones. The last stone is empty. The silver bottle top is gone.",
+              "The prints go to the fence post and stop. Mr. Dapple knocks on the post and listens. Nobody answers.",
+              "The child counts the stones. The last is empty, the silver bottle top gone. A feather shining blue and green lies there, and the child pockets it.",
               "The child sits on the back step with the tin. At the door, Mr. Dapple lies flat and tries to wriggle under it. His hat goes under. The rest of him does not.",
               "A magpie lands on the fence post. It tilts its head and looks at the tin. Its long tail shines blue and green.",
-              "The magpie hops up into the pear tree. In its nest of sticks, small things glint: a spoon handle, a blue bead and a silver bottle top. The child looks closer.",
-              "From down on the path, the child holds the feather up toward the magpie's tail. The same shine. A magpie takes shiny things, so it must have the key.",
-              "Mr. Dapple asks for a ladder. The child says no. The nest is the magpie's home, and the magpie should get something shiny back.",
+              "The magpie hops into the pear tree. Its nest of sticks glints with a spoon handle and a bottle top with a scratched smile. It is the child's own silver one.",
+              "From down on the path, the child holds the feather up to the magpie's tail. The same shine. This bird swaps: a feather for a bottle top, a bead for a key.",
+              "Mr. Dapple asks for a ladder. The child says no, the nest is the magpie's home, and opens the tin.",
               "The child picks the brightest bottle top from the tin, the one the child likes best, and sets it on the post. The grown-up stays close behind.",
               "Back on the step, the child waits. The magpie flies down with a tiny key in its beak. It opens its beak to take the bottle top, and the key clinks onto the post.",
-              "The child carries the tiny key to the door. Mr. Dapple turns it, and the door swings open on a room full of tiny shoes in rows.",
+              "The child brings the tiny key to the door. Mr. Dapple hugs it, then turns it. The door opens on rows of tiny shoes, and he dances a jig, saying thank you.",
               "The next morning, the child carries the tin to the back step. A pair of tiny shoes waits on the last stone, and the child sets one bottle top on the fence post."
             ],
             "samples": [
@@ -577,7 +577,8 @@
             "notes": [
               "Secret until page 13: no bird, nest or thief hint before it. The feather only shines blue and green. Pictures may show more.",
               "Pages 8 to 11 are one failed try. Page 12 is a second, Mr. Dapple's. For little ones, the snail and the empty stone can be very short.",
-              "Keep the words 'a fair swap'. Page 16 gives them meaning: the magpie gets something shiny back, and nothing is simply taken."
+              "Keep the words 'a fair swap'. Page 17 shows it: a bottle top is set out for the key, and nothing is simply taken.",
+              "Secret until page 15: no page before says the bird swaps. The bead and feather are only found things. Pictures may show it."
             ]
           }
         }
@@ -591,11 +592,11 @@
       "licensed": false
     },
     "isBuiltIn": false,
-    "ownerId": "cmy1x853000002vx72fohkja7",
+    "ownerId": "cmy1xbkrg00002v2jlc37drrv",
     "licensed": false,
     "licenseId": null,
     "createdAt": "2026-12-23T19:41:08.266Z",
-    "updatedAt": "2026-12-23T19:41:08.266Z"
+    "updatedAt": "2026-12-24T18:57:26.620Z"
   },
   "done": [
     {
@@ -631,6 +632,13 @@
       "step": "change",
       "seconds": 99,
       "costUsd": 0.1645,
+      "problem": null
+    },
+    {
+      "number": 6,
+      "step": "book",
+      "seconds": 283,
+      "costUsd": 0.7928,
       "problem": null
     }
   ]
