@@ -47,6 +47,17 @@ test("make print files, check them, then order a printed copy and follow its sta
     expect((await file.body()).subarray(0, 5).toString()).toBe("%PDF-");
   }
 
+  // The admin's list of every booklet has this book too, with the same two files.
+  const printPage = page.url();
+  await page.goto("/admin/booklets");
+  const line = page.getByTestId("booklets").getByRole("listitem").filter({ hasText: name });
+  for (const part of ["cover", "inside"]) {
+    const file = await page.request.get((await line.getByTestId(`booklet-${part}`).getAttribute("href"))!);
+    expect(file.headers()["content-disposition"]).toContain(`-booklet-${part}.pdf`);
+    expect((await file.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  }
+  await page.goto(printPage);
+
   // Phase 4: order it (mock printer, offline test checkout).
   await page.getByTestId("order-from-print").first().click();
   // The offline checkout says what it is (with Stripe it reads "Payment: secure checkout by Stripe.").

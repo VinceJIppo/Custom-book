@@ -114,7 +114,7 @@ const bookletJobs = (exportId: string, bookId: string) =>
 
 export type BookletState = { state: "none" } | { state: "making" } | { state: "failed"; message: string } | ({ state: "ready" } & BookletFiles);
 
-export async function bookletOf(read: BookExport): Promise<BookletState> {
+export async function bookletOf(read: Pick<BookExport, "id" | "bookId" | "bookletStatus" | "booklet">): Promise<BookletState> {
   let exp: Pick<BookExport, "bookletStatus" | "booklet"> = read;
   if (exp.bookletStatus === "making") {
     if (await bookletJobs(read.id, read.bookId)) return { state: "making" };

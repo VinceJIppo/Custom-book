@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
+import { bookletLinks, fileNameOf } from "@/lib/books/booklets";
 import { bookletOf, listExports, preflightOf, productsForBook } from "@/lib/books/export";
 import { getStorage } from "@/lib/storage";
 import { activeProviderNames } from "@/lib/providers/registry";
@@ -21,16 +22,10 @@ export const dynamic = "force-dynamic";
 const ICON = { error: "✕", warning: "!", pass: "✓" } as const;
 const COLOR = { error: "text-persimmon", warning: "text-ink", pass: "text-delft" } as const;
 
-function slug(s: string) {
-  return s.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "book";
-}
-
 /** The booklet for a print shop, with its two download links once it is made. */
-async function bookletFor(e: Parameters<typeof bookletOf>[0], name: string) {
+async function bookletFor(e: Parameters<typeof bookletOf>[0], title: string | null) {
   const b = await bookletOf(e);
-  if (b.state !== "ready") return b;
-  const link = (key: string, part: string) => getStorage().signedUrl(key, 600, { downloadName: `${name}-booklet-${part}.pdf` });
-  return { ...b, coverUrl: await link(b.coverKey, "cover"), insideUrl: await link(b.insideKey, "inside") };
+  return b.state === "ready" ? { ...b, ...(await bookletLinks(b, title, 600)) } : b;
 }
 
 export default async function PrintFiles({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
@@ -49,7 +44,7 @@ export default async function PrintFiles({ params, searchParams }: { params: Pro
 
   const rows = await Promise.all(
     exports.map(async (e) => {
-      const name = slug(book.title ?? "book");
+      const name = fileNameOf(book.title);
       return {
         e,
         report: preflightOf(e),
@@ -60,7 +55,7 @@ export default async function PrintFiles({ params, searchParams }: { params: Pro
         validation: e.validation as unknown as FileValidation | null,
         dims: e.coverDims as { widthIn: number; heightIn: number; spineIn: number; approximate?: boolean } | null,
         // Only the owner of the site prints at a shop: nobody else sees the booklet.
-        booklet: admin && e.status === "ready" ? await bookletFor(e, name) : null,
+        booklet: admin && e.status === "ready" ? await bookletFor(e, book.title) : null,
       };
     }),
   );
