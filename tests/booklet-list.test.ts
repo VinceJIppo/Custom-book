@@ -14,6 +14,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 }));
 
 import AdminBooklets from "@/app/admin/booklets/page";
+import AdminHomePrinting from "@/app/admin/home-printing/page";
 import { fileNameOf, listBooklets } from "@/lib/books/booklets";
 import { createAndStartBook } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
@@ -40,7 +41,8 @@ async function finishedBook(userId: string, firstName: string) {
 async function files(bookId: string, data: Record<string, unknown> = {}) {
   const book = await db.book.findUniqueOrThrow({ where: { id: bookId }, include: { pages: true } });
   const { contentKey } = await buildBookView(book);
-  const booklet = { fileKey: `test/${bookId}-b.pdf`, sheets: 8, widthIn: 8, heightIn: 8 };
+  const home = { large: { fileKey: `test/${bookId}-l.pdf`, sheets: 15, widthIn: 7.5, heightIn: 7.5 }, small: { fileKey: `test/${bookId}-s.pdf`, sheets: 8, widthIn: 5, heightIn: 5 } };
+  const booklet = { fileKey: `test/${bookId}-b.pdf`, sheets: 8, widthIn: 8, heightIn: 8, home };
   return db.bookExport.create({ data: { bookId, userId: book.userId, productId: "hardcover-square-8.5", provider: "mock", sku: "s", status: "ready", preflightOk: true, contentKey, bookletStatus: "ready", booklet, ...data } });
 }
 
@@ -135,6 +137,45 @@ describe("the admin's list of FedEx booklets", () => {
     expect(await db.bookExport.count({ where: { id: old.id } })).toBe(1);
   }, 60_000);
 
+  it("offers each book for letter paper in two sizes, once the worker has made them", async () => {
+    const [first, second] = [await finishedBook(owner.id, "Isla"), await finishedBook(owner.id, "Theo")];
+    const parent = await makeUser("parent@storystar.test");
+    await files(await finishedBook(parent.id, "Noa"));
+    await files(first);
+    // Made before there were files for home: still fine for FedEx, not ready here.
+    await files(second, { booklet: { fileKey: `test/${second}-b.pdf`, sheets: 8, widthIn: 8, heightIn: 8 } });
+
+    const html = renderToStaticMarkup(await AdminHomePrinting()).replace(/<!-- -->/g, "");
+    expect(html).toContain("1 of 2 finished books ready for regular 8.5 x 11 paper.");
+    expect(html).not.toContain("Noa");
+    const links = [...html.matchAll(/<a href="([^"]*)"[^>]*data-testid="(home-[a-z]+)"/g)].map((m) => [m[2], m[1]]);
+    expect(links.map(([id]) => id)).toEqual(["home-large", "home-small"]);
+    expect(links[0][1]).toContain(`${first}-l.pdf`);
+    expect(links[0][1]).toContain("-home-large.pdf");
+    expect(links[1][1]).toContain(`${first}-s.pdf`);
+    expect(links[1][1]).toContain("-home-small.pdf");
+    expect(html).toContain("Large: 7.5 x 7.5 inches, 15 sheets");
+    expect(html).toContain("Small: 5 x 5 inches, 8 sheets");
+    expect(html.match(/Not ready yet\./g)).toHaveLength(1);
+    // Which edge to flip on is the one thing that spoils a whole book.
+    expect(html).toMatch(/>Large<.*Flip on the long edge.*>Small<.*Flip on the short edge/s);
+    expect(html).not.toContain("ss-btn--primary");
+    expect(html).not.toMatch(/[\u2013\u2014]/);
+    for (const [, h] of html.matchAll(/<(?:h[1-3]|summary)[^>]*>([^<]*)</g)) expect(h).toMatch(/^[A-Z][^,]*$/);
+
+    // Adding them failed: said here in plain words, and FedEx still has its file.
+    await db.bookExport.updateMany({ where: { bookId: second }, data: { booklet: { fileKey: `test/${second}-b.pdf`, sheets: 8, widthIn: 8, heightIn: 8, homeError: "connect ETIMEDOUT" } } });
+    const failed = renderToStaticMarkup(await AdminHomePrinting());
+    expect(failed).toContain("Making the files for home failed. It is tried again on its own within a few hours.");
+    expect(failed).not.toContain("ETIMEDOUT");
+    expect(renderToStaticMarkup(await AdminBooklets())).toContain("2 of 2 finished books ready to print.");
+    // Changed since: nothing old is offered, and nothing says how to print it.
+    await db.book.update({ where: { id: first }, data: { version: { increment: 1 } } });
+    const after = renderToStaticMarkup(await AdminHomePrinting());
+    expect(after).toContain("0 of 2 finished books ready");
+    expect(after).not.toMatch(/data-testid="home-(large|small|steps)"/);
+  }, 60_000);
+
   it("one book that can't be printed or read doesn't hide the others", async () => {
     const [good, oldSize, broken] = [await finishedBook(owner.id, "Isla"), await finishedBook(owner.id, "Theo"), await finishedBook(owner.id, "Wren")];
     await files(good);
@@ -151,14 +192,14 @@ describe("the admin's list of FedEx booklets", () => {
   it("leaves out books still being made, only reads, and is for admins", async () => {
     const bookId = await finishedBook(owner.id, "Isla");
     await db.generationJob.deleteMany();
-    await renderToStaticMarkup(await AdminBooklets());
+    for (const page of [AdminBooklets, AdminHomePrinting]) renderToStaticMarkup(await page());
     expect(await db.generationJob.count()).toBe(0);
     expect(await db.bookExport.count()).toBe(0);
     await db.book.update({ where: { id: bookId }, data: { status: "generating" } });
     expect(await listBooklets(owner.id)).toEqual([]);
-    expect(renderToStaticMarkup(await AdminBooklets())).toContain("No finished books in your account yet.");
+    for (const page of [AdminBooklets, AdminHomePrinting]) expect(renderToStaticMarkup(await page())).toContain("No finished books in your account yet.");
     session.user = await makeUser("parent@storystar.test");
-    await expect(AdminBooklets()).rejects.toThrow("not found");
+    for (const page of [AdminBooklets, AdminHomePrinting]) await expect(page()).rejects.toThrow("not found");
   }, 60_000);
 
   it("names files after the book", () => {

@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { Prisma } from "@prisma/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { PDFDocument, rgb } from "pdf-lib";
@@ -13,8 +14,8 @@ import { bookletHandler } from "@/lib/jobs/handlers/export";
 import { resetConfigCache } from "@/lib/config";
 import { db } from "@/lib/db";
 import { drainQueue } from "@/lib/jobs/runner";
-import { bookletSides, bookletSize, foldingOrder, makeBooklet } from "@/lib/print/booklet";
-import { BLEED_IN, BOOKLET_SHEET, TRIM_SIZES, type TrimSize } from "@/lib/print/geometry";
+import { bookletSides, bookletSize, foldingOrder, leafSize, makeBooklet, makeLeaves } from "@/lib/print/booklet";
+import { BLEED_IN, BOOKLET_SHEET, HOME_SHEET, TRIM_SIZES, type TrimSize } from "@/lib/print/geometry";
 import { getStorage, keys } from "@/lib/storage";
 import { watchStamp } from "@/lib/watch/stamps";
 import { makeUser, resetDb } from "./helpers";
@@ -86,6 +87,19 @@ describe("the booklet's layout", () => {
     }
   });
 
+  it("fits every book size on letter paper, folded or one page on each side", () => {
+    expect(bookletSize(TRIM_SIZES["square-8.5"], HOME_SHEET)).toMatchObject({ widthIn: 5, heightIn: 5 });
+    expect(leafSize(TRIM_SIZES["square-8.5"])).toMatchObject({ widthIn: 7.5, heightIn: 7.5 });
+    for (const trim of Object.values(TRIM_SIZES)) {
+      const [small, large] = [bookletSize(trim, HOME_SHEET), leafSize(trim)];
+      expect((HOME_SHEET.widthIn - 2 * small.widthIn) / 2 - BLEED_IN * small.scale, trim.id).toBeGreaterThanOrEqual(0.374);
+      expect((HOME_SHEET.heightIn - small.heightIn) / 2 - BLEED_IN * small.scale, trim.id).toBeGreaterThanOrEqual(0.374);
+      expect((8.5 - large.widthIn) / 2 - BLEED_IN * large.scale, trim.id).toBeGreaterThanOrEqual(0.374);
+      expect((11 - large.heightIn) / 2 - BLEED_IN * large.scale, trim.id).toBeGreaterThanOrEqual(0.374);
+      expect(large.widthIn).toBeGreaterThan(small.widthIn);
+    }
+  });
+
   it.each([24, 26, 28, 30, 32, 40])("folds a %i page book so that it reads in order and pages keep their left or right", (pages) => {
     const sides = bookletSides(pages);
     expect(sides.length % 4).toBe(0);
@@ -113,41 +127,96 @@ describe("the booklet's layout", () => {
 });
 
 describe("the booklet's files", () => {
+  const DIMS = {
+    "square-8.5": { widthIn: 18.75, heightIn: 10, spineIn: 0.25 },
+    "portrait-8.5x11": { widthIn: 17.382, heightIn: 11.25, spineIn: 0.132 },
+  };
+  const book = async (trimId: keyof typeof DIMS, pages: number) => {
+    const [trim, coverDims] = [TRIM_SIZES[trimId], DIMS[trimId]];
+    return { interior: await interiorPdf(trim, pages), cover: await coverPdf(trim, coverDims), trim, coverDims, paper: PAPER };
+  };
+  const wanted = (side: ReturnType<typeof bookletSides>[number]) => (side === "front" ? FRONT : side === "back" ? BACK : side === null ? PAPER_RGB : colorOf(side));
+  type Shot = NonNullable<Awaited<ReturnType<typeof shots>>>[number];
+  /** Bare paper at the sheet's own edges, where no office or home printer can print. */
+  const bareEdges = (at: Shot, w: number, h: number) => {
+    for (let x = 0.1; x < w; x += 0.5) for (const y of [0.1, h - 0.1]) expect(at(x, y)).toEqual([255, 255, 255]);
+    for (let y = 0.1; y < h; y += 0.5) for (const x of [0.1, w - 0.1]) expect(at(x, y)).toEqual([255, 255, 255]);
+  };
+
   it.each([
-    ["square-8.5", 26, { widthIn: 18.75, heightIn: 10, spineIn: 0.25 }],
-    ["portrait-8.5x11", 32, { widthIn: 17.382, heightIn: 11.25, spineIn: 0.132 }],
-  ] as const)("prints every page of a %s book in its place, upright, with color past the cut and none across the fold", async (trimId, pages, dims) => {
-    const trim = TRIM_SIZES[trimId];
-    const made = await makeBooklet({ interior: await interiorPdf(trim, pages), cover: await coverPdf(trim, dims), trim, coverDims: dims, paper: PAPER });
+    ["square-8.5", 26, "11 x 17", BOOKLET_SHEET],
+    ["portrait-8.5x11", 32, "11 x 17", BOOKLET_SHEET],
+    ["square-8.5", 26, "letter", HOME_SHEET],
+    ["portrait-8.5x11", 32, "letter", HOME_SHEET],
+  ] as const)("folded: prints every page of a %s book of %i pages on %s paper in its place, upright, with color past the cut and none across the fold", async (trimId, pages, _name, sheet) => {
+    const files = await book(trimId, pages);
+    const { trim } = files;
+    const made = await makeBooklet(files, sheet);
     // One file: two pages for each sheet of paper, the cover's first.
     const drawn = (await PDFDocument.load(made.pdf)).getPages();
     expect(drawn).toHaveLength(2 * made.sheets);
     expect(made.sheets).toBe(bookletSides(pages).length / 4);
-    for (const p of drawn) expect(p.getSize()).toEqual({ width: 17 * PT, height: 11 * PT });
+    for (const p of drawn) expect(p.getSize()).toEqual({ width: sheet.widthIn * PT, height: sheet.heightIn * PT });
     const seen = await shots(made.pdf, 50);
     if (!seen) return;
 
-    const fold = BOOKLET_SHEET.widthIn / 2;
-    const [left, top] = [fold - made.widthIn, (BOOKLET_SHEET.heightIn - made.heightIn) / 2];
+    const fold = sheet.widthIn / 2;
+    const middle = sheet.heightIn / 2;
+    const past = BLEED_IN * (made.heightIn / trim.heightIn) * 0.6;
+    const [left, top] = [fold - made.widthIn, (sheet.heightIn - made.heightIn) / 2];
     const sides = bookletSides(pages);
     const order = foldingOrder(sides.length);
     seen.forEach((at, i) => {
       order[i].forEach((n, right) => {
         const side = sides[n];
-        const want = side === "front" ? FRONT : side === "back" ? BACK : side === null ? PAPER_RGB : colorOf(side);
+        const want = wanted(side);
         const x0 = right ? fold : left;
         const where = `sheet side ${i + 1}, ${right ? "right" : "left"}`;
         // The middle, right up to the fold, and past the outer cuts.
-        const outer = right ? fold + made.widthIn + 0.08 : left - 0.08;
-        for (const [x, y] of [[x0 + made.widthIn / 2, 5.5], [right ? fold + 0.05 : fold - 0.05, 5.5], [outer, 5.5], [x0 + made.widthIn / 2, top - 0.08], [x0 + made.widthIn / 2, top + made.heightIn + 0.08]]) {
+        const outer = right ? fold + made.widthIn + past : left - past;
+        for (const [x, y] of [[x0 + made.widthIn / 2, middle], [right ? fold + 0.05 : fold - 0.05, middle], [outer, middle], [x0 + made.widthIn / 2, top - past], [x0 + made.widthIn / 2, top + made.heightIn + past]]) {
           expect(near(at(x, y), want), `${where} at ${x.toFixed(2)},${y.toFixed(2)}: ${at(x, y)} instead of ${want}`).toBe(true);
         }
         // The tab: at the top left of each story page.
         if (typeof side === "number") expect(at(x0 + 0.95 * (made.widthIn / trim.widthIn), top + 0.95 * (made.heightIn / trim.heightIn)), where).toEqual([255, 255, 255]);
       });
-      // Bare paper at the sheet's own edges, where no office printer can print.
-      for (let x = 0.1; x < 17; x += 0.5) for (const y of [0.1, 10.9]) expect(at(x, y)).toEqual([255, 255, 255]);
-      for (let y = 0.1; y < 11; y += 0.5) for (const x of [0.1, 16.9]) expect(at(x, y)).toEqual([255, 255, 255]);
+      bareEdges(at, sheet.widthIn, sheet.heightIn);
+    });
+  }, 60_000);
+
+  it.each([["square-8.5", 26], ["portrait-8.5x11", 32], ["square-8.5", 25]] as const)("large, for home: prints a %s book of %i pages in reading order, one page on each side of letter paper, with room for staples", async (trimId, pages) => {
+    const files = await book(trimId, pages);
+    const { trim } = files;
+    const made = await makeLeaves(files);
+    const sides = bookletSides(pages, false);
+    expect(sides.slice(0, 4)).toEqual(["front", null, 0, 1]);
+    expect(sides.slice(-2)).toEqual([null, "back"]);
+    // Page 1 of the book is on the front of a sheet, page 2 on its back, as in the printed book.
+    for (let p = 0; p < pages; p++) expect(sides.indexOf(p)).toBe(p + 2);
+    const drawn = (await PDFDocument.load(made.pdf)).getPages();
+    expect(drawn).toHaveLength(sides.length);
+    expect(made.sheets).toBe(sides.length / 2);
+    for (const p of drawn) expect(p.getSize()).toEqual({ width: 8.5 * PT, height: 11 * PT });
+    const seen = await shots(made.pdf, 50);
+    if (!seen) return;
+    const past = BLEED_IN * (made.heightIn / trim.heightIn) * 0.6;
+    const [left, top] = [(8.5 - made.widthIn) / 2, (11 - made.heightIn) / 2];
+    seen.forEach((at, i) => {
+      const want = wanted(sides[i]);
+      // The side the sheet turns on: art up to the page's edge, and nothing of the spine or the extra color past it.
+      const [inner, outer] = i % 2 ? [left + made.widthIn, left - past] : [left, left + made.widthIn + past];
+      const inward = i % 2 ? -0.05 : 0.05;
+      // Marks to cut on at the outer edge only: one on the stapled side would have the staples cut off.
+      const marked = (x: number) => [-0.04, -0.02, 0, 0.02, 0.04].some((d) => at(x + d, top - BLEED_IN - 0.13)[0] < 245);
+      expect([marked(i % 2 ? left : left + made.widthIn), marked(inner)], `page ${i + 1} marks`).toEqual([true, false]);
+      expect(at(inner - inward, 5.5), `page ${i + 1} beside the staples`).toEqual([255, 255, 255]);
+      for (const [x, y] of [[4.25, 5.5], [inner + inward, 5.5], [outer, 5.5], [4.25, top - past], [4.25, top + made.heightIn + past]]) {
+        expect(near(at(x, y), want), `page ${i + 1} at ${x.toFixed(2)},${y.toFixed(2)}: ${at(x, y)} instead of ${want}`).toBe(true);
+      }
+      if (typeof sides[i] === "number") expect(at(left + 0.95 * (made.widthIn / trim.widthIn), top + 0.95 * (made.heightIn / trim.heightIn))).toEqual([255, 255, 255]);
+      // A quarter inch in, where the staples go, is bare paper all the way down on the side the sheet turns on.
+      for (let y = 1; y < 10; y += 0.5) if (y > top + 0.2 && y < top + made.heightIn - 0.2) expect(at(i % 2 ? 8.25 : 0.25, y)).toEqual([255, 255, 255]);
+      bareEdges(at, 8.5, 11);
     });
   }, 60_000);
 });
@@ -180,7 +249,7 @@ describe("making a booklet from the print files page", () => {
   });
   const row = () => db.bookExport.findUniqueOrThrow({ where: { id: exportId } });
 
-  it("makes one file on the worker, next to the book's print files, which stay as they were", async () => {
+  it("makes one file for the shop and two for home on the worker, next to the book's print files, which stay as they were", async () => {
     expect(await bookletOf(await row())).toEqual({ state: "none" });
     expect((await watchStamp(userId, { kind: "print", id: bookId }))?.busy).toBe(false);
     expect(await startBooklet(userId, exportId)).toEqual({ ok: true, exportId });
@@ -195,7 +264,15 @@ describe("making a booklet from the print files page", () => {
     const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
     // Under the book's own folder, so deleting the book or the account removes it.
     expect(made.fileKey.startsWith(keys.bookPrefix(userId, book.childId, bookId))).toBe(true);
-    expect((await PDFDocument.load((await getStorage().get(made.fileKey))!.data)).getPageCount()).toBe(16);
+    const pagesOf = async (key: string) => (await PDFDocument.load((await getStorage().get(key))!.data)).getPages().map((p) => p.getSize());
+    expect(await pagesOf(made.fileKey)).toEqual(Array(16).fill({ width: 17 * PT, height: 11 * PT }));
+    // The same book for letter paper: one page on each side standing up, and folded lying down.
+    expect(made.home).toMatchObject({ large: { sheets: 15, widthIn: 7.5, heightIn: 7.5 }, small: { sheets: 8, widthIn: 5, heightIn: 5 } });
+    const { large, small } = made.home!;
+    expect(await pagesOf(large.fileKey)).toEqual(Array(30).fill({ width: 8.5 * PT, height: 11 * PT }));
+    expect(await pagesOf(small.fileKey)).toEqual(Array(16).fill({ width: 11 * PT, height: 8.5 * PT }));
+    expect(new Set([made.fileKey, large.fileKey, small.fileKey]).size).toBe(3);
+    for (const f of [large, small]) expect(f.fileKey.startsWith(keys.bookPrefix(userId, book.childId, bookId))).toBe(true);
     const ready = await watchStamp(userId, { kind: "print", id: bookId });
     expect(ready?.busy).toBe(false);
     expect(ready?.stamp).not.toBe(making?.stamp);
@@ -220,6 +297,41 @@ describe("making a booklet from the print files page", () => {
     expect(await startBooklet(userId, exportId)).toEqual({ ok: true, exportId });
     await drainQueue();
     expect(await bookletOf(await row())).toMatchObject({ state: "ready", sheets: 8, fileKey: expect.stringMatching(/-booklet\.pdf$/) });
+  });
+
+  it("adds the files for home to a finished booklet, which stays on offer meanwhile and when that fails", async () => {
+    const shop = { fileKey: "users/x/shop.pdf", sheets: 8, widthIn: 8, heightIn: 8 };
+    await db.bookExport.update({ where: { id: exportId }, data: { bookletStatus: "ready", booklet: shop } });
+    expect(await startBooklet(userId, exportId)).toEqual({ ok: true, exportId });
+    expect(await bookletOf(await row())).toEqual({ state: "ready", ...shop });
+    expect(await startBooklet(userId, exportId)).toMatchObject({ ok: false, message: "The booklet is already being made." });
+
+    const storage = getStorage();
+    const put = storage.put.bind(storage);
+    storage.put = async (key, ...rest) => {
+      if (key.includes("-home-small")) throw new Error("Storage was away");
+      return put(key, ...rest);
+    };
+    try {
+      // Its second and last try.
+      await db.generationJob.updateMany({ where: { type: "export.booklet" }, data: { maxAttempts: 1 } });
+      await drainQueue();
+      expect(await bookletOf(await row())).toEqual({ state: "ready", ...shop, homeError: "Storage was away" });
+
+      // A new book's booklet is on offer too when only that part fails.
+      await db.bookExport.update({ where: { id: exportId }, data: { bookletStatus: "none", booklet: Prisma.DbNull } });
+      expect((await startBooklet(userId, exportId)).ok).toBe(true);
+      await db.generationJob.updateMany({ where: { type: "export.booklet", status: "queued" }, data: { maxAttempts: 1 } });
+      await drainQueue();
+      expect(await bookletOf(await row())).toMatchObject({ state: "ready", sheets: 8, homeError: "Storage was away", fileKey: expect.stringMatching(/-booklet\.pdf$/) });
+    } finally {
+      storage.put = put;
+    }
+    expect((await startBooklet(userId, exportId)).ok).toBe(true);
+    await drainQueue();
+    const made = await bookletOf(await row());
+    expect(made).toMatchObject({ state: "ready", home: { large: { sheets: 15 }, small: { sheets: 8 } } });
+    expect(made).not.toHaveProperty("homeError");
   });
 
   it("starts one job however often the button is tapped", async () => {
@@ -269,14 +381,21 @@ describe("making a booklet from the print files page", () => {
     expect(await bookletOf(readBefore)).toMatchObject({ state: "ready", sheets: 8 });
   });
 
-  it("leaves nothing in storage when the book was deleted while its booklet was being made", async () => {
+  it.each([
+    ["at once", "booklet", false],
+    ["while the files for home are made", "home-large", false],
+    ["and storage fails right after", "home-small", true],
+  ])("leaves nothing in storage when the book was deleted while its booklet was being made: %s", async (_when, deletedAt, fails) => {
     await startBooklet(userId, exportId);
     const job = await db.generationJob.findFirstOrThrow({ where: { type: "export.booklet" } });
     const { childId } = await db.book.findUniqueOrThrow({ where: { id: bookId } });
     const storage = getStorage();
     const put = storage.put.bind(storage);
     storage.put = async (...args) => {
-      await db.bookExport.deleteMany({ where: { id: exportId } });
+      if (args[0].includes(`-${deletedAt}.`)) {
+        await db.bookExport.deleteMany({ where: { id: exportId } });
+        if (fails) throw new Error("Storage was away");
+      }
       return put(...args);
     };
     try {
@@ -284,7 +403,7 @@ describe("making a booklet from the print files page", () => {
     } finally {
       storage.put = put;
     }
-    expect(await storage.exists(keys.exportFile(userId, childId, bookId, exportId, "booklet"))).toBe(false);
+    for (const name of ["booklet", "home-large", "home-small"] as const) expect(await storage.exists(keys.exportFile(userId, childId, bookId, exportId, name)), name).toBe(false);
   });
 });
 

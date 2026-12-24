@@ -62,6 +62,8 @@ made earlier keep their theme and style.
    The worker makes both for every finished book of the accounts in `ADMIN_EMAILS`, and again when a
    book changes, one book at a time while nothing else waits (`lib/books/printPackets.ts`).
    **/admin/booklets** lists all of them, each with one PDF to download (cover first).
+   **/admin/home-printing** has the same books for letter paper on a printer at home: large (one page
+   on each side, stapled down the edge) or small (folded and stapled on the fold).
 
 After payment the app freezes a copy of the exact PDFs and creates the print job. Status updates
 arrive by webhook, with polling as a fallback. **Orders** lists your orders; **/admin/orders**

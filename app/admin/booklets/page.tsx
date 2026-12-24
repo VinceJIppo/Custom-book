@@ -1,19 +1,14 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
 import { bookletLink, listBooklets } from "@/lib/books/booklets";
 import { bookThumbs } from "@/lib/books/thumbs";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { LINK_SECONDS, PrintList, type PrintOffer } from "@/app/admin/PrintList";
 import { CounterSteps } from "@/components/BookletSection";
-import { DownloadIcon } from "@/components/DownloadIcon";
-import { RefreshButton } from "@/components/RefreshButton";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "FedEx booklets | StoryStar" };
-
-/** How long the download links work: time to save every book's file in one go. */
-const LINK_SECONDS = 3600;
 
 /** Every finished book of the signed-in admin's own account, with its booklet file for a FedEx Office counter. */
 export default async function AdminBooklets() {
@@ -21,9 +16,16 @@ export default async function AdminBooklets() {
   if (!isAdminEmail(me.email)) notFound();
   const lines = await listBooklets(me.id);
   const thumbs = await bookThumbs(lines.map((l) => ({ id: l.bookId, coverImageKey: l.coverImageKey })));
-  const rows = await Promise.all(lines.map(async (l) => ({ ...l, url: l.state === "ready" ? await bookletLink(l.booklet, l.title, LINK_SECONDS) : null })));
-  const ready = lines.flatMap((l) => (l.state === "ready" ? [l.booklet] : []));
-  const sizes = new Set(ready.map((b) => `${b.widthIn} x ${b.heightIn} inches`));
+  const ready = lines.flatMap((l) => (l.state === "ready" ? [l] : []));
+  const offers = Object.fromEntries(
+    await Promise.all(
+      ready.map(async ({ bookId, title, booklet: b }): Promise<[string, PrintOffer]> => [
+        bookId,
+        { about: [`${b.widthIn} x ${b.heightIn} inches · ${b.sheets} sheets with the cover`], files: [{ label: "Download PDF", url: await bookletLink(b, title, LINK_SECONDS), testId: "booklet-download" }] },
+      ]),
+    ),
+  );
+  const sizes = new Set(ready.map(({ booklet: b }) => `${b.widthIn} x ${b.heightIn} inches`));
 
   return (
     <div className="space-y-6">
@@ -44,49 +46,7 @@ export default async function AdminBooklets() {
         </details>
       )}
 
-      {lines.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <RefreshButton />
-          <p className="body-s min-w-0 flex-1 basis-56 text-ink-muted">Download links work for an hour. Refresh for new ones.</p>
-        </div>
-      )}
-
-      <ul className="grid gap-4 lg:grid-cols-2" data-testid="booklets">
-        {rows.map((l) => (
-          <li key={l.bookId} className="ss-card min-w-0">
-            <div className="flex items-start gap-4">
-              <span className="block h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-book)] bg-paper-sunk" aria-hidden="true">
-                {thumbs[l.bookId] && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={thumbs[l.bookId]} alt="" loading="lazy" className="h-full w-full object-cover" />
-                )}
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="title break-words">{l.title}</h2>
-                {l.state === "ready" && (
-                  <p className="body-s mt-1 text-ink-muted">
-                    {l.booklet.widthIn} x {l.booklet.heightIn} inches · {l.booklet.sheets} sheets with the cover
-                  </p>
-                )}
-                {l.state === "making" && <p className="body-s mt-1 text-delft">Being made now. This takes a few minutes.</p>}
-                {l.state === "waiting" && <p className="body-s mt-1 text-ink-muted">Not ready yet. It is made on its own, one book at a time, usually within a few hours.</p>}
-                {l.state === "problem" && <p className="body-s mt-1 font-semibold text-ink">{l.message}</p>}
-              </div>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-              {l.url && (
-                <a href={l.url} className="ss-btn ss-btn--secondary ss-btn--sm" aria-label={`Download PDF for ${l.title}`} data-testid="booklet-download">
-                  <DownloadIcon />
-                  Download PDF
-                </a>
-              )}
-              <Link href={`/books/${l.bookId}/print`} className="ss-link body-s inline-flex min-h-11 items-center" aria-label={`Print files for ${l.title}`}>
-                Print files
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <PrintList lines={lines} thumbs={thumbs} offers={offers} testId="booklets" />
     </div>
   );
 }

@@ -1,9 +1,9 @@
-/** The FedEx booklets of all of someone's books at once, for the admin page that lists them (app/admin/booklets). */
+/** The booklets of all of someone's books at once, for the admin pages that list them (app/admin/booklets, app/admin/home-printing). */
 import { db } from "../db";
 import { errorMessage, log } from "../log";
 import { getStorage } from "../storage";
 import { buildBookView } from "./view";
-import { bookletOf, productsForBook, type BookletFiles } from "./export";
+import { bookletOf, productsForBook, type BookletFiles, type Printout } from "./export";
 
 /** Where one book stands. */
 type BookletStanding =
@@ -65,12 +65,21 @@ export async function listBooklets(userId: string): Promise<BookletLine[]> {
   );
 }
 
+/** The same list for a printer at home: a book is ready once it has its files for letter paper. */
+export async function listHomePrints(userId: string): Promise<BookletLine[]> {
+  return (await listBooklets(userId)).map((l): BookletLine => {
+    if (l.state !== "ready" || l.booklet.home) return l;
+    const { bookId, title, coverImageKey } = l;
+    return { bookId, title, coverImageKey, ...(l.booklet.homeError ? { state: "problem", message: "Making the files for home failed. It is tried again on its own within a few hours." } : { state: "waiting" }) };
+  });
+}
+
 /** A book's title as part of a file name. */
 export function fileNameOf(title: string | null) {
   return (title ?? "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "book";
 }
 
-/** The download link of a finished booklet, good for `ttlSeconds`. */
-export function bookletLink(booklet: BookletFiles, title: string | null, ttlSeconds: number) {
-  return getStorage().signedUrl(booklet.fileKey, ttlSeconds, { downloadName: `${fileNameOf(title)}-booklet.pdf` });
+/** The download link of a finished booklet, good for `ttlSeconds`. `kind` ends the file's name. */
+export function bookletLink(file: Printout, title: string | null, ttlSeconds: number, kind: "booklet" | "home-large" | "home-small" = "booklet") {
+  return getStorage().signedUrl(file.fileKey, ttlSeconds, { downloadName: `${fileNameOf(title)}-${kind}.pdf` });
 }

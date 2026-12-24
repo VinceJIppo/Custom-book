@@ -99,8 +99,14 @@ export async function startValidation(userId: string, exportId: string): Promise
 }
 
 /** A finished booklet (BookExport.booklet once bookletStatus is "ready"). */
-export interface BookletFiles {
-  /** One PDF: the cover's sheet, then the inside sheets. */
+export interface BookletFiles extends Printout {
+  /** The same book for letter paper, on a printer at home. Added after the booklet itself; the worker catches up on booklets from before there were any. */
+  home?: { large: Printout; small: Printout };
+  /** Why adding them stopped, in the raw. */
+  homeError?: string;
+}
+/** One PDF to print, its cover first. */
+export interface Printout {
   fileKey: string;
   /** Sheets of paper, the cover among them. */
   sheets: number;
@@ -129,17 +135,22 @@ export async function bookletOf(read: Pick<BookExport, "id" | "bookId" | "bookle
   return { state: "failed", message: saved?.error ?? "Making the booklet stopped before it finished." };
 }
 
-/** Admins: lay these print files out as a stapled booklet to print at a shop such as FedEx Office (lib/print/booklet.ts). */
+/**
+ * Admins: lay these print files out as a stapled booklet to print at a shop such as FedEx Office, and for
+ * letter paper at home (lib/print/booklet.ts). A finished booklet stays on offer while the files for home
+ * are added to it.
+ */
 export async function startBooklet(userId: string, exportId: string): Promise<ExportResult> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (!user || !isAdminEmail(user.email)) return { ok: false, message: "Only admins can make a booklet." };
   const exp = await db.bookExport.findFirst({ where: { id: exportId, userId } });
   if (!exp || exp.status !== "ready") return { ok: false, message: "Make the print files first." };
   if (!exp.preflightOk) return { ok: false, message: "Fix the preflight problems first." };
-  if ((await bookletOf(exp)).state === "making") return { ok: false, message: "The booklet is already being made." };
+  const { state } = await bookletOf(exp);
+  if (state === "making" || (state === "ready" && (await bookletJobs(exp.id, exp.bookId)))) return { ok: false, message: "The booklet is already being made." };
   await db.$transaction(async (tx) => {
     // Two taps at once: only the one that finds the row as it was read starts a job.
-    const mine = await tx.bookExport.updateMany({ where: { id: exp.id, bookletStatus: exp.bookletStatus, updatedAt: exp.updatedAt }, data: { bookletStatus: "making", booklet: Prisma.DbNull } });
+    const mine = await tx.bookExport.updateMany({ where: { id: exp.id, bookletStatus: exp.bookletStatus, updatedAt: exp.updatedAt }, data: state === "ready" ? { bookletStatus: "ready" } : { bookletStatus: "making", booklet: Prisma.DbNull } });
     if (mine.count) await enqueue("export.booklet", { exportId: exp.id }, { userId, bookId: exp.bookId, maxAttempts: 2 }, tx);
   });
   return { ok: true, exportId: exp.id };

@@ -44,6 +44,11 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
     purpose: "Every finished book in your own account, with one file to print at FedEx Office and what to tell the counter.",
   },
   {
+    href: "/admin/home-printing",
+    label: "Home printing",
+    purpose: "Every finished book in your own account, laid out for letter paper on a printer at home, with how to staple it.",
+  },
+  {
     href: "/admin/support",
     label: "Support",
     purpose: "Requests from the contact page, most urgent and oldest first, with their status.",

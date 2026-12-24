@@ -11,11 +11,11 @@ import { PermanentProviderError } from "../../providers/types";
 import { buildBookView } from "../../books/view";
 import { CLOSING_LAYOUTS, planPadding } from "../../print/padding";
 import { coverLayout } from "../../print/cover";
-import { getTrim } from "../../print/geometry";
+import { getTrim, HOME_SHEET } from "../../print/geometry";
 import { inspectPdf } from "../../print/pdfInspect";
-import { makeBooklet } from "../../print/booklet";
+import { makeBooklet, makeLeaves, type Booklet } from "../../print/booklet";
 import { PAPER_COLORS } from "../../schemas/theme";
-import { startBooklet, type BookletFiles } from "../../books/export";
+import { bookletOf, startBooklet, type BookletFiles, type Printout } from "../../books/export";
 import { errorMessage, log } from "../../log";
 import { runPreflight } from "../../print/preflight";
 import type { JobOutcome } from "../types";
@@ -164,7 +164,7 @@ export async function validateHandler(job: GenerationJob): Promise<JobOutcome> {
   return { result: { ok: result.ok, problems: result.problems.length } };
 }
 
-/** The job: lay the finished print files out as a stapled booklet for a print shop, and store it. */
+/** The job: lay the finished print files out as a stapled booklet for a print shop, and for letter paper at home, and store all three. */
 export async function bookletHandler(job: GenerationJob): Promise<JobOutcome> {
   const exportId = (job.payload as { exportId?: string }).exportId;
   const exp = exportId ? await db.bookExport.findUnique({ where: { id: exportId }, include: { book: { select: { userId: true, childId: true, trimSize: true, style: true } } } }) : null;
@@ -172,19 +172,39 @@ export async function bookletHandler(job: GenerationJob): Promise<JobOutcome> {
   const [interior, cover] = await Promise.all([exp?.interiorKey, exp?.coverKey].map((key) => (key ? storage.get(key) : null)));
   if (!exp || !interior || !cover) throw new PermanentProviderError("The print files are missing. Make new print files.");
   const { book } = exp;
-  const made = await makeBooklet({
+  const files = {
     interior: interior.data,
     cover: cover.data,
     trim: getTrim(book.trimSize),
     coverDims: exp.coverDims as { widthIn: number; heightIn: number; spineIn: number },
     paper: PAPER_COLORS[book.style] ?? "#ffffff",
-  });
-  const fileKey = keys.exportFile(book.userId, book.childId, exp.bookId, exp.id, "booklet");
-  await storage.put(fileKey, made.pdf, "application/pdf");
-  const files: BookletFiles = { fileKey, sheets: made.sheets, widthIn: made.widthIn, heightIn: made.heightIn };
-  const saved = await saveOrRemove(exp.id, [fileKey], { bookletStatus: "ready", booklet: files as unknown as Prisma.InputJsonValue });
-  if (!saved) return { result: { deleted: true } };
-  return { result: { sheets: made.sheets } };
+  };
+  const stored: string[] = [];
+  const store = async (name: "booklet" | "home-large" | "home-small", { pdf, ...made }: Booklet): Promise<Printout> => {
+    const fileKey = keys.exportFile(book.userId, book.childId, exp.bookId, exp.id, name);
+    stored.push(fileKey);
+    await storage.put(fileKey, pdf, "application/pdf");
+    return { fileKey, ...made };
+  };
+  const save = (booklet: BookletFiles) => saveOrRemove(exp.id, stored, { bookletStatus: "ready", booklet: booklet as unknown as Prisma.InputJsonValue });
+
+  // The shop's booklet is on offer as soon as it is there. One that is already finished is left as it is.
+  const before = await bookletOf(exp);
+  let shop: Printout;
+  if (before.state === "ready") shop = { fileKey: before.fileKey, sheets: before.sheets, widthIn: before.widthIn, heightIn: before.heightIn };
+  else if (!(await save((shop = await store("booklet", await makeBooklet(files)))))) return { result: { deleted: true } };
+  try {
+    // One after the other: each holds the whole book's pictures in memory until it is stored.
+    const large = await store("home-large", await makeLeaves(files));
+    const small = await store("home-small", await makeBooklet(files, HOME_SHEET));
+    if (!(await save({ ...shop, home: { large, small } }))) return { result: { deleted: true } };
+  } catch (err) {
+    // Deleted meanwhile: no later try will come by to clean up.
+    if (await db.bookExport.count({ where: { id: exp.id } })) throw err;
+    await Promise.all(stored.map((key) => storage.delete(key)));
+    return { result: { deleted: true } };
+  }
+  return { result: { sheets: shop.sheets } };
 }
 
 /** Marks exports as failed when their job gives up (called by the runner). */
@@ -193,6 +213,12 @@ export async function exportJobGaveUp(job: GenerationJob, message: string) {
   if (!exportId) return;
   if (job.type === "book.export") await db.bookExport.updateMany({ where: { id: exportId }, data: { status: "failed", error: message } });
   if (job.type === "export.validate") await db.bookExport.updateMany({ where: { id: exportId }, data: { validationStatus: "failed", validationProgress: null, error: message } });
-  if (job.type === "export.booklet") await db.bookExport.updateMany({ where: { id: exportId }, data: { bookletStatus: "failed", booklet: { error: message } } });
+  if (job.type === "export.booklet") {
+    // The shop's booklet was done: only the files for home are missing, and it stays on offer.
+    const exp = await db.bookExport.findUnique({ where: { id: exportId }, select: { bookletStatus: true, booklet: true } });
+    const done = exp?.bookletStatus === "ready" ? (exp.booklet as BookletFiles | null) : null;
+    const data = done?.fileKey ? { booklet: { ...done, homeError: message } as unknown as Prisma.InputJsonValue } : { bookletStatus: "failed", booklet: { error: message } };
+    await db.bookExport.updateMany({ where: { id: exportId }, data });
+  }
 }
 

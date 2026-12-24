@@ -53,6 +53,18 @@ test("make print files, check them, then order a printed copy and follow its sta
   const listed = await page.request.get((await line.getByTestId("booklet-download").getAttribute("href"))!);
   expect(listed.headers()["content-disposition"]).toContain("-booklet.pdf");
   expect((await listed.body()).equals(booklet)).toBe(true);
+  // The same book for a printer at home, in two sizes, made right after the shop's file.
+  const home = page.getByTestId("home-prints").getByRole("listitem").filter({ hasText: name });
+  await expect(async () => {
+    await page.goto("/admin/home-printing");
+    await expect(home.getByTestId("home-small")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
+  for (const size of ["home-large", "home-small"]) {
+    const got = await page.request.get((await home.getByTestId(size).getAttribute("href"))!);
+    expect(got.status()).toBe(200);
+    expect(got.headers()["content-disposition"]).toContain(`-${size}.pdf`);
+    expect((await got.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  }
   await page.goto(printPage);
 
   // Phase 4: order it (mock printer, offline test checkout).

@@ -1,6 +1,6 @@
 /**
- * Print files and a FedEx booklet for every finished book in the admins' own accounts, made without
- * anyone pressing a button. New files are followed by their booklet on their own (lib/jobs/handlers/
+ * Print files and a booklet (for FedEx, and for letter paper at home) for every finished book in the
+ * admins' own accounts, made without anyone pressing a button. New files are followed by their booklet on their own (lib/jobs/handlers/
  * export.ts); this pass finds the books that still miss something, because they were finished before
  * booklets existed, were edited, or their files went out of date with a new print design.
  *
@@ -86,9 +86,11 @@ async function lookAt(userId: string, bookId: string): Promise<Look> {
   if (files.state === "failed") return { state: "problem", message: files.message, brokeOff: files.brokeOff };
   const exp = await db.bookExport.findUniqueOrThrow({ where: { id: files.exportId } });
   const booklet = await bookletOf(exp);
-  if (booklet.state === "ready") return { state: "ready" };
+  if (booklet.state === "ready" && booklet.home) return { state: "ready" };
   if (booklet.state === "making") return { state: "started" };
-  if (booklet.state === "failed" && exp.updatedAt >= retryBefore) return { state: "problem", message: booklet.message, brokeOff: true };
+  // One without its files for home gets them: it was made before there were any, or adding them failed.
+  const failed = booklet.state === "failed" ? booklet.message : booklet.state === "ready" ? booklet.homeError : undefined;
+  if (failed && exp.updatedAt >= retryBefore) return { state: "problem", message: failed, brokeOff: true };
   const r = await startBooklet(userId, files.exportId);
   return r.ok ? { state: "started" } : { state: "problem", message: r.message };
 }

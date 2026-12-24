@@ -38,12 +38,14 @@ async function settle(bookId: string, ago = SETTLED_MS + 60_000) {
   await db.generationJob.updateMany({ where: { bookId, status: "succeeded" }, data: { finishedAt: updatedAt } });
 }
 
+const PRINTOUT = { fileKey: "f", sheets: 8, widthIn: 8, heightIn: 8 };
+const BOOKLET = { ...PRINTOUT, home: { large: PRINTOUT, small: PRINTOUT } };
 /** What the worker's jobs leave behind, without drawing anything. */
 async function pretendWorker(opts: { preflightOk?: boolean; fail?: boolean } = {}) {
   for (const job of await db.generationJob.findMany({ where: { status: "queued" } })) {
     const id = (job.payload as { exportId: string }).exportId;
     if (job.type === "book.export") await db.bookExport.update({ where: { id }, data: opts.fail ? { status: "failed", error: "Storage was away" } : { status: "ready", preflightOk: opts.preflightOk ?? true } });
-    if (job.type === "export.booklet") await db.bookExport.update({ where: { id }, data: { bookletStatus: "ready", booklet: { fileKey: "f", sheets: 8, widthIn: 8, heightIn: 8 } } });
+    if (job.type === "export.booklet") await db.bookExport.update({ where: { id }, data: { bookletStatus: "ready", booklet: BOOKLET } });
     await db.generationJob.update({ where: { id: job.id }, data: { status: opts.fail ? "failed" : "succeeded" } });
   }
 }
@@ -73,7 +75,7 @@ describe("print files and a booklet for every finished book of an admin", () => 
     if (files.state !== "ready") throw new Error("no files");
     const booklet = await bookletOf(await db.bookExport.findUniqueOrThrow({ where: { id: files.exportId } }));
     if (booklet.state !== "ready") throw new Error("no booklet");
-    expect(await getStorage().exists(booklet.fileKey)).toBe(true);
+    for (const f of [booklet, booklet.home!.large, booklet.home!.small]) expect(await getStorage().exists(f.fileKey)).toBe(true);
     // One of each: the booklet followed its files on its own.
     expect((await started()).map((j) => j.type)).toEqual(["book.export", "export.booklet"]);
 
@@ -89,18 +91,31 @@ describe("print files and a booklet for every finished book of an admin", () => 
     expect(await makePrintPackets({ sleep: () => pretendWorker() })).toMatchObject({ ready: 1, started: 1 });
     expect((await started()).map((j) => j.type)).toEqual(["book.export", "export.booklet"]);
 
-    // One made when the cover and the inside were two files is made again from the same print files, once.
-    await db.bookExport.updateMany({ where: { bookId }, data: { booklet: { coverKey: "c", insideKey: "i", insideSheets: 7, widthIn: 8, heightIn: 8 } } });
-    expect(await makePrintPackets({ sleep: () => pretendWorker() })).toMatchObject({ ready: 1, started: 1 });
-    expect(await makePrintPackets({ sleep: () => pretendWorker() })).toMatchObject({ ready: 1, started: 0 });
-    expect((await started()).map((j) => j.type)).toEqual(["book.export", "export.booklet", "export.booklet"]);
+    // One made when the cover and the inside were two files, or before there were files for home, gets what it lacks from the same print files, once.
+    for (const old of [{ coverKey: "c", insideKey: "i", insideSheets: 7, widthIn: 8, heightIn: 8 }, PRINTOUT]) {
+      await db.bookExport.updateMany({ where: { bookId }, data: { booklet: old } });
+      expect(await makePrintPackets({ sleep: () => pretendWorker() })).toMatchObject({ ready: 1, started: 1 });
+      expect(await makePrintPackets({ sleep: () => pretendWorker() })).toMatchObject({ ready: 1, started: 0 });
+    }
+    expect((await started()).map((j) => j.type)).toEqual(["book.export", "export.booklet", "export.booklet", "export.booklet"]);
 
     await db.book.update({ where: { id: bookId }, data: { version: { increment: 1 } } });
     // Just changed: it may still be being edited.
     expect(await makePrintPackets({ sleep: () => pretendWorker() })).toMatchObject({ ready: 0, started: 0, waiting: 1 });
     await settle(bookId);
     expect(await makePrintPackets({ sleep: () => pretendWorker() })).toMatchObject({ ready: 1, waiting: 0 });
-    expect((await started()).map((j) => j.type)).toEqual(["book.export", "export.booklet", "export.booklet", "book.export", "export.booklet"]);
+    expect((await started()).map((j) => j.type)).toEqual(["book.export", "export.booklet", "export.booklet", "export.booklet", "book.export", "export.booklet"]);
+  }, 60_000);
+
+  it("tries files for home that failed again later, not every hour", async () => {
+    const bookId = await finishedBook(userId, "Isla");
+    await ensurePrintFiles(userId, bookId);
+    await pretendWorker();
+    await db.bookExport.updateMany({ where: { bookId }, data: { bookletStatus: "ready", booklet: { ...PRINTOUT, homeError: "Storage was away" } } });
+    setAuto(true);
+    expect(await makePrintPackets({ sleep: () => pretendWorker() })).toMatchObject({ ready: 0, started: 0, problems: [{ bookId, message: "Storage was away" }] });
+    await db.bookExport.updateMany({ where: { bookId }, data: { updatedAt: new Date(Date.now() - RETRY_MS - 1000) } });
+    expect(await makePrintPackets({ sleep: () => pretendWorker() })).toMatchObject({ ready: 1, started: 1, problems: [] });
   }, 60_000);
 
   it("works through one book at a time, and only when no other job waits or runs", async () => {
@@ -129,7 +144,7 @@ describe("print files and a booklet for every finished book of an admin", () => 
           if (looks === 5) await db.generationJob.update({ where: { id: other.id }, data: { finishedAt: new Date(Date.now() - QUIET_MS - 1000) } });
         } else for (const j of await db.generationJob.findMany({ where: { status: "queued", type: { in: ["book.export", "export.booklet"] } } })) {
           const id = (j.payload as { exportId: string }).exportId;
-          await db.bookExport.update({ where: { id }, data: j.type === "book.export" ? { status: "ready", preflightOk: true } : { bookletStatus: "ready", booklet: { fileKey: "f" } } });
+          await db.bookExport.update({ where: { id }, data: j.type === "book.export" ? { status: "ready", preflightOk: true } : { bookletStatus: "ready", booklet: BOOKLET } });
           await db.generationJob.update({ where: { id: j.id }, data: { status: "succeeded" } });
         }
       },

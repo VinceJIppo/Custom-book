@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 // (/admin) on a wide screen. The local single-user account is an admin (lib/admin.ts: with
 // ADMIN_EMAILS empty, the single user is the admin). Parents see no change (tests/admin-menu.test.ts).
 
-const ADMIN_LINKS = ["All admin pages", "Users", "New accounts", "All orders", "FedEx booklets", "Support", "AI spend", "Site health", "Themes"];
+const ADMIN_LINKS = ["All admin pages", "Users", "New accounts", "All orders", "FedEx booklets", "Home printing", "Support", "AI spend", "Site health", "Themes"];
 
 async function onboard(page: Page, theme: "daytime" | "bedtime") {
   await page.addInitScript((t) => {
