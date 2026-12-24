@@ -1,10 +1,6 @@
 {
-  "number": 4,
-  "step": "book",
+  "number": 5,
+  "step": "change",
   "version": 1,
-  "hero": {
-    "name": "Theo",
-    "age": 5,
-    "pronouns": "he"
-  }
+  "note": "Four things. 1. A child will ask how the magpie knew to bring the key. Make it a bird that always swaps: when it takes something, it leaves something. So the feather is lying on the empty stone, right where the silver bottle top was, not by the post. And Mr. Dapple found a blue bead on his doorstep where he had left his key. Then Theo can work out that this bird swaps. 2. On page 14 Theo should see that the silver bottle top in the nest is his own. 3. Page 16 sounds like a lesson. Theo can just say the nest is the magpie's home and open the tin. 4. On page 19 let us see how glad Mr. Dapple is."
 }
