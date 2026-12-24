@@ -119,17 +119,19 @@ describe("the booklet's files", () => {
   ] as const)("prints every page of a %s book in its place, upright, with color past the cut and none across the fold", async (trimId, pages, dims) => {
     const trim = TRIM_SIZES[trimId];
     const made = await makeBooklet({ interior: await interiorPdf(trim, pages), cover: await coverPdf(trim, dims), trim, coverDims: dims, paper: PAPER });
-    for (const pdf of [made.cover, made.inside]) for (const p of (await PDFDocument.load(pdf)).getPages()) expect(p.getSize()).toEqual({ width: 17 * PT, height: 11 * PT });
-    const [cover, inside] = [await shots(made.cover, 50), await shots(made.inside, 50)];
-    if (!cover || !inside) return;
-    expect(cover).toHaveLength(2);
-    expect(inside).toHaveLength(2 * made.insideSheets);
+    // One file: two pages for each sheet of paper, the cover's first.
+    const drawn = (await PDFDocument.load(made.pdf)).getPages();
+    expect(drawn).toHaveLength(2 * made.sheets);
+    expect(made.sheets).toBe(bookletSides(pages).length / 4);
+    for (const p of drawn) expect(p.getSize()).toEqual({ width: 17 * PT, height: 11 * PT });
+    const seen = await shots(made.pdf, 50);
+    if (!seen) return;
 
     const fold = BOOKLET_SHEET.widthIn / 2;
     const [left, top] = [fold - made.widthIn, (BOOKLET_SHEET.heightIn - made.heightIn) / 2];
     const sides = bookletSides(pages);
     const order = foldingOrder(sides.length);
-    [...cover, ...inside].forEach((at, i) => {
+    seen.forEach((at, i) => {
       order[i].forEach((n, right) => {
         const side = sides[n];
         const want = side === "front" ? FRONT : side === "back" ? BACK : side === null ? PAPER_RGB : colorOf(side);
@@ -178,7 +180,7 @@ describe("making a booklet from the print files page", () => {
   });
   const row = () => db.bookExport.findUniqueOrThrow({ where: { id: exportId } });
 
-  it("makes the two files on the worker, next to the book's print files, which stay as they were", async () => {
+  it("makes one file on the worker, next to the book's print files, which stay as they were", async () => {
     expect(await bookletOf(await row())).toEqual({ state: "none" });
     expect((await watchStamp(userId, { kind: "print", id: bookId }))?.busy).toBe(false);
     expect(await startBooklet(userId, exportId)).toEqual({ ok: true, exportId });
@@ -187,14 +189,13 @@ describe("making a booklet from the print files page", () => {
     expect(making?.busy).toBe(true);
     await drainQueue();
     const made = await bookletOf(await row());
-    expect(made).toMatchObject({ state: "ready", insideSheets: 7, widthIn: 8, heightIn: 8 });
+    expect(made).toMatchObject({ state: "ready", sheets: 8, widthIn: 8, heightIn: 8 });
     if (made.state !== "ready") return;
     expect(await row()).toMatchObject({ status: "ready", preflightOk: true, validationStatus: "none", error: null });
     const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
-    // Under the book's own folder, so deleting the book or the account removes them.
-    for (const key of [made.coverKey, made.insideKey]) expect(key.startsWith(keys.bookPrefix(userId, book.childId, bookId))).toBe(true);
-    expect((await PDFDocument.load((await getStorage().get(made.coverKey))!.data)).getPageCount()).toBe(2);
-    expect((await PDFDocument.load((await getStorage().get(made.insideKey))!.data)).getPageCount()).toBe(14);
+    // Under the book's own folder, so deleting the book or the account removes it.
+    expect(made.fileKey.startsWith(keys.bookPrefix(userId, book.childId, bookId))).toBe(true);
+    expect((await PDFDocument.load((await getStorage().get(made.fileKey))!.data)).getPageCount()).toBe(16);
     const ready = await watchStamp(userId, { kind: "print", id: bookId });
     expect(ready?.busy).toBe(false);
     expect(ready?.stamp).not.toBe(making?.stamp);
@@ -211,6 +212,14 @@ describe("making a booklet from the print files page", () => {
     await db.bookExport.update({ where: { id: exportId }, data: { preflightOk: true, status: "rendering" } });
     expect(await startBooklet(userId, exportId)).toMatchObject({ ok: false, message: "Make the print files first." });
     expect(await db.generationJob.count()).toBe(0);
+  });
+
+  it("a booklet from when the cover and the inside were two files is made again as one", async () => {
+    await db.bookExport.update({ where: { id: exportId }, data: { bookletStatus: "ready", booklet: { coverKey: "c", insideKey: "i", insideSheets: 7, widthIn: 8, heightIn: 8 } } });
+    expect(await bookletOf(await row())).toEqual({ state: "none" });
+    expect(await startBooklet(userId, exportId)).toEqual({ ok: true, exportId });
+    await drainQueue();
+    expect(await bookletOf(await row())).toMatchObject({ state: "ready", sheets: 8, fileKey: expect.stringMatching(/-booklet\.pdf$/) });
   });
 
   it("starts one job however often the button is tapped", async () => {
@@ -257,7 +266,7 @@ describe("making a booklet from the print files page", () => {
     const readBefore = await row();
     expect(readBefore.bookletStatus).toBe("making");
     await drainQueue();
-    expect(await bookletOf(readBefore)).toMatchObject({ state: "ready", insideSheets: 7 });
+    expect(await bookletOf(readBefore)).toMatchObject({ state: "ready", sheets: 8 });
   });
 
   it("leaves nothing in storage when the book was deleted while its booklet was being made", async () => {
@@ -275,28 +284,29 @@ describe("making a booklet from the print files page", () => {
     } finally {
       storage.put = put;
     }
-    for (const part of ["booklet-cover", "booklet-inside"] as const) expect(await storage.exists(keys.exportFile(userId, childId, bookId, exportId, part))).toBe(false);
+    expect(await storage.exists(keys.exportFile(userId, childId, bookId, exportId, "booklet"))).toBe(false);
   });
 });
 
 describe("the booklet on the page", () => {
   const show = (booklet: Parameters<typeof BookletSection>[0]["booklet"], canMake = true) => renderToStaticMarkup(createElement(BookletSection, { bookId: "b", exportId: "e", booklet, canMake, action: async () => {} }));
 
-  it("offers the button, waits, and then shows both files with what to say at the counter", () => {
+  it("offers the button, waits, and then shows the file with what to say at the counter", () => {
     expect(show({ state: "none" })).toContain("Make FedEx booklet");
     expect(show({ state: "none" }, false)).toMatch(/<button disabled=""[^>]*>Make FedEx booklet/);
     expect(show({ state: "making" })).not.toContain("<button");
     expect(show({ state: "failed", message: "No paper." })).toMatch(/No paper\..*Try again/s);
-    const ready = show({ state: "ready", coverKey: "c", insideKey: "i", insideSheets: 7, widthIn: 8, heightIn: 8, coverUrl: "/cover", insideUrl: "/inside" });
-    expect(ready).toContain('href="/cover"');
-    expect(ready).toContain('href="/inside"');
-    expect(ready.replace(/<!-- -->/g, "")).toMatch(/\(1 sheet\).*\(7 sheets\).*Finished size 8 x 8 inches\..*11 x 17 inch paper at 100% actual size.*short edge/s);
+    const ready = show({ state: "ready", fileKey: "f", sheets: 8, widthIn: 8, heightIn: 8, url: "/booklet" });
+    expect(ready.match(/href="[^"]*"/g)).toEqual(['href="/booklet"']);
+    // One file, so the shop has to be told which sheet is the cover.
+    expect(ready).toContain("The first sheet (pages 1 and 2) is the cover");
+    expect(ready.replace(/<!-- -->/g, "")).toMatch(/\(8 sheets\).*Finished size 8 x 8 inches\..*11 x 17 inch paper at 100% actual size.*short edge/s);
     // The page's one persimmon button is Make print files.
     for (const html of [show({ state: "none" }), ready]) expect(html).not.toContain("ss-btn--primary");
   });
 
   it("keeps the site's writing rules: headings start with a capital and have no comma, and no long dashes", () => {
-    for (const html of [show({ state: "none" }), show({ state: "ready", coverKey: "c", insideKey: "i", insideSheets: 1, widthIn: 8, heightIn: 8, coverUrl: "/c", insideUrl: "/i" })]) {
+    for (const html of [show({ state: "none" }), show({ state: "ready", fileKey: "f", sheets: 8, widthIn: 8, heightIn: 8, url: "/f" })]) {
       expect(html).not.toMatch(/[\u2013\u2014]/);
       for (const [, heading] of html.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)) expect(heading).toMatch(/^3\. [A-Z][^,]*$/);
     }

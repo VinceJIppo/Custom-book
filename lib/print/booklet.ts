@@ -3,8 +3,8 @@
  * print files we already have, without drawing any page again.
  *
  * Shops can't print to the edge of the paper, so each side of an 11 x 17 sheet holds two facing pages
- * in folding order, a little smaller than the book, with color past the edge and marks to cut on. The
- * cover is its own file, so it can go on heavier paper.
+ * in folding order, a little smaller than the book, with color past the edge and marks to cut on. It is
+ * one file: the first sheet is the cover, which the shop can put on heavier paper.
  */
 import { PDFDocument, StandardFonts, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, rgb, type PDFEmbeddedPage, type PDFFont, type PDFPage } from "pdf-lib";
 import { coverLayout } from "./cover";
@@ -47,13 +47,12 @@ export function foldingOrder(sides: number): Array<[left: number, right: number]
 }
 
 export interface Booklet {
-  cover: Buffer;
-  inside: Buffer;
+  pdf: Buffer;
   /** Finished page size after cutting. */
   widthIn: number;
   heightIn: number;
-  /** Sheets of paper in the inside file (the cover file is always one). */
-  insideSheets: number;
+  /** Sheets of paper, the cover among them. */
+  sheets: number;
 }
 
 export async function makeBooklet(args: {
@@ -69,13 +68,13 @@ export async function makeBooklet(args: {
   const paper = rgb(...([1, 3, 5].map((i) => parseInt(args.paper.slice(i, i + 2), 16) / 255) as [number, number, number]));
 
   // The cover: its two panels side by side. A stapled booklet has no spine, so the spine is left out.
-  const coverDoc = await PDFDocument.create();
+  const doc = await PDFDocument.create();
   const wrap = (await PDFDocument.load(args.cover)).getPage(0);
   // The binding only changes where words may go, not where the panels are.
   const layout = coverLayout({ trim, ...coverDims, binding: "softcover", spineText: false });
   const [front, back] = await Promise.all(
     [layout.front, layout.back].map((b) =>
-      coverDoc.embedPage(wrap, {
+      doc.embedPage(wrap, {
         left: (b.x - BLEED_IN) * PT,
         right: (b.x + b.width + BLEED_IN) * PT,
         bottom: wrap.getHeight() - (b.y + b.height + BLEED_IN) * PT,
@@ -84,26 +83,23 @@ export async function makeBooklet(args: {
     ),
   );
 
-  const insideDoc = await PDFDocument.create();
-  const pages = await insideDoc.embedPages((await PDFDocument.load(args.interior)).getPages());
+  const pages = await doc.embedPages((await PDFDocument.load(args.interior)).getPages());
 
   const sides = bookletSides(pages.length);
   const order = foldingOrder(sides.length);
-  const insideSheets = order.length / 2 - 1;
-  const fonts = [await coverDoc.embedFont(StandardFonts.Helvetica), await insideDoc.embedFont(StandardFonts.Helvetica)];
+  const sheets = order.length / 2;
+  const font = await doc.embedFont(StandardFonts.Helvetica);
   order.forEach((pair, i) => {
-    const isCover = i < 2;
-    const name = isCover ? "Cover" : `Inside sheet ${Math.floor(i / 2)} of ${insideSheets}`;
     const art = pair.map((at) => {
       const side = sides[at];
       return side === "front" ? front : side === "back" ? back : side === null ? null : pages[side];
     });
-    drawSheet((isCover ? coverDoc : insideDoc).addPage([BOOKLET_SHEET.widthIn * PT, BOOKLET_SHEET.heightIn * PT]), art, size, paper, fonts[isCover ? 0 : 1], `${name} (${i % 2 ? "back" : "front"})`);
+    const label = `Sheet ${Math.floor(i / 2) + 1} of ${sheets}${i < 2 ? ", cover" : ""} (${i % 2 ? "back" : "front"})`;
+    drawSheet(doc.addPage([BOOKLET_SHEET.widthIn * PT, BOOKLET_SHEET.heightIn * PT]), art, size, paper, font, label);
   });
 
-  // Classic cross-reference tables, like the print files.
-  const [cover, inside] = [await coverDoc.save({ useObjectStreams: false }), await insideDoc.save({ useObjectStreams: false })];
-  return { cover: Buffer.from(cover), inside: Buffer.from(inside), widthIn: size.widthIn, heightIn: size.heightIn, insideSheets };
+  // A classic cross-reference table, like the print files.
+  return { pdf: Buffer.from(await doc.save({ useObjectStreams: false })), widthIn: size.widthIn, heightIn: size.heightIn, sheets };
 }
 
 /** One side of a sheet: two pages meeting at the fold, the marks, and a small label in the part that is cut off. */

@@ -2,22 +2,20 @@ import type { BookletState } from "@/lib/books/export";
 import { BOOKLET_SHEET } from "@/lib/print/geometry";
 import { DownloadIcon } from "./DownloadIcon";
 
-type Booklet = Exclude<BookletState, { state: "ready" }> | (Extract<BookletState, { state: "ready" }> & { coverUrl: string; insideUrl: string });
+type Booklet = Exclude<BookletState, { state: "ready" }> | (Extract<BookletState, { state: "ready" }> & { url: string });
 
 const PAPER = `${BOOKLET_SHEET.heightIn} x ${BOOKLET_SHEET.widthIn}`;
-const DOWNLOAD = "ss-btn ss-btn--secondary ss-btn--sm h-auto min-h-11 max-w-full py-2 text-center";
-const sheets = (n: number) => `${n} ${n === 1 ? "sheet" : "sheets"}`;
 
 /** What to say at the print shop's counter. `size`: the finished size, or null when books differ and each says its own. */
 export function CounterSteps({ size }: { size: string | null }) {
   return (
     <>
       <ul className="body-s mt-1 list-disc space-y-1 pl-5" data-testid="booklet-steps">
-        <li>One stapled booklet from two files. {size ? `Finished size ${size}.` : "The finished size is under each book's name."}</li>
+        <li>One stapled booklet from one file. {size ? `Finished size ${size}.` : "The finished size is under each book's name."}</li>
         <li>Print on {PAPER} inch paper at 100% actual size. Do not fit to page.</li>
         <li>Color on both sides. Flip on the short edge.</li>
         <li>The pages are already in booklet order. Leave booklet printing off.</li>
-        <li>Cover file on 100 lb gloss cover. Inside file on gloss text.</li>
+        <li>The first sheet (pages 1 and 2) is the cover: print it on 100 lb gloss cover, and the rest on gloss text. If they can&apos;t mix papers, print every sheet on gloss text.</li>
         <li>Crease the cover, fold, staple on the fold, then trim to the crop marks.</li>
         <li>One proof first, please.</li>
       </ul>
@@ -33,7 +31,7 @@ export function BookletSection({ bookId, exportId, booklet, canMake, action }: {
       <h3 className="title">3. Print it at FedEx Office</h3>
       {booklet.state !== "ready" && (
         <p className="body-s text-ink-muted">
-          Lays the book out as a stapled booklet on {PAPER} inch paper, with marks to cut on. Take the two files to the staffed counter. Online orders and self-service leave a white border.
+          Lays the book out as a stapled booklet on {PAPER} inch paper, with marks to cut on. Take the file to the staffed counter. Online orders and self-service leave a white border.
         </p>
       )}
       {booklet.state === "failed" && <p className="ss-note ss-note--error mt-3">Making the booklet failed: {booklet.message}</p>}
@@ -51,13 +49,9 @@ export function BookletSection({ bookId, exportId, booklet, canMake, action }: {
       {booklet.state === "ready" && (
         <>
           <div className="mt-3 flex flex-wrap gap-3">
-            <a href={booklet.coverUrl} className={DOWNLOAD} data-testid="download-booklet-cover">
+            <a href={booklet.url} className="ss-btn ss-btn--secondary ss-btn--sm h-auto min-h-11 max-w-full py-2 text-center" data-testid="download-booklet">
               <DownloadIcon />
-              Booklet cover PDF ({sheets(1)})
-            </a>
-            <a href={booklet.insideUrl} className={DOWNLOAD} data-testid="download-booklet-inside">
-              <DownloadIcon />
-              Booklet inside PDF ({sheets(booklet.insideSheets)})
+              Booklet PDF ({booklet.sheets} sheets)
             </a>
           </div>
           <p className="mt-4 font-semibold">What to tell the counter</p>

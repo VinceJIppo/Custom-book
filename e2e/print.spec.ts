@@ -36,26 +36,23 @@ test("make print files, check them, then order a printed copy and follow its sta
   await exportCard.getByTestId("validate").click();
   await expect(page.getByTestId("validation-passed").first()).toBeVisible({ timeout: 60_000 });
 
-  // The same book as a stapled booklet for a print shop: two files, and what to say at the counter.
+  // The same book as a stapled booklet for a print shop: one file, and what to say at the counter.
   await exportCard.getByTestId("make-booklet").click();
-  await expect(exportCard.getByTestId("download-booklet-inside")).toContainText(/\(\d+ sheets\)/, { timeout: 60_000 });
+  await expect(exportCard.getByTestId("download-booklet")).toContainText(/\(\d+ sheets\)/, { timeout: 60_000 });
   await expect(exportCard.getByTestId("booklet-steps")).toContainText("Finished size 8 x 8 inches.");
-  for (const part of ["cover", "inside"]) {
-    const file = await page.request.get((await exportCard.getByTestId(`download-booklet-${part}`).getAttribute("href"))!);
-    expect(file.status()).toBe(200);
-    expect(file.headers()["content-disposition"]).toContain(`-booklet-${part}.pdf`);
-    expect((await file.body()).subarray(0, 5).toString()).toBe("%PDF-");
-  }
+  const file = await page.request.get((await exportCard.getByTestId("download-booklet").getAttribute("href"))!);
+  expect(file.status()).toBe(200);
+  expect(file.headers()["content-disposition"]).toContain("-booklet.pdf");
+  const booklet = await file.body();
+  expect(booklet.subarray(0, 5).toString()).toBe("%PDF-");
 
-  // The admin's list of every booklet has this book too, with the same two files.
+  // The admin's list of every booklet has this book too, with the same file.
   const printPage = page.url();
   await page.goto("/admin/booklets");
   const line = page.getByTestId("booklets").getByRole("listitem").filter({ hasText: name });
-  for (const part of ["cover", "inside"]) {
-    const file = await page.request.get((await line.getByTestId(`booklet-${part}`).getAttribute("href"))!);
-    expect(file.headers()["content-disposition"]).toContain(`-booklet-${part}.pdf`);
-    expect((await file.body()).subarray(0, 5).toString()).toBe("%PDF-");
-  }
+  const listed = await page.request.get((await line.getByTestId("booklet-download").getAttribute("href"))!);
+  expect(listed.headers()["content-disposition"]).toContain("-booklet.pdf");
+  expect((await listed.body()).equals(booklet)).toBe(true);
   await page.goto(printPage);
 
   // Phase 4: order it (mock printer, offline test checkout).

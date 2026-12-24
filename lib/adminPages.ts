@@ -41,7 +41,7 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   {
     href: "/admin/booklets",
     label: "FedEx booklets",
-    purpose: "Every finished book in your own account, with its two files to print at FedEx Office and what to tell the counter.",
+    purpose: "Every finished book in your own account, with one file to print at FedEx Office and what to tell the counter.",
   },
   {
     href: "/admin/support",

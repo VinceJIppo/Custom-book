@@ -70,9 +70,7 @@ export function fileNameOf(title: string | null) {
   return (title ?? "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "book";
 }
 
-/** The two download links of a finished booklet, good for `ttlSeconds`. */
-export async function bookletLinks(booklet: BookletFiles, title: string | null, ttlSeconds: number) {
-  const link = (key: string, part: string) => getStorage().signedUrl(key, ttlSeconds, { downloadName: `${fileNameOf(title)}-booklet-${part}.pdf` });
-  const [coverUrl, insideUrl] = await Promise.all([link(booklet.coverKey, "cover"), link(booklet.insideKey, "inside")]);
-  return { coverUrl, insideUrl };
+/** The download link of a finished booklet, good for `ttlSeconds`. */
+export function bookletLink(booklet: BookletFiles, title: string | null, ttlSeconds: number) {
+  return getStorage().signedUrl(booklet.fileKey, ttlSeconds, { downloadName: `${fileNameOf(title)}-booklet.pdf` });
 }

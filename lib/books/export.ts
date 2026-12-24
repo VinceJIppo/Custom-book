@@ -100,9 +100,10 @@ export async function startValidation(userId: string, exportId: string): Promise
 
 /** A finished booklet (BookExport.booklet once bookletStatus is "ready"). */
 export interface BookletFiles {
-  coverKey: string;
-  insideKey: string;
-  insideSheets: number;
+  /** One PDF: the cover's sheet, then the inside sheets. */
+  fileKey: string;
+  /** Sheets of paper, the cover among them. */
+  sheets: number;
   /** Page size after cutting. */
   widthIn: number;
   heightIn: number;
@@ -122,8 +123,9 @@ export async function bookletOf(read: Pick<BookExport, "id" | "bookId" | "bookle
     exp = (await db.bookExport.findUnique({ where: { id: read.id }, select: { bookletStatus: true, booklet: true } })) ?? exp;
   }
   const saved = exp.booklet as (Partial<BookletFiles> & { error?: string }) | null;
-  if (exp.bookletStatus === "ready" && saved?.coverKey && saved.insideKey) return { state: "ready", ...(saved as BookletFiles) };
-  if (exp.bookletStatus === "none") return { state: "none" };
+  if (exp.bookletStatus === "ready" && saved?.fileKey) return { state: "ready", ...(saved as BookletFiles) };
+  // Ready without that file: made when the cover and the inside were two files. The worker makes it again.
+  if (exp.bookletStatus === "none" || exp.bookletStatus === "ready") return { state: "none" };
   return { state: "failed", message: saved?.error ?? "Making the booklet stopped before it finished." };
 }
 

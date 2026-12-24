@@ -164,7 +164,7 @@ export async function validateHandler(job: GenerationJob): Promise<JobOutcome> {
   return { result: { ok: result.ok, problems: result.problems.length } };
 }
 
-/** The job: lay the finished print files out as a stapled booklet for a print shop, and store its two files. */
+/** The job: lay the finished print files out as a stapled booklet for a print shop, and store it. */
 export async function bookletHandler(job: GenerationJob): Promise<JobOutcome> {
   const exportId = (job.payload as { exportId?: string }).exportId;
   const exp = exportId ? await db.bookExport.findUnique({ where: { id: exportId }, include: { book: { select: { userId: true, childId: true, trimSize: true, style: true } } } }) : null;
@@ -179,14 +179,12 @@ export async function bookletHandler(job: GenerationJob): Promise<JobOutcome> {
     coverDims: exp.coverDims as { widthIn: number; heightIn: number; spineIn: number },
     paper: PAPER_COLORS[book.style] ?? "#ffffff",
   });
-  const coverKey = keys.exportFile(book.userId, book.childId, exp.bookId, exp.id, "booklet-cover");
-  const insideKey = keys.exportFile(book.userId, book.childId, exp.bookId, exp.id, "booklet-inside");
-  await storage.put(coverKey, made.cover, "application/pdf");
-  await storage.put(insideKey, made.inside, "application/pdf");
-  const files: BookletFiles = { coverKey, insideKey, insideSheets: made.insideSheets, widthIn: made.widthIn, heightIn: made.heightIn };
-  const saved = await saveOrRemove(exp.id, [coverKey, insideKey], { bookletStatus: "ready", booklet: files as unknown as Prisma.InputJsonValue });
+  const fileKey = keys.exportFile(book.userId, book.childId, exp.bookId, exp.id, "booklet");
+  await storage.put(fileKey, made.pdf, "application/pdf");
+  const files: BookletFiles = { fileKey, sheets: made.sheets, widthIn: made.widthIn, heightIn: made.heightIn };
+  const saved = await saveOrRemove(exp.id, [fileKey], { bookletStatus: "ready", booklet: files as unknown as Prisma.InputJsonValue });
   if (!saved) return { result: { deleted: true } };
-  return { result: { insideSheets: made.insideSheets } };
+  return { result: { sheets: made.sheets } };
 }
 
 /** Marks exports as failed when their job gives up (called by the runner). */

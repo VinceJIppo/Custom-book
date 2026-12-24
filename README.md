@@ -61,7 +61,7 @@ made earlier keep their theme and style.
    paper, to print at a shop's counter (`lib/print/booklet.ts`; the page says what to tell them).
    The worker makes both for every finished book of the accounts in `ADMIN_EMAILS`, and again when a
    book changes, one book at a time while nothing else waits (`lib/books/printPackets.ts`).
-   **/admin/booklets** lists all of them with their downloads.
+   **/admin/booklets** lists all of them, each with one PDF to download (cover first).
 
 After payment the app freezes a copy of the exact PDFs and creates the print job. Status updates
 arrive by webhook, with polling as a fallback. **Orders** lists your orders; **/admin/orders**

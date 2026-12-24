@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
-import { bookletLinks, fileNameOf } from "@/lib/books/booklets";
+import { bookletLink, fileNameOf } from "@/lib/books/booklets";
 import { bookletOf, listExports, preflightOf, productsForBook } from "@/lib/books/export";
 import { getStorage } from "@/lib/storage";
 import { activeProviderNames } from "@/lib/providers/registry";
@@ -22,10 +22,10 @@ export const dynamic = "force-dynamic";
 const ICON = { error: "✕", warning: "!", pass: "✓" } as const;
 const COLOR = { error: "text-persimmon", warning: "text-ink", pass: "text-delft" } as const;
 
-/** The booklet for a print shop, with its two download links once it is made. */
+/** The booklet for a print shop, with its download link once it is made. */
 async function bookletFor(e: Parameters<typeof bookletOf>[0], title: string | null) {
   const b = await bookletOf(e);
-  return b.state === "ready" ? { ...b, ...(await bookletLinks(b, title, 600)) } : b;
+  return b.state === "ready" ? { ...b, url: await bookletLink(b, title, 600) } : b;
 }
 
 export default async function PrintFiles({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {

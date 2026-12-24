@@ -40,7 +40,7 @@ async function finishedBook(userId: string, firstName: string) {
 async function files(bookId: string, data: Record<string, unknown> = {}) {
   const book = await db.book.findUniqueOrThrow({ where: { id: bookId }, include: { pages: true } });
   const { contentKey } = await buildBookView(book);
-  const booklet = { coverKey: `test/${bookId}-c.pdf`, insideKey: `test/${bookId}-i.pdf`, insideSheets: 7, widthIn: 8, heightIn: 8 };
+  const booklet = { fileKey: `test/${bookId}-b.pdf`, sheets: 8, widthIn: 8, heightIn: 8 };
   return db.bookExport.create({ data: { bookId, userId: book.userId, productId: "hardcover-square-8.5", provider: "mock", sku: "s", status: "ready", preflightOk: true, contentKey, bookletStatus: "ready", booklet, ...data } });
 }
 
@@ -62,7 +62,7 @@ describe("the admin's list of FedEx booklets", () => {
   });
   const states = async () => (await listBooklets(owner.id)).map((l) => [l.bookId, l.state]);
 
-  it("lists every finished book of the admin's own account, newest first, with both downloads", async () => {
+  it("lists every finished book of the admin's own account, newest first, with its download", async () => {
     const [first, second] = [await finishedBook(owner.id, "Isla"), await finishedBook(owner.id, "Theo")];
     const parent = await makeUser("parent@storystar.test");
     await files(await finishedBook(parent.id, "Noa"));
@@ -73,13 +73,11 @@ describe("the admin's list of FedEx booklets", () => {
     const html = renderToStaticMarkup(await AdminBooklets());
     expect(html).toContain("2 of 2 finished books ready to print.");
     expect(html).not.toContain("Noa");
-    for (const part of ["cover", "inside"]) {
-      const links = [...html.matchAll(new RegExp(`<a href="([^"]*)"[^>]*data-testid="booklet-${part}"`, "g"))].map((m) => m[1]);
-      expect(links).toHaveLength(2);
-      for (const l of links) expect(l).toContain(`-booklet-${part}.pdf`);
-    }
+    const links = [...html.matchAll(/<a href="([^"]*)"[^>]*data-testid="booklet-download"/g)].map((m) => m[1]);
+    expect(links).toHaveLength(2);
+    for (const l of links) expect(l).toContain("-booklet.pdf");
     expect(html).toContain(`href="/books/${second}/print"`);
-    expect(html.replace(/<!-- -->/g, "")).toMatch(/8 x 8 inches · cover 1 sheet · inside 7 sheets/);
+    expect(html.replace(/<!-- -->/g, "")).toMatch(/8 x 8 inches · 8 sheets with the cover/);
     expect(html).toContain("Finished size 8 x 8 inches.");
     // House rules: no persimmon button is needed here, no long dashes, headings with a capital and no comma.
     expect(html).not.toContain("ss-btn--primary");
@@ -92,14 +90,19 @@ describe("the admin's list of FedEx booklets", () => {
     const only = async () => (await listBooklets(owner.id))[0];
     expect(await only()).toMatchObject({ state: "waiting" });
 
+    // From when the cover and the inside were two files: the worker makes it again as one.
+    const two = await files(bookId, { booklet: { coverKey: "c", insideKey: "i", insideSheets: 7, widthIn: 8, heightIn: 8 } });
+    expect(await only()).toMatchObject({ state: "waiting" });
+    await db.bookExport.delete({ where: { id: two.id } });
+
     const old = await files(bookId);
-    expect(await only()).toMatchObject({ state: "ready", booklet: { insideSheets: 7 } });
+    expect(await only()).toMatchObject({ state: "ready", booklet: { sheets: 8 } });
     await db.book.update({ where: { id: bookId }, data: { version: { increment: 1 } } });
     expect(await only()).toMatchObject({ state: "waiting" });
     const html = renderToStaticMarkup(await AdminBooklets());
     expect(html).toContain("0 of 1 finished book ready to print.");
-    expect(html).not.toContain(`${bookId}-c.pdf`);
-    expect(html).not.toContain('data-testid="booklet-cover"');
+    expect(html).not.toContain(`${bookId}-b.pdf`);
+    expect(html).not.toContain('data-testid="booklet-download"');
 
     // Its counter steps would name a size no book shows.
     expect(html).not.toContain("What to tell the counter");
@@ -142,7 +145,7 @@ describe("the admin's list of FedEx booklets", () => {
     expect(html).toContain("1 of 3 finished books ready to print.");
     expect(html).toContain("This book&#x27;s size can&#x27;t be printed as a hardcover.");
     expect(html).toContain("This book couldn&#x27;t be checked. Open its Print files page.");
-    expect(html).toContain('data-testid="booklet-inside"');
+    expect(html).toContain('data-testid="booklet-download"');
   }, 60_000);
 
   it("leaves out books still being made, only reads, and is for admins", async () => {

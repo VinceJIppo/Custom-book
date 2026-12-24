@@ -53,7 +53,7 @@ export const keys = {
   sheetImage: (userId: string, childId: string, sheetId: string, i: number, ext: string) => `users/${userId}/children/${childId}/sheets/${sheetId}-${i}.${ext}`,
   pageWorking: (userId: string, childId: string, bookId: string, pageId: string, version: number, ext: string) =>
     `users/${userId}/children/${childId}/books/${bookId}/pages/${pageId}-v${version}-work.${ext}`,
-  exportFile: (userId: string, childId: string, bookId: string, exportId: string, name: "interior" | "cover" | "booklet-cover" | "booklet-inside") =>
+  exportFile: (userId: string, childId: string, bookId: string, exportId: string, name: "interior" | "cover" | "booklet") =>
     `users/${userId}/children/${childId}/books/${bookId}/exports/${exportId}-${name}.pdf`,
   /** Frozen copy of the exact PDFs sent to the printer for an order (n = send attempt). */
   orderFile: (userId: string, childId: string, bookId: string, orderId: string, name: "interior" | "cover", n: number) =>
