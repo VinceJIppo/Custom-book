@@ -507,7 +507,7 @@ export function fillPlanNames(text: string, ctx: StoryContext): string {
  * its jokes, which the owner dislikes.
  */
 const NO_ADDED_MOTIVES =
-  "The planned lines already follow from one another: wherever these instructions ask for a reason, or for a link between pages, what the plan says is enough. Never put a motive in front of an event. When the plan says a child puts the lid back on, write that the child put the lid back on, never that it looked untidy, so the child put it back on. Never add a line after an event or a joke to say what it meant. When a planned line has a joke or a turn, keep it whole and end the page on it.";
+  "The planned lines already follow from one another: wherever these instructions ask for a reason, or for a link between pages, what the plan says is enough. Never put a motive in front of an event. When the plan says a child puts the lid back on, write that the child put the lid back on, never that it looked untidy, so the child put it back on. Never add a line after an event or a joke to say what it meant. When a planned line has a joke or a turn, keep it whole and end the page on it. Keep the words that say where someone stands when it keeps them safe (\"from the path\", \"a few steps back\"). The story's rules are for you, so nobody in the story says one aloud. What the solution depends on gets a plain sentence of its own the first time, with the name of whoever has it and no hint that it matters.";
 
 /** What each step does with the approved plan, after the rules every step shares. */
 const PLAN_STEP = {
@@ -537,7 +537,7 @@ function planPeople(ctx: StoryContext): string[] {
   return [
     `A planned line about a relative, or about the hero's own friend or pet, who is not in this book goes to the hero, or happens without them. The story's own characters keep their planned part${own.length ? `, and so ${own.length > 1 ? "do" : "does"} ${own.join(" and ")}` : ""}. If that is more characters than the story budget allows, the extra ones do less on their page, and that is not a missing event.`,
     ...(kids.length ? [`${kids.join(" and ")} ${kids.length > 1 ? "are real children" : "is a real child"} in this book: the name, and what they do, is introduction enough. Never state or ask for an age or how they are related, unless the parent's own words say it.`] : []),
-    ...(cast.some((m) => m.kind !== "pet") ? ["What the book's details give a relative to do is a direction for you, never words to copy. Show them doing it in plain words, only where they could really do it or see it from where they are, and before the page's own joke or turn, not after it. What they pick up or hold for someone, they give back."] : []),
+    ...(cast.some((m) => m.kind !== "pet") ? ["What the book's details give a relative to do is a direction for you, never words to copy. Show them doing it in plain words, only where they could really do it or see it from where they are, and before the page's own joke or turn, not after it. When a part is funny, let the listener hear it or see it (the wrong numbers, counted out loud), never just say that it happened. What they pick up or hold for someone, they give back. When the pages leave no room for a part, or make it untrue, leave it out."] : []),
     ...(noGrownUp ? [`No grown-up from the family is in this book. Wherever the plan, a sample or a note has a grown-up, do this instead, and it is not a missing event: ${noGrownUp}`] : []),
   ];
 }

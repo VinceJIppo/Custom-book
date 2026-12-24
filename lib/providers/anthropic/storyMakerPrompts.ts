@@ -78,7 +78,7 @@ Who is in it:
 - Page lines say "the child" and "a grown-up": never a name, a family word, "he" or "she" for either.
 - A page that needs a younger or older child also says, in the same line, what happens without one ("With no younger child, the child checks the shelf alone.").
 - A relative belongs in familyParts, never in a page line.
-- Outdoors, a grown-up stays close the whole time. On a journey, one of the story's own characters (a guide, a ranger) may be that grown-up, who never solves the problem.
+- Outdoors, a grown-up stays close the whole time. Show it in something the grown-up does ("A grown-up waters the pots beside the path"), never as a note to parents ("only ever a few steps behind"). On a journey, one of the story's own characters (a guide, a ranger) may be that grown-up, who never solves the problem.
 
 Samples are pages in the finished voice, as they will sound when read aloud, in the past tense:
 - They use {child} and {grownup}, and no other names or braces for the family.
@@ -291,7 +291,7 @@ export function storyChangePrompt(req: StoryPlanRequest & { change: NonNullable<
     "- The note says what the story must do. It is not text to paste: work it into the page in the story's own way. Only words the writer puts in quotation marks as something to say, or asks to keep word for word, are used exactly. Words to keep word for word go in the notes too.",
     "- Make the smallest change that does it. Everything you leave out of your answer stays exactly as it is, so return only what has to change, and never touch a line just to polish it.",
     "- Check the pages around it. The page before must still lead in and the page after must still follow. If you take away something a later page needs, or bring in something that has to be seen first, change that page too.",
-    "- When a page with a sample changes, return its sample too if it no longer fits. When the change makes any other part untrue (title, summary, idea, pitch, setting, characters, beats, rules, family parts or notes), return that part too: a hen that becomes a goat is a goat everywhere.",
+    "- When a page with a sample changes, return its sample too if it no longer fits. When the change makes any other part untrue (title, summary, idea, pitch, setting, characters, beats, rules, family parts or notes), return that part too: a hen that becomes a goat is a goat everywhere. Read each family part against the new pages: nobody can hold a hat that is now stuck under a door.",
     `- "Give it one more page" is a change like any other. The book still has ${n} pages, so join two quieter ones elsewhere into one line, move the lines between along, and return every page that has a new line. The sample in between, decidingPage and the page numbers in the notes move with their lines.`,
     "- Keep the stakes the story has, unless the note asks for others.",
     "- Never drop the note that keeps the secret, or a rule that keeps the story safe. There is room for four notes: when there are four already, join two to make room for a new one.",

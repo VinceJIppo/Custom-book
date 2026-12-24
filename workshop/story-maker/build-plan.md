@@ -3,7 +3,7 @@
 **Status on 2026-12-23:**
 - **Phase 1:** built, and reviewed twice by a fresh reader. Every built-in story's prompts are unchanged. The real test ran twice, for $3.67 in all. The owner chose the outlined story, and the fixes from the first round worked. See the `notes.md` files in `phase-1/results/`. **Phase 1 is done.**
 - **Phases 2, 3 and 4:** built on the workshop branch on 2026-12-23, reviewed twice by fresh readers, and tested offline on desktop and phone, in Daytime and Bedtime.
-- **The real story, idea to test book:** done on 2026-12-23 for $1.15. Every step worked the first time. The ideas and the outline were good, and the words were not good enough yet: two fresh readers gave them 6 out of 10. The writer's instructions were changed for what they found, and **that change has not been tried for real yet** (about $0.80 a book). See `trial/notes.md`.
+- **The real story, idea to test book:** done on 2026-12-23 and 24, for $2.11 with two rounds of changes and two test books. Every step worked the first time. Fresh readers gave the first book 6 out of 10. After a second round of changes and better instructions, four blind readers all preferred the second book and gave it 7 to 7.5. See `trial/notes.md`.
 - **Not on the live site.** That needs the owner's OK.
 
 ## The Short Version
@@ -14,20 +14,20 @@
 
 **The most important finding.** Today the app's writer never sees a page-by-page outline. It gets a 600-character idea, a few short beats and some rules, then plans its own pages. In our last test that kept the main events in order, but your page-level feedback has no way to reach the book. So the first phase teaches the writer to follow an approved outline, and tests it on a real story before any screen is built.
 
-**What it costs to run.** The estimates came from the app's own price table. The real figures are from one story on 2026-12-23, with one round of changes:
+**What it costs to run.** The estimates came from the app's own price table. The real figures are from one story, with one round of changes:
 
 | Step | Estimate | Real cost | Real time |
 | --- | --- | --- | --- |
 | Three ideas | $0.05 | $0.07 | 1 minute |
 | First outline | $0.13 | $0.18 | 2 minutes |
-| Each round of changes | $0.11 | $0.10 | 1 minute |
+| Each round of changes | $0.11 | $0.10 to $0.16 | 1 to 2 minutes |
 | Word checks, all together | $0.12 | $0.01 | seconds |
 | One 20-page test book, before any picture is drawn | $1.06 | $0.79 | 5 minutes |
 | **Story plus a test book, with one round of changes** | **about $1.47** | **$1.15** | **about 10 minutes** |
 
-With all three rounds, the same story would be about $1.36. Each save opens three more rounds (about $0.31 more), and each extra test book adds about $0.80. Pictures are extra (the same book with pictures is about $5.77) and never start until you approve the words.
+With all three rounds, the same story would be about $1.40 to $1.50. Each save opens three more rounds (about $0.30 to $0.50 more), and each extra test book adds about $0.80. Pictures are extra (the same book with pictures is about $5.77) and never start until you approve the words.
 
-The $1.06 is the app's own estimate for a test book. The five 20-page stories written from an outline so far cost $0.54 to $0.97 for the words, so treat $0.80 as a middle figure, not a ceiling.
+The $1.06 is the app's own estimate for a test book. The six 20-page stories written from an outline so far cost $0.54 to $0.97 for the words, so treat $0.80 as a middle figure, not a ceiling.
 
 **The four phases:**
 

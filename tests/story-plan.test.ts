@@ -66,6 +66,8 @@ describe("an approved page plan", () => {
     expect(withPlan.edit).toContain("Flag as minor any motive or explanation the words put on a planned event");
     // Its family parts were pasted in as they stood ("Mama clapped, the first to admire them").
     expect(withPlan.write).toContain("is a direction for you, never words to copy");
+    // Its second book lost "from down on the path", which kept the child away from the bird.
+    expect(withPlan.write).toContain("Keep the words that say where someone stands when it keeps them safe");
     expect((await prompts(ctxFor(moon))).rewrite).toContain("Change the plan where the editor's fixes need it");
   });
 
