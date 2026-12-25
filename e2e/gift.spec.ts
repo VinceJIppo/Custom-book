@@ -103,7 +103,7 @@ test("wrap a book, unwrap it with no account, read it and turn the link off", as
   await theirs.close();
 });
 
-test("wrap an order's books together, and open them one after another from one link", async ({ page, browser }, info) => {
+test("wrap an order's books together, open them one after another from one link, and make a link for another family", async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   const made = [await finishedBook(page), await finishedBook(page)];
   const books = await db.book.findMany({ where: { id: { in: made.map((m) => m.id) } } });
@@ -140,6 +140,21 @@ test("wrap an order's books together, and open them one after another from one l
   await page.getByTestId("pile-save").click();
   const link = await page.getByTestId("gift-url").inputValue();
   await expect(page.getByRole("heading", { name: "Your presents are ready to send" })).toBeFocused();
+  // Every book is in it, so there is nothing left over for another family.
+  await expect(page.getByTestId("pile-rest")).toHaveCount(0);
+  // The order lists it, and a link for another family starts with nothing ticked.
+  await page.getByTestId("back-link").click();
+  await expect(page.getByTestId("gift-link-row")).toHaveAccessibleName(`See link for ${first.name} and Riley and Murph`);
+  await expect(page.getByTestId("order-pile-link")).toHaveText("Make another link");
+  await page.getByTestId("order-pile-link").click();
+  await expect(page.getByTestId("pile-to-input")).toHaveCount(0);
+  await expect(page.getByTestId("pile-from-input")).toHaveValue("Grandma and Grandpa");
+  await page.getByTestId("pile-book").nth(1).getByRole("checkbox").check();
+  await page.getByTestId("pile-to-input").fill("Cousin Bo");
+  await page.getByTestId("pile-save").click();
+  await expect(page.getByRole("heading", { name: "Your present is ready to send" })).toBeFocused();
+  const cousins = await page.getByTestId("gift-url").inputValue();
+  expect(cousins).not.toBe(link);
 
   const theirs = await browser.newContext({ viewport: info.project.use.viewport, hasTouch: info.project.use.hasTouch, isMobile: info.project.use.isMobile, storageState: { cookies: [], origins: [] } });
   const gift = await theirs.newPage();
@@ -179,11 +194,21 @@ test("wrap an order's books together, and open them one after another from one l
   expect(errors).toEqual([]);
   expect(missing).toEqual([]);
 
-  // Turned off, both the pile and each present are gone.
+  // The other family finds only their own present.
+  await gift.goto(new URL(cousins).pathname);
+  await expect(gift.getByTestId("pile-title")).toHaveText("A present to unwrap");
+  await expect(presents).toHaveCount(1);
+  await expect(presents).toContainText("For Cousin Bo");
+
+  // Turned off, both the pile and each present are gone, and the other link still opens.
+  await page.goto(`/orders/${order.id}`);
+  await page.getByTestId("gift-link-row").first().click();
+  await expect(page.getByTestId("gift-url")).toHaveValue(link);
   page.once("dialog", (d) => d.accept());
   await page.getByTestId("pile-stop").click();
   await expect(page.getByTestId("pile-off")).toBeVisible();
   for (const path of ["", "/1"]) expect((await gift.goto(new URL(link).pathname + path))!.status()).toBe(404);
+  expect((await gift.goto(new URL(cousins).pathname))!.status()).toBe(200);
   await theirs.close();
 });
 

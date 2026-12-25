@@ -120,8 +120,9 @@ Order form -> shipping options (printer price + your margin + card fee = one tot
   pages makes a private link (`/gift/<key>`) the parent sends themselves. It opens with no account: a wrapped
   parcel to untie, the note, then the flip book. An admin can send any of their finished books. To open it to
   every finished book, change `giftAllowed`. For an order with several books, "Send one link" on the order page
-  (`lib/books/pile.ts`) makes one link that opens to a pile of presents, each with its child's name on the front. The picture messaging apps show with the link is
-  `public/brand/gift-preview.jpg` (the same for every gift, so it never spoils one).
+  (`lib/books/pile.ts`) makes one link that opens to a pile of presents, each with its child's name on the front.
+  An order can have several, one for each family, each with only the books chosen for it. The picture messaging
+  apps show with a link is `public/brand/gift-preview.jpg` (the same for every gift, so it never spoils one).
 - **Safety switch:** live Stripe keys (`sk_live_` or `rk_live_`) and Lulu production are refused unless
   `ALLOW_LIVE_ORDERS=true`.
 - **Lulu sandbox payment:** a new Lulu print job waits as UNPAID until it's paid in the Lulu

@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
 export default async function GiftPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const [pile, user] = await Promise.all([pileAt(token), getOptionalUser().catch(() => null)]);
-  if (pile) return <GiftPile giftKey={token} from={pile.from} message={pile.message} presents={pile.presents} back={user?.id === pile.ownerId ? `/orders/${pile.orderId}/gift` : undefined} />;
+  if (pile) return <GiftPile giftKey={token} from={pile.from} message={pile.message} presents={pile.presents} back={user?.id === pile.ownerId ? `/orders/${pile.orderId}/gift/${pile.linkId}` : undefined} />;
   const found = await openGift(token);
   if (!found) notFound();
   const { gift, view } = found;

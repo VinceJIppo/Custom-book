@@ -139,7 +139,7 @@ export function GiftOpening({ view, to, from, message, starring, printedComing, 
             {pile && (
               <p className="gift-preview body-s">
                 <Link href={giftPath(pile.giftKey)} className="gift-link" data-testid="gift-to-pile">
-                  Back to the presents
+                  {pile.all.length > 1 ? "Back to the presents" : "Back to the present"}
                 </Link>
               </p>
             )}
@@ -213,7 +213,7 @@ export function GiftOpening({ view, to, from, message, starring, printedComing, 
           <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
             {pile && (
               <Link href={giftPath(pile.giftKey)} className="ss-btn ss-btn--primary" data-testid="gift-next">
-                {pile.all.some((n) => n !== pile.n && !opened.includes(n)) ? "Open another present" : "See the presents"}
+                {pile.all.some((n) => n !== pile.n && !opened.includes(n)) ? "Open another present" : pile.all.length > 1 ? "See the presents" : "See the present"}
               </Link>
             )}
             <button

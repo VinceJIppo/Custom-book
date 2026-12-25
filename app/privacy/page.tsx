@@ -37,8 +37,9 @@ export const metadata = {
  * change.
  *
  * Change notes:
- * - December 25, 2026: one gift link can hold several of an order's books (lib/books/pile.ts), with the names on
- *   the presents, who they are from and a note kept on the order (Order.gift). The visitor's browser remembers which
+ * - December 25, 2026: one gift link can hold several of an order's books, and an order can have several such links
+ *   (lib/books/pile.ts), each kept with the order (OrderGift): the names on the presents, who they are from and a
+ *   note. None of them shows that there are others. The visitor's browser remembers which
  *   ones were unwrapped (ss-presents, components/gift/opened.ts); that never reaches us.
  * - December 24, 2026: a parent can send a book as a digital gift (lib/books/gift.ts): a link anyone can open
  *   without an account, with the tag's names and a note kept on the book (Book.gift). Nothing about the person who
@@ -484,8 +485,8 @@ export default function PrivacyPage() {
             They never see your photos, your email address, your order or any other book.
           </li>
           <li>
-            <Label>Several books in one link:</Label> from an order with more than one book you can also make one link that opens to a present for each book you choose, with a name on the front of each.
-            Anyone with that link can open all of them.
+            <Label>Several books in one link:</Label> from an order with more than one book you can also make a link that opens to a present for each book you choose, with a name on the front of each.
+            Anyone with that link can open all of them. If you make another link for another family, neither link shows what is in the other.
           </li>
           <li>
             <Label>What we do with it:</Label> we ask search engines not to list the page, and the picture a messaging app shows with the link is the same wrapped present for everyone, with no name or

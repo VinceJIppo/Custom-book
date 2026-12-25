@@ -24,7 +24,7 @@ function trackingLines(order: Order): string[] {
 /** On the confirmation: the digital gift (lib/books/gift.ts), offered on the order page the email's button opens. */
 const GIFT_LINE = "Is it a gift? Open your order to send a link they can unwrap and read today, while the printed book is on its way.";
 const GIFT_LINE_COPIES = "Is it a gift? Open your order to send a link they can unwrap and read today, while the printed books are on their way.";
-const GIFT_LINE_MANY = "Are they gifts? Open your order to send one link with a wrapped present for each book, to unwrap and read today while the printed books are on their way.";
+const GIFT_LINE_MANY = "Are they gifts? Open your order to send one link with a wrapped present for each book, or a link for each family, to unwrap and read today while the printed books are on their way.";
 
 type EmailBook = { bookTitle: string; quantity: number; pageCount: number };
 type Content = { subject: string; heading: string; lines: string[]; list?: Array<{ text: string; note?: string; right?: string }>; afterList?: string[] };

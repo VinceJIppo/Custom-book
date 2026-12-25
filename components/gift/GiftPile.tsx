@@ -65,7 +65,7 @@ export function GiftPile({ giftKey, from, message, presents, back }: { giftKey: 
 
   const rewrap = (
     <button type="button" className="gift-link" onClick={() => wrapAgain(giftKey)} data-testid="gift-rewrap">
-      Wrap them again
+      {presents.length > 1 ? "Wrap them again" : "Wrap it again"}
     </button>
   );
   return (
@@ -78,7 +78,7 @@ export function GiftPile({ giftKey, from, message, presents, back }: { giftKey: 
             <p className="gift-preview body-s" data-testid="gift-own">
               This is how it opens for them.{" "}
               <Link href={back} className="gift-link">
-                Back to your gifts
+                Back to your link
               </Link>
             </p>
           )}

@@ -19,6 +19,8 @@ import { homeScreenTipsWanted, orderShowsTip } from "@/lib/homeScreen/tips";
 import { testPaymentOf, testPaymentProblem } from "@/lib/orders/testOrders";
 import { Disclosure } from "@/components/Disclosure";
 import { GiftIcon } from "@/components/gift/GiftIcon";
+import { GiftLinks } from "@/components/gift/GiftLinks";
+import { linksOf } from "@/lib/books/pile";
 import { db } from "@/lib/db";
 import { DeleteTestOrder } from "@/app/admin/orders/DeleteTestOrder";
 import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
@@ -56,14 +58,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     ),
   );
   // A paid book can be sent as a digital gift right away (lib/books/gift.ts). Only its parent sends it, not an admin looking at the order.
-  const giftable = order.userId === user.id && order.paidAt && !isReversed(order.status) ? lines.flatMap((l) => l.bookId ?? []) : [];
-  const [times, tips, gifts] = await Promise.all([
+  const paidOwn = order.userId === user.id && !!order.paidAt;
+  const giftable = paidOwn && !isReversed(order.status) ? lines.flatMap((l) => l.bookId ?? []) : [];
+  const [times, tips, gifts, giftLinks] = await Promise.all([
     viewerTimes(),
     homeScreenTipsWanted(user),
     giftable.length ? db.book.findMany({ where: { id: { in: giftable }, userId: user.id, status: "ready" }, select: { id: true, title: true }, orderBy: { title: "asc" } }) : [],
+    paidOwn ? linksOf(order) : [],
   ]);
-  // Several books go behind one link (lib/books/pile.ts). One that is on can still be turned off after a refund.
-  const piled = order.userId === user.id && !!order.paidAt && (gifts.length > 1 || !!order.giftKey);
+  // Several books go behind one link, or one for each family (lib/books/pile.ts). One that is on can still be turned off after a refund.
+  const piled = gifts.length > 1 || giftLinks.length > 0;
   const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
   const disputed = order.status === "disputed";
 
@@ -192,16 +196,23 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
       {(piled || gifts.length > 0) && (
         <section className="ss-card space-y-3" data-testid="order-gift">
-          <h2 className="title">{showsArrival(order.status) ? (piled ? "Something to unwrap today" : "Let them open it today") : piled ? "Send them as gifts" : "Send it as a gift"}</h2>
-          {piled ? (
+          <h2 className="title">{!gifts.length ? "Your gift links" : showsArrival(order.status) ? (piled ? "Something to unwrap today" : "Let them open it today") : piled ? "Send them as gifts" : "Send it as a gift"}</h2>
+          {!gifts.length ? (
+            // The money went back: nothing new to send, but what was sent still opens.
+            <>
+              <p className="text-ink-muted">Whoever has one of these links can open its presents until you turn it off.</p>
+              <GiftLinks orderId={order.id} links={giftLinks} times={times} />
+            </>
+          ) : piled ? (
             <>
               <p className="text-ink-muted">
                 {showsArrival(order.status) ? "While the printed books are on their way, send" : "Send"} one link that opens to a pile of wrapped presents, each with its child&apos;s name on the front. It&apos;s made for sharing one iPad: they unwrap
-                a present, read the whole book, then go back for the next, with no account.
+                a present, read the whole book, then go back for the next, with no account.{gifts.length > 1 && " Are the books for more than one family? Make a link for each."}
               </p>
+              {giftLinks.length > 0 && <GiftLinks orderId={order.id} links={giftLinks} times={times} />}
               <Link href={`/orders/${order.id}/gift`} className="ss-btn ss-btn--secondary" data-testid="order-pile-link">
                 <GiftIcon />
-                Send one link
+                {giftLinks.length ? "Make another link" : "Send one link"}
               </Link>
             </>
           ) : (

@@ -20,6 +20,6 @@ export default async function PresentPage({ params }: { params: Promise<{ token:
     notFound();
   }
   const { gift, view } = found;
-  if (!view) return <GiftNotReady giftKey={token} />;
+  if (!view) return <GiftNotReady giftKey={token} others={found.all.length > 1} />;
   return <GiftOpening view={view} to={gift.to} from={gift.from} message={gift.message} starring={found.starring} printedComing={found.printedComing} pile={{ giftKey: token, n, all: found.all }} />;
 }

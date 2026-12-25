@@ -626,8 +626,9 @@ model Order {
   items             OrderItem[]
   /// Placed from the cart: once paid, its books leave the cart.
   fromCart          Boolean   @default(false)
-  /// One link to several of the order's books, each its own wrapped present (lib/books/pile.ts): the link's
-  /// key, null while there is no live link, and { from, message, printed, presents: [{ bookId, to }] }.
+  /// The gift links to several of its books (lib/books/pile.ts), one for each family the books go to.
+  giftLinks         OrderGift[]
+  /// From when an order could have only one such link: moved to an OrderGift the first time it is needed.
   giftKey           String?
   gift              Json?
 
@@ -635,6 +636,21 @@ model Order {
   @@index([bookId])
   @@index([status])
   @@index([giftKey])
+}
+
+/// One gift link to some of an order's books, each its own wrapped present (lib/books/pile.ts). It is on for as
+/// long as it is here.
+model OrderGift {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// The random part of /gift/<key>.
+  key       String   @unique
+  /// { from, message, printed, presents: [{ n, bookId, to }] }
+  gift      Json
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
 }
 
 /// One book in an order (one print job line item), with how many copies.
