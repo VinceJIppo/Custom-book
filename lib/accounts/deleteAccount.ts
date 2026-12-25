@@ -21,6 +21,7 @@
  * being processed by the bank.
  */
 import type { Prisma } from "@prisma/client";
+import { NO_PILE } from "../books/pile";
 import { db } from "../db";
 import { getStorage } from "../storage";
 import { getPaymentProvider, getEmailProvider } from "../providers/registry";
@@ -193,10 +194,10 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
           await enqueue("account.sweep", { userId }, { userId, runAfter: new Date(Date.now() + minutes * 60_000), maxAttempts: 5 }, tx);
         }
         // Unpaid orders go. Paid ones stay as records: their book link clears when the book goes,
-        // and the gift note, contact details and frozen print files (deleted above) are dropped.
+        // and the gift note, any gift link to its books, contact details and frozen print files (deleted above) are dropped.
         await tx.order.deleteMany({ where: { userId, paidAt: null, status: { in: UNPAID_ORDER_STATUSES } } });
         for (const o of await tx.order.findMany({ where: { userId }, select: { id: true, address: true } })) {
-          await tx.order.update({ where: { id: o.id }, data: { giftNote: null, interiorPdfKey: null, coverPdfKey: null, address: withoutContact(o.address) } });
+          await tx.order.update({ where: { id: o.id }, data: { giftNote: null, ...NO_PILE, interiorPdfKey: null, coverPdfKey: null, address: withoutContact(o.address) } });
         }
         // Each book's copies of the print files went with the rest of the account's files.
         await tx.orderItem.updateMany({ where: { order: { userId } }, data: { interiorPdfKey: null, coverPdfKey: null } });

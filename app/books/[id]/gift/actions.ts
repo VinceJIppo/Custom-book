@@ -24,5 +24,7 @@ export async function stopGiftAction(fd: FormData) {
   const bookId = String(fd.get("bookId") ?? "");
   await stopGift(user.id, bookId);
   revalidatePath(`/books/${bookId}/gift`);
-  redirect(`/books/${encodeURIComponent(bookId)}/gift?off=1`);
+  // The back link still goes where it went before.
+  const kept = ["order", "from"].flatMap((k) => (fd.get(k) ? [`&${k}=${encodeURIComponent(String(fd.get(k)))}`] : [])).join("");
+  redirect(`/books/${encodeURIComponent(bookId)}/gift?off=1${kept}`);
 }

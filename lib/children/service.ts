@@ -328,13 +328,19 @@ export async function deleteChildEverything(userId: string, childId: string) {
   const unpaidWhere = { OR: [{ bookId: { in: bookIds } }, { items: { some: { bookId: { in: bookIds } } } }], status: { in: ["awaiting_payment", "expired", "payment_failed"] } };
   await closeOrderCheckouts(await db.order.findMany({ where: { ...unpaidWhere, checkoutSessionId: { not: null } }, select: { id: true, checkoutSessionId: true, paymentProvider: true } }));
   let files = await getStorage().deletePrefix(keys.childPrefix(userId, childId));
+  // Links to several of an order's books (lib/books/pile.ts) lose this child's presents and the names on them.
+  const { dropFromPiles } = await import("../books/pile");
+  const piles = await dropFromPiles(userId, bookIds);
   await db.$transaction([
+    ...piles,
     // Unpaid orders with any of these books go (a cart order may hold other books too: it's
     // checked out again without them); paid ones stay as records (their book link and frozen PDFs
     // are removed). The books leave the cart with them.
     db.order.deleteMany({ where: unpaidWhere }),
     db.childProfile.delete({ where: { id: childId } }),
   ]);
+  // And once more for a gift link saved on another device while this was going on.
+  await Promise.all(await dropFromPiles(userId, bookIds));
   // Once more now the rows are gone: a picture a running job stored between the first pass and
   // the delete would otherwise be left behind. A job that stores one after this finds no page
   // or book to save it on and removes it itself.

@@ -37,6 +37,9 @@ export const metadata = {
  * change.
  *
  * Change notes:
+ * - December 25, 2026: one gift link can hold several of an order's books (lib/books/pile.ts), with the names on
+ *   the presents, who they are from and a note kept on the order (Order.gift). The visitor's browser remembers which
+ *   ones were unwrapped (ss-presents, components/gift/opened.ts); that never reaches us.
  * - December 24, 2026: a parent can send a book as a digital gift (lib/books/gift.ts): a link anyone can open
  *   without an account, with the tag's names and a note kept on the book (Book.gift). Nothing about the person who
  *   opens it is asked for or kept, and our own logs and error reports leave the link's key out (lib/books/giftLink.ts).
@@ -60,7 +63,7 @@ export const metadata = {
  * - November 27, 2026: first published as the Photo privacy page.
  */
 
-const LAST_UPDATED = "December 24, 2026";
+const LAST_UPDATED = "December 25, 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -481,12 +484,16 @@ export default function PrivacyPage() {
             They never see your photos, your email address, your order or any other book.
           </li>
           <li>
+            <Label>Several books in one link:</Label> from an order with more than one book you can also make one link that opens to a present for each book you choose, with a name on the front of each.
+            Anyone with that link can open all of them.
+          </li>
+          <li>
             <Label>What we do with it:</Label> we ask search engines not to list the page, and the picture a messaging app shows with the link is the same wrapped present for everyone, with no name or
             title. The app you send the link with handles it under its own privacy policy.
           </li>
           <li>
-            <Label>Turning it off:</Label> the link works until you turn it off on the book&apos;s gift page, or delete the person the book is about or your account. Then it stops for everyone, the
-            names and note go, and a link you make later is a new one. We can&apos;t take back a picture someone has already saved.
+            <Label>Turning it off:</Label> the link works until you turn it off on the page where you made it, or delete the person the book is about or your account. Then it stops for everyone, the
+            names and note go, and a link you make later is a new one. A link with several books loses only the present for the person you delete. We can&apos;t take back a picture someone has already saved.
           </li>
         </ul>
       </Section>
@@ -519,6 +526,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             <Label>ss-theme</Label> (saved in your browser) remembers whether you chose Daytime or Bedtime. It never leaves your browser.
+          </li>
+          <li>
+            <Label>ss-presents</Label> (saved in the browser of whoever opens a gift link with several books) remembers which presents have been unwrapped there, so the ones still to open are easy to see. It
+            holds the first few letters of the link and the presents&apos; numbers, never leaves the browser, and &ldquo;Wrap them again&rdquo; clears it for that link. Otherwise it stays until the browser&apos;s data is cleared.
           </li>
           <li>
             <Label>ss-code-retry</Label> and <Label>ss-style-retry</Label> (kept until you close the tab) note the time of one automatic reload when a page arrives without its code or its styles, so it never
@@ -692,7 +703,10 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> you can now send a book as a digital gift, with a link the other person can open without an account. We explain who can see it and how to turn it off in{" "}
+            <Label>{LAST_UPDATED}:</Label> one gift link can now hold several books from an order, each its own wrapped present, and the browser it is opened in remembers which ones have been unwrapped.
+          </li>
+          <li>
+            <Label>December 24, 2026:</Label> you can now send a book as a digital gift, with a link the other person can open without an account. We explain who can see it and how to turn it off in{" "}
             <a href="#digital-gifts" className="ss-link">
               Who can open a digital gift
             </a>

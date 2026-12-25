@@ -13,6 +13,8 @@
  * - Pictures go through /gift/<key>/picture/..., which checks the link each time and passes on to a
  *   short-lived private link. So a gift can sit wrapped on a phone all day and still open, and a link
  *   that was turned off shows no more pictures.
+ *
+ * One link can also hold several books of an order, each its own present: lib/books/pile.ts.
  */
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
@@ -70,6 +72,9 @@ type BookWithPages = Book & { pages: Page[] };
 /** The name a book's gift tag starts with: what the story calls its star. */
 export const starName = (book: Parameters<typeof storyContextFor>[0]) => heroCallName(storyContextFor(book).child);
 
+/** Is the tag for the book's own star? Theirs is the one name the script face is for. */
+export const isStar = (to: string, book: Parameters<typeof storyContextFor>[0]) => to.toLowerCase() === starName(book).toLowerCase();
+
 /** Every picture is there, so nobody unwraps a book with a gap in it. A picture being drawn again keeps the old one until then. */
 export const giftComplete = (book: Pick<Book, "title" | "coverImageKey"> & { pages: Array<Pick<Page, "kind" | "imageKey">> }) =>
   !!book.title && !!book.coverImageKey && book.pages.some((p) => p.kind === "story") && book.pages.every((p) => p.kind !== "story" || !!p.imageKey);
@@ -81,6 +86,12 @@ const withBook = (userId: string, bookId: string): Prisma.OrderWhereInput => ({ 
 export async function giftAllowed(user: { id: string; email: string }, bookId: string): Promise<boolean> {
   if (isAdminEmail(user.email)) return true;
   return !!(await db.order.findFirst({ where: { ...withBook(user.id, bookId), status: { notIn: REVERSED_STATUSES } }, select: { id: true } }));
+}
+
+/** The order to go back to from the book's gift page: the one they came from (`cameFrom`), else the latest one with this book. Null for a book that was never ordered. */
+export async function giftOrderId(userId: string, bookId: string, cameFrom?: string): Promise<string | null> {
+  const orders = await db.order.findMany({ where: withBook(userId, bookId), select: { id: true }, orderBy: { createdAt: "desc" } });
+  return (orders.find((o) => o.id === cameFrom) ?? orders[0])?.id ?? null;
 }
 
 /** A printed copy is paid for and hasn't arrived yet. */
@@ -130,16 +141,18 @@ export async function stopGift(userId: string, bookId: string): Promise<boolean>
   return r.count === 1;
 }
 
-/** A link that is on, of an account that is still there and wasn't turned away. */
-const live = (key: string): Prisma.BookWhereInput => ({ shareToken: key, shareEnabled: true, user: { deletedAt: null, approval: { not: "rejected" } } });
+/** An account that is still there and wasn't turned away: only its links open. */
+export const liveOwner = { deletedAt: null, approval: { not: "rejected" } } as const satisfies Prisma.UserWhereInput;
+/** A link that is on. */
+const live = (key: string): Prisma.BookWhereInput => ({ shareToken: key, shareEnabled: true, user: liveOwner });
 
 export interface OpenedGift {
   gift: Gift;
   /** Whose book it is (to greet the parent who made it); never sent to the browser. */
   ownerId: string;
   bookId: string;
-  /** What the story calls its star: the one name the script face is for. */
-  star: string;
+  /** The tag is for the book's own star. */
+  starring: boolean;
   /** Null while a picture is missing. */
   view: BookView | null;
   /** The parent asked to say so, and a printed copy really is on its way. */
@@ -154,18 +167,22 @@ export async function openGift(key: string): Promise<OpenedGift | null> {
   if (!book || !found) return null;
   const { gift } = found;
   const [view, coming] = await Promise.all([giftComplete(book) ? giftView(book, key) : null, gift.printed ? printedOnTheWay(book.userId, book.id) : false]);
-  return { gift, ownerId: book.userId, bookId: book.id, star: starName(book), view, printedComing: coming };
+  return { gift, ownerId: book.userId, bookId: book.id, starring: isStar(gift.to, book), view, printedComing: coming };
 }
 
 /** Where a picture sits in the book: "cover", or "p" and its page's place. After the dash: changes with the picture, so a new one is never hidden by an old copy. */
 const pictureName = (slot: string, imageKey: string) => `${slot}-${crypto.createHash("sha256").update(imageKey).digest("base64url").slice(0, 8)}`;
 
-/** The book as a visitor's browser gets it: words and picture links only, with none of the account's or the book's ids. */
-async function giftView(book: BookWithPages, key: string): Promise<BookView> {
+/**
+ * The book as a visitor's browser gets it: words and picture links only, with none of the account's or the
+ * book's ids. `present`: its number, when the link has several books (lib/books/pile.ts).
+ */
+export async function giftView(book: BookWithPages, key: string, present?: number): Promise<BookView> {
+  const from = present === undefined ? "" : `${present}-`;
   const names = new Map<string, string>();
   if (book.coverImageKey) names.set(book.coverImageKey, pictureName("cover", book.coverImageKey));
   for (const p of book.pages) if (p.imageKey && !names.has(p.imageKey)) names.set(p.imageKey, pictureName(`p${p.index}`, p.imageKey));
-  const view = await buildBookView(book, { resolveUrl: (k) => `${giftPath(key)}/picture/${names.get(k)}` });
+  const view = await buildBookView(book, { resolveUrl: (k) => `${giftPath(key)}/picture/${from}${names.get(k)}` });
   return { ...view, id: "", warnings: [], pages: view.pages.map((p) => ({ ...p, pageId: null })) };
 }
 
@@ -174,11 +191,14 @@ export const GIFT_PICTURE_TTL = 600;
 export const GIFT_PICTURE_REUSE = 240;
 
 /** The private link to one of a gift's pictures, or null when the link is off or there is no such picture. */
-export async function giftPicture(key: string, name: string): Promise<string | null> {
+export const giftPicture = async (key: string, name: string) => (GIFT_KEY.test(key) ? pictureLink(live(key), name) : null);
+
+/** The private link to a book's cover ("cover-...") or a page's picture ("p5-..."), or null when there is no such book or picture. */
+export async function pictureLink(where: Prisma.BookWhereInput, name: string): Promise<string | null> {
   const slot = /^(?:cover|p(\d{1,3}))(?=-|$)/.exec(name);
-  if (!GIFT_KEY.test(key) || !slot) return null;
+  if (!slot) return null;
   const index = slot[1] === undefined ? null : Number(slot[1]);
-  const book = await db.book.findFirst({ where: live(key), select: { coverImageKey: true, pages: { where: { index: index ?? -1 }, select: { imageKey: true }, take: 1 } } });
+  const book = await db.book.findFirst({ where, select: { coverImageKey: true, pages: { where: { index: index ?? -1 }, select: { imageKey: true }, take: 1 } } });
   const imageKey = index === null ? book?.coverImageKey : book?.pages[0]?.imageKey;
   return imageKey ? screenUrl(imageKey, GIFT_PICTURE_TTL) : null;
 }

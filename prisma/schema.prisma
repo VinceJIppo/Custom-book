@@ -626,10 +626,15 @@ model Order {
   items             OrderItem[]
   /// Placed from the cart: once paid, its books leave the cart.
   fromCart          Boolean   @default(false)
+  /// One link to several of the order's books, each its own wrapped present (lib/books/pile.ts): the link's
+  /// key, null while there is no live link, and { from, message, printed, presents: [{ bookId, to }] }.
+  giftKey           String?
+  gift              Json?
 
   @@index([userId])
   @@index([bookId])
   @@index([status])
+  @@index([giftKey])
 }
 
 /// One book in an order (one print job line item), with how many copies.

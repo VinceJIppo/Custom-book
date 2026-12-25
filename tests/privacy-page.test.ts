@@ -125,7 +125,7 @@ describe("the privacy policy page", () => {
   it("says how long we keep messages, order records, the records that stop misuse and backups, as the owner decided", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
-      "Last updated December 24, 2026.",
+      "Last updated December 25, 2026.",
       "our database backups may keep deleted records for up to 7 days before they roll off.",
       "Records of paid orders and credit packs: 7 years, for our accounts and taxes.",
       "Messages you send us, with their photos: 12 months after the conversation ends.",
@@ -192,7 +192,7 @@ describe("the installed app, in the privacy policy", () => {
     }
     expect(t).not.toContain("the only cookies we set keep you signed in and show times in your own time zone.");
     // The page's date already is the day of this change.
-    expect(t).toContain("Last updated December 24, 2026.");
+    expect(t).toContain("Last updated December 25, 2026.");
   });
 });
 
@@ -278,12 +278,15 @@ describe("adding your family from photos, in the privacy policy", () => {
     for (const s of [
       "Anyone who has the link can open the book without an account, and pass the link on",
       "They never see your photos, your email address, your order or any other book.",
-      "the link works until you turn it off on the book's gift page",
+      "the link works until you turn it off on the page where you made it",
       "so we never ask for the other person's phone number or email address, and we don't record who opens it.",
       "The one exception is a digital gift you choose to send, which works until you turn it off.",
       "to show a book you send as a digital gift to anyone who has its link;",
       "to print the ones you order and, if you send a book as a digital gift, to show it to anyone who has the link.",
       "Children can't have accounts: what we know about a child comes from their parent or guardian.",
+      "Several books in one link: from an order with more than one book",
+      "ss-presents (saved in the browser of whoever opens a gift link with several books)",
+      "December 25, 2026: one gift link can now hold several books from an order",
       "December 24, 2026: you can now send a book as a digital gift",
       "December 21, 2026: each sign-in email now has a 6-digit code",
     ]) {

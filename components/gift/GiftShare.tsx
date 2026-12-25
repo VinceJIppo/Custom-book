@@ -10,7 +10,7 @@ const never = () => () => {};
  * email and the rest), so it goes from the parent, not from us, and we never learn who got it. A
  * browser without a share sheet has Copy link alone.
  */
-export function GiftShare({ url, to, from }: { url: string; to: string; from: string }) {
+export function GiftShare({ url, title, text }: { url: string; title: string; text: string }) {
   const ready = useReady();
   const canShare = useSyncExternalStore(never, () => typeof navigator.share === "function", () => false);
   const boxRef = useRef<HTMLInputElement>(null);
@@ -19,7 +19,7 @@ export function GiftShare({ url, to, from }: { url: string; to: string; from: st
   const send = async () => {
     setSaid("");
     try {
-      await navigator.share({ title: `A gift for ${to}`, text: `A gift for ${to} from ${from}. Tap to unwrap it:`, url });
+      await navigator.share({ title, text, url });
     } catch (err) {
       // Closing the share sheet without sending isn't a problem, nor is a second tap while it is open.
       if (!["AbortError", "InvalidStateError"].includes((err as Error)?.name)) setSaid("Your phone couldn't open its share sheet. Copy the link instead.");

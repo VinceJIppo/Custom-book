@@ -17,6 +17,7 @@ import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import { homeScreenTipsWanted, orderShowsTip } from "@/lib/homeScreen/tips";
 import { testPaymentOf, testPaymentProblem } from "@/lib/orders/testOrders";
+import { Disclosure } from "@/components/Disclosure";
 import { GiftIcon } from "@/components/gift/GiftIcon";
 import { db } from "@/lib/db";
 import { DeleteTestOrder } from "@/app/admin/orders/DeleteTestOrder";
@@ -61,6 +62,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     homeScreenTipsWanted(user),
     giftable.length ? db.book.findMany({ where: { id: { in: giftable }, userId: user.id, status: "ready" }, select: { id: true, title: true }, orderBy: { title: "asc" } }) : [],
   ]);
+  // Several books go behind one link (lib/books/pile.ts). One that is on can still be turned off after a refund.
+  const piled = order.userId === user.id && !!order.paidAt && (gifts.length > 1 || !!order.giftKey);
   const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
   const disputed = order.status === "disputed";
 
@@ -187,23 +190,46 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         )}
       </section>
 
-      {gifts.length > 0 && (
+      {(piled || gifts.length > 0) && (
         <section className="ss-card space-y-3" data-testid="order-gift">
-          <h2 className="title">{showsArrival(order.status) ? "Let them open it today" : "Send it as a gift"}</h2>
-          <p className="text-ink-muted">
-            {showsArrival(order.status) ? "While the printed book is on its way, send" : "Send"} a link that opens like a wrapped present. They tap to unwrap it and read the whole book on a phone or a computer, with no account.
-          </p>
-          <ul className="space-y-3">
-            {gifts.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                {gifts.length > 1 && <span className="min-w-0 break-words font-semibold">{b.title}</span>}
-                <Link href={`/books/${b.id}/gift`} aria-label={gifts.length > 1 ? `Send gift link for ${b.title}` : undefined} className="ss-btn ss-btn--secondary" data-testid="order-gift-link">
-                  <GiftIcon />
-                  Send gift link
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <h2 className="title">{showsArrival(order.status) ? (piled ? "Something to unwrap today" : "Let them open it today") : piled ? "Send them as gifts" : "Send it as a gift"}</h2>
+          {piled ? (
+            <>
+              <p className="text-ink-muted">
+                {showsArrival(order.status) ? "While the printed books are on their way, send" : "Send"} one link that opens to a pile of wrapped presents, each with its child&apos;s name on the front. It&apos;s made for sharing one iPad: they unwrap
+                a present, read the whole book, then go back for the next, with no account.
+              </p>
+              <Link href={`/orders/${order.id}/gift`} className="ss-btn ss-btn--secondary" data-testid="order-pile-link">
+                <GiftIcon />
+                Send one link
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="text-ink-muted">
+                {showsArrival(order.status) ? "While the printed book is on its way, send" : "Send"} a link that opens like a wrapped present. They tap to unwrap it and read the whole book on a phone or a computer, with no account.
+              </p>
+              <Link href={`/books/${gifts[0].id}/gift?order=${order.id}`} className="ss-btn ss-btn--secondary" data-testid="order-gift-link">
+                <GiftIcon />
+                Send gift link
+              </Link>
+            </>
+          )}
+          {piled && gifts.length > 0 && (
+            <Disclosure summary="Or send each book on its own" summaryClassName="ss-summary" testId="order-gift-each">
+              <ul className="mt-2 space-y-3">
+                {gifts.map((b) => (
+                  <li key={b.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <span className="min-w-0 break-words font-semibold">{b.title}</span>
+                    <Link href={`/books/${b.id}/gift?order=${order.id}`} aria-label={`Send gift link for ${b.title}`} className="ss-btn ss-btn--secondary ss-btn--sm" data-testid="order-gift-link">
+                      <GiftIcon />
+                      Send gift link
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Disclosure>
+          )}
         </section>
       )}
 

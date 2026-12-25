@@ -103,6 +103,90 @@ test("wrap a book, unwrap it with no account, read it and turn the link off", as
   await theirs.close();
 });
 
+test("wrap an order's books together, and open them one after another from one link", async ({ page, browser }, info) => {
+  test.setTimeout(240_000);
+  const made = [await finishedBook(page), await finishedBook(page)];
+  const books = await db.book.findMany({ where: { id: { in: made.map((m) => m.id) } } });
+  const [first, second] = made.map((m) => ({ ...m, title: books.find((b) => b.id === m.id)!.title! }));
+  const order = await db.order.create({
+    data: {
+      userId: books[0].userId,
+      bookTitle: "Two books",
+      provider: "mock",
+      status: "in_production",
+      totalCents: 8000,
+      paidAt: new Date(),
+      items: { create: [first, second].map((b, position) => ({ bookId: b.id, bookTitle: b.title, pageCount: 24, quantity: 1, position, productId: "hardcover-8.5" })) },
+    },
+  });
+  await page.goto(`/orders/${order.id}`);
+  // A book on its own goes back to the order it was opened from.
+  await page.getByTestId("order-gift-each").locator("summary").click();
+  await page.getByTestId("order-gift-link").first().click();
+  await expect(page.getByTestId("back-link")).toHaveText("← Back to the order");
+  await page.getByTestId("back-link").click();
+  await page.getByTestId("order-pile-link").click();
+  await expect(page.getByTestId("pile-to-input")).toHaveCount(2);
+  await expect(page.getByTestId("pile-to-input").first()).toHaveValue(first.name);
+  // A name with a comma is refused and nothing typed is lost.
+  await page.getByTestId("pile-from-input").fill("Grandma and Grandpa");
+  await page.getByTestId("pile-message-input").fill("One present each.");
+  await page.getByTestId("pile-to-input").nth(1).fill("Riley, Murph");
+  await page.getByTestId("pile-save").click();
+  await expect(page.getByRole("alert").filter({ hasText: 'Try "and"' })).toBeInViewport();
+  await expect(page.getByTestId("pile-to-input").nth(1)).toBeFocused();
+  await expect(page.getByTestId("pile-from-input")).toHaveValue("Grandma and Grandpa");
+  await page.getByTestId("pile-to-input").nth(1).fill("Riley and Murph");
+  await page.getByTestId("pile-save").click();
+  const link = await page.getByTestId("gift-url").inputValue();
+  await expect(page.getByRole("heading", { name: "Your presents are ready to send" })).toBeFocused();
+
+  const theirs = await browser.newContext({ viewport: info.project.use.viewport, hasTouch: info.project.use.hasTouch, isMobile: info.project.use.isMobile, storageState: { cookies: [], origins: [] } });
+  const gift = await theirs.newPage();
+  const errors: string[] = [];
+  gift.on("pageerror", (e) => errors.push(e.message));
+  const missing: string[] = [];
+  gift.on("response", (r) => r.status() >= 400 && missing.push(r.url()));
+  await gift.goto(new URL(link).pathname);
+  await expect(gift.getByTestId("pile-title")).toHaveText("Two presents to unwrap");
+  await expect(gift.getByTestId("gift-note")).toContainText("One present each.");
+  const presents = gift.getByTestId("gift-present");
+  await expect(presents).toHaveCount(2);
+  expect(await gift.evaluate(() => document.querySelector(".gift-stage")!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  // The first, unwrapped and read, then back for the other.
+  await gift.getByRole("link", { name: `For ${first.name} Tap to unwrap` }).click();
+  await expect(gift.getByTestId("gift-to")).toHaveText(first.name);
+  await gift.getByTestId("gift-open").click();
+  await expect(gift.getByTestId("gift")).toHaveAttribute("data-step", "unwrapped", { timeout: 10_000 });
+  await gift.getByTestId("gift-open").click();
+  await expect(gift.getByTestId("gift-title")).toHaveText(first.title, { timeout: 10_000 });
+  await expect(gift.getByTestId("gift-next")).toHaveText("Open another present");
+  await gift.getByTestId("gift-next").click();
+  // Its paper stays off, even after the page is loaded again; the other is still wrapped.
+  await expect(gift.getByRole("link", { name: `For ${first.name} Read the book` })).toBeVisible();
+  await gift.reload();
+  await expect(gift.getByRole("link", { name: `For ${first.name} Read the book` })).toBeVisible();
+  await gift.getByRole("link", { name: "For Riley and Murph Tap to unwrap" }).click();
+  await gift.getByTestId("gift-open").click();
+  await expect(gift.getByTestId("gift")).toHaveAttribute("data-step", "unwrapped", { timeout: 10_000 });
+  await gift.getByTestId("gift-open").click();
+  await expect(gift.getByTestId("gift-title")).toHaveText(second.title, { timeout: 10_000 });
+  await expect(gift.getByTestId("gift-next")).toHaveText("See the presents");
+  await gift.getByTestId("gift-next").click();
+  await expect(gift.getByRole("link", { name: "For Riley and Murph Read the book" })).toBeVisible();
+  await gift.getByTestId("gift-rewrap").click();
+  await expect(presents.filter({ hasText: "Tap to unwrap" })).toHaveCount(2);
+  expect(errors).toEqual([]);
+  expect(missing).toEqual([]);
+
+  // Turned off, both the pile and each present are gone.
+  page.once("dialog", (d) => d.accept());
+  await page.getByTestId("pile-stop").click();
+  await expect(page.getByTestId("pile-off")).toBeVisible();
+  for (const path of ["", "/1"]) expect((await gift.goto(new URL(link).pathname + path))!.status()).toBe(404);
+  await theirs.close();
+});
+
 test("with reduced motion the present opens at once, with nothing moving", async ({ page, browser }, info) => {
   test.skip(info.project.name !== "desktop", "one run is enough");
   test.setTimeout(120_000);

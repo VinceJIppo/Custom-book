@@ -11,47 +11,14 @@ import { db } from "@/lib/db";
 import { IN_FLIGHT_STATUSES, REVERSED_STATUSES } from "@/lib/orders/status";
 import { notifyOrderStatus } from "@/lib/orders/notify";
 import { resetProviders } from "@/lib/providers/registry";
-import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
-import { makeUser, RecordingEmail, resetDb, sampleChild, sampleOptions, superhero } from "./helpers";
+import { syncBuiltInThemes } from "@/lib/themes";
+import { finishedBook, order, orderOf, type Who } from "./gift-helpers";
+import { makeUser, RecordingEmail, resetDb } from "./helpers";
 
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
 
 const TAG = { to: "Teddy", from: "Grandma and Grandpa", message: "We can't wait to read this one with you.", printed: false };
-
-type Who = { id: string; email: string };
-
-async function finishedBook(user: Who, extra: Record<string, unknown> = {}) {
-  const child = await db.childProfile.create({ data: { userId: user.id, firstName: "Theodore", nickname: "Teddy", age: 5, pronouns: "he", favorites: {}, friends: [] } });
-  return db.book.create({
-    data: {
-      userId: user.id,
-      childId: child.id,
-      themeId: (await listThemesForUser(user.id)).find((t) => t.slug === "superhero-squad")!.id,
-      themeSnapshot: superhero() as never,
-      childSnapshot: { ...sampleChild, id: child.id } as never,
-      options: sampleOptions as never,
-      style: "bold-comic",
-      trimSize: "square-8.5",
-      status: "ready",
-      title: "Teddy and the Otter Moon",
-      coverLine: "starring Teddy",
-      coverImageKey: `users/${user.id}/cover-v1.jpg`,
-      pages: {
-        create: [
-          { index: 1, kind: "dedication", text: "For Teddy", layout: "text-only" },
-          { index: 2, kind: "story", layout: "full-bleed", storyNumber: 1, text: "Teddy waved.", imageStatus: "ready", imageKey: `users/${user.id}/p2-v1.jpg` },
-          { index: 3, kind: "story", layout: "full-bleed", storyNumber: 2, text: "The otter waved back.", imageStatus: "ready", imageKey: `users/${user.id}/p3-v1.jpg` },
-        ],
-      },
-      ...extra,
-    } as never,
-    include: { pages: true },
-  });
-}
-
-const order = (user: Who, bookId: string, status = "in_production", more: Record<string, unknown> = {}) =>
-  db.order.create({ data: { userId: user.id, bookId, bookTitle: "Teddy and the Otter Moon", provider: "mock", status, totalCents: 4000, paidAt: new Date(), ...more } as never });
 
 let user: Who;
 beforeEach(async () => {
@@ -168,7 +135,7 @@ describe("opening the link", () => {
   it("shows the whole book, with none of the account's or the book's ids in it", async () => {
     const { book, key } = await gifted();
     const got = (await openGift(key))!;
-    expect(got.star).toBe("Teddy");
+    expect(got.starring).toBe(true);
     expect(got.view!.title).toBe("Teddy and the Otter Moon");
     expect(got.view!.pages.some((p) => p.text === "The otter waved back.")).toBe(true);
     const sent = JSON.stringify({ gift: got.gift, view: got.view });
@@ -321,6 +288,22 @@ describe("the parent's gift page", () => {
     expect(await page(book.id, { off: "1" })).toContain("The link is off.");
   });
 
+  it("goes back to the order they came from, else the latest one, or to the book when they came from there", async () => {
+    vi.stubEnv("ADMIN_EMAILS", user.email);
+    resetConfigCache();
+    const book = await finishedBook(user);
+    const back = async (search = {}) => /data-testid="back-link" href="([^"]+)">← ([^<]+)</.exec((await page(book.id, search)).replace(/<!-- -->/g, ""))!.slice(1);
+    // An admin's book that was never ordered.
+    expect(await back()).toEqual([`/books/${book.id}`, "Back to the book"]);
+    const old = await order(user, book.id, "delivered", { createdAt: new Date(Date.now() - 86_400_000) });
+    const latest = await order(user, book.id);
+    expect(await back()).toEqual([`/orders/${latest.id}`, "Back to the order"]);
+    expect(await back({ order: old.id })).toEqual([`/orders/${old.id}`, "Back to the order"]);
+    const theirs = await order(await makeUser("other@example.com"), book.id);
+    expect(await back({ order: theirs.id })).toEqual([`/orders/${latest.id}`, "Back to the order"]);
+    expect(await back({ from: "book" })).toEqual([`/books/${book.id}`, "Back to the book"]);
+  });
+
   it("waits for every picture, and isn't there for someone else's book", async () => {
     const book = await finishedBook(user);
     await order(user, book.id);
@@ -342,5 +325,11 @@ describe("telling parents about it", () => {
     await notifyOrderStatus(o, "shipped");
     expect(mail.sent[0].text).toContain("send a link they can unwrap and read today");
     expect(mail.sent[1].text).not.toContain("unwrap");
+    // Copies of one book are still one present; several books get the one link.
+    await db.orderItem.updateMany({ where: { orderId: o.id }, data: { quantity: 3 } });
+    await notifyOrderStatus(o, "paid");
+    expect(mail.sent[2].text).toContain("send a link they can unwrap and read today, while the printed books are on their way");
+    await notifyOrderStatus(await orderOf(user, [book, await finishedBook(user, {}, "Riley")], "paid"), "paid");
+    expect(mail.sent[3].text).toContain("send one link with a wrapped present for each book");
   });
 });

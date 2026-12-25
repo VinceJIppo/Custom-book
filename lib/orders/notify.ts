@@ -23,7 +23,8 @@ function trackingLines(order: Order): string[] {
 
 /** On the confirmation: the digital gift (lib/books/gift.ts), offered on the order page the email's button opens. */
 const GIFT_LINE = "Is it a gift? Open your order to send a link they can unwrap and read today, while the printed book is on its way.";
-const GIFT_LINE_MANY = "Are they gifts? Open your order to send links they can unwrap and read today, while the printed books are on their way.";
+const GIFT_LINE_COPIES = "Is it a gift? Open your order to send a link they can unwrap and read today, while the printed books are on their way.";
+const GIFT_LINE_MANY = "Are they gifts? Open your order to send one link with a wrapped present for each book, to unwrap and read today while the printed books are on their way.";
 
 type EmailBook = { bookTitle: string; quantity: number; pageCount: number };
 type Content = { subject: string; heading: string; lines: string[]; list?: Array<{ text: string; note?: string; right?: string }>; afterList?: string[] };
@@ -46,7 +47,7 @@ function content(order: Order, status: string, books: EmailBook[]): Content | nu
           heading: "Thank you for your order",
           lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${n} books to the printer:`],
           list,
-          afterList: ["They're printed together and shipped together. We'll email you again when they ship.", GIFT_LINE_MANY],
+          afterList: ["They're printed together and shipped together. We'll email you again when they ship.", books.length > 1 ? GIFT_LINE_MANY : GIFT_LINE_COPIES],
         };
       case "shipped":
         return {

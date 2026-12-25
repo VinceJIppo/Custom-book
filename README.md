@@ -119,7 +119,8 @@ Order form -> shipping options (printer price + your margin + card fee = one tot
 - **Digital gifts** (`lib/books/gift.ts`): once a book is ordered, "Send gift link" on the book and order
   pages makes a private link (`/gift/<key>`) the parent sends themselves. It opens with no account: a wrapped
   parcel to untie, the note, then the flip book. An admin can send any of their finished books. To open it to
-  every finished book, change `giftAllowed`. The picture messaging apps show with the link is
+  every finished book, change `giftAllowed`. For an order with several books, "Send one link" on the order page
+  (`lib/books/pile.ts`) makes one link that opens to a pile of presents, each with its child's name on the front. The picture messaging apps show with the link is
   `public/brand/gift-preview.jpg` (the same for every gift, so it never spoils one).
 - **Safety switch:** live Stripe keys (`sk_live_` or `rk_live_`) and Lulu production are refused unless
   `ALLOW_LIVE_ORDERS=true`.

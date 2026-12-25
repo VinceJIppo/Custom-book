@@ -6,7 +6,7 @@ import { Disclosure } from "@/components/Disclosure";
 import { FocusWhenMade } from "@/components/gift/FocusWhenMade";
 import { GiftForm } from "@/components/gift/GiftForm";
 import { GiftShare } from "@/components/gift/GiftShare";
-import { GIFT_LIMITS, giftAllowed, giftComplete, giftOf, giftUrl, printedOnTheWay, starName } from "@/lib/books/gift";
+import { GIFT_LIMITS, giftAllowed, giftComplete, giftOf, giftOrderId, giftUrl, printedOnTheWay, starName } from "@/lib/books/gift";
 import { giftPath } from "@/lib/books/giftLink";
 import { getBookForUser } from "@/lib/books/service";
 import { requireOnboardedUser } from "@/lib/session";
@@ -19,12 +19,18 @@ export const metadata = { title: "Send it as a gift | StoryStar" };
  * Where a parent wraps a finished book as a digital gift (lib/books/gift.ts): who it is for and from, a
  * short note, then the link to send. For a book that isn't ordered yet it says what comes first.
  */
-export default async function SendAsGift({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ off?: string }> }) {
+export default async function SendAsGift({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ off?: string; order?: string; from?: string }> }) {
   const user = await requireOnboardedUser();
   const book = await getBookForUser(user.id, (await params).id);
   if (!book || !book.pages.length) notFound();
   const live = giftOf(book);
-  const [allowed, coming, sp] = await Promise.all([live ? true : giftAllowed(user, book.id), printedOnTheWay(user.id, book.id), searchParams]);
+  const sp = await searchParams;
+  const [allowed, coming, orderId] = await Promise.all([
+    live ? true : giftAllowed(user, book.id),
+    printedOnTheWay(user.id, book.id),
+    // Back to the order, unless they came from the book's own page.
+    sp.from === "book" ? null : giftOrderId(user.id, book.id, sp.order),
+  ]);
   const finished = book.status === "ready" && giftComplete(book);
   const star = starName(book);
   const form = {
@@ -36,7 +42,7 @@ export default async function SendAsGift({ params, searchParams }: { params: Pro
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <BackLink href={`/books/${book.id}`}>Back to the book</BackLink>
+      {orderId ? <BackLink href={`/orders/${orderId}`}>Back to the order</BackLink> : <BackLink href={`/books/${book.id}`}>Back to the book</BackLink>}
       <div>
         <h1 className="heading break-words">Send it as a gift</h1>
         <p className="mt-2 text-ink-muted">
@@ -57,7 +63,7 @@ export default async function SendAsGift({ params, searchParams }: { params: Pro
             <h2 id="gift-ready" tabIndex={-1} className="title outline-none">
               Your gift is ready to send
             </h2>
-            <GiftShare url={giftUrl(live.key)} to={live.gift.to} from={live.gift.from} />
+            <GiftShare url={giftUrl(live.key)} title={`A gift for ${live.gift.to}`} text={`A gift for ${live.gift.to} from ${live.gift.from}. Tap to unwrap it:`} />
             <p className="body-s text-ink-muted">Anyone with this link can read the book, so send it only to the people it&apos;s for. It works until you turn it off.</p>
             <Link href={giftPath(live.key)} className="ss-link inline-flex min-h-11 items-center" data-testid="gift-preview">
               See how it opens
@@ -72,6 +78,7 @@ export default async function SendAsGift({ params, searchParams }: { params: Pro
           </section>
           <form action={stopGiftAction} className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <input type="hidden" name="bookId" value={book.id} />
+            {sp.from === "book" ? <input type="hidden" name="from" value="book" /> : orderId && <input type="hidden" name="order" value={orderId} />}
             <ConfirmButton confirmText="Turn this link off? Nobody will be able to open the book with it any more. You can make a new link later." className="ss-btn ss-btn--danger ss-btn--sm" data-testid="gift-stop">
               Turn it off
             </ConfirmButton>

@@ -210,7 +210,7 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
               </form>
             )}
             {gift && state.status === "ready" && (
-              <Link href={`/books/${bookId}/gift`} className="ss-btn ss-btn--secondary" data-testid="send-gift">
+              <Link href={`/books/${bookId}/gift?from=book`} className="ss-btn ss-btn--secondary" data-testid="send-gift">
                 <GiftIcon />
                 Send gift link
               </Link>

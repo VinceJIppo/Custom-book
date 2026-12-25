@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BookPage, CoverFront, InsideCover } from "@/components/book/BookPage";
 import { Star } from "@/components/brand/Star";
 import { Flipbook } from "@/components/flipbook/Flipbook";
 import { useReady } from "@/components/useReady";
+import { giftPath } from "@/lib/books/giftLink";
 import type { BookView } from "@/lib/books/viewTypes";
 import { fitTextIn } from "@/lib/print/fitText";
-import { BURST, PAPER_STARS, SKY, SKY_DOTS } from "./stars";
+import { markOpened, useOpened } from "./opened";
+import { at, GiftNote, lettersIn, paperFor, readsInScript, Sky, Wrapping } from "./Parcel";
+import { BURST } from "./stars";
 
 /**
  * Opening a digital gift (lib/books/gift.ts), in five steps:
@@ -35,49 +38,8 @@ export interface GiftOpeningProps {
   printedComing: boolean;
   /** Set for the parent who made it: the way back to the gift's page. */
   back?: string;
-}
-
-const at = (vars: Record<string, string | number>) => vars as CSSProperties;
-
-function Sky() {
-  return (
-    <div className="gift-sky" aria-hidden="true">
-      {SKY.map(([color, left, top, size, turn], i) => (
-        <Star key={i} className={`st-${color}`} style={at({ left: `${left}%`, top: `${top}%`, width: `${size}px`, height: `${size}px`, "--turn": `${turn}deg`, "--wait": `${(i * 0.7) % 4.2}s` })} />
-      ))}
-      {SKY_DOTS.map(([color, left, top, size], i) => (
-        <span key={i} className={`ss-dot ss-dot--${color}`} style={{ left: `${left}%`, top: `${top}%`, width: size, height: size }} />
-      ))}
-    </div>
-  );
-}
-
-function Paper({ side }: { side: "left" | "right" }) {
-  return (
-    <div className={`gift-paper gift-paper--${side}`}>
-      {PAPER_STARS.map(([left, top, size, turn], i) => (
-        <Star key={i} style={{ left: `${side === "left" ? left : 100 - left}%`, top: `${top}%`, width: `${size}%`, height: "auto", transform: `translate(-50%, -50%) rotate(${turn}deg)` }} />
-      ))}
-    </div>
-  );
-}
-
-function Bow() {
-  return (
-    <svg className="gift-bow" viewBox="0 0 200 140" focusable="false">
-      <path className="gift-bow__tail gift-bow__tail--left" d="M95 66C84 92 66 112 46 128l19-1 9 12c17-21 28-45 31-71z" />
-      <path className="gift-bow__tail gift-bow__tail--right" d="M105 66c11 26 29 46 49 62l-19-1-9 12c-17-21-28-45-31-71z" />
-      <g className="gift-bow__loop gift-bow__loop--left">
-        <path d="M100 62C80 18 24 0 12 31c-10 30 48 50 88 31z" />
-        <path className="gift-bow__fold" d="M96 60C80 38 46 24 37 38c-7 14 26 28 59 22z" />
-      </g>
-      <g className="gift-bow__loop gift-bow__loop--right">
-        <path d="M100 62c20-44 76-62 88-31 10 30-48 50-88 31z" />
-        <path className="gift-bow__fold" d="M104 60c16-22 50-36 59-22 7 14-26 28-59 22z" />
-      </g>
-      <rect className="gift-bow__knot" x="85" y="47" width="30" height="29" rx="10" />
-    </svg>
-  );
+  /** Set for one present of a pile (GiftPile): the link's key, this present's number, and the numbers of them all. */
+  pile?: { giftKey: string; n: number; all: number[] };
 }
 
 const Burst = () => (
@@ -91,23 +53,14 @@ const Burst = () => (
   </div>
 );
 
-/** The note, on a card like the one that comes with a present, signed in script. */
-export function GiftNote({ from, message }: { from: string; message: string }) {
-  return (
-    <figure className="gift-note" data-testid="gift-note">
-      <blockquote>{message}</blockquote>
-      <figcaption>
-        <span className="ss-visually-hidden">From </span>
-        {from}
-      </figcaption>
-    </figure>
-  );
-}
-
 const PRINTED = "A printed copy is coming in the mail too.";
 
-export function GiftOpening({ view, to, from, message, starring, printedComing, back }: GiftOpeningProps) {
-  const [step, setStep] = useState<GiftStep>("wrapped");
+export function GiftOpening({ view, to, from, message, starring, printedComing, back, pile }: GiftOpeningProps) {
+  const opened = useOpened(pile?.giftKey);
+  const [now, setStep] = useState<GiftStep | null>(null);
+  // A present of a pile that was unwrapped before is still unwrapped when they come back to it.
+  const step = now ?? (pile && opened.includes(pile.n) ? "unwrapped" : "wrapped");
+  const script = starring && readsInScript(to);
   const ready = useReady();
   const bookRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLElement>(null);
@@ -163,6 +116,9 @@ export function GiftOpening({ view, to, from, message, starring, printedComing, 
   }, [step]);
 
   const wrapped = step === "wrapped" || step === "unwrapping";
+  useEffect(() => {
+    if (pile && now && !wrapped) markOpened(pile.giftKey, pile.n);
+  }, [pile, now, wrapped]);
   // The flip book gets ready behind the parcel as soon as the paper is off, so it is there when the cover opens.
   const readerIn = step === "unwrapped" || step === "opening" || step === "reading";
 
@@ -180,11 +136,18 @@ export function GiftOpening({ view, to, from, message, starring, printedComing, 
                 </Link>
               </p>
             )}
+            {pile && (
+              <p className="gift-preview body-s">
+                <Link href={giftPath(pile.giftKey)} className="gift-link" data-testid="gift-to-pile">
+                  Back to the presents
+                </Link>
+              </p>
+            )}
             {/* With a note, these words make room for it once the paper is off: its signature says who it is from. */}
             <div className={`gift-fold ${!wrapped && message ? "gift-fold--shut" : ""}`}>
               <div className="gift-words">
                 <p className="gift-words__for">A gift for</p>
-                <h1 className={starring ? "gift-words__name gift-words__name--script" : "gift-words__name"} style={at({ "--letters": Math.max(...to.split(" ").map((w) => [...w].length)) })} data-testid="gift-to">
+                <h1 className={script ? "gift-words__name gift-words__name--script" : "gift-words__name"} style={at({ "--letters": lettersIn(to, script) })} data-testid="gift-to">
                   {to}
                 </h1>
                 <p className="gift-words__from">
@@ -206,15 +169,7 @@ export function GiftOpening({ view, to, from, message, starring, printedComing, 
                   </div>
                 </div>
               </div>
-              {wrapped && (
-                <div className="gift-wrap" aria-hidden="true">
-                  <Paper side="left" />
-                  <Paper side="right" />
-                  <span className="gift-ribbon gift-ribbon--up" />
-                  <span className="gift-ribbon gift-ribbon--across" />
-                  <Bow />
-                </div>
-              )}
+              {wrapped && <Wrapping paper={pile ? paperFor(pile.n) : 0} />}
               {step === "unwrapping" && <Burst />}
             </div>
 
@@ -255,7 +210,12 @@ export function GiftOpening({ view, to, from, message, starring, printedComing, 
               {PRINTED}
             </p>
           )}
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+            {pile && (
+              <Link href={giftPath(pile.giftKey)} className="ss-btn ss-btn--primary" data-testid="gift-next">
+                {pile.all.some((n) => n !== pile.n && !opened.includes(n)) ? "Open another present" : "See the presents"}
+              </Link>
+            )}
             <button
               type="button"
               className="ss-btn ss-btn--secondary"
