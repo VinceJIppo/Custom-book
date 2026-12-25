@@ -420,8 +420,12 @@ model Book {
   coverImageKey    String?
   status           String          @default("draft") // draft | generating | ready | failed
   version          Int             @default(1)
+  /// A digital gift (lib/books/gift.ts): while shareEnabled, anyone with /gift/<shareToken> can unwrap and
+  /// read this book without an account. Turning the link off clears the token for good.
   shareEnabled     Boolean         @default(false)
   shareToken       String?         @unique
+  /// The gift tag and note (GiftSchema in lib/books/gift.ts). Null when there is no gift link.
+  gift             Json?
   estimatedCostUsd Float?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt

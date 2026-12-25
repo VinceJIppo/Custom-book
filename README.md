@@ -116,6 +116,11 @@ Order form -> shipping options (printer price + your margin + card fee = one tot
   a phone number, state codes where required) and Lulu's corrections are offered.
 - **Rejected orders** show Lulu's reason and a fix path: make new print files, then "Send to the
   printer again" (no new charge). Admins can also check status, resend and refund.
+- **Digital gifts** (`lib/books/gift.ts`): once a book is ordered, "Send gift link" on the book and order
+  pages makes a private link (`/gift/<key>`) the parent sends themselves. It opens with no account: a wrapped
+  parcel to untie, the note, then the flip book. An admin can send any of their finished books. To open it to
+  every finished book, change `giftAllowed`. The picture messaging apps show with the link is
+  `public/brand/gift-preview.jpg` (the same for every gift, so it never spoils one).
 - **Safety switch:** live Stripe keys (`sk_live_` or `rk_live_`) and Lulu production are refused unless
   `ALLOW_LIVE_ORDERS=true`.
 - **Lulu sandbox payment:** a new Lulu print job waits as UNPAID until it's paid in the Lulu
@@ -359,6 +364,10 @@ Browser ── Next.js App Router (server actions, API routes)
   names are never checked (a real child can be called Elsa).
 - Moderation check on all parent free text: a free word list, then Claude when a key is set (the offline mock blocks a wider list).
 - All files are encrypted at rest: by the app (AES-256-GCM) with the local driver, and by the storage provider with R2. Files are served only via short-lived signed URLs.
+- A digital gift is the one page of a family's book that opens without signing in. Its 144-bit key works until
+  the parent turns the link off (or the book, child or account goes); its pictures are asked for one by one and
+  passed on to short-lived links; its page carries no account or book ids (only the pictures' short-lived storage links do), is kept out of search engines, sends no
+  referrer, and its key is left out of our logs and health reports.
 - "Delete this child and everything about them" removes their files and all DB rows.
 - Logs strip image data and base64 (`lib/log.ts`).
 - Daily cost and book caps; a cost estimate is shown before every book.

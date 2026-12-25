@@ -37,6 +37,9 @@ export const metadata = {
  * change.
  *
  * Change notes:
+ * - December 24, 2026: a parent can send a book as a digital gift (lib/books/gift.ts): a link anyone can open
+ *   without an account, with the tag's names and a note kept on the book (Book.gift). Nothing about the person who
+ *   opens it is asked for or kept, and our own logs and error reports leave the link's key out (lib/books/giftLink.ts).
  * - December 21, 2026: each sign-in email also carries a 6-digit code (lib/auth/magicLink.ts): only an HMAC of
  *   it and its count of tries are kept, on the link's own row, deleted with it by pruneSignInRecords; the tries
  *   per address, per network and across the site are counted in RateEvent (2 days), and an account keeps the
@@ -57,7 +60,7 @@ export const metadata = {
  * - November 27, 2026: first published as the Photo privacy page.
  */
 
-const LAST_UPDATED = "December 21, 2026";
+const LAST_UPDATED = "December 24, 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -100,7 +103,7 @@ const SHORT = [
   "By default, the original photos are deleted as soon as you approve a character. You can delete photos, characters or everything about a child at any time, and your whole account once any printed book you ordered has arrived.",
   "We never use your photos or your books for marketing, examples or training.",
   "We never sell your information and we show no ads. StoryStar has no analytics or advertising trackers, and the only cookies we set keep you signed in, show times in your own time zone and remember when you hide a tip.",
-  "StoryStar is for grown-ups 18 and older. Children never use it themselves: what we know about a child comes from their parent or guardian.",
+  "StoryStar is for grown-ups 18 and older. Children can't have accounts: what we know about a child comes from their parent or guardian.",
 ];
 
 /** The contents list: every main section, in order. */
@@ -110,6 +113,7 @@ const CONTENTS: Array<[id: string, title: string]> = [
   ["how-we-use-it", "How we use it"],
   ["photos", "Your photos step by step"],
   ["others", "Who receives your information"],
+  ["digital-gifts", "Who can open a digital gift"],
   ["no-selling", "No selling and no ads"],
   ["cookies", "Cookies and browser storage"],
   ["deleting", "How long we keep things and how to delete them"],
@@ -221,6 +225,14 @@ export default function PrivacyPage() {
             you ordered, the shipping option, prices and amounts paid, and the order&apos;s progress and tracking.
           </li>
           <li>
+            <Label>Digital gifts:</Label> when you send a book as a digital gift, who you say it is for and from, and any note you write. You send the link yourself, so we never ask for the other
+            person&apos;s phone number or email address, and we don&apos;t record who opens it.{" "}
+            <a href="#digital-gifts" className="ss-link">
+              Who can open a digital gift
+            </a>{" "}
+            explains the rest.
+          </li>
+          <li>
             <Label>Payments:</Label> you pay on Stripe&apos;s own secure page and enter your card there, never with us. We keep the amount, whether it was paid or refunded, and Stripe&apos;s reference numbers for
             the checkout and the payment, so we can confirm it and give refunds. We never see or store your full card number.
           </li>
@@ -259,6 +271,7 @@ export default function PrivacyPage() {
           <li>to sign you in and run your account;</li>
           <li>to write each story and draw its characters, pictures and cover, and to check photos, the words you type and the pictures for safety and quality;</li>
           <li>to make print files, take payment through Stripe and have your books printed and shipped by Lulu;</li>
+          <li>to show a book you send as a digital gift to anyone who has its link;</li>
           <li>
             to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, order confirmations and shipping updates, our replies, and confirmation that
             an account was deleted;
@@ -457,6 +470,27 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
+      <Section id="digital-gifts" title={title("digital-gifts")}>
+        <p>
+          Your books are private unless you choose to send one as a digital gift. That makes a link with a long random key that can&apos;t be guessed. Anyone who has the link can open the book without
+          an account, and pass the link on, so send it only to people you trust with it.
+        </p>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <Label>What they see:</Label> the finished book, with the names, words and pictures in it, who the gift is for and from, your note, and, if you choose, a line saying a printed copy is coming.
+            They never see your photos, your email address, your order or any other book.
+          </li>
+          <li>
+            <Label>What we do with it:</Label> we ask search engines not to list the page, and the picture a messaging app shows with the link is the same wrapped present for everyone, with no name or
+            title. The app you send the link with handles it under its own privacy policy.
+          </li>
+          <li>
+            <Label>Turning it off:</Label> the link works until you turn it off on the book&apos;s gift page, or delete the person the book is about or your account. Then it stops for everyone, the
+            names and note go, and a link you make later is a new one. We can&apos;t take back a picture someone has already saved.
+          </li>
+        </ul>
+      </Section>
+
       <Section id="no-selling" title={title("no-selling")}>
         <p>
           We don&apos;t sell or rent your information, and we don&apos;t share it for advertising. StoryStar shows no ads and has no analytics, advertising or social media trackers, and its fonts, on the site
@@ -613,7 +647,7 @@ export default function PrivacyPage() {
             knowingly collect information from children themselves, and we never contact them.
           </li>
           <li>
-            We use a child&apos;s details and photos only to write and draw their books and to print the ones you order. We never use them for marketing, never sell them and never use them to train anything.
+            We use a child&apos;s details and photos only to write and draw their books, to print the ones you order and, if you send a book as a digital gift, to show it to anyone who has the link. We never use them for marketing, never sell them and never use them to train anything.
           </li>
           <li>
             A child&apos;s photos go only to Anthropic for the photo check and to Google to draw their character, as described above, and by default they are deleted as soon as you approve the character. A
@@ -633,7 +667,7 @@ export default function PrivacyPage() {
             network, or across the whole site. If too many are tried for your account, codes for it stay off until you next sign in with the link, and we email you to say so. Never
             share a sign-in code: we will never call, text or email to ask for one.
           </li>
-          <li>Photos, pictures and print files are kept in private, encrypted storage, and are only ever shown or shared through links that stop working after a set time.</li>
+          <li>Photos, pictures and print files are kept in private, encrypted storage, and are only ever shown or shared through links that stop working after a set time. The one exception is a digital gift you choose to send, which works until you turn it off.</li>
           <li>Our database accepts connections only from our own services at Render.</li>
           <li>Our logs never contain image data, and the contact form refuses card numbers.</li>
           <li>
@@ -658,7 +692,14 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> each sign-in email now has a 6-digit code as well as the link, so you can sign in on a browser or Home Screen app the link doesn&apos;t open in. We keep
+            <Label>{LAST_UPDATED}:</Label> you can now send a book as a digital gift, with a link the other person can open without an account. We explain who can see it and how to turn it off in{" "}
+            <a href="#digital-gifts" className="ss-link">
+              Who can open a digital gift
+            </a>
+            .
+          </li>
+          <li>
+            <Label>December 21, 2026:</Label> each sign-in email now has a 6-digit code as well as the link, so you can sign in on a browser or Home Screen app the link doesn&apos;t open in. We keep
             only a scrambled copy of the code, deleted with the link, as{" "}
             <a href="#what-we-collect" className="ss-link">
               What we collect

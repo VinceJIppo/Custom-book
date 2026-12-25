@@ -157,6 +157,14 @@ describe("contact page requests", () => {
     expect(claim).toMatch(/Photos:\n.+\n.+/);
   });
 
+  it("never keeps the key of a digital gift: a message sent from its page says only which kind of page it was", async () => {
+    const user = await makeUser("parent@example.com");
+    const res = await createSupportRequest({ user, category: "other", kind: "question", message: "The page said something went wrong.", fromPath: `/gift/${"k".repeat(24)}` });
+    if (!res.ok) throw new Error(res.message);
+    expect(await db.supportRequest.findUniqueOrThrow({ where: { reference: res.reference! } })).toMatchObject({ fromPath: "/gift/[key]" });
+    expect(JSON.stringify(mail().lastTo(SUPPORT))).not.toContain("k".repeat(24));
+  });
+
   it("only attaches the parent's own order, and asks for one when they have orders", async () => {
     const someoneElse = await makeUser("other@example.com");
     const theirs = await shippedOrder(someoneElse.id);

@@ -5,7 +5,7 @@ import { requireOnboardedUser } from "@/lib/session";
 import { fulfillCheckout, getOrder, isAdmin, orderBooks, quoteOf } from "@/lib/orders/service";
 import { booksPhrase, copiesIn, orderLines } from "@/lib/orders/items";
 import { customerLines, formatMoney, SHIPPING_LABELS } from "@/lib/orders/pricing";
-import { historyMessage, STATUS_LABELS, type OrderStatus, type StatusEvent, showsArrival } from "@/lib/orders/status";
+import { historyMessage, isReversed, STATUS_LABELS, type OrderStatus, type StatusEvent, showsArrival } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
 import { viewerTimes } from "@/lib/time";
 import { CalendarDate } from "@/components/CalendarDate";
@@ -17,6 +17,8 @@ import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import { homeScreenTipsWanted, orderShowsTip } from "@/lib/homeScreen/tips";
 import { testPaymentOf, testPaymentProblem } from "@/lib/orders/testOrders";
+import { GiftIcon } from "@/components/gift/GiftIcon";
+import { db } from "@/lib/db";
 import { DeleteTestOrder } from "@/app/admin/orders/DeleteTestOrder";
 import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
 
@@ -52,7 +54,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         : null,
     ),
   );
-  const [times, tips] = await Promise.all([viewerTimes(), homeScreenTipsWanted(user)]);
+  // A paid book can be sent as a digital gift right away (lib/books/gift.ts). Only its parent sends it, not an admin looking at the order.
+  const giftable = order.userId === user.id && order.paidAt && !isReversed(order.status) ? lines.flatMap((l) => l.bookId ?? []) : [];
+  const [times, tips, gifts] = await Promise.all([
+    viewerTimes(),
+    homeScreenTipsWanted(user),
+    giftable.length ? db.book.findMany({ where: { id: { in: giftable }, userId: user.id, status: "ready" }, select: { id: true, title: true }, orderBy: { title: "asc" } }) : [],
+  ]);
   const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
   const disputed = order.status === "disputed";
 
@@ -178,6 +186,26 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </p>
         )}
       </section>
+
+      {gifts.length > 0 && (
+        <section className="ss-card space-y-3" data-testid="order-gift">
+          <h2 className="title">{showsArrival(order.status) ? "Let them open it today" : "Send it as a gift"}</h2>
+          <p className="text-ink-muted">
+            {showsArrival(order.status) ? "While the printed book is on its way, send" : "Send"} a link that opens like a wrapped present. They tap to unwrap it and read the whole book on a phone or a computer, with no account.
+          </p>
+          <ul className="space-y-3">
+            {gifts.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                {gifts.length > 1 && <span className="min-w-0 break-words font-semibold">{b.title}</span>}
+                <Link href={`/books/${b.id}/gift`} aria-label={gifts.length > 1 ? `Send gift link for ${b.title}` : undefined} className="ss-btn ss-btn--secondary" data-testid="order-gift-link">
+                  <GiftIcon />
+                  Send gift link
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Once paid and on its way as it should be, below the status: a quiet home screen tip, unless hidden (lib/homeScreen/tips.ts).
           Never under a problem (a failed, rejected, cancelled, refunded or disputed order). Hidden inside the home screen app (ss-home-tip). */}

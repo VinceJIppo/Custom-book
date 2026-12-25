@@ -21,6 +21,10 @@ function trackingLines(order: Order): string[] {
   return [order.trackingUrl ? `Track the parcel here: ${order.trackingUrl}` : order.trackingNumber ? `Tracking number: ${order.trackingNumber}` : "Tracking details will appear on your order page."];
 }
 
+/** On the confirmation: the digital gift (lib/books/gift.ts), offered on the order page the email's button opens. */
+const GIFT_LINE = "Is it a gift? Open your order to send a link they can unwrap and read today, while the printed book is on its way.";
+const GIFT_LINE_MANY = "Are they gifts? Open your order to send links they can unwrap and read today, while the printed books are on their way.";
+
 type EmailBook = { bookTitle: string; quantity: number; pageCount: number };
 type Content = { subject: string; heading: string; lines: string[]; list?: Array<{ text: string; note?: string; right?: string }>; afterList?: string[] };
 
@@ -42,7 +46,7 @@ function content(order: Order, status: string, books: EmailBook[]): Content | nu
           heading: "Thank you for your order",
           lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${n} books to the printer:`],
           list,
-          afterList: ["They're printed together and shipped together. We'll email you again when they ship."],
+          afterList: ["They're printed together and shipped together. We'll email you again when they ship.", GIFT_LINE_MANY],
         };
       case "shipped":
         return {
@@ -63,7 +67,7 @@ function content(order: Order, status: string, books: EmailBook[]): Content | nu
   }
   switch (status) {
     case "paid":
-      return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending "${title}" to the printer.`, "We'll email you again when it ships."] };
+      return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending "${title}" to the printer.`, "We'll email you again when it ships.", GIFT_LINE] };
     case "shipped":
       return {
         subject: `On its way: ${title}`,

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { errorMessage, log } from "@/lib/log";
 import { getOptionalUser } from "@/lib/auth";
+import { hideGiftKey } from "@/lib/books/giftLink";
 import { serverBuild } from "@/lib/siteHealth/build";
 import { saveClientReportSoon } from "@/lib/siteHealth/reports";
 import { errorLine, packDetails, tidyError } from "@/components/brand/codeReport";
@@ -146,8 +147,8 @@ export async function POST(req: NextRequest) {
   } catch {
     return quiet();
   }
-  // Paths and file names only: anything else is dropped so the log line stays clean.
-  const clean = (s: string) => s.replace(/[^\w/.\-]/g, "");
+  // Paths and file names only: anything else is dropped so the log line stays clean, and so is a gift link's key.
+  const clean = (s: string) => hideGiftKey(s.replace(/[^\w/.\-]/g, ""));
   const browser = (ua: string) => ua.replace(/[^\w ./;:()-]/g, "");
   const kind = (body as { kind?: unknown } | null)?.kind;
   if (kind === "error") {

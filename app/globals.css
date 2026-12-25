@@ -2,6 +2,7 @@
 @import "./brand/tokens.css";
 @import "./brand/storystar.css";
 @import "../components/book/book.css";
+@import "../components/gift/gift.css";
 
 /* StoryStar Direction 1 (storystar-brand/BRAND.md). Every color comes from a token in
    app/brand/tokens.css, so Daytime and Bedtime both work. */

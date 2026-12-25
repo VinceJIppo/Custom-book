@@ -59,8 +59,9 @@ function textOf(book: BookView, s: Slide) {
  * Phone reader: pages fill the screen width and you swipe (or tap Back/Next)
  * between them. Spreads show as one wide picture. Uses the same page
  * components and text fitting as the print files, so it matches the printed book.
+ * `startAt`: 1 opens it at the first page instead of the cover.
  */
-export function PhoneReader({ book }: { book: BookView }) {
+export function PhoneReader({ book, startAt = 0 }: { book: BookView; startAt?: 0 | 1 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
   const [speaking, setSpeaking] = useState(false);
@@ -95,6 +96,12 @@ export function PhoneReader({ book }: { book: BookView }) {
   }, []);
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
+
+  // Already open: at the first page before anyone sees it, with no slide past the cover.
+  useEffect(() => {
+    const el = trackRef.current;
+    if (el && startAt) el.scrollTo({ left: startAt * el.clientWidth, behavior: "instant" });
+  }, [startAt]);
 
   const go = useCallback((i: number) => {
     const el = trackRef.current;

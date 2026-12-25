@@ -23,7 +23,7 @@ export type CoverTextResult = { ok: true; changed: boolean; saved: CoverText } |
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** Commas in any script ("，", "、", "،", "‚" and the small forms), which titles never have. */
-const COMMAS = /[,\u060C\u201A\u3001\uFE10\uFE11\uFE50\uFE51\uFF0C\uFF64]/;
+export const COMMAS = /[,\u060C\u201A\u3001\uFE10\uFE11\uFE50\uFE51\uFF0C\uFF64]/;
 
 /** A book title as the book prints it: one line, a capital first letter, never a comma (the brand's rule for titles). */
 export function cleanTitle(raw: string): { title: string } | { problem: string } {

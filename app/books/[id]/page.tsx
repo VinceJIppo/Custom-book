@@ -14,6 +14,7 @@ import { canEmail, emailsWhenPicturesDone } from "@/lib/books/notify";
 import { newerDrawingsToShow } from "@/lib/books/currentDrawing";
 import { NewerDrawing } from "@/components/NewerDrawing";
 import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
+import { giftAllowed, giftOf } from "@/lib/books/gift";
 
 export const dynamic = "force-dynamic";
 
@@ -41,13 +42,15 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     );
   }
   const error = (await searchParams).error;
-  const [newer, creditUse, view, progress, tips] = await Promise.all([
+  const [newer, creditUse, view, progress, tips, gift] = await Promise.all([
     newerDrawingsToShow(user.id, book),
     bookCreditUse(user.id, book.id),
     book.pages.length ? buildBookView(book, { screen: true }) : null,
     getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email), book }),
     // The home screen tips while the pictures are painted and under the finished book, unless hidden (lib/homeScreen/tips.ts).
     homeScreenTipsWanted(user),
+    // "Send gift link": for a book that is ordered or has a gift link already (lib/books/gift.ts).
+    book.status === "ready" && (!!giftOf(book) || giftAllowed(user, book.id)),
   ]);
   return (
     <div className="space-y-4">
@@ -60,7 +63,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         </p>
       )}
       {cards(newer)}
-      <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} />
+      <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} />
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}
         <Link href={`/contact?topic=changes&book=${book.id}#help`} className="ss-link" data-testid="report-book-problem">

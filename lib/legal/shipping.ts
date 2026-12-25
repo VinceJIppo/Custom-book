@@ -125,6 +125,7 @@ export const SHIPPING: LegalPage = {
       ],
       "bullets": [
         "The packing slip shows the book title, the recipient's name and address and the order number. It shows no prices and nothing about who ordered it.",
+        "You don't have to wait for the mail. Once you've ordered, choose Send gift link on your order page to send a link they can unwrap and read on a phone or a computer, with no account.",
         "The printer can't add a note to the box. To include a message, write it on the book's dedication page before you make the print files.",
         "Each order ships to one address. To send books to two homes, place two orders."
       ]

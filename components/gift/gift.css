@@ -1,0 +1,543 @@
+/* A digital gift being opened (components/gift/GiftOpening.tsx). Every color is a token. The stage is the
+   star ceiling over the whole window; data-step on it says how far along the unwrapping is. */
+
+/* While the parcel covers the window the page behind keeps its place but can't be reached or scrolled. */
+html:has(.gift-stage:not([data-step="opening"])) {
+  overflow: hidden;
+}
+/* A phone held sideways paints the strips beside its notch in the page's own color: sky, like the stage. */
+html:has(.gift-stage:not([data-step="opening"])),
+html:has(.gift-stage:not([data-step="opening"])) body {
+  background: var(--ceiling);
+}
+body:has(.gift-stage) :is(.ss-header, .ss-footer) {
+  visibility: hidden;
+}
+body:has(.gift-stage[data-step="opening"]) :is(.ss-header, .ss-footer) {
+  visibility: visible;
+}
+/* A visitor came to open a present, not to shop: the header keeps only the wordmark and the moon button. */
+body:has(.gift-page) .ss-header :is(.ss-nav, .ss-menu-btn, .ss-header__cta) {
+  display: none;
+}
+body:has(.gift-page) .ss-header__logo {
+  margin-right: auto;
+}
+
+@layer components {
+  .gift-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    background: var(--ceiling);
+    color: var(--on-ceiling);
+  }
+  .gift-stage :focus-visible {
+    outline-color: var(--on-ceiling);
+  }
+  .gift-stage__inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    min-height: 100%;
+    padding: max(52px, 7svh) 20px 0;
+    text-align: center;
+  }
+
+  .gift-sky {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .gift-sky .ss-star,
+  .gift-sky .ss-dot {
+    position: absolute;
+  }
+  .gift-sky .ss-dot {
+    border-radius: 99px;
+  }
+  .gift-stage :is(.st-butter) {
+    color: var(--buttercup);
+  }
+  .gift-stage :is(.st-cream) {
+    color: var(--on-ceiling);
+  }
+  .gift-stage :is(.st-ballet) {
+    color: var(--ballet);
+  }
+  .gift-sky .ss-star {
+    transform: rotate(var(--turn));
+    animation: gift-twinkle 4.2s var(--wait) ease-in-out infinite;
+  }
+
+  .gift-preview {
+    margin: 0 0 var(--space-2);
+  }
+  .gift-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+  }
+
+  /* Opens and shuts smoothly, so nothing jumps when the note takes the place of the words. */
+  .gift-fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    justify-items: center;
+    width: 100%;
+    transition:
+      grid-template-rows 0.6s ease-in-out,
+      opacity 0.35s ease-out;
+  }
+  .gift-fold--shut {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  .gift-fold > * {
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .gift-words__for,
+  .gift-words__from {
+    margin: 0;
+  }
+  .gift-words__from {
+    padding-bottom: var(--space-6);
+  }
+  /* Clear of the stars down the sides, even for a long name. */
+  .gift-words {
+    padding: 0 var(--space-6);
+  }
+  .gift-words__for {
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .gift-words__name {
+    margin: var(--space-2) 0;
+    max-width: 100%;
+    font-family: var(--font-display);
+    /* As big as lets its longest word (--letters) stay whole on a phone. */
+    font-size: clamp(24px, calc((100vw - 88px) / (0.62 * var(--letters, 1))), clamp(34px, 9vw, 56px));
+    line-height: 1.15;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  /* "main h1" sets the display face for every page heading, so the script needs the longer selector. */
+  main h1.gift-words__name--script {
+    font-family: var(--font-script);
+    font-size: clamp(28px, calc((100vw - 88px) / (0.46 * var(--letters, 1))), clamp(60px, 17vw, 96px));
+    /* Room for the tails of its p, y and j above the next line. */
+    line-height: 1.3;
+    margin: 0;
+  }
+
+  /* The parcel: the book, wrapped in paper a little bigger than it is. */
+  .gift-parcel {
+    position: relative;
+    flex: none;
+    width: min(64vw, calc(40svh * var(--tw) / var(--th)), 360px);
+    margin: var(--space-3) 0;
+    perspective: 1400px;
+  }
+  /* Only once a tap would be heard (the page's code is running). */
+  .gift-stage[data-step="wrapped"][data-ready] .gift-parcel {
+    cursor: pointer;
+    animation: gift-nudge 5s 1.6s ease-in-out infinite;
+  }
+  .gift-book {
+    position: relative;
+    aspect-ratio: var(--tw) / var(--th);
+    transform-style: preserve-3d;
+    text-align: left;
+  }
+  .gift-book__page,
+  .gift-book__cover,
+  .gift-book__front,
+  .gift-book__inside {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-book);
+  }
+  /* The book's shadow is under its page, which stays still: on the cover, it would cut into the cover as it swings. */
+  .gift-book__page {
+    overflow: hidden;
+    box-shadow: var(--shadow-book);
+  }
+  .gift-book__cover {
+    transform-origin: left center;
+    transform-style: preserve-3d;
+  }
+  .gift-book__front,
+  .gift-book__inside {
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .gift-book__inside {
+    transform: rotateY(180deg);
+  }
+
+  .gift-wrap {
+    position: absolute;
+    inset: -12px;
+  }
+  .gift-paper {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50.2%;
+    overflow: hidden;
+    background: var(--on-ceiling);
+    color: var(--ceiling);
+  }
+  .gift-paper .ss-star {
+    position: absolute;
+    opacity: 0.85;
+  }
+  .gift-paper--left {
+    left: 0;
+    border-radius: var(--radius-book) 0 0 var(--radius-book);
+    transform-origin: left center;
+  }
+  .gift-paper--right {
+    right: 0;
+    border-radius: 0 var(--radius-book) var(--radius-book) 0;
+    transform-origin: right center;
+    box-shadow: inset 1px 0 0 color-mix(in srgb, var(--on-accent) 12%, transparent);
+  }
+  .gift-ribbon {
+    position: absolute;
+    background: var(--ballet);
+  }
+  .gift-ribbon--up {
+    top: 0;
+    bottom: 0;
+    left: 44%;
+    width: 12%;
+    box-shadow:
+      inset 3px 0 0 var(--ballet),
+      inset 4.5px 0 0 color-mix(in srgb, var(--on-accent) 22%, var(--ballet)),
+      inset -3px 0 0 var(--ballet),
+      inset -4.5px 0 0 color-mix(in srgb, var(--on-accent) 22%, var(--ballet));
+  }
+  .gift-ribbon--across {
+    left: 0;
+    right: 0;
+    top: 38%;
+    height: 12%;
+    box-shadow:
+      inset 0 3px 0 var(--ballet),
+      inset 0 4.5px 0 color-mix(in srgb, var(--on-accent) 22%, var(--ballet)),
+      inset 0 -3px 0 var(--ballet),
+      inset 0 -4.5px 0 color-mix(in srgb, var(--on-accent) 22%, var(--ballet));
+  }
+  .gift-bow {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    width: 74%;
+    margin-left: -37%;
+    /* The knot (62 of the drawing's 140) sits on the crossing. */
+    transform: translateY(-44%);
+    overflow: visible;
+    fill: var(--ballet);
+    stroke: color-mix(in srgb, var(--on-accent) 45%, var(--ballet));
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .gift-bow__fold {
+    fill: color-mix(in srgb, var(--on-accent) 26%, var(--ballet));
+    stroke: none;
+  }
+  .gift-bow * {
+    transform-box: view-box;
+    transform-origin: 100px 62px;
+  }
+
+  .gift-burst {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    pointer-events: none;
+  }
+  .gift-burst .ss-star {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    animation: gift-fly 1.25s calc(0.6s + var(--wait)) cubic-bezier(0.16, 0.7, 0.4, 1) both;
+  }
+
+  /* The note: a card with pink piping, like the other cards. */
+  .gift-note {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 22px 26px 18px;
+    border-radius: var(--radius-sm);
+    background: var(--paper-raised);
+    color: var(--ink);
+    box-shadow:
+      inset 0 0 0 6px var(--paper-raised),
+      inset 0 0 0 7.5px var(--ballet);
+    text-align: left;
+  }
+  .gift-note blockquote {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 28px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .gift-note figcaption {
+    margin-top: var(--space-2);
+    font-family: var(--font-script);
+    font-size: 32px;
+    line-height: 38px;
+    color: var(--ballet-deep);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .gift-extras > :first-child {
+    margin-top: var(--space-6);
+  }
+  .gift-printed {
+    margin: var(--space-3) 0 0;
+  }
+
+  /* The button stays in reach on a short screen: a long note slides under its strip of sky. */
+  .gift-go {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    width: 100%;
+    max-width: 520px;
+    padding: 20px 0 max(20px, env(safe-area-inset-bottom));
+  }
+  .gift-stage[data-step="unwrapped"] .gift-go {
+    background: var(--ceiling);
+  }
+
+  /* Unwrapping ------------------------------------------------------------ */
+  .gift-stage[data-step="unwrapping"] .gift-parcel {
+    animation: gift-jump 0.55s ease-out both;
+  }
+  /* Faded, never hidden: a hidden button would lose the keyboard's focus. */
+  .gift-stage[data-step="unwrapping"] .gift-go {
+    animation: gift-leave 0.2s ease-out both;
+  }
+  .gift-stage[data-step="unwrapping"] .gift-bow__loop {
+    animation: gift-loop 0.42s 0.1s ease-in both;
+  }
+  .gift-stage[data-step="unwrapping"] .gift-bow__knot {
+    animation: gift-loop 0.2s 0.42s ease-in both;
+  }
+  .gift-stage[data-step="unwrapping"] .gift-bow__tail--left {
+    animation: gift-tail 0.5s 0.32s ease-in both;
+    --away: -34px;
+  }
+  .gift-stage[data-step="unwrapping"] .gift-bow__tail--right {
+    animation: gift-tail 0.5s 0.32s ease-in both;
+    --away: 34px;
+  }
+  .gift-stage[data-step="unwrapping"] .gift-ribbon--up {
+    animation: gift-ribbon-up 0.45s 0.45s ease-in both;
+  }
+  .gift-stage[data-step="unwrapping"] .gift-ribbon--across {
+    animation: gift-ribbon-across 0.45s 0.4s ease-in both;
+  }
+  .gift-stage[data-step="unwrapping"] .gift-paper--left {
+    animation: gift-paper-left 0.95s 0.7s cubic-bezier(0.5, 0, 0.7, 0.6) both;
+  }
+  .gift-stage[data-step="unwrapping"] .gift-paper--right {
+    animation: gift-paper-right 0.95s 0.7s cubic-bezier(0.5, 0, 0.7, 0.6) both;
+  }
+  .gift-stage[data-step="unwrapping"] .gift-book {
+    animation: gift-rise 1s 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  /* After the note, so that someone still tapping the same spot sees the book and the note before it opens. */
+  .gift-stage[data-step="unwrapped"] .gift-go {
+    animation: gift-appear 0.5s 0.8s ease-out both;
+  }
+
+  /* The cover swings open and the page behind comes into view -------------- */
+  .gift-stage[data-step="opening"] {
+    pointer-events: none;
+    animation: gift-leave 0.25s 0.95s ease-in both;
+  }
+  .gift-stage[data-step="opening"] :is(.gift-words, .gift-extras, .gift-go, .gift-preview) {
+    animation: gift-hide 0.25s ease-out both;
+  }
+  .gift-stage[data-step="opening"] .gift-parcel {
+    z-index: 3;
+    /* Gone before the sky is, so two copies of the first page are never on top of each other. */
+    animation:
+      gift-closer 1.2s ease-in-out both,
+      gift-leave 0.15s 0.85s ease-in both;
+  }
+  .gift-stage[data-step="opening"] .gift-book__cover {
+    animation: gift-cover 0.95s ease-in-out both;
+  }
+
+  /* A phone held sideways, or a page zoomed in: the parcel stays put on the left, with the words, the note
+     and the button beside it. (It is moved by "translate" because its animations set "transform".) */
+  @media (max-height: 480px) and (min-width: 560px) {
+    .gift-stage .gift-stage__inner {
+      padding: 20px 24px 0 44vw;
+    }
+    .gift-stage .gift-parcel {
+      position: fixed;
+      left: 23vw;
+      top: 50%;
+      translate: -50% -50%;
+      width: min(32vw, calc(66svh * var(--tw) / var(--th)));
+      margin: 0;
+    }
+    .gift-stage .gift-words__name {
+      font-size: 34px;
+    }
+    main h1.gift-words__name--script.gift-words__name {
+      font-size: 60px;
+    }
+    .gift-extras > :first-child {
+      margin-top: 0;
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  /* Room beside the book: it slides over so the open pair sits in the middle. */
+  .gift-stage {
+    --slide: 50%;
+  }
+}
+
+@keyframes gift-twinkle {
+  50% {
+    transform: rotate(var(--turn)) scale(0.72);
+    opacity: 0.6;
+  }
+}
+@keyframes gift-nudge {
+  0%,
+  12%,
+  100% {
+    transform: none;
+  }
+  2%,
+  6%,
+  10% {
+    transform: rotate(-1.6deg) scale(1.02);
+  }
+  4%,
+  8% {
+    transform: rotate(1.6deg) scale(1.02);
+  }
+}
+@keyframes gift-jump {
+  30% {
+    transform: scale(0.95);
+  }
+  70% {
+    transform: scale(1.03);
+  }
+}
+@keyframes gift-loop {
+  to {
+    transform: scale(0);
+  }
+}
+@keyframes gift-tail {
+  to {
+    transform: translate(var(--away), 90px);
+    opacity: 0;
+  }
+}
+@keyframes gift-ribbon-up {
+  to {
+    transform: translateY(105%);
+    opacity: 0;
+  }
+}
+@keyframes gift-ribbon-across {
+  to {
+    transform: translateX(-105%);
+    opacity: 0;
+  }
+}
+@keyframes gift-paper-left {
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: perspective(1200px) translateX(-26%) rotateY(-118deg);
+    opacity: 0;
+  }
+}
+@keyframes gift-paper-right {
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: perspective(1200px) translateX(26%) rotateY(118deg);
+    opacity: 0;
+  }
+}
+@keyframes gift-rise {
+  from {
+    transform: scale(0.94);
+  }
+}
+@keyframes gift-fly {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y) + 4vmin)) rotate(var(--turn)) scale(1);
+    opacity: 0;
+  }
+}
+@keyframes gift-appear {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@keyframes gift-hide {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes gift-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes gift-closer {
+  to {
+    transform: translateX(var(--slide, 0)) scale(1.3);
+  }
+}
+@keyframes gift-cover {
+  to {
+    transform: rotateY(-172deg);
+  }
+}

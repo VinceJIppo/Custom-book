@@ -6,6 +6,7 @@ import { unstable_isUnrecognizedActionError, usePathname } from "next/navigation
 import { Star } from "@/components/brand/Star";
 import { pageBuild, reportErrorOnce } from "@/components/clientReport";
 import { caughtError } from "@/components/brand/codeReport";
+import { hideGiftKey } from "@/lib/books/giftLink";
 
 /**
  * A form on a page opened before StoryStar was redeployed points at the old server code, so the
@@ -44,7 +45,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   const noAnswer = !stale && isNoAnswer(error);
   const offline = !stale && !noAnswer && isConnectionError(error);
   const path = usePathname();
-  const contact = `/contact?${new URLSearchParams({ topic: "other", ...(digest ? { ref: digest } : {}), ...(path ? { from: path } : {}) }).toString()}#help`;
+  const contact = `/contact?${new URLSearchParams({ topic: "other", ...(digest ? { ref: digest } : {}), ...(path ? { from: hideGiftKey(path) } : {}) }).toString()}#help`;
   const sort = stale ? "stale" : noAnswer ? "no-answer" : offline ? "offline" : "error";
   useEffect(() => {
     reportErrorOnce(error, () => ({ kind: "page-error", sort, digest: (digest ?? "").slice(0, 64), path: location.pathname.slice(0, 200), pageBuild: pageBuild(), error: caughtError(error) }));

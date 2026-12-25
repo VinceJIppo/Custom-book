@@ -19,6 +19,7 @@ import { showsArrival, STATUS_LABELS as ORDER_STATUS_LABELS, type OrderStatus, t
 import { checkTurnstile, hashIp, turnstileEnabled } from "../security/turnstile";
 import { CATEGORIES, isCategory, SUPPORT_STATUSES, type SupportCategory, type SupportPriority, type SupportStatus } from "./categories";
 import { brandedHtml } from "../email/layout";
+import { hideGiftKey } from "../books/giftLink";
 
 export const MAX_SUPPORT_PHOTOS = 4;
 const MESSAGE_MIN = 10;
@@ -238,7 +239,7 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
           bookId: book?.id ?? null,
           message,
           details: details as Prisma.InputJsonValue,
-          fromPath: clean(input.fromPath, 200)?.startsWith("/") ? clean(input.fromPath, 200) : null,
+          fromPath: clean(input.fromPath, 200)?.startsWith("/") ? hideGiftKey(clean(input.fromPath, 200)!) : null,
           errorRef: clean(input.errorRef, 80) ?? null,
           appVersion: process.env.RENDER_GIT_COMMIT?.slice(0, 12) ?? null,
           ipHash: input.user ? null : ipHash,

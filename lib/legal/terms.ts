@@ -35,7 +35,7 @@ export const TERMS: LegalPage = {
       "id": "who-can-use-storystar",
       "heading": "2. Who can use StoryStar",
       "paragraphs": [
-        "StoryStar is for parents and family grown-ups. You must be 18 or older to create an account, and we ask you to confirm this when you join. Children don't use StoryStar or have accounts. You make the book and share it with them.",
+        "StoryStar is for parents and family grown-ups. You must be 18 or older to create an account, and we ask you to confirm this when you join. Children can't have accounts. You make the book and share it with them.",
         "You may upload photos of a child only if you are that child's parent or legal guardian, or you have their parent's or guardian's permission. You may upload photos of a grown-up only if they are you or they have given you permission. We ask you to confirm this for each person you add, or once for everyone you add when you add your family from photos. For anyone other than you and your own child, please get that permission in writing, such as a text or email, and be ready to show it if we or Lulu ask.",
         "StoryStar is for making books for yourself, your family and your friends. You may not use it to make books for sale or to run a business unless we agree in writing."
       ],
@@ -77,7 +77,7 @@ export const TERMS: LegalPage = {
         "The purposes are to:"
       ],
       "bullets": [
-        "run StoryStar for you and show your books to you",
+        "run StoryStar for you, show your books to you and show a book you send as a digital gift to anyone who has its link",
         "write your story and draw your child's character, the pages and the cover",
         "make print files and have your book printed and shipped",
         "check for safety, misuse and legal problems, and keep the records the law requires",

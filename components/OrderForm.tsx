@@ -155,7 +155,7 @@ export function OrderForm({
           3. Gift note
         </h2>
         <p className="body-s mb-4 text-ink-muted">
-          Saved with the order so you remember who it was for. The printer can&apos;t put notes in the box; to have a message printed inside the book, edit its dedication page before making the print files.
+          Saved with the order so you remember who it was for. The printer can&apos;t put notes in the box; to have a message printed inside the book, edit its dedication page before making the print files. Once you&apos;ve ordered, you can also send a link they can unwrap and read the same day.
         </p>
         <textarea
           name="giftNote"

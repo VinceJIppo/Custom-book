@@ -8,6 +8,7 @@ import { retryBookAction } from "@/app/actions";
 import { addToCartAction } from "@/app/cart/actions";
 import { RedrawCover } from "@/components/RedrawCover";
 import { Star } from "@/components/brand/Star";
+import { GiftIcon } from "@/components/gift/GiftIcon";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import type { BookView } from "@/lib/books/viewTypes";
@@ -117,8 +118,9 @@ export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) =>
  * Polls the book's status while it is being generated, then shows the flipbook. `homeScreenTips`: the
  * page may show its "put StoryStar on your home screen" tips (lib/homeScreen/tips.ts, asked on the
  * server): while the pictures are painted, and under the finished book with "Hide this tip".
+ * `gift`: the parent may send this book as a digital gift (lib/books/gift.ts giftAllowed).
  */
-export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean }) {
+export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false, gift = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean; gift?: boolean }) {
   const [state, setState] = useState(initial);
   const generating = state.status === "generating";
   const router = useRouter();
@@ -206,6 +208,12 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
                   Add to cart
                 </button>
               </form>
+            )}
+            {gift && state.status === "ready" && (
+              <Link href={`/books/${bookId}/gift`} className="ss-btn ss-btn--secondary" data-testid="send-gift">
+                <GiftIcon />
+                Send gift link
+              </Link>
             )}
           </div>
         )}

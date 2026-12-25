@@ -6,8 +6,8 @@
  * - "Rejected form post": a form post answered 400, 404, 405 or 409. The visitor then sees a bare white
  *   page such as "Invalid Server Action request.". Whether it came from one of the site's own pages and
  *   whether that page's code sent it (Next's action header) tell a real person's form from a bot's.
- * Only the method, the path (never the query, which can carry a sign-in code or a search), the status
- * and the time are logged, and never anything a form held.
+ * Only the method, the path (never the query, which can carry a sign-in code or a search, nor a gift
+ * link's key), the status and the time are logged, and never anything a form held.
  *
  * It also lets the website stop promptly at a deploy. The server then answers the requests it has and
  * waits for its connections to close, which some never would by themselves:
@@ -23,6 +23,7 @@
  * close too, which Next calls when the website is asked to stop.
  */
 import http from "node:http";
+import { hideGiftKey } from "../books/giftLink";
 import { log } from "../log";
 
 export const SLOW_REQUEST_MS = 5000;
@@ -63,7 +64,7 @@ export function watchSlowRequests(opts: { server?: { prototype: Pick<http.Server
     if (event === "request") {
       const [req, res] = args as [http.IncomingMessage, http.ServerResponse];
       const started = Date.now();
-      const path = (req.url ?? "").split("?")[0];
+      const path = hideGiftKey((req.url ?? "").split("?")[0]);
       const form = formPost(req);
       const open = waiting.get(this) ?? new Set();
       waiting.set(this, open.add(req));
