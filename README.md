@@ -371,11 +371,14 @@ Browser ── Next.js App Router (server actions, API routes)
   passed on to short-lived links; its page carries no account or book ids (only the pictures' short-lived storage links do), is kept out of search engines, sends no
   referrer, and its key is left out of our logs and health reports.
 - "Delete this child and everything about them" removes their files and all DB rows.
+- "Delete this book", at the bottom of a book's page, removes one book the same way (`lib/books/deleteBook.ts`).
+  It is refused while a paid order still needs the book (not shipped yet, or waiting for a fix), and never gives
+  back a place in the daily limits.
 - Logs strip image data and base64 (`lib/log.ts`).
 - Daily cost and book caps; a cost estimate is shown before every book.
 - Orders: only the final PDFs go to the printer (frozen copies, via signed links). Webhooks are
   signature-checked (Stripe signing secret; Lulu HMAC with your API secret). Deleting a child
-  deletes their order PDFs; paid orders stay as records without the book link.
+  or a book deletes its order PDFs; paid orders stay as records without the book link.
 
 ## Project layout
 

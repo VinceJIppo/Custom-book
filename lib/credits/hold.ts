@@ -25,6 +25,8 @@ export function jobEstimate(type: string): number {
   // The set picture: up to 2 draws at 1K and 2 checks, inside one page's figure.
   if (type === "page.illustrate" || type === "page.edit" || type === "book.cover" || type === "book.set") return pic;
   if (type === "character.sheet") return (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perSheetOption * 2;
+  // Clearing up after a deleted account or book never costs anything.
+  if (type === "account.sweep" || type === "book.sweep") return 0;
   return 0.05;
 }
 

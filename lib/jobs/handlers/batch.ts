@@ -89,11 +89,18 @@ export async function batchHandler(job: GenerationJob): Promise<JobOutcome> {
     return { result: { pictures: pictureKeys.length, fallback: String(err).slice(0, 200) } };
   }
   const payload: PollPayload = { names, keys: pictureKeys, startedAt: new Date().toISOString() };
-  await enqueue("book.batch.poll", payload as unknown as Prisma.InputJsonValue, {
-    userId: book.userId,
-    bookId: book.id,
-    runAfter: new Date(Date.now() + getConfig().BATCH_POLL_SECONDS * 1000),
-  });
+  try {
+    await enqueue("book.batch.poll", payload as unknown as Prisma.InputJsonValue, {
+      userId: book.userId,
+      bookId: book.id,
+      runAfter: new Date(Date.now() + getConfig().BATCH_POLL_SECONDS * 1000),
+    });
+  } catch (err) {
+    if (await db.book.count({ where: { id: book.id } })) throw err;
+    // The book (or its child) was deleted while its pictures were being sent: nobody would ever collect them.
+    await stopBatches([{ id: job.id, userId: book.userId, bookId: book.id, payload, unpaid: false }]);
+    throw new PermanentProviderError("Book no longer exists");
+  }
   return { result: { pictures: pictureKeys.length, batches: names } };
 }
 
@@ -208,26 +215,48 @@ async function chargeFinishedBatches(poll: { id: string; userId: string; bookId:
 }
 
 /**
- * Stops overnight batches still waiting at the image provider for the matching jobs, and
- * deletes them there (their book or whole account is being deleted). A batch that already
- * finished is charged first (the image service bills it either way). Best effort: a failure
- * is logged and never blocks the delete.
+ * A job that waits for overnight batches, about to be deleted. `unpaid`: it was still queued, no worker will
+ * run it now, and what its batches cost was not charged yet (a check that failed while storing the pictures
+ * was: it waits for its next try with the cost on it).
  */
-export async function cancelProviderBatches(where: Prisma.GenerationJobWhereInput) {
-  const polls = await db.generationJob.findMany({
+export interface TakenPoll {
+  id: string;
+  userId: string;
+  bookId: string | null;
+  payload: unknown;
+  unpaid: boolean;
+}
+
+/**
+ * Takes the matching jobs' batch checks off the queue, so no worker collects (and charges) a batch while
+ * stopBatches does. A check already running collects and charges it itself.
+ */
+export async function takeBatchPolls(where: Prisma.GenerationJobWhereInput, client: Prisma.TransactionClient = db): Promise<TakenPoll[]> {
+  const polls = await client.generationJob.findMany({
     where: { AND: [where, { type: "book.batch.poll", status: { in: ["queued", "running"] } }] },
     select: { id: true, userId: true, bookId: true, status: true, payload: true },
   });
+  const taken: TakenPoll[] = [];
+  for (const { status, ...poll } of polls) {
+    const claim = async (more: Prisma.GenerationJobWhereInput) => (await client.generationJob.updateMany({ where: { id: poll.id, status: "queued", ...more }, data: { status: "cancelled" } })).count === 1;
+    const unpaid = status === "queued" && (await claim({ costUsd: 0 }));
+    if (!unpaid) await claim({});
+    taken.push({ ...poll, unpaid });
+  }
+  return taken;
+}
+
+/**
+ * Stops the overnight batches these jobs waited for, and deletes them at the image provider. A batch that
+ * already finished is charged first (the image service bills it either way). Best effort: a failure
+ * is logged and never blocks the delete.
+ */
+export async function stopBatches(polls: TakenPoll[]): Promise<number> {
   const names = [...new Set(polls.flatMap((j) => (j.payload as { names?: string[] } | null)?.names ?? []))];
   if (!names.length) return 0;
   const provider = getImageProvider();
   if (!supportsBatch(provider)) return 0;
-  for (const poll of polls.filter((p) => p.status === "queued")) {
-    // Claimed first, so no worker collects (and charges) the same batch at the same moment. A check
-    // already running collects and charges it itself.
-    const claimed = await db.generationJob.updateMany({ where: { id: poll.id, status: "queued" }, data: { status: "cancelled" } });
-    if (claimed.count === 1) await chargeFinishedBatches(poll, provider);
-  }
+  for (const poll of polls) if (poll.unpaid) await chargeFinishedBatches(poll, provider);
   if (!provider.cancelIllustrationBatch) return 0;
   let cancelled = 0;
   for (const name of names) {
@@ -239,4 +268,9 @@ export async function cancelProviderBatches(where: Prisma.GenerationJobWhereInpu
     }
   }
   return cancelled;
+}
+
+/** Stops the overnight batches of the matching jobs (their book or whole account is being deleted). */
+export async function cancelProviderBatches(where: Prisma.GenerationJobWhereInput) {
+  return stopBatches(await takeBatchPolls(where));
 }

@@ -40,6 +40,9 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
 export const REVERSED_STATUSES: OrderStatus[] = ["refunded", "disputed"];
 export const isReversed = (status: string) => (REVERSED_STATUSES as string[]).includes(status);
 
+/** Orders nothing was paid for: they are simply removed when their book or account is deleted. */
+export const UNPAID_ORDER_STATUSES: OrderStatus[] = ["awaiting_payment", "payment_failed", "expired"];
+
 /** Orders the worker keeps checking with the printer. */
 export const OPEN_PRINT_STATUSES: OrderStatus[] = ["created", "in_production", "shipped"];
 

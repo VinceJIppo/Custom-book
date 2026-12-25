@@ -139,8 +139,10 @@ export function watchWork(doc: VisibleDocument, o: WatchOptions): () => void {
 }
 
 /** One ask of app/api/busy: throws on anything but a proper answer. */
-async function askBusy(what: WatchKind, id: string, signal: AbortSignal): Promise<WorkAnswer> {
+export async function askBusy(what: WatchKind, id: string, signal: AbortSignal): Promise<WorkAnswer> {
   const res = await fetch(`/api/busy?${new URLSearchParams({ what, id }).toString()}`, { cache: "no-store", signal });
+  // Deleted meanwhile (on another device, say): news like any other, so the page is asked for again and says it is gone.
+  if (res.status === 404) return { busy: false, stamp: "gone" };
   if (!res.ok) throw new Error(`http-${res.status}`);
   const j = (await res.json()) as Partial<WorkAnswer> | null;
   if (typeof j?.busy !== "boolean" || typeof j.stamp !== "string") throw new Error("bad-answer");

@@ -15,6 +15,8 @@ import { newerDrawingsToShow } from "@/lib/books/currentDrawing";
 import { NewerDrawing } from "@/components/NewerDrawing";
 import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
 import { giftAllowed, giftOf } from "@/lib/books/gift";
+import { bookDeletion, type BookDeletion } from "@/lib/books/deleteBook";
+import { DeleteBookSection } from "@/components/DeleteBookSection";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +30,9 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     newer.map((d) => (
       <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} estimateUsd={d.estimateUsd} credits={creditsEnabled()} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
     ));
+  const remove = (deletion: BookDeletion) => <DeleteBookSection bookId={book.id} title={book.title} making={book.status === "generating"} credits={creditsEnabled()} deletion={deletion} />;
   if (book.status === "story_review") {
-    const [newer, sp] = await Promise.all([newerDrawingsToShow(user.id, book), searchParams]);
+    const [newer, deletion, sp] = await Promise.all([newerDrawingsToShow(user.id, book), bookDeletion(user.id, book.id), searchParams]);
     const pages = book.pages.filter((p) => p.kind === "story").map((p) => ({ id: p.id, storyNumber: p.storyNumber ?? p.index, text: p.text }));
     return (
       <div className="space-y-4">
@@ -38,11 +41,12 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         </Link>
         {cards(newer)}
         <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={pages} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} />
+        {remove(deletion)}
       </div>
     );
   }
   const error = (await searchParams).error;
-  const [newer, creditUse, view, progress, tips, gift] = await Promise.all([
+  const [newer, creditUse, view, progress, tips, gift, deletion] = await Promise.all([
     newerDrawingsToShow(user.id, book),
     bookCreditUse(user.id, book.id),
     book.pages.length ? buildBookView(book, { screen: true }) : null,
@@ -51,6 +55,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     homeScreenTipsWanted(user),
     // "Send gift link": for a book that is ordered or has a gift link already (lib/books/gift.ts).
     book.status === "ready" && (!!giftOf(book) || giftAllowed(user, book.id)),
+    bookDeletion(user.id, book.id),
   ]);
   return (
     <div className="space-y-4">
@@ -75,6 +80,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
           This book has used ${creditUse.toFixed(2)} of credits so far. <Link href="/credits" className="ss-link">See your credits</Link>
         </p>
       )}
+      {remove(deletion)}
     </div>
   );
 }

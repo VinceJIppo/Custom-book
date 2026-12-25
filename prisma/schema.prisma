@@ -569,7 +569,7 @@ model Order {
   id                String    @id @default(cuid())
   userId            String
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Null once the child and their books are deleted; the order record stays for history.
+  /// Null once the book (or its child) is deleted; the order record stays for history.
   bookId            String?
   book              Book?     @relation(fields: [bookId], references: [id], onDelete: SetNull)
   bookTitle         String    @default("")

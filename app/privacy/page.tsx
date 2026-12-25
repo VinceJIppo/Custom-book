@@ -40,7 +40,8 @@ export const metadata = {
  * - December 25, 2026: one gift link can hold several of an order's books, and an order can have several such links
  *   (lib/books/pile.ts), each kept with the order (OrderGift): the names on the presents, who they are from and a
  *   note. None of them shows that there are others. The visitor's browser remembers which
- *   ones were unwrapped (ss-presents, components/gift/opened.ts); that never reaches us.
+ *   ones were unwrapped (ss-presents, components/gift/opened.ts); that never reaches us. A parent can delete a
+ *   single book (lib/books/deleteBook.ts).
  * - December 24, 2026: a parent can send a book as a digital gift (lib/books/gift.ts): a link anyone can open
  *   without an account, with the tag's names and a note kept on the book (Book.gift). Nothing about the person who
  *   opens it is asked for or kept, and our own logs and error reports leave the link's key out (lib/books/giftLink.ts).
@@ -104,7 +105,7 @@ const SHORT = [
   "A newborn baby needs no photo at all. We draw them from the words you choose to describe them, and we never keep a photo of the baby.",
   "When you add your family from photos, your browser looks through them on your own phone or computer, and only the photos cut out for the people and dogs you add are sent to us.",
   "Photos are kept in private storage that only your account can reach, encrypted at rest.",
-  "By default, the original photos are deleted as soon as you approve a character. You can delete photos, characters or everything about a child at any time, and your whole account once any printed book you ordered has arrived.",
+  "By default, the original photos are deleted as soon as you approve a character. You can delete photos, characters or everything about a child at any time, a single book unless a print order still needs it, and your whole account once any printed book you ordered has arrived.",
   "We never use your photos or your books for marketing, examples or training.",
   "We never sell your information and we show no ads. StoryStar has no analytics or advertising trackers, and the only cookies we set keep you signed in, show times in your own time zone and remember when you hide a tip.",
   "StoryStar is for grown-ups 18 and older. Children can't have accounts: what we know about a child comes from their parent or guardian.",
@@ -493,8 +494,8 @@ export default function PrivacyPage() {
             title. The app you send the link with handles it under its own privacy policy.
           </li>
           <li>
-            <Label>Turning it off:</Label> the link works until you turn it off on the page where you made it, or delete the person the book is about or your account. Then it stops for everyone, the
-            names and note go, and a link you make later is a new one. A link with several books loses only the present for the person you delete. We can&apos;t take back a picture someone has already saved.
+            <Label>Turning it off:</Label> the link works until you turn it off on the page where you made it, or delete the book, the person it is about or your account. Then it stops for everyone, the
+            names and note go, and a link you make later is a new one. A link with several books loses only the presents for the book or person you delete. We can&apos;t take back a picture someone has already saved.
           </li>
         </ul>
       </Section>
@@ -553,6 +554,11 @@ export default function PrivacyPage() {
             storage, hidden, until you use &ldquo;Delete everything&rdquo;.
           </li>
           <li>
+            <Label>Books:</Label> at the bottom of a book&apos;s page, &ldquo;Delete this book&rdquo; erases its story, pictures and print files straight away, along with any gift link to it and checkouts with it that you
+            didn&apos;t pay for. The people in it and their characters stay, and so do records of paid orders (title, address, status), for our accounts. A book can&apos;t be deleted while a print order still
+            needs it, or while a payment for it is still clearing.
+          </li>
+          <li>
             <Label>Delete everything:</Label> on the page of each child, grown-up or pet, this erases all their photos, characters, books, pages and print files, and checkouts for their books you didn&apos;t pay for. Records of paid orders (title, address,
             status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book.
           </li>
@@ -589,8 +595,8 @@ export default function PrivacyPage() {
             your account.
           </li>
           <li>
-            Checkouts you started but didn&apos;t pay for, with their address, phone number, delivery email and any gift note: until you delete your account, or use Delete everything for the child,
-            grown-up or pet the book is about.
+            Checkouts you started but didn&apos;t pay for, with their address, phone number, delivery email and any gift note: until you delete your account or a book in them, or use Delete everything for the
+            child, grown-up or pet the book is about.
           </li>
           <li>
             Messages you send us, with their photos: 12 months after the conversation ends. They are deleted from our database sooner if you delete your account, along with any you sent from the
@@ -623,11 +629,11 @@ export default function PrivacyPage() {
             pages. To change the email address on your account, write to us.
           </li>
           <li>
-            <Label>Delete:</Label> photos, characters, everything about one person, or your whole account, as described{" "}
+            <Label>Delete:</Label> photos, characters, a book, everything about one person, or your whole account, as described{" "}
             <a href="#deleting" className="ss-link">
               above
             </a>
-            . To delete a single book or anything else, ask us.
+            . To delete anything else, ask us.
           </li>
           <li>
             <Label>Get a copy:</Label> ask us for a copy of the information we hold about you, and we will send it.
@@ -704,7 +710,8 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> one gift link can now hold several books from an order, each its own wrapped present, and the browser it is opened in remembers which ones have been unwrapped.
+            <Label>{LAST_UPDATED}:</Label> one gift link can now hold several books from an order, each its own wrapped present, and the browser it is opened in remembers which ones have been unwrapped. You
+            can also delete a single book yourself, at the bottom of its page.
           </li>
           <li>
             <Label>December 24, 2026:</Label> you can now send a book as a digital gift, with a link the other person can open without an account. We explain who can see it and how to turn it off in{" "}

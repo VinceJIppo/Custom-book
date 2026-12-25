@@ -309,7 +309,7 @@ const isPrintRender = (job: Pick<GenerationJob, "type">) => PRINT_RENDER_JOBS.in
  * the whole-book check and collecting overnight pictures (all image work) wait until it is done.
  * PRINT_RENDER_SIDE_JOBS "all" lifts this (anything but a second render).
  */
-export const LIGHT_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep"];
+export const LIGHT_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep", "book.sweep"];
 
 /** What a slot may claim now: beside a print render, while print renders wait for memory, or anything. */
 export function claimFilter(printing: boolean, holdPrints: boolean): { only?: JobType[]; skip?: JobType[] } {

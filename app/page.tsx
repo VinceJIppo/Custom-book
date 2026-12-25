@@ -51,10 +51,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
   return (
     <div className="space-y-10">
-      {deleted && (
-        <p className="ss-note ss-note--success" role="status">
-          That profile and everything about it has been deleted.
+      {deleted === "missing" ? (
+        <p className="ss-note" role="status">
+          That book isn&apos;t on this account&apos;s bookshelf. It may have been deleted already.
         </p>
+      ) : (
+        deleted && (
+          <p className="ss-note ss-note--success" role="status">
+            {deleted === "book" ? "Your book has been deleted." : "That profile and everything about it has been deleted."}
+          </p>
+        )
       )}
       {/* New drawings waiting to be used: one page to look at them all and use them in one go. */}
       {waiting > 0 && (

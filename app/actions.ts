@@ -5,9 +5,10 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
-import { log } from "@/lib/log";
+import { errorMessage, log } from "@/lib/log";
 import { createChild, deleteChildEverything, getChild, updateChild, type SaveResult } from "@/lib/children/service";
 import { createAndStartBook, retryBook, type CreateBookResult } from "@/lib/books/service";
+import { deleteBook } from "@/lib/books/deleteBook";
 import { approveStory } from "@/lib/books/pictures";
 import { ADMIN_ONLY, redrawWholeBook } from "@/lib/books/redraw";
 import { switchToCurrentDrawing } from "@/lib/books/currentDrawing";
@@ -143,6 +144,26 @@ export async function retryBookAction(fd: FormData) {
   const id = String(fd.get("bookId") ?? "");
   const res = await retryBook(user.id, id);
   redirect(res.ok ? `/books/${id}` : `/books/${id}?error=${encodeURIComponent(res.message)}`);
+}
+
+export type DeleteBookState = { error: string };
+
+/** "Delete this book": gone for good, then back to the bookshelf. When it can't be deleted, says why beside the button. */
+export async function deleteBookAction(_prev: DeleteBookState | null, fd: FormData): Promise<DeleteBookState> {
+  const user = await getCurrentUser();
+  const id = String(fd.get("bookId") ?? "");
+  const res = await deleteBook(user.id, id).catch((err: unknown) => {
+    log.error("Deleting a book failed", { bookId: id, err: errorMessage(err) });
+    return { ok: false as const, reason: "failed" as const, message: "Something went wrong, so this book wasn't deleted. Please try again." };
+  });
+  if (!res.ok && res.reason !== "not_found") {
+    // An order placed since the page was drawn: it names the order now.
+    if (res.reason === "open_order" || res.reason === "payment_went_through") revalidatePath(`/books/${id}`);
+    return { error: res.message };
+  }
+  revalidatePath("/", "layout");
+  // Not found: deleted in another tab, or (after signing in as someone else there) not this account's book.
+  redirect(res.ok ? "/?deleted=book" : "/?deleted=missing");
 }
 
 /** Buy a credit pack: off to the payment page. */

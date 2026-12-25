@@ -10,6 +10,7 @@ import { bibleHandler, sheetHandler } from "./characters";
 import { bookletHandler, exportHandler, validateHandler } from "./export";
 import { orderStatusHandler, orderSubmitHandler } from "./orders";
 import { sweepDeletedAccount } from "../../accounts/deleteAccount";
+import { sweepDeletedBook } from "../../books/deleteBook";
 
 export const handlers: Record<JobType, JobHandler> = {
   "book.outline": outlineHandler,
@@ -35,6 +36,8 @@ export const handlers: Record<JobType, JobHandler> = {
   "order.status": orderStatusHandler,
   // After an account is deleted: removes anything a job already running at the time wrote afterwards.
   "account.sweep": async (job) => ({ result: await sweepDeletedAccount((job.payload as { userId: string }).userId, job.id) }),
+  // After a book is deleted: the same, for its files and its presents in gift links.
+  "book.sweep": async (job) => ({ result: await sweepDeletedBook(job.userId, job.payload as { childId: string; bookId: string }) }),
   "book.finalize": async (job) => {
     if (job.bookId) await maybeFinalizeBook(job.bookId);
     return {};

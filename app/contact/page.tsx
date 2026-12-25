@@ -152,6 +152,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
             <li>
               Delete photos or a character under Photos &amp; character on that child&apos;s page, or everything about them with Delete everything at the bottom of their page.
             </li>
+            <li>Delete a book with Delete this book at the bottom of its page, unless a print order still needs it.</li>
             <li>
               Delete your whole account from your <Link href="/account" className="ss-link">Account page</Link>.
             </li>

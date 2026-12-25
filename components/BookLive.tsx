@@ -139,6 +139,11 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
       document,
       async (signal) => {
         const res = await fetch(`/api/books/${bookId}/status${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`, { cache: "no-store", signal });
+        // Deleted (on another device, say): the page is asked for again, and says it isn't there.
+        if (res.status === 404) {
+          router.refresh();
+          return false;
+        }
         // A busy server (503) or any other trouble: the page keeps what it shows and asks again later.
         if (!res.ok) throw new Error(`http-${res.status}`);
         const next = (await res.json()) as Omit<LiveState, "view"> & { stamp?: string; view?: BookView | null };
@@ -152,7 +157,7 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
       },
       (why) => reportAsksFailing("progress", why),
     );
-  }, [bookId, generating]);
+  }, [bookId, generating, router]);
 
   const p = state.progress;
   return (

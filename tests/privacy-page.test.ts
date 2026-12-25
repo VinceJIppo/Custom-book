@@ -150,8 +150,11 @@ describe("the privacy policy page", () => {
       "the email address it was sent to are deleted together about an hour after the email was sent",
       // The code's HMAC and tries are on the same row (pruneSignInRecords), the tries per address in RateEvent.
       "we keep only scrambled copies of them, never the code itself, and how many times the code was tried",
-      // Expired unpaid orders keep the address until the account or the book's person is deleted.
-      "Checkouts you started but didn't pay for, with their address, phone number, delivery email and any gift note: until you delete your account",
+      // Expired unpaid orders keep the address until the account, the book or its person is deleted.
+      "Checkouts you started but didn't pay for, with their address, phone number, delivery email and any gift note: until you delete your account or a book in them, or use Delete everything",
+      // One book at a time (lib/books/deleteBook.ts).
+      "\u201CDelete this book\u201D erases its story, pictures and print files straight away",
+      "can't be deleted while a print order still needs it",
       "any custom themes you make and the words you used for them",
       "if a new account is held for review, the automatic reasons why",
       // luluClaimText: the parent's words, order and tracking details and 7-day photo links.

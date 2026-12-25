@@ -24,10 +24,11 @@ import type { Prisma } from "@prisma/client";
 import { NO_PILE } from "../books/pile";
 import { db } from "../db";
 import { getStorage } from "../storage";
-import { getPaymentProvider, getEmailProvider } from "../providers/registry";
+import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { enqueue } from "../jobs/queue";
-import { STATUS_LABELS, type OrderStatus } from "../orders/status";
+import { closeCheckouts } from "../orders/closeCheckouts";
+import { STATUS_LABELS, UNPAID_ORDER_STATUSES, type OrderStatus } from "../orders/status";
 import { deletedEmailFor, deletedEmailHash } from "./deleted";
 import { brandedHtml } from "../email/layout";
 
@@ -38,9 +39,6 @@ import { brandedHtml } from "../email/layout";
  * its own status; lost: refunded).
  */
 export const OPEN_ORDER_STATUSES: OrderStatus[] = ["paid", "created", "in_production", "shipped", "rejected", "failed", "disputed"];
-
-/** Unpaid order statuses: the order is simply removed. */
-const UNPAID_ORDER_STATUSES = ["awaiting_payment", "payment_failed", "expired"];
 
 /** Everything under this folder in storage belongs to the account. */
 export const userPrefix = (userId: string) => `users/${userId}/`;
@@ -74,37 +72,13 @@ const MESSAGES: Record<DeleteAccountFailure, string> = {
 class CheckoutStartedDuringDelete extends Error {}
 const fail = (reason: DeleteAccountFailure): DeleteAccountResult => ({ ok: false, reason, message: MESSAGES[reason] });
 
-/**
- * Closes every unfinished checkout so nothing can be paid after the account is gone.
- * - "paid": one went through; it's recorded (as a paid order or credits) and the caller stops.
- * - "processing": a bank payment is still clearing (complete but not yet paid); the caller stops.
- * Checkouts made with a payment service no longer in use can't be paid through us, so they're left to be deleted.
- */
+/** Closes every unfinished checkout so nothing can be paid after the account is gone (see closeCheckouts). */
 async function closeOpenCheckouts(userId: string): Promise<"closed" | "paid" | "processing"> {
-  const payment = getPaymentProvider();
   const [orders, packs] = await Promise.all([
-    db.order.findMany({ where: { userId, status: { in: ["awaiting_payment", "payment_failed"] }, checkoutSessionId: { not: null } }, select: { checkoutSessionId: true, paymentProvider: true } }),
+    db.order.findMany({ where: { userId, status: { in: ["awaiting_payment", "payment_failed"] }, checkoutSessionId: { not: null } }, select: { checkoutSessionId: true, paymentProvider: true, status: true } }),
     db.creditPurchase.findMany({ where: { userId, status: "awaiting_payment", checkoutSessionId: { not: null } }, select: { checkoutSessionId: true, paymentProvider: true } }),
   ]);
-  const sessions = [...orders.map((o) => ({ id: o.checkoutSessionId!, provider: o.paymentProvider, kind: "order" as const })), ...packs.map((p) => ({ id: p.checkoutSessionId!, provider: p.paymentProvider, kind: "pack" as const }))];
-  let paid = false;
-  let processing = false;
-  for (const s of sessions) {
-    if (s.provider !== payment.name) continue;
-    let state = await payment.getCheckout(s.id);
-    if (state.status === "open" && !state.paid) {
-      await payment.expireCheckout(s.id);
-      state = await payment.getCheckout(s.id);
-    }
-    if (state.paid) {
-      paid = true;
-      if (s.kind === "order") await (await import("../orders/service")).fulfillCheckout(s.id);
-      else await (await import("../credits/purchase")).fulfillCreditPurchase(s.id);
-    } else if (state.status !== "expired") {
-      processing = true;
-    }
-  }
-  return paid ? "paid" : processing ? "processing" : "closed";
+  return closeCheckouts([...orders.map((o) => ({ id: o.checkoutSessionId!, provider: o.paymentProvider, kind: "order" as const, failed: o.status === "payment_failed" })), ...packs.map((p) => ({ id: p.checkoutSessionId!, provider: p.paymentProvider, kind: "pack" as const }))]);
 }
 
 /** Closes checkouts, mapping the outcome (or a payment-service failure) to a reason to stop. */

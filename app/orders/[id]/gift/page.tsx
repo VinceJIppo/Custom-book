@@ -60,6 +60,10 @@ export default async function SendTogether({ params, searchParams }: { params: P
           {/* An order is mailed to one address, so only its first link starts by saying that printed copies are coming. */}
           <PileForm orderId={order.id} books={books} saved={{ from: found.from, message: "", printed: printedComing && !links.length }} limits={GIFT_LIMITS} printedComing={printedComing} once={randomUUID()} />
         </section>
+      ) : !books.length ? (
+        <p className="ss-note" data-testid="pile-none">
+          The books in this order have been deleted, so there is nothing left to send.
+        </p>
       ) : (
         <p className="ss-note" data-testid="pile-wait">
           You can wrap these books as soon as every picture is finished.
