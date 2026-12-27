@@ -36,7 +36,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
       return (
         <div className="space-y-3">
           <p>
-            Lulu, our print partner, makes each book to order. Allow {PRINT_TIME} for printing. Then it travels by the option you chose. Your order page shows each step, the
+            Lulu, our print partner, makes each book to order. Printing can be {PRINT_TIME}. Then it travels by the option you chose. Your order page shows each step, the
             tracking link once it ships and the estimated arrival date. The <Link href="/shipping#lost-or-late-packages" className="ss-link">Shipping page</Link> explains delays and what happens if a parcel goes
             missing.
           </p>

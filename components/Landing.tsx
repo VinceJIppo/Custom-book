@@ -112,11 +112,11 @@ export function Landing({
               </li>
               <li>
                 <Star />
-                From $35
+                From $45
               </li>
               <li>
                 <Star />
-                Printed to order in {PRINT_TIME}
+                Printing: {PRINT_TIME}
               </li>
             </ul>
           </div>
@@ -341,8 +341,8 @@ export function Landing({
             <div className="ss-faq__item">
               <h3>When will it arrive?</h3>
               <p>
-                Lulu, our print partner, makes each book to order. Allow{" "}
-                {PRINT_TIME} for printing. Then it ships at the speed you choose at
+                Lulu, our print partner, makes each book to order. Printing
+                can be {PRINT_TIME}. Then it ships at the speed you choose at
                 checkout, from standard mail to overnight, and checkout shows
                 the estimated arrival dates for each option. Gift orders can
                 ship straight to the lucky reader.

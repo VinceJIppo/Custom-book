@@ -165,6 +165,13 @@ envVarGroups:
       # here is the one that lasts: Render copies this file. See DEPLOY.md, "Opening sign-ups".
       - key: NEW_ACCOUNT_APPROVAL
         value: "off"
+      # The most all accounts that have never paid may spend on AI work in a day, together (USD).
+      - key: FREE_DAILY_BUDGET_USD
+        value: "25"
+      # Added to each book's price on top of the percentage margin (USD). The homepage's "From" price
+      # (components/Landing.tsx) goes with it: change both together.
+      - key: ORDER_MARGIN_FLAT_USD
+        value: "10"
       - key: STORAGE_DRIVER
         value: s3
       - key: S3_REGION

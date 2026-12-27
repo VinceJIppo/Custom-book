@@ -20,10 +20,10 @@ const landing = (props = {}) => renderToStaticMarkup(createElement(Landing, { si
 const at = (day: string) => new Date(`${day}T12:00:00Z`);
 
 describe("the print time", () => {
-  it("is the same on the homepage and the shipping page, and nothing still promises 3 to 5 days", () => {
-    expect(landing()).toContain(`Printed to order in ${PRINT_TIME}`);
-    expect(JSON.stringify(SHIPPING)).toContain(`Allow ${PRINT_TIME} for printing`);
-    for (const f of ["components/Landing.tsx", "lib/legal/shipping.ts", "app/contact/page.tsx"]) expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/3 to 5/);
+  it("is the same on the homepage and the shipping page, with the holiday delay always said beside it", () => {
+    expect(landing()).toContain(`Printing: ${PRINT_TIME}`);
+    expect(JSON.stringify(SHIPPING)).toContain(`Printing can be ${PRINT_TIME}`);
+    for (const f of ["components/Landing.tsx", "lib/legal/shipping.ts", "app/contact/page.tsx"]) expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/3 to 5|3-5/);
   });
 });
 
