@@ -10,6 +10,7 @@
  * nothing; an order paid fully with credits is refused, as credits can be bought with real money.
  */
 import type { Order } from "@prisma/client";
+import { COUPON_PAYMENT } from "../coupons/rules";
 import { db } from "../db";
 import { log } from "../log";
 import { getStorage } from "../storage";
@@ -47,6 +48,7 @@ export function testPaymentProblem(order: PaymentFields): string | null {
     return order.checkoutSessionId && STRIPE_TEST_CHECKOUT.test(order.checkoutSessionId) ? null : "Only orders paid with a Stripe test card (a cs_test_ checkout) can be deleted. This one's checkout isn't one.";
   }
   if (order.paymentProvider === "credits") return "This order was paid with account credits, which can come from real money, so it can't be deleted.";
+  if (order.paymentProvider === COUPON_PAYMENT) return "This order was paid with a coupon and its book may really be printed, so it can't be deleted. Refund it instead if it won't be printed.";
   return "Only test orders (the offline test checkout or a Stripe test card) can be deleted.";
 }
 

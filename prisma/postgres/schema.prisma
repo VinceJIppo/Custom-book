@@ -76,6 +76,10 @@ model User {
   supportRequests SupportRequest[]
   consentRecords  ConsentRecord[]
   familyPhotoRuns FamilyPhotoRun[]
+  /// The coupon saved from its link (app/coupon), offered on this account's next checkout.
+  savedCouponId   String?
+  savedCoupon     Coupon?     @relation(fields: [savedCouponId], references: [id], onDelete: SetNull)
+  couponUses      CouponUse[]
 
   @@index([deletedEmailHash])
 }
@@ -637,6 +641,9 @@ model Order {
   items             OrderItem[]
   /// Placed from the cart: once paid, its books leave the cart.
   fromCart          Boolean   @default(false)
+  /// The coupon used on it, and how much it took off (totalCents is the price before it).
+  couponUse         CouponUse?
+  couponCents       Int       @default(0)
   /// The gift links to several of its books (lib/books/pile.ts), one for each family the books go to.
   giftLinks         OrderGift[]
   /// From when an order could have only one such link: moved to an OrderGift the first time it is needed.
@@ -869,4 +876,50 @@ model SiteState {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+/// A coupon an admin made for friends and family (lib/coupons), with the code they use.
+model Coupon {
+  id          String      @id @default(cuid())
+  /// Without its dashes, in capitals: STAR7KQ4M2XP
+  code        String      @unique
+  /// Who it is for. Only admins see it.
+  note        String      @default("")
+  /// book (one whole book) | amount (money off) | percent (a part of the books' price off)
+  kind        String
+  /// book: whether standard shipping is covered too
+  shipping    Boolean     @default(false)
+  /// amount: in cents
+  amountCents Int?
+  /// percent: 1 to 100
+  percent     Int?
+  /// How many accounts can use it, once each.
+  maxUses     Int         @default(1)
+  expiresAt   DateTime?
+  /// Turned off by an admin: no new checkout can use it.
+  offAt       DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  uses        CouponUse[]
+  savedBy     User[]
+}
+
+/// One checkout with a coupon. It counts while the checkout can still be paid, and for good once it was.
+model CouponUse {
+  id        String    @id @default(cuid())
+  couponId  String
+  coupon    Coupon    @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Paid orders are kept; an unpaid or test one that is deleted takes its use along.
+  orderId   String    @unique
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// What it took off, in cents.
+  cents     Int       @default(0)
+  /// When the order was paid (or was free).
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([couponId])
+  @@index([userId])
 }

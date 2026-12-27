@@ -8,6 +8,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { COUPON_DAYS, COUPON_LIMITS, couponUrl, listCoupons, type CouponState } from "@/lib/coupons/service";
 import { couponLabel, couponPath, showCode } from "@/lib/coupons/rules";
 import { formatMoney } from "@/lib/orders/pricing";
+import { paymentsCount, printsForReal } from "@/lib/payments/realMoney";
 import { requireOnboardedUser } from "@/lib/session";
 import { viewerTimes } from "@/lib/time";
 import { setCouponOffAction } from "./actions";
@@ -17,6 +18,12 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Coupons | StoryStar" };
 
 const STATES: Record<CouponState, string> = { on: "Ready to use", used: "All used", expired: "Expired", off: "Turned off" };
+
+/** What stands in the way of using them on the live site, until real orders are switched on. */
+function notYet(): string | null {
+  if (!printsForReal()) return "Coupons can't be used yet: the printer is in test mode, so a book would be ordered and never printed. Switch on live orders first.";
+  return paymentsCount("") ? null : "Checkout doesn't take real payments yet, so for now a coupon only works when it covers the whole order: one free book with shipping, sent the cheapest way.";
+}
 
 /** Coupons for friends and family: make one, send its link, see who used it, turn it off. */
 export default async function AdminCoupons({ searchParams }: { searchParams: Promise<{ show?: string; made?: string }> }) {
@@ -32,6 +39,11 @@ export default async function AdminCoupons({ searchParams }: { searchParams: Pro
         <h1 className="heading">Coupons</h1>
         <p className="mt-2 text-ink-muted">For friends and family. Send someone the link, and their coupon is ready when they buy a book.</p>
       </div>
+      {notYet() && (
+        <p className="ss-note ss-note--warn" role="status" data-testid="coupons-not-yet">
+          {notYet()}
+        </p>
+      )}
 
       {shown && (
         <section className="ss-card ss-card--piped space-y-4" data-testid="coupon-share">

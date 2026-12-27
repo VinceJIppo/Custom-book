@@ -910,8 +910,9 @@ model CouponUse {
   coupon    Coupon    @relation(fields: [couponId], references: [id], onDelete: Cascade)
   userId    String?
   user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
-  orderId   String?   @unique
-  order     Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  /// Paid orders are kept; an unpaid or test one that is deleted takes its use along.
+  orderId   String    @unique
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
   /// What it took off, in cents.
   cents     Int       @default(0)
   /// When the order was paid (or was free).

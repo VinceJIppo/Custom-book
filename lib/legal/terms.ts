@@ -144,6 +144,7 @@ export const TERMS: LegalPage = {
         "Prices are in US dollars. At checkout you see a line for your book and a line for shipping. Any tax the printer charges is included. The shipping price is the rate Lulu quotes for your address and the option you choose. Our [Shipping page](/shipping) explains the options.",
         "Prices can change until you pay. We work out the final price again when you go to pay, and the amount on the payment page is the amount you pay. If the shipping option you chose is no longer offered for your address, we will ask you to choose again.",
         "Payment is handled by Stripe on its own secure page. You enter your card details with Stripe, and we never see your full card number. The payment page stays open for one hour. If you leave it or cancel, nothing is charged.",
+        "We sometimes give out coupons. A coupon works once for each account, until it expires, runs out or we turn it off. It comes off the price before you pay, has no cash value and can't be sold. If it covers the whole price, there is nothing to pay and your order is accepted when you place it.",
         "Your order is accepted when your payment goes through, and we then email you a confirmation. If we make an obvious mistake in a price, or we can't print or ship your order, we may cancel it and refund you in full.",
         "Checkout prices may not include import duties or customs fees that a destination country charges when a book crosses a border. The person receiving the book is responsible for those."
       ],
@@ -218,7 +219,8 @@ export const TERMS: LegalPage = {
         "Once you approve the words, we start painting pictures of one child, so we don't accept returns or give refunds if you change your mind. If the finished book still isn't right after you have used the changes that come with it, tell us before you approve it for printing and we will work with you to put it right.",
         "When you approve a finished book for printing, or pay for another copy of one, it goes to Lulu right away, and Lulu starts printing after a short waiting period. From then on you can't cancel or change the order. The only exception to cancelling is an order that is running late, as section 10 explains. If you notice a mistake in the shipping address, write to us at [CONTACT EMAIL] straight away. Lulu can sometimes change the address before the book ships, but it can't promise to.",
         "If Lulu accepts a quality claim but can't send a replacement, we refund that book (see section 11).",
-        "Refunds go back to the card you paid with, through Stripe, and your bank decides how long they take to appear. When we refund a book we haven't finished, we stop working on it.",
+        "Refunds go back to the card you paid with, through Stripe, and your bank decides how long they take to appear. We refund what you paid. If you used a coupon, you can use it again as long as it hasn't expired or been turned off.",
+        "When we refund a book we haven't finished, we stop working on it.",
         "We don't give refunds or reprints for mistakes in a book you approved. You can fix the book and order a new copy.",
         "We refund an order in full when:"
       ],

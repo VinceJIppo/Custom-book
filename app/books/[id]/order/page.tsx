@@ -1,15 +1,18 @@
 import type { Book } from "@prisma/client";
 import { paymentNote } from "@/lib/payments/paymentNote";
+import { paymentsCount } from "@/lib/payments/realMoney";
+import { couponBox } from "@/lib/coupons/service";
 import { needsBuying, titleBeforeWriting } from "@/lib/books/paid";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
-import { orderableExports, printApproval, type ApprovalView } from "@/lib/orders/service";
+import { NOT_OPEN, orderableExports, printApproval, type ApprovalView } from "@/lib/orders/service";
 import { ensurePrintFiles } from "@/lib/books/export";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { COUNTRIES } from "@/lib/orders/address";
 import { activeProviderNames } from "@/lib/providers/registry";
+import { CouponBox } from "@/components/CouponBox";
 import { OrderForm } from "@/components/OrderForm";
 import { approveForPrintAction } from "@/app/orders/actions";
 import { addToCartAction } from "@/app/cart/actions";
@@ -23,7 +26,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
   const bookId = (await params).id;
   const own = await db.book.findFirst({ where: { id: bookId, userId: user.id }, include: { child: { select: { firstName: true, nickname: true } } } });
   if (!own) notFound();
-  if (await needsBuying(own, user.email)) return <BuyBook book={own} star={own.child.nickname || own.child.firstName} email={user.email} cancelled={!!(await searchParams).cancelled} />;
+  if (await needsBuying(own, user.email)) return <BuyBook book={own} star={own.child.nickname || own.child.firstName} email={user.email} coupon={await couponBox(user.id)} cancelled={!!(await searchParams).cancelled} />;
   const approval = await printApproval(user.id, bookId);
   if (approval) return <ApproveBook book={own} finished={own.status === "ready"} approval={approval} error={(await searchParams).error?.slice(0, 300)} />;
   const found = await orderableExports(user.id, bookId);
@@ -40,7 +43,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
   const providers = activeProviderNames();
   // Customers never see test-mode wording; an admin is told when Stripe has a test key.
   const payment = paymentNote(user.email);
-  const times = await viewerTimes();
+  const [times, coupon] = await Promise.all([viewerTimes(), couponBox(user.id)]);
   return (
     <div className="space-y-6">
       <Link href={`/books/${book.id}`} className="ss-link body-s inline-flex min-h-11 items-center">
@@ -75,6 +78,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
           </form>
         </section>
       )}
+      {exports.length > 0 && <CouponBox saved={coupon.saved} at={`/books/${book.id}/order`} />}
       {exports.length === 0 ? (
         <section className="ss-card" data-testid="needs-print-files">
           <AutoRefresh active={files?.state === "making"} what="print" id={book.id} everyMs={10_000} />
@@ -92,9 +96,12 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
             </>
           )}
         </section>
+      ) : !coupon.usable && !paymentsCount(user.email) ? (
+        <NotOpen />
       ) : (
         <OrderForm
           bookId={book.id}
+          coupon={coupon.usable}
           files={exports.map((x) => ({
             exportId: x.export.id,
             label: x.product.label,
@@ -113,7 +120,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
 }
 
 /** Buying a book before it is written (lib/books/paid.ts): what it is, what happens next, then address, shipping and payment. */
-function BuyBook({ book, star, email, cancelled }: { book: Book; star: string; email: string; cancelled: boolean }) {
+function BuyBook({ book, star, email, coupon, cancelled }: { book: Book; star: string; email: string; coupon: Awaited<ReturnType<typeof couponBox>>; cancelled: boolean }) {
   const providers = activeProviderNames();
   const payment = paymentNote(email);
   return (
@@ -148,8 +155,18 @@ function BuyBook({ book, star, email, cancelled }: { book: Book; star: string; e
           are in our Terms.
         </p>
       </section>
-      <OrderForm bookId={book.id} toMake countries={COUNTRIES} paymentName={providers.payment} />
+      <CouponBox saved={coupon.saved} at={`/books/${book.id}/order`} />
+      {coupon.usable || paymentsCount(email) ? <OrderForm bookId={book.id} toMake coupon={coupon.usable} countries={COUNTRIES} paymentName={providers.payment} /> : <NotOpen />}
     </div>
+  );
+}
+
+/** Instead of the form, so nobody types an address in for nothing. */
+function NotOpen() {
+  return (
+    <p className="ss-note" role="status" data-testid="not-open">
+      {NOT_OPEN}
+    </p>
   );
 }
 

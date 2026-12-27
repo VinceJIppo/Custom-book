@@ -12,14 +12,18 @@
  * the finished book (approveForPrint), which sends it to the printer.
  *
  * Prices are always recalculated on the server; nothing the browser sends
- * about money is trusted.
+ * about money is trusted. The coupon saved on the buyer's account (lib/coupons) comes off the price;
+ * one that covers all of it leaves nothing to pay, so that order is paid as it is placed.
  */
 import { needsBuying, plannedPages, startPaidBook, storyPagesOf, titleBeforeWriting, waitingOrderFor, waitsForApproval } from "../books/paid";
 import { ensurePrintFiles } from "../books/export";
 import { closeCheckouts } from "./closeCheckouts";
-import { paymentsCount } from "../payments/realMoney";
+import { LOCK_BUSY, withMoneyLock } from "../spending/lock";
+import { paymentsCount, printsForReal } from "../payments/realMoney";
+import { holdCoupon, spendCoupon, usableCoupon } from "../coupons/service";
+import { COUPON_PAYMENT, couponCents, couponLabel } from "../coupons/rules";
 import { forgetPayer } from "../payments/payer";
-import type { Book, BookExport, Order, Prisma } from "@prisma/client";
+import type { Book, BookExport, Coupon, Order, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { log, errorMessage } from "../log";
@@ -27,14 +31,14 @@ import { enqueue } from "../jobs/queue";
 import { getStorage, keys } from "../storage";
 import { getPaymentProvider, getPrintRouter } from "../providers/registry";
 import type { PaymentEvent } from "../providers/payment/types";
-import { WebhookSignatureError, type PrintItem, type PrintOrderState, type PrintProvider, type ProductSpec, type ShippingAddress, type ShippingLevel, SHIPPING_LEVELS } from "../providers/print/types";
+import { WebhookSignatureError, type PrintItem, type PrintOrderState, type PrintProvider, type ProductSpec, type ShippingAddress, type ShippingLevel, type ShippingOption, SHIPPING_LEVELS } from "../providers/print/types";
 import { buildBookView } from "../books/view";
 import { isAdminEmail } from "../admin";
 import { alertSetupProblem } from "../adminMail";
 import { ProviderAuthError } from "../providers/types";
 import { notifyOrderStatus } from "./notify";
 import { GiftNoteSchema, parseAddress } from "./address";
-import { priceQuote, type BookLine, type CustomerQuote, type PricingConfig } from "./pricing";
+import { cardCents, chargeCents, customerLines, priceQuote, type BookLine, type CustomerQuote, type PricingConfig } from "./pricing";
 import { bookLinesOf, copiesIn, MAX_COPIES, MAX_ORDER_BOOKS, orderLines, orderTitle, WITH_ITEMS, type OrderLine, type OrderWithItems } from "./items";
 import { isReversed, OPEN_PRINT_STATUSES, printerStatus, printerStillWorking, pushHistory, REVERSED_STATUSES, shouldApply, statusBeforeDispute, STATUS_LABELS, type OrderStatus } from "./status";
 
@@ -97,12 +101,10 @@ interface LoadedLine {
   quantity: number;
 }
 
-const NOT_OPEN = "Ordering isn't open yet, so nothing can be bought today. Your book is saved and will be here when it is.";
+export const NOT_OPEN = "Ordering isn't open yet, so nothing can be bought today. Your book is saved and will be here when it is.";
 
 /** A book bought before it is written: always one hardcover copy, with the pages it will have. */
-async function prepaidLine(book: Book, email: string): Promise<{ error: string } | { line: LoadedLine }> {
-  // A test card must never pay for a real book to be made on the live site.
-  if (!paymentsCount(email)) return { error: NOT_OPEN };
+async function prepaidLine(book: Book): Promise<{ error: string } | { line: LoadedLine }> {
   const product = (await getPrintRouter().allProducts()).find((p) => p.trimSize === book.trimSize && p.binding === "hardcover");
   if (!product) return { error: "This book's size can't be printed as a hardcover." };
   return { line: { book, exp: null, pageCount: plannedPages(storyPagesOf(book), product.pageRules), product, quantity: 1 } };
@@ -115,7 +117,7 @@ async function loadLines(userId: string, input: OrderLineInput[], email: string)
     const book = await db.book.findFirst({ where: { id: input[0].bookId, userId } });
     if (!book) return { error: "Book not found." };
     if (!(await needsBuying(book, email))) return { error: "This book has been bought already. You'll find it on your Orders page." };
-    const p = await prepaidLine(book, email);
+    const p = await prepaidLine(book);
     return "error" in p ? p : { lines: [p.line] };
   }
   if (input.length > MAX_ORDER_BOOKS) return { error: `One order can hold up to ${MAX_ORDER_BOOKS} different books.` };
@@ -131,6 +133,10 @@ async function loadLines(userId: string, input: OrderLineInput[], email: string)
   }
   return { lines };
 }
+
+/** Undoes an order whose coupon stopped working while it was being placed. */
+class CouponGoneError extends Error {}
+const COUPON_CHANGED = { ok: false as const, message: "Your coupon changed since these prices. Get new prices and check them.", couponChanged: true as const };
 
 /** Thrown when the books can't go in one print job. */
 class MixedPrintersError extends Error {}
@@ -150,6 +156,30 @@ const titleOf = titleBeforeWriting;
 const arrivalOf = (lines: LoadedLine[], opt: { arrivalMin?: string; arrivalMax?: string }) => (lines.some((l) => !l.exp) ? {} : { min: opt.arrivalMin, max: opt.arrivalMax });
 const booksOf = (lines: LoadedLine[]): BookLine[] => lines.map((l) => ({ title: titleOf(l.book), quantity: l.quantity }));
 
+/**
+ * Whether this order can be placed at this price. Until checkout takes real money a test card must
+ * never pay for a book on the live site, so only an admin buys, or someone whose coupon covers it all.
+ */
+const canPlace = (email: string, q: CustomerQuote) => paymentsCount(email) || (chargeCents(q) === 0 && printsForReal());
+
+/** The price with the buyer's coupon taken off. */
+function withCoupon(q: CustomerQuote, coupon: Coupon | null, lines: LoadedLine[], options: ShippingOption[]): CustomerQuote {
+  if (!coupon) return q;
+  const shippingCents = Math.round(q.printer.shippingCost * 100);
+  // The cheapest way to this address, at this way's rate of tax (the printer lists options without it).
+  const mine = options.find((o) => o.level === q.shippingLevel)?.costExclTax ?? 0;
+  const least = Math.min(...options.map((o) => o.costExclTax));
+  const books = booksOf(lines);
+  const prices = customerLines(q, books);
+  const cents = couponCents(coupon, {
+    totalCents: q.totalCents,
+    shippingCents,
+    cheapestShippingCents: mine > 0 ? Math.round((shippingCents * least) / mine) : shippingCents,
+    books: books.map((b, i) => ({ cents: prices[i].cents, quantity: b.quantity })),
+  });
+  return cents > 0 ? { ...q, coupon: { label: couponLabel(coupon), cents } } : q;
+}
+
 /** The single book of the order page as a line, or the given lines. */
 type LinesOrBook = { bookId: string; exportId: string } | { lines: OrderLineInput[] };
 const linesFrom = (input: LinesOrBook): OrderLineInput[] => ("lines" in input ? input.lines : [{ bookId: input.bookId, exportId: input.exportId, quantity: 1 }]);
@@ -167,16 +197,19 @@ export async function shippingQuotes(
   const buyer = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
   const o = await loadLines(userId, linesFrom(input), buyer.email);
   if ("error" in o) return { ok: false, message: o.error };
+  const coupon = await usableCoupon(userId);
+  if (!coupon && !paymentsCount(buyer.email)) return { ok: false, message: NOT_OPEN };
   const pricing = pricingConfig(buyer.email);
   const copies = copiesIn(o.lines);
   try {
     const { provider, items } = await printJobFor(o.lines, parsed.address);
     const options = await provider.shippingOptions(items, parsed.address);
     if (!options.length) return { ok: false, message: "The printer doesn't ship to this address. Check the country and postcode." };
-    const quotes = await Promise.all(
-      options.map(async (opt) => priceQuote(await provider.quote(items, parsed.address, opt.level), pricing, arrivalOf(o.lines, opt), copies)),
+    const all = await Promise.all(
+      options.map(async (opt) => withCoupon(priceQuote(await provider.quote(items, parsed.address, opt.level), pricing, arrivalOf(o.lines, opt), copies), coupon, o.lines, options)),
     );
-    quotes.sort((a, b) => a.totalCents - b.totalCents);
+    const quotes = all.filter((q) => canPlace(buyer.email, q)).sort((a, b) => a.totalCents - b.totalCents);
+    if (!quotes.length) return { ok: false, message: NOT_OPEN };
     const first = quotes[0]?.printer;
     return {
       ok: true,
@@ -267,12 +300,18 @@ function sentAgainCount(history: Prisma.JsonValue | null) {
  * Creates the order at a freshly calculated price and opens a checkout. Returns where to send the
  * browser. One book from its order page, or several (`lines`); `fromCart` when they come from the
  * cart, which they leave once the order is paid. Every book goes in one print job, shipped together.
+ * `couponCode` names the coupon in the prices the buyer saw ("" for none), so an order never costs
+ * more than it said because a coupon ran out meanwhile. One at a time for each account, so two tabs
+ * never leave two payment pages open for one book or one coupon.
  */
-export async function startCheckout(
-  userId: string,
-  input: LinesOrBook & { address: unknown; giftNote?: string; shippingLevel: string },
-  opts: { fromCart?: boolean } = {},
-): Promise<Result<{ orderId: string; url: string }>> {
+export async function startCheckout(userId: string, input: CheckoutInput, opts: { fromCart?: boolean } = {}): Promise<CheckoutResult> {
+  return withMoneyLock<CheckoutResult>(userId, { ok: false, message: LOCK_BUSY }, () => startCheckoutLocked(userId, input, opts));
+}
+
+type CheckoutInput = LinesOrBook & { address: unknown; giftNote?: string; shippingLevel: string; couponCode?: string };
+type CheckoutResult = Result<{ orderId: string; url: string }> | { ok: false; message: string; couponChanged: true };
+
+async function startCheckoutLocked(userId: string, input: CheckoutInput, opts: { fromCart?: boolean }): Promise<CheckoutResult> {
   const level = SHIPPING_LEVELS.find((l) => l === input.shippingLevel) as ShippingLevel | undefined;
   if (!level) return { ok: false, message: "Choose a shipping option." };
   const gift = GiftNoteSchema.safeParse(input.giftNote);
@@ -285,6 +324,8 @@ export async function startCheckout(
   const lines = o.lines;
   const prepaid = lines.some((l) => !l.exp);
   const copies = copiesIn(lines);
+  const coupon = await usableCoupon(userId);
+  if (input.couponCode !== undefined && input.couponCode !== (coupon?.code ?? "")) return COUPON_CHANGED;
 
   let quote: CustomerQuote;
   let job: Awaited<ReturnType<typeof printJobFor>>;
@@ -293,18 +334,21 @@ export async function startCheckout(
     const options = await job.provider.shippingOptions(job.items, parsed.address);
     const opt = options.find((x) => x.level === level);
     if (!opt) return { ok: false, message: "That shipping option isn't available for this address any more. Get new prices and choose again." };
-    quote = priceQuote(await job.provider.quote(job.items, parsed.address, level), pricingConfig(buyer.email), arrivalOf(lines, opt), copies);
+    quote = withCoupon(priceQuote(await job.provider.quote(job.items, parsed.address, level), pricingConfig(buyer.email), arrivalOf(lines, opt), copies), coupon, lines, options);
   } catch (err) {
     if (err instanceof ProviderAuthError) return setupProblem(err, buyer.email, ORDERS_PAUSED);
     if (err instanceof MixedPrintersError) return { ok: false, message: err.message };
     return { ok: false, message: `The printer couldn't price this order: ${friendly(err)}` };
   }
 
-  // One payment for a book still to be made: an earlier checkout left open for it is closed first.
-  if (prepaid) {
-    const problem = await closeEarlierCheckouts(userId, lines[0].book.id);
-    if (problem) return { ok: false, message: problem };
-  }
+  if (!canPlace(buyer.email, quote)) return { ok: false, message: NOT_OPEN };
+
+  // One payment for a book still to be made, and one order for a coupon: an earlier checkout left open is closed first.
+  const used = quote.coupon ? coupon! : null;
+  const problem =
+    (prepaid && (await closeEarlierCheckouts(userId, { bookId: lines[0].book.id, prepaid: true }, "Your payment has just gone through, so this book is bought. You'll find it on your Orders page."))) ||
+    (used && (await closeEarlierCheckouts(userId, { couponUse: { couponId: used.id } }, "An order with this coupon has just been paid, so it can't be used again. You'll find the order on your Orders page.")));
+  if (problem) return { ok: false, message: problem };
 
   // The print files are copied for the printer once the order is paid: they must still be there.
   const storage = getStorage();
@@ -314,59 +358,74 @@ export async function startCheckout(
     if (!there) return { ok: false, message: `${lines.length > 1 ? `${titleOf(l.book)}: ` : ""}The print files are missing. Make new print files.` };
   }
 
-  const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  const payment = getPaymentProvider();
+  // Nothing left to pay: there is no checkout, and the order is paid as it is placed.
+  const payment = chargeCents(quote) === 0 ? null : getPaymentProvider();
   const first = lines[0];
   const title = orderTitle(lines.map((l) => titleOf(l.book)));
-  const order = await db.order.create({
-    data: {
-      userId,
-      // The first book stands for the order in lists and job records; every book is an item.
-      bookId: first.book.id,
-      bookTitle: title,
-      exportId: first.exp?.id,
-      prepaid,
-      productId: job.products[0].id,
-      productSku: job.products[0].sku,
-      provider: job.provider.name,
-      pageCount: first.pageCount,
-      status: "awaiting_payment",
-      statusHistory: pushHistory(null, { status: "awaiting_payment", message: "Checkout started" }) as unknown as Prisma.InputJsonValue,
-      address: parsed.address as unknown as Prisma.InputJsonValue,
-      giftNote: gift.data,
-      shippingLevel: level,
-      quote: quote as unknown as Prisma.InputJsonValue,
-      currency: quote.currency,
-      totalCents: quote.totalCents,
-      paymentProvider: payment.name,
-      estimatedArrival: quote.arrivalMax,
-      fromCart: !!opts.fromCart,
-      items: {
-        create: lines.map((l, i) => ({
-          bookId: l.book.id,
-          bookTitle: titleOf(l.book),
-          exportId: l.exp?.id,
-          productId: job.products[i].id,
-          productSku: job.products[i].sku,
-          pageCount: l.pageCount,
-          quantity: l.quantity,
-          position: i,
-        })),
-      },
+  const row = {
+    userId,
+    // The first book stands for the order in lists and job records; every book is an item.
+    bookId: first.book.id,
+    bookTitle: title,
+    exportId: first.exp?.id,
+    prepaid,
+    productId: job.products[0].id,
+    productSku: job.products[0].sku,
+    provider: job.provider.name,
+    pageCount: first.pageCount,
+    status: "awaiting_payment",
+    statusHistory: pushHistory(null, { status: "awaiting_payment", message: "Checkout started" }) as unknown as Prisma.InputJsonValue,
+    address: parsed.address as unknown as Prisma.InputJsonValue,
+    giftNote: gift.data,
+    shippingLevel: level,
+    quote: quote as unknown as Prisma.InputJsonValue,
+    currency: quote.currency,
+    totalCents: quote.totalCents,
+    couponCents: quote.coupon?.cents ?? 0,
+    paymentProvider: payment?.name ?? COUPON_PAYMENT,
+    estimatedArrival: quote.arrivalMax,
+    fromCart: !!opts.fromCart,
+    items: {
+      create: lines.map((l, i) => ({
+        bookId: l.book.id,
+        bookTitle: titleOf(l.book),
+        exportId: l.exp?.id,
+        productId: job.products[i].id,
+        productSku: job.products[i].sku,
+        pageCount: l.pageCount,
+        quantity: l.quantity,
+        position: i,
+      })),
     },
-  });
+  } satisfies Prisma.OrderUncheckedCreateInput;
+  let order: Order;
+  try {
+    order = await db.$transaction(async (tx) => {
+      const o = await tx.order.create({ data: row });
+      // Another account may have taken the coupon's last use a moment ago: then this order is undone.
+      if (used && !(await holdCoupon(tx, used.id, userId, o.id, quote.coupon!.cents)).ok) throw new CouponGoneError();
+      return o;
+    });
+  } catch (err) {
+    if (err instanceof CouponGoneError) return COUPON_CHANGED;
+    throw err;
+  }
+  if (!payment) {
+    await markPaid(order.id, `${COUPON_PAYMENT}-${order.id}`);
+    return { ok: true, orderId: order.id, url: `/orders/${order.id}` };
+  }
   try {
     const appUrl = getConfig().APP_URL.replace(/\/$/, "");
     const one = lines.length === 1 && copies === 1;
     const session = await payment.createCheckout({
       orderId: order.id,
-      amountCents: quote.totalCents,
+      amountCents: chargeCents(quote),
       currency: quote.currency.toLowerCase(),
       productName: one ? `${titleOf(first.book)} (${job.products[0].label})` : `${copies} printed picture books`,
       description: one
         ? `Printed picture book, ${first.pageCount} pages, shipped to ${parsed.address.name}`
         : `${lines.map((l) => (l.quantity > 1 ? `${titleOf(l.book)} (${l.quantity} copies)` : titleOf(l.book))).join("; ")}. Printed and shipped together to ${parsed.address.name}`.slice(0, 500),
-      customerEmail: user.email.endsWith(".local") ? undefined : user.email,
+      customerEmail: buyer.email.endsWith(".local") ? undefined : buyer.email,
       successUrl: `${appUrl}/orders/${order.id}?session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: opts.fromCart ? `${appUrl}/cart?cancelled=${order.id}` : `${appUrl}/books/${first.book.id}/order?cancelled=${order.id}`,
     });
@@ -380,18 +439,18 @@ export async function startCheckout(
   }
 }
 
-/** Closes the open checkouts of a book still to be made, so it can't be paid for twice. Says why when one can't be closed. */
-async function closeEarlierCheckouts(userId: string, bookId: string): Promise<string | null> {
-  const open = await db.order.findMany({ where: { userId, bookId, prepaid: true, status: { in: ["awaiting_payment", "payment_failed"] }, checkoutSessionId: { not: null } }, select: { id: true, checkoutSessionId: true, paymentProvider: true, status: true } });
+/** Closes the account's open checkouts of a book still to be made, or with a coupon, so neither is used twice. Says why when one can't be closed. */
+async function closeEarlierCheckouts(userId: string, which: Prisma.OrderWhereInput, paid: string): Promise<string | null> {
+  const open = await db.order.findMany({ where: { ...which, userId, status: { in: ["awaiting_payment", "payment_failed"] } }, select: { id: true, checkoutSessionId: true, paymentProvider: true, status: true } });
   if (!open.length) return null;
   try {
-    const r = await closeCheckouts(open.map((o) => ({ id: o.checkoutSessionId!, provider: o.paymentProvider, failed: o.status === "payment_failed" })));
-    if (r === "paid") return "Your payment has just gone through, so this book is bought. You'll find it on your Orders page.";
-    if (r === "processing") return "A payment for this book is still being processed by your bank. We'll email you when it clears.";
+    const r = await closeCheckouts(open.flatMap((o) => (o.checkoutSessionId ? [{ id: o.checkoutSessionId, provider: o.paymentProvider, failed: o.status === "payment_failed" }] : [])));
+    if (r === "paid") return paid;
+    if (r === "processing") return "Your earlier payment is still being processed by your bank. We'll email you when it clears.";
     await db.order.updateMany({ where: { id: { in: open.map((o) => o.id) }, status: { in: ["awaiting_payment", "payment_failed"] } }, data: { status: "expired" } });
     return null;
   } catch (err) {
-    log.warn("Couldn't close an earlier checkout", { bookId, err: errorMessage(err) });
+    log.warn("Couldn't close an earlier checkout", { userId, err: errorMessage(err) });
     return "We couldn't reach the payment service. Please try again in a few minutes.";
   }
 }
@@ -408,8 +467,8 @@ export async function fulfillCheckout(sessionId: string): Promise<Order | null> 
   const state = await getPaymentProvider().getCheckout(sessionId);
   if (state.status === "expired" && !state.paid) return markExpired(order);
   if (!state.paid) return order;
-  if (state.amountCents != null && state.amountCents !== order.totalCents - order.creditCents) {
-    log.error("Paid amount differs from the order total", { orderId: order.id, paid: state.amountCents, expected: order.totalCents - order.creditCents });
+  if (state.amountCents != null && state.amountCents !== cardCents(order)) {
+    log.error("Paid amount differs from the order total", { orderId: order.id, paid: state.amountCents, expected: cardCents(order) });
   }
   return markPaid(order.id, state.paymentRef, state.live === true);
 }
@@ -431,10 +490,11 @@ async function markPaid(orderId: string, paymentRef: string | undefined, live = 
         paidAt: new Date(),
         paymentRef,
         live,
-        statusHistory: pushHistory(order.statusHistory, { status: "paid", message: "Payment received" }) as unknown as Prisma.InputJsonValue,
+        statusHistory: pushHistory(order.statusHistory, { status: "paid", message: order.paymentProvider === COUPON_PAYMENT ? "Paid with a coupon" : "Payment received" }) as unknown as Prisma.InputJsonValue,
       },
     });
     if (r.count !== 1) return false;
+    await spendCoupon(tx, order.id);
     // Not tied to a book: deleting one book's child must not cancel sending the whole order.
     if (!order.prepaid) await enqueue("order.submit", { orderId: order.id }, { userId: order.userId, maxAttempts: 5 }, tx);
     else if (order.bookId) await startPaidBook(tx, order.userId, order.bookId);
@@ -870,12 +930,12 @@ export async function refundOrder(orderId: string): Promise<Result<{ refundId: s
   }
   try {
     const payment = getPaymentProvider();
-    // Only the provider that took the payment can refund it. An order paid fully with credits,
-    // or one paid through an earlier provider (the offline checkout before Stripe was set), has
+    // Only the provider that took the payment can refund it. An order paid fully with a coupon
+    // (which can then be used again) or with credits, or one paid through an earlier provider (the offline checkout before Stripe was set), has
     // no card payment here: it's only marked refunded.
     const byCard = order.paymentProvider === payment.name;
     const r = byCard ? await payment.refund(order.paymentRef) : { id: order.paymentProvider };
-    const message = byCard ? `Refunded (${r.id})` : order.paymentProvider === "credits" ? "Refunded (no card payment)" : `Refunded (no card refund: paid through ${order.paymentProvider})`;
+    const message = byCard ? `Refunded (${r.id})` : ["credits", COUPON_PAYMENT].includes(order.paymentProvider) ? "Refunded (no card payment)" : `Refunded (no card refund: paid through ${order.paymentProvider})`;
     // The refund webhook can arrive first and mark the order itself.
     await db.order.updateMany({
       where: { id: order.id, status: { not: "refunded" } },

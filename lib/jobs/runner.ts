@@ -16,7 +16,7 @@ import { getConfig } from "../config";
 import { db } from "../db";
 import { isAdminEmail } from "../admin";
 import { isPayer } from "../payments/payer";
-import { BUY_FIRST, unpaidProblem } from "../books/paid";
+import { BUY_FIRST, isBookPaid, mustPayFirst } from "../books/paid";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
 import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { handlers } from "./handlers";
@@ -35,7 +35,8 @@ async function paidJobProblem(userId: string, bookId: string | null): Promise<"b
   const u = await db.user.findUnique({ where: { id: userId }, select: { approval: true, email: true } });
   if (!u) return null;
   if (u.approval === "rejected" && !isAdminEmail(u.email)) return "blocked";
-  if (bookId && (await unpaidProblem(u.email, bookId))) return "unpaid";
+  // A bought book's own work is paid for by its order: it never waits for the free accounts' budget.
+  if (bookId && mustPayFirst(u.email)) return (await isBookPaid(bookId)) ? null : "unpaid";
   if (isAdminEmail(u.email) || (await isPayer(userId))) return null;
   if (await freeBudgetUsedUp()) return "budget";
   return null;

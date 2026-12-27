@@ -122,6 +122,11 @@ Order form -> shipping options (printer price + your margin + card fee = one tot
   (`lib/books/pile.ts`) makes one link that opens to a pile of presents, each with its child's name on the front.
   An order can have several, one for each family, each with only the books chosen for it. The picture messaging
   apps show with a link is `public/brand/gift-preview.jpg` (the same for every gift, so it never spoils one).
+- **Coupons** (`lib/coupons`): an admin makes them on `/admin/coupons` for friends and family and sends the link
+  (`/coupon/<code>`). It is saved on the account and comes off the next order: one whole book (with or without
+  shipping), money off, or a part of the books' price. An order it covers in full skips Stripe and is paid as it
+  is placed (`paymentProvider` "coupon"); you pay the printer. Refunding an order gives its coupon back. On the live
+  site a coupon needs Lulu production, and one that doesn't cover everything needs live Stripe keys.
 - **Safety switch:** live Stripe keys (`sk_live_` or `rk_live_`) and Lulu production are refused unless
   `ALLOW_LIVE_ORDERS=true`.
 - **Lulu sandbox payment:** a new Lulu print job waits as UNPAID until it's paid in the Lulu

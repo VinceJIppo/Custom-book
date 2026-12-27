@@ -178,17 +178,18 @@ describe("using one", () => {
     expect(await db.couponUse.count()).toBe(1);
   });
 
-  it("a used one stays used when the order or the account is deleted", async () => {
+  it("comes back when the order is refunded, or was never paid and is gone", async () => {
     const c = await make();
     const { order: o } = await hold(c.id, rose);
     await pay(o.id);
-    await db.user.delete({ where: { id: rose.id } });
-    expect((await listCoupons())[0]).toMatchObject({ state: "used", uses: [{ user: null, order: null }] });
-    // One that was never paid is given back.
-    const d = await make();
-    const open = await hold(d.id, admin);
+    expect((await couponFor(c.code, admin.id)).ok).toBe(false);
+    await db.order.update({ where: { id: o.id }, data: { status: "refunded" } });
+    expect((await couponFor(c.code, rose.id)).ok).toBe(true);
+    expect((await listCoupons())[0]).toMatchObject({ state: "on", uses: [] });
+    const open = await hold(c.id, admin);
+    expect((await couponFor(c.code, rose.id)).ok).toBe(false);
     await db.order.delete({ where: { id: open.order.id } });
-    expect((await couponFor(d.code, admin.id)).ok).toBe(true);
+    expect((await couponFor(c.code, rose.id)).ok).toBe(true);
   });
 
   it("waits on the account from its link until they buy, unless it stops working", async () => {

@@ -5,7 +5,11 @@ import { MAX_COPIES } from "@/lib/orders/items";
 import { COUNTRIES } from "@/lib/orders/address";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { CouponBox } from "@/components/CouponBox";
 import { OrderForm } from "@/components/OrderForm";
+import { couponBox } from "@/lib/coupons/service";
+import { NOT_OPEN } from "@/lib/orders/service";
+import { paymentsCount } from "@/lib/payments/realMoney";
 import { Star } from "@/components/brand/Star";
 import { cartQuantityAction, removeFromCartAction } from "./actions";
 
@@ -18,7 +22,7 @@ export const dynamic = "force-dynamic";
 export default async function CartPage({ searchParams }: { searchParams: Promise<{ added?: string; already?: string; error?: string; cancelled?: string }> }) {
   const user = await requireOnboardedUser();
   const sp = await searchParams;
-  const cart = await getCart(user.id, { prepare: true });
+  const [cart, coupon] = await Promise.all([getCart(user.id, { prepare: true }), couponBox(user.id)]);
   const providers = activeProviderNames();
   const added = cart.lines.find((l) => l.bookId === (sp.added ?? sp.already));
   const making = cart.lines.some((l) => l.print.state === "making");
@@ -134,10 +138,16 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
             </p>
           </section>
 
-          {cart.ready ? (
+          <CouponBox saved={coupon.saved} at="/cart" />
+          {cart.ready && !coupon.usable && !paymentsCount(user.email) ? (
+            <p className="ss-note" role="status" data-testid="not-open">
+              {NOT_OPEN}
+            </p>
+          ) : cart.ready ? (
             // The address stays as typed when copies change; prices are asked for again (they belong to one cart).
             <OrderForm
               cart={{ key: cart.key, copies: cart.copies }}
+              coupon={coupon.usable}
               countries={COUNTRIES}
               paymentName={providers.payment}
             />

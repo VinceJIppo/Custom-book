@@ -8,6 +8,9 @@
  * - "percent": a part of the books' price off, never shipping (the printer's charge, passed on at cost).
  */
 
+/** The payment provider of an order that a coupon paid in full: there was no checkout, and no card. */
+export const COUPON_PAYMENT = "coupon";
+
 export const COUPON_KINDS = ["book", "amount", "percent"] as const;
 export type CouponKind = (typeof COUPON_KINDS)[number];
 

@@ -13,7 +13,7 @@ import { getConfig } from "../config";
 import { db } from "../db";
 import { log } from "../log";
 import { HOUR, hit } from "../rateLimit";
-import { CODE_ALPHABET, CODE_LETTERS, codeFrom, COUPON_KINDS, couponPath, readCode } from "./rules";
+import { CODE_ALPHABET, CODE_LETTERS, codeFrom, COUPON_KINDS, couponLabel, couponPath, readCode, showCode } from "./rules";
 
 export const COUPON_LIMITS = { note: 80, uses: 100, amountUsd: 200 } as const;
 /** How long a new coupon can last, in days (0: until it is turned off). */
@@ -83,8 +83,8 @@ export async function setCouponOff(admin: { email: string }, id: string, off: bo
 
 export const couponUrl = (code: string) => `${getConfig().APP_URL.replace(/\/$/, "")}${couponPath(code)}`;
 
-/** The uses that count: paid (kept even if the order or account is deleted), or a checkout that can still be paid. */
-const counting: Prisma.CouponUseWhereInput = { OR: [{ usedAt: { not: null } }, { order: { status: { in: OPEN } } }] };
+/** The uses that count: a paid order, or a checkout that can still be paid. A refunded order gives the coupon back. */
+const counting: Prisma.CouponUseWhereInput = { OR: [{ usedAt: { not: null }, order: { status: { not: "refunded" } } }, { order: { status: { in: OPEN } } }] };
 
 /** Every coupon for the admin page, newest first, with who used it. */
 export async function listCoupons() {
@@ -144,6 +144,21 @@ export const dropSavedCoupon = (userId: string) => db.user.updateMany({ where: {
 export async function savedCoupon(userId: string): Promise<CouponCheck | null> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { savedCoupon: true } });
   return user?.savedCoupon ? check(user.savedCoupon, userId) : null;
+}
+
+/** The saved coupon for the box above an order form, whether or not it still works. */
+export async function couponBox(userId: string): Promise<{ usable: string | null; saved: { code: string; label: string; problem: string | null } | null }> {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { savedCoupon: true } });
+  if (!user?.savedCoupon) return { usable: null, saved: null };
+  const c = user.savedCoupon;
+  const found = await check(c, userId);
+  return { usable: found.ok ? c.code : null, saved: { code: showCode(c.code), label: couponLabel(c), problem: found.ok ? null : found.message } };
+}
+
+/** The coupon that comes off this account's next order, or null when none is saved or it stopped working. */
+export async function usableCoupon(userId: string): Promise<Coupon | null> {
+  const saved = await savedCoupon(userId);
+  return saved?.ok ? saved.coupon : null;
 }
 
 /**

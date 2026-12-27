@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { isAdmin, quoteOf } from "@/lib/orders/service";
-import { formatMoney } from "@/lib/orders/pricing";
+import { cardCents, formatMoney } from "@/lib/orders/pricing";
 import { isReversed, STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
 import { OrderStatusBadge } from "@/components/OrderStatus";
 import { EmailText } from "@/components/EmailText";
@@ -26,14 +26,15 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     where: sp.status ? { status: sp.status } : { status: { notIn: ["expired"] } },
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { user: { select: { email: true, deletedAt: true } } },
+    include: { user: { select: { email: true, deletedAt: true } }, couponUse: { select: { coupon: { select: { note: true } } } } },
   });
   const times = await viewerTimes();
   const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created"));
   // Refunded and charged-back orders aren't money in.
   const counted = orders.filter((o) => o.paidAt && !isReversed(o.status));
-  const paidCents = counted.reduce((s, o) => s + o.totalCents, 0);
-  const marginCents = counted.reduce((s, o) => s + Math.round((quoteOf(o)?.margin ?? 0) * 100), 0);
+  const paidCents = counted.reduce((s, o) => s + cardCents(o), 0);
+  // What a coupon took off is the site's to pay.
+  const marginCents = counted.reduce((s, o) => s + Math.round((quoteOf(o)?.margin ?? 0) * 100) - o.couponCents, 0);
   const heard = heardFromCounts(counted);
   // The short order number of a test order just deleted (lib/orders/testOrders.ts).
   const deleted = sp.deleted && /^[A-Z0-9]{1,12}$/i.test(sp.deleted) ? sp.deleted.toUpperCase() : null;
@@ -125,7 +126,12 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     </div>
                   </td>
                   <td className="p-3">
-                    {formatMoney(o.totalCents, o.currency)}
+                    {formatMoney(o.totalCents - o.couponCents, o.currency)}
+                    {o.couponCents > 0 && (
+                      <div className="text-ink-muted" data-testid="order-coupon">
+                        after {formatMoney(o.couponCents, o.currency)} off with a coupon{o.couponUse?.coupon.note ? ` (${o.couponUse.coupon.note})` : ""}
+                      </div>
+                    )}
                     <div className="text-ink-muted">{o.paymentProvider}{o.paymentRef ? ` · ${o.paymentRef}` : ""}</div>
                   </td>
                   <td className="p-3">

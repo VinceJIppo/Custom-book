@@ -1,0 +1,27 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getCurrentUser } from "@/lib/auth";
+import { dropSavedCoupon, saveCoupon } from "@/lib/coupons/service";
+
+/** Shows the page the coupon box is on again (a buy page or the cart), with new prices to come. */
+function show(at: FormDataEntryValue | null) {
+  const path = String(at ?? "");
+  if (path === "/cart" || /^\/books\/[a-z0-9]+\/order$/i.test(path)) revalidatePath(path);
+}
+
+/** A code typed at checkout: saved on the account like one from its link, so it comes off this order. */
+export async function enterCouponAction(_prev: { message: string; code: string } | null, fd: FormData): Promise<{ message: string; code: string } | null> {
+  const user = await getCurrentUser();
+  const code = String(fd.get("code") ?? "").slice(0, 60);
+  const res = await saveCoupon(user.id, code);
+  if (!res.ok) return { message: res.message, code };
+  show(fd.get("at"));
+  return null;
+}
+
+export async function removeCouponAction(fd: FormData) {
+  const user = await getCurrentUser();
+  await dropSavedCoupon(user.id);
+  show(fd.get("at"));
+}

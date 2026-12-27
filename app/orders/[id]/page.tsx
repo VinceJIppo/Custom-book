@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { fulfillCheckout, getOrder, isAdmin, orderBooks, quoteOf } from "@/lib/orders/service";
 import { booksPhrase, copiesIn, orderLines } from "@/lib/orders/items";
-import { customerLines, formatMoney, SHIPPING_LABELS } from "@/lib/orders/pricing";
+import { cardCents, customerLines, formatMoney, SHIPPING_LABELS } from "@/lib/orders/pricing";
 import { historyMessage, isReversed, STATUS_LABELS, type OrderStatus, type StatusEvent, showsArrival } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
 import { viewerTimes } from "@/lib/time";
@@ -372,7 +372,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <section className="ss-card min-w-0">
           <h2 className="title mb-3">Total</h2>
           <p className="text-2xl font-bold" data-testid="order-total">
-            {formatMoney(order.totalCents, order.currency)}
+            {formatMoney(order.totalCents - order.couponCents, order.currency)}
           </p>
           <p className="body-s mt-1 text-ink-muted">
             {quote && quote.printer.tax > 0 ? `Includes ${formatMoney(Math.round(quote.printer.tax * 100), order.currency)} tax.` : "Tax included."} {many || copies > 1 ? `${copies} books shipped together.` : `${lines[0].pageCount} pages.`}
@@ -389,7 +389,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           )}
           {order.creditCents > 0 && (
             <p className="body-s mt-3" data-testid="order-credits">
-              {formatMoney(order.creditCents, order.currency)} paid with credits, {formatMoney(order.totalCents - order.creditCents, order.currency)} by card.
+              {formatMoney(order.creditCents, order.currency)} paid with credits, {formatMoney(cardCents(order), order.currency)} by card.
             </p>
           )}
           {admin && quote && (
@@ -410,6 +410,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <dd>{formatMoney(Math.round(quote.printer.tax * 100))}</dd>
               <dt>Your margin</dt>
               <dd>{formatMoney(Math.round(quote.margin * 100))}</dd>
+              {order.couponCents > 0 && (
+                <>
+                  <dt>Coupon (yours to pay)</dt>
+                  <dd>{formatMoney(-order.couponCents)}</dd>
+                </>
+              )}
               {!!quote.creditCharge && (
                 <>
                   <dt>Account credit</dt>

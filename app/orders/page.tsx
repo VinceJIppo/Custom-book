@@ -33,7 +33,7 @@ export default async function Orders() {
                   <span className="min-w-0">
                     <span className="title block break-words">{o.bookTitle}</span>
                     <span className="body-s mt-1 block text-ink-muted">
-                      {times.moment(o.createdAt, "date")} · to {a?.name ?? "?"}, {a?.city ?? ""} · {formatMoney(o.totalCents, o.currency)}
+                      {times.moment(o.createdAt, "date")} · to {a?.name ?? "?"}, {a?.city ?? ""} · {formatMoney(o.totalCents - o.couponCents, o.currency)}
                     </span>
                   </span>
                   <OrderStatusBadge order={o} />

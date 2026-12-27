@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
-import { customerLines, formatMoney } from "@/lib/orders/pricing";
+import { chargeCents, customerLines, formatMoney } from "@/lib/orders/pricing";
 import { approveForPrint, closeDispute, isAdmin, refreshOrderStatus, refundOrder, resendOrder, shippingQuotes, startCheckout, getOrder } from "@/lib/orders/service";
 import { cartQuotes, startCartCheckout } from "@/lib/orders/cart";
 import { getPaymentProvider } from "@/lib/providers/registry";
@@ -14,9 +14,10 @@ import type { ShippingAddress } from "@/lib/providers/print/types";
 
 export interface QuoteOption {
   level: string;
+  /** What is left to pay, after any coupon. */
   totalCents: number;
   total: string;
-  /** What the customer sees: the book (margin and fees rolled in) and shipping. */
+  /** What the customer sees: the book (margin and fees rolled in), shipping and a coupon. */
   lines: Array<{ key: string; label: string; amount: string }>;
   /** Tax already included in the total, or null when there is none. */
   tax: string | null;
@@ -60,8 +61,8 @@ export async function quoteAction(_prev: OrderFormState | null, fd: FormData): P
   return {
     options: res.quotes.map((q) => ({
       level: q.shippingLevel,
-      totalCents: q.totalCents,
-      total: formatMoney(q.totalCents, q.currency),
+      totalCents: chargeCents(q),
+      total: formatMoney(chargeCents(q), q.currency),
       lines: customerLines(q, res.books).map((l) => ({ key: l.key, label: l.label, amount: formatMoney(l.cents, q.currency) })),
       tax: q.printer.tax > 0 ? formatMoney(Math.round(q.printer.tax * 100), q.currency) : null,
       atCost: q.atCost,
@@ -81,6 +82,7 @@ export async function checkoutAction(_prev: OrderFormState | null, fd: FormData)
     address: addressFrom(fd),
     giftNote: String(fd.get("giftNote") ?? ""),
     shippingLevel: String(fd.get("shippingLevel") ?? ""),
+    couponCode: String(fd.get("couponCode") ?? ""),
   };
   const cart = fd.get("cart");
   const res =
@@ -89,6 +91,8 @@ export async function checkoutAction(_prev: OrderFormState | null, fd: FormData)
       : await startCheckout(user.id, { bookId: String(fd.get("bookId") ?? ""), exportId: String(fd.get("exportId") ?? ""), ...common });
   if (!res.ok) {
     if ("stale" in res && res.stale) revalidatePath("/cart");
+    // The page shows the coupon as it is now, and the form asks for new prices.
+    if ("couponChanged" in res) revalidatePath(cart != null ? "/cart" : `/books/${String(fd.get("bookId") ?? "")}/order`);
     return { message: res.message, errors: "errors" in res ? res.errors : undefined };
   }
   redirect(res.url);

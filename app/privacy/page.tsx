@@ -239,7 +239,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <Label>Payments:</Label> you pay on Stripe&apos;s own secure page and enter your card there, never with us. We keep the amount, whether it was paid or refunded, and Stripe&apos;s reference numbers for
-            the checkout and the payment, so we can confirm it and give refunds. We never see or store your full card number.
+            the checkout and the payment, so we can confirm it and give refunds. We never see or store your full card number. If you use a coupon, we keep which one with your
+            account and order.
           </li>
           <li>
             <Label>Messages to us:</Label> what you write on our Contact us page, your email address and any name you give, the order or book you choose, your answers to its questions, photos you attach of a

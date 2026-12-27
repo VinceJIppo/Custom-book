@@ -31,6 +31,7 @@ export function OrderForm({
   countries,
   paymentName,
   toMake,
+  coupon = null,
 }: {
   /** One book from its order page, with its print files to choose from... */
   bookId?: string;
@@ -41,19 +42,24 @@ export function OrderForm({
   paymentName: string;
   /** A book bought before it's made (lib/books/paid.ts), described above the form: it has no print files yet and no arrival dates. */
   toMake?: boolean;
+  /** The code of the coupon that comes off the price (components/CouponBox.tsx, above the form), or null. */
+  coupon?: string | null;
 }) {
   const [quote, quoteFormAction, quoting] = useActionState<OrderFormState | null, FormData>(quoteAction, null);
   const [checkout, checkoutFormAction, paying] = useActionState<OrderFormState | null, FormData>(checkoutAction, null);
   const [v, setV] = useState<Fields>({ name: "", street1: "", street2: "", city: "", stateCode: "", postcode: "", countryCode: "US", phone: "", email: "", giftNote: "" });
   const [exportId, setExportId] = useState(files[0]?.exportId ?? "");
-  // Prices belong to the address and files they were quoted for; any change asks for new prices.
+  // Prices belong to the address, files and coupon they were quoted for; any change asks for new prices.
   const [quotedFor, setQuotedFor] = useState<string | null>(null);
-  const key = JSON.stringify({ ...v, giftNote: "", exportId, cart: cart?.key });
+  const key = JSON.stringify({ ...v, giftNote: "", exportId, cart: cart?.key, coupon });
   const many = !!cart && cart.copies > 1;
   const fresh = !!quote?.options?.length && quotedFor === key;
   const [level, setLevel] = useState<string | null>(null);
   const selected = quote?.options?.find((o) => o.level === level) ?? quote?.options?.[0];
   const errors = { ...(quote?.errors ?? {}), ...(checkout?.errors ?? {}) };
+  const free = selected?.totalCents === 0;
+  // The last button pressed: what an earlier try at the checkout said doesn't stay under new prices.
+  const [pressed, setPressed] = useState("");
 
   const field = (name: keyof Fields, label: string, opts: { required?: boolean; hint?: string; autoComplete?: string; max?: number; wide?: boolean } = {}) => (
     <label className={`block min-w-0 ${opts.wide ? "sm:col-span-2" : ""}`}>
@@ -75,7 +81,15 @@ export function OrderForm({
   );
 
   return (
-    <form className="space-y-6" onSubmit={() => setQuotedFor(key)}>
+    <form
+      className="space-y-6"
+      onSubmit={(e) => {
+        const paid = (e.nativeEvent as SubmitEvent).submitter?.dataset.testid === "checkout";
+        setPressed(paid ? "checkout" : "prices");
+        if (!paid) setQuotedFor(key);
+      }}
+    >
+      <input type="hidden" name="couponCode" value={coupon ?? ""} />
       {cart ? <input type="hidden" name="cart" value={cart.key} /> : <input type="hidden" name="bookId" value={bookId} />}
 
       {!cart && !toMake && (
@@ -212,6 +226,11 @@ export function OrderForm({
                   {selected.tax ? `Includes ${selected.tax} tax.` : "Tax included."}
                   {many && " Every book ships together."}
                 </p>
+                {free && (
+                  <p className="body-s mt-2 font-semibold" data-testid="nothing-to-pay">
+                    Your coupon covers all of it, so there is nothing to pay.
+                  </p>
+                )}
                 {selected.atCost && (
                   <p className="body-s mt-2 font-semibold" data-testid="at-cost">
                     {selected.cardFee
@@ -223,18 +242,18 @@ export function OrderForm({
             )}
             {toMake && (
               <p className="body-s text-ink-muted" data-testid="to-make-note">
-                We start writing as soon as you&apos;ve paid. Printing starts when you&apos;ve approved the finished book, so arrival dates count from then.
+                We start writing as soon as {free ? "your order is placed" : "you've paid"}. Printing starts when you&apos;ve approved the finished book, so arrival dates count from then.
               </p>
             )}
             <button formAction={checkoutFormAction} disabled={paying} className="ss-btn ss-btn--primary" data-testid="checkout">
-              {paying ? "Opening checkout..." : paymentName === "mock" ? "Continue to test checkout" : "Continue to secure checkout"}
+              {free ? (paying ? "Placing your order..." : "Place order") : paying ? "Opening checkout..." : paymentName === "mock" ? "Continue to test checkout" : "Continue to secure checkout"}
             </button>
-            {checkout?.message && (
-              <p className="ss-note ss-note--error" role="alert">
-                {checkout.message}
-              </p>
-            )}
           </div>
+        )}
+        {checkout?.message && pressed === "checkout" && (
+          <p className="ss-note ss-note--error mt-4" role="alert">
+            {checkout.message}
+          </p>
         )}
       </section>
     </form>

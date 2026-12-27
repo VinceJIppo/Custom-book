@@ -10,7 +10,7 @@ import { getConfig } from "../config";
 import { adminEmails } from "../admin";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
-import { formatMoney } from "./pricing";
+import { cardCents, formatMoney } from "./pricing";
 import { copiesIn } from "./items";
 import { brandedHtml, type EmailLine } from "../email/layout";
 import type { ParcelTracking } from "../providers/print/types";
@@ -34,6 +34,9 @@ type Content = { subject: string; heading: string; lines: string[]; list?: Array
 const bookRows = (books: EmailBook[]) =>
   books.map((b) => ({ text: b.bookTitle || "Your book", ...(b.pageCount ? { note: `${b.pageCount} pages` } : {}), right: b.quantity === 1 ? "1 copy" : `${b.quantity} copies` }));
 
+/** What paid for the order: the card's part, or a coupon that covered all of it. */
+const received = (order: Order) => (cardCents(order) > 0 || !order.couponCents ? `We've received your payment of ${formatMoney(cardCents(order), order.currency)}` : "Your coupon covers this order");
+
 /** The email for a status: its subject, its heading (no comma: it's a heading), its words and (several books) the list of them. */
 function content(order: Order, status: string, books: EmailBook[]): Content | null {
   const title = order.bookTitle || "your book";
@@ -42,7 +45,7 @@ function content(order: Order, status: string, books: EmailBook[]): Content | nu
       subject: `Order confirmed: ${title}`,
       heading: "Thank you for your order",
       lines: [
-        `Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we've started writing "${title}".`,
+        `Thank you! ${received(order)} and we've started writing "${title}".`,
         "We'll email you when the story is ready to read. You can change any words you like, then we paint the pictures. Nothing is printed until you've seen the finished book and approved it.",
       ],
     };
@@ -56,7 +59,7 @@ function content(order: Order, status: string, books: EmailBook[]): Content | nu
         return {
           subject: `Order confirmed: ${title}`,
           heading: "Thank you for your order",
-          lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending your ${n} books to the printer:`],
+          lines: [`Thank you! ${received(order)} and we're sending your ${n} books to the printer:`],
           list,
           afterList: ["They're printed together and shipped together. We'll email you again when they ship.", books.length > 1 ? GIFT_LINE_MANY : GIFT_LINE_COPIES],
         };
@@ -79,7 +82,7 @@ function content(order: Order, status: string, books: EmailBook[]): Content | nu
   }
   switch (status) {
     case "paid":
-      return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we're sending "${title}" to the printer.`, "We'll email you again when it ships.", GIFT_LINE] };
+      return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! ${received(order)} and we're sending "${title}" to the printer.`, "We'll email you again when it ships.", GIFT_LINE] };
     case "shipped":
       return {
         subject: `On its way: ${title}`,

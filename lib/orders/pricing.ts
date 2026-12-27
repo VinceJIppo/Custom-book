@@ -29,6 +29,8 @@ export interface CustomerQuote {
   totalCents: number;
   /** Bought at cost by an admin: no margin. */
   atCost?: boolean;
+  /** What the buyer's coupon takes off totalCents, and what it is worth in words. */
+  coupon?: { label: string; cents: number };
   /** How many books the order holds, every copy counted (missing on orders from before the cart: 1). */
   copies?: number;
   arrivalMin?: string;
@@ -65,6 +67,12 @@ export function priceQuote(printer: PrintQuote, cfg: PricingConfig, arrival: { m
   };
 }
 
+/** What is left to pay once a coupon is taken off. */
+export const chargeCents = (q: Pick<CustomerQuote, "totalCents" | "coupon">) => q.totalCents - (q.coupon?.cents ?? 0);
+
+/** What an order took by card: its price without the part a coupon (or, long ago, account credits) covered. */
+export const cardCents = (o: { totalCents: number; creditCents: number; couponCents: number }) => o.totalCents - o.creditCents - o.couponCents;
+
 export interface PriceLine {
   key: string;
   label: string;
@@ -81,9 +89,10 @@ export interface BookLine {
  * The breakdown customers see. Printing, fulfillment and fees, the card fee allowance and the
  * margin roll up into one line per book; shipping and the account credit are their own lines.
  * The books share their part in proportion to what the printer charges for each (evenly per copy
- * when it doesn't say). The lines always add up to the total exactly (the last book takes any rounding).
+ * when it doesn't say). The lines always add up to what is charged exactly (the last book takes any
+ * rounding); a coupon is the last one, below zero.
  */
-export function customerLines(quote: Pick<CustomerQuote, "printer" | "creditCharge" | "totalCents">, books: string | BookLine[]): PriceLine[] {
+export function customerLines(quote: Pick<CustomerQuote, "printer" | "creditCharge" | "totalCents" | "coupon">, books: string | BookLine[]): PriceLine[] {
   const shipping = Math.round(quote.printer.shippingCost * 100);
   const credit = Math.round((quote.creditCharge ?? 0) * 100);
   const list = typeof books === "string" ? [{ title: books, quantity: 1 }] : books.length ? books : [{ title: "Your books", quantity: 1 }];
@@ -100,6 +109,7 @@ export function customerLines(quote: Pick<CustomerQuote, "printer" | "creditChar
   });
   lines.push({ key: "shipping", label: list.length > 1 || list[0].quantity > 1 ? "Shipping (all books together)" : "Shipping", cents: shipping });
   if (credit > 0) lines.push({ key: "credit", label: "Account credit", cents: credit });
+  if (quote.coupon) lines.push({ key: "coupon", label: `Coupon: ${quote.coupon.label}`, cents: -quote.coupon.cents });
   return lines;
 }
 
