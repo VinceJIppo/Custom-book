@@ -24,14 +24,18 @@ export async function productsForBook(trimSize: string, opts: { offeredOnly?: bo
   return all;
 }
 
-export type PrintFilesState = { state: "ready"; exportId: string } | { state: "making"; since: Date } | { state: "failed"; message: string; /** Making them broke off: nothing says the book itself needs a fix. */ brokeOff?: true };
+export type PrintFilesState = { state: "ready"; exportId: string } | { state: "making"; since: Date } | { state: "failed"; message: string; /** Making them broke off: nothing says the book itself needs a fix. */ brokeOff?: true; /** What went wrong, in the raw (for admins). */ detail?: string };
+
+/** After two failed tries a book's print files are left alone this long, then opening its page tries again. */
+const RETRY_FILES_AFTER_MS = 3600_000;
+const FILES_BROKE_OFF = "Something went wrong on our side and we've been told. Please look again in about an hour: opening this page tries once more.";
 
 /**
  * Parents never make print files themselves: when a book is finished (and again
  * whenever it changes), this makes the hardcover files in the background. The
  * print checks fix what they can on their own.
  *
- * A version of the book whose files failed twice isn't tried again here. `retryBefore` replaces that
+ * A version of the book whose files failed twice in the last hour isn't tried again here. `retryBefore` replaces that
  * rule: it is tried again when its last failed try started before that moment. With `evenIfRefused`,
  * files that passed our own checks count as ready also when the printer's check turned them down.
  */
@@ -56,11 +60,11 @@ export async function ensurePrintFiles(userId: string, bookId: string, opts: { r
   if (good) return { state: "ready", exportId: good.id };
   const current = exports.find((e) => e.contentKey === currentKey);
   if (current?.status === "ready" && !current.preflightOk) return { state: "failed", message: "A page still needs a fix before it can print. Open Edit pages, or ask us for help." };
-  // The latest try for this version failed: try once more, then ask for help.
+  // The latest try for this version failed: try once more, then wait a while.
   const failed = exports.filter((e) => e.contentKey === currentKey && e.status === "failed");
   const { retryBefore } = opts;
-  const tooSoon = retryBefore ? failed.some((e) => e.createdAt >= retryBefore) : failed.length >= 2;
-  if (tooSoon) return { state: "failed", message: current?.error ?? "We couldn't prepare the book for printing. Please try again later.", brokeOff: true };
+  const tooSoon = retryBefore ? failed.some((e) => e.createdAt >= retryBefore) : failed.filter((e) => e.createdAt.getTime() > Date.now() - RETRY_FILES_AFTER_MS).length >= 2;
+  if (tooSoon) return { state: "failed", message: FILES_BROKE_OFF, detail: current?.error ?? undefined, brokeOff: true };
   const started = await startExport(userId, bookId, product.id);
   return started.ok ? { state: "making", since: new Date() } : { state: "failed", message: started.message };
 }

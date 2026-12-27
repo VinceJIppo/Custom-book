@@ -478,10 +478,10 @@ describe("the whole-book check", () => {
 
   it("approval holds the check and its usual redraws, but only when a real checker will run it", async () => {
     setEnv({ STORY_REVIEW: "true" });
-    const approveAtGeminiPrices = async (id: string) => {
+    const approveAtGeminiPrices = async (id: string, speed?: string) => {
       setEnv({ IMAGE_PROVIDER: "gemini" });
       try {
-        return await approveStory(userId, id);
+        return await approveStory(userId, id, speed);
       } finally {
         delete process.env.IMAGE_PROVIDER;
         resetConfigCache();
@@ -498,6 +498,14 @@ describe("the whole-book check", () => {
     await drainQueue();
     expect((await approveAtGeminiPrices(offline)).ok).toBe(true);
     expect(await held(offline)).toBeCloseTo(13 * 0.115, 9);
+    // The set picture is drawn on its own first, so it is held at the full price even when the pages go overnight.
+    setEnv({ SET_PICTURE: "true" });
+    for (const speed of ["now", "overnight"] as const) {
+      const id = await newBook();
+      await drainQueue();
+      expect((await approveAtGeminiPrices(id, speed)).ok).toBe(true);
+      expect(await held(id)).toBeCloseTo(13 * 0.115 * (speed === "overnight" ? 0.5 : 1) + 0.115 + 0.03, 9);
+    }
   });
 
   it("the check's ceiling covers all its automatic tries", async () => {

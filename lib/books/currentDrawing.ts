@@ -66,6 +66,8 @@ export interface NewerDrawing {
   pages: number[];
   /** They are on the cover of a finished book (it is redrawn too). */
   cover: boolean;
+  /** How many of the book's picture changes redrawing them uses (lib/books/paid.ts). */
+  changes: number;
   /** About what the new pictures cost (0 when nothing needs drawing). */
   estimateUsd: number;
 }
@@ -140,7 +142,12 @@ async function pictureNotes(pageIds: string[]): Promise<Map<string, string>> {
  * book); anyone else when castInScene finds them, never on a page whose plan puts them away. On a page
  * with a plan only the scene counts (its characters are everyone present), elsewhere the words too.
  */
-async function whereDrawn(book: BookRow, ctx: ReturnType<typeof storyContextFor>, who: Who, others: string[] = []) {
+type Drawn = { pages: Array<{ id: string; storyNumber: number; painted: boolean }>; cover: boolean };
+const NOWHERE: Drawn = { pages: [], cover: false };
+/** How many picture changes redrawing them uses. A page that never got its picture isn't being changed: drawing it is part of making the book. */
+const changesIn = (d: Drawn) => d.pages.filter((p) => p.painted).length + (d.cover ? 1 : 0);
+
+async function whereDrawn(book: BookRow, ctx: ReturnType<typeof storyContextFor>, who: Who, others: string[] = []): Promise<Drawn> {
   const heroName = heroCallName(ctx.child);
   // A plan's "away" names only them: a name someone else shares (Dad and his son are both Sam) counts
   // only when it is what the words call them.
@@ -159,7 +166,7 @@ async function whereDrawn(book: BookRow, ctx: ReturnType<typeof storyContextFor>
   };
   const story = book.pages.filter((p) => p.kind === "story" && p.storyNumber != null);
   const notes = await pictureNotes(story.map((p) => p.id));
-  const pages: Array<{ id: string; storyNumber: number }> = [];
+  const pages: Drawn["pages"] = [];
   for (const p of story) {
     let scene: Scene | null = null;
     try {
@@ -167,7 +174,7 @@ async function whereDrawn(book: BookRow, ctx: ReturnType<typeof storyContextFor>
     } catch {
       scene = null;
     }
-    if (scene && shows(scene, p.text, notes.get(p.id))) pages.push({ id: p.id, storyNumber: p.storyNumber! });
+    if (scene && shows(scene, p.text, notes.get(p.id))) pages.push({ id: p.id, storyNumber: p.storyNumber!, painted: !!p.imageKey });
   }
   const coverScene = sceneOf((book.outline as { coverScene?: unknown } | null)?.coverScene);
   const cover = !!book.coverImageKey && !!coverScene && shows(coverScene);
@@ -220,11 +227,12 @@ async function newerFor(userId: string, book: BookRow): Promise<NewerDrawing[]> 
         ready: current.bibleStatus !== "pending",
         pages: drawn.pages.map((x) => x.storyNumber),
         cover: drawn.cover,
+        changes: changesIn(drawn),
         estimateUsd: Math.round(pictures * jobEstimate("page.illustrate") * 100) / 100,
       });
       continue;
     }
-    const drawn = book.status === "ready" ? await whereDrawn(book, ctx, p, others) : { pages: [], cover: false };
+    const drawn = book.status === "ready" ? await whereDrawn(book, ctx, p, others) : NOWHERE;
     const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
     const oldImageKey = selectedKey(was);
     out.push({
@@ -241,6 +249,7 @@ async function newerFor(userId: string, book: BookRow): Promise<NewerDrawing[]> 
       ready: current.bibleStatus !== "pending",
       pages: drawn.pages.map((x) => x.storyNumber),
       cover: drawn.cover,
+      changes: changesIn(drawn),
       estimateUsd: Math.round(pictures * jobEstimate("page.illustrate") * 100) / 100,
     });
   }
@@ -290,12 +299,13 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   const { ctx, people } = peopleOf(book);
   const who = people.find((p) => p.personId === personId)!;
   const others = people.filter((p) => p.personId !== personId).flatMap((p) => guideNames(p, ctx));
-  const drawn = finished ? await whereDrawn(book, ctx, who, others) : { pages: [], cover: false };
+  const drawn = finished ? await whereDrawn(book, ctx, who, others) : NOWHERE;
   const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
+  const changes = changesIn(drawn);
   const usd = pictures * jobEstimate("page.illustrate");
   if (pictures > 0) {
     const owner = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
-    const money = (await underBudget(userId, usd, book.id)) ?? (await changesProblem(owner.email, book.id, "picture", pictures));
+    const money = (await underBudget(userId, usd, book.id)) ?? (await changesProblem(owner.email, book.id, "picture", changes));
     if (money) return { ok: false, message: money };
   }
   const sheet = await db.characterSheet.findUniqueOrThrow({ where: { id: offer.sheetId } });
@@ -333,9 +343,13 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
       });
       if (saved.count !== 1) return false;
       if (!pictures) return true;
-      await countChanges(tx, book.id, "picture", pictures);
+      await countChanges(tx, book.id, "picture", changes);
       if (drawn.pages.length) await tx.page.updateMany({ where: { id: { in: drawn.pages.map((p) => p.id) } }, data: { imageStatus: "pending" } });
-      for (const p of drawn.pages) await enqueue("page.illustrate", { pageId: p.id, note, redraw: true, history, counted: true }, { userId, bookId: book.id, pageId: p.id }, tx);
+      // Earlier tries at these pictures that failed are replaced, so "Try again" never draws both.
+      const replaced: Prisma.GenerationJobWhereInput[] = [{ type: { in: ["page.illustrate", "page.edit"] }, pageId: { in: drawn.pages.map((p) => p.id) } }];
+      if (drawn.cover) replaced.push({ type: "book.cover" });
+      await tx.generationJob.updateMany({ where: { bookId: book.id, status: "failed", OR: replaced }, data: { status: "cancelled" } });
+      for (const p of drawn.pages) await enqueue("page.illustrate", { pageId: p.id, note, redraw: true, history, counted: p.painted }, { userId, bookId: book.id, pageId: p.id }, tx);
       if (drawn.cover) await enqueue("book.cover", { note, redraw: true, counted: true }, { userId, bookId: book.id }, tx);
       return true;
     });

@@ -297,6 +297,25 @@ describe("signing in comes back to next", () => {
     }
   });
 
+  it("a coupon's link saves the coupon on the account, also for a new one that never gets back to its page", async () => {
+    setEnv({ NEW_ACCOUNT_APPROVAL: "true", ADMIN_EMAILS: ADMIN });
+    await db.coupon.deleteMany();
+    const coupon = await db.coupon.create({ data: { code: "STAR7KQ4M2XP", note: "Aunt Rose", kind: "book", shipping: true, maxUses: 3 } });
+    const saved = async (email: string) => (await db.user.findUniqueOrThrow({ where: { email } })).savedCouponId;
+    const next = "/coupon/STAR-7KQ4-M2XP";
+    await db.user.create({ data: { email: "rose@example.com", approval: "approved", ageConfirmedAt: new Date() } });
+    for (const [email, to] of [["friend@example.com", "/"], ["rose@example.com", next]]) {
+      await requestLinkAction(null, form({ email, next }));
+      expect(await thrown(() => verifyCodeAction(null, form({ code: fromEmail(email).code, next })))).toEqual({ thrown: `redirect:${to}` });
+      expect(await saved(email)).toBe(coupon.id);
+    }
+    // One that isn't there doesn't stand in the way of signing in.
+    await requestLinkAction(null, form({ email: "june@example.com", next: "/coupon/STAR-ABCD-EFG9" }));
+    expect((await thrown(() => verifyCodeAction(null, form({ code: fromEmail("june@example.com").code, next: "/coupon/STAR-ABCD-EFG9" }))))).toEqual({ thrown: "redirect:/" });
+    expect(await saved("june@example.com")).toBeNull();
+    await db.coupon.deleteMany();
+  });
+
   it("a used-up link goes back to the sign-in page with next kept", async () => {
     await makeUser("parent@example.com");
     await requestLinkAction(null, form({ email: "parent@example.com", next: ORDER }));

@@ -7,6 +7,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { checkNote } from "./pages";
+import { nameWaitingOrder } from "./paid";
 
 export const TITLE_MAX = 80;
 export const COVER_LINE_MAX = 80;
@@ -84,6 +85,7 @@ export async function updateTitleAndCover(userId: string, bookId: string, input:
         ...(changed.coverLine || changed.backBlurb ? { version: { increment: 1 } } : {}),
       },
     });
+    if (changed.title) await nameWaitingOrder(tx, book.id, next.title);
     return true;
   });
   if (!saved2) return { ok: false, message: STILL_WRITING };

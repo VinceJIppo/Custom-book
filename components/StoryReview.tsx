@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
+import Link from "next/link";
 import { approveStoryAction, changeStoryAction, reviewReviseAction, reviewTextAction, undoStoryChangeAction, type EditState } from "@/app/actions";
 
 export interface ReviewPage {
@@ -38,7 +39,7 @@ function GrowingTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
   return <textarea {...props} ref={fit} onInput={(e) => fit(e.currentTarget)} rows={props.rows ?? 4} style={{ overflow: "hidden", resize: "none" }} />;
 }
 
-function PageCard({ bookId, page }: { bookId: string; page: ReviewPage }) {
+function PageCard({ bookId, page, canRewrite }: { bookId: string; page: ReviewPage; canRewrite: boolean }) {
   const [asking, setAsking] = useState(false);
   const [editing, setEditing] = useState(false);
   // What the last save or rewrite said, shown under the page once the box closes.
@@ -99,9 +100,11 @@ function PageCard({ bookId, page }: { bookId: string; page: ReviewPage }) {
           >
             Cancel
           </button>
-          <button type="button" className="ss-link min-h-11 px-1 text-sm" onClick={() => setAsking((v) => !v)}>
-            Ask for a rewrite
-          </button>
+          {canRewrite && (
+            <button type="button" className="ss-link min-h-11 px-1 text-sm" onClick={() => setAsking((v) => !v)}>
+              Ask for a rewrite
+            </button>
+          )}
           {saved && !saved.ok && <Status state={saved} />}
         </div>
       </form>
@@ -215,6 +218,7 @@ export function StoryReview({
   emailsWhenDone = false,
   error,
   rewritesLeft = null,
+  unbought = false,
 }: {
   bookId: string;
   title: string;
@@ -226,6 +230,8 @@ export function StoryReview({
   error?: string;
   /** Rewrites left of those that come with the book, or null when there is no limit (admins). */
   rewritesLeft?: number | null;
+  /** Not bought, or its payment is disputed: the words can still be read and edited, and nothing paid for is offered. */
+  unbought?: boolean | "disputed";
 }) {
   const [choice, setChoice] = useState(speed);
   const [approving, setApproving] = useState(false);
@@ -237,20 +243,26 @@ export function StoryReview({
           {title}
         </h1>
         <p className="mt-2 max-w-2xl text-ink-muted">
-          Read it through. Tap Edit on any page to change the words, or use Change something below. When it reads right, we&apos;ll draw the pictures to match.
+          Read it through. Tap Edit on any page to change the words{unbought ? "" : ", or use Change something below"}. When it reads right, we&apos;ll draw the pictures to match.
         </p>
         {dedication && <p className="mt-2 italic text-ink-muted">Dedication: {dedication}</p>}
       </div>
 
       <ol className="space-y-3">
         {pages.map((p) => (
-          <PageCard key={p.id} bookId={bookId} page={p} />
+          <PageCard key={p.id} bookId={bookId} page={p} canRewrite={!unbought} />
         ))}
       </ol>
 
-      <ChangeStory bookId={bookId} pageCount={pages.length} left={rewritesLeft} />
+      {!unbought && <ChangeStory bookId={bookId} pageCount={pages.length} left={rewritesLeft} />}
 
+      {unbought === true && (
+        <Link href={`/books/${bookId}/order`} className="ss-btn ss-btn--primary" data-testid="buy-this-book">
+          Buy this book
+        </Link>
+      )}
       {/* The bar floats over the pages; a paper backdrop runs to the screen edge so no text shows under it. */}
+      {!unbought && (
       <div className="sticky bottom-0 z-10 bg-gradient-to-t from-paper from-75% to-transparent pb-3 pt-4">
       <form
         action={approveStoryAction}
@@ -284,10 +296,11 @@ export function StoryReview({
           {choice === "now" ? "Pictures take about 10 to 20 minutes. " : ""}
           {emailsWhenDone ? "No need to wait here: we\u2019ll email you when your book is ready." : "You can leave this page while they\u2019re drawn."}
           {/* Admins don't buy their books. */}
-          {rewritesLeft !== null && <span data-testid="no-refund-note"> Once we start painting, the book can&apos;t be cancelled for a refund.</span>}
+          {rewritesLeft !== null && <span data-testid="no-refund-note"> Once we start on them, the book can&apos;t be cancelled for a refund.</span>}
         </p>
       </form>
       </div>
+      )}
     </div>
   );
 }

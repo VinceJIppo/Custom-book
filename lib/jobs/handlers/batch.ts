@@ -15,6 +15,7 @@ import { supportsBatch, type BatchImageProvider, type BatchItem, type BatchResul
 import { afterPaid, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../../providers/types";
 import { recordCost } from "../../spending";
 import { getStorage, keys } from "../../storage";
+import { maybeFinalizeBook } from "./finalize";
 import { coverArtArgs, pageArtArgs, prepareIllustration } from "./illustrate";
 import type { JobOutcome } from "../types";
 
@@ -66,7 +67,11 @@ export async function batchHandler(job: GenerationJob): Promise<JobOutcome> {
   const book = await loadBook(job);
   const provider = getImageProvider();
   const pictureKeys = await waitingKeys(book);
-  if (!pictureKeys.length) return { result: { pictures: 0 } };
+  if (!pictureKeys.length) {
+    // An earlier batch that failed, tried again after its pictures were drawn another way.
+    await maybeFinalizeBook(book.id);
+    return { result: { pictures: 0 } };
+  }
   if (!supportsBatch(provider)) {
     await queueSingles(book, pictureKeys);
     return { result: { pictures: pictureKeys.length, fallback: "provider has no batch mode" } };

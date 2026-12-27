@@ -211,7 +211,11 @@ export async function bookletHandler(job: GenerationJob): Promise<JobOutcome> {
 export async function exportJobGaveUp(job: GenerationJob, message: string) {
   const exportId = (job.payload as { exportId?: string }).exportId;
   if (!exportId) return;
-  if (job.type === "book.export") await db.bookExport.updateMany({ where: { id: exportId }, data: { status: "failed", error: message } });
+  if (job.type === "book.export") {
+    await db.bookExport.updateMany({ where: { id: exportId }, data: { status: "failed", error: message } });
+    const { notifyPrintFilesFailed } = await import("../../books/notify");
+    await notifyPrintFilesFailed(exportId, message);
+  }
   if (job.type === "export.validate") await db.bookExport.updateMany({ where: { id: exportId }, data: { validationStatus: "failed", validationProgress: null, error: message } });
   if (job.type === "export.booklet") {
     // The shop's booklet was done: only the files for home are missing, and it stays on offer.

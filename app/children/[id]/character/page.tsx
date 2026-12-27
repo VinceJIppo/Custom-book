@@ -13,7 +13,7 @@ import { CharacterBibleSchema } from "@/lib/schemas/story";
 import { babyLookFacts, canStarInGrandparentStory, canStarInPetStory, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { isAdminEmail } from "@/lib/admin";
-import { WAITING_BOOK } from "@/lib/children/service";
+import { NOT_DELETED, type NotDeleted } from "@/lib/children/service";
 import { approveSheetAction, deleteChildAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
 import { bookStatusLabel, bookStatusPill } from "@/lib/books/statusLabels";
 import { ApproveSheetButton, BibleForm, PhotoUpload, StartSheetForm } from "@/components/CharacterForms";
@@ -509,7 +509,7 @@ export default async function CharacterPage({
           </form>
           {sp.deleteError && (
             <p className="ss-note ss-note--error mt-3" role="alert">
-              {sp.deleteError === "order" ? WAITING_BOOK : "The name didn't match, so nothing was deleted."}
+              {NOT_DELETED[sp.deleteError as NotDeleted] ?? "The name didn't match, so nothing was deleted."}
             </p>
           )}
         </div>

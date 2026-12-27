@@ -38,8 +38,19 @@ export interface Labelled {
   status: string;
   prepaid: boolean;
   printApprovedAt: Date | null;
-  book?: { status: string } | null;
+  book?: LabelledBook | null;
 }
+interface LabelledBook {
+  status: string;
+  coverImageKey?: string | null;
+  /** Its story pages with no picture (BOOK_FOR_LABEL reads one). */
+  pages?: unknown[];
+}
+/** What a query reads of the book behind an order, for its label. */
+export const BOOK_FOR_LABEL = { select: { status: true, coverImageKey: true, pages: { where: { kind: "story", imageKey: null }, select: { id: true }, take: 1 } } } as const;
+
+/** The book's status, but "failed" for a finished book that misses a picture: "Try again" draws it. */
+export const bookStage = (b: LabelledBook | null | undefined) => (b?.status === "ready" && (b.coverImageKey === null || !!b.pages?.length) ? "failed" : (b?.status ?? ""));
 
 /** A paid order the printer hasn't been sent, because its book isn't approved yet. */
 export const waitsForApproval = (o: Pick<Labelled, "status" | "prepaid" | "printApprovedAt">) => o.status === "paid" && o.prepaid && !o.printApprovedAt;
@@ -49,7 +60,7 @@ const TO_DO: Record<string, string> = { story_review: "Story ready to read", rea
 
 /** What to show for an order: a paid one whose book is still to be made and approved isn't on its way to the printer yet. */
 export function orderLabel(o: Labelled): string {
-  if (waitsForApproval(o)) return TO_DO[o.book?.status ?? ""] ?? "Paid, book being made";
+  if (waitsForApproval(o)) return TO_DO[bookStage(o.book)] ?? "Paid, book being made";
   return STATUS_LABELS[o.status as OrderStatus] ?? o.status;
 }
 

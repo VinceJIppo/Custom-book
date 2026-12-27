@@ -285,6 +285,11 @@ export async function restoreVersion(userId: string, pageId: string, versionId: 
   if (drawing) return { ok: false, message: "This page's picture is being drawn. Restore it once it's done." };
   await db.$transaction(async (tx) => {
     await snapshotPage(page.id, `Restored version ${v.version}`, tx);
+    // Words from before the page was painted: the picture stays, with the layout that was planned for it.
+    if (page.imageKey && !v.imageKey) {
+      await tx.page.update({ where: { id: page.id }, data: { text: v.text } });
+      return;
+    }
     await tx.page.update({
       where: { id: page.id },
       data: {

@@ -21,8 +21,8 @@ export const COUPON_DAYS = [30, 90, 180, 365, 0] as const;
 /** Wrong codes one account may try in an hour. */
 const TRIES_PER_HOUR = 20;
 
-/** Orders that can still be paid: they hold the coupon's place. */
-const OPEN = ["awaiting_payment", "payment_failed"];
+/** Orders that can still be paid: they hold the coupon's place. (A payment the bank refused can't be: that checkout is over.) */
+const OPEN = ["awaiting_payment"];
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : v);
 const CouponInput = z
@@ -112,6 +112,13 @@ const PROBLEMS: Record<Exclude<CouponState, "on">, string> = {
 
 export type CouponCheck = { ok: true; coupon: Coupon } | { ok: false; message: string };
 
+/** This account and any other made with the same inbox ("+tags" and Gmail dots aside): a coupon works once for all of them. */
+async function sameInbox(userId: string, client: Prisma.TransactionClient): Promise<string[]> {
+  const mine = await client.signupEvent.findUnique({ where: { userId }, select: { emailKeyHash: true } });
+  if (!mine) return [userId];
+  return [userId, ...(await client.signupEvent.findMany({ where: { emailKeyHash: mine.emailKeyHash, userId: { not: userId } }, select: { userId: true }, take: 50 })).map((e) => e.userId)];
+}
+
 /**
  * Whether an account can use a coupon now. An unpaid checkout of its own doesn't count against it: the
  * next one takes its place (holdCoupon). Signed out, only the coupon itself is looked at.
@@ -119,7 +126,8 @@ export type CouponCheck = { ok: true; coupon: Coupon } | { ok: false; message: s
 async function check(coupon: Coupon | null, userId: string | null, client: Prisma.TransactionClient = db): Promise<CouponCheck> {
   if (!coupon) return { ok: false, message: NO_COUPON };
   const uses = await client.couponUse.findMany({ where: { AND: [{ couponId: coupon.id }, counting] }, select: { userId: true, usedAt: true } });
-  if (userId && uses.some((u) => u.userId === userId && u.usedAt)) return { ok: false, message: "You have already used this coupon." };
+  const mine = userId ? await sameInbox(userId, client) : [];
+  if (uses.some((u) => u.usedAt && u.userId && mine.includes(u.userId))) return { ok: false, message: "You have already used this coupon." };
   const state = stateOf(coupon, uses.filter((u) => u.usedAt || !userId || u.userId !== userId).length);
   return state === "on" ? { ok: true, coupon } : { ok: false, message: PROBLEMS[state] };
 }
@@ -147,12 +155,16 @@ export async function savedCoupon(userId: string): Promise<CouponCheck | null> {
 }
 
 /** The saved coupon for the box above an order form, whether or not it still works. */
-export async function couponBox(userId: string): Promise<{ usable: string | null; saved: { code: string; label: string; problem: string | null } | null }> {
+export interface CouponForBox {
+  usable: Coupon | null;
+  saved: { code: string; label: string; problem: string | null } | null;
+}
+export async function couponBox(userId: string): Promise<CouponForBox> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { savedCoupon: true } });
   if (!user?.savedCoupon) return { usable: null, saved: null };
   const c = user.savedCoupon;
   const found = await check(c, userId);
-  return { usable: found.ok ? c.code : null, saved: { code: showCode(c.code), label: couponLabel(c), problem: found.ok ? null : found.message } };
+  return { usable: found.ok ? c : null, saved: { code: showCode(c.code), label: couponLabel(c), problem: found.ok ? null : found.message } };
 }
 
 /** The coupon that comes off this account's next order, or null when none is saved or it stopped working. */

@@ -14,6 +14,7 @@ import { applySetup } from "../../books/setup";
 import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/types";
 import type { StoryPagesResult } from "../../schemas/story";
 import { notifyStoryReady } from "../../books/notify";
+import { nameWaitingOrder } from "../../books/paid";
 import { settleLayouts } from "../../books/paginate";
 import { applyPlans, newBookCheckKey, planNames, withEveryGrandkid } from "../../books/state";
 
@@ -40,6 +41,7 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
       outline = { ...res.value, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx) };
       // Saved before the setup step, so a retry doesn't plan the spine again.
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue, title: outline.title } });
+      await nameWaitingOrder(db, book.id, outline.title);
     }
     // A newborn hero never sets off or decides anything, so their book skips the opening planner.
     if (!outline.setup && !ctx.child.newborn) {

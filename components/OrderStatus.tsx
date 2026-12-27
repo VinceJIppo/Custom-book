@@ -1,4 +1,4 @@
-import { orderLabel, waitsForApproval, type Labelled } from "@/lib/orders/status";
+import { bookStage, orderLabel, waitsForApproval, type Labelled } from "@/lib/orders/status";
 
 const TONE: Record<string, string> = {
   awaiting_payment: "ss-pill--working",
@@ -20,7 +20,7 @@ const TONE: Record<string, string> = {
 const BOOK_TONE: Record<string, string> = { story_review: "ss-pill--ready", ready: "ss-pill--ready", failed: "ss-pill--attention" };
 
 export function OrderStatusBadge({ order }: { order: Labelled }) {
-  const tone = (waitsForApproval(order) && BOOK_TONE[order.book?.status ?? ""]) || (TONE[order.status] ?? "");
+  const tone = (waitsForApproval(order) && BOOK_TONE[bookStage(order.book)]) || (TONE[order.status] ?? "");
   return (
     <span className={`ss-pill shrink-0 ${tone}`} data-testid="order-status">
       {orderLabel(order)}

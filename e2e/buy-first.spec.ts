@@ -27,18 +27,18 @@ async function shot(page: Page, name: string) {
   const size = page.viewportSize()!;
   for (const theme of ["daytime", "bedtime"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.evaluate((t) => (t === "bedtime" ? document.documentElement.setAttribute("data-theme", "bedtime") : document.documentElement.removeAttribute("data-theme")), theme);
+    // Set by name: without the attribute the site picks bedtime by itself in the evening.
+    await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOTS, `${name}-${theme}.png`), fullPage: true });
   }
-  await page.evaluate(() => document.documentElement.removeAttribute("data-theme"));
   await page.setViewportSize(size);
 }
 
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const uniqueName = (prefix: string) => prefix + String(Date.now() % 1_000_000).replace(/\d/g, (d) => "abcdefghij"[Number(d)]);
 
-/** A child and a story chosen for them: ends on the page of a book nobody has paid for. */
+/** A child and a story chosen for them: ends on the page where the book is bought. Returns the book's own page. */
 async function chooseStory(page: Page, name: string) {
   await page.goto("/");
   if (page.url().includes("/welcome")) {
@@ -57,8 +57,9 @@ async function chooseStory(page: Page, name: string) {
   await expect(page.getByTestId("simple-book-form")).toBeVisible();
   await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
   await page.getByTestId("create-book").click();
-  await expect(page.getByTestId("unpaid-book")).toBeVisible({ timeout: 60_000 });
-  return new URL(page.url()).pathname;
+  await page.waitForURL(/\/books\/\w+\/order/, { timeout: 60_000 });
+  await expect(page.getByTestId("buy-first")).toBeVisible();
+  return new URL(page.url()).pathname.replace(/\/order$/, "");
 }
 
 async function fillAddress(page: Page) {
@@ -80,7 +81,11 @@ async function reloadUntil(page: Page, testId: string, text: string | RegExp) {
 
 test("a book is bought, written, approved and printed", async ({ page }, info) => {
   const tag = info.project.name;
-  const book = await chooseStory(page, uniqueName("Otis"));
+  const name = uniqueName("Otis");
+  const book = await chooseStory(page, name);
+  // Left and come back to: the book says it is waiting to be bought.
+  await page.goto(book);
+  await expect(page.getByTestId("unpaid-book")).toBeVisible();
   await shot(page, `${tag}-1-chosen`);
   await page.getByTestId("buy-book").click();
 
@@ -102,6 +107,8 @@ test("a book is bought, written, approved and printed", async ({ page }, info) =
 
   await reloadUntil(page, "order-status", "Story ready to read");
   await expect(page.getByTestId("order-waiting")).toContainText("Your story is written and ready for you to read.");
+  // The order goes by the book's own name now.
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
   await shot(page, `${tag}-3-story-ready`);
   await page.getByTestId("open-book").click();
   await expect(page.getByTestId("no-refund-note")).toContainText("can't be cancelled for a refund");
@@ -122,12 +129,49 @@ test("a book is bought, written, approved and printed", async ({ page }, info) =
   await reloadUntil(page, "order-status", /With the printer|Printing|Shipped|Delivered/);
 });
 
+test("an address abroad and the shipping chosen stay as they were when the checkout stops", async ({ page }, info) => {
+  const code = `STAR${Array.from({ length: 8 }, () => "ABCDEFGH23456789"[Math.floor(Math.random() * 16)]).join("")}`;
+  const coupon = await db.coupon.create({ data: { code, note: "Aunt June", kind: "amount", amountCents: 500, maxUses: 1 } });
+  const book = await chooseStory(page, uniqueName("Milo"));
+  await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  await page.getByTestId("coupon-box").getByText("Have a coupon?").click();
+  await page.getByTestId("coupon-code").fill(code);
+  await page.getByTestId("coupon-use").click();
+  await expect(page.getByTestId("coupon-box")).toContainText("Coupon: $5.00 off.");
+
+  const country = page.locator("select[name=countryCode]");
+  await fillAddress(page);
+  await country.selectOption("CA");
+  await page.locator("input[name=stateCode]").fill("ON");
+  await page.locator("input[name=postcode]").fill("K1A 0B1");
+  await page.getByTestId("get-prices").click();
+  await expect(page.getByTestId("checkout")).toBeVisible();
+  await expect(country).toHaveValue("CA");
+  const chosen = page.locator("input[name=shippingLevel]").last();
+  const level = await chosen.inputValue();
+  await chosen.check();
+
+  // The coupon stops working just before the button is pressed.
+  await db.coupon.update({ where: { id: coupon.id }, data: { offAt: new Date() } });
+  await page.getByTestId("checkout").click();
+  await expect(page.locator("form").getByRole("alert").filter({ hasText: "turned off" })).toBeVisible();
+  await expect(country).toHaveValue("CA");
+  await expect(page.locator(`input[name=shippingLevel][value=${level}]`)).toBeChecked();
+  await shot(page, `${info.project.name}-10-checkout-stopped`);
+
+  await db.coupon.update({ where: { id: coupon.id }, data: { offAt: null } });
+  await page.getByTestId("checkout").click();
+  await expect(page.getByTestId("mock-pay")).toBeVisible();
+  const order = await db.order.findFirstOrThrow({ where: { bookId: book.split("/").pop() } });
+  expect(order).toMatchObject({ shippingLevel: level, status: "awaiting_payment" });
+  expect(JSON.stringify(order.address)).toContain('"countryCode":"CA"');
+});
+
 test("a coupon typed at checkout pays for the whole book", async ({ page }, info) => {
   const tag = info.project.name;
   const code = `STAR${Array.from({ length: 8 }, () => "ABCDEFGH23456789"[Math.floor(Math.random() * 16)]).join("")}`;
   await db.coupon.create({ data: { code, note: "Aunt Rose", kind: "book", shipping: true, maxUses: 1 } });
   await chooseStory(page, uniqueName("Nell"));
-  await page.getByTestId("buy-book").click();
   await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
 
   const box = page.getByTestId("coupon-box");

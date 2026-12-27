@@ -4,7 +4,7 @@ import { requireOnboardedUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { isAdmin, quoteOf } from "@/lib/orders/service";
 import { cardCents, formatMoney } from "@/lib/orders/pricing";
-import { isReversed, STATUS_LABELS, type OrderStatus, waitsForApproval } from "@/lib/orders/status";
+import { BOOK_FOR_LABEL, bookStage, isReversed, STATUS_LABELS, type OrderStatus, waitsForApproval } from "@/lib/orders/status";
 import { OrderStatusBadge } from "@/components/OrderStatus";
 import { EmailText } from "@/components/EmailText";
 import { checkStatusAction, closeDisputeAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
@@ -26,10 +26,10 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     where: sp.status ? { status: sp.status } : { status: { notIn: ["expired"] } },
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { user: { select: { email: true, deletedAt: true } }, couponUse: { select: { coupon: { select: { note: true } } } }, book: { select: { status: true } } },
+    include: { user: { select: { email: true, deletedAt: true } }, couponUse: { select: { coupon: { select: { note: true } } } }, book: { select: { ...BOOK_FOR_LABEL.select, exports: { orderBy: { createdAt: "desc" }, take: 1, select: { status: true } } } } },
   });
   const times = await viewerTimes();
-  const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created") || (waitsForApproval(o) && o.book?.status === "failed"));
+  const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created") || (waitsForApproval(o) && (bookStage(o.book) === "failed" || o.book?.exports[0]?.status === "failed")));
   // Refunded and charged-back orders aren't money in.
   const counted = orders.filter((o) => o.paidAt && !isReversed(o.status));
   const paidCents = counted.reduce((s, o) => s + cardCents(o), 0);
@@ -132,6 +132,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                         after {formatMoney(o.couponCents, o.currency)} off with a coupon{o.couponUse?.coupon.note ? ` (${o.couponUse.coupon.note})` : ""}
                       </div>
                     )}
+                    {o.couponCents > 0 && o.totalCents > o.couponCents && <div className="max-w-xs text-ink-muted">Refunding all of the card payment refunds the whole order and gives the coupon back. For goodwill, send back a little less in Stripe.</div>}
                     <div className="text-ink-muted">{o.paymentProvider}{o.paymentRef ? ` · ${o.paymentRef}` : ""}</div>
                   </td>
                   <td className="p-3">
@@ -155,7 +156,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                         <button className="ss-btn ss-btn--secondary ss-btn--sm whitespace-nowrap">Check now</button>
                       </form>
                     )}
-                    {["rejected", "failed", "cancelled"].includes(o.status) && o.paidAt && (
+                    {["rejected", "failed", "cancelled"].includes(o.status) && o.paidAt && !(o.prepaid && !o.bookId) && (
                       <form action={resendOrderAction}>
                         <input type="hidden" name="orderId" value={o.id} />
                         <input type="hidden" name="back" value={back} />

@@ -17,6 +17,7 @@ import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
 import { giftAllowed, giftOf } from "@/lib/books/gift";
 import { bookDeletion, type BookDeletion } from "@/lib/books/deleteBook";
 import { DeleteBookSection } from "@/components/DeleteBookSection";
+import { Disputed } from "@/components/Disputed";
 
 export const dynamic = "force-dynamic";
 
@@ -28,10 +29,10 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   // Each lookup below reuses the book read above instead of reading it again.
   const pictures = await changesLeft(user.email, book.id, "picture");
   // More pictures than the changes this book has left: the card says so, and offers no button that can only refuse.
-  const tooMany = (d: { pages: number[]; cover: boolean }) => pictures !== null && book.status === "ready" && d.pages.length + (d.cover ? 1 : 0) > pictures;
+  const tooMany = (d: { changes: number }) => pictures !== null && book.status === "ready" && d.changes > pictures;
   const cards = (newer: Awaited<ReturnType<typeof newerDrawingsToShow>>) =>
     newer.filter((d) => d.kind !== "refresh" || !tooMany(d)).map((d) => (
-      <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} counted={mustPayFirst(user.email)} left={tooMany(d) ? pictures : null} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
+      <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} changes={d.changes} counted={mustPayFirst(user.email)} left={tooMany(d) ? pictures : null} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
     ));
   const remove = (deletion: BookDeletion) => <DeleteBookSection bookId={book.id} title={book.title} making={book.status === "generating"} deletion={deletion} />;
   const back = (
@@ -64,7 +65,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   const buyNote = unbought && (
     <p className="ss-note ss-note--warn" data-testid="buy-to-carry-on">
       {reversed === "disputed" ? (
-        "Your bank is disputing the payment for this book, so we've stopped work on it until that is settled."
+        <Disputed bookId={book.id} />
       ) : (
         <>
           {reversed ? "The payment for this book was refunded." : "This book hasn't been bought yet."}{" "}
@@ -83,7 +84,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         {back}
         {buyNote}
         {cards(newer)}
-        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={pages} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} />
+        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={pages} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} />
         {remove(deletion)}
       </div>
     );
@@ -110,7 +111,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         </p>
       )}
       {cards(newer)}
-      <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} />
+      <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}
         <Link href={`/contact?topic=changes&book=${book.id}#help`} className="ss-link" data-testid="report-book-problem">

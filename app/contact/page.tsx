@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { getOptionalUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
-import { orderLabel, showsArrival, type Labelled } from "@/lib/orders/status";
+import { BOOK_FOR_LABEL, orderLabel, showsArrival, type Labelled } from "@/lib/orders/status";
 import { CATEGORIES, isCategory, SUPPORT_CATEGORIES, type SupportCategory } from "@/lib/support/categories";
 import { MAX_SUPPORT_PHOTOS, turnstileEnabled } from "@/lib/support/service";
 import { ContactForm } from "@/components/ContactForm";
@@ -185,7 +185,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const user = await getOptionalUser();
   const cfg = getConfig();
   const topic = isCategory(sp.topic) ? sp.topic : null;
-  const orderSelect = { id: true, bookTitle: true, status: true, prepaid: true, printApprovedAt: true, book: { select: { status: true } }, trackingUrl: true, estimatedArrival: true } as const;
+  const orderSelect = { id: true, bookTitle: true, status: true, prepaid: true, printApprovedAt: true, book: BOOK_FOR_LABEL, trackingUrl: true, estimatedArrival: true } as const;
   const [orders, books]: [OrderRow[], BookRow[]] = user
     ? await Promise.all([
         db.order.findMany({ where: { userId: user.id, paidAt: { not: null } }, orderBy: { createdAt: "desc" }, take: 10, select: orderSelect }),

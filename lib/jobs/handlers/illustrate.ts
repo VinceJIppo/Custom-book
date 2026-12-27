@@ -1067,6 +1067,8 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
   return afterPaid(r.usage, async () => {
     const stored = await storeRender(page.book, page, version, r);
     if (!(await savePicture(page.id, r, stored))) return { usage: r.usage, result: { gone: true } };
+    // The last picture of a book that is being worked on: the cover is redrawn too, or this edit was tried again.
+    await maybeFinalizeBook(page.book.id);
     return {
       usage: r.usage,
       result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },

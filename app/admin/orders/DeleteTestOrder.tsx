@@ -47,7 +47,7 @@ export function DeleteTestOrder({ orderId, back }: { orderId: string; back: stri
       <p>
         This order was paid with a test card. Deleting it removes it and its printer checks from StoryStar. Its book stays as it is.
       </p>
-      <p>Nothing changes at the printer or with Stripe: a sandbox print job can&apos;t be cancelled from here.</p>
+      <p>Nothing changes at the printer or with Stripe. If this order went to Lulu&apos;s live printer, its book is still printed and billed.</p>
       <form action={deleteTestOrderAction}>
         <input type="hidden" name="orderId" value={orderId} />
         <input type="hidden" name="back" value={back} />

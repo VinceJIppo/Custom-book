@@ -7,7 +7,7 @@
  * `prepaid`: paid before the book exists. Once it is approved it is an order like any other, and more
  * copies are ordered the usual way. Admins never buy first.
  */
-import type { Book, Prisma } from "@prisma/client";
+import { Prisma, type Book } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
@@ -16,6 +16,7 @@ import { REVERSED_STATUSES, waitsForApproval } from "../orders/status";
 import { enqueue } from "../jobs/queue";
 import { DEFAULT_STORY_LENGTH } from "../schemas/book";
 import type { ThemeConfig } from "../schemas/theme";
+import { NOT_WHOLE } from "./missing";
 import { paginate } from "./paginate";
 import type { PageCountRules } from "../print/padding";
 
@@ -42,6 +43,11 @@ export async function reversedPayment(bookId: string): Promise<string | null> {
   return last?.status ?? null;
 }
 
+/** Whether its parent has approved the words: only then are its pictures planned. */
+export async function wordsApproved(bookId: string): Promise<boolean> {
+  return !!(await db.book.count({ where: { id: bookId, OR: [{ status: "ready" }, { pages: { some: { kind: "story", OR: [{ scene: { not: Prisma.DbNull } }, { imageKey: { not: null } }] } } }] } }));
+}
+
 /** The paid order waiting for this book to be finished and approved, or null. */
 export async function waitingOrderFor(userId: string, bookId: string) {
   return db.order.findFirst({ where: { userId, bookId, prepaid: true, printApprovedAt: null, status: "paid" }, orderBy: { createdAt: "asc" }, include: { items: { orderBy: { position: "asc" } } } });
@@ -50,10 +56,12 @@ export async function waitingOrderFor(userId: string, bookId: string) {
 export { waitsForApproval };
 
 export const BUY_FIRST = "This book hasn't been bought yet. Buy it first, then you can carry on with it.";
+export const DISPUTED = "Your bank is disputing the payment for this book, so we've stopped work on it until that is settled.";
 
 /** Null when this account may have paid AI work done on this book: it's bought, or its owner never buys first. */
 export async function unpaidProblem(email: string, bookId: string): Promise<string | null> {
-  return !mustPayFirst(email) || (await isBookPaid(bookId)) ? null : BUY_FIRST;
+  if (!mustPayFirst(email) || (await isBookPaid(bookId))) return null;
+  return (await reversedPayment(bookId)) === "disputed" ? DISPUTED : BUY_FIRST;
 }
 
 /**
@@ -65,15 +73,20 @@ export async function needsBuying(book: Pick<Book, "id" | "status">, email: stri
   return mustPayFirst(email) && !(await isBookPaid(book.id));
 }
 
+/** Why a finished book can't be printed as it is with others (from the cart), or null when it can: its parent looks it over first. */
+export async function notYetPrintable(book: Pick<Book, "id" | "status" | "userId">, email: string): Promise<string | null> {
+  if (await needsBuying(book, email)) return "This book hasn't been bought yet. Buy it on its own page first, so you can look it over before it's printed.";
+  return (await waitingOrderFor(book.userId, book.id)) ? "This book is paid for and waits for you to approve it. Do that first, then you can order more copies." : null;
+}
+
 /**
  * Stops a book whose payment went back (or that was never bought) while it was being made: it is left
  * "failed" and unfinished, so it can be bought again and carries on, and nobody is told it is ready.
  * A finished book that was only getting a new picture is left alone. True when the book is stopped.
  */
 export async function stopUnpaidBook(bookId: string): Promise<boolean> {
-  const unfinished: Prisma.BookWhereInput = { OR: [{ coverImageKey: null }, { pages: { none: { kind: "story" } } }, { pages: { some: { kind: "story", imageKey: null } } }] };
   const { stopBooks } = await import("../jobs/aiJobs");
-  await stopBooks({ id: bookId, ...unfinished });
+  await stopBooks({ id: bookId, ...NOT_WHOLE });
   return !!(await db.book.count({ where: { id: bookId, status: "failed" } }));
 }
 
@@ -121,6 +134,13 @@ export function plannedPages(storyPages: number, rules: PageCountRules): number 
 }
 
 export const storyPagesOf = (book: Pick<Book, "options">) => (book.options as { length?: number } | null)?.length ?? DEFAULT_STORY_LENGTH;
+
+/** An order placed before the book was written is called what the book is called, until it goes to the printer. */
+export async function nameWaitingOrder(client: Pick<Prisma.TransactionClient, "order" | "orderItem">, bookId: string, bookTitle: string) {
+  const waiting = { bookId, prepaid: true, status: "paid", printApprovedAt: null };
+  await client.orderItem.updateMany({ where: { bookId, order: waiting }, data: { bookTitle } });
+  await client.order.updateMany({ where: waiting, data: { bookTitle } });
+}
 
 /** What to call a book: its own title, or the story's before it is written. */
 export function titleBeforeWriting(book: Pick<Book, "title" | "options" | "themeSnapshot">): string {

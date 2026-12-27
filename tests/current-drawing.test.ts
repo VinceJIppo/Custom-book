@@ -203,6 +203,21 @@ describe("using someone's current drawing in a book", () => {
     expect(await newerDrawings(userId, bookId)).toEqual([]);
   });
 
+  it("a page that never got its picture isn't one of the picture changes, and its failed try is replaced", async () => {
+    const bookId = await finishedBook();
+    await drawKarlaAgain();
+    const page = await db.page.findFirstOrThrow({ where: { bookId, storyNumber: 5 } });
+    await db.page.update({ where: { id: page.id }, data: { imageKey: null, workingImageKey: null, imageStatus: "failed" } });
+    const failed = await db.generationJob.findFirstOrThrow({ where: { bookId, pageId: page.id, type: "page.illustrate" } });
+    await db.generationJob.update({ where: { id: failed.id }, data: { status: "failed" } });
+    expect((await newerDrawings(userId, bookId))[0]).toMatchObject({ pages: [2, 5], cover: true, changes: 2 });
+    expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: true, pictures: 3 });
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).pictureChanges).toBe(2);
+    await drainQueue();
+    expect((await db.page.findUniqueOrThrow({ where: { id: page.id } })).imageKey).not.toBeNull();
+    expect(await db.generationJob.count({ where: { bookId, status: "failed" } })).toBe(0);
+  });
+
   it("says the site is busy and starts nothing when it waited too long for its turn at the free budget", async () => {
     const bookId = await finishedBook();
     await drawKarlaAgain();

@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import type { JobType } from "./queue";
+import { picturesMissing } from "../books/missing";
 
 /**
  * Jobs that spend money on AI. Blocking an account stops these; clean-up, orders, print files
@@ -40,7 +41,17 @@ export async function repairStuckBooks(now = new Date()) {
   const active = new Set(
     (await db.generationJob.findMany({ where: { bookId: { in: stale.map((b) => b.id) }, status: { in: ["queued", "running"] } }, select: { bookId: true } })).map((j) => j.bookId),
   );
-  const stuck = stale.map((b) => b.id).filter((id) => !active.has(id));
+  const stuck: string[] = [];
+  for (const { id } of stale) {
+    if (active.has(id)) continue;
+    // Every picture is there, and only the last step was lost: it is finished, not stopped.
+    if (!(await picturesMissing(id))) {
+      await db.page.updateMany({ where: { bookId: id, book: { status: "generating" }, imageStatus: "pending" }, data: { imageStatus: "ready" } });
+      const { maybeFinalizeBook } = await import("./handlers/finalize");
+      if ((await maybeFinalizeBook(id)) || (await db.generationJob.count({ where: { bookId: id, status: { in: ["queued", "running"] } } }))) continue;
+    }
+    stuck.push(id);
+  }
   if (!stuck.length) return 0;
   const { count } = await stopBooks({ id: { in: stuck } });
   const { notifyPaidBookStopped } = await import("../books/notify");

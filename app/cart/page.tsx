@@ -8,8 +8,8 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { CouponBox } from "@/components/CouponBox";
 import { OrderForm } from "@/components/OrderForm";
 import { couponBox } from "@/lib/coupons/service";
-import { NOT_OPEN } from "@/lib/orders/service";
-import { paymentsCount } from "@/lib/payments/realMoney";
+import { notOpen } from "@/lib/orders/service";
+import { orderingOpen } from "@/lib/payments/realMoney";
 import { Star } from "@/components/brand/Star";
 import { cartQuantityAction, removeFromCartAction } from "./actions";
 
@@ -139,15 +139,15 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
           </section>
 
           <CouponBox saved={coupon.saved} at="/cart" />
-          {cart.ready && !coupon.usable && !paymentsCount(user.email) ? (
+          {cart.ready && !orderingOpen(user.email, coupon.usable, cart.copies) ? (
             <p className="ss-note" role="status" data-testid="not-open">
-              {NOT_OPEN}
+              {notOpen(coupon.usable)}
             </p>
           ) : cart.ready ? (
             // The address stays as typed when copies change; prices are asked for again (they belong to one cart).
             <OrderForm
               cart={{ key: cart.key, copies: cart.copies }}
-              coupon={coupon.usable}
+              coupon={coupon.usable?.code}
               countries={COUNTRIES}
               paymentName={providers.payment}
             />

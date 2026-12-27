@@ -137,5 +137,5 @@ export async function freeBudgetProblem(user: { id: string; email: string }, est
     if (estimate > 0) setAside.push({ at: Date.now(), usd: estimate });
     return null;
   }
-  return "StoryStar is very busy today, so new free books and pictures are paused until tomorrow. Everything you've made is safe. Please come back tomorrow.";
+  return "StoryStar is very busy today, so new free drawings are paused until tomorrow. Everything you've made is safe. Please come back tomorrow.";
 }

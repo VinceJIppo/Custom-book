@@ -162,7 +162,7 @@ export async function notifyOrderStatus(order: Order, status: string) {
           subject: `[StoryStar admin] Order ${order.id.slice(-8).toUpperCase()} is ${status}`,
           text: `Reason: ${order.statusReason ?? "not given"}\n\n${link}`,
           html: brandedHtml({ eyebrow: "Admin alert", heading: `Order ${order.id.slice(-8).toUpperCase()} is ${status}`, lines: [`Reason: ${order.statusReason ?? "not given"}`], button: { label: "Open the order", href: link } }),
-          idempotencyKey: `admin-${order.id}-${status}-${order.providerOrderId ?? "0"}`,
+          idempotencyKey: `admin-${order.id}-${status}-${order.providerOrderId ?? "0"}-${to}`,
         });
       }
     }

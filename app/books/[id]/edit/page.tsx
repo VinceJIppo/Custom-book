@@ -4,7 +4,8 @@ import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { BookPage } from "@/components/book/BookPage";
-import { changesLeft, needsBuying } from "@/lib/books/paid";
+import { changesLeft, needsBuying, reversedPayment } from "@/lib/books/paid";
+import { Disputed } from "@/components/Disputed";
 import { CoverPreview } from "@/components/CoverPreview";
 import { TitleCoverForm } from "@/components/TitleCoverForm";
 import { BLURB_MAX, COVER_LINE_MAX, TITLE_MAX } from "@/lib/books/cover";
@@ -46,6 +47,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
   const view = await buildBookView(book, { screen: true });
   const story = book.pages.filter((p) => p.kind === "story").sort((a, b) => a.index - b.index);
   const [left, unbought] = await Promise.all([changesLeft(user.email, book.id, "picture"), needsBuying(book, user.email)]);
+  const disputed = unbought && (await reversedPayment(book.id)) === "disputed";
   const busy = story.some((p) => p.imageStatus === "pending");
   // Admins only (lib/books/redraw.ts): plan and draw every picture again.
   const cfg = getConfig();
@@ -70,7 +72,12 @@ export default async function EditBook({ params, searchParams }: { params: Promi
           </Link>
           <h1 className="heading mt-1 min-w-0 break-words">Edit {book.title}</h1>
           <p className="mt-2 text-ink-muted">Change the title and cover words, or tap a page to change its words, picture or layout. Use the arrows to reorder.</p>
-          {unbought && (
+          {disputed && (
+            <p className="body-s mt-1 text-ink-muted" data-testid="disputed-note">
+              <Disputed bookId={book.id} />
+            </p>
+          )}
+          {unbought && !disputed && (
             <p className="body-s mt-1 text-ink-muted" data-testid="buy-to-change">
               <Link href={`/books/${book.id}/order`} className="ss-link">
                 Buy this book

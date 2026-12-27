@@ -8,7 +8,8 @@ import AdminCoupons from "@/app/admin/coupons/page";
 import { createCouponAction, setCouponOffAction } from "@/app/admin/coupons/actions";
 import { saveCouponAction } from "@/app/coupon/[code]/actions";
 import CouponPage from "@/app/coupon/[code]/page";
-import { CODE_ALPHABET, codeFrom, couponCents, couponLabel, couponPath, readCode, showCode, type CouponBasket } from "@/lib/coupons/rules";
+import { emailKeyHash } from "@/lib/accounts/emailKey";
+import { CODE_ALPHABET, codeFrom, codeInPath, couponCents, couponLabel, couponPath, readCode, showCode, type CouponBasket } from "@/lib/coupons/rules";
 import { resetConfigCache } from "@/lib/config";
 import { couponFor, createCoupon, dropSavedCoupon, holdCoupon, listCoupons, saveCoupon, savedCoupon, setCouponOff, spendCoupon } from "@/lib/coupons/service";
 import { db } from "@/lib/db";
@@ -96,6 +97,12 @@ describe("what a coupon takes off", () => {
 });
 
 describe("a code", () => {
+  it("is read from its own page's address, and from no other", () => {
+    expect(codeInPath(couponPath("STAR7KQ4M2XP"))).toBe("STAR7KQ4M2XP");
+    expect(codeInPath("/coupon/star-7kq4-m2xp?saved=1")).toBe("STAR7KQ4M2XP");
+    for (const p of [null, "/", "/coupon", "/coupon/hello", "/books/STAR-7KQ4-M2XP"]) expect(codeInPath(p)).toBeNull();
+  });
+
   it("is read however it was typed, and nothing else is taken for one", () => {
     const code = codeFrom([0, 1, 2, 3, 4, 5, 6, 30]);
     expect(code).toBe("STARABCDEFG9");
@@ -168,6 +175,25 @@ describe("using one", () => {
     await db.order.update({ where: { id: second.order.id }, data: { status: "expired" } });
     expect((await hold(c.id, otis)).res.ok).toBe(true);
     expect((await listCoupons())[0]).toMatchObject({ state: "used", uses: [{ usedAt: expect.any(Date) }, { usedAt: null }] });
+  });
+
+  it("a payment the bank refused gives its place back", async () => {
+    const c = await make();
+    const { order: o } = await hold(c.id, rose);
+    expect((await couponFor(c.code, admin.id)).ok).toBe(false);
+    await db.order.update({ where: { id: o.id }, data: { status: "payment_failed" } });
+    expect((await couponFor(c.code, admin.id)).ok).toBe(true);
+    expect((await listCoupons())[0]).toMatchObject({ state: "on", uses: [] });
+  });
+
+  it("once for everyone with the same inbox", async () => {
+    const c = await make({ uses: "5" });
+    const [plus, june] = [await makeUser("rose+two@example.com"), await makeUser("june@example.com")];
+    for (const u of [rose, plus, june]) await db.signupEvent.create({ data: { userId: u.id, emailKeyHash: emailKeyHash(u.email), decision: "auto" } });
+    await pay((await hold(c.id, rose)).order.id);
+    expect(await couponFor(c.code, plus.id)).toEqual({ ok: false, message: "You have already used this coupon." });
+    expect((await hold(c.id, plus)).res.ok).toBe(false);
+    expect((await hold(c.id, june)).res.ok).toBe(true);
   });
 
   it("the last one goes to one of two checkouts at the same moment", async () => {

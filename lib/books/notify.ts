@@ -1,7 +1,9 @@
 /** "Your book is ready" and "Your story is ready" emails. Best effort: a failed email never breaks a book. */
 import type { Book } from "@prisma/client";
 import { db } from "../db";
+import { picturesMissing } from "./missing";
 import { titleBeforeWriting, unpaidProblem, waitingOrderFor } from "./paid";
+import { isAdminEmail } from "../admin";
 import { getConfig } from "../config";
 import { emailAdminsOnce } from "../adminMail";
 import { getEmailProvider } from "../providers/registry";
@@ -61,9 +63,12 @@ export async function notifyBookReady(bookId: string) {
     if (!book || !emailsWhenPicturesDone(book, book.user.email)) return;
     // Its payment went back while a picture was being redrawn: nobody is invited to read it.
     if (await unpaidProblem(book.user.email, book.id)) return;
+    const order = await waitingOrderFor(book.userId, book.id);
+    // Pictures that failed on every try: there is nothing to approve yet.
+    if (order && (await picturesMissing(book.id))) return notifyPaidBookStopped(book.id);
     const title = book.title || "Your book";
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
-    const line = (await waitingOrderFor(book.userId, book.id))
+    const line = order
       ? `The pictures for "${title}" are finished. Open it to read it, change any page, then approve it so we can print it.`
       : `The pictures for "${title}" are finished. Open it to read it, change any page, or order a printed copy.`;
     const help = !book.user.homeScreenAppAt && (await firstReadyBook(book)) ? homeScreenUrl() : null;
@@ -92,6 +97,8 @@ export async function notifyStoryReady(bookId: string) {
   try {
     const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true } });
     if (!book || !canEmail(book.user.email)) return;
+    // Refunded while it was being written.
+    if (await unpaidProblem(book.user.email, book.id)) return;
     const title = book.title || "Your story";
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
     const line = `"${title}" is written. Read it, change any words you like, then approve it and we'll paint the pictures.`;
@@ -108,14 +115,48 @@ export async function notifyStoryReady(bookId: string) {
 }
 
 /**
- * Making a book somebody paid for stopped (the writing or the plans failed on every try, or its work was
- * lost). They were told we'd email when it's ready, so they hear about this too, and so does the admin:
+ * A parent's book couldn't be made into print files twice in a row, so its page stops trying for a while
+ * (ensurePrintFiles in lib/books/export.ts): the admins hear about it, since the parent can't fix this.
+ */
+export async function notifyPrintFilesFailed(exportId: string, reason: string) {
+  try {
+    const exp = await db.bookExport.findUnique({ where: { id: exportId }, include: { book: { include: { user: { select: { email: true } } } } } });
+    if (!exp || isAdminEmail(exp.book.user.email)) return;
+    const last = await db.bookExport.findMany({ where: { bookId: exp.bookId }, orderBy: { createdAt: "desc" }, take: 2, select: { status: true } });
+    if (last.length < 2 || last.some((e) => e.status !== "failed")) return;
+    const { book } = exp;
+    const order = await waitingOrderFor(book.userId, book.id);
+    const what = order ? `order ${order.id.slice(-8).toUpperCase()}, already paid for` : "not in a paid order yet";
+    const lines = [`The print files for "${titleBeforeWriting(book)}" failed twice (${what}). The parent sees that we've been told. Opening the book's print page again after an hour makes them once more.`, `Reason: ${reason.slice(0, 300)}`];
+    const link = `${getConfig().APP_URL.replace(/\/$/, "")}${order ? `/orders/${order.id}` : "/admin/health"}`;
+    await emailAdminsOnce({
+      kind: "book.stopped",
+      key: `print:${book.id}`,
+      windowMs: 24 * 3600_000,
+      what: "Print files failed",
+      summary: what,
+      meta: { bookId: book.id, exportId },
+      build: (to) => ({
+        subject: `[StoryStar admin] Print files failed: ${what}`,
+        text: `${lines.join("\n\n")}\n\n${link}`,
+        html: brandedHtml({ eyebrow: "Admin alert", heading: "Print files failed", lines, button: { label: order ? "Open the order" : "See site health", href: link } }),
+        idempotencyKey: `admin-print-files-${exportId}-${to}`,
+      }),
+    });
+  } catch (err) {
+    log.warn("Couldn't email about failed print files", { exportId, err: errorMessage(err) });
+  }
+}
+
+/**
+ * Making a book somebody paid for stopped (the writing, the plans or a picture failed on every try, or its
+ * work was lost). They were told we'd email when it's ready, so they hear about this too, and so does the admin:
  * the money is in and nothing is being made until someone presses "Try again".
  */
 export async function notifyPaidBookStopped(bookId: string) {
   try {
     const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true } });
-    if (!book || book.status !== "failed") return;
+    if (!book || (book.status !== "failed" && !(book.status === "ready" && (await picturesMissing(book.id))))) return;
     const order = await waitingOrderFor(book.userId, book.id);
     if (!order) return;
     const title = titleBeforeWriting(book);
@@ -133,19 +174,20 @@ export async function notifyPaidBookStopped(bookId: string) {
     }
     const ref = order.id.slice(-8).toUpperCase();
     const link = `${site}/orders/${order.id}`;
-    const line = `Making "${title}" stopped after it was paid for (order ${ref}). The parent was asked to press Try again on the book. If it stops again, look at the book's problem on the Site health page, or refund the order.`;
+    const line = `Making "${title}" stopped after it was paid for (order ${ref}). The parent was asked to press Try again on the book. If it stops again, refund the order or make the book for them.`;
     await emailAdminsOnce({
       kind: "book.stopped",
       key: book.id,
-      windowMs: 24 * 3600_000,
+      // Short, so a second stop after "Try again" is told as well.
+      windowMs: 3600_000,
       what: "Paid book stopped",
       summary: `order ${ref}`,
       meta: { bookId: book.id, orderId: order.id },
-      build: () => ({
+      build: (to) => ({
         subject: `[StoryStar admin] A paid book stopped: order ${ref}`,
         text: `${line}\n\n${link}`,
         html: brandedHtml({ eyebrow: "Admin alert", heading: "A paid book stopped", lines: [line], button: { label: "Open the order", href: link } }),
-        idempotencyKey: `admin-book-stopped-${book.id}-${book.updatedAt.getTime()}`,
+        idempotencyKey: `admin-book-stopped-${book.id}-${book.updatedAt.getTime()}-${to}`,
       }),
     });
   } catch (err) {

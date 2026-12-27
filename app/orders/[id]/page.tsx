@@ -5,7 +5,7 @@ import { requireOnboardedUser } from "@/lib/session";
 import { fulfillCheckout, getOrder, isAdmin, orderBooks, quoteOf } from "@/lib/orders/service";
 import { booksPhrase, copiesIn, orderLines } from "@/lib/orders/items";
 import { cardCents, customerLines, formatMoney, SHIPPING_LABELS } from "@/lib/orders/pricing";
-import { historyMessage, isReversed, STATUS_LABELS, type OrderStatus, type StatusEvent, onTheWay, showsArrival } from "@/lib/orders/status";
+import { bookStage, historyMessage, isReversed, STATUS_LABELS, type OrderStatus, type StatusEvent, onTheWay, showsArrival } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
 import { viewerTimes } from "@/lib/time";
 import { CalendarDate } from "@/components/CalendarDate";
@@ -118,7 +118,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {order.status === "paid" && !waiting && <p className="animate-pulse text-delft">Payment received. Sending {booksPhrase(lines)} to the printer...</p>}
         {waiting && (
           <div className="space-y-3" data-testid="order-waiting">
-            <p className="font-semibold">{WAITING[order.book?.status ?? ""] ?? "Your book is being made."}</p>
+            <p className="font-semibold">{WAITING[bookStage(order.book)] ?? "Your book is being made."}</p>
             <p className="text-ink-muted">Nothing is printed until you&apos;ve seen the finished book and approved it.</p>
             {order.bookId && (
               <Link href={`/books/${order.bookId}`} className="ss-btn ss-btn--primary" data-testid="open-book">
@@ -377,7 +377,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             {formatMoney(order.totalCents - order.couponCents, order.currency)}
           </p>
           <p className="body-s mt-1 text-ink-muted">
-            {quote && quote.printer.tax > 0 ? `Includes ${formatMoney(Math.round(quote.printer.tax * 100), order.currency)} tax.` : "Tax included."} {many || copies > 1 ? `${copies} books shipped together.` : `${lines[0].pageCount} pages.`}
+            {order.couponCents > 0 && order.totalCents <= order.couponCents ? "Paid with your coupon." : quote && quote.printer.tax > 0 ? `Includes ${formatMoney(Math.round(quote.printer.tax * 100), order.currency)} tax.` : "Tax included."} {many || copies > 1 ? `${copies} books shipped together.` : `${lines[0].pageCount} pages.`}
           </p>
           {quote && (
             <dl className="body-s mt-4 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums" data-testid="price-lines">

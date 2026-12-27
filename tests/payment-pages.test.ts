@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
 import { resetProviders } from "@/lib/providers/registry";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
+import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { makeUser, resetDb } from "./helpers";
 
 // The pages read the signed-in person from the session; here it's whoever the test says.
@@ -13,6 +14,7 @@ const session = vi.hoisted(() => ({ user: null as User | null }));
 vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
 // Needs the browser's app router, which isn't there when a page is rendered on its own.
 vi.mock("@/components/AutoRefresh", () => ({ AutoRefresh: () => null }));
+vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ refresh: vi.fn() }) }));
 
 import OrderPage from "@/app/orders/[id]/page";
 import BookPage from "@/app/books/[id]/page";
@@ -96,7 +98,7 @@ describe("pages of a book that is bought before it is made", () => {
     const child = await db.childProfile.create({ data: { userId: parent.id, firstName: "Isla", age: 5, pronouns: "she", favorites: {}, friends: [] } });
     const theme = await db.theme.create({ data: { slug: `t-${child.id}`, name: "Test world", config: {}, isBuiltIn: false, ownerId: parent.id } });
     const book = await db.book.create({
-      data: { userId: parent.id, childId: child.id, themeId: theme.id, themeSnapshot: { starters: [{ id: "s1", title: "Luma's Lost Glow" }] }, childSnapshot: {}, style: "crayon", trimSize: "square-8.5", options: { starterId: "s1" }, status },
+      data: { userId: parent.id, childId: child.id, themeId: theme.id, themeSnapshot: { starters: [{ id: "s1", title: "Luma's Lost Glow" }] }, childSnapshot: { id: child.id, firstName: "Isla", age: 5, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] }, style: "crayon", trimSize: "square-8.5", options: { starterId: "s1" }, status, coverImageKey: status === "ready" ? "cover.png" : null },
     });
     return { parent, book };
   }
@@ -117,6 +119,34 @@ describe("pages of a book that is bought before it is made", () => {
     expect(o).not.toContain('data-testid="approve-print"');
   });
 
+  it("one that stopped or was refunded sells itself again, and offers nothing that has to be paid for first", async () => {
+    const { parent, book } = await chosen("story_review");
+    await syncBuiltInThemes(true);
+    const world = (await listThemesForUser(parent.id)).find((t) => t.slug === "space-explorer")!;
+    await db.book.update({ where: { id: book.id }, data: { themeSnapshot: world.config as object, options: { length: 12, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false } } });
+    await db.page.create({ data: { bookId: book.id, index: 3, kind: "story", storyNumber: 1, layout: "fullBleed", text: "Isla waved at the moon.", imageStatus: "pending" } });
+    const order = await db.order.create({ data: { userId: parent.id, bookId: book.id, provider: "mock", bookTitle: "T", status: "refunded", paidAt: new Date(), prepaid: true } });
+    const reading = await page(book.id);
+    expect(reading).toContain('data-testid="buy-this-book"');
+    expect(reading).not.toContain('data-testid="approve-story"');
+    expect(reading).not.toContain('data-testid="change-story"');
+    expect(primaries(reading)).toBe(1);
+    expect(await orderPage(book.id)).toContain("cancel for a full refund until you approve the words");
+
+    // The words were approved the first time: no refund for a change of mind.
+    await db.page.updateMany({ where: { bookId: book.id }, data: { scene: { action: "waves" } } });
+    await db.book.update({ where: { id: book.id }, data: { status: "failed" } });
+    expect(await orderPage(book.id)).toContain("You&#x27;ve approved the words of this book already");
+    expect(await page(book.id)).not.toContain("Try again");
+
+    // Disputed: nothing is sold until the bank has decided.
+    await db.order.update({ where: { id: order.id }, data: { status: "disputed" } });
+    const disputed = await orderPage(book.id);
+    expect(disputed).toContain('data-testid="disputed-note"');
+    expect(disputed).not.toContain('data-testid="get-prices"');
+    expect(await page(book.id)).not.toContain(`href="/books/${book.id}/order"`);
+  });
+
   it("a paid one says how far it is, and is approved from the order page, not bought again", async () => {
     const { parent, book } = await chosen("ready");
     const order = await db.order.create({ data: { userId: parent.id, bookId: book.id, provider: "mock", bookTitle: "T", status: "paid", paidAt: new Date(), prepaid: true, productId: "hardcover-square-8.5" } });
@@ -128,6 +158,13 @@ describe("pages of a book that is bought before it is made", () => {
     const own = () => html(OrderPage({ params: Promise.resolve({ id: order.id }), searchParams: Promise.resolve({}) }));
     expect(await own()).toContain("Ready to approve");
     expect(await own()).not.toContain('data-testid="check-status"');
+    // A page whose picture failed on every try: there is nothing to approve yet.
+    const page = await db.page.create({ data: { bookId: book.id, index: 0, kind: "story", layout: "fullBleed", text: "Hello.", imageStatus: "failed", scene: {} } });
+    expect(await own()).toContain("Book needs another try");
+    session.user = await makeUser(ADMIN);
+    expect(await html(AdminOrders({ searchParams: Promise.resolve({}) }))).toContain("1 need attention");
+    session.user = parent;
+    await db.page.delete({ where: { id: page.id } });
     for (const [status, label] of [["generating", "Paid, book being made"], ["story_review", "Story ready to read"], ["failed", "Book needs another try"]]) {
       await db.book.update({ where: { id: book.id }, data: { status } });
       expect(await own()).toContain(label);

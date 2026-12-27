@@ -120,8 +120,9 @@ export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) =>
  * server): while the pictures are painted, and under the finished book with "Hide this tip".
  * `gift`: the parent may send this book as a digital gift (lib/books/gift.ts giftAllowed).
  * `approve`: it is bought already and waits for the parent to approve it for printing (lib/books/paid.ts).
+ * `unbought`: it is still to be bought, or its payment is disputed: nothing that costs money is offered.
  */
-export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false, gift = false, approve = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean; gift?: boolean; approve?: boolean }) {
+export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false, gift = false, approve = false, unbought = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean; gift?: boolean; approve?: boolean; unbought?: boolean | "disputed" }) {
   const [state, setState] = useState(initial);
   const generating = state.status === "generating";
   const router = useRouter();
@@ -193,16 +194,18 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
                 Print files
               </Link>
             )}
-            <RedrawCover bookId={bookId} />
+            {!unbought && <RedrawCover bookId={bookId} />}
+            {unbought !== "disputed" && (
             <Link href={`/books/${bookId}/order`} className="ss-btn ss-btn--primary order-first w-full sm:order-none sm:w-auto" data-testid="order-book">
               <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z" />
                 <path d="M4 19a2 2 0 0 1 2-2h13" />
               </svg>
-              {approve ? "Print my book" : "Order a printed copy"}
+              {approve ? "Print my book" : unbought ? "Buy this book" : "Order a printed copy"}
             </Link>
+            )}
             {/* Several books in one order are printed and shipped together. */}
-            {state.status === "ready" && !approve && (
+            {state.status === "ready" && !approve && !unbought && (
               <form action={addToCartAction}>
                 <input type="hidden" name="bookId" value={bookId} />
                 <button className="ss-btn ss-btn--secondary" data-testid="add-to-cart">
@@ -249,7 +252,7 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
               </li>
             ))}
           </ul>
-          {(state.status === "failed" || p.failedJobs > 0) && !generating && (
+          {(state.status === "failed" || p.failedJobs > 0) && !generating && !unbought && (
             <form action={retryBookAction} className="ss-note ss-note--warn mt-4 flex flex-wrap items-center gap-3">
               <input type="hidden" name="bookId" value={bookId} />
               <p className="min-w-0 flex-1">Something didn&apos;t finish. Only the missing parts will be redone.</p>

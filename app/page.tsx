@@ -14,6 +14,8 @@ import { bookThumbs, portraits } from "@/lib/books/thumbs";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 import { drawingsWaiting } from "@/lib/characters/ready";
+import { couponLabel } from "@/lib/coupons/rules";
+import { savedCoupon } from "@/lib/coupons/service";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
@@ -48,7 +50,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   // A book needs someone to star in it; the new-book page picks who (and explains when nobody can yet).
   const canStartBook = kids.length + grownUps.length + pets.length > 0;
   const providers = activeProviderNames();
-  const [thumbs, faces, waiting, tips] = await Promise.all([bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id), homeScreenTipsWanted(user)]);
+  const [thumbs, faces, waiting, coupon, tips] = await Promise.all([bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id), savedCoupon(user.id), homeScreenTipsWanted(user)]);
   // A returning parent with a book to read again: a quiet home screen tip below the shelves (lib/homeScreen/tips.ts).
   const homeScreenTip = tips && children.some((c) => c.books.some((b) => b.status === "ready"));
 
@@ -72,6 +74,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           <Link href="/family/ready" className="ss-link">
             See {waiting === 1 ? "it" : "them"}
           </Link>
+        </p>
+      )}
+
+      {coupon?.ok && (
+        <p className="ss-note" role="status" data-testid="coupon-saved">
+          Your coupon is saved: {couponLabel(coupon.coupon)}. It comes off the price by itself when you buy a book.
         </p>
       )}
 

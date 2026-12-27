@@ -15,11 +15,11 @@
  * about money is trusted. The coupon saved on the buyer's account (lib/coupons) comes off the price;
  * one that covers all of it leaves nothing to pay, so that order is paid as it is placed.
  */
-import { isBookPaid, needsBuying, plannedPages, startPaidBook, storyPagesOf, titleBeforeWriting, waitingOrderFor, waitsForApproval } from "../books/paid";
+import { DISPUTED, isBookPaid, needsBuying, notYetPrintable, plannedPages, reversedPayment, startPaidBook, storyPagesOf, titleBeforeWriting, waitingOrderFor, waitsForApproval } from "../books/paid";
 import { ensurePrintFiles } from "../books/export";
 import { closeCheckouts } from "./closeCheckouts";
 import { LOCK_BUSY, withMoneyLock } from "../spending/lock";
-import { paymentsCount, printsForReal } from "../payments/realMoney";
+import { orderingOpen, paymentsCount, printsForReal } from "../payments/realMoney";
 import { holdCoupon, spendCoupon, usableCoupon } from "../coupons/service";
 import { COUPON_PAYMENT, couponCents, couponLabel } from "../coupons/rules";
 import { forgetPayer } from "../payments/payer";
@@ -40,7 +40,7 @@ import { notifyOrderStatus } from "./notify";
 import { GiftNoteSchema, parseAddress } from "./address";
 import { cardCents, chargeCents, customerLines, priceQuote, type BookLine, type CustomerQuote, type PricingConfig } from "./pricing";
 import { bookLinesOf, copiesIn, MAX_COPIES, MAX_ORDER_BOOKS, orderLines, orderTitle, WITH_ITEMS, type OrderLine, type OrderWithItems } from "./items";
-import { isReversed, OPEN_PRINT_STATUSES, printerStatus, printerStillWorking, pushHistory, REVERSED_STATUSES, shouldApply, statusBeforeDispute, STATUS_LABELS, type OrderStatus } from "./status";
+import { BOOK_FOR_LABEL, isReversed, OPEN_PRINT_STATUSES, printerStatus, printerStillWorking, pushHistory, REVERSED_STATUSES, shouldApply, statusBeforeDispute, STATUS_LABELS, type OrderStatus } from "./status";
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; message: string; errors?: Record<string, string> };
 
@@ -102,6 +102,8 @@ interface LoadedLine {
 }
 
 export const NOT_OPEN = "Ordering isn't open yet, so nothing can be bought today. Your book is saved and will be here when it is.";
+/** The same, for someone whose coupon doesn't cover the whole order. */
+export const notOpen = (coupon: object | null) => (coupon ? `${NOT_OPEN} So is your coupon: it comes off the price then.` : NOT_OPEN);
 
 const ALREADY_BOUGHT = "This book has been bought already. You'll find it on your Orders page.";
 
@@ -119,6 +121,7 @@ async function loadLines(userId: string, input: OrderLineInput[], email: string)
     const book = await db.book.findFirst({ where: { id: input[0].bookId, userId } });
     if (!book) return { error: "Book not found." };
     if (!(await needsBuying(book, email))) return { error: ALREADY_BOUGHT };
+    if ((await reversedPayment(book.id)) === "disputed") return { error: DISPUTED };
     const p = await prepaidLine(book);
     return "error" in p ? p : { lines: [p.line] };
   }
@@ -131,6 +134,8 @@ async function loadLines(userId: string, input: OrderLineInput[], email: string)
     if (!Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > MAX_COPIES) return { error: `Choose from 1 to ${MAX_COPIES} copies of each book.` };
     const o = await loadOrderable(userId, l.bookId, l.exportId);
     if ("error" in o) return { error: input.length > 1 && o.book ? `${o.book.title ?? "A book"}: ${o.error}` : o.error! };
+    const problem = await notYetPrintable(o.book, email);
+    if (problem) return { error: input.length > 1 ? `${o.book.title ?? "A book"}: ${problem}` : problem };
     lines.push({ book: o.book, exp: o.exp, pageCount: o.exp.pageCount!, product: o.product, quantity: l.quantity });
   }
   return { lines };
@@ -200,9 +205,9 @@ export async function shippingQuotes(
   const o = await loadLines(userId, linesFrom(input), buyer.email);
   if ("error" in o) return { ok: false, message: o.error };
   const coupon = await usableCoupon(userId);
-  if (!coupon && !paymentsCount(buyer.email)) return { ok: false, message: NOT_OPEN };
-  const pricing = pricingConfig(buyer.email);
   const copies = copiesIn(o.lines);
+  if (!orderingOpen(buyer.email, coupon, copies)) return { ok: false, message: notOpen(coupon) };
+  const pricing = pricingConfig(buyer.email);
   try {
     const { provider, items } = await printJobFor(o.lines, parsed.address);
     const options = await provider.shippingOptions(items, parsed.address);
@@ -211,7 +216,7 @@ export async function shippingQuotes(
       options.map(async (opt) => withCoupon(priceQuote(await provider.quote(items, parsed.address, opt.level), pricing, arrivalOf(o.lines, opt), copies), coupon, o.lines, options)),
     );
     const quotes = all.filter((q) => canPlace(buyer.email, q)).sort((a, b) => a.totalCents - b.totalCents);
-    if (!quotes.length) return { ok: false, message: NOT_OPEN };
+    if (!quotes.length) return { ok: false, message: notOpen(coupon) };
     const first = quotes[0]?.printer;
     return {
       ok: true,
@@ -343,7 +348,7 @@ async function startCheckoutLocked(userId: string, input: CheckoutInput, opts: {
     return { ok: false, message: `The printer couldn't price this order: ${friendly(err)}` };
   }
 
-  if (!canPlace(buyer.email, quote)) return { ok: false, message: NOT_OPEN };
+  if (!canPlace(buyer.email, quote)) return { ok: false, message: notOpen(coupon) };
 
   // One payment for a book still to be made, and one order for a coupon: an earlier checkout left open is closed first.
   const used = quote.coupon ? coupon! : null;
@@ -533,7 +538,8 @@ async function carryOn(userId: string, bookId: string) {
 
 /** A payment that landed after its book was deleted: said to the parent, and flagged for an admin to refund. */
 async function paidWithoutBook(orderId: string): Promise<Order> {
-  const message = "The book was deleted before the payment arrived, so there is nothing to print. Refund this order.";
+  // The parent reads this too; the log and the admin's email (lib/orders/notify.ts) ask for the refund.
+  const message = "This book was deleted before the payment arrived, so there is nothing to print. We'll refund you in full.";
   log.error("A payment arrived for a deleted book: refund the order", { orderId });
   const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
   const failed = await db.order.update({
@@ -804,7 +810,7 @@ export async function submitOrder(orderId: string, attempt: number) {
   return { providerOrderId: state.providerOrderId };
 }
 
-export type ApprovalView = { orderId: string; files: { state: "ready"; exportId: string; pageCount: number } | { state: "making"; since: Date | null } | { state: "failed"; message: string } };
+export type ApprovalView = { orderId: string; files: { state: "ready"; exportId: string; pageCount: number } | { state: "making"; since: Date | null } | { state: "failed"; message: string; brokeOff?: boolean } };
 
 /** For a finished book whose paid order waits for the parent's approval: that order and its print files (made when missing). Null when none waits. */
 export async function printApproval(userId: string, bookId: string): Promise<ApprovalView | null> {
@@ -814,7 +820,7 @@ export async function printApproval(userId: string, bookId: string): Promise<App
   let found = await hardcover();
   if (!found) {
     const files = await ensurePrintFiles(userId, bookId);
-    if (files.state !== "ready") return { orderId: order.id, files: files.state === "making" ? { state: "making", since: files.since } : { state: "failed", message: files.message } };
+    if (files.state !== "ready") return { orderId: order.id, files: files.state === "making" ? { state: "making", since: files.since } : { state: "failed", message: files.message, brokeOff: files.brokeOff } };
     found = await hardcover();
   }
   if (!found?.export.pageCount) return { orderId: order.id, files: { state: "failed", message: "We couldn't get this book ready to print yet." } };
@@ -989,7 +995,7 @@ export async function refundOrder(orderId: string): Promise<Result<{ refundId: s
 }
 
 /** What the label of an order whose book is still being made goes by (orderLabel in ./status.ts). */
-const WITH_BOOK_STATUS = { ...WITH_ITEMS, book: { select: { status: true } } } as const;
+const WITH_BOOK_STATUS = { ...WITH_ITEMS, book: BOOK_FOR_LABEL } as const;
 
 export async function listOrders(userId: string) {
   return db.order.findMany({ where: { userId, status: { not: "expired" } }, orderBy: { createdAt: "desc" }, include: WITH_BOOK_STATUS });

@@ -110,7 +110,7 @@ export async function deleteChildAction(fd: FormData) {
     redirect(`/children/${id}/character?deleteError=1`);
   }
   const gone = await deleteChildEverything(user.id, id);
-  if (!gone.ok) redirect(gone.message ? `/children/${id}/character?deleteError=order` : "/");
+  if (!gone.ok) redirect("reason" in gone ? `/children/${id}/character?deleteError=${gone.reason}` : "/");
   revalidatePath("/");
   redirect("/?deleted=1");
 }

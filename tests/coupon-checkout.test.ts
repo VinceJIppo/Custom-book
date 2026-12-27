@@ -13,7 +13,7 @@ import { buildBookView } from "@/lib/books/view";
 import { createCoupon, listCoupons, saveCoupon, savedCoupon, setCouponOff } from "@/lib/coupons/service";
 import { addToCart, getCart, startCartCheckout, stepCartQuantity } from "@/lib/orders/cart";
 import { cardCents, chargeCents, customerLines, type CustomerQuote } from "@/lib/orders/pricing";
-import { fulfillCheckout, NOT_OPEN, refundOrder, shippingQuotes, startCheckout } from "@/lib/orders/service";
+import { fulfillCheckout, NOT_OPEN, notOpen, refundOrder, shippingQuotes, startCheckout } from "@/lib/orders/service";
 import { deleteTestOrder } from "@/lib/orders/testOrders";
 import { isPayer, resetPayerCache } from "@/lib/payments/payer";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
@@ -168,6 +168,8 @@ describe("a coupon for one whole book", () => {
 
   it("in a cart covers one copy, and the rest is paid", async () => {
     const [a, b] = [await finished("The Moon Garden"), await finished("The Night Train")];
+    // Printed copies of books that are bought already.
+    for (const bookId of [a, b]) await db.order.create({ data: { userId: rose.id, bookId, provider: "mock", bookTitle: "T", status: "delivered", paidAt: new Date(), prepaid: true, printApprovedAt: new Date() } });
     for (const id of [a, b]) await addToCart(rose.id, id);
     await stepCartQuantity(rose.id, b, 1);
     const cart = await getCart(rose.id);
@@ -259,16 +261,17 @@ describe("the live site before checkout takes real money", () => {
     expect(await shippingQuotes(rose.id, { bookId, exportId: "", address })).toEqual({ ok: false, message: NOT_OPEN });
     expect(await buy(bookId)).toEqual({ ok: false, message: NOT_OPEN });
 
+    const closed = { ok: false, message: expect.stringMatching(/^Ordering isn't open yet.* So is your coupon/) };
     const part = await give({ kind: "amount", amount: "5" });
-    expect(await shippingQuotes(rose.id, { bookId, exportId: "", address })).toEqual({ ok: false, message: NOT_OPEN });
-    expect(await buy(bookId)).toEqual({ ok: false, message: NOT_OPEN });
+    expect(await shippingQuotes(rose.id, { bookId, exportId: "", address })).toEqual(closed);
+    expect(await buy(bookId)).toEqual(closed);
 
     const whole = await give();
     const q = await shippingQuotes(rose.id, { bookId, exportId: "", address });
     if (!q.ok) throw new Error(q.message);
     // Only the way that costs nothing is offered, and nothing else is accepted.
     expect(q.quotes.map(chargeCents)).toEqual([0]);
-    expect(await buy(bookId, { shippingLevel: "EXPRESS" })).toEqual({ ok: false, message: NOT_OPEN });
+    expect(await buy(bookId, { shippingLevel: "EXPRESS" })).toEqual(closed);
     const { order } = await bought(bookId, { couponCode: whole.code });
     expect(order.status).toBe("paid");
     // The book is made, and its account isn't held to the free drawings.
@@ -282,8 +285,8 @@ describe("the live site before checkout takes real money", () => {
     await give();
     for (const testing of [{ LULU_API_BASE: "https://api.sandbox.lulu.com" }, { ALLOW_LIVE_ORDERS: "false" }, { PRINT_PROVIDER: "mock" }]) {
       env({ ...LIVE_PRINTER, ...testing });
-      expect(await shippingQuotes(rose.id, { bookId, exportId: "", address }), JSON.stringify(testing)).toEqual({ ok: false, message: NOT_OPEN });
-      expect(await buy(bookId)).toEqual({ ok: false, message: NOT_OPEN });
+      expect(await shippingQuotes(rose.id, { bookId, exportId: "", address }), JSON.stringify(testing)).toEqual({ ok: false, message: notOpen({}) });
+      expect(await buy(bookId)).toEqual({ ok: false, message: notOpen({}) });
     }
     session.user = admin;
     expect(renderToStaticMarkup(await AdminCoupons({ searchParams: Promise.resolve({}) }))).toContain("the printer is in test mode");
@@ -311,6 +314,15 @@ describe("what the pages say", () => {
     const closed = await buyPage(bookId);
     expect(closed).toContain('data-testid="not-open"');
     expect(closed).not.toContain('data-testid="get-prices"');
+    // Nobody types an address in for a coupon that can't pay for all of it.
+    for (const more of [{ shipping: false }, { kind: "percent", percent: "50" }]) {
+      await give(more);
+      const page = await buyPage(bookId);
+      expect(page).toContain("it comes off the price then");
+      expect(page).not.toContain('data-testid="get-prices"');
+    }
+    await give();
+    expect(await buyPage(bookId)).toContain('data-testid="get-prices"');
   });
 
   it("the order and the admin's list show what was paid and what the coupon took off", async () => {

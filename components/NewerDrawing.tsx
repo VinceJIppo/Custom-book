@@ -15,6 +15,8 @@ export interface NewerDrawingProps {
   ready: boolean;
   pages: number[];
   cover: boolean;
+  /** How many picture changes that uses, when not every one of those pages (one never painted is free). */
+  changes?: number;
   /** The new pictures count toward the picture changes that come with the book (lib/books/paid.ts); not for admins. */
   counted?: boolean;
   /** Set when that is more than the changes this book has left: how many it has. Then there is no button. */
@@ -38,13 +40,13 @@ function pagesText(pages: number[], name: string): string {
   return `${list}, where ${name} appears,`;
 }
 
-function changesText(p: Pick<NewerDrawingProps, "pages" | "cover" | "counted">): string {
-  const n = p.pages.length + (p.cover ? 1 : 0);
-  return p.counted ? ` This uses ${n} of the picture changes that come with this book.` : "";
+function changesText(p: Pick<NewerDrawingProps, "pages" | "cover" | "changes" | "counted">): string {
+  const n = p.changes ?? p.pages.length + (p.cover ? 1 : 0);
+  return p.counted && n ? ` This uses ${n} of the picture changes that come with this book.` : "";
 }
 
 /** What switching does in this book, in plain words. */
-export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" | "ready" | "pages" | "cover" | "counted" | "old" | "kind" | "retired">): string {
+export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" | "ready" | "pages" | "cover" | "changes" | "counted" | "old" | "kind" | "retired">): string {
   if (!p.ready) return `${p.name}'s new drawing is still being finished. Refresh this page in a minute to use it in this book.`;
   if (p.kind === "refresh") {
     const cost = changesText(p);

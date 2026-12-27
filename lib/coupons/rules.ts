@@ -88,3 +88,6 @@ export function readCode(raw: unknown): string | null {
 export const showCode = (code: string) => (code.match(/.{1,4}/g) ?? [code]).join("-");
 
 export const couponPath = (code: string) => `/coupon/${showCode(code)}`;
+
+/** The code of a coupon's own page, or null for any other path. */
+export const codeInPath = (path: string | null) => readCode(path?.match(/^\/coupon\/([^/?#]+)(?:[/?#]|$)/)?.[1]);

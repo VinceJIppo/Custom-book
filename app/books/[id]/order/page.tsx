@@ -1,18 +1,19 @@
 import type { Book } from "@prisma/client";
 import { paymentNote } from "@/lib/payments/paymentNote";
-import { paymentsCount } from "@/lib/payments/realMoney";
-import { couponBox } from "@/lib/coupons/service";
-import { needsBuying, titleBeforeWriting, UNPAID } from "@/lib/books/paid";
+import { orderingOpen } from "@/lib/payments/realMoney";
+import { couponBox, type CouponForBox } from "@/lib/coupons/service";
+import { needsBuying, reversedPayment, titleBeforeWriting, UNPAID, wordsApproved } from "@/lib/books/paid";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
-import { NOT_OPEN, orderableExports, printApproval, type ApprovalView } from "@/lib/orders/service";
+import { notOpen, orderableExports, printApproval, type ApprovalView } from "@/lib/orders/service";
 import { ensurePrintFiles } from "@/lib/books/export";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { COUNTRIES } from "@/lib/orders/address";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { CouponBox } from "@/components/CouponBox";
+import { Disputed } from "@/components/Disputed";
 import { OrderForm } from "@/components/OrderForm";
 import { approveForPrintAction } from "@/app/orders/actions";
 import { addToCartAction } from "@/app/cart/actions";
@@ -26,7 +27,10 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
   const bookId = (await params).id;
   const own = await db.book.findFirst({ where: { id: bookId, userId: user.id }, include: { child: { select: { firstName: true, nickname: true } } } });
   if (!own) notFound();
-  if (await needsBuying(own, user.email)) return <BuyBook book={own} star={own.child.nickname || own.child.firstName} email={user.email} coupon={await couponBox(user.id)} cancelled={!!(await searchParams).cancelled} />;
+  if (await needsBuying(own, user.email)) {
+    const [coupon, reversed, approved] = await Promise.all([couponBox(user.id), reversedPayment(bookId), wordsApproved(bookId)]);
+    return <BuyBook book={own} star={own.child.nickname || own.child.firstName} email={user.email} coupon={coupon} disputed={reversed === "disputed"} approved={approved} cancelled={!!(await searchParams).cancelled} />;
+  }
   const approval = await printApproval(user.id, bookId);
   if (approval) return <ApproveBook book={own} finished={own.status === "ready"} approval={approval} error={(await searchParams).error?.slice(0, 300)} />;
   const found = await orderableExports(user.id, bookId);
@@ -83,10 +87,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
         <section className="ss-card" data-testid="needs-print-files">
           <AutoRefresh active={files?.state === "making"} what="print" id={book.id} everyMs={10_000} />
           {files?.state === "failed" ? (
-            <>
-              <p className="font-semibold">We couldn&apos;t get the book ready to print yet.</p>
-              <p className="mt-1 text-ink-muted">{files.message}</p>
-            </>
+            <FilesFailed bookId={book.id} message={files.message} brokeOff={files.brokeOff} />
           ) : (
             <>
               <p className="animate-pulse font-semibold">Getting your book ready for the printer...</p>
@@ -96,12 +97,12 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
             </>
           )}
         </section>
-      ) : !coupon.usable && !paymentsCount(user.email) ? (
-        <NotOpen />
+      ) : !orderingOpen(user.email, coupon.usable) ? (
+        <NotOpen coupon={coupon} />
       ) : (
         <OrderForm
           bookId={book.id}
-          coupon={coupon.usable}
+          coupon={coupon.usable?.code}
           files={exports.map((x) => ({
             exportId: x.export.id,
             label: x.product.label,
@@ -128,7 +129,7 @@ const NEXT_STEPS: Record<string, string[]> = {
 const CARRY_ON = ["We carry on with the book from where it stopped."];
 
 /** Buying a book before it is written (lib/books/paid.ts): what it is, what happens next, then address, shipping and payment. */
-function BuyBook({ book, star, email, coupon, cancelled }: { book: Book; star: string; email: string; coupon: Awaited<ReturnType<typeof couponBox>>; cancelled: boolean }) {
+function BuyBook({ book, star, email, coupon, disputed, approved, cancelled }: { book: Book; star: string; email: string; coupon: CouponForBox; disputed: boolean; approved: boolean; cancelled: boolean }) {
   const providers = activeProviderNames();
   const payment = paymentNote(email);
   return (
@@ -142,11 +143,27 @@ function BuyBook({ book, star, email, coupon, cancelled }: { book: Book; star: s
           One hardcover starring {star}, printed and shipped by {providers.print === "lulu" ? "Lulu" : "the test printer (offline mock)"}. <span data-testid="payment-line">{payment.line}</span>
         </p>
       </div>
-      {cancelled && (
+      {cancelled && !disputed && (
         <p className="ss-note" role="status">
           Checkout was cancelled. Nothing was charged; you can try again below.
         </p>
       )}
+      {/* Bought already, and the bank hasn't settled the dispute: paying again would buy it twice. */}
+      {disputed ? (
+        <p className="ss-note ss-note--warn" data-testid="disputed-note">
+          <Disputed bookId={book.id} />
+        </p>
+      ) : (
+        <BuyForm book={book} email={email} coupon={coupon} approved={approved} />
+      )}
+    </div>
+  );
+}
+
+function BuyForm({ book, email, coupon, approved }: { book: Book; email: string; coupon: CouponForBox; approved: boolean }) {
+  const providers = activeProviderNames();
+  return (
+    <>
       <section className="ss-card">
         <h2 className="title mb-3">What happens next</h2>
         <ol className="list-decimal space-y-2 pl-5">
@@ -157,7 +174,7 @@ function BuyBook({ book, star, email, coupon, cancelled }: { book: Book; star: s
           <li>You approve it and we send it to the printer. Nothing is printed before that.</li>
         </ol>
         <p className="body-s mt-4 text-ink-muted">
-          {book.status === "ready" ? "This book is painted already, so we can't refund it if you change your mind." : "Changed your mind? You can cancel for a full refund until you approve the words."} The{" "}
+          {book.status === "ready" ? "This book is painted already, so we can't refund it if you change your mind." : approved ? "You've approved the words of this book already, so we can't refund it if you change your mind." : "Changed your mind? You can cancel for a full refund until you approve the words."} The{" "}
           <Link href="/terms#cancellations-and-refunds" className="ss-link">
             refund rules
           </Link>{" "}
@@ -165,16 +182,36 @@ function BuyBook({ book, star, email, coupon, cancelled }: { book: Book; star: s
         </p>
       </section>
       <CouponBox saved={coupon.saved} at={`/books/${book.id}/order`} />
-      {coupon.usable || paymentsCount(email) ? <OrderForm bookId={book.id} toMake={book.status === UNPAID ? "new" : "started"} coupon={coupon.usable} countries={COUNTRIES} paymentName={providers.payment} /> : <NotOpen />}
+      {orderingOpen(email, coupon.usable) ? <OrderForm bookId={book.id} toMake={book.status === UNPAID ? "new" : "started"} coupon={coupon.usable?.code} countries={COUNTRIES} paymentName={providers.payment} /> : <NotOpen coupon={coupon} />}
+    </>
+  );
+}
+
+/** The print files couldn't be made: why, and what the parent can do about it. */
+function FilesFailed({ bookId, message, brokeOff }: { bookId: string; message: string; brokeOff?: boolean }) {
+  return (
+    <div data-testid="files-failed">
+      <p className="font-semibold">We couldn&apos;t get the book ready to print yet.</p>
+      <p className="mt-1 text-ink-muted">{message}</p>
+      <p className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+        {!brokeOff && (
+          <Link href={`/books/${bookId}/edit`} className="ss-link inline-flex min-h-11 items-center">
+            Edit pages
+          </Link>
+        )}
+        <Link href={`/contact?topic=changes&book=${bookId}#help`} className="ss-link inline-flex min-h-11 items-center">
+          Ask for help
+        </Link>
+      </p>
     </div>
   );
 }
 
 /** Instead of the form, so nobody types an address in for nothing. */
-function NotOpen() {
+function NotOpen({ coupon }: { coupon: CouponForBox }) {
   return (
     <p className="ss-note" role="status" data-testid="not-open">
-      {NOT_OPEN}
+      {notOpen(coupon.usable)}
     </p>
   );
 }
@@ -222,10 +259,7 @@ function ApproveBook({ book, finished, approval, error }: { book: Book; finished
         <section className="ss-card" data-testid="needs-print-files">
           <AutoRefresh active={files.state === "making"} what="print" id={book.id} everyMs={10_000} />
           {files.state === "failed" ? (
-            <>
-              <p className="font-semibold">We couldn&apos;t get the book ready to print yet.</p>
-              <p className="mt-1 text-ink-muted">{files.message}</p>
-            </>
+            <FilesFailed bookId={book.id} message={files.message} brokeOff={files.brokeOff} />
           ) : (
             <>
               <p className="animate-pulse font-semibold">Getting your book ready for the printer...</p>

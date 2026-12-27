@@ -83,7 +83,7 @@ async function lookAt(userId: string, bookId: string): Promise<Look> {
   // Files the printer's check turned down are for the admin to look at: the same book drawn again would be the same files.
   const files = await ensurePrintFiles(userId, bookId, { retryBefore, evenIfRefused: true });
   if (files.state === "making") return { state: "started" };
-  if (files.state === "failed") return { state: "problem", message: files.message, brokeOff: files.brokeOff };
+  if (files.state === "failed") return { state: "problem", message: files.detail ?? files.message, brokeOff: files.brokeOff };
   const exp = await db.bookExport.findUniqueOrThrow({ where: { id: files.exportId } });
   const booklet = await bookletOf(exp);
   if (booklet.state === "ready" && booklet.home) return { state: "ready" };

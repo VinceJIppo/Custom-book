@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useActionState, useState, type ReactNode } from "react";
+import { Fragment, startTransition, useActionState, useState, type ReactNode } from "react";
 import { checkoutAction, quoteAction, type OrderFormState } from "@/app/orders/actions";
 import { formatCalendarDate } from "@/lib/time/format";
 
@@ -83,10 +83,15 @@ export function OrderForm({
   return (
     <form
       className="space-y-6"
+      // Sent by hand: a form action resets the form when it ends, which put the country back to the first in the list.
       onSubmit={(e) => {
-        const paid = (e.nativeEvent as SubmitEvent).submitter?.dataset.testid === "checkout";
+        e.preventDefault();
+        const submitter = (e.nativeEvent as SubmitEvent).submitter;
+        const paid = submitter?.dataset.testid === "checkout";
+        const fd = new FormData(e.currentTarget, submitter);
         setPressed(paid ? "checkout" : "prices");
         if (!paid) setQuotedFor(key);
+        startTransition(() => (paid ? checkoutFormAction(fd) : quoteFormAction(fd)));
       }}
     >
       <input type="hidden" name="couponCode" value={coupon ?? ""} />
@@ -187,7 +192,7 @@ export function OrderForm({
       <section className="ss-card ss-card--piped">
         <h2 className="title mb-4">{toMake ? "3" : "4"}. Shipping and price</h2>
         {!fresh && (
-          <button formAction={quoteFormAction} disabled={quoting || (!cart && !toMake && !exportId)} className="ss-btn ss-btn--primary" data-testid="get-prices">
+          <button disabled={quoting || (!cart && !toMake && !exportId)} className="ss-btn ss-btn--primary" data-testid="get-prices">
             {quoting ? "Asking the printer..." : quote?.options?.length ? "Update prices for this address" : "See shipping options"}
           </button>
         )}
@@ -223,8 +228,8 @@ export function OrderForm({
                   <dd className="mt-1 border-t border-line pt-2 font-semibold">{selected.total}</dd>
                 </dl>
                 <p className="body-s mt-2 text-ink-muted">
-                  {selected.tax ? `Includes ${selected.tax} tax.` : "Tax included."}
-                  {many && " Every book ships together."}
+                  {!free && (selected.tax ? `Includes ${selected.tax} tax. ` : "Tax included. ")}
+                  {many && "Every book ships together."}
                 </p>
                 {free && (
                   <p className="body-s mt-2 font-semibold" data-testid="nothing-to-pay">
@@ -245,7 +250,7 @@ export function OrderForm({
                 {toMake === "new" && <>We start writing as soon as {free ? "your order is placed" : "you've paid"}. </>}Printing starts when you&apos;ve approved the finished book, so arrival dates count from then.
               </p>
             )}
-            <button formAction={checkoutFormAction} disabled={paying} className="ss-btn ss-btn--primary" data-testid="checkout">
+            <button disabled={paying} className="ss-btn ss-btn--primary" data-testid="checkout">
               {free ? (paying ? "Placing your order..." : "Place order") : paying ? "Opening checkout..." : paymentName === "mock" ? "Continue to test checkout" : "Continue to secure checkout"}
             </button>
           </div>
