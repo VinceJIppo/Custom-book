@@ -49,6 +49,11 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
     purpose: "Every finished book in your own account, laid out for letter paper on a printer at home, with how to staple it.",
   },
   {
+    href: "/admin/samples",
+    label: "Sample books",
+    purpose: "The sample book for every story. Page through the finished ones and the placeholders still to be made.",
+  },
+  {
     href: "/admin/support",
     label: "Support",
     purpose: "Requests from the contact page, most urgent and oldest first, with their status.",
