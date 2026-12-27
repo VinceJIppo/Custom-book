@@ -8,7 +8,7 @@ export const PUBLIC_PAGES = ["/", "/how-it-works", "/examples", "/our-story", "/
  * What search engines and messaging apps show for a public page: its own title and words, and the
  * share picture (scripts/make-share-image.mjs). Gifts have their own (lib/books/giftMeta.ts).
  */
-export function publicMetadata(path: (typeof PUBLIC_PAGES)[number], title: string, description: string): Metadata {
+export function publicMetadata(path: (typeof PUBLIC_PAGES)[number] | `/examples/${string}`, title: string, description: string): Metadata {
   const image = { url: "/brand/share-preview.jpg", width: 1200, height: 630, alt: "A StoryStar picture book under a ceiling of stars" };
   return {
     metadataBase: new URL(getConfig().APP_URL),

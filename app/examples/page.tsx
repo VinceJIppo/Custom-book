@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { getOptionalUser } from "@/lib/auth";
+import { sampleStories } from "@/lib/samples";
 import { publicMetadata } from "@/lib/shareMeta";
 import { Star } from "@/components/brand/Star";
 
@@ -25,6 +26,7 @@ const SAMPLE = {
 export default async function ExamplesPage() {
   const user = await getOptionalUser();
   const startHref = user ? "/books/new" : "/signin";
+  const samples = sampleStories();
   return (
     <div className="space-y-12">
       <div className="max-w-2xl">
@@ -34,6 +36,21 @@ export default async function ExamplesPage() {
           Pages from <span className="italic">{SAMPLE.title}</span>, a sample book starring a one-year-old and her big brothers. Every page is illustrated from the family&apos;s photos, with a story written to be read aloud.
         </p>
       </div>
+      {samples.length > 0 && (
+        <section data-testid="sample-books">
+          <h2 className="ss-h2">Read a whole book</h2>
+          <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6">
+            {samples.map((s) => (
+              <li key={s.id}>
+                <Link href={s.href} className="ss-link block font-semibold">
+                  <img src={s.cover} alt="" loading="lazy" className="mb-3 block aspect-square w-full rounded-[var(--radius-book)] object-cover shadow-book" />
+                  {s.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <figure>
         <img src={SAMPLE.spread.src} alt={SAMPLE.spread.alt} className="block w-full rounded-[var(--radius-book)] shadow-book" />
       </figure>

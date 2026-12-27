@@ -10,6 +10,7 @@ import {
 } from "@/components/brand/BookCover";
 import { PRINT_TIME } from "@/lib/legal/printTime";
 import { giftDayText, type GiftDate } from "@/lib/orders/giftDates";
+import { sampleHref } from "@/lib/samples";
 import { shippedSamples, storyPictures } from "@/lib/themeSamples";
 
 /**
@@ -217,6 +218,11 @@ export function Landing({
                 <p className="ss-book__detail">
                   {s.summary}
                 </p>
+                {sampleHref(s.id) && (
+                  <Link className="ss-link inline-flex min-h-11 items-center" href={sampleHref(s.id)!} data-testid={`landing-sample-${s.id}`}>
+                    Read the whole book
+                  </Link>
+                )}
                 <Link
                   className="ss-btn ss-btn--secondary ss-btn--sm"
                   href={startHref}

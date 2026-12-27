@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getChild, listPeople } from "@/lib/children/service";
 import { listThemesForUser } from "@/lib/themes";
+import { sampleHref } from "@/lib/samples";
 import { storyPictures, themeSamples } from "@/lib/themeSamples";
 import { isAdminEmail } from "@/lib/admin";
 import { ALL_OPTIONS_LABEL } from "@/lib/adminPages";
@@ -186,6 +187,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
             length: s.starter.length ?? DEFAULT_STORY_LENGTH,
             familyParts: s.theme.config.familyParts ?? null,
             picture: pictureOf(s),
+            sampleHref: sampleHref(s.starter.id),
             palette: s.theme.config.artDirection.palette,
             maxCast: maxCastFor(s.theme.config),
           }))}

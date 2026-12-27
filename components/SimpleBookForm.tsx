@@ -27,6 +27,8 @@ export interface StoryCard {
   /** The parts family members play in this story, if the parent adds them. */
   familyParts: FamilyParts | null;
   picture: string | null;
+  /** Where the story's whole sample book is read, when it has one (lib/samples.ts). */
+  sampleHref?: string | null;
   /** The story's own colors, for a soft wash on the card until it has a sample picture. */
   palette: string[];
   /** How many other people the story has room for (most have 3; a story made for grandparents has more). */
@@ -179,6 +181,13 @@ export function SimpleBookForm({
             );
           })}
         </div>
+        {story?.sampleHref && (
+          <p className="mt-4">
+            <a href={story.sampleHref} target="_blank" className="ss-link inline-flex min-h-11 items-center" data-testid="read-sample">
+              Read a whole sample of {story.title}
+            </a>
+          </p>
+        )}
       </fieldset>
 
       <CastPicker
