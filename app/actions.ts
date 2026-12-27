@@ -13,7 +13,6 @@ import { approveStory } from "@/lib/books/pictures";
 import { ADMIN_ONLY, redrawWholeBook } from "@/lib/books/redraw";
 import { switchToCurrentDrawing } from "@/lib/books/currentDrawing";
 import { updateTitleAndCover } from "@/lib/books/cover";
-import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme } from "@/lib/customThemes";
@@ -87,7 +86,7 @@ export async function saveChildAction(_prev: SaveResult | null, fd: FormData): P
   revalidatePath("/");
   if (id) redirect(`/children/${res.id}/character`);
   // A new newborn needs no photo, so their drawing starts straight away (as a photo upload does).
-  // The profile is kept whatever happens; a refusal (credits, daily cap) is shown on the next page.
+  // The profile is kept whatever happens; a refusal (free drawings used up, daily cap) is shown on the next page.
   let drawNote: string | undefined;
   if (raw.newborn) {
     try {
@@ -110,7 +109,8 @@ export async function deleteChildAction(fd: FormData) {
   if (String(fd.get("confirmName") ?? "").trim().toLowerCase() !== child.firstName.toLowerCase()) {
     redirect(`/children/${id}/character?deleteError=1`);
   }
-  await deleteChildEverything(user.id, id);
+  const gone = await deleteChildEverything(user.id, id);
+  if (!gone.ok) redirect(gone.message ? `/children/${id}/character?deleteError=order` : "/");
   revalidatePath("/");
   redirect("/?deleted=1");
 }
@@ -136,7 +136,8 @@ export async function createBookAction(_prev: CreateBookResult | null, fd: FormD
   };
   const res = await createAndStartBook(user.id, { childId: String(fd.get("childId") ?? ""), themeId: String(fd.get("themeId") ?? ""), options });
   if (!res.ok) return res;
-  redirect(`/books/${res.bookId}`);
+  // Bought before it is written: address, shipping and payment come next.
+  redirect(res.unpaid ? `/books/${res.bookId}/order` : `/books/${res.bookId}`);
 }
 
 export async function retryBookAction(fd: FormData) {
@@ -164,13 +165,6 @@ export async function deleteBookAction(_prev: DeleteBookState | null, fd: FormDa
   revalidatePath("/", "layout");
   // Not found: deleted in another tab, or (after signing in as someone else there) not this account's book.
   redirect(res.ok ? "/?deleted=book" : "/?deleted=missing");
-}
-
-/** Buy a credit pack: off to the payment page. */
-export async function buyCreditsAction(fd: FormData) {
-  const user = await getCurrentUser();
-  const res = await startCreditPurchase(user.id, Number(fd.get("amount")));
-  redirect(res.ok ? res.url : `/credits?error=${encodeURIComponent(res.message)}`);
 }
 
 /** The parent approved the story: start the pictures. */
@@ -266,7 +260,7 @@ export async function reviewReviseAction(_prev: EditState | null, fd: FormData):
 export interface PhotoUploadState {
   /** Set when the upload also started drawing the character. */
   drawing?: boolean;
-  /** Why drawing didn't start on its own (for example, credits). */
+  /** Why drawing didn't start on its own (for example, the free drawings are used up). */
   drawNote?: string;
   /** crop: suggested face box (fractions) when cropping would likely fix the photo. unavailable: photo checks are paused on our side (lib/ai/accountBlocked.ts): no point sending more now. */
   results: Array<{ name: string; ok: boolean; message?: string; problems?: string[]; crop?: { left: number; top: number; width: number; height: number }; unavailable?: true }>;

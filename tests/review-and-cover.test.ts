@@ -9,7 +9,6 @@ import { requestNewCover, updatePageText } from "@/lib/books/pages";
 import { buildBookView } from "@/lib/books/view";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getModeration, resetProviders } from "@/lib/providers/registry";
-import { getCredits } from "@/lib/credits";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getStorage } from "@/lib/storage";
@@ -67,7 +66,7 @@ describe("changing the story during review", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     process.env.STORY_REVIEW = "false";
-    process.env.CREDITS_ENABLED = "false";
+    process.env.PAY_FIRST = "false";
     process.env.SET_PICTURE = "false";
     resetConfigCache();
     resetProviders();
@@ -172,12 +171,13 @@ describe("changing the story during review", () => {
     await approveStory(userId, bookId);
     await drainQueue();
     expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
-    process.env.CREDITS_ENABLED = "true";
+    process.env.PAY_FIRST = "true";
     resetConfigCache();
-    await getCredits(userId);
-    await db.creditLot.updateMany({ where: { userId }, data: { remainingUsd: 0 } });
+    // Bought, with every picture change it came with used.
+    await db.order.create({ data: { userId, bookId, provider: "mock", bookTitle: "T", status: "delivered", paidAt: new Date() } });
+    await db.book.update({ where: { id: bookId }, data: { pictureChanges: 10 } });
     const check = vi.spyOn(getModeration(), "check");
-    expect(await requestNewCover(userId, bookId, "show Charlie waving")).toMatchObject({ ok: false, message: expect.stringMatching(/out of credits/) });
+    expect(await requestNewCover(userId, bookId, "show Charlie waving")).toMatchObject({ ok: false, message: expect.stringMatching(/used all 10 picture changes/) });
     expect(check).not.toHaveBeenCalled();
     expect(await db.generationJob.count({ where: { bookId, type: "book.cover", status: { in: ["queued", "running"] } } })).toBe(0);
     expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");

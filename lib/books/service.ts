@@ -1,9 +1,11 @@
-import { creditProblem } from "../credits";
-import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { approvalProblem, spendProblem } from "../spending";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { moderate } from "../safety/moderate";
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
+import { mustPayFirst, UNPAID } from "./paid";
+import { isApproved } from "../accounts/mode";
 import { getConfig } from "../config";
 import { enqueue, NOT_BOOK_JOBS, retryJob } from "../jobs/queue";
 import { BookOptionsSchema, GRANDPARENT_STAR_READING_LEVEL, type BookOptions } from "../schemas/book";
@@ -19,7 +21,7 @@ import { callThemFor, coStarCall, heroCallName } from "./familyNames";
 import { estimateBookCost } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
-import { bookSpentSoFar, jobEstimate } from "../credits/hold";
+import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { startOfToday } from "../cost/siteBudget";
 import { isPayer } from "../payments/payer";
 import { isAdminEmail } from "../admin";
@@ -27,7 +29,7 @@ import { recent, DAY } from "../rateLimit";
 import type { RecordedUsage } from "../jobs/queue";
 
 export type CreateBookResult =
-  | { ok: true; bookId: string }
+  | { ok: true; bookId: string; /** Saved only: it is written once it is bought (lib/books/paid.ts). */ unpaid: boolean }
   | { ok: false; message: string; errors?: Record<string, string>; suggestedThemeIds?: string[] };
 
 export function estimateFor(options: Pick<BookOptions, "length"> & Partial<Pick<BookOptions, "cast">>) {
@@ -39,9 +41,9 @@ export function estimateFor(options: Pick<BookOptions, "length"> & Partial<Pick<
 
 export { dailyUsage };
 
-/** Validate everything, check caps, freeze the inputs onto the book, and queue the outline job. */
+/** Validate everything, check caps, freeze the inputs onto the book, and queue the outline job, or save the book to be bought first (lib/books/paid.ts). */
 export async function createAndStartBook(userId: string, input: { childId: string; themeId: string; options: unknown }): Promise<CreateBookResult> {
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as CreateBookResult, () => createAndStartBookLocked(userId, input));
 }
 
@@ -200,17 +202,23 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     return { ok: false, message: hit.match.message, errors: { [hit.field]: hit.match.message }, suggestedThemeIds: hit.match.suggestedThemeIds };
   }
   const cfg = getConfig();
-  const owner0 = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+  const owner0 = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, approval: true } });
   const estimate = estimateFor(options);
   const today = await dailyUsage(userId);
   if (today.books >= cfg.DAILY_BOOK_CAP) {
     return { ok: false, message: `You've reached today's limit of ${cfg.DAILY_BOOK_CAP} books. Try again tomorrow.` };
   }
-  const credit = await creditProblem(userId, estimate.totalUsd);
-  if (credit) return { ok: false, message: credit };
-  // Room for this book and for the pictures of today's other stories still waiting to be read.
-  if (today.costUsd + (await reviewReserve(userId)) + estimate.totalUsd > cfg.DAILY_COST_CAP_USD && !isAdminEmail(owner0.email)) {
-    return { ok: false, message: `This book would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Try again tomorrow.` };
+  // Bought before it's written (lib/books/paid.ts): it is only saved now, so nothing is set aside for it.
+  const payFirst = mustPayFirst(owner0.email);
+  if (payFirst) {
+    if (!isApproved(owner0)) return { ok: false, message: approvalProblem(owner0.approval) };
+  } else {
+    const problem = await spendProblem(userId, estimate.totalUsd);
+    if (problem) return { ok: false, message: problem };
+    // Room for this book and for the pictures of today's other stories still waiting to be read.
+    if (today.costUsd + (await reviewReserve(userId)) + estimate.totalUsd > cfg.DAILY_COST_CAP_USD && !isAdminEmail(owner0.email)) {
+      return { ok: false, message: `This book would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Try again tomorrow.` };
+    }
   }
   // The (paid) word check only after the free checks above.
   const freeText = [options.instructions, options.lesson, options.dedication, options.storyAbout, ...cast.map((c) => c.part)].filter(Boolean).join(". ");
@@ -223,7 +231,7 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   // book's money, so books started at the same moment by different accounts can't all fit.
   const owner = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true } });
   return withSiteLock(async (): Promise<CreateBookResult> => {
-  const busy = await freeBudgetProblem(owner, estimate.totalUsd);
+  const busy = payFirst ? null : await freeBudgetProblem(owner, estimate.totalUsd);
   if (busy) return { ok: false, message: busy };
   const book = await db.$transaction(async (tx) => {
     const b = await tx.book.create({
@@ -239,16 +247,16 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
         trimSize: options.trimSize,
         options: options as unknown as Prisma.InputJsonValue,
         dedication: options.dedication ?? null,
-        status: "generating",
+        status: payFirst ? UNPAID : "generating",
         estimatedCostUsd: estimate.totalUsd,
       },
     });
-    await enqueue("book.outline", {}, { userId, bookId: b.id }, tx);
+    if (!payFirst) await enqueue("book.outline", {}, { userId, bookId: b.id }, tx);
     // Counts toward today's book limit even if the book is deleted later.
     await tx.rateEvent.create({ data: { kind: "book.start", key: userId } });
     return b;
   });
-  return { ok: true, bookId: book.id };
+  return { ok: true, bookId: book.id, unpaid: payFirst };
   }, { busy: { ok: false, message: SITE_BUSY } });
 }
 
@@ -258,13 +266,13 @@ export async function getBookForUser(userId: string, bookId: string) {
 
 /**
  * Null when the account may press "Try again" on this book now, else why not. Each try costs
- * money again: it needs room in the credits and daily budget, and accounts that haven't paid
+ * money again: it needs the book to be bought and room in the daily budget, and accounts that haven't paid
  * get FREE_RETRIES_PER_BOOK_PER_DAY tries per book a day.
  */
 export async function retryProblem(userId: string, bookId: string): Promise<string | null> {
   const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { type: true, costUsd: true, usage: true } });
   if (!failedJobs.length) return null;
-  const budget = await underBudget(userId, failedJobs.reduce((s, j) => s + jobEstimate(j.type), 0));
+  const budget = await underBudget(userId, failedJobs.reduce((s, j) => s + jobEstimate(j.type), 0), bookId);
   if (budget) return budget;
   // Only rounds whose failed tries cost money count (pictures drawn, then rejected). A failure
   // that cost nothing (a provider outage, a timeout) can be tried again freely.

@@ -5,23 +5,23 @@ import { PRINT_TIME } from "./printTime";
 export const SHIPPING: LegalPage = {
   "title": "Shipping and delivery",
   "description": "How StoryStar books are printed to order by our print partner Lulu, the delivery options you can choose, how shipping is priced and what to do if a book is late or damaged.",
-  "lede": "Every StoryStar book is printed just for your star after you order it. Our print partner Lulu prints it, binds it and sends it to your door. Here is how long that takes, the ways it can travel, what it costs and what to do if anything goes wrong.",
+  "lede": "Every StoryStar book is written and printed just for your star after you buy it. Our print partner Lulu prints it, binds it and sends it to your door. Here is how long that takes, the ways it can travel, what it costs and what to do if anything goes wrong.",
   "short": [
     `Every book is printed to order by our print partner Lulu. Printing can be ${PRINT_TIME}.`,
-    "You choose how it travels. Checkout lists the options for your address from cheapest to most expensive, each with its total price and the dates it should arrive.",
+    "You choose how it travels. Checkout lists the options for your address from cheapest to most expensive, each with its total price.",
     "The Shipping line at checkout is exactly what the printer charges us to send your book. We don't mark it up.",
-    "We email you when your order is confirmed, when it ships and when the carrier reports it delivered.",
+    "We email you when your order is confirmed, when your story and your finished book are ready, when it ships and when the carrier reports it delivered.",
     "If your book arrives damaged or misprinted, send us photos within 21 days of the date it shipped and we will ask the printer to replace it.",
-    "Please check the address and every page of the book before you pay. Once you pay, your order goes straight to the printer and can't be cancelled or changed."
+    "You buy the book first, then we make it. Nothing is printed until you've seen the finished book and approved it. Please check the address and every page before you approve, because then it goes straight to the printer."
   ],
   "sections": [
     {
       "id": "printed-to-order",
       "heading": "Printed to order",
       "paragraphs": [
-        "Each StoryStar book is made only after you order it. As soon as you pay, we send your book's print files to our print partner Lulu. Lulu prints and binds it at its print site closest to the delivery address, then hands it to the carrier. Neither the print site nor the carrier can be chosen.",
+        "Each StoryStar book is made only after you buy it. We write the story, you read it, and we paint the pictures. When you approve the finished book, we send its print files to our print partner Lulu. If you order another copy of a finished book, it goes to Lulu as soon as you pay. Lulu prints and binds it at its print site closest to the delivery address, then hands it to the carrier. Neither the print site nor the carrier can be chosen.",
         `Printing can be ${PRINT_TIME}. A hardcover's binding needs time to cure, and printing can't be sped up, even with a faster delivery option.`,
-        "Busy seasons like the holidays and back to school can be slower. If the book is a gift for a special day, order early and choose an option whose latest arrival date comes before that day. Arrival dates are the printer's estimates, not a promise."
+        "Busy seasons like the holidays and back to school can be slower. If the book is a gift for a special day, buy early, approve the book as soon as you can and choose a faster option. The days in the table below count from when printing is done. Arrival dates are the printer's estimates, not a promise."
       ],
       "bullets": []
     },
@@ -114,7 +114,7 @@ export const SHIPPING: LegalPage = {
         "Please check every line of the address before you pay. The carrier needs a phone number for delivery, so we ask for one.",
         "The printer checks each address. If something looks off, we show it under Please check the address, and you can switch to the printer's version with the Use the printer's suggested address button.",
         "The printer allows up to 35 characters for the name and 30 for each street line and the city. Put an apartment or unit number on the second line.",
-        "Once you pay, your book goes to the printer right away, and the order can't be cancelled or changed. If you notice a mistake in the address, [contact us](/contact?topic=where#help) straight away. The printer can sometimes change the address before the book ships, but it can't promise to."
+        "Once you approve your finished book it goes to the printer right away, and the order can't be cancelled or changed. If you notice a mistake in the address, [contact us](/contact?topic=where#help) straight away. The printer can sometimes change the address before the book ships, but it can't promise to."
       ],
       "bullets": []
     },
@@ -126,8 +126,8 @@ export const SHIPPING: LegalPage = {
       ],
       "bullets": [
         "The packing slip shows the book title, the recipient's name and address and the order number. It shows no prices and nothing about who ordered it.",
-        "You don't have to wait for the mail. Once you've ordered, choose Send gift link on your order page to send a link they can unwrap and read on a phone or a computer, with no account. When you order several books, Send one link puts the ones you choose behind the same link, each wrapped with its child's name on the front. If they're for more than one family, make a link for each.",
-        "The printer can't add a note to the box. To include a message, write it on the book's dedication page before you make the print files.",
+        "You don't have to wait for the mail. Once your book is finished, choose Send gift link on your order page to send a link they can unwrap and read on a phone or a computer, with no account. When you order several books, Send one link puts the ones you choose behind the same link, each wrapped with its child's name on the front. If they're for more than one family, make a link for each.",
+        "The printer can't add a note to the box. To include a message, write it on the book's dedication page before you approve the book.",
         "Each order ships to one address. To send books to two homes, place two orders."
       ]
     },
@@ -135,14 +135,15 @@ export const SHIPPING: LegalPage = {
       "id": "following-your-order",
       "heading": "Following your order",
       "paragraphs": [
-        "Your order page shows each step: Paid, With the printer, Printing, Shipped and Delivered. Right after you pay, the printer waits a short while before printing starts.",
+        "While we make your book, your order page says so and links to it. After you approve it, the page shows each step: Paid, With the printer, Printing, Shipped and Delivered. Right after you approve, the printer waits a short while before printing starts.",
         "Once your book ships, the page shows the carrier and the tracking number with a tracking link when the carrier provides them, plus the estimated arrival date. The page updates on its own, and the Check status now button asks the printer for the latest.",
         "Tracking can take up to 48 hours to start moving after the shipping email. Some carriers never send a delivered update, so your order may still say Shipped after the book has arrived.",
         "If you add a recipient email with the address, we pass it to the printer with the delivery details. We can't control whether the printer or the carrier uses it to send updates.",
         "We email you at your account address when:"
       ],
       "bullets": [
-        "Your order is confirmed and on its way to the printer.",
+        "Your order is confirmed.",
+        "Your story is ready to read, and later when the pictures are finished.",
         "Your book ships, with the tracking link or number.",
         "The carrier reports it delivered.",
         "Something needs fixing before your book can be printed."
@@ -180,7 +181,7 @@ export const SHIPPING: LegalPage = {
       "heading": "Printing problems and normal variation",
       "paragraphs": [
         "The printer checks each report by comparing your book with the print files it was made from, not with how it looked on your screen.",
-        "What's in the book is yours to check. A spelling mistake, a name typed wrong or a picture you approved is not a printing fault, because the printer prints the book exactly as it was when you ordered. Please read every page before you pay.",
+        "What's in the book is yours to check. A spelling mistake, a name typed wrong or a picture you approved is not a printing fault, because the printer prints the book exactly as it was when you approved it. Please read every page before you approve it.",
         "Not sure whether something is a fault? Send us a photo and we will take a look.",
         "Small differences are a normal part of printing on demand and aren't faults:"
       ],
@@ -193,7 +194,7 @@ export const SHIPPING: LegalPage = {
       "id": "when-the-printer-needs-a-fix",
       "heading": "When the printer needs a fix",
       "paragraphs": [
-        "Your print files are checked with the printer when you make them, which catches most problems before you pay. Now and then the printer still can't print a book. If that happens, your order shows Needs a fix with the printer's reason, and we email you.",
+        "Your print files are checked with the printer when you make them, which catches most problems before you approve the book. Now and then the printer still can't print a book. If that happens, your order shows Needs a fix with the printer's reason, and we email you.",
         "Correct the book if needed, make new print files and send the order again. You won't be charged again. If you would rather not, [tell us](/contact?topic=billing#help) and we will refund the order in full, unless it was refused for breaking the rules in our [Terms](/terms)."
       ],
       "bullets": []

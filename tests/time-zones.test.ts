@@ -8,7 +8,6 @@ import { resetProviders } from "@/lib/providers/registry";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { calendarDay, FORMATTER_LIMIT, formatCalendarDate, formatMoment, formatMomentUtc, formatterCount, TIME_ZONE_SCRIPT, TZ_COOKIE, validTimeZone } from "@/lib/time/format";
 import { logSpend } from "@/lib/cost/siteBudget";
-import { expiredNote, getCredits } from "@/lib/credits";
 import { getSupportRequest, luluClaimText } from "@/lib/support/service";
 import { makeUser, RecordingEmail, resetDb } from "./helpers";
 
@@ -29,12 +28,10 @@ import { rememberTimeZone, viewerTimes } from "@/lib/time";
 import { accountTimeZones } from "@/lib/time/accounts";
 import { browserText, LocalTime } from "@/components/LocalTime";
 import { CalendarDate } from "@/components/CalendarDate";
-import { CreditsCard } from "@/components/CreditsCard";
 import { dateRange } from "@/components/OrderForm";
 import { recordWorkerHeartbeat, warnIfWorkerStopped } from "@/lib/jobs/heartbeat";
 import OrderPage from "@/app/orders/[id]/page";
 import OrdersPage from "@/app/orders/page";
-import CreditsPage from "@/app/credits/page";
 import ContactPage from "@/app/contact/page";
 import AdminOrders from "@/app/admin/orders/page";
 import AdminUsers from "@/app/admin/users/page";
@@ -86,10 +83,10 @@ beforeEach(async () => {
   await resetDb();
   jar.zone = null;
   resetProviders({ email: new MockEmailProvider() });
-  setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "true" });
+  setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "true" });
 });
 afterEach(() => {
-  setEnv({ ADMIN_EMAILS: undefined, CREDITS_ENABLED: undefined });
+  setEnv({ ADMIN_EMAILS: undefined, PAY_FIRST: "false" });
   resetProviders();
 });
 
@@ -319,24 +316,6 @@ describe("calendar dates stay on their day", () => {
 
 });
 
-describe("a credit expiry is a moment, on the viewer's own clock", () => {
-  it("the home page card gives the viewer's last day, on the same clock as the day the credits came", () => {
-    // 1:30 AM UTC on Dec 14: still the evening of Dec 13 in Arizona and the far west, Dec 14 in Tokyo and the far east.
-    // The credits are gone from that moment on, so a parent in Arizona has until Dec 13.
-    const expiry = new Date("2099-12-14T01:30:00Z");
-    const card = (zone: string | null) => renderToStaticMarkup(createElement(CreditsCard, { c: { enabled: true, balanceUsd: 5, lots: [], expiringSoonUsd: 2, nextExpiry: expiry, redeemableUsd: 0 }, zone }));
-    const at = `<time dateTime="${expiry.toISOString()}">`;
-    expect(card("America/Phoenix")).toContain(`$2.00 expires on ${at}Dec 13, 2099</time>.`);
-    expect(card(FAR_WEST)).toContain(`${at}Dec 13, 2099</time>`);
-    expect(card("Asia/Tokyo")).toContain(`${at}Dec 14, 2099</time>`);
-    expect(card(FAR_EAST)).toContain(`${at}Dec 14, 2099</time>`);
-    // Before the browser has said its zone: UTC, labelled UTC, until the browser converts it.
-    expect(card(null)).toContain(`${at}Dec 14, 2099 UTC</time>`);
-    // The browser in Arizona writes the same words the server wrote with the Arizona cookie: nothing flickers.
-    expect(inZone("America/Phoenix", () => browserText(expiry.toISOString(), "date"))).toBe("Dec 13, 2099");
-  });
-});
-
 describe("pages show moments in the viewer's zone and calendar dates on their day", () => {
   async function shippedOrder(userId: string) {
     return db.order.create({
@@ -403,44 +382,6 @@ describe("pages show moments in the viewer's zone and calendar dates on their da
     session.user = await makeUser(ADMIN);
     jar.zone = "America/Phoenix";
     expect(await html(AdminOrders({ searchParams: Promise.resolve({}) }))).toContain(">Dec 13, 2026, 1:00 PM</time>");
-  });
-
-  it("the credits page: when credits came, were used, expire and expired, all on the viewer's own clock", async () => {
-    const parent = await makeUser("parent@example.com");
-    session.user = parent;
-    const came = new Date("2026-12-14T01:30:00Z");
-    const expires = new Date("2099-12-14T01:30:00Z");
-    await db.creditLot.create({ data: { userId: parent.id, kind: "admin", amountUsd: 5, remainingUsd: 5, createdAt: came, expiresAt: expires } });
-    await db.creditEntry.create({ data: { userId: parent.id, kind: "grant", amountUsd: 5, note: "admin", createdAt: came } });
-    // Credits that came at 1:30 AM UTC on June 14 and ran out on Dec 14: the history names the day they came.
-    const earlier = new Date("2026-06-14T01:30:00Z");
-    await db.creditLot.create({ data: { userId: parent.id, kind: "purchase", amountUsd: 3, remainingUsd: 3, createdAt: earlier, expiresAt: new Date("2026-12-14T01:30:00Z") } });
-    // A note written before notes named the moment (only the server's UTC day) is shown as it was written.
-    await db.creditEntry.create({ data: { userId: parent.id, kind: "expire", amountUsd: -1, note: "Credits from 2026-05-02 expired", createdAt: new Date("2026-11-02T12:00:00Z") } });
-    const lotLine = (page: string) => /<li [^>]*>(?:(?!<\/li>).)*Added by StoryStar(?:(?!<\/li>).)*<\/li>/s.exec(page)?.[0] ?? "";
-    // The page reads the history while it settles expired credits, so a lot that just ran out is listed from the next look on.
-    await getCredits(parent.id);
-
-    jar.zone = "America/Phoenix";
-    let page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
-    // Came on the evening of Dec 13 in Arizona, and runs out on the evening of Dec 13 there: the same clock for both.
-    expect(times(lotLine(page))).toEqual(["Dec 13, 2026", "Dec 13, 2099"]);
-    expect(page).toContain(`left, expires <time dateTime="${expires.toISOString()}">Dec 13, 2099</time>`);
-    expect(page).toContain(">Dec 13, 2026</time></td>");
-    expect((await db.creditEntry.findFirstOrThrow({ where: { userId: parent.id, kind: "expire", amountUsd: -3 } })).note).toBe(expiredNote(earlier));
-    expect(page).toContain(`Credits from <time dateTime="${earlier.toISOString()}">Jun 13, 2026</time> expired`);
-    expect(page).toContain("Credits from 2026-05-02 expired");
-
-    jar.zone = "Asia/Tokyo";
-    page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
-    expect(times(lotLine(page))).toEqual(["Dec 14, 2026", "Dec 14, 2099"]);
-    expect(page).toContain(">Dec 14, 2026</time></td>");
-    expect(page).toContain(`Credits from <time dateTime="${earlier.toISOString()}">Jun 14, 2026</time> expired`);
-
-    // Before the browser has said its zone: UTC, labelled UTC, like every other moment.
-    jar.zone = null;
-    page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
-    expect(times(lotLine(page))).toEqual(["Dec 14, 2026 UTC", "Dec 14, 2099 UTC"]);
   });
 
   it("admin pages: accounts, customers and site health in the admin's zone, the spend page's days of the server's clock as they are", async () => {

@@ -13,7 +13,7 @@ import { buildBookView } from "@/lib/books/view";
 import { plateOf } from "@/lib/books/set";
 import { drainQueue } from "@/lib/jobs/runner";
 import { maybeFinalizeBook } from "@/lib/jobs/handlers/finalize";
-import { artDirectionUsd, bookSpentSoFar, heldUsd } from "@/lib/credits/hold";
+import { artDirectionUsd, bookSpentSoFar, heldUsd } from "@/lib/spending/hold";
 import { resetProviders } from "@/lib/providers/registry";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
@@ -27,7 +27,7 @@ import type { ArtInputPage, StoryContext } from "@/lib/providers/story/types";
 import type { BookCheckInput, VisionProvider } from "@/lib/providers/vision/types";
 import type { Outline, Scene } from "@/lib/schemas/story";
 import { PermanentProviderError, type ImageData } from "@/lib/providers/types";
-import { LOCK_BUSY, SITE_BUSY } from "@/lib/credits/lock";
+import { LOCK_BUSY, SITE_BUSY } from "@/lib/spending/lock";
 import { holdSiteLock, makeUser, resetDb } from "./helpers";
 
 const ADMIN = "owner@storystar.test";

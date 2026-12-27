@@ -323,15 +323,15 @@ describe("saving the pet's edit page", () => {
     expect((await db.childProfile.findUniqueOrThrow({ where: { id: biscuit } })).about).toBe("Steals socks");
   });
 
-  it("the button says when saving will draw, and the credits it uses", async () => {
+  it("the button says when saving will draw", async () => {
     const rex = await created(createPet(userId, { firstName: "Rex", species: "beagle" }));
     const fresh = renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: rex }), searchParams: Promise.resolve({ describe: "1" }) }));
     expect(fresh).toContain("Save and draw Rex");
-    expect(fresh).toContain("paid for with credits");
+    expect(fresh).toContain("Saving starts drawing Rex");
     const biscuit = await created(createPet(userId, describedDog));
     const again = renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: biscuit }), searchParams: Promise.resolve({}) }));
     expect(again).toContain("Save changes");
-    expect(again).not.toContain("paid for with credits");
+    expect(again).not.toContain("Saving starts drawing Rex");
   });
 });
 

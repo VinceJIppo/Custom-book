@@ -10,8 +10,8 @@ import { getBookProgress } from "@/lib/books/progress";
 import { drainQueue } from "@/lib/jobs/runner";
 import { maybeFinalizeBook } from "@/lib/jobs/handlers/finalize";
 import { pagesToFix } from "@/lib/jobs/handlers/bookCheck";
-import { heldUsd, jobCeilingUsd, jobEstimate } from "@/lib/credits/hold";
-import { chargeUsage } from "@/lib/credits";
+import { heldUsd, jobCeilingUsd, jobEstimate } from "@/lib/spending/hold";
+import { recordCost } from "@/lib/spending";
 import { resetProviders } from "@/lib/providers/registry";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
@@ -28,7 +28,7 @@ import { makeUser, resetDb } from "./helpers";
 
 const childInput = { firstName: "Theodore", nickname: "Teddy", age: 5, pronouns: "he", favorites: { colors: ["green"], animals: [], foods: [], activities: ["biking"] }, friends: [] };
 const options = { length: 12, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false };
-const ENV = ["BOOK_CHECK", "CONSISTENCY_QA", "STORY_REVIEW", "CREDITS_ENABLED", "FREE_DAILY_BUDGET_USD", "SET_PICTURE"];
+const ENV = ["BOOK_CHECK", "CONSISTENCY_QA", "STORY_REVIEW", "PAY_FIRST", "FREE_DAILY_BUDGET_USD", "SET_PICTURE"];
 /** The test run's own values (vitest.config.ts), put back after each test. */
 const BEFORE = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 
@@ -337,14 +337,14 @@ describe("the whole-book check", () => {
     expect((await outline(bookId)).bookCheck).toMatchObject({ failed: true, reason: "The checker declined." });
   });
 
-  it("an account out of credits: the check gives up at once and the book finishes", async () => {
+  it("a book refunded while it is checked: the check gives up at once and the book finishes", async () => {
     const bookId = await newBook();
     await runUntil(checkQueued(bookId));
-    setEnv({ CREDITS_ENABLED: "true" });
-    await chargeUsage(userId, 50, { note: "test" });
+    setEnv({ PAY_FIRST: "true" });
+    await recordCost(userId, 50, { note: "test" });
     await drainQueue();
     expect((await bookOf(bookId)).status).toBe("ready");
-    expect((await outline(bookId)).bookCheck).toMatchObject({ failed: true, reason: "Out of credits." });
+    expect((await outline(bookId)).bookCheck).toMatchObject({ failed: true, reason: expect.stringMatching(/hasn't been bought/) });
     expect(vision.state.bookInputs).toHaveLength(0);
   });
 
@@ -385,13 +385,13 @@ describe("the whole-book check", () => {
     expect((await bookOf(bookId)).status).toBe("ready");
   });
 
-  it("a continuity redraw that meets a deficit leaves its page flagged too", async () => {
+  it("a continuity redraw on a book refunded meanwhile leaves its page flagged too", async () => {
     vision.state.breaks = [brk(4)];
     const bookId = await newBook();
     await runUntil(checkDone(bookId));
     const before = (await story(bookId))[3];
-    setEnv({ CREDITS_ENABLED: "true" });
-    await chargeUsage(userId, 50, { note: "test" });
+    setEnv({ PAY_FIRST: "true" });
+    await recordCost(userId, 50, { note: "test" });
     await drainQueue();
     expect((await story(bookId))[3]).toMatchObject({ imageStatus: "flagged", imageKey: before.imageKey });
     expect((await bookOf(bookId)).status).toBe("ready");

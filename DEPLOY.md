@@ -103,9 +103,8 @@ Don't put the app on a 512 MB plan: making print PDFs (headless Chromium) needs 
   Thin events won't work), destination type Webhook endpoint, URL `https://yourdomain.com/api/webhooks/payment`,
   events `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
   `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`,
-  `charge.dispute.created` and `charge.dispute.closed` (a fully refunded or charged-back credit
-  pack loses its credits, an order refunded in the Stripe dashboard is marked refunded here too,
-  and a chargeback marks the order disputed until Stripe closes it). Copy the signing secret
+  `charge.dispute.created` and `charge.dispute.closed` (an order
+  refunded in the Stripe dashboard is marked refunded here too, and a chargeback marks the order disputed until Stripe closes it). Copy the signing secret
   (`whsec_...`) into `STRIPE_WEBHOOK_SECRET` on **storystar-web** and save (it redeploys).
   To add events to an endpoint you already have, open it in the same Webhooks tab, edit it, select the
   extra events and save. The signing secret doesn't change, so Render needs no update.
@@ -116,12 +115,12 @@ No tunnel is needed any more: Lulu downloads the PDFs straight from R2 with sign
 
 ## 6. Test it end to end
 
-1. Make a book (as admin you are never blocked by credits), make print files, order it.
+1. Make a book (as admin you never have to buy first), make print files, order it.
 2. Pay with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC.
 3. The order page shows "With the printer". In the Lulu sandbox the job stays UNPAID unless a card
    is on file in your Lulu developer account (it's never charged in the sandbox).
-4. Sign in from another browser with a different email: that account sees only its own data and
-   its welcome credits.
+4. Sign in from another browser with a different email: that account sees only its own data, can
+   have a child drawn for free and buys a book before it is written.
 
 ## Going live (later)
 
@@ -142,7 +141,7 @@ No tunnel is needed any more: Lulu downloads the PDFs straight from R2 with sign
 
 ## Opening sign-ups (no approval for most new accounts)
 
-Every new account gets welcome credits that pay for real AI calls, so a script that makes
+Every new account gets some free drawings (`FREE_ACCOUNT_USD`), which are real AI calls, so a script that makes
 many accounts could spend your money. Before you stop approving every account by hand:
 
 1. **Spend limits at the providers (the hard ceiling).** In the Anthropic Console, give
@@ -178,29 +177,28 @@ many accounts could spend your money. Before you stop approving every account by
    `/admin/accounts`. Watch `/admin/spend` for a week; block an account from `/admin/users` if it
    spends oddly.
 
-Credit packs and the credits that come with a printed book are only given for real payments:
-until `ALLOW_LIVE_ORDERS=true` with a live Stripe key, only admins get credits from test payments.
-On the live site only payments Stripe marks as live count as paid: test-card orders made before
-the switch never make an account a paying customer, and neither does an order that is refunded or
-charged back. A book paid fully with credits counts only while the account also has a card payment
-that still stands (a book or a credit pack), so charging back the pack whose credits paid for it
-ends the paying status.
+Parents buy a book before it is written (`PAY_FIRST`). Until `ALLOW_LIVE_ORDERS=true` with a live
+Stripe key, only admins can buy one: a test card would otherwise pay for real writing and drawing,
+so everyone else is told ordering isn't open yet. On the live site only payments Stripe marks as
+live count as paid: test-card orders made before the switch never make an account a paying customer,
+and neither does an order that is refunded or charged back.
+
+A paid book waits for its parent to approve it, so a "paid" order that isn't at the printer is normal
+(its page says "Paid, book being made"). Refund one from `/admin/orders`: the work on it stops. The
+Terms promise a full refund until the parent approves the words.
 
 Chargebacks: when a bank opens one on a printed book, the order shows "Payment disputed" and the
-error log says so. It stops counting as paid, the unspent part of its book credits is taken back,
-and it isn't sent to the printer if it hadn't been yet (one already printing carries on, and its
-tracking is still saved as evidence). Answer the dispute in the Stripe dashboard. When Stripe
-closes it, the order follows by itself: won, it goes back to where the printer got to, counts
-again and gets its book credits back (one never sent is sent then); lost, it is marked refunded
-(the credits used on it stay spent). If that message never arrives, use the Dispute won or Dispute
-lost button on `/admin/orders`. A won chargeback on a credit pack makes it count as paid again,
-but the credits removed when it was opened aren't added back by themselves: add them on
-`/admin/users` if that's right. Parents can't delete their account while an order is disputed.
+error log says so. It stops counting as paid, a book still being made stops, and it isn't sent to the
+printer if it hadn't been yet (one already printing carries on, and its tracking is still saved as
+evidence). Answer the dispute in the Stripe dashboard. When Stripe closes it, the order follows by
+itself: won, it goes back to where it was and counts again (one that was approved and never sent is
+sent then); lost, it is marked refunded. If that message never arrives, use the Dispute won or Dispute
+lost button on `/admin/orders`. Parents can't delete their account while an order is disputed.
 
-Still counted as plain "paid" on purpose: the order and pack counts on the account page, the
+Still counted as plain "paid" on purpose: the order count on the account page, the
 paid-order list on the contact page, and the check that asks a parent with paid orders which
 order a message is about. These include test-card, refunded and disputed payments, since a parent
-may still need to ask about any of them; none of them gives credits or paying status.
+may still need to ask about any of them; none of them gives paying status.
 
 ## What happens at a deploy
 

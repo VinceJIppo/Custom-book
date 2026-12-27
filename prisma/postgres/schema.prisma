@@ -17,7 +17,7 @@ model User {
   id             String    @id @default(cuid())
   email          String    @unique
   /// A short lease while this account's money checks and the work they allow are saved
-  /// together (lib/credits/lock.ts), so requests sent at the same moment can't all pass.
+  /// together (lib/spending/lock.ts), so requests sent at the same moment can't all pass.
   moneyLockUntil DateTime?
   name           String?
   ageConfirmedAt DateTime?
@@ -419,7 +419,8 @@ model Book {
   /// Outline
   outline          Json?
   coverImageKey    String?
-  status           String          @default("draft") // draft | generating | ready | failed
+  /// unpaid (chosen, not bought yet: lib/books/paid.ts) | generating | story_review | ready | failed
+  status           String          @default("draft")
   version          Int             @default(1)
   /// A digital gift (lib/books/gift.ts): while shareEnabled, anyone with /gift/<shareToken> can unwrap and
   /// read this book without an account. Turning the link off clears the token for good.
@@ -428,6 +429,9 @@ model Book {
   /// The gift tag and note (GiftSchema in lib/books/gift.ts). Null when there is no gift link.
   gift             Json?
   estimatedCostUsd Float?
+  /// Picture changes and story rewrites asked for so far: so many come with every book (lib/books/paid.ts).
+  pictureChanges   Int             @default(0)
+  storyRewrites    Int             @default(0)
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -441,7 +445,7 @@ model Book {
 
   @@index([userId])
   @@index([childId])
-  /// Books being made, read site-wide on every free start and AI job (lib/credits/hold.ts), and
+  /// Books being made, read site-wide on every free start and AI job (lib/spending/hold.ts), and
   /// the stuck-book repair (lib/jobs/aiJobs.ts), which also looks at updatedAt.
   @@index([status, updatedAt])
 }
@@ -603,6 +607,10 @@ model Order {
   /// Payment intent (or mock payment) id, used for refunds
   paymentRef        String?
   paidAt            DateTime?
+  /// Paid before its book was written (lib/books/paid.ts): it goes to the printer only once the parent
+  /// approves the finished book, which sets printApprovedAt.
+  prepaid           Boolean   @default(false)
+  printApprovedAt   DateTime?
   /// True when the payment provider took real money (Stripe live mode). For an order paid fully
   /// with credits: true when the site was taking real payments and the account had already paid
   /// real money. On the live site only these count as paid (paying customer, account level).

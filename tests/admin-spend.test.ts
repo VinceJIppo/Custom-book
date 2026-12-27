@@ -39,8 +39,7 @@ function trackConcurrency() {
     [db.book, "findMany", "book.findMany"],
     [db.generationJob, "findMany", "generationJob.findMany"],
     [db.generationJob, "groupBy", "generationJob.groupBy"],
-    [db.order, "count", "order.count"],
-    [db.creditPurchase, "count", "creditPurchase.count"],
+    [db.order, "groupBy", "order.groupBy"],
   ];
   for (const [model, name, label] of methods) {
     const target = model as Record<string, (...args: unknown[]) => PromiseLike<unknown>>;
@@ -137,8 +136,8 @@ describe("the AI spend page (app/admin/spend)", () => {
     const html = renderToStaticMarkup(await AdminSpend());
     // The free accounts' work under way is set aside ($3.00 in all, less what it has spent).
     expect(html).toMatch(/plus \$3\.00 set aside for their work under way/);
-    // Each payer check (3 counts) ran, with everything else the page needs.
-    expect(seen.calls.filter((c) => c === "order.count").length).toBeGreaterThanOrEqual(2 * owners.length);
+    // Each payer check ran, with everything else the page needs.
+    expect(seen.calls.filter((c) => c === "order.groupBy").length).toBeGreaterThanOrEqual(owners.length);
     expect(seen.most).toBeLessThanOrEqual(DEFAULT_POOL_SIZE);
   });
 

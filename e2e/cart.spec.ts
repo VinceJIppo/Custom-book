@@ -129,8 +129,7 @@ test("two books in the cart: one checkout, shipped together, every book on the o
   }
   await page.evaluate(() => document.documentElement.removeAttribute("data-theme"));
 
-  const useCredits = page.locator("input[name=useCredits]");
-  if ((await useCredits.count()) && (await useCredits.isChecked())) await useCredits.uncheck();
+
   await page.getByTestId("checkout").click();
   await page.getByTestId("mock-pay").click();
   await expect(page.getByTestId("order-books")).toBeVisible({ timeout: 30_000 });

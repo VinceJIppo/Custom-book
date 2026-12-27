@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { customerLines, formatMoney } from "@/lib/orders/pricing";
-import { closeDispute, isAdmin, refreshOrderStatus, refundOrder, resendOrder, shippingQuotes, startCheckout, getOrder } from "@/lib/orders/service";
+import { approveForPrint, closeDispute, isAdmin, refreshOrderStatus, refundOrder, resendOrder, shippingQuotes, startCheckout, getOrder } from "@/lib/orders/service";
 import { cartQuotes, startCartCheckout } from "@/lib/orders/cart";
 import { getPaymentProvider } from "@/lib/providers/registry";
 import { MockPaymentProvider } from "@/lib/providers/payment/mock";
@@ -16,11 +16,11 @@ export interface QuoteOption {
   level: string;
   totalCents: number;
   total: string;
-  /** What the customer sees: the book (margin and fees rolled in), shipping and the account credit. */
+  /** What the customer sees: the book (margin and fees rolled in) and shipping. */
   lines: Array<{ key: string; label: string; amount: string }>;
   /** Tax already included in the total, or null when there is none. */
   tax: string | null;
-  /** An admin's own order, priced at cost (no margin, no account credit). */
+  /** An admin's own order, priced at cost (no margin). */
   atCost?: boolean;
   /** The price covers the card fee. */
   cardFee?: boolean;
@@ -81,7 +81,6 @@ export async function checkoutAction(_prev: OrderFormState | null, fd: FormData)
     address: addressFrom(fd),
     giftNote: String(fd.get("giftNote") ?? ""),
     shippingLevel: String(fd.get("shippingLevel") ?? ""),
-    useCredits: fd.get("useCredits") === "on",
   };
   const cart = fd.get("cart");
   const res =
@@ -93,6 +92,14 @@ export async function checkoutAction(_prev: OrderFormState | null, fd: FormData)
     return { message: res.message, errors: "errors" in res ? res.errors : undefined };
   }
   redirect(res.url);
+}
+
+/** The parent has checked the finished book they bought: send it to the printer. */
+export async function approveForPrintAction(fd: FormData) {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const res = fd.get("checked") === "on" ? await approveForPrint(user.id, bookId) : { ok: false as const, message: "Tick the box to say you've checked the book." };
+  redirect(res.ok ? `/orders/${res.orderId}` : `/books/${bookId}/order?error=${encodeURIComponent(res.message)}`);
 }
 
 export async function checkStatusAction(fd: FormData) {

@@ -1,6 +1,6 @@
 import { underBudget } from "./pages";
-import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
-import { bookSpentSoFar, jobEstimate } from "../credits/hold";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
+import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
 import { getVisionProvider, imageProviderChoice } from "../providers/registry";
 import type { Book, Prisma } from "@prisma/client";
@@ -61,7 +61,7 @@ export type ApproveResult = { ok: true; mode: PictureSpeed } | { ok: false; mess
 
 /** The parent has read the story: start the pictures, at the speed they picked. */
 export async function approveStory(userId: string, bookId: string, speed?: string): Promise<ApproveResult> {
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ApproveResult, () => approveStoryLocked(userId, bookId, speed));
 }
 
@@ -70,7 +70,7 @@ async function approveStoryLocked(userId: string, bookId: string, speed?: string
   if (!book) return { ok: false, message: "Book not found." };
   if (book.status !== "story_review") return { ok: false, message: "The pictures for this story have already been started." };
   const chosen = PictureSpeedSchema.safeParse(speed);
-  // Enough credits for the pictures (overnight is about half price).
+  // Room for the pictures (overnight is about half price).
   const pictures = (await db.page.count({ where: { bookId: book.id, kind: "story" } })) + 1;
   const each = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
   const pictureStage = pictures * each * ((chosen.success ? chosen.data : pictureSpeedOf(book)) === "overnight" ? 0.5 : 1);
@@ -84,8 +84,8 @@ async function approveStoryLocked(userId: string, bookId: string, speed?: string
   const options = { ...(book.options as object), ...(chosen.success ? { pictureSpeed: chosen.data } : {}) };
   // The budget check and the save that sets the pictures' money aside, together (see withSiteLock).
   return withSiteLock(async () => {
-  const credit = await underBudget(userId, pictureStage + setStage + checkStage);
-  if (credit) return { ok: false as const, message: /today's generation budget/.test(credit) ? `Your story is saved. ${credit.replace("That would", "Its pictures would")} Please approve it again tomorrow, or once your other books finish.` : credit };
+  const problem = await underBudget(userId, pictureStage + setStage + checkStage, book.id);
+  if (problem) return { ok: false as const, message: /make for one family in a day/.test(problem) ? "Your story is saved. That's all the pictures we can paint for one family in a day, so please approve it again tomorrow." : problem };
   // What the book may still cost from here: what it has spent plus the pictures (the hold).
   const estimatedCostUsd = (await bookSpentSoFar(book.id)) + jobEstimate("book.artdirect") + pictureStage + setStage + checkStage;
   return db.$transaction(async (tx) => {

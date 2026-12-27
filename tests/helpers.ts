@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { db } from "@/lib/db";
-import { SITE_LOCK_WAIT_MS, withSiteLock } from "@/lib/credits/lock";
+import { SITE_LOCK_WAIT_MS, withSiteLock } from "@/lib/spending/lock";
 import type { ChildSnapshot } from "@/lib/schemas/child";
 import type { BookOptions } from "@/lib/schemas/book";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
@@ -63,7 +63,7 @@ export async function makeUser(email = "test@example.com") {
 }
 
 /**
- * Holds the site lock (lib/credits/lock.ts) until `release()`, as a stuck save would. While it is
+ * Holds the site lock (lib/spending/lock.ts) until `release()`, as a stuck save would. While it is
  * held, a request's 10 s wait for its turn runs out at once, so tests don't wait 10 s each.
  */
 export async function holdSiteLock() {

@@ -12,7 +12,7 @@ export const AI_JOB_SET = new Set<string>(AI_JOBS);
 /**
  * Stops books that are being made (blocked accounts, or books left with no work queued):
  * pages waiting for a picture keep the one they have or are marked failed, and the book is
- * marked failed, so it holds no credits and shows "Try again" once that's possible. A job still
+ * marked failed, so it sets nothing aside and shows "Try again" once that's possible. A job still
  * running finishes on a book that is no longer "generating", so it isn't marked ready.
  */
 export async function stopBooks(where: Prisma.BookWhereInput) {
@@ -32,7 +32,7 @@ export async function stopAccountWork(userId: string, reason: string) {
 
 /**
  * Books stuck "generating" for over an hour with no work queued or running (a lost job, an
- * earlier block): stopped the same way, so they show "Try again" and hold no credits.
+ * earlier block): stopped the same way, so they show "Try again" and set nothing aside.
  */
 export async function repairStuckBooks(now = new Date()) {
   const stale = await db.book.findMany({ where: { status: "generating", updatedAt: { lt: new Date(now.getTime() - 3600_000) } }, select: { id: true }, take: 200 });

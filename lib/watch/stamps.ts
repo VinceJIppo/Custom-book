@@ -8,6 +8,7 @@
  */
 import crypto from "node:crypto";
 import { db } from "../db";
+import { waitsForApproval } from "../books/paid";
 import { READY_MAX_PEOPLE } from "../family";
 import { HOUSE_STYLE } from "../schemas/theme";
 
@@ -137,9 +138,9 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
       };
     }
     case "order": {
-      const order = await db.order.findFirst({ where: { id, ...(opts.admin ? {} : { userId }) }, select: { status: true, updatedAt: true } });
+      const order = await db.order.findFirst({ where: { id, ...(opts.admin ? {} : { userId }) }, select: { status: true, prepaid: true, printApprovedAt: true, updatedAt: true } });
       if (!order) return null;
-      return { busy: order.status === "awaiting_payment" || order.status === "paid", stamp: stampOf([order.status, ms(order.updatedAt)]) };
+      return { busy: order.status === "awaiting_payment" || (order.status === "paid" && !waitsForApproval(order)), stamp: stampOf([order.status, ms(order.updatedAt)]) };
     }
   }
 }

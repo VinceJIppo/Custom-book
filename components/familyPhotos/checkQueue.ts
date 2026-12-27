@@ -2,7 +2,7 @@
  * The sorter's photo checks, one at a time (no React): each job cuts its crop in the browser, sends
  * it to the server's check (checkCropAction), and reports the result for its pick. It waits and
  * tries again when another paid call of the account is running, pauses for the hourly check limit
- * until the time the server gave (never a guessed one), and stops for the daily cap, credits, a run
+ * until the time the server gave (never a guessed one), and stops for the daily cap, the free allowance, a run
  * that has ended, a full run, and photo checks paused on our side (never sent again on its own).
  * components/familyPhotos/useCheckQueue.ts drives it.
  */
@@ -48,7 +48,7 @@ export function createCheckQueue(deps: CheckQueueDeps): CheckQueue {
   let cancelledCurrent = false;
   /** Paused for the hourly limit: the job to send again (null once cancelled) and the server's time. */
   let paused: { entry: Entry | null; until: string } | null = null;
-  /** Stopped (daily cap, credits, run gone, full run): every new job gets this error at once. */
+  /** Stopped (daily cap, the free allowance, run gone, full run): every new job gets this error at once. */
   let stopped: { note: string; retry: boolean; paused?: true } | null = null;
   let running = false;
   let disposed = false;
@@ -66,7 +66,7 @@ export function createCheckQueue(deps: CheckQueueDeps): CheckQueue {
     if (!disposed) deps.update(pickId, result);
   }
 
-  /** The daily cap, credits, a run that has ended or a full run: this job and every queued one get the error. */
+  /** The daily cap, the free allowance, a run that has ended or a full run: this job and every queued one get the error. */
   function stop(job: CheckJob, note: string, retry: boolean, paused?: true) {
     stopped = { note, retry, ...(paused ? { paused } : {}) };
     const result: PickResult = { status: "error", note, retry, ...(paused ? { paused } : {}) };
@@ -177,7 +177,7 @@ export function createCheckQueue(deps: CheckQueueDeps): CheckQueue {
           return;
         }
         case "daily":
-        case "credits":
+        case "allowance":
           stop(job, res.message, true);
           return;
         case "run":

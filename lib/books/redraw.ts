@@ -16,8 +16,8 @@ import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
 import { enqueue, NOT_BOOK_JOBS } from "../jobs/queue";
-import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
-import { artDirectionUsd, bookSpentSoFar } from "../credits/hold";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
+import { artDirectionUsd, bookSpentSoFar } from "../spending/hold";
 import { estimateWholeRedraw, type CostEstimate } from "../cost/estimate";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { dailyUsage } from "../cost/usage";
@@ -52,7 +52,7 @@ export function wholeRedrawEstimate(storyPages: number): CostEstimate {
   return estimateWholeRedraw({
     storyPages,
     planningUsd: artDirectionUsd(storyPages),
-    // Priced like every other money check (lib/credits/hold.ts jobEstimate).
+    // Priced like every other money check (lib/spending/hold.ts jobEstimate).
     imageProvider: imageProviderChoice(),
     upscaler: p.upscaler,
     vision: p.vision,
@@ -81,7 +81,7 @@ export async function redrawWholeBook(userId: string, bookId: string, seen: numb
   // Refused before anything else happens, the money lock included.
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
   if (!user || !isAdminEmail(user.email)) return { ok: false, message: ADMIN_ONLY };
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as WholeRedrawResult, () => redrawWholeBookLocked(user, bookId, seen));
 }
 
@@ -96,8 +96,8 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
 
   const estimate = wholeRedrawEstimate(book.pages.length);
   const usd = estimate.totalUsd;
-  // The usual checks: credits, the free accounts' budget and the daily cap (admins pass all three).
-  const budget = await underBudget(user.id, usd);
+  // The usual checks: the book is bought, the free accounts' budget and the daily cap (admins pass all three).
+  const budget = await underBudget(user.id, usd, book.id);
   if (budget) return { ok: false, message: budget };
   // Admins are charged but never held to the daily cap elsewhere. This is a large spend in one click,
   // so it is: today's spend and unfinished work plus this redraw must fit under DAILY_COST_CAP_USD.
@@ -106,7 +106,7 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
   if (today + usd > cap) {
     return { ok: false, message: `Redrawing this book needs about $${usd.toFixed(2)}, which would go over today's generation budget of $${cap.toFixed(2)} ($${today.toFixed(2)} spent or set aside today). Try again tomorrow, or raise DAILY_COST_CAP_USD.` };
   }
-  // What the book may still cost from here: what it has spent plus the whole redraw (the hold, lib/credits/hold.ts).
+  // What the book may still cost from here: what it has spent plus the whole redraw (the hold, lib/spending/hold.ts).
   const estimatedCostUsd = (await bookSpentSoFar(book.id)) + usd;
 
   // The free accounts' budget again, together with the save that sets the money aside (see withSiteLock).

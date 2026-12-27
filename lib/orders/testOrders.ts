@@ -59,8 +59,7 @@ export function testPaymentOf(order: PaymentFields): "mock" | "stripe-test" | nu
 /**
  * Admin: deletes a test order (see testPaymentProblem), its books list (OrderItem rows) and its
  * printer jobs (GenerationJob rows whose payload.orderId is this order), so the worker stops asking
- * the printer about it. Contact messages about it stay, without the link. Never touches the book, its print files, the account's credits (any
- * credit the order added or used stays as it is; the credit history keeps the order's id as text),
+ * the printer about it. Contact messages about it stay, without the link. Never touches the book, its print files
  * or anything at the printer or the payment service: a print job there is left as it is.
  * Refused while one of its jobs is running (it would finish against a missing order), also when the
  * worker starts one in the moment between the first look and the delete.

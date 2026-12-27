@@ -27,7 +27,7 @@ import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { getBookProgress } from "@/lib/books/progress";
 import { orderableExports } from "@/lib/orders/service";
 import { restoreVersion } from "@/lib/books/pages";
-import { SITE_BUSY } from "@/lib/credits/lock";
+import { SITE_BUSY } from "@/lib/spending/lock";
 import { holdSiteLock, makeUser, resetDb } from "./helpers";
 
 const STYLE = "crayon";
@@ -162,6 +162,8 @@ describe("using someone's current drawing in a book", () => {
 
     const before = await db.page.findMany({ where: { bookId, kind: "story" }, orderBy: { index: "asc" } });
     expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: true, pictures: 3 });
+    // Each one counts toward the picture changes that come with the book.
+    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).pictureChanges).toBe(3);
     const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
     expect(book.status).toBe("generating");
     expect((book.castSnapshot as Array<{ id: string; characterSheetId: string }>).find((m) => m.id === karlaId)?.characterSheetId).toBe(now.id);
@@ -342,13 +344,13 @@ describe("using someone's current drawing in a book", () => {
     expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: false, message: "A picture in this book is being drawn right now. Try again when it's done." });
   });
 
-  it("says it plainly when the book drew someone from words, and leaves out credits when they're off", () => {
-    const base = { name: "Karla", finished: true, ready: true, pages: [2, 5], cover: false, estimateUsd: 0.2 };
+  it("says it plainly when the book drew someone from words, and says what it uses of the picture changes that come with the book", () => {
+    const base = { name: "Karla", finished: true, ready: true, pages: [2, 5], cover: false, counted: true };
     expect(newerDrawingText({ ...base, old: "words" })).toBe(
-      "This book draws Karla from your description. We'll redraw pages 2 and 5, where Karla appears, with Karla's drawing. The words stay the same, and each page's earlier picture stays in its history so you can bring it back. About $0.20 of credits.",
+      "This book draws Karla from your description. We'll redraw pages 2 and 5, where Karla appears, with Karla's drawing. The words stay the same, and each page's earlier picture stays in its history so you can bring it back. This uses 2 of the picture changes that come with this book.",
     );
-    expect(newerDrawingText({ ...base, old: "drawing", credits: false })).toMatch(/bring it back\.$/);
-    expect(newerDrawingText({ ...base, old: "words", finished: false })).toBe("This story describes Karla in words. Switch now and every picture will show Karla as drawn now. Nothing is drawn yet, so it costs nothing.");
+    expect(newerDrawingText({ ...base, old: "drawing", counted: false })).toMatch(/bring it back\.$/);
+    expect(newerDrawingText({ ...base, old: "words", finished: false })).toBe("This story describes Karla in words. Switch now and every picture will show Karla as drawn now. Nothing is painted yet, so nothing is lost.");
   });
 
   it("someone in no picture is switched for free, with nothing redrawn", async () => {
@@ -357,7 +359,7 @@ describe("using someone's current drawing in a book", () => {
     await drawKarlaAgain();
     const [offer] = await newerDrawings(userId, bookId);
     expect(offer).toMatchObject({ pages: [], cover: false, estimateUsd: 0 });
-    expect(newerDrawingText({ ...offer, finished: true })).toBe("Karla isn't in any picture of this book yet. Switch now and any picture you redraw later will show Karla as drawn now. It costs nothing.");
+    expect(newerDrawingText({ ...offer, finished: true })).toBe("Karla isn't in any picture of this book yet. Switch now and any picture you redraw later will show Karla as drawn now.");
     expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: true, pictures: 0 });
     expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
     expect(await db.generationJob.count({ where: { bookId, status: "queued" } })).toBe(0);
@@ -397,7 +399,7 @@ describe("using someone's current drawing in a book", () => {
     const now = await sheet(oliverId, bible("a curly brown mop"), { approvedAt: new Date(Date.now() + 60_000) });
     const [offer] = await newerDrawings(userId, res.bookId);
     expect(offer).toMatchObject({ personId: oliverId, name: "Oliver", star: true, pages: [], cover: false, estimateUsd: 0 });
-    expect(newerDrawingText({ ...offer, finished: false })).toBe("This story still uses Oliver's earlier drawing. Switch now and every picture will show Oliver as drawn now. Nothing is drawn yet, so it costs nothing.");
+    expect(newerDrawingText({ ...offer, finished: false })).toBe("This story still uses Oliver's earlier drawing. Switch now and every picture will show Oliver as drawn now. Nothing is painted yet, so nothing is lost.");
     expect(await switchToCurrentDrawing(userId, res.bookId, oliverId)).toEqual({ ok: true, pictures: 0 });
     const book = await db.book.findUniqueOrThrow({ where: { id: res.bookId } });
     expect(book).toMatchObject({ status: "story_review", characterSheetId: now.id });

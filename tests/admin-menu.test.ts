@@ -10,7 +10,7 @@ const session = vi.hoisted(() => ({ user: null as User | null, path: "/", inCart
 vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
 vi.mock("@/lib/auth", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/auth")>()), getOptionalUser: async () => session.user, authMode: () => "single" }));
 vi.mock("@/lib/orders/cart", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/orders/cart")>()), cartCount: async () => session.inCart }));
-vi.mock("@/lib/credits", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/credits")>()), getCredits: async () => ({ enabled: true, balanceUsd: 3 }) }));
+vi.mock("@/lib/spending", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/spending")>()), getCredits: async () => ({ enabled: true, balanceUsd: 3 }) }));
 // Outside Next.js: "not found" throws as it does there, and the header's current page is the test's.
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -130,7 +130,6 @@ describe("the header's links", () => {
     session.path = "/admin/health";
     const { headerTag, nav, group, outside } = await header(ADMIN);
     expect(hrefs(outside)).toEqual(["/", "/people/new", "/orders", "/admin", "/account"]);
-    expect(outside).toContain('data-testid="credit-balance"');
     // The Admin link is for the nav beside the wordmark; the open menu panel shows the group instead (storystar.css).
     expect(outside).toMatch(/<a class="ss-wavy ss-nav__inline-only" href="\/admin">Admin<\/a>/);
     expect(nav.match(/ss-nav__inline-only/g)).toHaveLength(1);

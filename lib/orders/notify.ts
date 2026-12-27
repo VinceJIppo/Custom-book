@@ -5,6 +5,7 @@
  */
 import type { Order } from "@prisma/client";
 import { db } from "../db";
+import { waitsForApproval } from "../books/paid";
 import { getConfig } from "../config";
 import { adminEmails } from "../admin";
 import { getEmailProvider } from "../providers/registry";
@@ -36,6 +37,16 @@ const bookRows = (books: EmailBook[]) =>
 /** The email for a status: its subject, its heading (no comma: it's a heading), its words and (several books) the list of them. */
 function content(order: Order, status: string, books: EmailBook[]): Content | null {
   const title = order.bookTitle || "your book";
+  if (status === "paid" && waitsForApproval(order)) {
+    return {
+      subject: `Order confirmed: ${title}`,
+      heading: "Thank you for your order",
+      lines: [
+        `Thank you! We've received your payment of ${formatMoney(order.totalCents, order.currency)} and we've started writing "${title}".`,
+        "We'll email you when the story is ready to read. You can change any words you like, then we paint the pictures. Nothing is printed until you've seen the finished book and approved it.",
+      ],
+    };
+  }
   // Several books (or copies) in one order are printed and shipped together, and listed one per row.
   if (books.length > 1 || copiesIn(books) > 1) {
     const list = bookRows(books);

@@ -242,9 +242,9 @@ export interface MakePlan {
  * and one waits with the server's time (the check queue sends it again by itself then). That time
  * (the earliest, should two differ), else null. Babies and saved cards: null.
  *
- * The daily cap and the credits stop are not holds: the server gives no time for them (one would
+ * The daily cap and the free allowance stop are not holds: the server gives no time for them (one would
  * have to be guessed), and the queue doesn't send again by itself (only "Check again" does, once the
- * parent has added credits or the day has turned). So they stay what they were: a retryable error
+ * parent has bought a book or the day has turned). So they stay what they were: a retryable error
  * that stops Make at that card, where Check again and Leave out are.
  */
 export function heldUntil(c: Card): string | null {
@@ -269,7 +269,7 @@ export function heldUntil(c: Card): string | null {
  * asked for when the card is made. Everyone else is made now, unless one of them stops Make before
  * any round is sent: a missing field (name, chips, a baby's words: the first in card order, before
  * any photo problem), else the first card with no passed photo for a reason the parent can act on
- * now (unready: every photo refused or left out, a retryable error such as the daily cap or credits,
+ * now (unready: every photo refused or left out, a retryable error such as the daily cap or the free allowance,
  * a sort that can't check more photos). Read once the check queue is idle: before that a photo still
  * to be checked is "pending" (the screen asks for missing fields, a photo too, before it waits).
  */
@@ -336,9 +336,9 @@ export function nameList(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** The Make bar's credits note (1.3), or null when no note is needed. */
+/** The Make bar's free drawings note (1.3), or null when no note is needed. */
 export function coveredNote(drawingsCovered: number | null, people: number): string | null {
   if (drawingsCovered === null || drawingsCovered >= people) return null;
-  if (drawingsCovered <= 0) return "Your credits don’t cover any drawings right now. Everyone will be saved, and they can be drawn later.";
-  return `Your credits cover ${drawingsCovered} ${drawingsCovered === 1 ? "drawing" : "drawings"}. Everyone will be saved, and the rest can be drawn later.`;
+  if (drawingsCovered <= 0) return "You’ve used your free drawings. Everyone will be saved, and they can be drawn once you’ve bought a book.";
+  return `You have ${drawingsCovered} free ${drawingsCovered === 1 ? "drawing" : "drawings"} left. Everyone will be saved, and the rest can be drawn later.`;
 }

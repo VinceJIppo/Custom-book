@@ -153,7 +153,7 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
   const plate = plateOf(book);
   const plateImage = plate && "key" in plate ? await smallImage(plate.key, 512) : null;
   const childName = heroCallName(ctx.child);
-  // The runner holds this under the job's cost ceiling (lib/credits/hold.ts jobCeilingUsd).
+  // The runner holds this under the job's cost ceiling (lib/spending/hold.ts jobCeilingUsd).
   const res = await vision.checkBook({
     childName,
     // A journey goes far from home: the land (and the set picture) describe home only.
@@ -223,7 +223,7 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
 }
 
 /**
- * The check gave up (the free budget was used up, the account is out of credits, its tries ran out
+ * The check gave up (the free budget was used up, the book was refunded, its tries ran out
  * or its worker died): recorded as failed, and the book finishes the same day without it.
  */
 export async function bookCheckGaveUp(job: GenerationJob, err: unknown) {

@@ -26,37 +26,36 @@ describe("customer price", () => {
     expect(q.cardFees).toBeCloseTo((q.totalCents - 2684) / 100, 2);
   });
   it("passes shipping through at cost: a pricier shipping option adds exactly its own cost before the card fee", () => {
-    const cfg = { marginPercent: 20, marginFlatUsd: 0, coverCardFees: false, creditChargeUsd: 5 };
+    const cfg = { marginPercent: 20, marginFlatUsd: 0, coverCardFees: false };
     const mail = priceQuote(printer, cfg);
     const express = priceQuote({ ...printer, shippingLevel: "EXPRESS", shippingCost: 25.39, total: 43.98 }, cfg);
     expect(express.margin).toBe(mail.margin);
     expect(express.totalCents - mail.totalCents).toBe(2000);
   });
-  it("charges 20% on the book plus $5 for the account credit, covered by the card fee allowance", () => {
-    const q = priceQuote(printer, { marginPercent: 20, marginFlatUsd: 0, coverCardFees: true, creditChargeUsd: 5 });
+  it("charges 20% on the book, covered by the card fee allowance", () => {
+    const q = priceQuote(printer, { marginPercent: 20, marginFlatUsd: 0, coverCardFees: true });
     expect(q.margin).toBe(3.72); // 20% of 18.59
-    expect(q.creditCharge).toBe(5);
     const net = q.totalCents - Math.round(q.totalCents * 0.029) - 30;
-    expect(net).toBeGreaterThanOrEqual(2398 + 372 + 500);
+    expect(net).toBeGreaterThanOrEqual(2398 + 372);
   });
 });
 
 describe("customer price lines", () => {
-  const q = priceQuote(printer, { marginPercent: 20, marginFlatUsd: 0, coverCardFees: true, creditChargeUsd: 5 });
+  const q = priceQuote(printer, { marginPercent: 20, marginFlatUsd: 0, coverCardFees: true });
   it("roll printing, fulfillment, fees, card fee allowance and margin into one book line that never names the margin", () => {
     const lines = customerLines(q, "Theo and the Moon");
-    expect(lines.map((l) => l.label)).toEqual(["Book: Theo and the Moon", "Shipping", "Account credit"]);
+    expect(lines.map((l) => l.label)).toEqual(["Book: Theo and the Moon", "Shipping"]);
     expect(lines.find((l) => l.key === "shipping")!.cents).toBe(539);
-    expect(lines.find((l) => l.key === "credit")!.cents).toBe(500);
     // Book = printing + fulfillment + fees + margin + card fee allowance, so the lines add up to the total exactly.
     expect(lines.find((l) => l.key === "book")!.cents).toBe(1728 + 81 + 50 + 372 + Math.round(q.cardFees * 100));
     expect(lines.reduce((s, l) => s + l.cents, 0)).toBe(q.totalCents);
     expect(JSON.stringify(lines)).not.toMatch(/margin|fee/i);
   });
-  it("leave out the credit line for older orders that had no credit charge", () => {
-    const old = { ...q, creditCharge: undefined };
-    expect(customerLines(old, "Old book").map((l) => l.key)).toEqual(["book", "shipping"]);
-    expect(customerLines(old, "Old book").reduce((s, l) => s + l.cents, 0)).toBe(q.totalCents);
+  it("still show the account credit an older order was charged for", () => {
+    const old = { ...q, creditCharge: 5, totalCents: q.totalCents + 500 };
+    const lines = customerLines(old, "Old book");
+    expect(lines.map((l) => l.key)).toEqual(["book", "shipping", "credit"]);
+    expect(lines.reduce((s, l) => s + l.cents, 0)).toBe(old.totalCents);
   });
 });
 

@@ -1,4 +1,4 @@
-import { STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
+import { orderLabel } from "@/lib/orders/status";
 
 const TONE: Record<string, string> = {
   awaiting_payment: "ss-pill--working",
@@ -16,10 +16,12 @@ const TONE: Record<string, string> = {
   disputed: "ss-pill--attention",
 };
 
-export function OrderStatusBadge({ status }: { status: string }) {
+type Shown = { status: string; prepaid?: boolean; printApprovedAt?: Date | null };
+
+export function OrderStatusBadge({ order }: { order: Shown }) {
   return (
-    <span className={`ss-pill shrink-0 ${TONE[status] ?? ""}`} data-testid="order-status">
-      {STATUS_LABELS[status as OrderStatus] ?? status}
+    <span className={`ss-pill shrink-0 ${TONE[order.status] ?? ""}`} data-testid="order-status">
+      {orderLabel(order)}
     </span>
   );
 }

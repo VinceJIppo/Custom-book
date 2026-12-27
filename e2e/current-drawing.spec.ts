@@ -74,7 +74,6 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await expect(card.getByTestId("newer-drawing-old")).toBeVisible();
     await expect(card.getByTestId("newer-drawing-new")).toBeVisible();
     await expect(card.getByTestId("newer-drawing-text")).toContainText(new RegExp(`This book still shows ${name}'s earlier drawing\\. We'll redraw the \\d+ pages ${name} appears on and the cover with the current drawing\\.`));
-    await expect(card.getByTestId("newer-drawing-text")).toContainText("of credits.");
     const use = page.getByTestId("newer-drawing-use");
     await expect(use).toHaveText(`Use ${name}'s current drawing`);
     // Not the persimmon button: ordering stays the one primary action.

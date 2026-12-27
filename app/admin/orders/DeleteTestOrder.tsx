@@ -45,7 +45,7 @@ export function DeleteTestOrder({ orderId, back }: { orderId: string; back: stri
   return (
     <div ref={panel} tabIndex={-1} className="ss-note ss-note--warn w-72 max-w-full space-y-3" data-testid="delete-test-order-confirm">
       <p>
-        This order was paid with a test card. Deleting it removes it and its printer checks from StoryStar. Its book and the account&apos;s credits stay as they are.
+        This order was paid with a test card. Deleting it removes it and its printer checks from StoryStar. Its book stays as it is.
       </p>
       <p>Nothing changes at the printer or with Stripe: a sandbox print job can&apos;t be cancelled from here.</p>
       <form action={deleteTestOrderAction}>

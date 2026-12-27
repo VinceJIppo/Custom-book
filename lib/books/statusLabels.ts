@@ -1,6 +1,7 @@
 /** Book statuses in plain words, and the pill each one wears (BRAND.md: sentence case, never raw codes). */
 export const BOOK_STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
+  unpaid: "Not bought yet",
   generating: "Being made",
   story_review: "Story ready to read",
   ready: "Ready to read",

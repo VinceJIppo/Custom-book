@@ -7,7 +7,7 @@
  * were never paid for (their payment pages close first).
  *
  * What stays: the people in it and their characters; records of paid orders (their link to the book
- * clears, the title stays); the credits history; and what counts toward the daily limits, which is kept
+ * clears, the title stays); and what counts toward the daily limits, which is kept
  * apart from the books (lib/cost, RateEvent), so deleting one never makes room for another.
  *
  * A book can't be deleted while a paid order still needs it (needsBook), or while a payment for it is
@@ -18,9 +18,10 @@ import { db } from "../db";
 import { enqueue } from "../jobs/queue";
 import { errorMessage, log } from "../log";
 import { closeCheckouts } from "../orders/closeCheckouts";
-import { printerStatus, STATUS_LABELS, UNPAID_ORDER_STATUSES, type OrderStatus, type StatusEvent } from "../orders/status";
+import { orderLabel, printerStatus, UNPAID_ORDER_STATUSES, type OrderStatus, type StatusEvent } from "../orders/status";
 import { getStorage, keys } from "../storage";
 import { dropFromPiles } from "./pile";
+import { waitsForApproval } from "./paid";
 
 type OrderState = { status: string; statusHistory: unknown };
 
@@ -48,8 +49,8 @@ export interface BookBlocker {
   orderId: string;
   title: string;
   label: string;
-  /** What frees the book: the printer shipping it, the parent sorting out what went wrong, or the bank closing a dispute. */
-  waitsFor: "shipping" | "fix" | "bank";
+  /** What frees the book: the printer shipping it, the parent sorting out what went wrong or approving the finished book, or the bank closing a dispute. */
+  waitsFor: "shipping" | "fix" | "bank" | "approval";
 }
 
 function waitsFor(o: OrderState): BookBlocker["waitsFor"] {
@@ -75,10 +76,10 @@ export async function bookDeletion(userId: string, bookId: string): Promise<Book
   const orders = await db.order.findMany({
     where: { AND: [ordersWith(userId, bookId), { status: { notIn: UNPAID_ORDER_STATUSES } }] },
     orderBy: { createdAt: "desc" },
-    select: { id: true, bookTitle: true, status: true, statusHistory: true, createdAt: true },
+    select: { id: true, bookTitle: true, status: true, statusHistory: true, createdAt: true, prepaid: true, printApprovedAt: true },
   });
   return {
-    blockers: orders.filter(needsBook).map((o) => ({ orderId: o.id, title: o.bookTitle || "Your book", label: STATUS_LABELS[o.status as OrderStatus] ?? o.status, waitsFor: waitsFor(o) })),
+    blockers: orders.filter(needsBook).map((o) => ({ orderId: o.id, title: o.bookTitle || "Your book", label: orderLabel(o), waitsFor: waitsForApproval(o) ? "approval" : waitsFor(o) })),
     justShipped: orders.some((o) => justShipped(o)),
     ordered: orders.length > 0,
   };
@@ -110,7 +111,7 @@ async function closeCheckoutsWith(userId: string, bookId: string): Promise<{ clo
     where: { AND: [ordersWith(userId, bookId), { status: { in: ["awaiting_payment", "payment_failed"] }, checkoutSessionId: { not: null } }] },
     select: { checkoutSessionId: true, paymentProvider: true, status: true },
   });
-  const checkouts = unpaid.map((o) => ({ id: o.checkoutSessionId!, provider: o.paymentProvider, kind: "order" as const, failed: o.status === "payment_failed" }));
+  const checkouts = unpaid.map((o) => ({ id: o.checkoutSessionId!, provider: o.paymentProvider, failed: o.status === "payment_failed" }));
   try {
     const r = await closeCheckouts(checkouts);
     return r === "closed" ? { closed: checkouts.map((c) => c.id) } : { stop: r === "paid" ? "payment_went_through" : "payment_processing" };

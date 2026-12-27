@@ -495,7 +495,7 @@ export function StartSheetForm({
       </details>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="body-s text-ink-muted">
-          {disabled ? `${blocked}, then ${each}.` : `Each try, ${each}, paid for with credits.`}
+          {disabled ? `${blocked}, then ${each}.` : `${each.charAt(0).toUpperCase()}${each.slice(1)}.`}
         </p>
         <button
           disabled={pending || disabled || drawing}

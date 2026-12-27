@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getOptionalUser, authMode, signInHref } from "@/lib/auth";
-import { getCredits } from "@/lib/credits";
 import { db } from "@/lib/db";
 import { deletionBlockers, type DeletionBlocker } from "@/lib/accounts/deleteAccount";
 import { isApproved } from "@/lib/accounts/approval";
@@ -17,7 +16,7 @@ export const metadata = { title: "Your account | StoryStar" };
 
 const ERRORS: Record<string, string> = {
   open_orders: "One of your print orders isn't finished yet, so your account can't be deleted yet.",
-  payment_went_through: "A payment you started has just gone through, so nothing was deleted. Check your orders and credits, then try again.",
+  payment_went_through: "A payment you started has just gone through, so nothing was deleted. Check your orders, then try again.",
   payment_processing: "A payment you started is still being processed by your bank, so nothing was deleted. You can delete your account once it clears.",
   payment_service: "We couldn't reach the payment service to cancel an unfinished checkout, so nothing was deleted. Please try again in a few minutes.",
   retry: "Something changed while we were deleting, so we stopped. Please try again.",
@@ -28,6 +27,7 @@ const MISMATCH = "The email address didn't match, so nothing was deleted.";
 /** Why an unfinished order holds up the delete, in plain words. `email` fills [CONTACT EMAIL] (SUPPORT_EMAIL). */
 function blockerNote(b: DeletionBlocker, email: string | null): ReactNode {
   if (b.status === "shipped") return "on its way; you can delete your account once it's delivered";
+  if (b.waiting) return "paid for and still being made: approve it for printing, or write to us about a refund";
   if (b.status === "rejected" || b.status === "failed")
     return (
       <>
@@ -46,15 +46,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   if (!user) redirect(await signInHref());
   const { error } = await searchParams;
   const approved = isApproved(user);
-  const [blockers, credits, people, books, paidOrders, paidPacks] = await Promise.all([
+  const [blockers, people, books, paidOrders] = await Promise.all([
     deletionBlockers(user.id),
-    approved ? getCredits(user.id).catch(() => null) : null,
     db.childProfile.count({ where: { userId: user.id } }),
     db.book.count({ where: { userId: user.id } }),
     db.order.count({ where: { userId: user.id, paidAt: { not: null } } }),
-    db.creditPurchase.count({ where: { userId: user.id, paidAt: { not: null } } }),
   ]);
-  const balance = credits?.enabled ? credits.balanceUsd : 0;
   const emailLinks = authMode() === "email";
   const email = contactEmail();
   // Only known codes are shown (a made-up ?error= value shows nothing).
@@ -78,11 +75,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {approved && (
             <Link href="/orders" className="ss-link inline-flex min-h-11 items-center">
               Your orders
-            </Link>
-          )}
-          {credits?.enabled && (
-            <Link href="/credits" className="ss-link inline-flex min-h-11 items-center">
-              Credits
             </Link>
           )}
           <Link href="/privacy" className="ss-link inline-flex min-h-11 items-center">
@@ -129,7 +121,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               </li>
               <li>Every book ({books}), with its pages, pictures and print files</li>
               <li>Your custom themes, your sign-in details and your email address</li>
-              {credits?.enabled && <li>Your credits{balance > 0 ? ` ($${balance.toFixed(2)} left, which will be lost)` : ""}</li>}
             </ul>
           </div>
           <div>
@@ -141,10 +132,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   attached
                 </li>
               )}
-              {paidPacks > 0 && <li>A record of the credits you bought (amount and date) for our accounts</li>}
-              {paidOrders === 0 && paidPacks === 0 && <li>Records of any payments you make, for our accounts, with no email attached</li>}
+              {paidOrders === 0 && <li>Records of any payments you make, for our accounts, with no email attached</li>}
               <li>
-                A scrambled, one-way copy of your email address, so a new account with the same address doesn&apos;t get the welcome credits again
+                A scrambled, one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings again
               </li>
             </ul>
           </div>

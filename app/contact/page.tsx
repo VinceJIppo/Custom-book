@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { getOptionalUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
-import { showsArrival, STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
+import { orderLabel, showsArrival } from "@/lib/orders/status";
 import { CATEGORIES, isCategory, SUPPORT_CATEGORIES, type SupportCategory } from "@/lib/support/categories";
 import { MAX_SUPPORT_PHOTOS, turnstileEnabled } from "@/lib/support/service";
 import { ContactForm } from "@/components/ContactForm";
@@ -18,7 +18,7 @@ type SP = { topic?: string; order?: string; book?: string; ref?: string; from?: 
 
 /**
  * The answer most parents need for each choice, from their own account where we can. Shown before the form.
- * The claim windows (21 days for damage, 45 for a lost book) and the rule that a paid order can't be cancelled
+ * The claim windows (21 days for damage, 45 for a lost book) and the rule that an order at the printer can't be cancelled
  * or changed (except cancelling a late order, Terms sections 10 and 12) are the same as on the Shipping and Terms
  * pages: change them in all three places.
  */
@@ -55,7 +55,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
                       </Link>{" "}
                       <span className="font-normal text-ink-muted">· order {o.id.slice(-8).toUpperCase()}</span>
                     </p>
-                    <p className="m-0">{STATUS_LABELS[o.status as OrderStatus] ?? o.status}</p>
+                    <p className="m-0">{orderLabel(o)}</p>
                     {o.trackingUrl && (
                       <p className="m-0">
                         <a href={o.trackingUrl} className="ss-link" target="_blank" rel="noreferrer">
@@ -99,7 +99,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
       return (
         <div className="space-y-3">
           <p>
-            Before you order, you can change it yourself: open the book, choose Edit pages, then change the words on any page or redraw its picture. Before the pictures are drawn you can also ask for the whole story to
+            Before you approve it for printing, you can change it yourself: open the book, choose Edit pages, then change the words on any page or redraw its picture. Before the pictures are drawn you can also ask for the whole story to
             be rewritten.
           </p>
           <p>Once a book is ordered, Lulu prints exactly what you approved, so a change means a new copy. Tell us below if something went wrong that you couldn&apos;t fix.</p>
@@ -120,15 +120,14 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
       return (
         <div className="space-y-3">
           <p>
-            Your <Link href="/credits" className="ss-link">Credits page</Link> shows your balance, when your credits expire, the credits you bought and what each step of your books used. Each order in{" "}
-            <Link href="/orders" className="ss-link">Your orders</Link> shows what you paid for it and how much was by card. Payments are taken by Stripe, so we never see your full card number.
+            Each order in <Link href="/orders" className="ss-link">Your orders</Link> shows what you paid for it. Payments are taken by Stripe, so we never see your full card number.
           </p>
           <p>
-            Every book is made to order for one child, so we can&apos;t refund a change of mind. If a book arrives damaged or misprinted, we make the claim with Lulu for you, and if a charge went wrong we put it
+            You can cancel a book for a full refund until you approve its words. After that it is made for one child, so we can&apos;t refund a change of mind. If a book arrives damaged or misprinted, we make the claim with Lulu for you, and if a charge went wrong we put it
             right. The <Link href="/terms#cancellations-and-refunds" className="ss-link">refund rules</Link> are in our Terms.
           </p>
           <p>
-            Once you pay, an order can&apos;t be cancelled or changed. The only exception to cancelling is an order that is running late: if we tell you it won&apos;t ship in time, you can cancel it for a
+            Once a book is with the printer, the order can&apos;t be cancelled or changed. The only exception to cancelling is an order that is running late: if we tell you it won&apos;t ship in time, you can cancel it for a
             full refund before it ships. Spotted a mistake in the shipping address? Tell us below straight away: Lulu can sometimes change the address before the book ships, but it can&apos;t promise to.
           </p>
           <p className="body-s text-ink-muted">Charged twice? Choose that below and we&apos;ll look at it first.</p>
@@ -252,7 +251,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
               category={topic}
               info={info}
               signedIn={!!user}
-              orders={orders.map((o) => ({ id: o.id, label: `${o.bookTitle || "Your book"} · order ${o.id.slice(-8).toUpperCase()} · ${STATUS_LABELS[o.status as OrderStatus] ?? o.status}` }))}
+              orders={orders.map((o) => ({ id: o.id, label: `${o.bookTitle || "Your book"} · order ${o.id.slice(-8).toUpperCase()} · ${orderLabel(o)}` }))}
               books={books.map((b) => ({ id: b.id, label: b.title || "Untitled book" }))}
               defaults={{
                 orderId: orders.some((o) => o.id === sp.order) ? sp.order : undefined,

@@ -15,9 +15,10 @@
 import { screenUrl } from "../images/screen";
 import type { CharacterSheet, Prisma } from "@prisma/client";
 import { db } from "../db";
+import { changesProblem, countChanges } from "./paid";
 import { enqueue } from "../jobs/queue";
-import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
-import { bookSpentSoFar, jobEstimate } from "../credits/hold";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
+import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { CharacterBibleSchema, SceneSchema, type CharacterBible, type Scene } from "../schemas/story";
 import { heroIsGrownUp, heroIsPet, type CastMemberSnapshot } from "../schemas/child";
@@ -267,7 +268,7 @@ export { guideWithLook } from "./realLooks";
 
 /** Switches this book to the person's current drawing (see the top of this file). */
 export async function switchToCurrentDrawing(userId: string, bookId: string, personId: string): Promise<SwitchResult> {
-  // One money decision at a time for this account (lib/credits/lock.ts): a finished book's switch pays for pictures.
+  // One money decision at a time for this account (lib/spending/lock.ts): a finished book's switch pays for pictures.
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as SwitchResult, () => switchLocked(userId, bookId, personId));
 }
 
@@ -293,7 +294,8 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
   const usd = pictures * jobEstimate("page.illustrate");
   if (pictures > 0) {
-    const money = await underBudget(userId, usd);
+    const owner = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+    const money = (await underBudget(userId, usd, book.id)) ?? (await changesProblem(owner.email, book.id, "picture", pictures));
     if (money) return { ok: false, message: money };
   }
   const sheet = await db.characterSheet.findUniqueOrThrow({ where: { id: offer.sheetId } });
@@ -316,7 +318,7 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   const history = `Redraw with ${offer.name}'s current drawing`;
 
   const save = async (): Promise<SwitchResult> => {
-    // What the book may still cost from here: what it has spent plus the new pictures (the hold, lib/credits/hold.ts).
+    // What the book may still cost from here: what it has spent plus the new pictures (the hold, lib/spending/hold.ts).
     const estimatedCostUsd = pictures > 0 ? (await bookSpentSoFar(book.id)) + usd : undefined;
     const done = await db.$transaction(async (tx) => {
       // Only from the book as it was read above: a second press, or a change made meanwhile, does nothing.
@@ -331,6 +333,7 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
       });
       if (saved.count !== 1) return false;
       if (!pictures) return true;
+      await countChanges(tx, book.id, "picture", pictures);
       if (drawn.pages.length) await tx.page.updateMany({ where: { id: { in: drawn.pages.map((p) => p.id) } }, data: { imageStatus: "pending" } });
       for (const p of drawn.pages) await enqueue("page.illustrate", { pageId: p.id, note, redraw: true, history }, { userId, bookId: book.id, pageId: p.id }, tx);
       if (drawn.cover) await enqueue("book.cover", { note, redraw: true }, { userId, bookId: book.id }, tx);

@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { deleteWithScreenCopy } from "../images/screen";
-import { creditProblem } from "../credits";
-import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
-import { jobEstimate } from "../credits/hold";
+import { spendProblem } from "../spending";
+import { LOCK_BUSY, withMoneyLock } from "../spending/lock";
+import { jobEstimate } from "../spending/hold";
 import { underBudget } from "../books/pages";
 import { moderate } from "../safety/moderate";
-import { recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
+import { recordFailedInlineSpend, recordInlineSpend } from "../spending/spend";
 import { checkCeilingUsd, withCostCeiling } from "../cost/ceiling";
 import { Prisma } from "@prisma/client";
 import { db } from "../db";
@@ -149,7 +149,7 @@ export async function addPhoto(userId: string, childId: string, file: Buffer, co
 export type PhotoBytesResult =
   | { ok: true; photo: ImageData; check: PhotoCheck }
   /** unavailable: the AI service refused StoryStar's own account (lib/ai/accountBlocked.ts): not charged, and no "try again" until it's fixed. */
-  | { ok: false; reason: "unreadable" | "busy" | "hourly" | "daily" | "credits" | "refused" | "failed" | "unavailable"; message: string; detail?: string };
+  | { ok: false; reason: "unreadable" | "busy" | "hourly" | "daily" | "allowance" | "refused" | "failed" | "unavailable"; message: string; detail?: string };
 
 /** Photos one account may send to be read in an hour, checked or not: three times its hourly photo checks (60 by default). Admins aren't limited, as with every photo limit. */
 export const photoReadsPerHour = () => 3 * getConfig().PHOTO_CHECKS_PER_HOUR;
@@ -204,13 +204,13 @@ export async function checkPhotoBytes(userId: string, bytes: Buffer, subject: Ph
     return { ok: false, reason: "unreadable", message: "We couldn't read that file as a photo. Please try a JPG, PNG or HEIC." };
   }
 
-  // A paid check: within the account's hourly limit, daily cap and credits, one at a time.
+  // A paid check: within the account's hourly limit, daily cap and free allowance, one at a time.
   const vision = getVisionProvider();
   const checkUsd = VISION_CHECK_USD[vision.name] ?? 0.03;
   if (vision.name !== "mock") {
     const refusal = await inlineCallRefusal(userId, "photo.check", checkUsd);
-    // "unfunded" is the word checks' allowance and can't happen for photos: treated as credits.
-    if (refusal) return { ok: false, reason: refusal.reason === "unfunded" ? "credits" : refusal.reason, message: refusal.message };
+    // "unfunded" is the word checks' allowance and can't happen for photos: treated as the free allowance.
+    if (refusal) return { ok: false, reason: refusal.reason === "unfunded" ? "allowance" : refusal.reason, message: refusal.message };
   }
   let check;
   try {
@@ -357,7 +357,7 @@ export interface StartSheetInput {
 export { SHEET_NOTE_MAX };
 
 export async function startCharacterSheet(userId: string, childId: string, input: StartSheetInput): Promise<StartSheetResult> {
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as StartSheetResult, () => startCharacterSheetLocked(userId, childId, input));
 }
 
@@ -384,9 +384,9 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
     if (!note && !outfit) return { ok: false, message: sayWhatChanges(child.kind === "pet") };
   }
 
-  // As many tries as the parent likes: each one is paid for with credits.
+  // As many tries as the parent likes: within the free allowance and the daily cap.
   const cfg = getConfig();
-  const credit = await creditProblem(userId, (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * cfg.CHARACTER_SHEET_OPTIONS);
+  const credit = await spendProblem(userId, (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * cfg.CHARACTER_SHEET_OPTIONS);
   if (credit) return { ok: false, message: credit };
   if (await db.characterSheet.count({ where: { childId, status: "generating" } })) {
     return { ok: false, message: "This character is already being drawn. Give it a minute." };
@@ -427,7 +427,7 @@ type ApproveClaim =
  * when the parent has that option on (the default).
  */
 export async function approveSheetOption(userId: string, sheetId: string, index: number): Promise<ApproveSheetResult> {
-  // One money decision at a time for this account (lib/credits/lock.ts): approving queues a paid description.
+  // One money decision at a time for this account (lib/spending/lock.ts): approving queues a paid description.
   const claim = await withMoneyLock<ApproveClaim>(userId, { ok: false, message: LOCK_BUSY }, () => claimSheetOption(userId, sheetId, index));
   if (!claim.ok) return claim;
   const c = claim.cleanup;
@@ -455,7 +455,7 @@ async function claimSheetOption(userId: string, sheetId: string, index: number):
   if (sheet.status !== "draft") return repeat();
   const imageKeys = sheet.imageKeys as string[];
   if (!Number.isInteger(index) || index < 0 || index >= imageKeys.length) return { ok: false, message: "Pick one of the options." };
-  // The description is paid work: credits (less what's set aside), the free budget and the daily cap.
+  // The description is paid work: the free allowance (less what's set aside), the free budget and the daily cap.
   const money = await underBudget(userId, jobEstimate("character.bible"));
   if (money) return { ok: false, message: money };
 

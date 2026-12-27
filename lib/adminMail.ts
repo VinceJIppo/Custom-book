@@ -107,11 +107,11 @@ export async function alertSetupProblem(detail: string) {
     meta: { detail },
     build: (to) => ({
       subject: "[StoryStar] Orders are failing: check the printer and payment settings",
-      text: `Customers can't see shipping prices, order books or buy credits until this is fixed.\n\n${detail}\n\nFix it in your hosting settings (Render, Environment), then try again.`,
+      text: `Customers can't see shipping prices or order books until this is fixed.\n\n${detail}\n\nFix it in your hosting settings (Render, Environment), then try again.`,
       html: brandedHtml({
         eyebrow: "Admin alert",
         heading: "Orders are failing",
-        lines: ["Customers can't see shipping prices, order books or buy credits until this is fixed.", { text: detail, strong: true }, "Fix it in your hosting settings (Render, Environment), then try again."],
+        lines: ["Customers can't see shipping prices or order books until this is fixed.", { text: detail, strong: true }, "Fix it in your hosting settings (Render, Environment), then try again."],
       }),
       idempotencyKey: `alert-${day}-order-settings-${to}`,
     }),

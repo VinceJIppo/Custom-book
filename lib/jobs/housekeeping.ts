@@ -5,7 +5,7 @@
  * After JOB_KEEP_DAYS, a succeeded or cancelled job keeps only its kind, state, cost and dates: its
  * payload, result and usage are emptied. Those hold most of a job's size, and an edit's payload holds
  * the words a parent typed. The rows themselves stay, because a book's progress panel
- * (lib/books/progress.ts) and what a book has cost so far (lib/credits/hold.ts) read every job of a
+ * (lib/books/progress.ts) and what a book has cost so far (lib/spending/hold.ts) read every job of a
  * book, old ones too, when an old book is drawn again. Failed jobs are left alone ("Try again" uses
  * them). A cover redraw keeps `{ redraw: true }`: the "ready" email reads it to tell an account's
  * first finished book from one finished before (lib/books/notify.ts).

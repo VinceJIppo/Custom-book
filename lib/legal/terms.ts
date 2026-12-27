@@ -1,22 +1,22 @@
 /**
  * The Terms of service, modeled on Lulu's terms as our print partner: the customer is responsible for content, Lulu for print quality.
- * A draft for legal review. The owner chose the claim windows, credit expiry, dispute terms and liability cap (December 16, 2026);
- * the credit expiry must match CREDIT_EXPIRY_MONTHS (tests/legal-pages.test.ts checks). [CONTACT EMAIL] stays here as it is: the page
+ * A draft for legal review. The owner chose the claim windows, dispute terms and liability cap (December 16, 2026).
+ * Section 13's numbers must match PICTURE_CHANGES_PER_BOOK and STORY_REWRITES_PER_BOOK (tests/legal-pages.test.ts checks). [CONTACT EMAIL] stays here as it is: the page
  * fills it from the SUPPORT_EMAIL setting when it is shown (app/terms/page.tsx), and shows the bracket while that setting is empty.
  */
 import type { LegalPage } from "./types";
 
 export const TERMS: LegalPage = {
   "title": "Terms of service",
-  "description": "The terms for making and ordering a StoryStar book: your photos and words, stories made with AI, printing and shipping by Lulu, refunds and credits.",
+  "description": "The terms for making and ordering a StoryStar book: your photos and words, stories made with AI, printing and shipping by Lulu, cancelling and refunds.",
   "lede": "These terms explain how StoryStar works when you make a book and when you order one. In short, you are responsible for the photos and words you give us and for the story and pictures you approve for print. Lulu, our print partner, is responsible for the quality of the printing, and we deal with Lulu for you if something goes wrong. These terms take effect on December 1, 2026.",
   "short": [
     "StoryStar is for grown-ups 18 and older. You make the book, and your child enjoys it with you.",
     "You are responsible for the photos, names and words you give us, and for the story and pictures you approve for print. Please check every page, name and spelling before you order.",
     "Stories and pictures are made with AI. Your child's character is drawn from your photos, but we can't promise a perfect likeness.",
     "Lulu, our print partner, prints and ships every book and is responsible for print quality. If a book arrives damaged or misprinted, tell us within 21 days of the date it shipped. If it never arrives, tell us within 45 days of that date. We take it up with Lulu for you.",
-    "Every book is made for one child, so we can't take returns or give refunds if you change your mind. Your rights under the law still apply.",
-    "Credits pay for the digital work behind your books (the AI that writes the stories and draws the pictures), not for printing or shipping, which are priced separately when you order a printed book. They have no cash value and they expire.",
+    "You buy a book before we make it. You can cancel for a full refund until you approve the words and we start on the pictures. After that it is made for one child, so we can't take returns or give refunds if you change your mind. Your rights under the law still apply.",
+    "Nothing is printed until you have seen the finished book and approved it.",
     "We never use your photos or your books for marketing, examples or training."
   ],
   "sections": [
@@ -47,7 +47,7 @@ export const TERMS: LegalPage = {
       "paragraphs": [
         "You sign in with a link we email you. Anyone who can open your email can sign in to your account, so keep your email secure. Tell us at [CONTACT EMAIL] if you think someone else has used your account.",
         "Please give us accurate details and keep them up to date. You are responsible for what happens in your account.",
-        "We may review new accounts before they can make anything that uses credits or costs money. While your account is waiting for approval, you will see a note saying so. We may approve or decline an account at our discretion, and we will email you when your account is approved."
+        "We may review new accounts before they can make anything that costs money. While your account is waiting for approval, you will see a note saying so. We may approve or decline an account at our discretion, and we will email you when your account is approved."
       ],
       "bullets": []
     },
@@ -90,13 +90,13 @@ export const TERMS: LegalPage = {
       "paragraphs": [
         "StoryStar uses AI to write your story and draw the pictures. Claude, from Anthropic, writes and checks the words, and checks each photo you upload: for a person, that one face is clear, and for a family pet, that one animal is clear and no person is in it. Google's Gemini draws your child's character from your photos, then draws every page and the cover from that character. A newborn baby is drawn from the description you choose instead of a photo, and grown-ups and pets you add are drawn the same way as a child, from their photos or your description.",
         "When you add your family from photos, software in your browser finds the faces and dogs in the photos you choose, on your own phone or computer, and you tap who is who. It never recognizes anyone or compares one face with another. Only the photos cut out for the people and dogs you add are sent to us, and each one is checked and drawn like a photo you upload. A face you mark as a newborn baby is never cut out or sent. If a photo of that face was already sent before you marked it as a baby, we delete that photo. Our [privacy policy](/privacy#family-photos) explains each step and how long the photos are kept.",
-        "Because you see every page before you order, you decide what gets printed. If a page isn't right, change it before you order. AI can surprise you. Please know that:"
+        "Because you see every page before it is printed, you decide what gets printed. If a page isn't right, change it before you approve the book. AI can surprise you. Please know that:"
       ],
       "bullets": [
         "The character is an illustration based on your photos (or, for a newborn, on your description), not a photo. We can't promise it will look exactly like your child, your family or your pet, or exactly the same on every page.",
         "Pictures can have odd details, such as an extra finger, a muddled background or a scene that doesn't quite match the words. The app checks pictures for some of these problems, but it can't catch them all.",
         "Stories can contain mistakes or lines you don't like. You can change the story before any pictures are drawn, and change words and redraw pictures afterwards.",
-        "Each change uses credits.",
+        "Every book comes with a set number of picture changes and rewrites, as section 13 explains.",
         "Pictures drawn by Google's Gemini carry an invisible SynthID watermark that marks them as made with AI."
       ]
     },
@@ -122,28 +122,28 @@ export const TERMS: LegalPage = {
     },
     {
       "id": "checking-your-book-before-you-order",
-      "heading": "8. Checking your book before you order",
+      "heading": "8. Checking your book before it is printed",
       "paragraphs": [
         "You are your book's final proofreader. Before any pictures are drawn, you read and approve the story. After the pictures are drawn, you can review every page and the cover, change words and redraw pictures.",
-        "When you place an order, you confirm that the book is ready to print as it is. Lulu prints your book exactly as the print files show it. Neither we nor Lulu can fix a mistake in an approved book after you pay, and mistakes that were in the book you approved aren't covered by section 11 or our refund rules. You can fix the book and order a new copy at the normal price.",
-        "We check your print files with Lulu before you can order. This catches most technical file problems, but not spelling or picture mistakes.",
-        "Before you pay, please check:"
+        "When you approve the finished book for printing, or order another copy of it, you confirm that it is ready to print as it is. Lulu prints your book exactly as the print files show it. Neither we nor Lulu can fix a mistake in a book after you approve it for printing, and mistakes that were in the book you approved aren't covered by section 11 or our refund rules. You can fix the book and order a new copy at the normal price.",
+        "We check your print files with Lulu before you can approve them. This catches most technical file problems, but not spelling or picture mistakes.",
+        "Before you approve the book, please check:"
       ],
       "bullets": [
         "every name and spelling, including the dedication and the cover",
         "every page of words",
         "every picture, including faces, hands and backgrounds",
-        "the shipping address, the phone number and the shipping option you chose"
+        "the shipping address, the phone number and the shipping option you chose (check these before you pay)"
       ]
     },
     {
       "id": "ordering-and-paying",
       "heading": "9. Ordering and paying",
       "paragraphs": [
-        "Prices are in US dollars. At checkout you see a line for your book, a line for shipping and, when it applies, a line for the account credit that comes with your book. Any tax the printer charges is included. The shipping price is the rate Lulu quotes for your address and the option you choose. Our [Shipping page](/shipping) explains the options.",
+        "You buy a book when you choose its story. We then write it for you, you read it and approve the words, and we paint the pictures. The price covers all of that and one printed hardcover. When you approve the finished book, we send it to Lulu. You can order more copies of a finished book at any time.",
+        "Prices are in US dollars. At checkout you see a line for your book and a line for shipping. Any tax the printer charges is included. The shipping price is the rate Lulu quotes for your address and the option you choose. Our [Shipping page](/shipping) explains the options.",
         "Prices can change until you pay. We work out the final price again when you go to pay, and the amount on the payment page is the amount you pay. If the shipping option you chose is no longer offered for your address, we will ask you to choose again.",
         "Payment is handled by Stripe on its own secure page. You enter your card details with Stripe, and we never see your full card number. The payment page stays open for one hour. If you leave it or cancel, nothing is charged.",
-        "You can use credits toward a printed book at checkout, up to the amount shown there.",
         "Your order is accepted when your payment goes through, and we then email you a confirmation. If we make an obvious mistake in a price, or we can't print or ship your order, we may cancel it and refund you in full.",
         "Checkout prices may not include import duties or customs fees that a destination country charges when a book crosses a border. The person receiving the book is responsible for those."
       ],
@@ -153,14 +153,14 @@ export const TERMS: LegalPage = {
       "id": "printing-and-shipping-by-lulu",
       "heading": "10. Printing and shipping by Lulu",
       "paragraphs": [
-        "Every StoryStar book is printed, bound, packed and shipped by Lulu Press, Inc. (\"Lulu\"), our print partner. Lulu prints each book to order after you pay, at the print site it chooses, and sends each order to one address. We can't choose the print site or the carrier.",
-        "Shipping options, prices and estimated arrival dates come from Lulu for your address and are shown at checkout. Arrival dates are estimates from Lulu and its carriers, not guarantees, and busy seasons such as the holidays can be slower. Our [Shipping page](/shipping) explains the options, how long printing takes and where we ship. We ship only to the countries offered at checkout, and not every option is available for every address.",
-        "You are responsible for giving a complete and correct address and a phone number, which the carrier needs for delivery. If Lulu suggests a corrected address, check it before you pay. We usually can't change an address after you pay, and books sent to an address you entered wrongly aren't covered by section 11. If you send a book to someone else, you confirm that you may give us their name, address and phone number for delivery.",
+        "Every StoryStar book is printed, bound, packed and shipped by Lulu Press, Inc. (\"Lulu\"), our print partner. Lulu prints each book to order after you approve it, at the print site it chooses, and sends each order to one address. We can't choose the print site or the carrier.",
+        "Shipping options, prices and estimated arrival dates come from Lulu for your address. When you buy a book we still have to make, checkout shows no arrival dates, because they count from the day you approve it. Arrival dates are estimates from Lulu and its carriers, not guarantees, and busy seasons such as the holidays can be slower. Our [Shipping page](/shipping) explains the options, how long printing takes and where we ship. We ship only to the countries offered at checkout, and not every option is available for every address.",
+        "You are responsible for giving a complete and correct address and a phone number, which the carrier needs for delivery. If Lulu suggests a corrected address, check it before you pay. We usually can't change an address after the book goes to Lulu, and books sent to an address you entered wrongly aren't covered by section 11. If you send a book to someone else, you confirm that you may give us their name, address and phone number for delivery.",
         "We email you when your order is confirmed and when it ships, with tracking when the shipping option has it. Your order page shows its progress, the carrier, the tracking number and the estimated arrival date. Some carriers don't report delivery, so an order can still show as shipped after it arrives.",
         "Gift notes stay with your order on StoryStar. Lulu can't put notes in the box, and its packing slip shows the book title, the recipient's name and address and the order number, with no prices. To have a message printed inside the book, edit its dedication page.",
         "As its terms allow, Lulu may print a small barcode, an identifying number or required legal details on part of the back cover or the last pages. During paper shortages Lulu may use a similar paper.",
         "Lulu may refuse to print a book that breaks its rules or has a file problem. If that happens, we will tell you what went wrong. If it can be fixed, you can fix it and send it to the printer again at no extra charge. If you would rather not, or it can't be fixed, we will refund the order in full. If it was refused for breaking the rules in section 7, section 7 applies instead.",
-        "If we learn before your order ships that it won't ship in time to meet the arrival dates shown at checkout, we will tell you and give you a new estimate. You can then choose to cancel it for a full refund."
+        "If we learn before your order ships that it won't ship in time to meet the arrival dates we gave you, we will tell you and give you a new estimate. You can then choose to cancel it for a full refund."
       ],
       "bullets": []
     },
@@ -214,14 +214,17 @@ export const TERMS: LegalPage = {
       "id": "cancellations-and-refunds",
       "heading": "12. Cancellations and refunds",
       "paragraphs": [
-        "Every StoryStar book is made to order for one child, so we don't accept returns or give refunds if you change your mind.",
-        "A paid order goes to Lulu right away, and Lulu starts printing after a short waiting period. Once you pay, you can't cancel or change an order. The only exception to cancelling is an order that is running late, as section 10 explains. If you notice a mistake in the shipping address, write to us at [CONTACT EMAIL] straight away. Lulu can sometimes change the address before the book ships, but it can't promise to.",
+        "You can cancel a book you bought for a full refund until you approve its words. Write to us at [CONTACT EMAIL] or from our [contact page](/contact?topic=billing#help).",
+        "Once you approve the words, we start painting pictures of one child, so we don't accept returns or give refunds if you change your mind. If the finished book still isn't right after you have used the changes that come with it, tell us before you approve it for printing and we will work with you to put it right.",
+        "When you approve a finished book for printing, or pay for another copy of one, it goes to Lulu right away, and Lulu starts printing after a short waiting period. From then on you can't cancel or change the order. The only exception to cancelling is an order that is running late, as section 10 explains. If you notice a mistake in the shipping address, write to us at [CONTACT EMAIL] straight away. Lulu can sometimes change the address before the book ships, but it can't promise to.",
         "If Lulu accepts a quality claim but can't send a replacement, we refund that book (see section 11).",
-        "Refunds go back to the card you paid with, through Stripe, and your bank decides how long they take to appear. When we refund an order, any credits you used toward it go back into your account, and any unspent credits that came with it are removed.",
+        "Refunds go back to the card you paid with, through Stripe, and your bank decides how long they take to appear. When we refund a book we haven't finished, we stop working on it.",
         "We don't give refunds or reprints for mistakes in a book you approved. You can fix the book and order a new copy.",
         "We refund an order in full when:"
       ],
       "bullets": [
+        "you cancel before you approve the words, as above",
+        "we can't finish making the book",
         "we or Lulu cancel it before it is printed and you don't choose to send it again",
         "it can't be printed and you choose not to fix it and send it again (see section 10)",
         "it is delayed and you choose to cancel before it ships (see section 10)",
@@ -229,27 +232,25 @@ export const TERMS: LegalPage = {
       ]
     },
     {
-      "id": "credits",
-      "heading": "13. Credits",
+      "id": "changes-that-come-with-your-book",
+      "heading": "13. Changes that come with your book",
       "paragraphs": [
-        "Credits pay for the AI work behind your books: planning and writing stories, drawing characters, pages and covers, the changes you ask for, and the automatic checks on photos and words. Each step is charged at what it costs us, and your [Credits page](/credits) shows every charge. Credits are used up only by this digital work: printing and shipping are priced separately when you order a printed book."
+        "Changing words yourself is always free. Some changes are made for you by AI, and a set number of those comes with every book:"
       ],
       "bullets": [
-        "Getting credits. You get welcome credits when you join, or when your account is approved if we review new accounts. Welcome credits come once per email address, even if you delete your account and join again. Once StoryStar starts taking real payments, you also get credits with every printed book you buy, and you can buy credit packs on the Credits page. When credits come with a book, your order includes an Account credit line that pays for them. The Credits page and checkout show whether a purchase adds credits and how much.",
-        "How long they last. Each batch of credits expires 6 months after it is added, including credits you buy. We use the credits that expire soonest first. Your Credits page shows your balance and when your credits expire.",
-        "Using them. We charge credits as each step runs, including tries that don't finish. New work is paused when your balance can't cover it. If a step that is already running costs more than your balance, the difference comes out of your next credits. It is never charged to your card.",
-        "At checkout. You can use credits toward a printed book, up to the amount shown at checkout.",
-        "What credits are not. Credits have no cash value. They can't be transferred, sold or exchanged for money. Credits you buy are not refundable, except as section 14 says or where the law requires. Credits end when your account is deleted, or when we close it because you broke these terms.",
-        "Changes. We may change what steps cost and how many credits come with a book or a pack. Credits already in your account keep their expiry date."
+        "10 picture changes: each page or cover we draw again counts as one.",
+        "5 story rewrites: each time you ask us to rewrite the whole story or several pages counts as one.",
+        "A change that fails on our side can be tried again. We may put limits on how much can be made in one day.",
+        "Before you buy. You can have characters drawn before you buy a book, up to a set amount for each account. We may change that amount, and we give a smaller one to a person who has had an account before."
       ]
     },
     {
       "id": "deleting-or-closing-your-account",
       "heading": "14. Deleting or closing your account",
       "paragraphs": [
-        "You can delete your account at any time from your [Account page](/account), by typing your email address to confirm. You can't delete it while a print order is unfinished or a payment is still clearing, so that we can finish and deliver your order.",
-        "Deleting your account straight away erases the profile and photos of every child, grown-up and pet, characters, books, pages, print files, custom themes, credits (any balance is lost), sign-in details and your email address. We keep records of paid orders (book title, recipient's name, shipping address and amount, without email or phone) and of credits you bought, for our accounts, plus a scrambled one-way copy of your email address so the welcome offer isn't given twice. Stripe and Lulu keep their own records of payments and orders. Our [privacy policy](/privacy) has the details.",
-        "We may suspend or close your account, or refuse an order, if you break these terms, if the law requires it, or to protect children, other people or StoryStar. Where it is reasonable, we will tell you why first. If we stop offering StoryStar, or close your account when you haven't broken these terms, we will finish or refund any paid order and refund unused credits you bought."
+        "You can delete your account at any time from your [Account page](/account), by typing your email address to confirm. You can't delete it while a book you paid for or a print order is unfinished or a payment is still clearing, so that we can finish and deliver your order.",
+        "Deleting your account straight away erases the profile and photos of every child, grown-up and pet, characters, books, pages, print files, custom themes, sign-in details and your email address. We keep records of paid orders (book title, recipient's name, shipping address and amount, without email or phone) for our accounts, plus a scrambled one-way copy of your email address so the free drawings aren't given twice. Stripe and Lulu keep their own records of payments and orders. Our [privacy policy](/privacy) has the details.",
+        "We may suspend or close your account, or refuse an order, if you break these terms, if the law requires it, or to protect children, other people or StoryStar. Where it is reasonable, we will tell you why first. If we stop offering StoryStar, or close your account when you haven't broken these terms, we will finish or refund any paid order."
       ],
       "bullets": []
     },

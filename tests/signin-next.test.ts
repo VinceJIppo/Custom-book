@@ -146,7 +146,7 @@ describe("the safe-path check for where sign-in lands", () => {
       ["/books/new?child=abc&kind=pet", "/books/new?child=abc&kind=pet"],
       ["/children/abc/character#photos", "/children/abc/character#photos"],
       ["/family/photos", "/family/photos"],
-      ["/a/../credits", "/credits"],
+      ["/a/../orders", "/orders"],
       // Only /api and /signin themselves, and what is under them, are refused.
       ["/apiary", "/apiary"],
       ["/signin-help", "/signin-help"],

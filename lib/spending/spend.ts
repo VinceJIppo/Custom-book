@@ -2,13 +2,13 @@ import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { costOf, type Usage } from "../providers/types";
 import { errorMessage, log } from "../log";
-import { chargeUsage } from "./index";
+import { recordCost } from "./index";
 import { accountBlockOf, AI_PAUSED } from "../ai/accountBlocked";
 
 /**
  * Records an API call made outside the job queue (moderation, photo checks,
  * text rewrites, theme drafts) as a finished job row, so it shows in cost
- * reports, and charges it to the user's credits.
+ * reports and the spend log.
  */
 export async function recordInlineSpend(
   userId: string,
@@ -33,7 +33,7 @@ export async function recordInlineSpend(
         finishedAt: new Date(),
       },
     });
-    await chargeUsage(userId, usage.costUsd, { bookId: opts.bookId, jobId: job.id, note: type }, t);
+    await recordCost(userId, usage.costUsd, { bookId: opts.bookId, jobId: job.id, note: type }, t);
     return job;
   };
   return tx ? run(tx) : db.$transaction(run);
@@ -41,7 +41,7 @@ export async function recordInlineSpend(
 
 /**
  * Charges what a failed inline call still cost (the AI service bills failed tries too), like any
- * other inline call: the spend log, credits, the daily cap and the cost reports all see it. The
+ * other inline call: the spend log, the daily cap and the cost reports all see it. The
  * row's payload says it failed (`failed`). Does nothing when the error carries no cost, and never throws: if the
  * book or page is gone, it is recorded without them, and as a last resort only charged.
  */
@@ -69,7 +69,7 @@ export async function recordFailedInlineSpend(
     log.warn("Couldn't record a failed call; charging it only", { type, err: errorMessage(first) });
   }
   try {
-    await chargeUsage(userId, usage.costUsd, { bookId: opts.bookId, note: `${type} (failed)` });
+    await recordCost(userId, usage.costUsd, { bookId: opts.bookId, note: `${type} (failed)` });
   } catch (last) {
     log.error("Couldn't charge a failed call", { userId, type, costUsd: usage.costUsd, err: errorMessage(last) });
   }

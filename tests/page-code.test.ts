@@ -155,7 +155,7 @@ describe("an email address on a page (components/EmailText.tsx)", () => {
   });
 
   it("the header and the contact link use it", () => {
-    const header = renderToStaticMarkup(createElement(SiteHeader, { links: [], credits: null, signOut: async () => {}, email: EMAIL, showCta: false }));
+    const header = renderToStaticMarkup(createElement(SiteHeader, { links: [], signOut: async () => {}, email: EMAIL, showCta: false }));
     expect(texts(header).some((t) => t.includes(EMAIL))).toBe(false);
     expect(texts(header).join("")).toContain(EMAIL);
     const link = renderToStaticMarkup(createElement(ContactEmail, { email: EMAIL }));

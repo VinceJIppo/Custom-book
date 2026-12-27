@@ -2,7 +2,6 @@ import fs from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { resetConfigCache } from "@/lib/config";
 import { MOCK_PAYMENT_LINE, paymentNote, STRIPE_PAYMENT_LINE, STRIPE_TEST_MODE_NOTE } from "@/lib/payments/paymentNote";
-import { PACKS_NOT_OPEN } from "@/lib/credits/purchase";
 
 const ADMIN = "owner@example.com";
 const PARENT = "parent@example.com";
@@ -52,12 +51,5 @@ describe("what the order page says about paying", () => {
     const source = fs.readFileSync("app/books/[id]/order/page.tsx", "utf8");
     expect(source).toContain("paymentNote(user.email)");
     expect(source).not.toMatch(/Stripe \(test|test mode/i);
-  });
-});
-
-describe("the Credits page while payments aren't real", () => {
-  it("tells customers packs aren't on sale yet, without saying payments are in test mode", () => {
-    expect(PACKS_NOT_OPEN).toBe("Credit packs aren't on sale yet.");
-    expect(PACKS_NOT_OPEN).not.toMatch(/test|real payment/i);
   });
 });

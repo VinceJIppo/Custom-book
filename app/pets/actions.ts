@@ -41,7 +41,7 @@ export async function savePetAction(_prev: SaveResult | null, fd: FormData): Pro
   // A dog described on this save (a new pet, or a description just added), with no character yet, is
   // drawn straight away from it, as the button says. Any other save (a new name, a changed description)
   // never starts a paid drawing: that is the Draw button's job. The profile is kept whatever happens; a
-  // refusal (credits, daily cap) shows on the next page.
+  // refusal (free drawings used up, daily cap) shows on the next page.
   let drawNote: string | undefined;
   // (Only a dog keeps a description: for any other animal the box was ignored.)
   if (describe && !wasDescribed && isDogSpecies(raw.species) && !(await hasHouseCharacter(res.id))) {

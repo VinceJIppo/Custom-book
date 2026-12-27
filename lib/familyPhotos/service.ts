@@ -10,7 +10,7 @@
  * Every function takes the signed-in userId (app/family/photos/actions.ts reads it). The money rules
  * are here and in what they call, never in the page: admins are never limited, and everyone else has
  * the daily limit on sorts ("family.run", FAMILY_PHOTOS_RUNS_PER_DAY), and for each photo check the
- * hourly limit, the daily cap, the site's free budget and credits (inlineCallRefusal); Make's word
+ * hourly limit, the daily cap, the site's free budget and free allowance (inlineCallRefusal); Make's word
  * checks and drawings have their own (validate*Input, startCharacterSheet). The privacy policy's
  * "Adding your family from photos" (app/privacy/page.tsx #family-photos) describes this: update it
  * with any change to what is sent, kept or for how long.
@@ -24,9 +24,9 @@ import { log } from "../log";
 import { getStorage, keys } from "../storage";
 import { hit, nextAllowedAt, recent, DAY, HOUR } from "../rateLimit";
 import { BUSY_MESSAGE, isRunning } from "../cost/inlineGuard";
-import { creditsEnabled, getCredits } from "../credits";
-import { heldUsd, jobEstimate } from "../credits/hold";
-import { LOCK_BUSY } from "../credits/lock";
+import { freeAllowanceLeft } from "../spending";
+import { jobEstimate } from "../spending/hold";
+import { LOCK_BUSY } from "../spending/lock";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
 import { getVisionProvider, imageProviderChoice } from "../providers/registry";
 import { HOUSE_STYLE } from "../schemas/theme";
@@ -167,11 +167,11 @@ export function drawingsCoveredFor(balanceUsd: number, heldUsd: number, perDrawi
 
 /**
  * Photo checks this account may still start this hour, when the next one is allowed (from the rate
- * events, never guessed), and how many drawings the credits cover. Admins and the mock checker have
- * no check limit; admins and credits switched off have no drawings limit.
+ * events, never guessed), and how many drawings the free allowance covers. Admins and the mock checker have
+ * no check limit; admins and paying customers have no drawings limit.
  */
 export async function familyPhotoPlan(userId: string): Promise<CheckPlan> {
-  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
   const admin = !!user && isAdminEmail(user.email);
   const cfg = getConfig();
   let checksLeft: number | null = null;
@@ -182,11 +182,12 @@ export async function familyPhotoPlan(userId: string): Promise<CheckPlan> {
     nextCheckAt = (await nextAllowedAt("photo.check", userId, cfg.PHOTO_CHECKS_PER_HOUR, HOUR))?.toISOString() ?? null;
   }
   let drawingsCovered: number | null = null;
-  if (!admin && creditsEnabled()) {
+  const left = user ? await freeAllowanceLeft(user) : null;
+  if (left !== null) {
     // Priced as the character page does (lib/characters/service.ts); the free budget and the daily cap
-    // aren't modelled: the note says what the credits cover, and each drawing still checks everything.
+    // aren't modelled: the note says what the free allowance covers, and each drawing still checks everything.
     const perIllustration = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
-    drawingsCovered = drawingsCoveredFor((await getCredits(userId)).balanceUsd, await heldUsd(userId), perIllustration * cfg.CHARACTER_SHEET_OPTIONS, jobEstimate("character.sheet"));
+    drawingsCovered = drawingsCoveredFor(left, 0, perIllustration * cfg.CHARACTER_SHEET_OPTIONS, jobEstimate("character.sheet"));
   }
   return { checksLeft, nextCheckAt, drawingsCovered };
 }

@@ -143,7 +143,7 @@ describe("the theme builder is for admins only", () => {
   });
 
   it("every theme action turns a non-admin away before reading the form, and nothing is drafted, checked or charged", async () => {
-    process.env.CREDITS_ENABLED = "true";
+    process.env.PAY_FIRST = "true";
     resetConfigCache();
     try {
       const own = await draftCustomTheme(admin.id, { description: DESCRIPTION });
@@ -164,7 +164,7 @@ describe("the theme builder is for admins only", () => {
       expect(await footprint(parent.id)).toEqual(NOTHING);
       expect((await getOwnTheme(admin.id, own.themeId))?.config).toEqual(before.config);
     } finally {
-      process.env.CREDITS_ENABLED = "false";
+      process.env.PAY_FIRST = "false";
       resetConfigCache();
     }
   });

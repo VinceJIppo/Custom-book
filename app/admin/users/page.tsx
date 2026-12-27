@@ -4,9 +4,7 @@ import { requireOnboardedUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { isAdminEmail } from "@/lib/admin";
 import { paidCountsFor } from "@/lib/payments/payer";
-import { randomUUID } from "node:crypto";
-import { creditsEnabled } from "@/lib/credits";
-import { addCreditsAction, resetDailyLimitAction } from "./actions";
+import { resetDailyLimitAction } from "./actions";
 import { decideAccountAction } from "../accounts/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { EmailText } from "@/components/EmailText";
@@ -17,8 +15,8 @@ import { viewerTimes } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-/** Customers: what they've paid and spent, and credits you can add (gifts, apologies). */
-export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ credited?: string; error?: string; blocked?: string; done?: string; sort?: string; reset?: string }> }) {
+/** Customers: what they've paid and spent. */
+export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ error?: string; blocked?: string; done?: string; sort?: string; reset?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
   const sp = await searchParams;
@@ -35,17 +33,14 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const midnight = startOfToday();
   const cap = getConfig().DAILY_COST_CAP_USD;
   const resets = users.flatMap((u) => (u.dailyLimitFrom && u.dailyLimitFrom > midnight ? [{ userId: u.id, from: u.dailyLimitFrom }] : []));
-  const credits = creditsEnabled();
   const times = await viewerTimes();
   // A few grouped queries for every account listed (never a query or more per account, which for 200
   // accounts would hold up every visitor's page behind them).
-  const [total, paid, sinceReset, lots] = await Promise.all([
+  const [total, paid, sinceReset] = await Promise.all([
     // All-time spend only for the accounts shown (the whole log grows forever).
     db.spendLog.groupBy({ by: ["userId"], where: { userId: { in: ids } }, _sum: { costUsd: true } }),
     paidCountsFor(ids),
     resets.length ? db.spendLog.groupBy({ by: ["userId"], where: { OR: resets.map((r) => ({ userId: r.userId, createdAt: { gte: r.from } })) }, _sum: { costUsd: true } }) : Promise.resolve([]),
-    // Current balances, read directly (looking doesn't change anything).
-    credits ? db.creditLot.groupBy({ by: ["userId"], where: { userId: { in: ids }, expiresAt: { gt: new Date() } }, _sum: { remainingUsd: true } }) : Promise.resolve([]),
   ]);
   const spentTotal = new Map(total.map((r) => [r.userId, r._sum.costUsd ?? 0]));
   const spentSinceReset = new Map(sinceReset.map((r) => [r.userId, r._sum.costUsd ?? 0]));
@@ -58,7 +53,6 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       reset: from ? { at: times.moment(from, "time"), usd: spentSinceReset.get(u.id) ?? 0 } : null,
     };
   });
-  const balance = new Map(lots.map((l) => [l.userId, l._sum.remainingUsd ?? 0]));
   return (
     <div className="space-y-6">
       <BackToAdmin />
@@ -82,12 +76,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           </Link>
         </span>
       </div>
-      {sp.credited && (
-        <p className="ss-note ss-note--success" role="status">
-          Added {sp.credited}.
-        </p>
-      )}
-      {sp.error && <p className="ss-note ss-note--warn" role="alert">{sp.error === "amount" ? "Enter an amount from $0.01 to $500." : "That customer wasn't found."}</p>}
+      {sp.error && <p className="ss-note ss-note--warn" role="alert">That customer wasn&apos;t found.</p>}
       {sp.blocked && (
         <p className="ss-note ss-note--success" role="status">
           Blocked. The account is signed out, its waiting work is stopped, and it can&apos;t start anything new.
@@ -110,7 +99,6 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             <tr>
               <th className="p-3">Customer</th>
               <th className="p-3">Paid</th>
-              {credits && <th className="p-3">Credits</th>}
             </tr>
           </thead>
           <tbody>
@@ -133,7 +121,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                     <form action={resetDailyLimitAction} className="mt-2">
                       <input type="hidden" name="userId" value={u.id} />
                       <ConfirmButton
-                        confirmText={`Reset today's limit for ${u.email}? Their AI spend and books started today count from zero again. Nothing is deleted and their credits don't change.`}
+                        confirmText={`Reset today's limit for ${u.email}? Their AI spend and books started today count from zero again. Nothing is deleted.`}
                         className="ss-btn ss-btn--secondary ss-btn--sm"
                         data-testid={`reset-limit-${u.email}`}
                       >
@@ -164,26 +152,6 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                   {isAdminEmail(u.email) ? "Admin" : paid.payer ? "Paying customer" : "Not yet"}
                   <div className="text-ink-muted">{paid.orders} printed order(s)</div>
                 </td>
-                {credits && (
-                  <td className="p-3">
-                    <div className="font-semibold tabular-nums" data-testid={`balance-${u.email}`}>${(balance.get(u.id) ?? 0).toFixed(2)}</div>
-                    <form action={addCreditsAction} className="mt-1 flex flex-wrap items-end gap-2">
-                      <input type="hidden" name="userId" value={u.id} />
-                      <input type="hidden" name="key" value={randomUUID()} />
-                      <label className="text-sm font-semibold">
-                        Add $
-                        <input name="amount" type="number" min={0.01} max={500} step={0.01} required className="ss-input mt-1 w-24 px-3 font-normal" />
-                      </label>
-                      <label className="text-sm font-semibold">
-                        Note
-                        <input name="note" maxLength={120} placeholder="Gift" className="ss-input mt-1 w-32 px-3 font-normal" />
-                      </label>
-                      <button className="ss-btn ss-btn--secondary ss-btn--sm" data-testid={`add-credits-${u.email}`}>
-                        Add
-                      </button>
-                    </form>
-                  </td>
-                )}
               </tr>
             ))}
           </tbody>

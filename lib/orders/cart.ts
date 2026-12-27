@@ -155,8 +155,8 @@ export async function cartQuotes(userId: string, input: { key: string; address: 
 }
 
 /** Checks out the whole cart as one order: one payment, one print job, one shipping charge. */
-export async function startCartCheckout(userId: string, input: { key: string; address: unknown; giftNote?: string; shippingLevel: string; useCredits?: boolean }) {
+export async function startCartCheckout(userId: string, input: { key: string; address: unknown; giftNote?: string; shippingLevel: string }) {
   const c = await cartLines(userId, input.key);
   if ("error" in c) return { ok: false as const, message: c.error, stale: true };
-  return startCheckout(userId, { lines: c.lines, address: input.address, giftNote: input.giftNote, shippingLevel: input.shippingLevel, useCredits: input.useCredits }, { fromCart: true });
+  return startCheckout(userId, { lines: c.lines, address: input.address, giftNote: input.giftNote, shippingLevel: input.shippingLevel }, { fromCart: true });
 }

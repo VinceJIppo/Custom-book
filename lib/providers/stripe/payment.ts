@@ -34,7 +34,7 @@ export class StripePaymentProvider implements PaymentProvider {
 
   async createCheckout(req: CheckoutRequest): Promise<CheckoutSession> {
     // A live key charges real cards: only with live orders switched on. Only taking money is
-    // refused, so pages that merely set up payments (orders, credits, account) keep working.
+    // refused, so pages that merely set up payments (orders, account) keep working.
     if (isLiveStripeKey(this.opts.secretKey) && !this.opts.allowLive) {
       throw new ProviderSetupError("STRIPE_SECRET_KEY is a live key (sk_live_ or rk_live_), which charges real cards, but ALLOW_LIVE_ORDERS is not true. Set ALLOW_LIVE_ORDERS=true when you're ready to sell, or use a test key (sk_test_ or rk_test_).");
     }
@@ -98,7 +98,7 @@ export class StripePaymentProvider implements PaymentProvider {
     }
     const obj = event.data.object as { id?: string; object?: string; refunded?: boolean; status?: string; payment_intent?: string | { id?: string } | null };
     // A full refund made in the Stripe dashboard, or a chargeback: the payment no longer counts.
-    // (A partial refund is a goodwill gesture: the order and its credits stand.)
+    // (A partial refund is a goodwill gesture: the order stands.)
     const intent = typeof obj.payment_intent === "string" ? obj.payment_intent : obj.payment_intent?.id;
     if (event.type === "charge.refunded") return intent && obj.refunded ? { type: "payment.reversed", paymentRef: intent, reason: "refunded" } : null;
     if (event.type === "charge.dispute.created" && intent) return { type: "payment.reversed", paymentRef: intent, reason: "disputed" };

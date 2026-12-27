@@ -81,7 +81,7 @@ export interface CheckPlan {
   checksLeft: number | null;
   /** ISO time when the next check is allowed, while checksLeft is 0; else null. Never guessed: from the rate events. */
   nextCheckAt: string | null;
-  /** Drawings the credits cover now; null when credits don't apply (credits off, admins). */
+  /** Free drawings left now; null when there is no such limit (paying customers, admins). */
   drawingsCovered: number | null;
 }
 
@@ -94,7 +94,7 @@ export interface CropHint {
 }
 
 /** unavailable: photo checks are paused on our side (the AI service refused StoryStar's account): no "Check again", and the queue sends no more. */
-export type CheckFailReason = "refused" | "unreadable" | "busy" | "hourly" | "daily" | "credits" | "failed" | "unavailable" | "run" | "full";
+export type CheckFailReason = "refused" | "unreadable" | "busy" | "hourly" | "daily" | "allowance" | "failed" | "unavailable" | "run" | "full";
 
 export type CheckCropResult =
   | { ok: true; cropId: string; plan: CheckPlan }
@@ -258,7 +258,7 @@ export interface Pick extends Face {
   waitUntil?: string;
   /** error: what to say on the card. */
   note?: string;
-  /** error: true when "Check again" can help (busy, failed, daily cap, credits, a failed cut); false for an ended, too old or full run and an unreadable crop. */
+  /** error: true when "Check again" can help (busy, failed, daily cap, free allowance, a failed cut); false for an ended, too old or full run and an unreadable crop. */
   retry?: boolean;
   /** error: photo checks are paused on our side (CheckFailReason "unavailable"): nothing is wrong with the photo. */
   paused?: true;
@@ -416,7 +416,7 @@ export interface CheckQueue {
   pending(): number;
   /** Resolves when nothing is queued or in flight, or the queue is waiting for the hourly limit. */
   idle(): Promise<void>;
-  /** After a stop (daily cap, credits, run gone): send again. */
+  /** After a stop (daily cap, free allowance, run gone): send again. */
   resume(): void;
   dispose(): void;
 }

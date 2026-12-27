@@ -33,6 +33,12 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   disputed: "Payment disputed",
 };
 
+/** What to show for an order: a paid one whose book is still to be made and approved isn't on its way to the printer yet. */
+export function orderLabel(o: { status: string; prepaid?: boolean; printApprovedAt?: Date | null }): string {
+  if (o.status === "paid" && o.prepaid && !o.printApprovedAt) return "Paid, book being made";
+  return STATUS_LABELS[o.status as OrderStatus] ?? o.status;
+}
+
 /**
  * Paid orders whose money was taken back: refunded, or charged back through the bank (disputed).
  * They never count as paid: not for paying status or the admin totals.

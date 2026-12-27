@@ -6,12 +6,11 @@ import { PrismaClient } from "@prisma/client";
  * Times in the viewer's own time zone (lib/time). A browser in Arizona and one in Tokyo open the
  * same order: the first page they ever load is drawn by the server in UTC (labelled UTC) and their
  * browser converts it; from the next page on, the server already writes their own time. The
- * estimated arrival is a calendar date and stays Monday, December 28 in both. Credits that came and
- * run out at 1:30 AM UTC show both days on the viewer's own clock (Dec 13 in Arizona, Dec 14 in
- * Tokyo). A traveller whose cookie still says Arizona while the phone is in Tokyo gets the server's
+ * estimated arrival is a calendar date and stays Monday, December 28 in both.
+ * A traveller whose cookie still says Arizona while the phone is in Tokyo gets the server's
  * Arizona words first, then Tokyo time. No hydration warnings anywhere.
  *
- * The order and the credits are written straight into the database the server uses (DATABASE_URL,
+ * The order is written straight into the database the server uses (DATABASE_URL,
  * else the one in .env.local), so run this with the same DATABASE_URL as the server.
  */
 
@@ -32,26 +31,17 @@ const EMAIL = setting("SINGLE_USER_EMAIL") ?? "parent@storystar.local";
 /** About 1 PM in Arizona on Dec 13 2026, and 5 AM on Dec 14 in Tokyo. */
 const PLACED = new Date("2026-12-13T20:00:47Z");
 const SHIPPED = new Date("2026-12-16T03:10:00Z");
-/**
- * Credits added at 1:30 AM UTC on Dec 14, running out at that moment years later (far ahead, so the
- * lot is still there whenever this runs): the evening of Dec 13 in Arizona, the morning of Dec 14 in Tokyo.
- */
-const GRANTED = new Date("2026-12-14T01:30:00Z");
-const EXPIRES = new Date("2099-12-14T01:30:00Z");
 const ZONES = [
-  { zone: "America/Phoenix", placed: "Dec 13, 2026, 1:00 PM", shipped: "Dec 15, 2026, 8:10 PM", listed: "Dec 13, 2026", granted: "Dec 13, 2026", expires: "Dec 13, 2099" },
-  { zone: "Asia/Tokyo", placed: "Dec 14, 2026, 5:00 AM", shipped: "Dec 16, 2026, 12:10 PM", listed: "Dec 14, 2026", granted: "Dec 14, 2026", expires: "Dec 14, 2099" },
+  { zone: "America/Phoenix", placed: "Dec 13, 2026, 1:00 PM", shipped: "Dec 15, 2026, 8:10 PM", listed: "Dec 13, 2026" },
+  { zone: "Asia/Tokyo", placed: "Dec 14, 2026, 5:00 AM", shipped: "Dec 16, 2026, 12:10 PM", listed: "Dec 14, 2026" },
 ];
 const [PHOENIX, TOKYO] = ZONES;
 
 let orderId = "";
-let lotId = "";
 
 test.beforeAll(async () => {
   // The local account (the server makes the same one on the first visit).
   const user = await db.user.upsert({ where: { email: EMAIL }, update: {}, create: { email: EMAIL, name: "Parent" } });
-  const lot = await db.creditLot.create({ data: { userId: user.id, kind: "admin", amountUsd: 5, remainingUsd: 5, createdAt: GRANTED, expiresAt: EXPIRES, note: "Time zone test" } });
-  lotId = lot.id;
   const order = await db.order.create({
     data: {
       userId: user.id,
@@ -74,16 +64,8 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (orderId) await db.order.deleteMany({ where: { id: orderId } });
-  if (lotId) await db.creditLot.deleteMany({ where: { id: lotId } });
   await db.$disconnect();
 });
-
-/** The test's credits on the Credits page: when they came and when they run out (the other project's copy says the same). */
-function testLot(page: Page) {
-  const expires = page.getByTestId("credit-expiry").locator(`time[datetime="${EXPIRES.toISOString()}"]`).first();
-  const granted = page.locator("li", { has: expires }).first().locator(`time[datetime="${GRANTED.toISOString()}"]`);
-  return { expires, granted };
-}
 
 /** The <time> elements' words for one moment in the server's markup. */
 const markupTimes = (markup: string, when: Date) => [...new Set([...markup.matchAll(new RegExp(`<time dateTime="${when.toISOString()}"[^>]*>([^<]*)</time>`, "g"))].map((m) => m[1]))];
@@ -154,17 +136,6 @@ for (const z of ZONES) {
       expect(await res!.text()).toContain(`>${z.listed}</time>`);
       await expect(page.getByTestId("order-list").getByRole("link", { name: /Time Zone Test Book/ }).first().locator("time")).toHaveText(z.listed);
 
-      // Credits: the day they came and the day they run out, both on this zone's clock, from the server and in the browser.
-      res = await page.goto("/credits");
-      markup = await res!.text();
-      expect(markupTimes(markup, EXPIRES)).toEqual([z.expires]);
-      expect(markupTimes(markup, GRANTED)).toEqual([z.granted]);
-      await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
-      const lot = testLot(page);
-      await expect(lot.expires).toHaveText(z.expires);
-      await expect(lot.granted).toHaveText(z.granted);
-      await expect(page.getByTestId("credit-expiry").filter({ has: page.locator(`time[datetime="${EXPIRES.toISOString()}"]`) }).first()).toHaveText(`left, expires ${z.expires}`);
-
       expect(problems).toEqual([]);
     });
   });
@@ -184,8 +155,8 @@ test.describe("a traveller: the cookie still says Arizona, the phone is in Tokyo
 
     // The order: drawn by the server in Arizona time (the zone the cookie says), then the browser's own Tokyo time.
     await arizona();
-    let res = await page.goto(`/orders/${orderId}`);
-    let markup = await res!.text();
+    const res = await page.goto(`/orders/${orderId}`);
+    const markup = await res!.text();
     expect(markupTimes(markup, PLACED)).toEqual([PHOENIX.placed]);
     expect(markupTimes(markup, SHIPPED)).toEqual([PHOENIX.shipped]);
     expect(markup).toContain('<time dateTime="2026-12-28">Monday, December 28</time>');
@@ -195,17 +166,6 @@ test.describe("a traveller: the cookie still says Arizona, the phone is in Tokyo
     await expect(page.getByTestId("estimated-arrival")).toHaveText("Estimated arrival: Monday, December 28");
     // The head script caught the cookie up, so the next page comes from the server in Tokyo time.
     expect((await context.cookies()).find((c) => c.name === "ss-tz")?.value).toBe(TOKYO.zone);
-
-    // The credits: the same, for the day they came and the day they run out.
-    await arizona();
-    res = await page.goto("/credits");
-    markup = await res!.text();
-    expect(markupTimes(markup, EXPIRES)).toEqual([PHOENIX.expires]);
-    expect(markupTimes(markup, GRANTED)).toEqual([PHOENIX.granted]);
-    await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
-    const lot = testLot(page);
-    await expect(lot.expires).toHaveText(TOKYO.expires);
-    await expect(lot.granted).toHaveText(TOKYO.granted);
 
     expect(problems).toEqual([]);
   });

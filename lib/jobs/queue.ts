@@ -1,5 +1,5 @@
 import type { GenerationJob, Prisma } from "@prisma/client";
-import { chargeUsage } from "../credits";
+import { recordCost } from "../spending";
 import { db } from "../db";
 import { errorMessage, log } from "../log";
 import type { Usage } from "../providers/types";
@@ -207,7 +207,7 @@ export async function complete(
       },
     });
   } finally {
-    if (usage?.costUsd) await chargeUsage(job.userId, usage.costUsd, { bookId: job.bookId, jobId: job.id, note: job.type });
+    if (usage?.costUsd) await recordCost(job.userId, usage.costUsd, { bookId: job.bookId, jobId: job.id, note: job.type });
   }
 }
 
@@ -225,7 +225,7 @@ export async function fail(
   const msg = errorMessage(err);
   // Failed tries are billed by the provider too, so they're charged like any other call, even
   // if the job's row is gone (its book or child was deleted while it ran).
-  if (opts.usage?.costUsd) await chargeUsage(job.userId, opts.usage.costUsd, { bookId: job.bookId, jobId: job.id, note: `${job.type} (failed try)` });
+  if (opts.usage?.costUsd) await recordCost(job.userId, opts.usage.costUsd, { bookId: job.bookId, jobId: job.id, note: `${job.type} (failed try)` });
   const updated = await db.generationJob.updateMany({
     where: { id: job.id },
     data: {

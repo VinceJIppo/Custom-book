@@ -309,10 +309,16 @@ async function closeOrderCheckouts(orders: Array<{ id: string; checkoutSessionId
  * Paid print orders are kept as records: their link to the book is cleared
  * and their frozen PDFs (stored under the book's prefix) are deleted with it.
  */
+/** Why someone can't be deleted while a book of theirs is paid for and not printed. */
+export const WAITING_BOOK = "A book you paid for is still being made, so nothing was deleted. Approve it for printing first, or ask us for a refund.";
+
 export async function deleteChildEverything(userId: string, childId: string) {
   const child = await db.childProfile.findFirst({ where: { id: childId, userId }, select: { id: true } });
   if (!child) return { ok: false as const };
   const bookIds = (await db.book.findMany({ where: { childId }, select: { id: true } })).map((b) => b.id);
+  // A book that's paid for and still being made would go too: it's printed or refunded first.
+  const waiting = await db.order.count({ where: { bookId: { in: bookIds }, prepaid: true, printApprovedAt: null, status: { in: ["paid", "disputed"] } } });
+  if (waiting) return { ok: false as const, message: WAITING_BOOK };
   // Overnight pictures still waiting at the image provider are stopped and deleted there too.
   const { cancelProviderBatches } = await import("../jobs/handlers/batch");
   await cancelProviderBatches({ bookId: { in: bookIds } });

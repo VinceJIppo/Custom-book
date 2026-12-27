@@ -19,7 +19,7 @@ export const metadata = { title: "Add family from photos | StoryStar" };
  * a visitor who isn't signed in to sign in, an account waiting for approval to /pending and anyone who
  * hasn't confirmed they are 18 to /welcome. The money rules are the service's: admins are never
  * limited, and everyone else has the daily limit on sorts, the hourly photo check limit, the daily
- * cap, the site's free budget and credits.
+ * cap, the site's free budget and free allowance.
  */
 export default async function FamilyFromPhotos() {
   const user = await requireOnboardedUser();

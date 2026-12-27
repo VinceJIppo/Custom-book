@@ -26,7 +26,7 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   {
     href: "/admin/users",
     label: "Users",
-    purpose: "Every customer with what they've paid and spent on AI. Add credits, reset a daily limit, or block an account.",
+    purpose: "Every customer with what they've paid and spent on AI. Reset a daily limit, or block an account.",
   },
   {
     href: "/admin/accounts",

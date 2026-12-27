@@ -63,7 +63,7 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
-      # The website's credit checks price pictures by the image service in use: without this key
+      # The website's spending checks price pictures by the image service in use: without this key
       # they would count them as free offline pictures.
       - key: GEMINI_API_KEY
         sync: false
@@ -171,7 +171,7 @@ envVarGroups:
       # Added to each book's price on top of the percentage margin (USD). The homepage's "From" price
       # (components/Landing.tsx) goes with it: change both together.
       - key: ORDER_MARGIN_FLAT_USD
-        value: "10"
+        value: "15"
       - key: STORAGE_DRIVER
         value: s3
       - key: S3_REGION

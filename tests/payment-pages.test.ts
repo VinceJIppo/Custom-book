@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createElement, type ReactElement } from "react";
-import type { CreditSummary } from "@/lib/credits";
+import { type ReactElement } from "react";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
@@ -16,13 +15,12 @@ vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user
 vi.mock("@/components/AutoRefresh", () => ({ AutoRefresh: () => null }));
 
 import OrderPage from "@/app/orders/[id]/page";
+import BookPage from "@/app/books/[id]/page";
+import BookOrderPage from "@/app/books/[id]/order/page";
 import AdminOrders from "@/app/admin/orders/page";
-import CreditsPage from "@/app/credits/page";
 import AdminUsers from "@/app/admin/users/page";
-import { CreditsCard } from "@/components/CreditsCard";
 
 const ADMIN = "owner@storystar.test";
-const PROD = { NODE_ENV: "production", APP_URL: "https://storystar.test", STORAGE_SIGNING_SECRET: "s".repeat(32), STORAGE_ENCRYPTION_KEY: "k".repeat(32) };
 
 function setEnv(vars: Record<string, string | undefined>) {
   for (const [k, v] of Object.entries(vars)) {
@@ -32,30 +30,20 @@ function setEnv(vars: Record<string, string | undefined>) {
   resetConfigCache();
 }
 
-async function withEnv<T>(vars: Record<string, string | undefined>, fn: () => Promise<T>): Promise<T> {
-  const before = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));
-  setEnv(vars);
-  try {
-    return await fn();
-  } finally {
-    setEnv(before);
-  }
-}
-
 const html = async (page: Promise<ReactElement>) => renderToStaticMarkup(await page);
 const testId = (markup: string, id: string) => new RegExp(`data-testid="${id}"[^>]*>([\\s\\S]*?)</`).exec(markup)?.[1] ?? null;
 
 beforeEach(async () => {
   await resetDb();
   resetProviders({ email: new MockEmailProvider() });
-  setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "true" });
+  setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "true" });
 });
 afterEach(() => {
-  setEnv({ ADMIN_EMAILS: undefined, CREDITS_ENABLED: undefined, STRIPE_SECRET_KEY: undefined, ALLOW_LIVE_ORDERS: undefined });
+  setEnv({ ADMIN_EMAILS: undefined, PAY_FIRST: "false", STRIPE_SECRET_KEY: undefined, ALLOW_LIVE_ORDERS: undefined });
   resetProviders();
 });
 
-describe("pages for disputed payments and credits", () => {
+describe("pages for disputed payments", () => {
   it("a parent's disputed order says so, points to billing help and hides the printer status", async () => {
     const parent = await makeUser("parent@example.com");
     const order = await db.order.create({
@@ -86,13 +74,6 @@ describe("pages for disputed payments and credits", () => {
     expect(page).toContain("Dispute lost");
   });
 
-  it("the Credits page says credits pay for the digital work only, not printing or shipping", async () => {
-    session.user = await makeUser("parent@example.com");
-    const page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
-    expect(page).toContain("Credits pay only for the digital work behind your books");
-    expect(page).toContain("Printing and shipping are not part of that: they are priced separately when you order a printed book.");
-  });
-
   it("the admin customer list shows paying status, with no tiers, rewards or character resets", async () => {
     const parent = await makeUser("parent@example.com");
     await db.order.create({ data: { userId: parent.id, provider: "mock", bookTitle: "T", status: "shipped", paidAt: new Date(), totalCents: 3000, paymentProvider: "mock", paymentRef: "pi_paid" } });
@@ -105,20 +86,47 @@ describe("pages for disputed payments and credits", () => {
     expect(page).not.toMatch(/Tier|Rewards|\+ books|\+ characters|\+ redraws|unlimited|Reset character/);
   });
 
-  it("the Credits page and the home page card show no levels or tiers", async () => {
-    session.user = await makeUser("parent@example.com");
-    for (const env of [{}, PROD, { ...PROD, STRIPE_SECRET_KEY: "sk_live_x", ALLOW_LIVE_ORDERS: "true" }]) {
-      await withEnv(env, async () => {
-        const page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
-        expect(page).not.toContain('data-testid="levels-note"');
-        expect(page).not.toMatch(/\blevels?\b|Starter|character tries/i);
-      });
-    }
-    const c: CreditSummary = { enabled: true, balanceUsd: 5, lots: [], expiringSoonUsd: 0, nextExpiry: null, redeemableUsd: 0 };
-    const card = renderToStaticMarkup(createElement(CreditsCard, { c, canBuy: false }));
-    expect(card).not.toMatch(/level|Member|Starter/i);
-    // Credits are for the digital work only: never read as the price of a printed book.
-    expect(card).toContain("Credits pay only for the digital work of making a book: writing the story and drawing the pictures, usually $1 to $3 of credits a book.");
-    expect(card).toContain("Printing and shipping a printed copy are priced separately when you order it.");
+});
+
+describe("pages of a book that is bought before it is made", () => {
+  const primaries = (page: string) => (page.match(/ss-btn--primary/g) ?? []).length;
+  async function chosen(status = "unpaid") {
+    const parent = await makeUser("parent@example.com");
+    session.user = parent;
+    const child = await db.childProfile.create({ data: { userId: parent.id, firstName: "Isla", age: 5, pronouns: "she", favorites: {}, friends: [] } });
+    const theme = await db.theme.create({ data: { slug: `t-${child.id}`, name: "Test world", config: {}, isBuiltIn: false, ownerId: parent.id } });
+    const book = await db.book.create({
+      data: { userId: parent.id, childId: child.id, themeId: theme.id, themeSnapshot: { starters: [{ id: "s1", title: "Luma's Lost Glow" }] }, childSnapshot: {}, style: "crayon", trimSize: "square-8.5", options: { starterId: "s1" }, status },
+    });
+    return { parent, book };
+  }
+  const page = (id: string) => html(BookPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
+  const orderPage = (id: string, sp: { error?: string } = {}) => html(BookOrderPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve(sp) }));
+
+  it("a chosen book has one main button, to buy it", async () => {
+    const { book } = await chosen();
+    const p = await page(book.id);
+    expect(p).toContain("Luma&#x27;s Lost Glow</h1>");
+    expect(p).toContain(`href="/books/${book.id}/order"`);
+    expect(primaries(p)).toBe(1);
+    const o = await orderPage(book.id);
+    expect(o).toContain("Buy Luma&#x27;s Lost Glow</h1>");
+    expect(o).toContain("Nothing is printed before that.");
+    expect(o).toContain("cancel for a full refund until you approve the words");
+    expect(o).not.toMatch(/credit/i);
+    expect(o).not.toContain('data-testid="approve-print"');
+  });
+
+  it("a paid one says it's being made, and is approved from the order page, not bought again", async () => {
+    const { parent, book } = await chosen("ready");
+    const order = await db.order.create({ data: { userId: parent.id, bookId: book.id, provider: "mock", bookTitle: "T", status: "paid", paidAt: new Date(), prepaid: true, productId: "hardcover-square-8.5" } });
+    const o = await orderPage(book.id, { error: "Tick the box first." });
+    expect(o).toContain('data-testid="approve-print"');
+    expect(o).toContain("Tick the box first.");
+    expect(o).toContain("nothing more to pay");
+    expect(o).not.toContain('data-testid="buy-first"');
+    const own = await html(OrderPage({ params: Promise.resolve({ id: order.id }), searchParams: Promise.resolve({}) }));
+    expect(own).toContain("Paid, book being made");
+    expect(own).not.toContain('data-testid="check-status"');
   });
 });

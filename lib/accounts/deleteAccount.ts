@@ -3,14 +3,13 @@
  *
  * What goes: every child, grown-up and pet with all their photos, characters, books,
  * pages and print files (in storage and in the database), overnight picture
- * batches still waiting at the image provider, custom themes, credits,
+ * batches still waiting at the image provider, custom themes,
  * unfinished checkouts, sessions and sign-in links, and the email address.
  *
  * What stays, with no email or phone attached: records of paid print orders
- * (book title, recipient's name and shipping address, amounts, status) and paid
- * credit packs, for our accounts; a one-way hash of the email plus counts of
+ * (book title, recipient's name and shipping address, amounts, status) for our accounts; a one-way hash of the email plus counts of
  * what the account made, so a new account with the same address doesn't get the
- * welcome credits or free trial again; the sign-up log row (one-way codes of the
+ * full free allowance again; the sign-up log row (one-way codes of the
  * inbox and, for about a week, of the network address, and whether the account was
  * approved), so many accounts can't be made to get around the free limits; the
  * spend log's amounts and dates, and the reports of pages that didn't finish loading
@@ -23,12 +22,13 @@
 import type { Prisma } from "@prisma/client";
 import { NO_PILE } from "../books/pile";
 import { db } from "../db";
+import { waitsForApproval } from "../books/paid";
 import { getStorage } from "../storage";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { enqueue } from "../jobs/queue";
 import { closeCheckouts } from "../orders/closeCheckouts";
-import { STATUS_LABELS, UNPAID_ORDER_STATUSES, type OrderStatus } from "../orders/status";
+import { orderLabel, UNPAID_ORDER_STATUSES, type OrderStatus } from "../orders/status";
 import { deletedEmailFor, deletedEmailHash } from "./deleted";
 import { brandedHtml } from "../email/layout";
 
@@ -48,12 +48,14 @@ export interface DeletionBlocker {
   title: string;
   status: OrderStatus;
   label: string;
+  /** Paid, and its book is still to be made and approved. */
+  waiting: boolean;
 }
 
 /** Print orders that still need the account. Empty means the account can be deleted. */
 export async function deletionBlockers(userId: string): Promise<DeletionBlocker[]> {
-  const orders = await db.order.findMany({ where: { userId, status: { in: OPEN_ORDER_STATUSES } }, orderBy: { createdAt: "desc" }, select: { id: true, bookTitle: true, status: true } });
-  return orders.map((o) => ({ orderId: o.id, title: o.bookTitle || "Your book", status: o.status as OrderStatus, label: STATUS_LABELS[o.status as OrderStatus] ?? o.status }));
+  const orders = await db.order.findMany({ where: { userId, status: { in: OPEN_ORDER_STATUSES } }, orderBy: { createdAt: "desc" }, select: { id: true, bookTitle: true, status: true, prepaid: true, printApprovedAt: true } });
+  return orders.map((o) => ({ orderId: o.id, title: o.bookTitle || "Your book", status: o.status as OrderStatus, label: orderLabel(o), waiting: waitsForApproval(o) }));
 }
 
 export type DeleteAccountFailure = "not_found" | "open_orders" | "payment_went_through" | "payment_processing" | "payment_service" | "retry";
@@ -62,7 +64,7 @@ export type DeleteAccountResult = { ok: true; files: number; emailed: boolean } 
 const MESSAGES: Record<DeleteAccountFailure, string> = {
   not_found: "This account was not found. It may already be deleted.",
   open_orders: "One of your print orders isn't finished yet, so your account can't be deleted yet.",
-  payment_went_through: "A payment you started has just gone through, so nothing was deleted. Check your orders and credits, then try again.",
+  payment_went_through: "A payment you started has just gone through, so nothing was deleted. Check your orders, then try again.",
   payment_processing: "A payment you started is still being processed by your bank, so nothing was deleted. You can delete your account once it clears.",
   payment_service: "We couldn't reach the payment service to cancel an unfinished checkout, so nothing was deleted. Please try again in a few minutes.",
   retry: "A checkout was started while we were deleting, so we stopped. Please try again.",
@@ -74,11 +76,8 @@ const fail = (reason: DeleteAccountFailure): DeleteAccountResult => ({ ok: false
 
 /** Closes every unfinished checkout so nothing can be paid after the account is gone (see closeCheckouts). */
 async function closeOpenCheckouts(userId: string): Promise<"closed" | "paid" | "processing"> {
-  const [orders, packs] = await Promise.all([
-    db.order.findMany({ where: { userId, status: { in: ["awaiting_payment", "payment_failed"] }, checkoutSessionId: { not: null } }, select: { checkoutSessionId: true, paymentProvider: true, status: true } }),
-    db.creditPurchase.findMany({ where: { userId, status: "awaiting_payment", checkoutSessionId: { not: null } }, select: { checkoutSessionId: true, paymentProvider: true } }),
-  ]);
-  return closeCheckouts([...orders.map((o) => ({ id: o.checkoutSessionId!, provider: o.paymentProvider, kind: "order" as const, failed: o.status === "payment_failed" })), ...packs.map((p) => ({ id: p.checkoutSessionId!, provider: p.paymentProvider, kind: "pack" as const }))]);
+  const orders = await db.order.findMany({ where: { userId, status: { in: ["awaiting_payment", "payment_failed"] }, checkoutSessionId: { not: null } }, select: { checkoutSessionId: true, paymentProvider: true, status: true } });
+  return closeCheckouts(orders.map((o) => ({ id: o.checkoutSessionId!, provider: o.paymentProvider, failed: o.status === "payment_failed" })));
 }
 
 /** Closes checkouts, mapping the outcome (or a payment-service failure) to a reason to stop. */
@@ -107,7 +106,7 @@ async function sendGoodbye(email: string, userId: string): Promise<boolean> {
   if (email.endsWith(".local")) return false;
   const lines = [
     "Your StoryStar account has been deleted, as you asked.",
-    "We've erased the photos, characters, books and pages of the children, grown-ups and pets you added, your credits and your sign-in details. If you paid for printed books or credits, we keep a record of those payments (for an order: the book title, shipping address and amount) for our accounts, with no email or phone attached.",
+    "We've erased the photos, characters, books and pages of the children, grown-ups and pets you added, and your sign-in details. If you paid for printed books, we keep a record of those payments (for an order: the book title, shipping address and amount) for our accounts, with no email or phone attached.",
     "If you didn't delete your account, reply to this email and tell us straight away.",
   ];
   try {
@@ -159,7 +158,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     await db.$transaction(
       async (tx) => {
         // A request that was already past sign-in when the delete was claimed could still have opened a checkout.
-        const opened = (await tx.order.count({ where: { userId, paidAt: null, createdAt: { gte: claimedAt } } })) + (await tx.creditPurchase.count({ where: { userId, paidAt: null, createdAt: { gte: claimedAt } } }));
+        const opened = (await tx.order.count({ where: { userId, paidAt: null, createdAt: { gte: claimedAt } } }));
         if (opened) throw new CheckoutStartedDuringDelete();
         // Jobs first, so the cascades below have nothing left to look up.
         await tx.generationJob.deleteMany({ where: { userId } });

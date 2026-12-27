@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { heldUsd } from "../credits/hold";
+import { heldUsd } from "../spending/hold";
 import { startOfToday } from "./siteBudget";
 import { isAdminEmail } from "../admin";
 
@@ -39,7 +39,7 @@ export async function dailyUsage(userId: string) {
 /**
  * An admin resets one account's daily limits: from now on today's AI spend and books started count
  * from zero again (work still being made keeps counting until it's done). Nothing is deleted: the
- * spend log, the site-wide free budget and the account's credits are untouched.
+ * spend log and the site-wide free budget are untouched.
  */
 export async function resetDailyLimit(userId: string): Promise<boolean> {
   const done = await db.user.updateMany({ where: { id: userId, deletedAt: null }, data: { dailyLimitFrom: new Date() } });

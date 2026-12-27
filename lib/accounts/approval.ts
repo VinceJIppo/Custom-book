@@ -1,6 +1,6 @@
 /**
  * Approving new accounts (NEW_ACCOUNT_APPROVAL "all" or "auto", see lib/accounts/risk.ts).
- * A "pending" account can't make anything that costs money and gets no welcome credits until
+ * A "pending" account can't make anything that costs money until
  * an admin approves it. Admins (ADMIN_EMAILS) get at most one "accounts are waiting" email an
  * hour, and the parent gets an email when they're approved. An admin can also block any
  * account: it is signed out, its queued work stops, and it stays blocked in every mode.
@@ -12,7 +12,6 @@ import { getConfig } from "../config";
 import { adminEmails, isAdminEmail } from "../admin";
 import { claimAdminSend, emailAdmins } from "../adminMail";
 import { getEmailProvider } from "../providers/registry";
-import { ensureSignupCredits } from "../credits";
 import { errorMessage, log } from "../log";
 import { HOUR } from "../rateLimit";
 import { stopAccountWork } from "../jobs/aiJobs";
@@ -87,13 +86,12 @@ export async function sendApprovalDigest(): Promise<boolean> {
 
 export type ApprovalResult = { ok: true } | { ok: false; message: string };
 
-/** An admin approves an account: it can now make books and gets its welcome credits. */
+/** An admin approves an account: it can now make books. */
 export async function approveAccount(admin: Pick<User, "email">, userId: string): Promise<ApprovalResult> {
   if (!isAdminEmail(admin.email)) return { ok: false, message: "Only admins can approve accounts." };
   const r = await db.user.updateMany({ where: { id: userId, approval: { not: "approved" }, deletedAt: null }, data: { approval: "approved" } });
   if (r.count !== 1) return { ok: false, message: "That account is already approved or doesn't exist." };
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  await ensureSignupCredits(user.id);
   try {
     const line = "Good news: your StoryStar account is ready. Sign in to make your first picture book, starring a child you love.";
     await getEmailProvider().send({
@@ -118,7 +116,7 @@ export async function declineAccount(admin: Pick<User, "email">, userId: string)
 
 /**
  * An admin blocks an account (spending fast, a bot, abuse). It is signed out everywhere, its
- * AI work stops (books being made are marked failed, so they hold no credits and can be tried
+ * AI work stops (books being made are marked failed, so they set nothing aside and can be tried
  * again if it's unblocked), it can't start anything that costs money, and its inbox stays
  * declined if it signs up again. Orders and clean-up still run. unblockAccount reverses it.
  */

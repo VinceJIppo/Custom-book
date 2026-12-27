@@ -1,7 +1,7 @@
-import { creditProblem } from "./credits";
-import { LOCK_BUSY, withMoneyLock } from "./credits/lock";
+import { spendProblem } from "./spending";
+import { LOCK_BUSY, withMoneyLock } from "./spending/lock";
 import { moderate } from "./safety/moderate";
-import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "./credits/spend";
+import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "./spending/spend";
 import { addCost, afterPaid, type Usage } from "./providers/types";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "./cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "./providers/anthropic/limits";
@@ -136,7 +136,7 @@ async function checkThemeText(
 export async function draftCustomTheme(userId: string, input: { description: string; childAge?: number }): Promise<ThemeResult> {
   // Refused before anything else happens, the money lock included.
   if (!(await isThemeAdmin(userId))) return { ok: false, message: THEMES_ADMIN_ONLY };
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ThemeResult, () => draftCustomThemeLocked(userId, input));
 }
 
@@ -147,7 +147,7 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   const hits = findProtectedNames(description);
   if (hits.length) return { ok: false, message: hits[0].message, suggestedThemeIds: hits[0].suggestedThemeIds };
   // The free checks first, then the (paid) word check and the draft.
-  const overLimit = await creditProblem(userId, 0.05);
+  const overLimit = await spendProblem(userId, 0.05);
   if (overLimit) return { ok: false, message: overLimit };
   const cap = getConfig().DAILY_COST_CAP_USD;
   // Admins are charged but never held to the daily limit.

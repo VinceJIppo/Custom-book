@@ -10,13 +10,13 @@ import {
   type JobType,
   type RecordedUsage,
 } from "./queue";
-import { jobCeilingUsd } from "../credits/hold";
+import { jobCeilingUsd } from "../spending/hold";
 import { withCostCeiling } from "../cost/ceiling";
 import { getConfig } from "../config";
 import { db } from "../db";
 import { isAdminEmail } from "../admin";
 import { isPayer } from "../payments/payer";
-import { creditsEnabled, getCredits } from "../credits";
+import { BUY_FIRST, unpaidProblem } from "../books/paid";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
 import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { handlers } from "./handlers";
@@ -27,16 +27,16 @@ import { accountBlockOf } from "../ai/accountBlocked";
 
 /**
  * The worker's backstop behind the checks made when work is started: whether this account's
- * paid job may run now. Blocked accounts never; accounts that haven't paid not while they are
- * more than $1 past their balance, nor once today's free budget is spent. Admins and paying
+ * paid job may run now. Blocked accounts never; work on a book that isn't bought (or whose
+ * payment was refunded or disputed meanwhile) neither; accounts that haven't paid not once today's free budget is spent. Admins and paying
  * customers always may (apart from being blocked).
  */
-async function paidJobProblem(userId: string): Promise<"blocked" | "deficit" | "budget" | null> {
+async function paidJobProblem(userId: string, bookId: string | null): Promise<"blocked" | "unpaid" | "budget" | null> {
   const u = await db.user.findUnique({ where: { id: userId }, select: { approval: true, email: true } });
   if (!u) return null;
   if (u.approval === "rejected" && !isAdminEmail(u.email)) return "blocked";
+  if (bookId && (await unpaidProblem(u.email, bookId))) return "unpaid";
   if (isAdminEmail(u.email) || (await isPayer(userId))) return null;
-  if (creditsEnabled() && (await getCredits(userId)).balanceUsd < -1) return "deficit";
   if (await freeBudgetUsedUp()) return "budget";
   return null;
 }
@@ -58,16 +58,16 @@ export async function runJob(job: GenerationJob) {
     return;
   }
   if (job.userId && AI_JOB_SET.has(job.type)) {
-    const holdUp = await paidJobProblem(job.userId);
+    const holdUp = await paidJobProblem(job.userId, job.bookId);
     if (holdUp === "blocked") {
       // A blocked account's AI work doesn't run (blocking stops its queued jobs; this catches the rest).
       await fail(job, new Error("This account was blocked."), { permanent: true });
       await stopAccountWork(job.userId, "This account was blocked.");
       return;
     }
-    if (holdUp === "deficit") {
-      await fail(job, new Error("Out of credits."), { permanent: true });
-      await onJobGaveUp(job, new Error("Out of credits."));
+    if (holdUp === "unpaid") {
+      await fail(job, new Error(BUY_FIRST), { permanent: true });
+      await onJobGaveUp(job, new Error(BUY_FIRST));
       return;
     }
     if (holdUp === "budget" && optionalExtra(job)) {

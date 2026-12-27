@@ -6,7 +6,7 @@ import { drainQueue, reclaimAbandonedJobs } from "@/lib/jobs/runner";
 import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { explainFailure } from "@/lib/books/progress";
-import { jobCeilingUsd } from "@/lib/credits/hold";
+import { jobCeilingUsd } from "@/lib/spending/hold";
 import { AI_JOB_SET } from "@/lib/jobs/aiJobs";
 import { handlers } from "@/lib/jobs/handlers";
 import { setHandler } from "@/lib/jobs/handlers/illustrate";

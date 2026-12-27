@@ -35,7 +35,6 @@ import NewChild from "@/app/children/new/page";
 import EditGrownUp from "@/app/people/[id]/edit/page";
 import EditPet from "@/app/pets/[id]/edit/page";
 import FamilyFromPhotos from "@/app/family/photos/page";
-import CreditsPage from "@/app/credits/page";
 import PrintInterior from "@/app/print/[bookId]/page";
 import { makeUser, resetDb } from "./helpers";
 
@@ -86,7 +85,7 @@ beforeEach(async () => {
   session.user = user;
   session.refreshed = 0;
 });
-afterEach(() => setEnv({ CREDITS_ENABLED: "false" }));
+afterEach(() => setEnv({ PAY_FIRST: "false" }));
 
 describe("back links at the top of the pages that had none", () => {
   it("the shared link: a real link that names where it goes, 44px tall to tap", () => {
@@ -104,16 +103,9 @@ describe("back links at the top of the pages that had none", () => {
     expectBackLink(renderToStaticMarkup(await EditPet({ params: Promise.resolve({ id: biscuit }), searchParams: Promise.resolve({}) })), `/children/${biscuit}/character`, "Back to Biscuit's page");
   });
 
-  it("the new child page, the family photos page and the credits page go back to My books and characters", async () => {
+  it("the new child page and the family photos page go back to My books and characters", async () => {
     expectBackLink(renderToStaticMarkup(await NewChild()), "/", "My books and characters");
     expectBackLink(renderToStaticMarkup(await FamilyFromPhotos()), "/", "My books and characters");
-    // Credits off, and on.
-    expectBackLink(renderToStaticMarkup(await CreditsPage({ searchParams: Promise.resolve({}) })), "/", "My books and characters");
-    setEnv({ CREDITS_ENABLED: "true" });
-    const credits = renderToStaticMarkup(await CreditsPage({ searchParams: Promise.resolve({}) }));
-    expectBackLink(credits, "/", "My books and characters");
-    // The back link is a quiet link: the page keeps at most its one persimmon button.
-    expect((credits.match(/ss-btn--primary/g) ?? []).length).toBeLessThanOrEqual(1);
   });
 
   it("the print layout preview goes back to the book, and the link never prints", async () => {
@@ -132,7 +124,7 @@ describe("back links at the top of the pages that had none", () => {
 });
 
 describe("Refresh buttons for the messages that ask for a reload", () => {
-  const newer = (over: Partial<NewerDrawingProps> = {}): NewerDrawingProps => ({ bookId: "b1", personId: "p1", name: "Karla", finished: true, ready: false, pages: [2], cover: false, estimateUsd: 0.4, oldUrl: null, newUrl: null, ...over });
+  const newer = (over: Partial<NewerDrawingProps> = {}): NewerDrawingProps => ({ bookId: "b1", personId: "p1", name: "Karla", finished: true, ready: false, pages: [2], cover: false, oldUrl: null, newUrl: null, ...over });
 
   it("a drawing still being finished says to refresh in a minute, with a small secondary Refresh button", () => {
     const html = renderToStaticMarkup(createElement(NewerDrawing, newer()));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { estimateBookCost } from "@/lib/cost/estimate";
 import { STORY_TOKEN_BUDGET, tokenCostUsd } from "@/lib/cost/prices";
-import { jobCeilingUsd, jobEstimate } from "@/lib/credits/hold";
+import { jobCeilingUsd, jobEstimate } from "@/lib/spending/hold";
 
 describe("cost", () => {
   it("prices tokens per million", () => {

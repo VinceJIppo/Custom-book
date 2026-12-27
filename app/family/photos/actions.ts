@@ -5,7 +5,7 @@
  * signed-in parent. Each one reads the parent itself, as the "Add family members" actions do
  * (app/people/actions.ts): getCurrentUser sends a visitor who isn't signed in to sign in and an account
  * waiting for approval to /pending, so calling an action directly gets no further than the page would.
- * The limits and credits are the service's (admins are never limited; everyone else is).
+ * The limits are the service's (admins are never limited; everyone else is).
  * The paid ones (a crop's photo check, and Make with its word checks) answer within the time a
  * visitor can wait (lib/visitorWait.ts), as the other paid actions do.
  */
@@ -48,7 +48,7 @@ export async function startRunAction(version: string): Promise<StartRunResult> {
   return startFamilyPhotoRun(user.id, String(version));
 }
 
-/** Photo checks left this hour, and the drawings the credits cover. */
+/** Photo checks left this hour, and the free drawings left. */
 export async function planAction(): Promise<CheckPlan> {
   const user = await parent();
   if (!user) return { checksLeft: 0, nextCheckAt: null, drawingsCovered: null };

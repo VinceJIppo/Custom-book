@@ -4,7 +4,7 @@
  * Every charged cost is also written to SpendLog, which is never deleted with an account,
  * child or book, and is dated when the cost was charged. So deleting things can't reset the
  * daily numbers, and a retried job's cost counts on the day it was spent. The budget also
- * counts what free accounts' unfinished work may still cost (lib/credits/hold.ts), so many
+ * counts what free accounts' unfinished work may still cost (lib/spending/hold.ts), so many
  * books started at once can't all fit under it.
  */
 import type { Prisma } from "@prisma/client";
@@ -12,7 +12,7 @@ import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
 import { isPayer } from "../payments/payer";
-import { heldByUser } from "../credits/hold";
+import { heldByUser } from "../spending/hold";
 
 /** Midnight at the start of today, server time (UTC on the hosting servers). */
 export function startOfToday(now = new Date()) {

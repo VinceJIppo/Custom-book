@@ -13,7 +13,7 @@ import { enqueue, enqueueMany } from "../queue";
 import { getImageProvider } from "../../providers/registry";
 import { supportsBatch, type BatchImageProvider, type BatchItem, type BatchResult, type BatchState, type ImageProvider } from "../../providers/image/types";
 import { afterPaid, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../../providers/types";
-import { chargeUsage } from "../../credits";
+import { recordCost } from "../../spending";
 import { getStorage, keys } from "../../storage";
 import { coverArtArgs, pageArtArgs, prepareIllustration } from "./illustrate";
 import type { JobOutcome } from "../types";
@@ -207,7 +207,7 @@ async function chargeFinishedBatches(poll: { id: string; userId: string; bookId:
     for (const n of names) statuses.push(await provider.getIllustrationBatch(n, { images: false }));
     const cost = batchCost(provider.name, statuses);
     if (!cost?.costUsd) return;
-    await chargeUsage(poll.userId, cost.costUsd, { bookId: poll.bookId, jobId: poll.id, note: "book.batch.poll (cancelled)" });
+    await recordCost(poll.userId, cost.costUsd, { bookId: poll.bookId, jobId: poll.id, note: "book.batch.poll (cancelled)" });
     log.info("Charged a finished overnight batch whose book is being deleted", { jobId: poll.id, costUsd: cost.costUsd });
   } catch (err) {
     log.warn("Couldn't check a finished overnight batch before deleting it", { jobId: poll.id, err: err instanceof Error ? err.message : String(err) });

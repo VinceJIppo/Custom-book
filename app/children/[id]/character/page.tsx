@@ -13,6 +13,7 @@ import { CharacterBibleSchema } from "@/lib/schemas/story";
 import { babyLookFacts, canStarInGrandparentStory, canStarInPetStory, dogLookFacts, isDogSpecies, parseBabyLook, petDescription, profileSubject } from "@/lib/schemas/child";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { isAdminEmail } from "@/lib/admin";
+import { WAITING_BOOK } from "@/lib/children/service";
 import { approveSheetAction, deleteChildAction, deletePhotoAction, setDeleteOriginalsAction } from "@/app/actions";
 import { bookStatusLabel, bookStatusPill } from "@/lib/books/statusLabels";
 import { ApproveSheetButton, BibleForm, PhotoUpload, StartSheetForm } from "@/components/CharacterForms";
@@ -120,7 +121,7 @@ export default async function CharacterPage({
   const chosen = approved[0];
   const fromDrawing = !newborn && photos.length === 0 && !dogLook && !!chosen && chosen.selectedIndex != null && !chosen.gone[chosen.selectedIndex];
   const canStart = newborn ? !!baby : photos.length > 0 || !!dogLook || fromDrawing;
-  // As many tries as the parent likes: each is paid for with credits.
+  // As many tries as the parent likes: the free drawings and the daily limits say how many (lib/spending).
   const canDrawAgain = canStart;
   const waiting = drafts.find((s) => s.status === "draft");
   // The page's one persimmon button (or none while a drawing is on its way).
@@ -229,11 +230,6 @@ export default async function CharacterPage({
       {sp.characterDeleted && (
         <p className="ss-note ss-note--success" role="status">
           Character deleted. Its pictures have been erased.
-        </p>
-      )}
-      {sp.deleteError && (
-        <p className="ss-note ss-note--error" role="alert">
-          {sp.deleteError}
         </p>
       )}
       {sp.approveError && (
@@ -508,7 +504,7 @@ export default async function CharacterPage({
           </form>
           {sp.deleteError && (
             <p className="ss-note ss-note--error mt-3" role="alert">
-              The name didn&apos;t match, so nothing was deleted.
+              {sp.deleteError === "order" ? WAITING_BOOK : "The name didn't match, so nothing was deleted."}
             </p>
           )}
         </div>

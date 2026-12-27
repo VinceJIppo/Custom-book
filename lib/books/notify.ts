@@ -1,6 +1,7 @@
 /** "Your book is ready" and "Your story is ready" emails. Best effort: a failed email never breaks a book. */
 import type { Book } from "@prisma/client";
 import { db } from "../db";
+import { waitingOrderFor } from "./paid";
 import { getConfig } from "../config";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
@@ -59,7 +60,9 @@ export async function notifyBookReady(bookId: string) {
     if (!book || !emailsWhenPicturesDone(book, book.user.email)) return;
     const title = book.title || "Your book";
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
-    const line = `The pictures for "${title}" are finished. Open it to read it, change any page, or order a printed copy.`;
+    const line = (await waitingOrderFor(book.userId, book.id))
+      ? `The pictures for "${title}" are finished. Open it to read it, change any page, then approve it so we can print it.`
+      : `The pictures for "${title}" are finished. Open it to read it, change any page, or order a printed copy.`;
     const help = !book.user.homeScreenAppAt && (await firstReadyBook(book)) ? homeScreenUrl() : null;
     await getEmailProvider().send({
       to: book.user.email,

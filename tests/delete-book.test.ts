@@ -11,7 +11,7 @@ import { linksOf, openPile, savePile } from "@/lib/books/pile";
 import { createAndStartBook } from "@/lib/books/service";
 import { createChild } from "@/lib/children/service";
 import { resetConfigCache } from "@/lib/config";
-import { chargeUsage } from "@/lib/credits";
+import { recordCost } from "@/lib/spending";
 import { dailyUsage } from "@/lib/cost/usage";
 import { db } from "@/lib/db";
 import { enqueue } from "@/lib/jobs/queue";
@@ -90,18 +90,13 @@ async function wholeBook() {
 
 describe("deleting a book", () => {
   it("erases the book made from start to finish and leaves the child, their character and the other books", async () => {
-    vi.stubEnv("CREDITS_ENABLED", "true");
-    resetConfigCache();
     const made = await wholeBook();
     const page = await db.page.findFirstOrThrow({ where: { bookId: made.id, imageKey: { not: null } } });
     expect(await getStorage().exists(page.imageKey!)).toBe(true);
     // The offline providers cost nothing: what a real picture would have.
-    await chargeUsage(user.id, 0.25, { bookId: made.id, note: "page.illustrate" });
+    await recordCost(user.id, 0.25, { bookId: made.id, note: "page.illustrate" });
     const before = await dailyUsage(user.id);
     expect(before).toEqual({ books: 1, costUsd: 0.25 });
-    const credits = () => db.creditEntry.findMany({ where: { userId: user.id }, orderBy: { id: "asc" } });
-    const spent = await credits();
-    expect(spent.filter((e) => e.bookId === made.id)).toHaveLength(1);
     const other = await stored();
 
     const r = await deleteBook(user.id, made.id);
@@ -110,12 +105,11 @@ describe("deleting a book", () => {
     expect(await there(made.id)).toBe(false);
     expect(await getStorage().exists(page.imageKey!)).toBe(false);
     for (const left of [db.page.count({ where: { bookId: made.id } }), db.generationJob.count({ where: { bookId: made.id } })]) expect(await left).toBe(0);
-    // Everyone and everything else is as it was, today's limits and the credit history too.
+    // Everyone and everything else is as it was, today's limits too.
     expect(await db.childProfile.count({ where: { id: made.childId } })).toBe(1);
     expect(await there()).toBe(true);
     expect(await getStorage().exists(other)).toBe(true);
     expect(await dailyUsage(user.id)).toEqual(before);
-    expect(await credits()).toEqual(spent);
   }, 60_000);
 
   it("only for its own parent", async () => {
@@ -384,7 +378,7 @@ describe("the page around it", () => {
       (e: { digest?: string }) => decodeURIComponent(e.digest?.split(";")[2] ?? ""),
     );
   };
-  const section = async (id = book.id, making = false, credits = false) => renderToStaticMarkup(DeleteBookSection({ bookId: id, title: "Teddy and the Otter Moon", making, credits, deletion: await bookDeletion(user.id, id) }));
+  const section = async (id = book.id, making = false) => renderToStaticMarkup(DeleteBookSection({ bookId: id, title: "Teddy and the Otter Moon", making, deletion: await bookDeletion(user.id, id) }));
 
   it("goes back to the bookshelf, which says it is deleted, or says why beside the button", async () => {
     await order(user, book.id, "in_production");
@@ -409,10 +403,10 @@ describe("the page around it", () => {
     expect(plain).toContain("Delete this book</summary>");
     expect(plain).not.toMatch(/<details[^>]* open/);
     expect(plain).toContain('data-testid="delete-book"');
-    for (const extra of ["still being made", "past orders", "Credits already used", "shipped recently"]) expect(plain).not.toContain(extra);
+    for (const extra of ["still being made", "past orders", "shipped recently"]) expect(plain).not.toContain(extra);
     await order(user, book.id, "refunded");
-    const more = await section(book.id, true, true);
-    for (const extra of ["still being made", "past orders", "Credits already used"]) expect(more).toContain(extra);
+    const more = await section(book.id, true);
+    for (const extra of ["still being made", "past orders"]) expect(more).toContain(extra);
   });
 
   it("asks to keep a book whose printed copy shipped in the last 45 days, arrived or not", async () => {

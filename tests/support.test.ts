@@ -349,10 +349,10 @@ describe("the reply time", () => {
   });
 });
 
-describe("the Payments and credits choices", () => {
-  it("never offer to cancel a paid order, which can't be cancelled", () => {
+describe("the Payments and refunds choices", () => {
+  it("offer to cancel or fix an order just paid for, and nothing about credits", () => {
     const labels = CATEGORIES.billing.asks.kind!.options.map((o) => o.label);
-    expect(labels).toContain("A mistake in an order I just paid for");
-    for (const l of labels) expect(l, l).not.toMatch(/cancel/i);
+    expect(labels).toContain("Cancel or fix an order I just paid for");
+    for (const l of labels) expect(l, l).not.toMatch(/credit/i);
   });
 });

@@ -17,7 +17,6 @@ vi.mock("next/navigation", async (importOriginal) => ({
 }));
 
 import { makeHookHarness } from "./hookHarness";
-import { CreditBadge } from "@/components/CreditBadge";
 import { AutoRefresh, REFRESH_MS, WATCH_LIMIT_MS } from "@/components/AutoRefresh";
 
 /** A stand-in for the browser's document: shown, with its visibilitychange listeners. */
@@ -48,34 +47,6 @@ afterEach(() => {
 });
 
 const html = (el: unknown) => renderToStaticMarkup(el as ReactElement);
-const flush = () => new Promise((r) => setTimeout(r, 0));
-
-describe("the header's credit balance (components/CreditBadge.tsx)", () => {
-  it("asks for nothing on the page that brought its balance, and asks again on each later page", async () => {
-    const fetcher = vi.fn(async () => Response.json({ balanceUsd: 3.25 }));
-    vi.stubGlobal("fetch", fetcher);
-    const h = harness.current!;
-    nav.path = "/books/b1";
-    expect(html(h.render(CreditBadge, { initial: 5 }))).toContain("$5.00");
-    // Drawn again on the same page (a re-render, React's double run of effects): still nothing.
-    h.render(CreditBadge, { initial: 5 });
-    expect(fetcher).not.toHaveBeenCalled();
-    // Another page (the header isn't drawn again on the way): the balance is asked for.
-    nav.path = "/cart";
-    h.render(CreditBadge, { initial: 5 });
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    await flush();
-    expect(html(h.render(CreditBadge, { initial: 5 }))).toContain("$3.25");
-    expect(fetcher).toHaveBeenCalledTimes(1);
-  });
-
-  it("a header drawn again by the server (a refresh) shows the balance it brings", () => {
-    vi.stubGlobal("fetch", vi.fn());
-    const h = harness.current!;
-    expect(html(h.render(CreditBadge, { initial: 5 }))).toContain("$5.00");
-    expect(html(h.render(CreditBadge, { initial: 0.5 }))).toContain("$0.50");
-  });
-});
 
 describe("a page waiting for its work (components/AutoRefresh.tsx)", () => {
   /** Answers app/api/busy the way `answer` says, counting each ask. */

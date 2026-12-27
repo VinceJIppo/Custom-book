@@ -119,8 +119,9 @@ export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) =>
  * page may show its "put StoryStar on your home screen" tips (lib/homeScreen/tips.ts, asked on the
  * server): while the pictures are painted, and under the finished book with "Hide this tip".
  * `gift`: the parent may send this book as a digital gift (lib/books/gift.ts giftAllowed).
+ * `approve`: it is bought already and waits for the parent to approve it for printing (lib/books/paid.ts).
  */
-export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false, gift = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean; gift?: boolean }) {
+export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false, gift = false, approve = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean; gift?: boolean; approve?: boolean }) {
   const [state, setState] = useState(initial);
   const generating = state.status === "generating";
   const router = useRouter();
@@ -198,10 +199,10 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
                 <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z" />
                 <path d="M4 19a2 2 0 0 1 2-2h13" />
               </svg>
-              Order a printed copy
+              {approve ? "Print my book" : "Order a printed copy"}
             </Link>
             {/* Several books in one order are printed and shipped together. */}
-            {state.status === "ready" && (
+            {state.status === "ready" && !approve && (
               <form action={addToCartAction}>
                 <input type="hidden" name="bookId" value={bookId} />
                 <button className="ss-btn ss-btn--secondary" data-testid="add-to-cart">
@@ -277,7 +278,7 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
                 : emailsWhenDone
                   ? "Pictures take about 10 to 20 minutes. You can close this page; we'll email you when the book is ready."
                   : "You can leave this page; the book keeps going in the background."}{" "}
-            Spent so far: ${p.costUsd.toFixed(4)}
+            {admin && `Spent so far: $${p.costUsd.toFixed(4)}`}
           </p>
           {/* No "Hide this tip": it goes away by itself when the book is done. Hidden inside the home screen app (ss-home-tip). */}
           {homeScreenTips && generating && p.phase === "pictures" && <HomeScreenTip className="mt-3">put StoryStar on your home screen and this book is one tap away when it&apos;s ready.</HomeScreenTip>}

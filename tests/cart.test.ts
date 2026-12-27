@@ -14,7 +14,6 @@ import { MockEmailProvider } from "@/lib/providers/email/mock";
 import type { CreateOrderInput, PrintQuote } from "@/lib/providers/print/types";
 import { fulfillCheckout, pricingConfig, resendOrder, shippingQuotes, startCheckout } from "@/lib/orders/service";
 import { addToCart, cartCount, cartQuotes, getCart, removeFromCart, setCartQuantity, startCartCheckout, stepCartQuantity } from "@/lib/orders/cart";
-import { restoreOrderReward, takeBackOrderReward, grantCredits } from "@/lib/credits";
 import { customerLines, priceQuote } from "@/lib/orders/pricing";
 import { MAX_COPIES, MAX_ORDER_BOOKS, orderTitle } from "@/lib/orders/items";
 import { resetConfigCache } from "@/lib/config";
@@ -32,20 +31,19 @@ function setEnv(vars: Record<string, string | undefined>) {
 
 describe("pricing several books, and an admin's order at cost", () => {
   const printer: PrintQuote = { currency: "USD", shippingLevel: "GROUND", printCost: 30, shippingCost: 8, fulfillmentCost: 1, fees: 0, tax: 0, total: 39, itemCosts: [10, 20] };
-  const cfg = { marginPercent: 20, marginFlatUsd: 1, coverCardFees: true, creditChargeUsd: 5 };
+  const cfg = { marginPercent: 20, marginFlatUsd: 1, coverCardFees: true };
 
-  it("takes the flat margin and the account credit once per book, never on shipping", () => {
+  it("takes the flat margin once per book, never on shipping", () => {
     const one = priceQuote(printer, cfg, {}, 1);
     const three = priceQuote(printer, cfg, {}, 3);
     expect(one.margin).toBe(7.2); // 20% of 31 + 1
     expect(three.margin).toBe(9.2); // 20% of 31 + 3
-    expect(three.creditCharge).toBe(15);
     expect(three.copies).toBe(3);
   });
 
-  it("charges an admin what the printer charges plus the card fee: no margin, no credit", () => {
+  it("charges an admin what the printer charges plus the card fee: no margin", () => {
     const q = priceQuote(printer, { ...cfg, atCost: true }, {}, 3);
-    expect(q).toMatchObject({ margin: 0, creditCharge: 0, atCost: true });
+    expect(q).toMatchObject({ margin: 0, atCost: true });
     // Only the card fee on top of the printer's total.
     expect(q.totalCents).toBe(Math.ceil((3900 + 30) / (1 - 0.029)));
     expect(q.cardFees).toBeGreaterThan(0);
@@ -57,14 +55,13 @@ describe("pricing several books, and an admin's order at cost", () => {
       { title: "Moon Book", quantity: 1 },
       { title: "Sea Book", quantity: 2 },
     ]);
-    expect(lines.map((l) => l.label)).toEqual(["Book: Moon Book", "Book: Sea Book (2 copies)", "Shipping (all books together)", "Account credit"]);
+    expect(lines.map((l) => l.label)).toEqual(["Book: Moon Book", "Book: Sea Book (2 copies)", "Shipping (all books together)"]);
     expect(lines.reduce((s, l) => s + l.cents, 0)).toBe(q.totalCents);
     // Sea Book costs the printer twice as much (two copies), so it carries about twice the share.
     expect(Math.abs(lines[1].cents - 2 * lines[0].cents)).toBeLessThanOrEqual(2);
     expect(lines[2].cents).toBe(800);
-    expect(lines[3].cents).toBe(1500);
     // One book reads as before.
-    expect(customerLines(priceQuote({ ...printer, itemCosts: undefined }, cfg), "Moon Book").map((l) => l.label)).toEqual(["Book: Moon Book", "Shipping", "Account credit"]);
+    expect(customerLines(priceQuote({ ...printer, itemCosts: undefined }, cfg), "Moon Book").map((l) => l.label)).toEqual(["Book: Moon Book", "Shipping"]);
   });
 
   it("names an order without a comma", () => {
@@ -76,7 +73,7 @@ describe("pricing several books, and an admin's order at cost", () => {
   it("prices admins at cost and everyone else with the margin", () => {
     setEnv({ ADMIN_EMAILS: "boss@storystar.test" });
     try {
-      expect(pricingConfig("boss@storystar.test")).toMatchObject({ marginPercent: 0, marginFlatUsd: 0, creditChargeUsd: 0, atCost: true });
+      expect(pricingConfig("boss@storystar.test")).toMatchObject({ marginPercent: 0, marginFlatUsd: 0, atCost: true });
       expect(pricingConfig("parent@example.com").atCost).toBeUndefined();
       expect(pricingConfig("parent@example.com").marginPercent).toBeGreaterThan(0);
     } finally {
@@ -230,36 +227,6 @@ describe("the cart: several books in one order, one print job and one parcel", (
     }
   });
 
-  it("gives the account credit for every book, and none on an admin's order at cost", async () => {
-    setEnv({ CREDITS_ENABLED: "true", CREDIT_PER_BOOK_USD: "5", ADMIN_EMAILS: "boss@storystar.test" });
-    try {
-      await addToCart(userId, books[0].id);
-      await addToCart(userId, books[1].id);
-      await setCartQuantity(userId, books[1].id, 2);
-      const start = await startCartCheckout(userId, { key: (await getCart(userId)).key, address, shippingLevel: "MAIL" });
-      if (!start.ok) throw new Error(start.message);
-      const order = await db.order.findUniqueOrThrow({ where: { id: start.orderId } });
-      expect((order.quote as { creditCharge: number }).creditCharge).toBe(15);
-      (getPaymentProvider() as MockPaymentProvider).pay(order.checkoutSessionId!);
-      await fulfillCheckout(order.checkoutSessionId!);
-      const reward = await db.creditLot.findUniqueOrThrow({ where: { sourceKey: `order:${order.id}` } });
-      expect(reward.amountUsd).toBe(15);
-
-      // The admin's own books: at cost, so no margin, no credit charge and no credit.
-      const boss = await db.user.update({ where: { id: userId }, data: { email: "boss@storystar.test" } });
-      await addToCart(boss.id, books[0].id);
-      const own = await startCartCheckout(boss.id, { key: (await getCart(boss.id)).key, address, shippingLevel: "MAIL" });
-      if (!own.ok) throw new Error(own.message);
-      const ownOrder = await db.order.findUniqueOrThrow({ where: { id: own.orderId } });
-      expect(ownOrder.quote).toMatchObject({ margin: 0, creditCharge: 0, atCost: true });
-      (getPaymentProvider() as MockPaymentProvider).pay(ownOrder.checkoutSessionId!);
-      await fulfillCheckout(ownOrder.checkoutSessionId!);
-      expect(await db.creditLot.findUnique({ where: { sourceKey: `order:${ownOrder.id}` } })).toBeNull();
-    } finally {
-      setEnv({ CREDITS_ENABLED: undefined, CREDIT_PER_BOOK_USD: undefined, ADMIN_EMAILS: undefined });
-    }
-  });
-
   it("won't check out while a book is still being made ready, or a book twice", async () => {
     await addToCart(userId, books[0].id);
     await db.page.updateMany({ where: { bookId: books[0].id, kind: "story", storyNumber: 1 }, data: { text: "A brand new first line." } });
@@ -367,21 +334,4 @@ describe("the cart: several books in one order, one print job and one parcel", (
     expect(ids).toEqual([order.id, `${order.id}-2`]);
   });
 
-  it("a refund after a won chargeback takes back the book credits given back too", async () => {
-    setEnv({ CREDITS_ENABLED: "true" });
-    try {
-      const orderId = "order-for-credits";
-      await db.$transaction(async (tx) => {
-        await grantCredits(userId, 10, "order", { sourceKey: `order:${orderId}`, orderId }, tx);
-        await takeBackOrderReward(userId, orderId, "Order charged back: book credits removed", tx);
-        await restoreOrderReward(userId, orderId, tx);
-      });
-      expect((await db.creditLot.findUniqueOrThrow({ where: { sourceKey: `order-restored:${orderId}` } })).remainingUsd).toBe(10);
-      await db.$transaction((tx) => takeBackOrderReward(userId, orderId, "Refunded", tx));
-      const lots = await db.creditLot.findMany({ where: { sourceKey: { in: [`order:${orderId}`, `order-restored:${orderId}`] } } });
-      expect(lots.map((l) => l.remainingUsd)).toEqual([0, 0]);
-    } finally {
-      setEnv({ CREDITS_ENABLED: undefined });
-    }
-  });
 });

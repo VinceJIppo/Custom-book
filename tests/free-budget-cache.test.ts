@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
 import { forgetFreeBudget, freeBudgetProblem, freeBudgetUsedUp, NEAR_BUDGET_SHARE } from "@/lib/cost/siteBudget";
-import { SITE_BUSY, SITE_LOCK_WAIT_MS, SiteLockBusyError, withSiteLock } from "@/lib/credits/lock";
+import { SITE_BUSY, SITE_LOCK_WAIT_MS, SiteLockBusyError, withSiteLock } from "@/lib/spending/lock";
 import { makeUser, resetDb } from "./helpers";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

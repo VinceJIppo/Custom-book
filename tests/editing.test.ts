@@ -3,7 +3,6 @@ import { db } from "@/lib/db";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import type { ModelCaller, ModelCallResult } from "@/lib/providers/anthropic/client";
-import { getCredits } from "@/lib/credits";
 import { resetConfigCache } from "@/lib/config";
 import { createChild, createGrownUp } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
@@ -151,11 +150,9 @@ describe("single-page editing", () => {
     }
     const spentByUser = async () => (await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
     beforeEach(() => {
-      process.env.CREDITS_ENABLED = "true";
       resetConfigCache();
     });
     afterEach(() => {
-      process.env.CREDITS_ENABLED = "false";
       delete process.env.COST_CEILING_FACTOR;
       resetConfigCache();
       resetProviders();
@@ -163,7 +160,6 @@ describe("single-page editing", () => {
 
     it("charges a rewrite the AI service refuses and leaves the page as it was", async () => {
       const p = await storyPage(2);
-      const before = (await getCredits(userId)).balanceUsd;
       claudeAnswering({ text: "", stopReason: "refusal" }); // 1,000 in and 2,000 out: $0.022
       const r = await reviseTextWithAI(userId, p.id, "make it shorter");
       expect(r).toEqual({ ok: false, message: "The AI service declined this request. Try different wording or a different theme." });
@@ -175,7 +171,6 @@ describe("single-page editing", () => {
       expect(rows[0]).toMatchObject({ pageId: p.id, costUsd: 0.022, status: "succeeded" });
       expect((rows[0].payload as { failed?: string }).failed).toMatch(/declined/);
       expect(await spentByUser()).toBeCloseTo(0.022, 6);
-      expect((await getCredits(userId)).balanceUsd).toBeCloseTo(before - 0.022, 6);
     });
 
     it("charges a rewrite that gives up after its tries, with every try's cost", async () => {

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { getConfig, resetConfigCache } from "@/lib/config";
+import { getConfig } from "@/lib/config";
 import { SHIPPING } from "@/lib/legal/shipping";
 import { TERMS } from "@/lib/legal/terms";
 import type { LegalPage, LegalSection } from "@/lib/legal/types";
@@ -48,21 +48,15 @@ describe("the terms page", () => {
     expect(TERMS.lede).toMatch(/Lulu, our print partner, is responsible for the quality of the printing/);
   });
 
-  it("gives credits the expiry the app really uses (the CREDIT_EXPIRY_MONTHS default)", () => {
-    const saved = process.env.CREDIT_EXPIRY_MONTHS;
-    delete process.env.CREDIT_EXPIRY_MONTHS;
-    resetConfigCache();
-    try {
-      const months = getConfig().CREDIT_EXPIRY_MONTHS;
-      const credits = TERMS.sections.flatMap(all).find((s) => s.id === "credits")!;
-      expect(credits.bullets.join(" ")).toContain(`Each batch of credits expires ${months} months after it is added`);
-      // No other credit expiry anywhere in the Terms.
-      expect(JSON.stringify(TERMS).match(/expires? \S+ (months?|years?|days?)/g)).toEqual([`expires ${months} months`]);
-    } finally {
-      if (saved === undefined) delete process.env.CREDIT_EXPIRY_MONTHS;
-      else process.env.CREDIT_EXPIRY_MONTHS = saved;
-      resetConfigCache();
-    }
+  it("promises the picture changes and rewrites the app really gives with a book", () => {
+    const cfg = getConfig();
+    const part = TERMS.sections.flatMap(all).find((s) => s.id === "changes-that-come-with-your-book")!;
+    expect(part.bullets.join(" ")).toContain(`${cfg.PICTURE_CHANGES_PER_BOOK} picture changes: each page or cover`);
+    expect(part.bullets.join(" ")).toContain(`${cfg.STORY_REWRITES_PER_BOOK} story rewrites: each time`);
+  });
+
+  it("sells no credits any more, on any page a customer reads", () => {
+    for (const f of ["lib/legal/terms.ts", "lib/legal/shipping.ts", "app/privacy/page.tsx", "app/contact/page.tsx", "components/Landing.tsx", "app/page.tsx", "app/account/page.tsx"]) expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/\bcredits?\b/i);
   });
 
   it("states the owner's dispute terms and liability cap", () => {
@@ -81,14 +75,6 @@ describe("the terms page", () => {
     }
     // The rules are named once, not "its consumer rules" as well.
     expect(text).not.toMatch(/consumer rules/);
-  });
-
-  it("promises credits from purchases only once real payments start", () => {
-    const credits = TERMS.sections.flatMap(all).find((s) => s.id === "credits")!;
-    expect(credits.bullets.join(" ")).toContain("Once StoryStar starts taking real payments, you also get credits with every printed book you buy");
-    // The old promise with no condition: a sentence that starts with it, anywhere in the Terms.
-    const sentences = TERMS.sections.flatMap(all).flatMap((s) => [...s.paragraphs, ...s.bullets]).flatMap((t) => t.split(/(?<=[.!?:])\s+/));
-    for (const s of sentences) expect(s, s).not.toMatch(/^you also get credits with every printed book/i);
   });
 });
 
@@ -117,24 +103,24 @@ describe("the claim windows and cancelling", () => {
     }
   });
 
-  it("say a paid order can't be cancelled or changed except a late one, and that Lulu may still fix a wrong address before it ships", () => {
-    expect(terms).toContain("Once you pay, you can't cancel or change an order. The only exception to cancelling is an order that is running late, as section 10 explains.");
+  it("say a book can be cancelled until its words are approved, and not once it goes to the printer except a late one", () => {
+    expect(terms).toContain("You can cancel a book you bought for a full refund until you approve its words.");
+    expect(terms).toContain("When you approve a finished book for printing, or pay for another copy of one, it goes to Lulu right away");
+    expect(terms).toContain("From then on you can't cancel or change the order. The only exception to cancelling is an order that is running late, as section 10 explains.");
     expect(terms).toContain("Lulu can sometimes change the address before the book ships, but it can't promise to.");
-    expect(shipping).toContain("Once you pay, your book goes to the printer right away, and the order can't be cancelled or changed. If you notice a mistake in the address, [contact us](/contact?topic=where#help) straight away.");
+    expect(shipping).toContain("Once you approve your finished book it goes to the printer right away, and the order can't be cancelled or changed. If you notice a mistake in the address, [contact us](/contact?topic=where#help) straight away.");
     expect(shipping).toContain("The printer can sometimes change the address before the book ships, but it can't promise to.");
     expect(shipping).toContain("If a book can't be delivered because the address was wrong, it isn't replaced or refunded.");
+    expect(contact).toContain("You can cancel a book for a full refund until you approve its words.");
     // Once, in the billing answer, with the late order exception the Terms give (sections 10 and 12).
-    expect(contact.match(/Once you pay, an order can't be cancelled or changed\./g)).toHaveLength(1);
+    expect(contact.match(/Once a book is with the printer, the order can't be cancelled or changed\./g)).toHaveLength(1);
     expect(contact).toContain(
-      "Once you pay, an order can't be cancelled or changed. The only exception to cancelling is an order that is running late: if we tell you it won't ship in time, you can cancel it for a full refund before it ships.",
+      "Once a book is with the printer, the order can't be cancelled or changed. The only exception to cancelling is an order that is running late: if we tell you it won't ship in time, you can cancel it for a full refund before it ships.",
     );
     expect(terms).toContain("You can then choose to cancel it for a full refund.");
     expect(contact).toContain("Lulu can sometimes change the address before the book ships, but it can't promise to.");
-    // Nothing offers to cancel within a window after paying any more.
-    for (const t of [terms, shipping, contact]) {
-      expect(t).not.toMatch(/of paying|try to stop it|cancel an order you just paid/i);
-      expect(t).not.toMatch(/once printing starts/i);
-    }
+    // Paying no longer sends a book to the printer by itself, so nothing says it does.
+    for (const t of [terms, shipping, contact]) expect(t).not.toMatch(/once you pay, (your|a|an) (book|order)/i);
   });
 });
 

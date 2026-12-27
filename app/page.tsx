@@ -9,14 +9,11 @@ import { publicMetadata } from "@/lib/shareMeta";
 import { nextGiftDate } from "@/lib/orders/giftDates";
 import { getConfig } from "@/lib/config";
 import { Star } from "@/components/brand/Star";
+import { titleBeforeWriting } from "@/lib/books/paid";
 import { bookThumbs, portraits } from "@/lib/books/thumbs";
 import { activeProviderNames } from "@/lib/providers/registry";
-import { CreditsCard } from "@/components/CreditsCard";
-import { paymentsGiveCredits } from "@/lib/payments/realMoney";
-import { getCredits } from "@/lib/credits";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 import { drawingsWaiting } from "@/lib/characters/ready";
-import { viewerTimeZone } from "@/lib/time";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
@@ -24,7 +21,7 @@ import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
 export const dynamic = "force-dynamic";
 
 export const generateMetadata = () =>
-  publicMetadata("/", "StoryStar | Picture books where your child is the star", "Upload one photo and your child becomes the hero of a hardcover picture book. Pick a story, preview it before you buy and add a dedication.");
+  publicMetadata("/", "StoryStar | Picture books where your child is the star", "Upload one photo and your child becomes the hero of a hardcover picture book. Pick a story, add a dedication and see every page before it is printed.");
 
 /** Monogram fills for children without a character picture (text on them is on-accent). */
 const MONO = ["bg-ballet", "bg-buttercup", "bg-sage"];
@@ -39,19 +36,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const kids = await db.childProfile.findMany({
     where: { userId: user.id, kind: "child" },
     orderBy: { createdAt: "asc" },
-    include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
+    include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true, options: true, themeSnapshot: true } } },
   });
   // A pet or a grandparent who stars in their own book gets a shelf too, after the children.
   const starPets = await db.childProfile.findMany({
     where: { userId: user.id, kind: { in: ["pet", "grownup"] }, books: { some: {} } },
     orderBy: { createdAt: "asc" },
-    include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true } } },
+    include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true, options: true, themeSnapshot: true } } },
   });
   const children = [...kids, ...starPets];
   // A book needs someone to star in it; the new-book page picks who (and explains when nobody can yet).
   const canStartBook = kids.length + grownUps.length + pets.length > 0;
   const providers = activeProviderNames();
-  const [credits, thumbs, faces, waiting, zone, tips] = await Promise.all([getCredits(user.id), bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id), viewerTimeZone(), homeScreenTipsWanted(user)]);
+  const [thumbs, faces, waiting, tips] = await Promise.all([bookThumbs(children.flatMap((c) => c.books)), portraits(children), drawingsWaiting(user.id), homeScreenTipsWanted(user)]);
   // A returning parent with a book to read again: a quiet home screen tip below the shelves (lib/homeScreen/tips.ts).
   const homeScreenTip = tips && children.some((c) => c.books.some((b) => b.status === "ready"));
 
@@ -88,7 +85,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               <Star className="h-3 w-3 rotate-[18deg] text-persimmon" />
             </span>
           </h1>
-          <p className="mt-2 max-w-md text-ink-muted">Make a picture book where a child you love is the star, then order a keepsake copy to hold.</p>
+          <p className="mt-2 max-w-md text-ink-muted">Make a picture book where a child you love is the star, then hold it in your hands as a hardcover.</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {/* The one primary action here: a new book for anyone in the family. On an empty shelf the
@@ -109,8 +106,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
           </Link>
         </div>
       </div>
-
-      {credits.enabled && <CreditsCard c={credits} canBuy={paymentsGiveCredits(user.email)} zone={zone} />}
 
       {children.length === 0 ? (
         <div className="ss-card ss-card--piped px-6 py-10 text-center sm:py-12">
@@ -175,13 +170,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={thumbs[b.id]} alt="" className="h-full w-full object-cover" />
                             ) : (
-                              <span className="flex h-full w-full items-center justify-center p-3 text-center font-display text-sm text-ink-muted">{b.status === "story_review" ? "Story ready to read" : "Painting..."}</span>
+                              <span className="flex h-full w-full items-center justify-center p-3 text-center font-display text-sm text-ink-muted">{b.status === "story_review" ? "Story ready to read" : b.status === "unpaid" ? "Ready when you are" : "Painting..."}</span>
                             )}
                           </span>
                           {/* Spine and resting shadow, drawn over the picture. */}
                           <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[var(--radius-book)] shadow-book" />
                         </span>
-                        <span className="mt-3 block font-display text-[17px] leading-[22px] break-words group-hover:text-delft">{b.title ?? "New story"}</span>
+                        <span className="mt-3 block font-display text-[17px] leading-[22px] break-words group-hover:text-delft">{b.status === "unpaid" ? titleBeforeWriting(b) : (b.title ?? "New story")}</span>
                         <span className={`mt-1.5 ${bookStatusPill(b.status)}`}>{bookStatusLabel(b.status)}</span>
                       </Link>
                     </li>

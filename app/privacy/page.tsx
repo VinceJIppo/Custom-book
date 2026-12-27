@@ -242,9 +242,6 @@ export default function PrivacyPage() {
             the checkout and the payment, so we can confirm it and give refunds. We never see or store your full card number.
           </li>
           <li>
-            <Label>Credits:</Label> your balance, each batch of credits with its expiry date, what each step of your books used, and any credit packs you bought.
-          </li>
-          <li>
             <Label>Messages to us:</Label> what you write on our Contact us page, your email address and any name you give, the order or book you choose, your answers to its questions, photos you attach of a
             damaged or misprinted book, the page you came from, any error reference and which version of StoryStar you were using. We refuse a message that holds a card number, and we remove the code from
             any sign-in link pasted into one. Each message is also emailed to our support inbox, without its photos.
@@ -282,7 +279,7 @@ export default function PrivacyPage() {
             an account was deleted;
           </li>
           <li>to answer your messages and take printing and delivery claims to Lulu for you;</li>
-          <li>to keep StoryStar safe and fair: stopping bots and misuse, keeping the welcome credits to one per person, and limiting how much free AI work can be used each day;</li>
+          <li>to keep StoryStar safe and fair: stopping bots and misuse, keeping the free drawings to one set per person, and limiting how much free AI work can be used each day;</li>
           <li>to keep the records our accounts and the law require.</li>
         </ul>
         <p>We never use your photos, characters or books for marketing, for the examples on this site, or to train anything.</p>
@@ -432,7 +429,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-6">
           <li>
             <Label>Render</Label> runs our website, our database and the background work that writes and draws your books, so it holds everything in our database (your account, your family&apos;s details,
-            books, orders, credits and messages) and our server logs.
+            books, orders and messages) and our server logs.
           </li>
           <li>
             <Label>Cloudflare</Label> keeps our files in its private R2 storage: photos, characters, pictures, print files and photos attached to messages. When it is turned on, Cloudflare&apos;s check that
@@ -455,8 +452,7 @@ export default function PrivacyPage() {
             approve a replacement.
           </li>
           <li>
-            <Label>Stripe</Label> handles payment on its own page. It receives the order amount, the book title, the recipient&apos;s name, your email and our order number (or, for a credit pack, its amount
-            and your email), never photos. The card details you enter go to Stripe, not to us.
+            <Label>Stripe</Label> handles payment on its own page. It receives the order amount, the book title, the recipient&apos;s name, your email and our order number, never photos. The card details you enter go to Stripe, not to us.
           </li>
           <li>
             Our email provider, <Label>Resend</Label>, sends sign-in links and notices about your books and orders, never images. It receives your email address and the emails we send you, and delivers the
@@ -567,9 +563,9 @@ export default function PrivacyPage() {
             <Link className="ss-link" href="/account#delete">
               Account page
             </Link>
-            , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, credits, checkouts you didn&apos;t pay for, the messages you sent us, your photo
-            sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) and of credits you bought, for our accounts; and a scrambled
-            one-way copy of your email address, so a new account with the same address doesn&apos;t get the welcome offer again; a sign-up record linked to the closed account, holding a scrambled one-way code
+            , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, checkouts you didn&apos;t pay for, the messages you sent us, your photo
+            sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) for our accounts; and a scrambled
+            one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings again; a sign-up record linked to the closed account, holding a scrambled one-way code
             made from your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
             limits; and a log of what the AI work cost (amounts, dates and the kind of work, never what was made), no longer linked to you. An account can&apos;t be deleted while a print order is unfinished
             or a payment is still clearing. We email you to confirm when we can.
@@ -581,14 +577,14 @@ export default function PrivacyPage() {
         </ul>
         <p>How long we keep everything else:</p>
         <ul className="list-disc space-y-2 pl-6">
-          <li>Your account, your family&apos;s details, characters, books and credits: until you delete them or your account.</li>
+          <li>Your account, your family&apos;s details, characters and books: until you delete them or your account.</li>
           <li>
             Sign-in links and codes: an email&apos;s link and its code work once between them (using one uses up the other), for {LINK_MINUTES} minutes. The link, the scrambled copy of its code, the
             count of tries and the email address it was sent to are deleted together about an hour after the email was sent. The counts of codes tried for each address stay in our limit counters for
             2 days, and your account&apos;s count goes back to zero each time you sign in. A signed-in browser stays signed in for{" "}
             {days(cfg.SESSION_DAYS)}, or until you sign out, and its record is deleted soon after that.
           </li>
-          <li>Records of paid orders and credit packs: 7 years, for our accounts and taxes.</li>
+          <li>Records of paid orders: 7 years, for our accounts and taxes.</li>
           <li>
             Adding your family from photos: the photos waiting in a sort, with the names and choices saved for it, until you make the characters or choose Start over, or about 2 hours after
             the sort&apos;s {cfg.FAMILY_PHOTOS_RUN_HOURS} hours run out. A sort&apos;s counts: 90 days after its characters are made. The record of the permission you gave: until you delete
@@ -617,16 +613,12 @@ export default function PrivacyPage() {
       <Section id="your-choices" title={title("your-choices")}>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>See and correct:</Label> everything you told us about a child, grown-up or pet is on their page, where you can change it, and you can change a book&apos;s words and pictures before you order.
-            Your orders and credits are on your{" "}
+            <Label>See and correct:</Label> everything you told us about a child, grown-up or pet is on their page, where you can change it, and you can change a book&apos;s words and pictures before it is printed.
+            Your orders are on your{" "}
             <Link className="ss-link" href="/orders">
               Orders
             </Link>{" "}
-            and{" "}
-            <Link className="ss-link" href="/credits">
-              Credits
-            </Link>{" "}
-            pages. To change the email address on your account, write to us.
+            page. To change the email address on your account, write to us.
           </li>
           <li>
             <Label>Delete:</Label> photos, characters, a book, everything about one person, or your whole account, as described{" "}
@@ -711,7 +703,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-6">
           <li>
             <Label>{LAST_UPDATED}:</Label> after you order, we ask how you heard about us. Answering is up to you: you pick from a list, we keep your pick with the order, and it is erased if you delete your
-            account.
+            account. You now buy a book before we make it, so accounts no longer hold a prepaid balance and we took that out of this policy.
           </li>
           <li>
             <Label>December 25, 2026:</Label> one gift link can now hold several books from an order, each its own wrapped present, and the browser it is opened in remembers which ones have been unwrapped. You

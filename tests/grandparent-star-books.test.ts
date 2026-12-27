@@ -33,7 +33,7 @@ import { buildEditPrompt, buildIllustrationPrompt } from "@/lib/providers/image/
 import { castRefsFor } from "@/lib/jobs/handlers/illustrate";
 import { planNames, stateProblems, withEveryGrandkid } from "@/lib/books/state";
 import { SetSheetSchema } from "@/lib/schemas/story";
-import { artDirectionUsd } from "@/lib/credits/hold";
+import { artDirectionUsd } from "@/lib/spending/hold";
 import { ceilingFor, storyTryUsd } from "@/lib/cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { HOUSE_STYLE, houseStories, maxCastFor } from "@/lib/schemas/theme";

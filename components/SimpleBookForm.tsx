@@ -58,6 +58,7 @@ export function SimpleBookForm({
   people,
   needsCharacter,
   heroReady,
+  payFirst = false,
 }: {
   /**
    * newborn: a newborn baby, drawn from the parent's description (the page offers only the newborn stories).
@@ -72,6 +73,8 @@ export function SimpleBookForm({
   needsCharacter: boolean;
   /** The child already has a character in the house style. */
   heroReady: boolean;
+  /** The book is bought before it is written (lib/books/paid.ts). */
+  payFirst?: boolean;
 }) {
   const [state, action, pending] = useActionState(createBookAction, null);
   const [storyId, setStoryId] = useState<string>(stories[0]?.id ?? "");
@@ -231,13 +234,19 @@ export function SimpleBookForm({
       <div className="flex flex-col items-start gap-2">
         <button disabled={!story || pending || blocked} data-testid="create-book" className="ss-btn ss-btn--primary w-full sm:w-auto">
           {!pending && <Star />}
-          {pending ? "Starting..." : "Write my story"}
+          {pending ? (payFirst ? "Saving..." : "Starting...") : payFirst ? "Buy this book" : "Write my story"}
         </button>
         <p className="text-sm text-ink-muted">
+          {payFirst &&
+            "Next you choose shipping and pay. Then we write the story, you read it and change what you like, and we paint the pictures. Nothing is printed until you approve it. "}
           {/* A longer story (the 24-page saga) took about ten minutes to write in a real run. */}
           {(story?.length ?? DEFAULT_STORY_LENGTH) > DEFAULT_STORY_LENGTH
-            ? "We write the story first. This is a longer story, so it can take ten minutes or more. You read it before any pictures are drawn."
-            : "We write the story first (about two minutes). You read it before any pictures are drawn."}
+            ? payFirst
+              ? "This is a longer story, so writing it can take ten minutes or more."
+              : "We write the story first. This is a longer story, so it can take ten minutes or more. You read it before any pictures are drawn."
+            : payFirst
+              ? ""
+              : "We write the story first (about two minutes). You read it before any pictures are drawn."}
         </p>
       </div>
     </form>

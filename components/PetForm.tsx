@@ -120,7 +120,7 @@ export function PetForm({ initial }: { initial: PetFormValues }) {
         <button disabled={pending} className="ss-btn ss-btn--primary" data-testid="save-pet">
           {pending ? "Saving..." : drawsOnSave ? `Save and draw ${name}` : initial.id ? "Save changes" : "Next: add photos"}
         </button>
-        {drawsOnSave && <p className="body-s text-ink-muted">Saving starts drawing {name} from your description, paid for with credits like every drawing.</p>}
+        {drawsOnSave && <p className="body-s text-ink-muted">Saving starts drawing {name} from your description.</p>}
       </div>
     </form>
   );

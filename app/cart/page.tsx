@@ -1,9 +1,5 @@
 import Link from "next/link";
 import { requireOnboardedUser } from "@/lib/session";
-import { getConfig } from "@/lib/config";
-import { getCredits } from "@/lib/credits";
-import { isAdminEmail } from "@/lib/admin";
-import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getCart } from "@/lib/orders/cart";
 import { MAX_COPIES } from "@/lib/orders/items";
 import { COUNTRIES } from "@/lib/orders/address";
@@ -22,14 +18,12 @@ export const dynamic = "force-dynamic";
 export default async function CartPage({ searchParams }: { searchParams: Promise<{ added?: string; already?: string; error?: string; cancelled?: string }> }) {
   const user = await requireOnboardedUser();
   const sp = await searchParams;
-  const [cart, credits] = await Promise.all([getCart(user.id, { prepare: true }), getCredits(user.id)]);
+  const cart = await getCart(user.id, { prepare: true });
   const providers = activeProviderNames();
   const added = cart.lines.find((l) => l.bookId === (sp.added ?? sp.already));
   const making = cart.lines.some((l) => l.print.state === "making");
   const failed = cart.lines.some((l) => l.print.state === "failed");
   const one = cart.lines.length === 1;
-  // An admin buys at cost, so no account credit comes with the books.
-  const perBookUsd = paymentsGiveCredits(user.email) && !isAdminEmail(user.email) ? getConfig().CREDIT_PER_BOOK_USD : 0;
 
   return (
     <div className="space-y-6">
@@ -146,7 +140,6 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
               cart={{ key: cart.key, copies: cart.copies }}
               countries={COUNTRIES}
               paymentName={providers.payment}
-              credits={credits.enabled ? { redeemableUsd: credits.redeemableUsd, balanceUsd: credits.balanceUsd, keepUsd: getConfig().CREDIT_REDEEM_KEEP_USD, perBookUsd } : undefined}
             />
           ) : (
             <section className="ss-card" data-testid="cart-waiting">

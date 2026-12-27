@@ -82,16 +82,16 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
   cookies (30 days). On your own computer the default is `single` (no sign-in). To try sign-in
   locally, set `AUTH_MODE=email`; without `RESEND_API_KEY` the link appears on the page.
 - **Email:** Resend (`RESEND_API_KEY`, `EMAIL_FROM` on a domain you verified in Resend).
-- **Credits:** making books costs real money, so every Claude and Gemini call is charged to the
-  parent's credit balance at its actual cost (`CREDITS_ENABLED`, see `.env.example`). There is no
-  count limit on books, characters, redraws, rewrites or custom themes: the balance decides. The
+- **Buying first:** a parent can have their child drawn for free, then buys a book before it is
+  written (`PAY_FIRST`, `lib/books/paid.ts`). Payment starts the story; the parent approves the words,
+  the pictures are drawn, and nothing goes to the printer until they approve the finished book. Each
+  book comes with `PICTURE_CHANGES_PER_BOOK` picture changes and `STORY_REWRITES_PER_BOOK` rewrites.
+  Before buying, an account may cost at most `FREE_ACCOUNT_USD` in all (`lib/spending`). The other
   safety caps stay: `DAILY_COST_CAP_USD` and `DAILY_BOOK_CAP` per account per day,
   `FREE_DAILY_BUDGET_USD` across accounts that have never paid, and the hourly photo and word check
-  limits. Admins (`ADMIN_EMAILS`) are charged but never blocked by credits, nor by the daily spend cap
-  except when redrawing a whole book (the daily book cap still applies to them). **/admin/users**
-  adds credits (gifts, apologies) and has **Reset today's limit** for any account that spent today:
-  its spend and books started count from zero for the rest of the day (UTC), with nothing deleted
-  from the spend log.
+  limits. Admins (`ADMIN_EMAILS`) never have to buy first and have no allowance or change limits.
+  **/admin/users** has **Reset today's limit** for any account that spent today: its spend and books
+  started count from zero for the rest of the day (UTC), with nothing deleted from the spend log.
 
 ## Ordering (Phase 4)
 
@@ -100,6 +100,7 @@ How a test order flows:
 ```
 Order form -> shipping options (printer price + your margin + card fee = one total per speed)
   -> checkout (Stripe test mode, or the offline test checkout) -> payment confirmed
+  -> a book bought before it is made is written, drawn and approved by the parent first
   -> order "paid": exact PDFs frozen, print job queued (exactly once, even if the webhook and
      the return page both confirm the payment)
   -> worker creates the Lulu print job -> status by webhook (or polling every ORDER_POLL_MINUTES)
@@ -107,11 +108,9 @@ Order form -> shipping options (printer price + your margin + card fee = one tot
 
 - **Prices** are always recalculated on the server from Lulu's cost API at checkout. The margin
   (`ORDER_MARGIN_PERCENT`, default 20, plus `ORDER_MARGIN_FLAT_USD`) applies to printing,
-  fulfillment and fees only; shipping is passed through at cost. `ORDER_CREDIT_CHARGE_USD`
-  (default 5) is added for the account credit each order brings, and `ORDER_COVER_CARD_FEES=true`
-  (default) adds Stripe's fee so it isn't your loss. Customers see three lines: "Book: {title}"
-  (printing, fulfillment and fees, card fee allowance and the margin rolled together), Shipping,
-  and Account credit. The margin is never shown to them. Admins see every line on the order page.
+  fulfillment and fees only; shipping is passed through at cost. `ORDER_COVER_CARD_FEES=true`
+  (default) adds Stripe's fee so it isn't your loss. Customers see two lines: "Book: {title}"
+  (printing, fulfillment and fees, card fee allowance and the margin rolled together) and Shipping. The margin is never shown to them. Admins see every line on the order page.
 - **Addresses** are checked against the printer's rules (name 35 characters, street and city 30,
   a phone number, state codes where required) and Lulu's corrections are offered.
 - **Rejected orders** show Lulu's reason and a fix path: make new print files, then "Send to the

@@ -124,7 +124,7 @@ function PageCard({ bookId, page }: { bookId: string; page: ReviewPage }) {
 const IDEAS = ["Make it shorter", "Make it funnier", "Simpler words", "A gentler ending", "More about the pet", "Make it rhyme", "Give the grown-ups a bigger part", "A different problem to solve"];
 
 /** Rewrite the whole story or some pages from the parent's notes, with an Undo. */
-function ChangeStory({ bookId, pageCount }: { bookId: string; pageCount: number }) {
+function ChangeStory({ bookId, pageCount, left }: { bookId: string; pageCount: number; left: number | null }) {
   const [state, change, changing] = useActionState(changeStoryAction, null);
   const [undone, undo, undoing] = useActionState(undoStoryChangeAction, null);
   const [scope, setScope] = useState<"all" | "pages">("pages");
@@ -200,7 +200,7 @@ function ChangeStory({ bookId, pageCount }: { bookId: string; pageCount: number 
           <Status state={undone} />
         </form>
       )}
-      <p className="text-xs text-ink-muted">Each rewrite counts toward your rewrites. Nothing is drawn until you approve the story.</p>
+      <p className="text-xs text-ink-muted">{left !== null && `${left === 1 ? "1 rewrite is" : `${left} rewrites are`} left for this book. Changing words yourself is always free. `}Nothing is painted until you approve the story.</p>
     </details>
   );
 }
@@ -214,6 +214,7 @@ export function StoryReview({
   speed,
   emailsWhenDone = false,
   error,
+  rewritesLeft = null,
 }: {
   bookId: string;
   title: string;
@@ -223,6 +224,8 @@ export function StoryReview({
   /** We email this account when the pictures are finished (so it can say there's no need to wait). */
   emailsWhenDone?: boolean;
   error?: string;
+  /** Rewrites left of those that come with the book, or null when there is no limit (admins). */
+  rewritesLeft?: number | null;
 }) {
   const [choice, setChoice] = useState(speed);
   const [approving, setApproving] = useState(false);
@@ -245,7 +248,7 @@ export function StoryReview({
         ))}
       </ol>
 
-      <ChangeStory bookId={bookId} pageCount={pages.length} />
+      <ChangeStory bookId={bookId} pageCount={pages.length} left={rewritesLeft} />
 
       {/* The bar floats over the pages; a paper backdrop runs to the screen edge so no text shows under it. */}
       <div className="sticky bottom-0 z-10 bg-gradient-to-t from-paper from-75% to-transparent pb-3 pt-4">
@@ -267,12 +270,15 @@ export function StoryReview({
           <button disabled={approving} className="ss-btn ss-btn--primary w-full sm:w-auto" data-testid="approve-story">
             {approving ? "Starting the pictures..." : "Draw the pictures"}
           </button>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-            <input type="checkbox" checked={choice === "overnight"} onChange={(e) => setChoice(e.currentTarget.checked ? "overnight" : "now")} data-testid="review-speed-overnight" className="ss-check shrink-0" />
-            <span>
-              No rush: draw overnight for about half the cost <span className="text-ink-muted">(ready within a day)</span>
-            </span>
-          </label>
+          {/* Slower pictures save the site money, not the parent, so only admins choose. */}
+          {rewritesLeft === null && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" checked={choice === "overnight"} onChange={(e) => setChoice(e.currentTarget.checked ? "overnight" : "now")} data-testid="review-speed-overnight" className="ss-check shrink-0" />
+              <span>
+                No rush: draw overnight for about half the cost <span className="text-ink-muted">(ready within a day)</span>
+              </span>
+            </label>
+          )}
         </div>
         <p className="text-xs text-ink-muted" data-testid="pictures-wait-note">
           {choice === "now" ? "Pictures take about 10 to 20 minutes. " : ""}

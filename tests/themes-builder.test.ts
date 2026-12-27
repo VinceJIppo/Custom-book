@@ -3,7 +3,6 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
-import { getCredits } from "@/lib/credits";
 import { resetConfigCache } from "@/lib/config";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, getOwnTheme, saveCustomTheme, themeCheckText } from "@/lib/customThemes";
 import { AnthropicModerationProvider, MAX_CHARS } from "@/lib/providers/anthropic/moderation";
@@ -181,15 +180,14 @@ describe("custom theme builder", () => {
     }
     const spent = async () => (await db.spendLog.aggregate({ where: { userId }, _sum: { costUsd: true } }))._sum.costUsd ?? 0;
     afterEach(() => {
-      process.env.CREDITS_ENABLED = "false";
+      process.env.PAY_FIRST = "false";
       resetConfigCache();
       resetProviders();
     });
 
     it("charges a draft that keeps using a protected name, and saves no theme", async () => {
-      process.env.CREDITS_ENABLED = "true";
+      process.env.PAY_FIRST = "true";
       resetConfigCache();
-      const before = (await getCredits(userId)).balanceUsd;
       const { story, calls } = claudeDrafting(yodaTheme);
       resetProviders({ story });
       const r = await draftCustomTheme(userId, { description: "He loves space, planets and little green guides" });
@@ -201,7 +199,6 @@ describe("custom theme builder", () => {
       expect(rows[0].costUsd).toBeCloseTo(0.044, 6);
       expect((rows[0].payload as { failed?: string }).failed).toMatch(/Remove Star Wars/);
       expect(await spent()).toBeCloseTo(0.044, 6);
-      expect((await getCredits(userId)).balanceUsd).toBeCloseTo(before - 0.044, 6);
       // The AI call failed: charged, and no theme is saved.
       expect(await db.theme.count({ where: { ownerId: userId } })).toBe(0);
     });

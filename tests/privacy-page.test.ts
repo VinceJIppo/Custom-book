@@ -127,7 +127,7 @@ describe("the privacy policy page", () => {
     for (const s of [
       "Last updated December 27, 2026.",
       "our database backups may keep deleted records for up to 7 days before they roll off.",
-      "Records of paid orders and credit packs: 7 years, for our accounts and taxes.",
+      "Records of paid orders: 7 years, for our accounts and taxes.",
       "Messages you send us, with their photos: 12 months after the conversation ends.",
       "We delete those copies when you ask, and otherwise 12 months after the conversation ends.",
       "The records we keep after an account is deleted to stop misuse (the scrambled copy of the email address, the sign-up record and the log of what the AI work cost): 2 years.",
@@ -407,7 +407,7 @@ describe("the homepage questions", () => {
     const html = render(createElement(Landing, { signedIn: false, startHref: "/signin" }));
     const t = text(html).replace(/\s+/g, " ");
     expect(t).toContain(
-      "Lulu, our print partner, makes each book to order. Printing can be as quick as 3-5 business days, but may be delayed during holiday seasons. Then it ships at the speed you choose at checkout, from standard mail to overnight, and checkout shows the estimated arrival dates for each option. Gift orders can ship straight to the lucky reader.",
+      "Lulu, our print partner, makes each book to order. Printing starts when you approve your finished book and can be as quick as 3-5 business days, but may be delayed during holiday seasons. Then it ships at the speed you choose at checkout, from standard mail to overnight. Gift orders can ship straight to the lucky reader.",
     );
     expect(t).not.toContain("[YOUR SHIPPING WINDOW]");
     expect(html).toContain('href="/privacy#photos">Read how we handle photos</a>');

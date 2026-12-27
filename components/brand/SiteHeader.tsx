@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { CreditBadge } from "@/components/CreditBadge";
 import { EmailText } from "@/components/EmailText";
 import { preferredTheme, THEME_KEY } from "./theme";
 import { StarBand } from "./StarBand";
@@ -73,7 +72,6 @@ function ThemeToggle() {
 export function SiteHeader({
   links,
   adminLinks,
-  credits,
   signOut,
   signInHref,
   email,
@@ -83,7 +81,6 @@ export function SiteHeader({
   links: NavLink[];
   /** Admins only: the menu panel's Admin group, every admin page (lib/adminPages.ts). */
   adminLinks?: readonly NavLink[];
-  credits: number | null;
   /** Server action that signs out (email sign-in only). */
   signOut?: () => Promise<void>;
   signInHref?: string;
@@ -120,7 +117,6 @@ export function SiteHeader({
               {l.label}
             </Link>
           ))}
-          {credits !== null && <CreditBadge initial={credits} />}
           {signInHref && (
             <Link className="ss-wavy" href={signInHref}>
               Sign in

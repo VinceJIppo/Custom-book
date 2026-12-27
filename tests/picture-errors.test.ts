@@ -13,7 +13,7 @@ describe("why a picture change didn't work, in plain words", () => {
   });
 
   it("keeps messages already written for parents", () => {
-    expect(plainPictureError("You're out of credits. Add credits to keep drawing.")).toBe("You're out of credits. Add credits to keep drawing");
+    expect(plainPictureError("This book hasn't been bought yet. Buy it first, then you can carry on with it.")).toBe("This book hasn't been bought yet. Buy it first, then you can carry on with it");
   });
 
   it("never shows a service name, an HTTP code or a file name", () => {

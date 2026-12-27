@@ -1,5 +1,5 @@
 /**
- * One money decision at a time per account. Every check that lets paid work start (credits,
+ * One money decision at a time per account. Every check that lets paid work start (the free allowance,
  * what's set aside, the daily caps, the free budget) reads the database and the work is saved
  * after it, so requests sent at the same moment could all pass before any of them was saved.
  * Holding this short lease while checking and saving makes each request see the ones before it.

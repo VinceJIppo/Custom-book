@@ -22,7 +22,7 @@ export default async function Orders() {
         )}
       </div>
       {orders.length === 0 ? (
-        <p className="text-ink-muted">No orders yet. Open a book and choose &quot;Order a printed copy&quot;.</p>
+        <p className="text-ink-muted">No orders yet. Pick a story, and the book you buy will show up here.</p>
       ) : (
         <ul className="space-y-3" data-testid="order-list">
           {orders.map((o) => {
@@ -36,7 +36,7 @@ export default async function Orders() {
                       {times.moment(o.createdAt, "date")} · to {a?.name ?? "?"}, {a?.city ?? ""} · {formatMoney(o.totalCents, o.currency)}
                     </span>
                   </span>
-                  <OrderStatusBadge status={o.status} />
+                  <OrderStatusBadge order={o} />
                 </Link>
               </li>
             );

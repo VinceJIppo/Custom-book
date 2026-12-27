@@ -23,10 +23,18 @@ import { GiftIcon } from "@/components/gift/GiftIcon";
 import { GiftLinks } from "@/components/gift/GiftLinks";
 import { linksOf } from "@/lib/books/pile";
 import { db } from "@/lib/db";
+import { waitsForApproval } from "@/lib/books/paid";
 import { DeleteTestOrder } from "@/app/admin/orders/DeleteTestOrder";
 import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
 
 export const dynamic = "force-dynamic";
+
+/** Where a book bought before it was made has got to. */
+const WAITING: Record<string, string> = {
+  story_review: "Your story is written and ready for you to read.",
+  ready: "Your book is finished. Read it through, then approve it for printing.",
+  failed: "Something didn't finish while we were making your book.",
+};
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ session_id?: string; error?: string; resent?: string }> }) {
   const user = await requireOnboardedUser();
@@ -71,11 +79,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const piled = gifts.length > 1 || giftLinks.length > 0;
   const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
   const disputed = order.status === "disputed";
+  // Bought before it was made: the book is being made, or finished and waiting for the parent to approve it.
+  const waiting = waitsForApproval(order);
+  const waitingBook = waiting && order.bookId ? await db.book.findUnique({ where: { id: order.bookId }, select: { id: true, status: true } }) : null;
 
   return (
     <div className="space-y-6">
       {/* An order left waiting for its payment stops asking after a few minutes (the parent may have left checkout). */}
-      <AutoRefresh active={order.status === "awaiting_payment" || order.status === "paid"} what="order" id={order.id} everyMs={10_000} stopAfterMs={order.status === "awaiting_payment" ? AWAITING_PAYMENT_MS : undefined} />
+      <AutoRefresh active={order.status === "awaiting_payment" || (order.status === "paid" && !waiting)} what="order" id={order.id} everyMs={10_000} stopAfterMs={order.status === "awaiting_payment" ? AWAITING_PAYMENT_MS : undefined} />
       <Link href="/orders" className="ss-link body-s inline-flex min-h-11 items-center">
         ← All orders
       </Link>
@@ -86,7 +97,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             Order {order.id.slice(-8).toUpperCase()} · placed {times.moment(order.createdAt)}
           </p>
         </div>
-        <OrderStatusBadge status={order.status} />
+        <OrderStatusBadge order={order} />
       </div>
       {sp.error && (
         <p className="ss-note ss-note--error" role="alert">
@@ -100,9 +111,20 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       )}
 
       <section className="ss-card ss-card--piped space-y-4">
-        <OrderSteps status={order.status} />
+        {!waiting && <OrderSteps status={order.status} />}
         {order.status === "awaiting_payment" && <p className="animate-pulse text-delft">Waiting for the payment to be confirmed...</p>}
-        {order.status === "paid" && <p className="animate-pulse text-delft">Payment received. Sending {booksPhrase(lines)} to the printer...</p>}
+        {order.status === "paid" && !waiting && <p className="animate-pulse text-delft">Payment received. Sending {booksPhrase(lines)} to the printer...</p>}
+        {waiting && (
+          <div className="space-y-3" data-testid="order-waiting">
+            <p className="font-semibold">{WAITING[waitingBook?.status ?? ""] ?? "Your book is being made."}</p>
+            <p className="text-ink-muted">Nothing is printed until you&apos;ve seen the finished book and approved it.</p>
+            {waitingBook && (
+              <Link href={`/books/${waitingBook.id}`} className="ss-btn ss-btn--primary" data-testid="open-book">
+                Open your book
+              </Link>
+            )}
+          </div>
+        )}
         {disputed && (
           <p className="ss-note ss-note--warn" data-testid="disputed-note">
             Your bank has told us this payment is disputed. If that&apos;s a mistake, please use Report a problem below.
@@ -247,7 +269,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
       {/* Once paid and on its way as it should be, below the status: a quiet home screen tip, unless hidden (lib/homeScreen/tips.ts).
           Never under a problem (a failed, rejected, cancelled, refunded or disputed order). Hidden inside the home screen app (ss-home-tip). */}
-      {tips && orderShowsTip(order) && (
+      {tips && !waiting && orderShowsTip(order) && (
         <HomeScreenTip label={null} dismiss={<HideTips />} testId="order-tip">
           Check on this order in one tap from your phone&apos;s home screen.
         </HomeScreenTip>
@@ -375,7 +397,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <dt className="col-span-2 font-semibold">Full breakdown (admins only)</dt>
               {quote.atCost && (
                 <dd className="col-span-2 text-left text-ink-muted" data-testid="at-cost-order">
-                  An admin&apos;s order at cost: no margin and no account credit.
+                  An admin&apos;s order at cost: no margin.
                 </dd>
               )}
               <dt>Printer: printing</dt>
@@ -388,8 +410,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <dd>{formatMoney(Math.round(quote.printer.tax * 100))}</dd>
               <dt>Your margin</dt>
               <dd>{formatMoney(Math.round(quote.margin * 100))}</dd>
-              <dt>Account credit</dt>
-              <dd>{formatMoney(Math.round((quote.creditCharge ?? 0) * 100))}</dd>
+              {!!quote.creditCharge && (
+                <>
+                  <dt>Account credit</dt>
+                  <dd>{formatMoney(Math.round(quote.creditCharge * 100))}</dd>
+                </>
+              )}
               <dt>Card fee allowance</dt>
               <dd>{formatMoney(Math.round(quote.cardFees * 100))}</dd>
             </dl>

@@ -842,7 +842,7 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
     if (plan.held.length) {
       // Someone waits for the hourly check limit: the sort stays open and this screen stays, with the
       // people just made under "Saved so far" and a note by the Make area saying when the rest can be
-      // made. The queue sends their photos again by itself; the credits note counts afresh.
+      // made. The queue sends their photos again by itself; the free drawings note counts afresh.
       setHeldMake({ made: done.length - before, held: plan.held.map((h) => h.card.key) });
       setMaking(null);
       toPhase("sorting");

@@ -16,8 +16,6 @@ const SHIPPING_LABELS: Record<string, string> = {
 
 type Fields = { name: string; street1: string; street2: string; city: string; stateCode: string; postcode: string; countryCode: string; phone: string; email: string; giftNote: string };
 
-const formatUsd = (usd: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(usd);
-
 /** A shipping option's arrival days from the printer ("2026-12-28"): calendar dates, the same days wherever the parent is. */
 export function dateRange(min?: string, max?: string) {
   const f = (d: string) => formatCalendarDate(d, "short");
@@ -32,7 +30,7 @@ export function OrderForm({
   cart,
   countries,
   paymentName,
-  credits,
+  toMake,
 }: {
   /** One book from its order page, with its print files to choose from... */
   bookId?: string;
@@ -41,8 +39,8 @@ export function OrderForm({
   cart?: { key: string; copies: number };
   countries: Array<[string, string]>;
   paymentName: string;
-  /** Credits that can go toward the order (keeping the minimum in the account), and the balance. */
-  credits?: { redeemableUsd: number; balanceUsd: number; keepUsd: number; perBookUsd: number };
+  /** A book bought before it's made (lib/books/paid.ts), described above the form: it has no print files yet and no arrival dates. */
+  toMake?: boolean;
 }) {
   const [quote, quoteFormAction, quoting] = useActionState<OrderFormState | null, FormData>(quoteAction, null);
   const [checkout, checkoutFormAction, paying] = useActionState<OrderFormState | null, FormData>(checkoutAction, null);
@@ -80,7 +78,7 @@ export function OrderForm({
     <form className="space-y-6" onSubmit={() => setQuotedFor(key)}>
       {cart ? <input type="hidden" name="cart" value={cart.key} /> : <input type="hidden" name="bookId" value={bookId} />}
 
-      {!cart && (
+      {!cart && !toMake && (
       <section className="ss-card">
         <h2 className="title mb-4">1. The book</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -98,7 +96,7 @@ export function OrderForm({
       )}
 
       <section className="ss-card">
-        <h2 className="title mb-1">2. Ship to</h2>
+        <h2 className="title mb-1">{toMake ? "1" : "2"}. Ship to</h2>
         <p className="body-s mb-4 text-ink-muted">Sending a gift? Enter the recipient&apos;s address. The carrier needs a phone number for delivery.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {field("name", "Recipient's full name", { required: true, autoComplete: "name", max: 35, wide: true })}
@@ -152,10 +150,12 @@ export function OrderForm({
 
       <section className="ss-card">
         <h2 id="gift-note-heading" className="title mb-1">
-          3. Gift note
+          {toMake ? "2" : "3"}. Gift note
         </h2>
         <p className="body-s mb-4 text-ink-muted">
-          Saved with the order so you remember who it was for. The printer can&apos;t put notes in the box; to have a message printed inside the book, edit its dedication page before making the print files. Once you&apos;ve ordered, you can also send a link they can unwrap and read the same day.
+          {toMake
+            ? "Saved with the order so you remember who it was for. The printer can't put notes in the box, but you can have a message printed inside on the dedication page. Once the book is finished you can also send a link they can unwrap and read the same day."
+            : "Saved with the order so you remember who it was for. The printer can't put notes in the box; to have a message printed inside the book, edit its dedication page before making the print files. Once you've ordered, you can also send a link they can unwrap and read the same day."}
         </p>
         <textarea
           name="giftNote"
@@ -171,9 +171,9 @@ export function OrderForm({
       </section>
 
       <section className="ss-card ss-card--piped">
-        <h2 className="title mb-4">4. Shipping and price</h2>
+        <h2 className="title mb-4">{toMake ? "3" : "4"}. Shipping and price</h2>
         {!fresh && (
-          <button formAction={quoteFormAction} disabled={quoting || (!cart && !exportId)} className="ss-btn ss-btn--primary" data-testid="get-prices">
+          <button formAction={quoteFormAction} disabled={quoting || (!cart && !toMake && !exportId)} className="ss-btn ss-btn--primary" data-testid="get-prices">
             {quoting ? "Asking the printer..." : quote?.options?.length ? "Update prices for this address" : "See shipping options"}
           </button>
         )}
@@ -211,35 +211,20 @@ export function OrderForm({
                 <p className="body-s mt-2 text-ink-muted">
                   {selected.tax ? `Includes ${selected.tax} tax.` : "Tax included."}
                   {many && " Every book ships together."}
-                  {credits && selected.lines.some((l) => l.key === "credit") && ` The account credit adds ${formatUsd(credits.perBookUsd * (cart?.copies ?? 1))} to your account for making more books.`}
                 </p>
                 {selected.atCost && (
                   <p className="body-s mt-2 font-semibold" data-testid="at-cost">
                     {selected.cardFee
-                      ? "Admin price at cost: what the printer charges plus the card fee, with no margin and no account credit."
-                      : "Admin price at cost: what the printer charges, with no margin and no account credit."}
+                      ? "Admin price at cost: what the printer charges plus the card fee, with no margin."
+                      : "Admin price at cost: what the printer charges, with no margin."}
                   </p>
                 )}
               </div>
             )}
-            {credits && (
-              <label className="ss-option group min-w-0" data-testid="use-credits">
-                <input type="checkbox" name="useCredits" disabled={credits.redeemableUsd <= 0} defaultChecked={credits.redeemableUsd > 0} className="ss-check mt-0.5 shrink-0" />
-                <span className="body-s min-w-0">
-                  {credits.redeemableUsd > 0 ? (
-                    <>
-                      <span className="font-semibold">Use up to ${credits.redeemableUsd.toFixed(2)} of my credits</span>
-                      <span className="block text-ink-muted group-has-checked:text-ink">
-                        You have ${credits.balanceUsd.toFixed(2)}; ${credits.keepUsd.toFixed(2)} stays in your account for making more books.{credits.perBookUsd > 0 ? (many ? " Buying these books also adds new credits." : " Buying this book also adds new credits.") : ""}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-ink-muted">
-                      Credits can pay toward a book when you have more than ${credits.keepUsd.toFixed(2)} (you have ${credits.balanceUsd.toFixed(2)}).{credits.perBookUsd > 0 ? (many ? " Buying these books adds credits." : " Buying this book adds credits.") : ""}
-                    </span>
-                  )}
-                </span>
-              </label>
+            {toMake && (
+              <p className="body-s text-ink-muted" data-testid="to-make-note">
+                We start writing as soon as you&apos;ve paid. Printing starts when you&apos;ve approved the finished book, so arrival dates count from then.
+              </p>
             )}
             <button formAction={checkoutFormAction} disabled={paying} className="ss-btn ss-btn--primary" data-testid="checkout">
               {paying ? "Opening checkout..." : paymentName === "mock" ? "Continue to test checkout" : "Continue to secure checkout"}

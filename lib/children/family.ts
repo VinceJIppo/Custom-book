@@ -117,7 +117,7 @@ const needsPermission = (r: FamilyRow) => (!!r.photo || !!r.photoComing) && (r.k
  * one person's form (names, the protected-name and word checks): if any row is wrong, nothing is
  * saved and each row gets its own errors. Then every profile is created. Last, each photo goes
  * through the same photo check as a photo upload, one at a time, and a photo that passes starts
- * that person's drawing (with every limit the character page has: credits, daily cap,
+ * that person's drawing (with every limit the character page has: free allowance, daily cap,
  * one money decision at a time). Every photo is checked before any drawing starts, so one
  * person's drawing never uses up what the next photo check needs. A photo that fails never undoes
  * its profile.
@@ -161,7 +161,7 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
   // Every profile, together: either all of them are saved or none.
   const created = await db.$transaction(checked.map((c) => (c.child ? insertChild(userId, c.child) : c.pet ? insertPet(userId, c.pet) : insertGrownUp(userId, c.grownUp!))));
 
-  // Every photo is checked and kept first, then the drawings start: a drawing sets credits aside as
+  // Every photo is checked and kept first, then the drawings start: a drawing sets money aside as
   // soon as it starts, and that must never leave too little for the next person's photo check.
   const people = checked.map((c, i) => ({ c, id: created[i].id, name: created[i].firstName }));
   const photos = new Map<string, Pick<FamilySaved, "photo" | "note">>();

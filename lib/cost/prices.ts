@@ -71,6 +71,6 @@ export const VISION_CHECK_USD: Record<string, number> = { mock: 0, anthropic: 0.
 /**
  * High-side usual cost of the whole-book check (every story page at 640 pixels, its words and plan,
  * then a careful answer): about 15,000 tokens in and up to about 12,000 out at Sonnet prices. Its
- * cost ceiling (lib/credits/hold.ts jobCeilingUsd) bounds a long or retried check.
+ * cost ceiling (lib/spending/hold.ts jobCeilingUsd) bounds a long or retried check.
  */
 export const BOOK_CHECK_USD: Record<string, number> = { mock: 0, anthropic: 0.2 };

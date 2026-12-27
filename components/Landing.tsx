@@ -37,7 +37,7 @@ const GROUNDS: CoverGround[] = [
 const STEPS = [
   {
     title: "Add a photo",
-    text: "One clear, smiling face in good light. A phone photo is perfect.",
+    text: "One clear, smiling face in good light. We draw your child from it before you buy anything.",
     rot: -10,
   },
   {
@@ -47,12 +47,12 @@ const STEPS = [
   },
   {
     title: "Write a dedication",
-    text: "A few lines for the first page, signed however you like.",
+    text: "A few lines for the first page, signed however you like. Then buy the book and we start writing.",
     rot: -4,
   },
   {
     title: "Unwrap it together",
-    text: "A hardcover book with your dedication on the first page.",
+    text: "You read every word and see every picture before it is printed. Then the hardcover comes to you.",
     rot: 12,
   },
 ];
@@ -285,7 +285,7 @@ export function Landing({
                   For {giftDate.name} order by {giftDayText(giftDate.orderBy)}.
                 </strong>{" "}
                 Later than that? Order any time and send a gift link they can
-                unwrap and read while the printed book is on its way.
+                unwrap and read as soon as the book is finished.
               </p>
             )}
             <Link className="ss-btn ss-btn--secondary" href={startHref}>
@@ -344,13 +344,22 @@ export function Landing({
                 </Link>
               </p>
             </div>
+            <div className="ss-faq__item" data-testid="faq-when-pay">
+              <h3>When do I pay?</h3>
+              <p>
+                Drawing your child is free, so you see your star first. When you
+                pick a story you buy the book, then we write it and paint it for
+                you. Nothing is printed until you have read it, changed what you
+                like and approved it.
+              </p>
+            </div>
             <div className="ss-faq__item">
               <h3>When will it arrive?</h3>
               <p>
                 Lulu, our print partner, makes each book to order. Printing
-                can be {PRINT_TIME}. Then it ships at the speed you choose at
-                checkout, from standard mail to overnight, and checkout shows
-                the estimated arrival dates for each option. Gift orders can
+                starts when you approve your finished book and can be{" "}
+                {PRINT_TIME}. Then it ships at the speed you choose at checkout,
+                from standard mail to overnight. Gift orders can
                 ship straight to the lucky reader.
               </p>
             </div>

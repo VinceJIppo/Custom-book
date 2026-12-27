@@ -77,11 +77,11 @@ function setEnv(vars: Record<string, string | undefined>) {
   }
   resetConfigCache();
 }
-const ENV = ["ADMIN_EMAILS", "CREDITS_ENABLED", "CREDIT_SIGNUP_USD", "DAILY_COST_CAP_USD", "PHOTO_CHECKS_PER_HOUR", "FAMILY_PHOTOS_RUNS_PER_DAY", "FAMILY_PHOTOS_MAX_PHOTOS", "IMAGE_PROVIDER", "FREE_DAILY_BUDGET_USD"];
+const ENV = ["ADMIN_EMAILS", "PAY_FIRST", "FREE_ACCOUNT_USD", "DAILY_COST_CAP_USD", "PHOTO_CHECKS_PER_HOUR", "FAMILY_PHOTOS_RUNS_PER_DAY", "FAMILY_PHOTOS_MAX_PHOTOS", "IMAGE_PROVIDER", "FREE_DAILY_BUDGET_USD"];
 /** As the test run set them (vitest.config.ts), to put back after each test. */
 const ORIGINAL = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 
-/** A photo check named "fake" (so the hourly limit, daily cap and credits apply) that records whose photo it was told it is. */
+/** A photo check named "fake" (so the hourly limit, daily cap and free allowance apply) that records whose photo it was told it is. */
 function fakeVision() {
   const state = {
     calls: [] as Array<PhotoSubject | undefined>,
@@ -423,24 +423,24 @@ describe("checking a crop: limits", () => {
     setEnv({ ADMIN_EMAILS: ADMIN, DAILY_COST_CAP_USD: "0.02" });
     const runId = await startRun();
     const r = await checkFamilyCrop(userId, runId, "child", await jpeg());
-    expect(r).toMatchObject({ ok: false, reason: "daily", message: "You've reached today's generation budget of $0.02. Please try again tomorrow." });
+    expect(r).toMatchObject({ ok: false, reason: "daily", message: "That's more than we can make for one family in a day. Please try again tomorrow." });
     expect(vision.state.calls).toEqual([]);
     expect(await db.familyPhotoCrop.count()).toBe(0);
     expect(await db.generationJob.count({ where: { type: "photo.check" } })).toBe(0);
   });
 
-  it("a parent who isn't an admin needs credits for each check, and the site's free budget to have room", async () => {
-    setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "true", CREDIT_SIGNUP_USD: "0" });
+  it("a parent who isn't an admin needs free allowance for each check, and the site's free budget to have room", async () => {
+    setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "true", FREE_ACCOUNT_USD: "0" });
     const runId = await startRun();
-    expect(await checkFamilyCrop(userId, runId, "child", await jpeg())).toMatchObject({ ok: false, reason: "credits", message: expect.stringContaining("You're out of credits.") });
-    setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "false", FREE_DAILY_BUDGET_USD: "0" });
-    expect(await checkFamilyCrop(userId, runId, "child", await jpeg())).toMatchObject({ ok: false, reason: "credits", message: expect.stringContaining("StoryStar is very busy today") });
+    expect(await checkFamilyCrop(userId, runId, "child", await jpeg())).toMatchObject({ ok: false, reason: "allowance", message: expect.stringContaining("You've used all the free drawings") });
+    setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "false", FREE_DAILY_BUDGET_USD: "0" });
+    expect(await checkFamilyCrop(userId, runId, "child", await jpeg())).toMatchObject({ ok: false, reason: "allowance", message: expect.stringContaining("StoryStar is very busy today") });
     expect(vision.state.calls).toEqual([]);
     expect(await db.familyPhotoCrop.count()).toBe(0);
   });
 
-  it("an admin is never held to the hour, the day's cap, the free budget or credits", async () => {
-    setEnv({ ADMIN_EMAILS: ADMIN, PHOTO_CHECKS_PER_HOUR: "1", DAILY_COST_CAP_USD: "0", FREE_DAILY_BUDGET_USD: "0", CREDITS_ENABLED: "true", CREDIT_SIGNUP_USD: "0" });
+  it("an admin is never held to the hour, the day's cap, the free budget or the free allowance", async () => {
+    setEnv({ ADMIN_EMAILS: ADMIN, PHOTO_CHECKS_PER_HOUR: "1", DAILY_COST_CAP_USD: "0", FREE_DAILY_BUDGET_USD: "0", PAY_FIRST: "true", FREE_ACCOUNT_USD: "0" });
     const admin = await makeUser(ADMIN);
     const runId = await startRun(admin.id);
     for (let i = 0; i < 3; i++) expect(await checkFamilyCrop(admin.id, runId, "child", await jpeg())).toMatchObject({ ok: true, plan: { checksLeft: null, drawingsCovered: null } });
@@ -475,12 +475,12 @@ describe("the plan", () => {
     expect(await familyPhotoPlan(userId)).toMatchObject({ checksLeft: 17, nextCheckAt: null });
   });
 
-  it("counts the drawings the credits cover, for non-admins with credits on", async () => {
+  it("counts the free drawings left, for a parent who has not bought anything", async () => {
     expect(drawingsCoveredFor(0.5, 0, 0.115, 0.12)).toBe(4);
     expect(drawingsCoveredFor(0.1, 0, 0.115, 0.12)).toBe(0);
     expect(drawingsCoveredFor(5, 4.9, 0.115, 0.12)).toBe(0);
     expect(drawingsCoveredFor(1, 0, 0.115, 0)).toBe(24);
-    setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "true" });
+    setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "true" });
     expect((await familyPhotoPlan(userId)).drawingsCovered).toEqual(expect.any(Number));
     expect((await familyPhotoPlan((await makeUser(ADMIN)).id)).drawingsCovered).toBeNull();
   });
@@ -1345,9 +1345,9 @@ describe("the actions", () => {
     expect(await db.familyPhotoRun.count()).toBe(1);
   });
 
-  it("a parent whose credits don't cover a drawing gets everyone saved with their photos, and is told why the drawing didn't start", async () => {
+  it("a parent whose free allowance doesn't cover a drawing gets everyone saved with their photos, and is told why the drawing didn't start", async () => {
     // Enough for the photo check (about $0.03), not for a drawing (about $0.12).
-    setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "true", CREDIT_SIGNUP_USD: "0.05", IMAGE_PROVIDER: "gemini" });
+    setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "true", FREE_ACCOUNT_USD: "0.05", IMAGE_PROVIDER: "gemini" });
     const started = await startRunAction(FAMILY_CONSENT_VERSION);
     if (!started.ok) throw new Error(started.message);
     const fd = new FormData();
@@ -1359,7 +1359,7 @@ describe("the actions", () => {
     expect(checked.plan.drawingsCovered).toBe(0);
     const res = await makeAction(started.runId, { roundKey: roundKey(), final: true, people: [mom("c1", [checked.cropId])] });
     if (!res.ok) throw new Error(res.message);
-    expect(res.saved).toMatchObject([{ key: "c1", name: "Ada", photo: "added", note: expect.stringContaining("of credits") }]);
+    expect(res.saved).toMatchObject([{ key: "c1", name: "Ada", photo: "added", note: expect.stringContaining("used all the free drawings") }]);
     expect(await db.childPhoto.count({ where: { childId: res.saved[0].id } })).toBe(1);
     expect(await db.characterSheet.count()).toBe(0);
   });

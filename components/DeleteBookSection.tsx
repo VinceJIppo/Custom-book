@@ -6,6 +6,16 @@ import type { BookBlocker, BookDeletion } from "@/lib/books/deleteBook";
 /** What has to happen to an order before the book can go. */
 function Wait({ order }: { order: BookBlocker }) {
   if (order.waitsFor === "shipping") return "you can delete the book once this order has shipped.";
+  if (order.waitsFor === "approval")
+    return (
+      <>
+        you&apos;ve paid for it, so approve it for printing once it&apos;s finished, or{" "}
+        <Link href={`/contact?topic=billing&order=${order.orderId}#help`} className="ss-link">
+          ask us for a refund
+        </Link>
+        .
+      </>
+    );
   if (order.waitsFor === "bank") return "this has to be settled with your bank first.";
   return (
     <>
@@ -41,7 +51,7 @@ function Blocked({ orders }: { orders: BookBlocker[] }) {
  * Deleting a book is rare: it sits closed at the foot of the book's page. It says what goes and what
  * stays, or which print order still needs the book (lib/books/deleteBook.ts).
  */
-export function DeleteBookSection({ bookId, title, making, credits, deletion }: { bookId: string; title: string | null; making: boolean; credits: boolean; deletion: BookDeletion }) {
+export function DeleteBookSection({ bookId, title, making, deletion }: { bookId: string; title: string | null; making: boolean; deletion: BookDeletion }) {
   return (
     <Disclosure className="border-t border-line pt-4" summaryClassName="ss-summary body-s font-semibold text-ink-muted" summary="Delete this book" testId="delete-book-section">
       <div className="ss-card ss-card--sunk mt-3 space-y-3">
@@ -62,7 +72,6 @@ export function DeleteBookSection({ bookId, title, making, credits, deletion }: 
               {/* The page may have watched it finish since this was written. */}
               {making && "If it is still being made, the work stops. "}
               The people in it and their characters stay.{deletion.ordered && " So do the records of your past orders."}
-              {credits && " Credits already used on it don't come back."}
             </p>
             <DeleteBook bookId={bookId} title={title} />
           </>

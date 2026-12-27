@@ -23,7 +23,8 @@ export default defineConfig({
       STORY_REVIEW: "false",
       // The set picture (drawn before the pages) has its own tests (tests/set-picture.test.ts).
       SET_PICTURE: "false",
-      CREDITS_ENABLED: "false",
+      // Most tests make books straight away; buying first has its own tests (tests/buy-first.test.ts).
+      PAY_FIRST: "false",
       PICTURE_CHECK: "redraw",
       BATCH_POLL_SECONDS: "0",
       // Print files are made on their own in tests that need them (tests/order-flow.test.ts).

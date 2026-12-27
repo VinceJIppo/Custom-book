@@ -72,7 +72,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
       )}
       {deleted && (
         <p className="ss-note ss-note--success" role="status" data-testid="test-order-deleted">
-          Test order {deleted} deleted, with its printer checks. Its book and the account&apos;s credits are unchanged, and nothing changed at the printer or with Stripe.
+          Test order {deleted} deleted, with its printer checks. Its book is unchanged, and nothing changed at the printer or with Stripe.
         </p>
       )}
       <nav className="flex flex-wrap gap-2" aria-label="Filter by status">
@@ -129,7 +129,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     <div className="text-ink-muted">{o.paymentProvider}{o.paymentRef ? ` · ${o.paymentRef}` : ""}</div>
                   </td>
                   <td className="p-3">
-                    <OrderStatusBadge status={o.status} />
+                    <OrderStatusBadge order={o} />
                     {o.status === "disputed" && (
                       <div className="mt-1 max-w-xs text-ink-muted">Chargeback: respond in the payment dashboard. Not counted as paid. Closes here by itself when Stripe closes the dispute; use the buttons only if it doesn&apos;t.</div>
                     )}

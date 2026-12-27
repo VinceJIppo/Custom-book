@@ -5,9 +5,7 @@ export interface PricingConfig {
   marginPercent: number;
   marginFlatUsd: number;
   coverCardFees: boolean;
-  /** Added for every book in the order for the account credit that comes with it (0 when credits are off). */
-  creditChargeUsd?: number;
-  /** An admin's own order: bought at cost, so no margin and no account credit (the card fee still applies). */
+  /** An admin's own order: bought at cost, so no margin (the card fee still applies). */
   atCost?: boolean;
 }
 
@@ -25,11 +23,11 @@ export interface CustomerQuote {
   /** The printer's full charge to you (print, shipping, fulfillment, fees, tax). */
   printer: PrintQuote;
   margin: number;
-  /** The charge for the account credit that comes with the order (missing on older orders). */
+  /** Only on orders from when an account credit came with every book. */
   creditCharge?: number;
   cardFees: number;
   totalCents: number;
-  /** Bought at cost by an admin: no margin and no account credit. */
+  /** Bought at cost by an admin: no margin. */
   atCost?: boolean;
   /** How many books the order holds, every copy counted (missing on orders from before the cart: 1). */
   copies?: number;
@@ -42,23 +40,21 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * The customer's price for one print job (`copies` books, every copy counted). Shipping is passed
- * through at cost; the margin applies to everything else the printer charges, with the flat part and
- * the account credit once per book. An admin's own order (`atCost`) has neither.
+ * through at cost; the margin applies to everything else the printer charges, with the flat part
+ * once per book. An admin's own order (`atCost`) has none.
  */
 export function priceQuote(printer: PrintQuote, cfg: PricingConfig, arrival: { min?: string; max?: string } = {}, copies = 1): CustomerQuote {
   const books = Math.max(1, Math.floor(copies));
   const bookCost = Math.max(0, printer.total - printer.shippingCost);
   const margin = cfg.atCost ? 0 : round2((bookCost * cfg.marginPercent) / 100 + cfg.marginFlatUsd * books);
-  const creditCharge = cfg.atCost ? 0 : round2((cfg.creditChargeUsd ?? 0) * books);
-  const subtotalCents = Math.round((printer.total + margin + creditCharge) * 100);
-  // Gross up so that after the card fee, what's left still covers cost + margin + credit.
+  const subtotalCents = Math.round((printer.total + margin) * 100);
+  // Gross up so that after the card fee, what's left still covers cost + margin.
   const totalCents = cfg.coverCardFees ? Math.ceil((subtotalCents + CARD_FEE_FIXED_CENTS) / (1 - CARD_FEE_PERCENT / 100)) : subtotalCents;
   return {
     currency: printer.currency,
     shippingLevel: printer.shippingLevel,
     printer,
     margin,
-    creditCharge,
     cardFees: round2((totalCents - subtotalCents) / 100),
     totalCents,
     ...(cfg.atCost ? { atCost: true } : {}),
