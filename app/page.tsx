@@ -5,6 +5,9 @@ import { isAdminEmail } from "@/lib/admin";
 import { bookStatusLabel, bookStatusPill } from "@/lib/books/statusLabels";
 import { getOptionalUser } from "@/lib/auth";
 import { Landing } from "@/components/Landing";
+import { publicMetadata } from "@/lib/shareMeta";
+import { nextGiftDate } from "@/lib/orders/giftDates";
+import { getConfig } from "@/lib/config";
 import { Star } from "@/components/brand/Star";
 import { bookThumbs, portraits } from "@/lib/books/thumbs";
 import { activeProviderNames } from "@/lib/providers/registry";
@@ -20,12 +23,15 @@ import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
 
 export const dynamic = "force-dynamic";
 
+export const generateMetadata = () =>
+  publicMetadata("/", "StoryStar | Picture books where your child is the star", "Upload one photo and your child becomes the hero of a hardcover picture book. Pick a story, preview it before you buy and add a dedication.");
+
 /** Monogram fills for children without a character picture (text on them is on-accent). */
 const MONO = ["bg-ballet", "bg-buttercup", "bg-sage"];
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   // Visitors who aren't signed in see the home page with example books.
-  if (!(await getOptionalUser())) return <Landing signedIn={false} startHref="/signin" />;
+  if (!(await getOptionalUser())) return <Landing signedIn={false} startHref="/signin" giftDate={nextGiftDate(new Date(), getConfig().GIFT_LEAD_DAYS)} />;
   const user = await requireOnboardedUser();
   const { deleted } = await searchParams;
   const grownUps = await db.childProfile.findMany({ where: { userId: user.id, kind: "grownup" }, orderBy: { createdAt: "asc" } });

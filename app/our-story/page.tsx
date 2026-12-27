@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { getOptionalUser } from "@/lib/auth";
+import { publicMetadata } from "@/lib/shareMeta";
 import { Star } from "@/components/brand/Star";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Our story | StoryStar", description: "Why StoryStar exists: more joy and love in reading for kids of all ages." };
+export const generateMetadata = () => publicMetadata("/our-story", "Our story | StoryStar", "Why StoryStar exists: more joy and love in reading for kids of all ages.");
 
 const BODY = "space-y-4 text-[17px] leading-[28px]";
 

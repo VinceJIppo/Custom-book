@@ -169,6 +169,11 @@ const EnvSchema = z.object({
   ORDER_COVER_CARD_FEES: bool.default(true),
   /** Added to every order for the account credit that comes with it (USD). Not charged when credits are off. */
   ORDER_CREDIT_CHARGE_USD: z.coerce.number().min(0).max(100).default(5),
+  /**
+   * Days to allow for printing and delivery together, for the homepage's "order by" date before a gift
+   * day (lib/orders/giftDates.ts). Empty: no date is shown.
+   */
+  GIFT_LEAD_DAYS: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().min(1).max(90).optional()),
   /** Email the printer contacts about print problems (defaults to the parent's email). */
   ORDER_CONTACT_EMAIL: z.string().email().optional(),
   /** Comma-separated emails that can see the admin orders page (single-user mode: that user). */

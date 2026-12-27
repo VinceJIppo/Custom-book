@@ -8,6 +8,7 @@ import { closeDispute, isAdmin, refreshOrderStatus, refundOrder, resendOrder, sh
 import { cartQuotes, startCartCheckout } from "@/lib/orders/cart";
 import { getPaymentProvider } from "@/lib/providers/registry";
 import { MockPaymentProvider } from "@/lib/providers/payment/mock";
+import { saveHeardFrom } from "@/lib/orders/heardFrom";
 import { getConfig } from "@/lib/config";
 import type { ShippingAddress } from "@/lib/providers/print/types";
 
@@ -101,6 +102,14 @@ export async function checkStatusAction(fd: FormData) {
   if (order) await refreshOrderStatus(order.id).catch(() => undefined);
   revalidatePath(`/orders/${orderId}`);
   redirect(String(fd.get("back") || `/orders/${orderId}`));
+}
+
+/** The buyer's optional answer to "How did you hear about us?", from their own order's page. */
+export async function heardFromAction(fd: FormData) {
+  const user = await getCurrentUser();
+  const orderId = String(fd.get("orderId") ?? "");
+  await saveHeardFrom(user.id, orderId, String(fd.get("heardFrom") ?? ""));
+  revalidatePath(`/orders/${orderId}`);
 }
 
 function withParam(path: string, param: string) {

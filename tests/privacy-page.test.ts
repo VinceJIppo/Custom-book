@@ -125,7 +125,7 @@ describe("the privacy policy page", () => {
   it("says how long we keep messages, order records, the records that stop misuse and backups, as the owner decided", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
-      "Last updated December 25, 2026.",
+      "Last updated December 27, 2026.",
       "our database backups may keep deleted records for up to 7 days before they roll off.",
       "Records of paid orders and credit packs: 7 years, for our accounts and taxes.",
       "Messages you send us, with their photos: 12 months after the conversation ends.",
@@ -195,7 +195,7 @@ describe("the installed app, in the privacy policy", () => {
     }
     expect(t).not.toContain("the only cookies we set keep you signed in and show times in your own time zone.");
     // The page's date already is the day of this change.
-    expect(t).toContain("Last updated December 25, 2026.");
+    expect(t).toContain("Last updated December 27, 2026.");
   });
 });
 
@@ -289,6 +289,8 @@ describe("adding your family from photos, in the privacy policy", () => {
       "Children can't have accounts: what we know about a child comes from their parent or guardian.",
       "Several books in one link: from an order with more than one book",
       "ss-presents (saved in the browser of whoever opens a gift link with several books)",
+      "December 27, 2026: after you order, we ask how you heard about us.",
+      "we keep the answer you picked with the order.",
       "December 25, 2026: one gift link can now hold several books from an order",
       "December 24, 2026: you can now send a book as a digital gift",
       "December 21, 2026: each sign-in email now has a 6-digit code",
@@ -405,7 +407,7 @@ describe("the homepage questions", () => {
     const html = render(createElement(Landing, { signedIn: false, startHref: "/signin" }));
     const t = text(html).replace(/\s+/g, " ");
     expect(t).toContain(
-      "Lulu, our print partner, usually prints each book in 3 to 5 business days. Then it ships at the speed you choose at checkout, from standard mail to overnight, and checkout shows the estimated arrival dates for each option. Gift orders can ship straight to the lucky reader.",
+      "Lulu, our print partner, makes each book to order. Allow 12 to 15 days for printing. Then it ships at the speed you choose at checkout, from standard mail to overnight, and checkout shows the estimated arrival dates for each option. Gift orders can ship straight to the lucky reader.",
     );
     expect(t).not.toContain("[YOUR SHIPPING WINDOW]");
     expect(html).toContain('href="/privacy#photos">Read how we handle photos</a>');

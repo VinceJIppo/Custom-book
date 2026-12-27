@@ -12,6 +12,7 @@ import type { ShippingAddress } from "@/lib/providers/print/types";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 import { viewerTimes } from "@/lib/time";
 import { testPaymentOf } from "@/lib/orders/testOrders";
+import { heardFromCounts, heardFromLabel } from "@/lib/orders/heardFrom";
 import { DeleteTestOrder } from "./DeleteTestOrder";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const counted = orders.filter((o) => o.paidAt && !isReversed(o.status));
   const paidCents = counted.reduce((s, o) => s + o.totalCents, 0);
   const marginCents = counted.reduce((s, o) => s + Math.round((quoteOf(o)?.margin ?? 0) * 100), 0);
+  const heard = heardFromCounts(counted);
   // The short order number of a test order just deleted (lib/orders/testOrders.ts).
   const deleted = sp.deleted && /^[A-Z0-9]{1,12}$/i.test(sp.deleted) ? sp.deleted.toUpperCase() : null;
 
@@ -47,6 +49,11 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         <p className="mt-2 text-ink-muted">
           {orders.length} shown · {formatMoney(paidCents)} paid · {formatMoney(marginCents)} margin · {attention.length} need attention
         </p>
+        {heard.length > 0 && (
+          <p className="body-s mt-1 text-ink-muted" data-testid="heard-counts">
+            How buyers heard about us: {heard.map((h) => `${h.label} ${h.count}`).join(" · ")}
+          </p>
+        )}
       </div>
       {sp.error && (
         <p className="ss-note ss-note--warn break-words" role="alert">
@@ -109,6 +116,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     )}
                     <div>{o.bookTitle}</div>
                     <div className="text-ink-muted">{times.moment(o.createdAt)}</div>
+                    {o.heardFrom && <div className="text-ink-muted">Heard: {heardFromLabel(o.heardFrom)}</div>}
                   </td>
                   <td className="p-3">
                     <div>{o.user.deletedAt ? <span className="text-ink-muted">Deleted account</span> : <EmailText email={o.user.email} />}</div>

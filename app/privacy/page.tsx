@@ -65,7 +65,7 @@ export const metadata = {
  * - November 27, 2026: first published as the Photo privacy page.
  */
 
-const LAST_UPDATED = "December 25, 2026";
+const LAST_UPDATED = "December 27, 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -227,7 +227,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <Label>Orders:</Label> the recipient&apos;s name, shipping address and phone number (the carrier needs it), an email address for delivery updates if you give one, any gift note, the books and copies
-            you ordered, the shipping option, prices and amounts paid, and the order&apos;s progress and tracking.
+            you ordered, the shipping option, prices and amounts paid, and the order&apos;s progress and tracking. If you choose to answer &ldquo;How did you hear about us?&rdquo;, we keep the answer you picked with the order.
           </li>
           <li>
             <Label>Digital gifts:</Label> when you send a book as a digital gift, who you say it is for and from, and any note you write. You send the link yourself, so we never ask for the other
@@ -710,7 +710,11 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> one gift link can now hold several books from an order, each its own wrapped present, and the browser it is opened in remembers which ones have been unwrapped. You
+            <Label>{LAST_UPDATED}:</Label> after you order, we ask how you heard about us. Answering is up to you: you pick from a list, we keep your pick with the order, and it is erased if you delete your
+            account.
+          </li>
+          <li>
+            <Label>December 25, 2026:</Label> one gift link can now hold several books from an order, each its own wrapped present, and the browser it is opened in remembers which ones have been unwrapped. You
             can also delete a single book yourself, at the bottom of its page.
           </li>
           <li>

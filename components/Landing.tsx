@@ -8,6 +8,8 @@ import {
   NewStoryRibbon,
   type CoverGround,
 } from "@/components/brand/BookCover";
+import { PRINT_TIME } from "@/lib/legal/printTime";
+import { giftDayText, type GiftDate } from "@/lib/orders/giftDates";
 import { shippedSamples, storyPictures } from "@/lib/themeSamples";
 
 /**
@@ -65,9 +67,12 @@ const TRAIL: Array<
 
 export function Landing({
   startHref,
+  giftDate = null,
 }: {
   signedIn: boolean;
   startHref: string;
+  /** The next gift day and the last day to order for it (lib/orders/giftDates.ts). */
+  giftDate?: GiftDate | null;
 }) {
   // The base stories, each from its own world.
   const stories = houseStories(loadBuiltInThemeFiles()).map(({ theme, starter }) => ({
@@ -111,7 +116,7 @@ export function Landing({
               </li>
               <li>
                 <Star />
-                Printed in 3 to 5 business days
+                Printed to order in {PRINT_TIME}
               </li>
             </ul>
           </div>
@@ -268,6 +273,15 @@ export function Landing({
               a gift note, for a birthday, a new sibling or the first night in a
               big-kid bed.
             </p>
+            {giftDate && (
+              <p className="mb-7 mt-0" data-testid="gift-date">
+                <strong>
+                  For {giftDate.name} order by {giftDayText(giftDate.orderBy)}.
+                </strong>{" "}
+                Later than that? Order any time and send a gift link they can
+                unwrap and read while the printed book is on its way.
+              </p>
+            )}
             <Link className="ss-btn ss-btn--secondary" href={startHref}>
               Make one to give
             </Link>
@@ -327,8 +341,8 @@ export function Landing({
             <div className="ss-faq__item">
               <h3>When will it arrive?</h3>
               <p>
-                Lulu, our print partner, usually prints each book in 3 to 5
-                business days. Then it ships at the speed you choose at
+                Lulu, our print partner, makes each book to order. Allow{" "}
+                {PRINT_TIME} for printing. Then it ships at the speed you choose at
                 checkout, from standard mail to overnight, and checkout shows
                 the estimated arrival dates for each option. Gift orders can
                 ship straight to the lucky reader.

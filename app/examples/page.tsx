@@ -1,10 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { getOptionalUser } from "@/lib/auth";
+import { publicMetadata } from "@/lib/shareMeta";
 import { Star } from "@/components/brand/Star";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Peek inside a StoryStar book" };
+export const generateMetadata = () => publicMetadata("/examples", "Peek inside a StoryStar book", "Pages from a real StoryStar hardcover picture book, where the child is the hero of the story.");
 
 /** Pages from a sample book made with StoryStar. Swap the files in public/examples/ to change them. */
 const SAMPLE = {

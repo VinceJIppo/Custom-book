@@ -1,8 +1,9 @@
+import { publicMetadata } from "@/lib/shareMeta";
 import { getOptionalUser } from "@/lib/auth";
 import { Landing } from "@/components/Landing";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "How it works | StoryStar" };
+export const generateMetadata = () => publicMetadata("/how-it-works", "How it works | StoryStar", "From one photo to a hardcover picture book: add a photo, pick a story, read it first, then order the printed book.");
 
 /**
  * How StoryStar works, for everyone: the home page a visitor sees ("/" shows a signed-in parent

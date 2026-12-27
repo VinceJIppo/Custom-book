@@ -613,6 +613,8 @@ model Order {
   trackingUrl       String?
   trackingNumber    String?
   carrier           String?
+  /// The buyer's optional answer to "How did you hear about us?": an id from lib/orders/heardFrom.ts
+  heardFrom         String?
   /// Every parcel's tracking when the printer ships the order's books in more than one:
   /// [{ number, url?, carrier? }] (trackingNumber and trackingUrl hold the first).
   trackings         Json?

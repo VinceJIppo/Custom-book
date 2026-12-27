@@ -12,7 +12,8 @@ import { CalendarDate } from "@/components/CalendarDate";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { AWAITING_PAYMENT_MS } from "@/lib/watch/stamps";
 import { OrderStatusBadge, OrderSteps } from "@/components/OrderStatus";
-import { checkStatusAction, resendOrderAction } from "@/app/orders/actions";
+import { HEARD_FROM } from "@/lib/orders/heardFrom";
+import { checkStatusAction, heardFromAction, resendOrderAction } from "@/app/orders/actions";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import { homeScreenTipsWanted, orderShowsTip } from "@/lib/homeScreen/tips";
@@ -251,6 +252,38 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           Check on this order in one tap from your phone&apos;s home screen.
         </HomeScreenTip>
       )}
+
+      {/* Asked once, of the buyer only, and never under a problem. The site has no trackers, so this is how the owner learns what works. */}
+      {paidOwn &&
+        !fixable &&
+        !isReversed(order.status) &&
+        !disputed &&
+        (order.heardFrom ? (
+          <p className="body-s text-ink-muted" role="status" data-testid="heard-thanks">
+            Thank you for telling us how you found StoryStar.
+          </p>
+        ) : (
+          <form action={heardFromAction} className="ss-card space-y-3" data-testid="heard-from">
+            <input type="hidden" name="orderId" value={order.id} />
+            <label className="title block" htmlFor="heardFrom">
+              How did you hear about us?
+            </label>
+            <p className="body-s text-ink-muted">Only if you&apos;d like to say. We have no trackers, so this is the one way we know.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <select id="heardFrom" name="heardFrom" required defaultValue="" className="ss-field__input min-w-0 max-w-full flex-1">
+                <option value="" disabled>
+                  Choose one
+                </option>
+                {HEARD_FROM.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.label}
+                  </option>
+                ))}
+              </select>
+              <button className="ss-btn ss-btn--secondary ss-btn--sm">Send answer</button>
+            </div>
+          </form>
+        ))}
 
       {many && (
         <section className="ss-card" data-testid="order-books">

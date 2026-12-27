@@ -1,12 +1,13 @@
 /** The Shipping page. Written from Lulu's published shipping help and API docs (checked November 2026) and from how the app's checkout really works. The claim windows and the wrong address rule are the owner's (December 16, 2026) and match the Terms. */
 import type { LegalPage } from "./types";
+import { PRINT_TIME } from "./printTime";
 
 export const SHIPPING: LegalPage = {
   "title": "Shipping and delivery",
   "description": "How StoryStar books are printed to order by our print partner Lulu, the delivery options you can choose, how shipping is priced and what to do if a book is late or damaged.",
   "lede": "Every StoryStar book is printed just for your star after you order it. Our print partner Lulu prints it, binds it and sends it to your door. Here is how long that takes, the ways it can travel, what it costs and what to do if anything goes wrong.",
   "short": [
-    "Every book is printed to order by our print partner Lulu. Lulu says printing usually takes 3 to 5 business days, and hardcovers can take a little longer.",
+    `Every book is printed to order by our print partner Lulu. Allow ${PRINT_TIME} for printing, before it ships.`,
     "You choose how it travels. Checkout lists the options for your address from cheapest to most expensive, each with its total price and the dates it should arrive.",
     "The Shipping line at checkout is exactly what the printer charges us to send your book. We don't mark it up.",
     "We email you when your order is confirmed, when it ships and when the carrier reports it delivered.",
@@ -19,7 +20,7 @@ export const SHIPPING: LegalPage = {
       "heading": "Printed to order",
       "paragraphs": [
         "Each StoryStar book is made only after you order it. As soon as you pay, we send your book's print files to our print partner Lulu. Lulu prints and binds it at its print site closest to the delivery address, then hands it to the carrier. Neither the print site nor the carrier can be chosen.",
-        "Lulu says printing usually takes 3 to 5 business days. Hardcovers can take a little longer because the binding needs time to cure. Printing can't be sped up, even with a faster delivery option.",
+        `Allow ${PRINT_TIME} for printing. A hardcover's binding needs time to cure, and printing can't be sped up, even with a faster delivery option.`,
         "Busy seasons like the holidays and back to school can be slower. If the book is a gift for a special day, order early and choose an option whose latest arrival date comes before that day. Arrival dates are the printer's estimates, not a promise."
       ],
       "bullets": []
