@@ -18,7 +18,7 @@ import type { Order, OrderGift } from "@prisma/client";
 import { z } from "zod";
 import { db } from "../db";
 import { MAX_ORDER_BOOKS, orderLines, WITH_ITEMS } from "../orders/items";
-import { IN_FLIGHT_STATUSES, isReversed } from "../orders/status";
+import { onTheWay, isReversed } from "../orders/status";
 import { getTrim } from "../print/geometry";
 import { giftComplete, giftOf, GiftSchema, giftView, isStar, liveOwner, type OpenedGift, pictureLink, starName } from "./gift";
 import { GIFT_KEY } from "./giftLink";
@@ -106,7 +106,7 @@ export async function pileFor(userId: string, orderId: string, linkId?: string) 
     links,
     live,
     books,
-    printedComing: (IN_FLIGHT_STATUSES as readonly string[]).includes(order.status),
+    printedComing: onTheWay(order),
     /** Who the parent already said others of these books are from. */
     from: links.at(-1)?.pile.from ?? own.find((b) => b.single)?.single?.from ?? "",
   };
@@ -193,7 +193,7 @@ export async function dropFromPiles(userId: string, bookIds: string[]) {
 /** The link a key opens, with what is needed of its order. */
 async function livePile(key: string) {
   if (!GIFT_KEY.test(key)) return null;
-  const find = () => db.orderGift.findFirst({ where: { key, order: { user: liveOwner } }, include: { order: { select: { id: true, userId: true, status: true } } } });
+  const find = () => db.orderGift.findFirst({ where: { key, order: { user: liveOwner } }, include: { order: { select: { id: true, userId: true, status: true, prepaid: true, printApprovedAt: true } } } });
   let row = await find();
   if (!row) {
     await adopt({ giftKey: key });
@@ -255,7 +255,7 @@ export async function openPresent(key: string, n: number): Promise<(Omit<OpenedG
     ownerId: order.userId,
     starring: isStar(present.to, book),
     view: giftComplete(book) ? await giftView(book, key, n) : null,
-    printedComing: pile.printed && (IN_FLIGHT_STATUSES as readonly string[]).includes(order.status),
+    printedComing: pile.printed && onTheWay(order),
     all: pile.presents.filter((p) => books.some((b) => b.id === p.bookId)).map((p) => p.n),
   };
 }

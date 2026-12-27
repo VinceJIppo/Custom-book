@@ -117,7 +117,7 @@ describe("pages of a book that is bought before it is made", () => {
     expect(o).not.toContain('data-testid="approve-print"');
   });
 
-  it("a paid one says it's being made, and is approved from the order page, not bought again", async () => {
+  it("a paid one says how far it is, and is approved from the order page, not bought again", async () => {
     const { parent, book } = await chosen("ready");
     const order = await db.order.create({ data: { userId: parent.id, bookId: book.id, provider: "mock", bookTitle: "T", status: "paid", paidAt: new Date(), prepaid: true, productId: "hardcover-square-8.5" } });
     const o = await orderPage(book.id, { error: "Tick the box first." });
@@ -125,8 +125,12 @@ describe("pages of a book that is bought before it is made", () => {
     expect(o).toContain("Tick the box first.");
     expect(o).toContain("nothing more to pay");
     expect(o).not.toContain('data-testid="buy-first"');
-    const own = await html(OrderPage({ params: Promise.resolve({ id: order.id }), searchParams: Promise.resolve({}) }));
-    expect(own).toContain("Paid, book being made");
-    expect(own).not.toContain('data-testid="check-status"');
+    const own = () => html(OrderPage({ params: Promise.resolve({ id: order.id }), searchParams: Promise.resolve({}) }));
+    expect(await own()).toContain("Ready to approve");
+    expect(await own()).not.toContain('data-testid="check-status"');
+    for (const [status, label] of [["generating", "Paid, book being made"], ["story_review", "Story ready to read"], ["failed", "Book needs another try"]]) {
+      await db.book.update({ where: { id: book.id }, data: { status } });
+      expect(await own()).toContain(label);
+    }
   });
 });

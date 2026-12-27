@@ -7,12 +7,12 @@
  * `prepaid`: paid before the book exists. Once it is approved it is an order like any other, and more
  * copies are ordered the usual way. Admins never buy first.
  */
-import type { Book, Order, Prisma } from "@prisma/client";
+import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
 import { countedPayments } from "../payments/realMoney";
-import { REVERSED_STATUSES } from "../orders/status";
+import { REVERSED_STATUSES, waitsForApproval } from "../orders/status";
 import { enqueue } from "../jobs/queue";
 import { DEFAULT_STORY_LENGTH } from "../schemas/book";
 import type { ThemeConfig } from "../schemas/theme";
@@ -36,13 +36,18 @@ export async function isBookPaid(bookId: string, tx: Prisma.TransactionClient = 
   return !!(await tx.order.findFirst({ where: paidFor(bookId), select: { id: true } }));
 }
 
+/** For a book that isn't paid for: how its last payment went back ("refunded" or "disputed"), or null when it was never bought. */
+export async function reversedPayment(bookId: string): Promise<string | null> {
+  const last = await db.order.findFirst({ where: { bookId, prepaid: true, status: { in: REVERSED_STATUSES } }, orderBy: { createdAt: "desc" }, select: { status: true } });
+  return last?.status ?? null;
+}
+
 /** The paid order waiting for this book to be finished and approved, or null. */
 export async function waitingOrderFor(userId: string, bookId: string) {
   return db.order.findFirst({ where: { userId, bookId, prepaid: true, printApprovedAt: null, status: "paid" }, orderBy: { createdAt: "asc" }, include: { items: { orderBy: { position: "asc" } } } });
 }
 
-/** A paid order the printer hasn't been sent, because its book isn't approved yet. */
-export const waitsForApproval = (o: Pick<Order, "status" | "prepaid" | "printApprovedAt">) => o.status === "paid" && o.prepaid && !o.printApprovedAt;
+export { waitsForApproval };
 
 export const BUY_FIRST = "This book hasn't been bought yet. Buy it first, then you can carry on with it.";
 
@@ -51,10 +56,25 @@ export async function unpaidProblem(email: string, bookId: string): Promise<stri
   return !mustPayFirst(email) || (await isBookPaid(bookId)) ? null : BUY_FIRST;
 }
 
-/** Whether this book is still to be bought: chosen, or started before buying first and not finished. */
+/**
+ * Whether this book is still to be bought: chosen, started before books were bought first, or its payment
+ * went back. A finished one too: buying it opens its picture changes, and it prints once it's approved.
+ */
 export async function needsBuying(book: Pick<Book, "id" | "status">, email: string): Promise<boolean> {
   if (book.status === UNPAID) return true;
-  return mustPayFirst(email) && book.status !== "ready" && !(await isBookPaid(book.id));
+  return mustPayFirst(email) && !(await isBookPaid(book.id));
+}
+
+/**
+ * Stops a book whose payment went back (or that was never bought) while it was being made: it is left
+ * "failed" and unfinished, so it can be bought again and carries on, and nobody is told it is ready.
+ * A finished book that was only getting a new picture is left alone. True when the book is stopped.
+ */
+export async function stopUnpaidBook(bookId: string): Promise<boolean> {
+  const unfinished: Prisma.BookWhereInput = { OR: [{ coverImageKey: null }, { pages: { none: { kind: "story" } } }, { pages: { some: { kind: "story", imageKey: null } } }] };
+  const { stopBooks } = await import("../jobs/aiJobs");
+  await stopBooks({ id: bookId, ...unfinished });
+  return !!(await db.book.count({ where: { id: bookId, status: "failed" } }));
 }
 
 /** The book was just paid for: it starts being written (inside the save that marks the order paid). One already under way carries on. */
@@ -82,6 +102,11 @@ export async function changesProblem(email: string, bookId: string, what: Includ
   return what === "picture"
     ? `You've used all ${all} picture changes that come with this book. If something is still wrong, tell us on the contact page and we'll help.`
     : `You've used all ${all} rewrites that come with this book. You can still change any words yourself with Edit.`;
+}
+
+/** A counted picture change that failed for good is given back: its job carries `counted` (lib/books/pages.ts). */
+export async function giveChangeBack(bookId: string) {
+  await db.book.updateMany({ where: { id: bookId, pictureChanges: { gt: 0 } }, data: { pictureChanges: { decrement: 1 } } });
 }
 
 /** Counts changes as they start (inside the save that starts them). */

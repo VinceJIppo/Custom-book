@@ -102,7 +102,7 @@ export async function checkoutAction(_prev: OrderFormState | null, fd: FormData)
 export async function approveForPrintAction(fd: FormData) {
   const user = await getCurrentUser();
   const bookId = String(fd.get("bookId") ?? "");
-  const res = fd.get("checked") === "on" ? await approveForPrint(user.id, bookId) : { ok: false as const, message: "Tick the box to say you've checked the book." };
+  const res = fd.get("checked") === "on" ? await approveForPrint(user.id, bookId, String(fd.get("exportId") ?? "")) : { ok: false as const, message: "Tick the box to say you've checked the book." };
   redirect(res.ok ? `/orders/${res.orderId}` : `/books/${bookId}/order?error=${encodeURIComponent(res.message)}`);
 }
 

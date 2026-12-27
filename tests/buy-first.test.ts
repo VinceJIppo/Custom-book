@@ -2,19 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
 import { createChild, deleteChildEverything, WAITING_BOOK } from "@/lib/children/service";
-import { createAndStartBook } from "@/lib/books/service";
+import { createAndStartBook, retryBook } from "@/lib/books/service";
+import { approveSheetOption } from "@/lib/characters/service";
+import { repairStuckBooks } from "@/lib/jobs/aiJobs";
 import { approveStory } from "@/lib/books/pictures";
 import { rewriteWholeStory } from "@/lib/books/review";
 import { requestNewArt } from "@/lib/books/pages";
 import { deleteBook } from "@/lib/books/deleteBook";
 import { buildBookView } from "@/lib/books/view";
 import { ALLOWANCE_USED, freeAllowanceLeft, spendProblem } from "@/lib/spending";
-import { BUY_FIRST, changesLeft, isBookPaid, plannedPages, UNPAID } from "@/lib/books/paid";
+import { BUY_FIRST, changesLeft, isBookPaid, needsBuying, plannedPages, UNPAID } from "@/lib/books/paid";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getStorage } from "@/lib/storage";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
-import { getPaymentProvider, resetProviders } from "@/lib/providers/registry";
+import { getImageProvider, getPaymentProvider, getStoryProvider, resetProviders } from "@/lib/providers/registry";
 import { PrintRouter } from "@/lib/providers/print/router";
 import { MockPrintProvider } from "@/lib/providers/print/mock";
 import { MockPaymentProvider } from "@/lib/providers/payment/mock";
@@ -41,6 +43,26 @@ describe("buying a book before it is written", () => {
   let childId: string;
   let themeId: string;
   let printer: MockPrintProvider;
+  let emails: MockEmailProvider;
+  const mail = (to: string) => emails.sent.filter((m) => m.to === to).map((m) => m.subject);
+  const quiet = () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  };
+  /** Bought, written and approved, with only the first pictures drawn. */
+  const halfDrawn = async () => {
+    const b = await bought();
+    await drainQueue();
+    expect((await approveStory(userId, b.bookId)).ok).toBe(true);
+    await drainQueue({ maxJobs: 5 });
+    expect((await bookOf(b.bookId)).status).toBe("generating");
+    expect(await db.page.count({ where: { bookId: b.bookId, kind: "story", imageKey: { not: null } } })).toBeGreaterThan(0);
+    return b;
+  };
+  const complete = async (bookId: string) => {
+    expect((await bookOf(bookId))).toMatchObject({ status: "ready", coverImageKey: expect.any(String) });
+    expect(await db.page.count({ where: { bookId, kind: "story", imageKey: null } })).toBe(0);
+  };
   const payments = () => getPaymentProvider() as MockPaymentProvider;
   const bookOf = (id: string) => db.book.findUniqueOrThrow({ where: { id } });
   const orderOf = (id: string) => db.order.findUniqueOrThrow({ where: { id }, include: { items: true } });
@@ -93,7 +115,8 @@ describe("buying a book before it is written", () => {
   beforeEach(async () => {
     setEnv(KEYS);
     printer = new MockPrintProvider(60);
-    resetProviders({ printRouter: new PrintRouter([printer]), payment: new MockPaymentProvider(), email: new MockEmailProvider() });
+    resetProviders({ printRouter: new PrintRouter([printer]), payment: new MockPaymentProvider(), email: (emails = new MockEmailProvider()) });
+    (globalThis as { __mockOutbox?: unknown[] }).__mockOutbox!.length = 0;
     await resetDb();
     await syncBuiltInThemes(true);
     userId = (await makeUser(PARENT)).id;
@@ -193,13 +216,13 @@ describe("buying a book before it is written", () => {
     // Nothing sends it early.
     expect(await submitOrder(orderId, 1)).toEqual({ skipped: true });
     expect((await resendOrder(userId, orderId)).ok).toBe(false);
-    expect(await approveForPrint(userId, bookId)).toMatchObject({ ok: false, message: expect.stringMatching(/isn't ready for the printer yet/) });
+    expect(await approveForPrint(userId, bookId, "")).toMatchObject({ ok: false, message: expect.stringMatching(/Look through it once more/) });
     const exp = await printFiles(bookId);
     // Someone else can't.
-    expect((await approveForPrint((await makeUser("other@example.com")).id, bookId)).ok).toBe(false);
-    const both = await Promise.all([approveForPrint(userId, bookId), approveForPrint(userId, bookId)]);
+    expect((await approveForPrint((await makeUser("other@example.com")).id, bookId, exp.id)).ok).toBe(false);
+    const both = await Promise.all([approveForPrint(userId, bookId, exp.id), approveForPrint(userId, bookId, exp.id)]);
     expect(both.filter((r) => r.ok)).toHaveLength(1);
-    expect((await approveForPrint(userId, bookId)).ok).toBe(false);
+    expect((await approveForPrint(userId, bookId, exp.id)).ok).toBe(false);
     expect(await submits()).toBe(1);
     const order = await orderOf(orderId);
     expect(order).toMatchObject({ exportId: exp.id, pageCount: 24 });
@@ -211,12 +234,16 @@ describe("buying a book before it is written", () => {
 
   it("a book changed after its files were made has to be ready again before it can be approved", async () => {
     const { bookId, orderId } = await finished();
-    await printFiles(bookId);
+    const old = await printFiles(bookId);
     const page = await db.page.findFirstOrThrow({ where: { bookId, kind: "story" } });
     await db.page.update({ where: { id: page.id }, data: { text: `${page.text} The end was near.`, version: { increment: 1 } } });
-    expect((await approveForPrint(userId, bookId)).ok).toBe(false);
+    expect((await approveForPrint(userId, bookId, old.id)).ok).toBe(false);
+    // New files are there now, but the page they are looking at is about the old ones.
+    const now = await printFiles(bookId);
+    expect(await approveForPrint(userId, bookId, old.id)).toMatchObject({ ok: false, message: expect.stringMatching(/changed since you opened this page/) });
     expect(await submits()).toBe(0);
     expect((await orderOf(orderId)).printApprovedAt).toBeNull();
+    expect((await approveForPrint(userId, bookId, now.id)).ok).toBe(true);
   });
 
   it("a won dispute never sends a book that isn't approved yet", async () => {
@@ -262,6 +289,177 @@ describe("buying a book before it is written", () => {
     } finally {
       setEnv({ PICTURE_CHANGES_PER_BOOK: undefined, STORY_REWRITES_PER_BOOK: undefined });
     }
+  });
+
+  describe("when it doesn't go as it should", () => {
+    it("writing that fails for good tells the parent and the admin, and Try again carries on", async () => {
+      quiet();
+      const { bookId, orderId } = await bought();
+      const story = getStoryProvider();
+      const broken = vi.spyOn(story, "generateOutline").mockRejectedValue(Object.assign(new Error("down"), { permanent: true }));
+      await drainQueue();
+      expect((await bookOf(bookId)).status).toBe("failed");
+      expect(mail(PARENT)).toEqual([expect.stringMatching(/^Order confirmed/), expect.stringMatching(/^Your book needs another try/)]);
+      expect(mail(ADMIN)).toEqual([expect.stringMatching(/A paid book stopped/)]);
+      const order = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { book: { select: { status: true } } } });
+      expect(orderLabel(order)).toBe("Book needs another try");
+      broken.mockRestore();
+      expect(await retryBook(userId, bookId)).toMatchObject({ ok: true, retried: 1 });
+      await drainQueue();
+      expect((await bookOf(bookId)).status).toBe("story_review");
+    });
+
+    it("a book whose job was lost is said to have stopped, and can be tried again", async () => {
+      quiet();
+      const { bookId } = await bought();
+      await db.generationJob.deleteMany({ where: { bookId } });
+      expect(await repairStuckBooks(new Date(Date.now() + 2 * 3600_000))).toBe(1);
+      expect(mail(PARENT).at(-1)).toMatch(/^Your book needs another try/);
+      expect(await retryBook(userId, bookId)).toMatchObject({ ok: true, retried: 1 });
+      await drainQueue();
+      expect((await bookOf(bookId)).status).toBe("story_review");
+    });
+
+    it("refunded while it is painted: it stops unfinished with no email, and buying it again finishes it", async () => {
+      const { bookId, orderId } = await halfDrawn();
+      expect((await refundOrder(orderId)).ok).toBe(true);
+      await drainQueue();
+      const stopped = await bookOf(bookId);
+      expect(stopped.status).toBe("failed");
+      expect(await needsBuying(stopped, PARENT)).toBe(true);
+      expect(mail(PARENT)).toEqual([expect.stringMatching(/^Order confirmed/), expect.stringMatching(/^Your story is ready/)]);
+      expect(mail(ADMIN)).toEqual([]);
+      expect(await retryBook(userId, bookId)).toEqual({ ok: false, message: BUY_FIRST });
+
+      const again = await checkout(bookId);
+      await pay(again.checkoutSessionId!);
+      expect(emails.sent.at(-1)!.text).toMatch(/we're carrying on with/);
+      await drainQueue();
+      await complete(bookId);
+      expect(mail(PARENT).at(-1)).toMatch(/^Ready to read/);
+    });
+
+    it("refunded while it is written, then bought again: it is written", async () => {
+      const { bookId, orderId } = await bought();
+      await refundOrder(orderId);
+      await drainQueue();
+      const again = await checkout(bookId);
+      await pay(again.checkoutSessionId!);
+      await drainQueue();
+      expect((await bookOf(bookId)).status).toBe("story_review");
+    });
+
+    it("bought again when the story waits to be read: the email says so", async () => {
+      const { bookId, orderId } = await bought();
+      await drainQueue();
+      await refundOrder(orderId);
+      const again = await checkout(bookId);
+      await pay(again.checkoutSessionId!);
+      expect(emails.sent.at(-1)!.text).toMatch(/is ready for you to read/);
+      expect((await bookOf(bookId)).status).toBe("story_review");
+    });
+
+    it("a dispute stops the painting, and winning it carries on", async () => {
+      quiet();
+      const { bookId, orderId } = await halfDrawn();
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: (await orderOf(orderId)).paymentRef!, reason: "disputed" });
+      await drainQueue();
+      expect((await bookOf(bookId)).status).toBe("failed");
+      expect((await closeDispute(orderId, true, "test")).ok).toBe(true);
+      await drainQueue();
+      await complete(bookId);
+    });
+
+    it("a finished book refunded before it is printed can be bought again, changed and approved", async () => {
+      const { bookId, orderId } = await finished();
+      await refundOrder(orderId);
+      const book = await bookOf(bookId);
+      expect(await needsBuying(book, PARENT)).toBe(true);
+      const page = await db.page.findFirstOrThrow({ where: { bookId, kind: "story" } });
+      expect(await requestNewArt(userId, page.id, "redraw")).toEqual({ ok: false, message: BUY_FIRST });
+      const again = await checkout(bookId);
+      await pay(again.checkoutSessionId!);
+      expect(emails.sent.at(-1)!.text).toMatch(/is finished/);
+      // Nothing prints until it's approved, so a wrong picture can be changed first.
+      expect(await submits()).toBe(0);
+      expect(await requestNewArt(userId, page.id, "redraw")).toEqual({ ok: true });
+      await drainQueue();
+      const exp = await printFiles(bookId);
+      expect(await approveForPrint(userId, bookId, exp.id)).toMatchObject({ ok: true, orderId: again.id });
+      expect(await submits()).toBe(1);
+    });
+
+    it("a picture change that fails for good is given back, and counts again when tried again", async () => {
+      quiet();
+      const { bookId } = await finished();
+      const page = await db.page.findFirstOrThrow({ where: { bookId, kind: "story" } });
+      const image = getImageProvider();
+      const down = vi.spyOn(image, "generateIllustration").mockRejectedValue(Object.assign(new Error("down"), { permanent: true }));
+      for (let i = 0; i < 3; i++) {
+        expect(await requestNewArt(userId, page.id, "redraw")).toEqual({ ok: true });
+        expect(await changesLeft(PARENT, bookId, "picture")).toBe(9);
+        await drainQueue();
+        expect(await changesLeft(PARENT, bookId, "picture")).toBe(10);
+      }
+      down.mockRestore();
+      // "Try again" draws the last one after all, once, and it counts.
+      expect(await retryBook(userId, bookId)).toMatchObject({ ok: true, retried: 1 });
+      await drainQueue();
+      expect(await changesLeft(PARENT, bookId, "picture")).toBe(9);
+    });
+
+    it("two tabs never open two payments, and one paid in between is noticed", async () => {
+      quiet();
+      const bookId = await choose();
+      const input = { bookId, exportId: "", address, shippingLevel: "MAIL" };
+      const both = await Promise.all([startCheckout(userId, input), startCheckout(userId, input)]);
+      expect(both.some((b) => b.ok)).toBe(true);
+      expect(await db.order.count({ where: { bookId, status: "awaiting_payment" } })).toBe(1);
+      const open = await db.order.findFirstOrThrow({ where: { bookId, status: "awaiting_payment" } });
+      // Its payment lands while the printer works out the price for the next one.
+      const quote = printer.quote.bind(printer);
+      vi.spyOn(printer, "quote").mockImplementationOnce(async (...a) => {
+        await pay(open.checkoutSessionId!);
+        return quote(...a);
+      });
+      expect(await startCheckout(userId, input)).toMatchObject({ ok: false, message: expect.stringMatching(/bought already/) });
+      expect(await db.order.count({ where: { bookId, status: { in: ["paid", "awaiting_payment"] } } })).toBe(1);
+    });
+
+    it("a payment that lands as the child is deleted keeps the book, and one for a deleted book is flagged", async () => {
+      quiet();
+      const bookId = await choose();
+      const order = await checkout(bookId);
+      // Paid at the bank, and the site hasn't heard yet.
+      payments().pay(order.checkoutSessionId!);
+      expect(await deleteChildEverything(userId, childId)).toEqual({ ok: false, message: WAITING_BOOK });
+      expect((await orderOf(order.id)).status).toBe("paid");
+      expect(await db.book.count({ where: { id: bookId } })).toBe(1);
+
+      const other = await choose();
+      const late = await checkout(other);
+      await db.book.delete({ where: { id: other } });
+      await pay(late.checkoutSessionId!);
+      expect(await orderOf(late.id)).toMatchObject({ status: "failed", statusReason: expect.stringMatching(/Refund this order/) });
+      expect(mail(ADMIN).at(-1)).toMatch(/is failed/);
+      expect(emails.sent.filter((m) => m.to === PARENT).at(-1)!.text).toMatch(/nothing to print. We'll refund you in full/);
+      expect((await refundOrder(late.id)).ok).toBe(true);
+    });
+  });
+
+  it("a finished drawing can always be chosen, however little of the free drawings is left", async () => {
+    await db.spendLog.create({ data: { userId, costUsd: 1.99, kind: "character.sheet", payer: false } });
+    const sheet = await db.characterSheet.create({ data: { childId, style: HOUSE_STYLE, status: "draft", imageKeys: ["a.png"] } });
+    expect((await approveSheetOption(userId, sheet.id, 0)).ok).toBe(true);
+    // Not for a blocked account.
+    const next = await db.characterSheet.create({ data: { childId, style: HOUSE_STYLE, status: "draft", imageKeys: ["b.png"] } });
+    await db.user.update({ where: { id: userId }, data: { approval: "rejected" } });
+    expect((await approveSheetOption(userId, next.id, 0)).ok).toBe(false);
+  });
+
+  it("books made before they were bought first don't use up the free drawings", async () => {
+    await db.spendLog.createMany({ data: [{ userId, costUsd: 3, kind: "book.outline", payer: false }, { userId, costUsd: 3, kind: "page.illustrate", payer: false }, { userId, costUsd: 0.5, kind: "character.sheet", payer: false }] });
+    expect(await freeAllowanceLeft(await db.user.findUniqueOrThrow({ where: { id: userId } }))).toBeCloseTo(1.5);
   });
 
   it("drawing is free up to the account's allowance, then waits for a book to be bought", async () => {

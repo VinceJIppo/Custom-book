@@ -2,9 +2,9 @@ import { approvalProblem, spendProblem } from "../spending";
 import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { moderate } from "../safety/moderate";
-import type { Prisma } from "@prisma/client";
+import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
-import { mustPayFirst, UNPAID } from "./paid";
+import { changesProblem, countChanges, mustPayFirst, UNPAID } from "./paid";
 import { isApproved } from "../accounts/mode";
 import { getConfig } from "../config";
 import { enqueue, NOT_BOOK_JOBS, retryJob } from "../jobs/queue";
@@ -270,10 +270,15 @@ export async function getBookForUser(userId: string, bookId: string) {
  * get FREE_RETRIES_PER_BOOK_PER_DAY tries per book a day.
  */
 export async function retryProblem(userId: string, bookId: string): Promise<string | null> {
-  const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { type: true, costUsd: true, usage: true } });
+  const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { type: true, costUsd: true, usage: true, payload: true } });
   if (!failedJobs.length) return null;
   const budget = await underBudget(userId, failedJobs.reduce((s, j) => s + jobEstimate(j.type), 0), bookId);
   if (budget) return budget;
+  // Changes given back when they failed count again.
+  const changes = countedIn(failedJobs);
+  const owner = changes ? await db.user.findUnique({ where: { id: userId }, select: { email: true } }) : null;
+  const over = owner && (await changesProblem(owner.email, bookId, "picture", changes));
+  if (over) return over;
   // Only rounds whose failed tries cost money count (pictures drawn, then rejected). A failure
   // that cost nothing (a provider outage, a timeout) can be tried again freely.
   const lastRoundCost = failedJobs.reduce((s, j) => s + Math.max(0, j.costUsd - ((j.usage as RecordedUsage | null)?.earlierCostUsd ?? 0)), 0);
@@ -305,13 +310,19 @@ export async function retryBook(userId: string, bookId: string): Promise<{ ok: t
   });
 }
 
+/** How many of these jobs count toward the picture changes that come with a book. */
+const countedIn = (jobs: Array<{ payload: Prisma.JsonValue }>) => jobs.filter((j) => (j.payload as { counted?: unknown } | null)?.counted === true).length;
+
 /** Re-queue the failed jobs of a book (the UI "Try again" button). Check retryProblem first. */
 export async function retryFailedJobs(userId: string, bookId: string) {
   const book = await db.book.findFirst({ where: { id: bookId, userId } });
   if (!book) return 0;
-  const failedJobs = await db.generationJob.findMany({ where: { bookId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { id: true } });
+  const failedJobs = await db.generationJob.findMany({ where: { bookId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { id: true, payload: true } });
   const failed = failedJobs.length;
-  if (!failed) return 0;
+  if (!failed) return book.status === "failed" ? startLostWork(book) : 0;
+  // A picture change given back when it failed counts again (giveChangeBack in lib/books/paid.ts).
+  const counted = countedIn(failedJobs);
+  if (counted) await countChanges(db, bookId, "picture", counted);
   // Each job gets a fresh picture budget; earlier draws stay on record.
   for (const j of failedJobs) await retryJob(j.id, userId);
   await db.$transaction([
@@ -319,4 +330,26 @@ export async function retryFailedJobs(userId: string, bookId: string) {
     db.book.update({ where: { id: bookId }, data: { status: "generating" } }),
   ]);
   return failed;
+}
+
+/**
+ * A book that stopped with no failed step to try again (its job was lost). One with no story is written
+ * from the start; one whose words were never approved goes back to its parent to read; and otherwise the
+ * pictures still missing are planned and drawn.
+ */
+async function startLostWork(book: Pick<Book, "id" | "userId">): Promise<number> {
+  return db.$transaction(async (tx) => {
+    const pages = await tx.page.findMany({ where: { bookId: book.id, kind: "story" }, select: { scene: true } });
+    const unread = pages.length > 0 && getConfig().STORY_REVIEW && pages.every((p) => p.scene == null);
+    const r = await tx.book.updateMany({ where: { id: book.id, status: "failed" }, data: { status: unread ? "story_review" : "generating" } });
+    if (r.count !== 1) return 0;
+    await tx.page.updateMany({ where: { bookId: book.id, imageStatus: "failed" }, data: { imageStatus: "pending" } });
+    if (!unread) await enqueue(pages.length ? "book.artdirect" : "book.outline", {}, { userId: book.userId, bookId: book.id }, tx);
+    return 1;
+  });
+}
+
+/** A book that had stopped, and whose order is paid now (bought again, or a bank dispute won), carries on where it was. */
+export async function carryOnPaidBook(userId: string, bookId: string) {
+  if (await db.book.count({ where: { id: bookId, userId, status: "failed" } })) await retryFailedJobs(userId, bookId);
 }

@@ -44,7 +44,7 @@ export default async function CharacterPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ approved?: string; deleted?: string; characterDeleted?: string; deleteError?: string; approveError?: string; new?: string; drawNote?: string }>;
+  searchParams: Promise<{ approved?: string; deleted?: string; characterDeleted?: string; characterError?: string; deleteError?: string; approveError?: string; new?: string; drawNote?: string }>;
 }) {
   const user = await requireOnboardedUser();
   const { id } = await params;
@@ -230,6 +230,11 @@ export default async function CharacterPage({
       {sp.characterDeleted && (
         <p className="ss-note ss-note--success" role="status">
           Character deleted. Its pictures have been erased.
+        </p>
+      )}
+      {sp.characterError && (
+        <p className="ss-note ss-note--error" role="alert" data-testid="character-error">
+          {sp.characterError.slice(0, 300)}
         </p>
       )}
       {sp.approveError && (

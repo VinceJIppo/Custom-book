@@ -231,6 +231,11 @@ deploy with Render's Rollback: it brings back the code, never the database. To g
 a version from before 22 December 2026, first set the service's Docker Command to `npm run start:all`:
 those versions don't have `scripts/start-all.mjs`. A gift link to several books (the `OrderGift` table, from
 25 December 2026) says it can't be found in any earlier version, and opens again once a newer one is back.
+Don't go back to a version from before books were bought first (the `buy_first` migration) while any order
+says "Paid, book being made", "Story ready to read" or "Ready to approve", or a checkout is open: the old
+version would send those to the printer with no files. Set `ALLOW_LIVE_ORDERS=false` first so no new
+payment starts, then finish or refund the waiting orders. An earlier version also doesn't know about
+coupons: turn them off on `/admin/coupons` before going back.
 
 Edit `prisma/schema.prisma` as usual and run `npm run db:push` locally. For production, add a
 migration with `SHADOW_DATABASE_URL=<an empty Postgres> npm run db:migration -- <name>`, commit it,

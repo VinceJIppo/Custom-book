@@ -1,8 +1,9 @@
 /** "Your book is ready" and "Your story is ready" emails. Best effort: a failed email never breaks a book. */
 import type { Book } from "@prisma/client";
 import { db } from "../db";
-import { waitingOrderFor } from "./paid";
+import { titleBeforeWriting, unpaidProblem, waitingOrderFor } from "./paid";
 import { getConfig } from "../config";
+import { emailAdminsOnce } from "../adminMail";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { wholeRedrawOf } from "./redraw";
@@ -58,6 +59,8 @@ export async function notifyBookReady(bookId: string) {
   try {
     const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true } });
     if (!book || !emailsWhenPicturesDone(book, book.user.email)) return;
+    // Its payment went back while a picture was being redrawn: nobody is invited to read it.
+    if (await unpaidProblem(book.user.email, book.id)) return;
     const title = book.title || "Your book";
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
     const line = (await waitingOrderFor(book.userId, book.id))
@@ -101,5 +104,51 @@ export async function notifyStoryReady(bookId: string) {
     });
   } catch (err) {
     log.warn("Story ready email failed", { bookId, err: errorMessage(err) });
+  }
+}
+
+/**
+ * Making a book somebody paid for stopped (the writing or the plans failed on every try, or its work was
+ * lost). They were told we'd email when it's ready, so they hear about this too, and so does the admin:
+ * the money is in and nothing is being made until someone presses "Try again".
+ */
+export async function notifyPaidBookStopped(bookId: string) {
+  try {
+    const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true } });
+    if (!book || book.status !== "failed") return;
+    const order = await waitingOrderFor(book.userId, book.id);
+    if (!order) return;
+    const title = titleBeforeWriting(book);
+    const site = getConfig().APP_URL.replace(/\/$/, "");
+    if (canEmail(book.user.email)) {
+      const link = `${site}/books/${book.id}`;
+      const lines = [`Something went wrong on our side while we were making "${title}". Your order is safe and nothing you chose is lost.`, "Open your book and choose Try again. It doesn't cost anything extra. We've been told about it too, so if it stops again we'll look into it."];
+      await getEmailProvider().send({
+        to: book.user.email,
+        subject: `Your book needs another try: ${title}`,
+        text: `${lines.join("\n\n")}\n\n${link}`,
+        html: brandedHtml({ preheader: lines[0], eyebrow: "Your order", heading: "Your book needs another try", lines, button: { label: "Open your book", href: link }, signoff: true }),
+        idempotencyKey: `book-stopped-${book.id}-${book.updatedAt.getTime()}`,
+      });
+    }
+    const ref = order.id.slice(-8).toUpperCase();
+    const link = `${site}/orders/${order.id}`;
+    const line = `Making "${title}" stopped after it was paid for (order ${ref}). The parent was asked to press Try again on the book. If it stops again, look at the book's problem on the Site health page, or refund the order.`;
+    await emailAdminsOnce({
+      kind: "book.stopped",
+      key: book.id,
+      windowMs: 24 * 3600_000,
+      what: "Paid book stopped",
+      summary: `order ${ref}`,
+      meta: { bookId: book.id, orderId: order.id },
+      build: () => ({
+        subject: `[StoryStar admin] A paid book stopped: order ${ref}`,
+        text: `${line}\n\n${link}`,
+        html: brandedHtml({ eyebrow: "Admin alert", heading: "A paid book stopped", lines: [line], button: { label: "Open the order", href: link } }),
+        idempotencyKey: `admin-book-stopped-${book.id}-${book.updatedAt.getTime()}`,
+      }),
+    });
+  } catch (err) {
+    log.warn("Couldn't email about a paid book that stopped", { bookId, err: errorMessage(err) });
   }
 }

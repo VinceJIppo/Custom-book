@@ -4,7 +4,7 @@ import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { BookPage } from "@/components/book/BookPage";
-import { changesLeft } from "@/lib/books/paid";
+import { changesLeft, needsBuying } from "@/lib/books/paid";
 import { CoverPreview } from "@/components/CoverPreview";
 import { TitleCoverForm } from "@/components/TitleCoverForm";
 import { BLURB_MAX, COVER_LINE_MAX, TITLE_MAX } from "@/lib/books/cover";
@@ -45,7 +45,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
   }
   const view = await buildBookView(book, { screen: true });
   const story = book.pages.filter((p) => p.kind === "story").sort((a, b) => a.index - b.index);
-  const left = await changesLeft(user.email, book.id, "picture");
+  const [left, unbought] = await Promise.all([changesLeft(user.email, book.id, "picture"), needsBuying(book, user.email)]);
   const busy = story.some((p) => p.imageStatus === "pending");
   // Admins only (lib/books/redraw.ts): plan and draw every picture again.
   const cfg = getConfig();
@@ -70,7 +70,15 @@ export default async function EditBook({ params, searchParams }: { params: Promi
           </Link>
           <h1 className="heading mt-1 min-w-0 break-words">Edit {book.title}</h1>
           <p className="mt-2 text-ink-muted">Change the title and cover words, or tap a page to change its words, picture or layout. Use the arrows to reorder.</p>
-          {left !== null && (
+          {unbought && (
+            <p className="body-s mt-1 text-ink-muted" data-testid="buy-to-change">
+              <Link href={`/books/${book.id}/order`} className="ss-link">
+                Buy this book
+              </Link>{" "}
+              to change its pictures. Changing words yourself is always free.
+            </p>
+          )}
+          {left !== null && !unbought && (
             <p className="body-s mt-1 text-ink-muted" data-testid="changes-left">
               {left === 1 ? "1 picture change is" : `${left} picture changes are`} left for this book. Changing words yourself is always free.
             </p>

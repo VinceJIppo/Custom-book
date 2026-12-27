@@ -7,6 +7,7 @@ import { db } from "./db";
 
 export type RateKind =
   | "signin.link.network"
+  | "book.stopped"
   | "signin.link.new"
   | "signin.unchecked"
   | "signin.link.unchecked"

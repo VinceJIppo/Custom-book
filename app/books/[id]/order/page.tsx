@@ -2,7 +2,7 @@ import type { Book } from "@prisma/client";
 import { paymentNote } from "@/lib/payments/paymentNote";
 import { paymentsCount } from "@/lib/payments/realMoney";
 import { couponBox } from "@/lib/coupons/service";
-import { needsBuying, titleBeforeWriting } from "@/lib/books/paid";
+import { needsBuying, titleBeforeWriting, UNPAID } from "@/lib/books/paid";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -119,6 +119,14 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
   );
 }
 
+/** What still happens to a book once it's bought, by how much of it there is (nothing yet, for almost every one). */
+const NEXT_STEPS: Record<string, string[]> = {
+  [UNPAID]: ["We write the story. You read it and change any words you like.", "You approve the words and we paint every page."],
+  story_review: ["You read the story and change any words you like.", "You approve the words and we paint every page."],
+  ready: [],
+};
+const CARRY_ON = ["We carry on with the book from where it stopped."];
+
 /** Buying a book before it is written (lib/books/paid.ts): what it is, what happens next, then address, shipping and payment. */
 function BuyBook({ book, star, email, coupon, cancelled }: { book: Book; star: string; email: string; coupon: Awaited<ReturnType<typeof couponBox>>; cancelled: boolean }) {
   const providers = activeProviderNames();
@@ -142,13 +150,14 @@ function BuyBook({ book, star, email, coupon, cancelled }: { book: Book; star: s
       <section className="ss-card">
         <h2 className="title mb-3">What happens next</h2>
         <ol className="list-decimal space-y-2 pl-5">
-          <li>We write the story. You read it and change any words you like.</li>
-          <li>You approve the words and we paint every page.</li>
+          {(NEXT_STEPS[book.status] ?? CARRY_ON).map((s) => (
+            <li key={s}>{s}</li>
+          ))}
           <li>You look through the finished book and change any picture that isn&apos;t right.</li>
           <li>You approve it and we send it to the printer. Nothing is printed before that.</li>
         </ol>
         <p className="body-s mt-4 text-ink-muted">
-          Changed your mind? You can cancel for a full refund until you approve the words. The{" "}
+          {book.status === "ready" ? "This book is painted already, so we can't refund it if you change your mind." : "Changed your mind? You can cancel for a full refund until you approve the words."} The{" "}
           <Link href="/terms#cancellations-and-refunds" className="ss-link">
             refund rules
           </Link>{" "}
@@ -156,7 +165,7 @@ function BuyBook({ book, star, email, coupon, cancelled }: { book: Book; star: s
         </p>
       </section>
       <CouponBox saved={coupon.saved} at={`/books/${book.id}/order`} />
-      {coupon.usable || paymentsCount(email) ? <OrderForm bookId={book.id} toMake coupon={coupon.usable} countries={COUNTRIES} paymentName={providers.payment} /> : <NotOpen />}
+      {coupon.usable || paymentsCount(email) ? <OrderForm bookId={book.id} toMake={book.status === UNPAID ? "new" : "started"} coupon={coupon.usable} countries={COUNTRIES} paymentName={providers.payment} /> : <NotOpen />}
     </div>
   );
 }
@@ -193,6 +202,8 @@ function ApproveBook({ book, finished, approval, error }: { book: Book; finished
       ) : files.state === "ready" ? (
         <form action={approveForPrintAction} className="ss-card ss-card--piped space-y-4">
           <input type="hidden" name="bookId" value={book.id} />
+          {/* The files this page is about: if a picture changes meanwhile, approving asks for another look. */}
+          <input type="hidden" name="exportId" value={files.exportId} />
           <h2 className="title">Have one last look</h2>
           <ul className="list-disc space-y-1 pl-5">
             <li>Every name and spelling, with the dedication and the cover</li>

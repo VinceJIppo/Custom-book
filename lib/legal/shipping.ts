@@ -29,7 +29,7 @@ export const SHIPPING: LegalPage = {
       "id": "ways-your-book-can-travel",
       "heading": "Ways your book can travel",
       "paragraphs": [
-        "The printer tells us which delivery options can reach your address, so the list you see depends on where the book is going. Checkout shows them from cheapest to most expensive, with the dates each one should arrive.",
+        "The printer tells us which delivery options can reach your address, so the list you see depends on where the book is going. Checkout shows them from cheapest to most expensive. When you order another copy of a finished book, it also shows the dates each one should arrive.",
         "The table describes each option the way the printer does, with travel time counted after printing. The relative price is a rough guide: faster options usually cost more. Real prices depend on the address and change over time, so checkout always shows your real options and prices before you pay."
       ],
       "bullets": [
@@ -60,7 +60,7 @@ export const SHIPPING: LegalPage = {
           [
             "Ground",
             "Courier delivery by road in the US. You may see it as Ground (home delivery) or Ground (business).",
-            "Shown at checkout as dates for your address.",
+            "Depends on your address. For another copy of a finished book, checkout shows the dates.",
             "$$"
           ],
           [

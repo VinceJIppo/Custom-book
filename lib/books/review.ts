@@ -264,6 +264,8 @@ export async function artDirectGaveUp(job: GenerationJob) {
   const unplanned = book.pages.some((p) => p.kind === "story" && (p.imageStatus === "pending" || p.imageStatus === "failed") && !SceneSchema.safeParse(p.scene).success);
   if (unplanned) {
     await db.book.update({ where: { id: book.id }, data: { status: "failed" } });
+    const { notifyPaidBookStopped } = await import("./notify");
+    await notifyPaidBookStopped(book.id);
     return;
   }
   await queuePictures(book);

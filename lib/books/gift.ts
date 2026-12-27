@@ -96,7 +96,7 @@ export async function giftOrderId(userId: string, bookId: string, cameFrom?: str
 
 /** A printed copy is paid for and hasn't arrived yet. */
 export async function printedOnTheWay(userId: string, bookId: string): Promise<boolean> {
-  return !!(await db.order.findFirst({ where: { ...withBook(userId, bookId), status: { in: IN_FLIGHT_STATUSES } }, select: { id: true } }));
+  return !!(await db.order.findFirst({ where: { ...withBook(userId, bookId), status: { in: IN_FLIGHT_STATUSES }, NOT: { status: "paid", prepaid: true, printApprovedAt: null } }, select: { id: true } }));
 }
 
 /** The saved tag and note, or null when there is no live link. */

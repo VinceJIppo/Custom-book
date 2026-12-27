@@ -37,17 +37,34 @@ const bookRows = (books: EmailBook[]) =>
 /** What paid for the order: the card's part, or a coupon that covered all of it. */
 const received = (order: Order) => (cardCents(order) > 0 || !order.couponCents ? `We've received your payment of ${formatMoney(cardCents(order), order.currency)}` : "Your coupon covers this order");
 
+/** How much of a book there is when it's paid for: nothing yet, a story to read, a book that had stopped partway, or all of it. */
+type Made = "nothing" | "story" | "partly" | "finished";
+async function madeOf(bookId: string | null): Promise<Made> {
+  const book = bookId ? await db.book.findUnique({ where: { id: bookId }, select: { status: true, _count: { select: { pages: true } } } }) : null;
+  if (book?.status === "story_review") return "story";
+  if (book?.status === "ready") return "finished";
+  return book?._count.pages ? "partly" : "nothing";
+}
+
 /** The email for a status: its subject, its heading (no comma: it's a heading), its words and (several books) the list of them. */
-function content(order: Order, status: string, books: EmailBook[]): Content | null {
+function content(order: Order, status: string, books: EmailBook[], made: Made): Content | null {
   const title = order.bookTitle || "your book";
   if (status === "paid" && waitsForApproval(order)) {
+    const printed = "Nothing is printed until you've seen the finished book and approved it.";
+    const [start, next] = {
+      nothing: [`and we've started writing "${title}"`, `We'll email you when the story is ready to read. You can change any words you like, then we paint the pictures. ${printed}`],
+      story: [`and the story of "${title}" is ready for you to read`, `Open your order to read it and change any words you like, then we paint the pictures. ${printed}`],
+      partly: [`and we're carrying on with "${title}" from where it stopped`, `We'll email you when it's ready for you. ${printed}`],
+      finished: [`and "${title}" is finished`, "Open your order to look through it and change any picture that isn't right. It's printed once you approve it."],
+    }[made];
+    return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! ${received(order)} ${start}.`, next] };
+  }
+  // Paid for after its book was deleted (paidWithoutBook in ./service.ts): nothing to fix, and the admin refunds it.
+  if (status === "failed" && order.prepaid && !order.bookId) {
     return {
-      subject: `Order confirmed: ${title}`,
-      heading: "Thank you for your order",
-      lines: [
-        `Thank you! ${received(order)} and we've started writing "${title}".`,
-        "We'll email you when the story is ready to read. You can change any words you like, then we paint the pictures. Nothing is printed until you've seen the finished book and approved it.",
-      ],
+      subject: `About your order: ${title}`,
+      heading: "This book can't be made",
+      lines: [`Your payment for "${title}" arrived after the book was deleted, so there is nothing to print. We'll refund you in full.`, "If you'd still like the book, start it again and buy it from there."],
     };
   }
   // Several books (or copies) in one order are printed and shipped together, and listed one per row.
@@ -109,7 +126,7 @@ export async function notifyOrderStatus(order: Order, status: string) {
   try {
     const user = await db.user.findUnique({ where: { id: order.userId } });
     const books = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { position: "asc" }, select: { bookTitle: true, quantity: true, pageCount: true } });
-    const c = content(order, status, books);
+    const c = content(order, status, books, await madeOf(order.bookId));
     if (!user || !c || user.deletedAt || user.email.endsWith(".local")) return;
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/orders/${order.id}`;
     // The number parents quote to us (the contact form asks for it when they aren't signed in).

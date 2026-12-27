@@ -17,6 +17,8 @@ export interface NewerDrawingProps {
   cover: boolean;
   /** The new pictures count toward the picture changes that come with the book (lib/books/paid.ts); not for admins. */
   counted?: boolean;
+  /** Set when that is more than the changes this book has left: how many it has. Then there is no button. */
+  left?: number | null;
   /** What the book uses now: a drawing, one since deleted, or words (no drawing). */
   old?: "drawing" | "deleted" | "words";
   /**
@@ -93,9 +95,18 @@ export function NewerDrawing(p: NewerDrawingProps) {
       <p className="body-s text-ink-muted" data-testid="newer-drawing-text">
         {newerDrawingText(p)}
       </p>
+      {p.ready && p.left != null && (
+        <p className="ss-note" data-testid="newer-drawing-too-many">
+          That&apos;s more than the {p.left} {p.left === 1 ? "picture change" : "picture changes"} this book has left. You can redraw the pages that matter most from Edit pages, or{" "}
+          <a href={`/contact?topic=changes&book=${p.bookId}#help`} className="ss-link">
+            write to us
+          </a>{" "}
+          and we&apos;ll help.
+        </p>
+      )}
       {/* "Refresh this page in a minute": the server knows when the drawing is finished, so a refresh keeps the rest of the page as it is. */}
       {!p.ready && <RefreshButton testId="newer-drawing-refresh" />}
-      {p.ready && (
+      {p.ready && p.left == null && (
         <form
           onSubmit={(e) => {
             e.preventDefault();

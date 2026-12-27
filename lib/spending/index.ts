@@ -32,15 +32,16 @@ export async function recordCost(userId: string, costUsd: number, opts: { bookId
 
 /**
  * What an account that hasn't bought anything may still spend on drawings (USD), or null when no such
- * limit applies (an admin, a paying customer, or buying first switched off). It counts everything the
- * account ever cost, from the spend log, so deleting drawings never brings any back. An account whose
+ * limit applies (an admin, a paying customer, or buying first switched off). It counts every drawing and
+ * check the account ever cost, from the spend log, so deleting drawings never brings any back. An account whose
  * email or inbox had one before gets half, so signing up again isn't a way around it.
  */
 export async function freeAllowanceLeft(user: { id: string; email: string }): Promise<number | null> {
   const cfg = getConfig();
   if (!cfg.PAY_FIRST || isAdminEmail(user.email) || (await isPayer(user.id))) return null;
   const [spent, held, again] = await Promise.all([
-    db.spendLog.aggregate({ where: { userId: user.id }, _sum: { costUsd: true } }),
+    // A book's own work is paid for by its order, or was made before books were bought first.
+    db.spendLog.aggregate({ where: { userId: user.id, NOT: [{ kind: { startsWith: "book." } }, { kind: { startsWith: "page." } }] }, _sum: { costUsd: true } }),
     heldUsd(user.id),
     wasDeletedBefore(user.email).then((d) => d || inboxHadEarlierAccount(user.id, user.email)),
   ]);
@@ -62,6 +63,12 @@ export async function spendProblem(userId: string, estimateUsd: number): Promise
   if (budget) return budget;
   const left = await freeAllowanceLeft(user);
   return left !== null && left < Math.max(estimateUsd, 0.01) ? ALLOWANCE_USED : null;
+}
+
+/** Null unless this account isn't allowed to start paid work at all (waiting for approval, or blocked). Admins always are. */
+export async function accountProblem(userId: string): Promise<string | null> {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true, approval: true } });
+  return !user || isAdminEmail(user.email) || isApproved(user) ? null : approvalProblem(user.approval);
 }
 
 export function approvalProblem(approval: string): string {

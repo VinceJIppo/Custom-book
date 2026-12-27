@@ -41,7 +41,7 @@ export function OrderForm({
   countries: Array<[string, string]>;
   paymentName: string;
   /** A book bought before it's made (lib/books/paid.ts), described above the form: it has no print files yet and no arrival dates. */
-  toMake?: boolean;
+  toMake?: "new" | "started";
   /** The code of the coupon that comes off the price (components/CouponBox.tsx, above the form), or null. */
   coupon?: string | null;
 }) {
@@ -242,7 +242,7 @@ export function OrderForm({
             )}
             {toMake && (
               <p className="body-s text-ink-muted" data-testid="to-make-note">
-                We start writing as soon as {free ? "your order is placed" : "you've paid"}. Printing starts when you&apos;ve approved the finished book, so arrival dates count from then.
+                {toMake === "new" && <>We start writing as soon as {free ? "your order is placed" : "you've paid"}. </>}Printing starts when you&apos;ve approved the finished book, so arrival dates count from then.
               </p>
             )}
             <button formAction={checkoutFormAction} disabled={paying} className="ss-btn ss-btn--primary" data-testid="checkout">

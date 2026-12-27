@@ -5,7 +5,7 @@ import { requireOnboardedUser } from "@/lib/session";
 import { fulfillCheckout, getOrder, isAdmin, orderBooks, quoteOf } from "@/lib/orders/service";
 import { booksPhrase, copiesIn, orderLines } from "@/lib/orders/items";
 import { cardCents, customerLines, formatMoney, SHIPPING_LABELS } from "@/lib/orders/pricing";
-import { historyMessage, isReversed, STATUS_LABELS, type OrderStatus, type StatusEvent, showsArrival } from "@/lib/orders/status";
+import { historyMessage, isReversed, STATUS_LABELS, type OrderStatus, type StatusEvent, onTheWay, showsArrival } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
 import { viewerTimes } from "@/lib/time";
 import { CalendarDate } from "@/components/CalendarDate";
@@ -33,7 +33,7 @@ export const dynamic = "force-dynamic";
 const WAITING: Record<string, string> = {
   story_review: "Your story is written and ready for you to read.",
   ready: "Your book is finished. Read it through, then approve it for printing.",
-  failed: "Something didn't finish while we were making your book.",
+  failed: "Something went wrong on our side while we were making your book. Open it and choose Try again. It doesn't cost anything extra.",
 };
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ session_id?: string; error?: string; resent?: string }> }) {
@@ -77,11 +77,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   ]);
   // Several books go behind one link, or one for each family (lib/books/pile.ts). One that is on can still be turned off after a refund.
   const piled = gifts.length > 1 || giftLinks.length > 0;
-  const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt;
+  // Not one paid for after its book was deleted: there is nothing to fix or send.
+  const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt && !(order.prepaid && !order.bookId);
   const disputed = order.status === "disputed";
   // Bought before it was made: the book is being made, or finished and waiting for the parent to approve it.
   const waiting = waitsForApproval(order);
-  const waitingBook = waiting && order.bookId ? await db.book.findUnique({ where: { id: order.bookId }, select: { id: true, status: true } }) : null;
+  // A printed copy is really on its way: not one still waiting for its book.
+  const coming = onTheWay(order);
 
   return (
     <div className="space-y-6">
@@ -116,10 +118,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {order.status === "paid" && !waiting && <p className="animate-pulse text-delft">Payment received. Sending {booksPhrase(lines)} to the printer...</p>}
         {waiting && (
           <div className="space-y-3" data-testid="order-waiting">
-            <p className="font-semibold">{WAITING[waitingBook?.status ?? ""] ?? "Your book is being made."}</p>
+            <p className="font-semibold">{WAITING[order.book?.status ?? ""] ?? "Your book is being made."}</p>
             <p className="text-ink-muted">Nothing is printed until you&apos;ve seen the finished book and approved it.</p>
-            {waitingBook && (
-              <Link href={`/books/${waitingBook.id}`} className="ss-btn ss-btn--primary" data-testid="open-book">
+            {order.bookId && (
+              <Link href={`/books/${order.bookId}`} className="ss-btn ss-btn--primary" data-testid="open-book">
                 Open your book
               </Link>
             )}
@@ -219,7 +221,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
       {(piled || gifts.length > 0) && (
         <section className="ss-card space-y-3" data-testid="order-gift">
-          <h2 className="title">{!gifts.length ? "Your gift links" : showsArrival(order.status) ? (piled ? "Something to unwrap today" : "Let them open it today") : piled ? "Send them as gifts" : "Send it as a gift"}</h2>
+          <h2 className="title">{!gifts.length ? "Your gift links" : coming ? (piled ? "Something to unwrap today" : "Let them open it today") : piled ? "Send them as gifts" : "Send it as a gift"}</h2>
           {!gifts.length ? (
             // The money went back: nothing new to send, but what was sent still opens.
             <>
@@ -229,7 +231,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           ) : piled ? (
             <>
               <p className="text-ink-muted">
-                {showsArrival(order.status) ? "While the printed books are on their way, send" : "Send"} one link that opens to a pile of wrapped presents, each with its child&apos;s name on the front. It&apos;s made for sharing one iPad: they unwrap
+                {coming ? "While the printed books are on their way, send" : "Send"} one link that opens to a pile of wrapped presents, each with its child&apos;s name on the front. It&apos;s made for sharing one iPad: they unwrap
                 a present, read the whole book, then go back for the next, with no account.{gifts.length > 1 && " Are the books for more than one family? Make a link for each."}
               </p>
               {giftLinks.length > 0 && <GiftLinks orderId={order.id} links={giftLinks} times={times} />}
@@ -241,7 +243,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           ) : (
             <>
               <p className="text-ink-muted">
-                {showsArrival(order.status) ? "While the printed book is on its way, send" : "Send"} a link that opens like a wrapped present. They tap to unwrap it and read the whole book on a phone or a computer, with no account.
+                {coming ? "While the printed book is on its way, send" : "Send"} a link that opens like a wrapped present. They tap to unwrap it and read the whole book on a phone or a computer, with no account.
               </p>
               <Link href={`/books/${gifts[0].id}/gift?order=${order.id}`} className="ss-btn ss-btn--secondary" data-testid="order-gift-link">
                 <GiftIcon />

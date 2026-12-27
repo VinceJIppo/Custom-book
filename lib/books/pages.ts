@@ -1,4 +1,4 @@
-import { spendProblem } from "../spending";
+import { accountProblem, spendProblem } from "../spending";
 import { LOCK_BUSY, withMoneyLock } from "../spending/lock";
 import { moderate } from "../safety/moderate";
 import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../spending/spend";
@@ -7,7 +7,7 @@ import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
 import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
-import { changesProblem, countChanges, unpaidProblem } from "./paid";
+import { changesProblem, countChanges, isBookPaid, unpaidProblem } from "./paid";
 import { enqueue } from "../jobs/queue";
 import { getStoryProvider } from "../providers/registry";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
@@ -65,7 +65,8 @@ export async function checkNote(note: string, userId?: string, allow?: string[])
 
 /**
  * Null when the account may start work estimated at `usd`, else why not. Work on a book passes its
- * `bookId`: the book has to be bought first (lib/books/paid.ts).
+ * `bookId`: the book has to be bought first (lib/books/paid.ts), and once it is, its order pays for the
+ * work, so the free drawings and the free accounts' budget don't come into it.
  */
 export async function underBudget(userId: string, usd: number, bookId?: string): Promise<string | null> {
   if (bookId) {
@@ -73,8 +74,14 @@ export async function underBudget(userId: string, usd: number, bookId?: string):
     const unpaid = owner && (await unpaidProblem(owner.email, bookId));
     if (unpaid) return unpaid;
   }
-  const money = await spendProblem(userId, usd);
-  if (money) return money;
+  const money = bookId && (await isBookPaid(bookId)) ? null : await spendProblem(userId, usd);
+  return money ?? underDailyCap(userId, usd);
+}
+
+/** The checks every account's paid work gets, whoever pays for it: the account isn't blocked, and its own daily limit. */
+export async function underDailyCap(userId: string, usd: number): Promise<string | null> {
+  const account = await accountProblem(userId);
+  if (account) return account;
   // Admins are charged but never blocked.
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (user && isAdminEmail(user.email)) return null;
@@ -179,7 +186,9 @@ async function requestNewArtLocked(userId: string, pageId: string, mode: "redraw
   const active = await db.generationJob.count({ where: { pageId, status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "This page is already being redrawn." };
   const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * 2;
-  const budget = (await underBudget(userId, price, page.bookId)) ?? (await changesProblem(page.book.user.email, page.bookId, "picture"));
+  // A page that never got its picture isn't being changed: drawing it is part of making the book.
+  const counted = !!page.imageKey;
+  const budget = (await underBudget(userId, price, page.bookId)) ?? (counted ? await changesProblem(page.book.user.email, page.bookId, "picture") : null);
   if (budget) return { ok: false, message: budget };
   // The (paid) word check after the free ones.
   if (clean) {
@@ -189,9 +198,11 @@ async function requestNewArtLocked(userId: string, pageId: string, mode: "redraw
 
   await db.$transaction(async (tx) => {
     await tx.page.update({ where: { id: page.id }, data: { imageStatus: "pending" } });
-    await countChanges(tx, page.bookId, "picture");
-    if (mode === "edit") await enqueue("page.edit", { pageId: page.id, note: clean }, { userId, bookId: page.bookId, pageId: page.id }, tx);
-    else await enqueue("page.illustrate", { pageId: page.id, note: clean, redraw: true }, { userId, bookId: page.bookId, pageId: page.id }, tx);
+    if (counted) await countChanges(tx, page.bookId, "picture");
+    // An earlier try that failed is replaced by this one, so "Try again" never draws both.
+    await tx.generationJob.updateMany({ where: { pageId: page.id, type: { in: ["page.illustrate", "page.edit"] }, status: "failed" }, data: { status: "cancelled" } });
+    if (mode === "edit") await enqueue("page.edit", { pageId: page.id, note: clean, counted }, { userId, bookId: page.bookId, pageId: page.id }, tx);
+    else await enqueue("page.illustrate", { pageId: page.id, note: clean, redraw: true, counted }, { userId, bookId: page.bookId, pageId: page.id }, tx);
   });
   return { ok: true };
 }
@@ -210,7 +221,8 @@ async function requestNewCoverLocked(userId: string, bookId: string, note?: stri
   const active = await db.generationJob.count({ where: { bookId, type: "book.cover", status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "The cover is already being redrawn." };
   const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
-  const budget = (await underBudget(userId, price, book.id)) ?? (await changesProblem(book.user.email, book.id, "picture"));
+  const counted = !!book.coverImageKey;
+  const budget = (await underBudget(userId, price, book.id)) ?? (counted ? await changesProblem(book.user.email, book.id, "picture") : null);
   if (budget) return { ok: false, message: budget };
   // The (paid) word check after the free ones, so a redraw that would be refused never pays for one.
   if (clean) {
@@ -220,8 +232,9 @@ async function requestNewCoverLocked(userId: string, bookId: string, note?: stri
   await db.$transaction(async (tx) => {
     // "generating" shows progress; the cover job sets the book back to ready when it's done.
     await tx.book.update({ where: { id: book.id }, data: { status: "generating" } });
-    await countChanges(tx, book.id, "picture");
-    await enqueue("book.cover", { note: clean, redraw: true }, { userId, bookId: book.id }, tx);
+    if (counted) await countChanges(tx, book.id, "picture");
+    await tx.generationJob.updateMany({ where: { bookId: book.id, type: "book.cover", status: "failed" }, data: { status: "cancelled" } });
+    await enqueue("book.cover", { note: clean, redraw: true, counted }, { userId, bookId: book.id }, tx);
   });
   return { ok: true };
 }

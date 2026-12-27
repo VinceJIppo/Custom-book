@@ -33,9 +33,23 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   disputed: "Payment disputed",
 };
 
+/** What an order's label is made from. `book` is the book it was bought for, when the caller has read it. */
+export interface Labelled {
+  status: string;
+  prepaid: boolean;
+  printApprovedAt: Date | null;
+  book?: { status: string } | null;
+}
+
+/** A paid order the printer hasn't been sent, because its book isn't approved yet. */
+export const waitsForApproval = (o: Pick<Labelled, "status" | "prepaid" | "printApprovedAt">) => o.status === "paid" && o.prepaid && !o.printApprovedAt;
+
+/** What the parent has to do before a book they paid for can be printed, by the book's status. */
+const TO_DO: Record<string, string> = { story_review: "Story ready to read", ready: "Ready to approve", failed: "Book needs another try" };
+
 /** What to show for an order: a paid one whose book is still to be made and approved isn't on its way to the printer yet. */
-export function orderLabel(o: { status: string; prepaid?: boolean; printApprovedAt?: Date | null }): string {
-  if (o.status === "paid" && o.prepaid && !o.printApprovedAt) return "Paid, book being made";
+export function orderLabel(o: Labelled): string {
+  if (waitsForApproval(o)) return TO_DO[o.book?.status ?? ""] ?? "Paid, book being made";
   return STATUS_LABELS[o.status as OrderStatus] ?? o.status;
 }
 
@@ -55,6 +69,8 @@ export const OPEN_PRINT_STATUSES: OrderStatus[] = ["created", "in_production", "
 /** Paid orders still on their way: the only ones that show an estimated arrival date. */
 export const IN_FLIGHT_STATUSES: OrderStatus[] = ["paid", "created", "in_production", "shipped"];
 export const showsArrival = (status: string) => (IN_FLIGHT_STATUSES as string[]).includes(status);
+/** Whether a printed copy is on its way: paid for, not arrived, and not still waiting for its book to be approved. */
+export const onTheWay = (o: Pick<Labelled, "status" | "prepaid" | "printApprovedAt">) => showsArrival(o.status) && !waitsForApproval(o);
 
 /** Progress order for printer statuses; an older update never moves an order backwards. */
 const RANK: Partial<Record<OrderStatus, number>> = { created: 1, in_production: 2, shipped: 3, delivered: 4 };

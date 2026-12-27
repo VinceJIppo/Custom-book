@@ -569,12 +569,14 @@ describe("approving a character drawing", () => {
     expect(await bibleJobs()).toBe(0);
   });
 
-  it("needs free allowance and room under the daily cap for its description, never for admins", async () => {
+  it("needs room under the daily cap for its description, but no free drawings left, and nothing for admins", async () => {
+    // The drawing they are choosing is what used the last of the free ones.
     const broke = await makeUser("broke@example.com");
     await db.spendLog.create({ data: { userId: broke.id, costUsd: 2, kind: "test", payer: false } });
     const brokeSheet = await makeDraftSheet(broke.id);
-    expect(await approveSheetOption(broke.id, brokeSheet.id, 0)).toMatchObject({ ok: false, message: expect.stringMatching(/used all the free drawings/) });
-    expect(await sheetStatus(brokeSheet.id)).toBe("draft");
+    expect(await approveSheetOption(broke.id, brokeSheet.id, 0)).toMatchObject({ ok: true });
+    expect(await sheetStatus(brokeSheet.id)).toBe("approved");
+    expect(await bibleJobs()).toBe(1);
 
     // Someone who has bought a book has no free allowance to run out of, only the day's cap.
     const busy = await makeUser("busy@example.com");
@@ -583,13 +585,13 @@ describe("approving a character drawing", () => {
     const busySheet = await makeDraftSheet(busy.id);
     expect(await approveSheetOption(busy.id, busySheet.id, 0)).toMatchObject({ ok: false, message: expect.stringMatching(/for one family in a day/) });
     expect(await sheetStatus(busySheet.id)).toBe("draft");
-    expect(await bibleJobs()).toBe(0);
+    expect(await bibleJobs()).toBe(1);
 
     const admin = await makeUser(ADMIN);
     await db.spendLog.create({ data: { userId: admin.id, costUsd: 2, kind: "test", payer: false } });
     const adminSheet = await makeDraftSheet(admin.id);
     expect(await approveSheetOption(admin.id, adminSheet.id, 0)).toMatchObject({ ok: true });
-    expect(await bibleJobs()).toBe(1);
+    expect(await bibleJobs()).toBe(2);
   });
 });
 

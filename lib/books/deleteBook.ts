@@ -147,8 +147,9 @@ export async function deleteBook(userId: string, bookId: string): Promise<Delete
       // finishes, is still charged, and removes what it stored when it finds no book to save it on.
       if ((await tx.book.deleteMany({ where: { id: bookId, userId } })).count !== 1) throw new Stopped("not_found");
       // Looked at once the book is gone, when no new order can name it: one placed since the checks above
-      // still names its print files, and could otherwise be paid for with nothing left to print.
-      const late = await tx.order.findMany({ where: { userId, OR: [{ exportId: { in: exports } }, { items: { some: { exportId: { in: exports } } } }] }, select: { status: true, statusHistory: true } });
+      // still names its print files (or was for a book to be made, and has lost it), and could otherwise be
+      // paid for with nothing left to print.
+      const late = await tx.order.findMany({ where: { userId, OR: [{ exportId: { in: exports } }, { items: { some: { exportId: { in: exports } } } }, { prepaid: true, bookId: null, status: { in: ["awaiting_payment", "payment_failed"] } }] }, select: { status: true, statusHistory: true } });
       if (late.some((o) => needsBook(o) || UNPAID_ORDER_STATUSES.includes(o.status as OrderStatus))) throw new Stopped("retry");
       await enqueue("book.sweep", { childId: book.childId, bookId }, { userId, runAfter: new Date(Date.now() + 30 * 60_000), maxAttempts: 5 }, tx);
       return polls;

@@ -552,5 +552,5 @@ export async function deleteCharacterAction(fd: FormData) {
   const childId = String(fd.get("childId") ?? "");
   const res = await deleteCharacterSheet(user.id, String(fd.get("sheetId") ?? ""));
   revalidatePath(`/children/${childId}/character`);
-  redirect(`/children/${childId}/character?${res.ok ? "characterDeleted=1" : `deleteError=${encodeURIComponent(res.message)}`}`);
+  redirect(`/children/${childId}/character?${res.ok ? "characterDeleted=1" : `characterError=${encodeURIComponent(res.message)}`}`);
 }

@@ -15,7 +15,7 @@
  * about money is trusted. The coupon saved on the buyer's account (lib/coupons) comes off the price;
  * one that covers all of it leaves nothing to pay, so that order is paid as it is placed.
  */
-import { needsBuying, plannedPages, startPaidBook, storyPagesOf, titleBeforeWriting, waitingOrderFor, waitsForApproval } from "../books/paid";
+import { isBookPaid, needsBuying, plannedPages, startPaidBook, storyPagesOf, titleBeforeWriting, waitingOrderFor, waitsForApproval } from "../books/paid";
 import { ensurePrintFiles } from "../books/export";
 import { closeCheckouts } from "./closeCheckouts";
 import { LOCK_BUSY, withMoneyLock } from "../spending/lock";
@@ -103,6 +103,8 @@ interface LoadedLine {
 
 export const NOT_OPEN = "Ordering isn't open yet, so nothing can be bought today. Your book is saved and will be here when it is.";
 
+const ALREADY_BOUGHT = "This book has been bought already. You'll find it on your Orders page.";
+
 /** A book bought before it is written: always one hardcover copy, with the pages it will have. */
 async function prepaidLine(book: Book): Promise<{ error: string } | { line: LoadedLine }> {
   const product = (await getPrintRouter().allProducts()).find((p) => p.trimSize === book.trimSize && p.binding === "hardcover");
@@ -116,7 +118,7 @@ async function loadLines(userId: string, input: OrderLineInput[], email: string)
   if (input.length === 1 && !input[0].exportId) {
     const book = await db.book.findFirst({ where: { id: input[0].bookId, userId } });
     if (!book) return { error: "Book not found." };
-    if (!(await needsBuying(book, email))) return { error: "This book has been bought already. You'll find it on your Orders page." };
+    if (!(await needsBuying(book, email))) return { error: ALREADY_BOUGHT };
     const p = await prepaidLine(book);
     return "error" in p ? p : { lines: [p.line] };
   }
@@ -349,6 +351,8 @@ async function startCheckoutLocked(userId: string, input: CheckoutInput, opts: {
     (prepaid && (await closeEarlierCheckouts(userId, { bookId: lines[0].book.id, prepaid: true }, "Your payment has just gone through, so this book is bought. You'll find it on your Orders page."))) ||
     (used && (await closeEarlierCheckouts(userId, { couponUse: { couponId: used.id } }, "An order with this coupon has just been paid, so it can't be used again. You'll find the order on your Orders page.")));
   if (problem) return { ok: false, message: problem };
+  // Paid on an earlier checkout while the printer was working out the price: closing that one couldn't tell.
+  if (prepaid && (await isBookPaid(lines[0].book.id))) return { ok: false, message: ALREADY_BOUGHT };
 
   // The print files are copied for the printer once the order is paid: they must still be there.
   const storage = getStorage();
@@ -482,6 +486,8 @@ async function markPaid(orderId: string, paymentRef: string | undefined, live = 
   const order = await db.order.findUnique({ where: { id: orderId }, include: WITH_ITEMS });
   if (!order) return null;
   const lines = orderLines(order);
+  // Bought before it was made, and deleted while the payment was on its way: there is nothing to make or print.
+  const noBook = order.prepaid && !order.bookId;
   const moved = await db.$transaction(async (tx) => {
     const r = await tx.order.updateMany({
       where: { id: order.id, status: { in: ["awaiting_payment", "payment_failed"] } },
@@ -503,13 +509,39 @@ async function markPaid(orderId: string, paymentRef: string | undefined, live = 
     if (order.fromCart && bookIds.length) await tx.cartItem.deleteMany({ where: { userId: order.userId, bookId: { in: bookIds } } });
     return true;
   });
-  const fresh = await db.order.findUnique({ where: { id: order.id } });
   if (moved) {
     forgetPayer(order.userId);
     log.info("Order paid", { orderId: order.id });
-    if (fresh) await notifyOrderStatus(fresh, "paid");
+    if (noBook) return paidWithoutBook(order.id);
+    // One that had stopped (its earlier payment went back, say) carries on where it was.
+    if (order.prepaid) await carryOn(order.userId, order.bookId!);
   }
+  const fresh = await db.order.findUnique({ where: { id: order.id } });
+  if (moved && fresh) await notifyOrderStatus(fresh, "paid");
   return fresh;
+}
+
+/** Starts a stopped book again once its order is paid. It never undoes the payment: "Try again" on the book does the same. */
+async function carryOn(userId: string, bookId: string) {
+  try {
+    const { carryOnPaidBook } = await import("../books/service");
+    await carryOnPaidBook(userId, bookId);
+  } catch (err) {
+    log.error("Couldn't start a paid book again", { bookId, err: errorMessage(err) });
+  }
+}
+
+/** A payment that landed after its book was deleted: said to the parent, and flagged for an admin to refund. */
+async function paidWithoutBook(orderId: string): Promise<Order> {
+  const message = "The book was deleted before the payment arrived, so there is nothing to print. Refund this order.";
+  log.error("A payment arrived for a deleted book: refund the order", { orderId });
+  const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+  const failed = await db.order.update({
+    where: { id: orderId },
+    data: { status: "failed", statusReason: message, statusHistory: pushHistory(order.statusHistory, { status: "failed", message: "The book was deleted before the payment arrived" }) as unknown as Prisma.InputJsonValue },
+  });
+  await notifyOrderStatus(failed, "failed");
+  return failed;
 }
 
 async function markExpired(order: Order) {
@@ -638,6 +670,8 @@ export async function closeDispute(orderId: string, won: boolean, by: string): P
   // The parent wasn't told what the printer did during the dispute (it shipped, say): tell them now.
   const fresh = await db.order.findUnique({ where: { id: order.id } });
   if (fresh && won && status !== before) await notifyOrderStatus(fresh, status);
+  // Making its book stopped while the payment was disputed.
+  if (fresh?.bookId && won && waitsForApproval(fresh)) await carryOn(fresh.userId, fresh.bookId);
   return { ok: true, status };
 }
 
@@ -770,7 +804,7 @@ export async function submitOrder(orderId: string, attempt: number) {
   return { providerOrderId: state.providerOrderId };
 }
 
-export type ApprovalView = { orderId: string; files: { state: "ready"; pageCount: number } | { state: "making"; since: Date | null } | { state: "failed"; message: string } };
+export type ApprovalView = { orderId: string; files: { state: "ready"; exportId: string; pageCount: number } | { state: "making"; since: Date | null } | { state: "failed"; message: string } };
 
 /** For a finished book whose paid order waits for the parent's approval: that order and its print files (made when missing). Null when none waits. */
 export async function printApproval(userId: string, bookId: string): Promise<ApprovalView | null> {
@@ -784,16 +818,19 @@ export async function printApproval(userId: string, bookId: string): Promise<App
     found = await hardcover();
   }
   if (!found?.export.pageCount) return { orderId: order.id, files: { state: "failed", message: "We couldn't get this book ready to print yet." } };
-  return { orderId: order.id, files: { state: "ready", pageCount: found.export.pageCount } };
+  return { orderId: order.id, files: { state: "ready", exportId: found.export.id, pageCount: found.export.pageCount } };
 }
 
-/** The parent has checked the finished book: its paid order goes to the printer, exactly once, with the book as it is now. */
-export async function approveForPrint(userId: string, bookId: string): Promise<Result<{ orderId: string }>> {
+/**
+ * The parent has checked the finished book: its paid order goes to the printer, exactly once. `exportId` is
+ * the print files the page they approved it on was for: a picture changed since is never printed unseen.
+ */
+export async function approveForPrint(userId: string, bookId: string, exportId: string): Promise<Result<{ orderId: string }>> {
   const order = await waitingOrderFor(userId, bookId);
   if (!order) return { ok: false, message: "This book has no paid order waiting to be printed." };
   const { book, exports } = await orderableExports(userId, bookId);
-  const found = exports.find((x) => x.product.id === order.productId);
-  if (!book || !found?.export.pageCount) return { ok: false, message: "This book changed or isn't ready for the printer yet. Wait for it, then approve it again." };
+  const found = exports.find((x) => x.export.id === exportId && x.product.id === order.productId);
+  if (!book || !found?.export.pageCount) return { ok: false, message: "This book changed since you opened this page. Look through it once more, then approve it." };
   const files = { exportId: found.export.id, pageCount: found.export.pageCount, bookTitle: titleOf(book) };
   const sent = await db.$transaction(async (tx) => {
     const r = await tx.order.updateMany({
@@ -951,12 +988,15 @@ export async function refundOrder(orderId: string): Promise<Result<{ refundId: s
   }
 }
 
+/** What the label of an order whose book is still being made goes by (orderLabel in ./status.ts). */
+const WITH_BOOK_STATUS = { ...WITH_ITEMS, book: { select: { status: true } } } as const;
+
 export async function listOrders(userId: string) {
-  return db.order.findMany({ where: { userId, status: { not: "expired" } }, orderBy: { createdAt: "desc" }, include: WITH_ITEMS });
+  return db.order.findMany({ where: { userId, status: { not: "expired" } }, orderBy: { createdAt: "desc" }, include: WITH_BOOK_STATUS });
 }
 
 export async function getOrder(userId: string, orderId: string, opts: { admin?: boolean } = {}) {
-  return db.order.findFirst({ where: { id: orderId, ...(opts.admin ? {} : { userId }) }, include: WITH_ITEMS });
+  return db.order.findFirst({ where: { id: orderId, ...(opts.admin ? {} : { userId }) }, include: WITH_BOOK_STATUS });
 }
 
 /** The order's books for the customer's price lines. */

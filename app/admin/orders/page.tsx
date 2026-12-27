@@ -4,7 +4,7 @@ import { requireOnboardedUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { isAdmin, quoteOf } from "@/lib/orders/service";
 import { cardCents, formatMoney } from "@/lib/orders/pricing";
-import { isReversed, STATUS_LABELS, type OrderStatus } from "@/lib/orders/status";
+import { isReversed, STATUS_LABELS, type OrderStatus, waitsForApproval } from "@/lib/orders/status";
 import { OrderStatusBadge } from "@/components/OrderStatus";
 import { EmailText } from "@/components/EmailText";
 import { checkStatusAction, closeDisputeAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
@@ -26,10 +26,10 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     where: sp.status ? { status: sp.status } : { status: { notIn: ["expired"] } },
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { user: { select: { email: true, deletedAt: true } }, couponUse: { select: { coupon: { select: { note: true } } } } },
+    include: { user: { select: { email: true, deletedAt: true } }, couponUse: { select: { coupon: { select: { note: true } } } }, book: { select: { status: true } } },
   });
   const times = await viewerTimes();
-  const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created"));
+  const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created") || (waitsForApproval(o) && o.book?.status === "failed"));
   // Refunded and charged-back orders aren't money in.
   const counted = orders.filter((o) => o.paidAt && !isReversed(o.status));
   const paidCents = counted.reduce((s, o) => s + cardCents(o), 0);

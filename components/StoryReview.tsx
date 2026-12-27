@@ -283,6 +283,8 @@ export function StoryReview({
         <p className="text-xs text-ink-muted" data-testid="pictures-wait-note">
           {choice === "now" ? "Pictures take about 10 to 20 minutes. " : ""}
           {emailsWhenDone ? "No need to wait here: we\u2019ll email you when your book is ready." : "You can leave this page while they\u2019re drawn."}
+          {/* Admins don't buy their books. */}
+          {rewritesLeft !== null && <span data-testid="no-refund-note"> Once we start painting, the book can&apos;t be cancelled for a refund.</span>}
         </p>
       </form>
       </div>

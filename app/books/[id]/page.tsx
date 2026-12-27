@@ -1,4 +1,4 @@
-import { changesLeft, mustPayFirst, needsBuying, titleBeforeWriting, UNPAID, waitingOrderFor } from "@/lib/books/paid";
+import { changesLeft, mustPayFirst, needsBuying, reversedPayment, titleBeforeWriting, UNPAID, waitingOrderFor } from "@/lib/books/paid";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
@@ -26,9 +26,12 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   if (!book) notFound();
   // Someone in the book drawn again since it was made: offer their current drawing (lib/books/currentDrawing.ts).
   // Each lookup below reuses the book read above instead of reading it again.
+  const pictures = await changesLeft(user.email, book.id, "picture");
+  // More pictures than the changes this book has left: the card says so, and offers no button that can only refuse.
+  const tooMany = (d: { pages: number[]; cover: boolean }) => pictures !== null && book.status === "ready" && d.pages.length + (d.cover ? 1 : 0) > pictures;
   const cards = (newer: Awaited<ReturnType<typeof newerDrawingsToShow>>) =>
-    newer.map((d) => (
-      <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} counted={mustPayFirst(user.email)} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
+    newer.filter((d) => d.kind !== "refresh" || !tooMany(d)).map((d) => (
+      <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} counted={mustPayFirst(user.email)} left={tooMany(d) ? pictures : null} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
     ));
   const remove = (deletion: BookDeletion) => <DeleteBookSection bookId={book.id} title={book.title} making={book.status === "generating"} deletion={deletion} />;
   const back = (
@@ -56,12 +59,20 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     );
   }
   // Started before books were bought first, or its payment went back: it carries on once it's bought.
-  const buyNote = (await needsBuying(book, user.email)) && (
+  const unbought = await needsBuying(book, user.email);
+  const reversed = unbought ? await reversedPayment(book.id) : null;
+  const buyNote = unbought && (
     <p className="ss-note ss-note--warn" data-testid="buy-to-carry-on">
-      This book hasn&apos;t been bought yet.{" "}
-      <Link href={`/books/${book.id}/order`} className="ss-link">
-        Buy it to carry on
-      </Link>
+      {reversed === "disputed" ? (
+        "Your bank is disputing the payment for this book, so we've stopped work on it until that is settled."
+      ) : (
+        <>
+          {reversed ? "The payment for this book was refunded." : "This book hasn't been bought yet."}{" "}
+          <Link href={`/books/${book.id}/order`} className="ss-link">
+            {book.status === "ready" ? "Buy it to change its pictures and have it printed" : "Buy it to carry on"}
+          </Link>
+        </>
+      )}
     </p>
   );
   if (book.status === "story_review") {

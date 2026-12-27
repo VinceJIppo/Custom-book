@@ -42,5 +42,8 @@ export async function repairStuckBooks(now = new Date()) {
   );
   const stuck = stale.map((b) => b.id).filter((id) => !active.has(id));
   if (!stuck.length) return 0;
-  return (await stopBooks({ id: { in: stuck } })).count;
+  const { count } = await stopBooks({ id: { in: stuck } });
+  const { notifyPaidBookStopped } = await import("../books/notify");
+  for (const id of stuck) await notifyPaidBookStopped(id);
+  return count;
 }

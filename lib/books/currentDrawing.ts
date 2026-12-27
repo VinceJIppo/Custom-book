@@ -15,7 +15,7 @@
 import { screenUrl } from "../images/screen";
 import type { CharacterSheet, Prisma } from "@prisma/client";
 import { db } from "../db";
-import { changesProblem, countChanges } from "./paid";
+import { changesProblem, countChanges, isBookPaid } from "./paid";
 import { enqueue } from "../jobs/queue";
 import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
@@ -335,8 +335,8 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
       if (!pictures) return true;
       await countChanges(tx, book.id, "picture", pictures);
       if (drawn.pages.length) await tx.page.updateMany({ where: { id: { in: drawn.pages.map((p) => p.id) } }, data: { imageStatus: "pending" } });
-      for (const p of drawn.pages) await enqueue("page.illustrate", { pageId: p.id, note, redraw: true, history }, { userId, bookId: book.id, pageId: p.id }, tx);
-      if (drawn.cover) await enqueue("book.cover", { note, redraw: true }, { userId, bookId: book.id }, tx);
+      for (const p of drawn.pages) await enqueue("page.illustrate", { pageId: p.id, note, redraw: true, history, counted: true }, { userId, bookId: book.id, pageId: p.id }, tx);
+      if (drawn.cover) await enqueue("book.cover", { note, redraw: true, counted: true }, { userId, bookId: book.id }, tx);
       return true;
     });
     return done ? { ok: true, pictures } : { ok: false, message: "This book just changed. Refresh the page and try again." };
@@ -345,7 +345,7 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   // The free accounts' budget again, together with the save that sets the money aside (see withSiteLock).
   const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true } });
   return withSiteLock(async (): Promise<SwitchResult> => {
-    const free = await freeBudgetProblem(user, usd);
+    const free = (await isBookPaid(book.id)) ? null : await freeBudgetProblem(user, usd);
     if (free) return { ok: false, message: free };
     return save();
   }, { busy: { ok: false, message: SITE_BUSY } });

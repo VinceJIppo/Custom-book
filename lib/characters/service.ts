@@ -3,7 +3,7 @@ import { deleteWithScreenCopy } from "../images/screen";
 import { spendProblem } from "../spending";
 import { LOCK_BUSY, withMoneyLock } from "../spending/lock";
 import { jobEstimate } from "../spending/hold";
-import { underBudget } from "../books/pages";
+import { underDailyCap } from "../books/pages";
 import { moderate } from "../safety/moderate";
 import { recordFailedInlineSpend, recordInlineSpend } from "../spending/spend";
 import { checkCeilingUsd, withCostCeiling } from "../cost/ceiling";
@@ -455,8 +455,9 @@ async function claimSheetOption(userId: string, sheetId: string, index: number):
   if (sheet.status !== "draft") return repeat();
   const imageKeys = sheet.imageKeys as string[];
   if (!Number.isInteger(index) || index < 0 || index >= imageKeys.length) return { ok: false, message: "Pick one of the options." };
-  // The description is paid work: the free allowance (less what's set aside), the free budget and the daily cap.
-  const money = await underBudget(userId, jobEstimate("character.bible"));
+  // The description is paid work, but only a few cents, once for each drawing: never refused because the free
+  // drawings are nearly used up, or a finished drawing could never star in the book that opens more.
+  const money = await underDailyCap(userId, jobEstimate("character.bible"));
   if (money) return { ok: false, message: money };
 
   // Each try is its own sheet, so the drawings from earlier tries are retired along with any old character

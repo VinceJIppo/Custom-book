@@ -1,4 +1,4 @@
-import { orderLabel } from "@/lib/orders/status";
+import { orderLabel, waitsForApproval, type Labelled } from "@/lib/orders/status";
 
 const TONE: Record<string, string> = {
   awaiting_payment: "ss-pill--working",
@@ -16,11 +16,13 @@ const TONE: Record<string, string> = {
   disputed: "ss-pill--attention",
 };
 
-type Shown = { status: string; prepaid?: boolean; printApprovedAt?: Date | null };
+/** The colors of a book paid for and waiting for its parent. */
+const BOOK_TONE: Record<string, string> = { story_review: "ss-pill--ready", ready: "ss-pill--ready", failed: "ss-pill--attention" };
 
-export function OrderStatusBadge({ order }: { order: Shown }) {
+export function OrderStatusBadge({ order }: { order: Labelled }) {
+  const tone = (waitsForApproval(order) && BOOK_TONE[order.book?.status ?? ""]) || (TONE[order.status] ?? "");
   return (
-    <span className={`ss-pill shrink-0 ${TONE[order.status] ?? ""}`} data-testid="order-status">
+    <span className={`ss-pill shrink-0 ${tone}`} data-testid="order-status">
       {orderLabel(order)}
     </span>
   );

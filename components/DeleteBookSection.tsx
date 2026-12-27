@@ -11,9 +11,9 @@ function Wait({ order }: { order: BookBlocker }) {
       <>
         you&apos;ve paid for it, so approve it for printing once it&apos;s finished, or{" "}
         <Link href={`/contact?topic=billing&order=${order.orderId}#help`} className="ss-link">
-          ask us for a refund
-        </Link>
-        .
+          write to us
+        </Link>{" "}
+        if you need to cancel.
       </>
     );
   if (order.waitsFor === "bank") return "this has to be settled with your bank first.";

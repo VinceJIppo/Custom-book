@@ -27,7 +27,7 @@ const MISMATCH = "The email address didn't match, so nothing was deleted.";
 /** Why an unfinished order holds up the delete, in plain words. `email` fills [CONTACT EMAIL] (SUPPORT_EMAIL). */
 function blockerNote(b: DeletionBlocker, email: string | null): ReactNode {
   if (b.status === "shipped") return "on its way; you can delete your account once it's delivered";
-  if (b.waiting) return "paid for and still being made: approve it for printing, or write to us about a refund";
+  if (b.waiting) return "paid for and still being made: approve it for printing, or write to us if you need to cancel";
   if (b.status === "rejected" || b.status === "failed")
     return (
       <>
