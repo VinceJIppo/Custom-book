@@ -39,6 +39,11 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
     purpose: "Every print order with its printer status. Refund, resend, check with the printer or close a dispute.",
   },
   {
+    href: "/admin/coupons",
+    label: "Coupons",
+    purpose: "Free books and discounts for friends and family. Make a coupon, send its link and see who used it.",
+  },
+  {
     href: "/admin/booklets",
     label: "FedEx booklets",
     purpose: "Every finished book in your own account, with one file to print at FedEx Office and what to tell the counter.",
