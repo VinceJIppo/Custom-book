@@ -302,7 +302,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
             ))}
           </ul>
           <p className="mt-1 text-xs text-ink-muted">
-            High-side estimate.{est.withRealImagesUsd > est.totalUsd && ` With a real image provider this book would be about $${est.withRealImagesUsd.toFixed(2)}.`}
+            High-side estimate.{!needsCharacter && ` With a real image provider this book would be about $${est.withRealImagesUsd.toFixed(2)}.`}
             {storyProvider === "mock" && " Stories are written by the offline mock until an Anthropic key is added."}
           </p>
         </div>

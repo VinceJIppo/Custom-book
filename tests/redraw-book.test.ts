@@ -443,6 +443,22 @@ describe("an admin redraws the whole book", () => {
     expect(await heldUsd(adminId)).toBe(0);
   });
 
+  it("holds a big family's whole redraw with its crowded pages", async () => {
+    const bookId = await finishedBook();
+    await db.book.update({ where: { id: bookId }, data: { castSnapshot: [{}, {}, {}, {}, {}] } });
+    setEnv({ DAILY_COST_CAP_USD: "50", IMAGE_PROVIDER: "gemini" });
+    try {
+      const family = wholeRedrawEstimate(12, 5).totalUsd;
+      expect(family).toBeGreaterThan(wholeRedrawEstimate(12).totalUsd + 0.5);
+      const spent = await bookSpentSoFar(bookId);
+      expect(await redrawWholeBook(adminId, bookId, 0)).toEqual({ ok: true, pictures: 13, estimateUsd: family });
+      expect((await bookOf(bookId)).estimatedCostUsd).toBeCloseTo(spent + family, 9);
+    } finally {
+      delete process.env.IMAGE_PROVIDER;
+      resetConfigCache();
+    }
+  });
+
   it("starts at most one whole redraw for a double click or a retried request", async () => {
     const bookId = await finishedBook();
     const [a, b] = await Promise.all([redrawWholeBook(adminId, bookId, 0), redrawWholeBook(adminId, bookId, 0)]);

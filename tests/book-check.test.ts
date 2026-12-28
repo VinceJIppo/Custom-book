@@ -509,6 +509,14 @@ describe("the whole-book check", () => {
       expect((await approveAtGeminiPrices(id, speed)).ok).toBe(true);
       expect(await held(id)).toBeCloseTo(cents(13 * page * (speed === "overnight" ? 0.5 : 1)) + cents(0.0336 + 0.0017), 9);
     }
+    // More than 3 people beside the hero: 7 crowded pictures get a fix pass (an edit and a check that costs double).
+    setEnv({ SET_PICTURE: "false" });
+    resetProviders({ image: images, vision: vision.v, upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
+    const family = await newBook();
+    await drainQueue();
+    await db.book.update({ where: { id: family }, data: { castSnapshot: [{}, {}, {}, {}] } });
+    expect((await approveAtGeminiPrices(family)).ok).toBe(true);
+    expect((await held(family)) - (await held(checked))).toBeCloseTo(cents(7 * (page + 0.04)), 9);
   });
 
   it("the check's ceiling covers all its automatic tries", async () => {

@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
 import { createChild, deleteChildEverything, NOT_DELETED, WAITING_BOOK } from "@/lib/children/service";
 import { createAndStartBook, retryBook } from "@/lib/books/service";
-import { approveSheetOption } from "@/lib/characters/service";
+import { approveSheetOption, startCharacterSheet } from "@/lib/characters/service";
 import { repairStuckBooks } from "@/lib/jobs/aiJobs";
 import { approveStory } from "@/lib/books/pictures";
 import { rewriteWholeStory } from "@/lib/books/review";
@@ -1125,6 +1125,20 @@ describe("buying a book before it is written", () => {
   it("books made before they were bought first don't use up the free drawings", async () => {
     await db.spendLog.createMany({ data: [{ userId, costUsd: 3, kind: "book.outline", payer: false }, { userId, costUsd: 3, kind: "page.illustrate", payer: false }, { userId, costUsd: 0.5, kind: "character.sheet", payer: false }] });
     expect(await freeAllowanceLeft(await db.user.findUniqueOrThrow({ where: { id: userId } }))).toBeCloseTo(1.5);
+  });
+
+  it("a drawing starts only with room for all that is set aside for it, whatever a book's pages cost", async () => {
+    await db.childPhoto.create({ data: { childId, storageKey: "photos/a.jpg", width: 800, height: 800 } });
+    const spent = await db.spendLog.create({ data: { userId, costUsd: 1.9, kind: "character.sheet", payer: false } });
+    try {
+      // $0.10 left: more than one drawing costs, less than the $0.12 set aside while it is made.
+      setEnv({ IMAGE_PROVIDER: "gemini" });
+      expect(await startCharacterSheet(userId, childId, { style: HOUSE_STYLE })).toEqual({ ok: false, message: ALLOWANCE_USED });
+      await db.spendLog.update({ where: { id: spent.id }, data: { costUsd: 1.87 } });
+      expect((await startCharacterSheet(userId, childId, { style: HOUSE_STYLE })).ok).toBe(true);
+    } finally {
+      setEnv({ IMAGE_PROVIDER: undefined });
+    }
   });
 
   it("drawing is free up to the account's allowance, then waits for a book to be bought", async () => {

@@ -73,8 +73,12 @@ export async function underBudget(userId: string, usd: number, bookId?: string):
     const unpaid = owner && (await unpaidProblem(owner.email, bookId));
     if (unpaid) return unpaid;
   }
-  const money = bookId && (await isBookPaid(bookId)) ? null : await spendProblem(userId, usd);
-  return money ?? underDailyCap(userId, usd);
+  const paid = !!bookId && (await isBookPaid(bookId));
+  const money = paid ? null : await spendProblem(userId, usd);
+  // Work on a bought book is never refused for its own size alone, or no day would ever be the right one: work that
+  // needs more than the whole daily limit can start on a day with nothing else. The caller still sets all of it aside.
+  const cap = getConfig().DAILY_COST_CAP_USD;
+  return money ?? underDailyCap(userId, paid && cap > 0 ? Math.min(usd, cap) : usd);
 }
 
 /** The checks every account's paid work gets, whoever pays for it: the account isn't blocked, and its own daily limit. */

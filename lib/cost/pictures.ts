@@ -37,7 +37,7 @@ export function picturePrices(provider: string): PicturePrices {
   if (provider === "openai") return OPENAI;
   const c = getConfig();
   const p = geminiPrices(c.GEMINI_IMAGE_MODEL);
-  // "auto" draws full pages, spreads and the cover at 4K, and only smaller art below that.
+  // "auto" chooses for each picture (sizeFor in lib/providers/gemini/image.ts), and 4K is the most it can choose.
   const size = c.GEMINI_PAGE_SIZE === "auto" ? "4K" : c.GEMINI_PAGE_SIZE;
   return {
     perIllustration: usd(p.out[size] + MAX_PAGE_REFERENCES * p.perInputImage),

@@ -480,8 +480,11 @@ describe("the plan", () => {
     expect(drawingsCoveredFor(0.1, 0, 0.12, 0.12)).toBe(0);
     expect(drawingsCoveredFor(5, 4.9, 0.12, 0.12)).toBe(0);
     expect(drawingsCoveredFor(1, 0, 0.12, 0)).toBe(24);
-    setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "true" });
-    expect((await familyPhotoPlan(userId)).drawingsCovered).toEqual(expect.any(Number));
+    // At real prices the $2 of a new account is 16 drawings, and $0.10 is none: a drawing starts with $0.12 left.
+    setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "true", IMAGE_PROVIDER: "gemini" });
+    expect((await familyPhotoPlan(userId)).drawingsCovered).toBe(16);
+    setEnv({ FREE_ACCOUNT_USD: "0.1" });
+    expect((await familyPhotoPlan(userId)).drawingsCovered).toBe(0);
     expect((await familyPhotoPlan((await makeUser(ADMIN)).id)).drawingsCovered).toBeNull();
   });
 });

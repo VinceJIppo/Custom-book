@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
+import { estimateFor } from "@/lib/books/service";
 import { sheetOptionCost, sheetRoomUsd } from "@/lib/characters/service";
 import { resetConfigCache } from "@/lib/config";
 import { estimateBookCost, estimatePictures } from "@/lib/cost/estimate";
@@ -136,10 +137,18 @@ describe("picture prices follow the settings", () => {
     expect(estimateBookCost(real).lines[1]).toEqual({ label: "21 illustrations (gemini)", usd: 1.24 });
     settings({ GEMINI_PAGE_SIZE: "4K" });
     expect(estimateBookCost(real).totalUsd).toBeGreaterThan(at2K + 1.5);
-    settings({ IMAGE_PROVIDER: "gemini", GEMINI_PAGE_SIZE: "2K", GEMINI_API_KEY: "placeholder" });
-    resetProviders();
-    // Two people drawn ($0.06) and described ($0.05), on top of the book.
-    expect(sampleEstimateUsd("before-the-tide") - sampleEstimateUsd("lumas-glow")).toBeCloseTo(0.11, 9);
+    // A sample is its book, and each of its people drawn ($0.06) and described ($0.05).
+    const books: number[] = [];
+    for (const size of ["2K", "4K"]) {
+      settings({ IMAGE_PROVIDER: "gemini", GEMINI_PAGE_SIZE: size, GEMINI_API_KEY: "placeholder" });
+      resetProviders();
+      const book = estimateFor({ length: 20 }).totalUsd;
+      books.push(book);
+      expect(sampleEstimateUsd("lumas-glow")).toBeCloseTo(book + 0.11, 9);
+      expect(sampleEstimateUsd("before-the-tide")).toBeCloseTo(book + 0.22, 9);
+    }
+    // 20 pages and the cover, each about $0.063 dearer at 4K (lines are rounded to cents).
+    expect(books[1] - books[0]).toBeGreaterThan(1.3);
   });
 
   it("a customer's free drawings stay the same whatever size the pages are drawn at", () => {
