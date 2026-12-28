@@ -31,7 +31,7 @@ export async function bookEditor(me: { id: string; email: string }, bookId: stri
 /**
  * A picture an admin asks for on one sample is drawn before the other samples' waiting pictures: they all share
  * one account, whose oldest job is next (claimNext in lib/jobs/queue.ts), and "Make all samples" fills it for
- * hours. Customers' books keep their turn.
+ * hours. Customers' books still go before any of them.
  */
 export async function drawNext(userId: string, bookId: string) {
   const waiting = { userId, status: "queued" } satisfies Prisma.GenerationJobWhereInput;

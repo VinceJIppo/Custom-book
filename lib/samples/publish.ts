@@ -92,6 +92,8 @@ export async function publishSample(storyId: string): Promise<SampleResult> {
       await dropFiles(prefix);
       return { ok: false, message: "This sample was published or taken down at the same moment. Look at the page, then try again." };
     }
+    // Whoever published it knows it is finished: a cover redrawn later sends no email that says it still has to be published.
+    await db.sampleDraft.updateMany({ where: { storyId, bookId: book.id, toldAt: null }, data: { toldAt: new Date() } });
   } catch (err) {
     log.error("Couldn't publish a sample book", { storyId, err: errorMessage(err) });
     // Never the pictures of a version that did go public (its save went through and only the answer was lost).

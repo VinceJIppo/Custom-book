@@ -111,7 +111,8 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
     readingLevel: ctx.options.readingLevel,
     cover: {
       imageUrl: await urlFor(book.coverImageKey),
-      imageStatus: book.coverImageKey ? "ready" : "pending",
+      // A book that is ready without a cover gave up on it: nothing is being painted.
+      imageStatus: book.coverImageKey ? "ready" : book.status === "ready" ? "failed" : "pending",
       fit: (book.outline as { coverFit?: string } | null)?.coverFit === "below-title" ? "below-title" : "full",
     },
     backBlurb: book.backBlurb ?? "",

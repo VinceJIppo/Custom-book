@@ -39,6 +39,7 @@ import { normalizeEmail, redeemSignInCode, redeemSignInLink, requestSignInLink, 
 import { canEmail } from "@/lib/books/notify";
 import { changesLeft, mustPayFirst } from "@/lib/books/paid";
 import { createAndStartBook } from "@/lib/books/service";
+import { buildBookView } from "@/lib/books/view";
 import { createChild } from "@/lib/children/service";
 import { siteSpendToday } from "@/lib/cost/siteBudget";
 import { heldToDailyLimit } from "@/lib/cost/usage";
@@ -731,7 +732,20 @@ describe("editing a sample like a parent's book", () => {
     expect(html).toContain("edit-sample");
     expect(html).not.toContain("publish-sample");
     expect(await publishSample(SOLO)).toMatchObject({ ok: false });
-    // Drawn on its own from the page's editor.
+    const editor = await pageEditor(reading.id, three.id);
+    expect(editor).toContain("This page has no picture yet.");
+    expect(editor).not.toContain("previous picture is kept");
+    // Try again draws only that picture, ahead of the other samples, and never an overnight batch that failed on the way.
+    const batch = await db.generationJob.create({ data: { type: "book.batch", payload: {}, status: "failed", error: "HTTP 429", userId: reading.userId, bookId: reading.id, finishedAt: new Date() } });
+    const other = await db.generationJob.create({ data: { type: "sample.make", payload: {}, userId: reading.userId, runAfter: new Date(Date.now() - 3600_000) } });
+    expect(await trySampleAgain(SOLO)).toEqual({ ok: true });
+    expect((await db.generationJob.findUniqueOrThrow({ where: { id: batch.id } })).status).toBe("cancelled");
+    expect(await claimNext("w1", 60)).toMatchObject({ pageId: three.id });
+    // Back to how it was, to draw it on its own from the page's editor instead.
+    await db.generationJob.delete({ where: { id: other.id } });
+    await db.generationJob.updateMany({ where: { pageId: three.id, status: "running" }, data: { status: "failed", lockedBy: null, lockedUntil: null } });
+    await db.page.update({ where: { id: three.id }, data: { imageStatus: "failed" } });
+    await db.book.update({ where: { id: reading.id }, data: { status: "ready" } });
     await bookActions.artAction(null, form({ bookId: reading.id, pageId: three.id, mode: "redraw", note: "simpler" }));
     expect((await sampleState(SOLO)).at).toBe("making");
     expect((await sampleStages()).get(SOLO)).toBe("making");
@@ -743,6 +757,29 @@ describe("editing a sample like a parent's book", () => {
     expect((await sampleState(SOLO)).at).toBe("finished");
     expect((await sampleStages()).get(SOLO)).toBe("finished");
     expect(await adminPage(SOLO)).toContain("publish-sample");
+    // Published by the admin who drew it: a cover redrawn later doesn't say it still has to be published.
+    expect(await publishSample(SOLO)).toEqual({ ok: true });
+    const told = subjects().length;
+    await goesTo(bookActions.redrawCoverAction(null, form({ bookId: reading.id, note: "" })));
+    await work();
+    expect(subjects()).toHaveLength(told);
+  });
+
+  it("without its cover, the book says so instead of that it is being painted", async () => {
+    const book = await made();
+    await db.book.update({ where: { id: book.id }, data: { coverImageKey: null } });
+    await db.generationJob.create({ data: { type: "book.cover", payload: {}, status: "failed", error: "Gemini HTTP 503: overloaded", userId: book.userId, bookId: book.id, finishedAt: new Date() } });
+    const html = await adminPage(SOLO);
+    houseRules(html);
+    expect(html).toContain("The cover has no picture yet");
+    // The flipbook's empty cover says it didn't work, and "Painting this page..." only while it is being made.
+    const cover = async () => (await buildBookView((await sampleState(SOLO)).book!, { screen: true })).cover.imageStatus;
+    expect(await cover()).toBe("failed");
+    await goesTo(bookActions.redrawCoverAction(null, form({ bookId: book.id, note: "brighter" })));
+    expect((await sampleState(SOLO)).at).toBe("making");
+    expect(await cover()).toBe("pending");
+    await work();
+    expect((await sampleState(SOLO)).at).toBe("finished");
   });
 
   it("a whole redraw after a cover redraw, and after a redraw that failed, shows as being drawn and leaves no old warning", async () => {
@@ -768,14 +805,18 @@ describe("editing a sample like a parent's book", () => {
     const book = await made();
     const page = book.pages.find((p) => p.storyNumber === 2)!;
     const parent = await makeUser("waiting@example.com");
-    const [t1, t2, t3] = [30, 20, 10].map((s) => new Date(Date.now() - s * 1000));
-    await db.generationJob.create({ data: { type: "sample.make", payload: {}, userId: book.userId, runAfter: t2 } });
-    await db.generationJob.create({ data: { type: "sample.make", payload: {}, userId: book.userId, runAfter: t3 } });
-    await db.generationJob.create({ data: { type: "character.bible", payload: {}, userId: parent.id, runAfter: t1 } });
+    const late = await makeUser("later@example.com");
+    const ago = (s: number) => new Date(Date.now() - s * 1000);
+    // Hours of samples are waiting, then one parent's whole book, then one drawing of another parent's.
+    for (const s of [9000, 8000]) await db.generationJob.create({ data: { type: "sample.make", payload: {}, userId: book.userId, runAfter: ago(s) } });
+    for (const s of [30, 20]) await db.generationJob.create({ data: { type: "page.illustrate", payload: {}, userId: parent.id, runAfter: ago(s) } });
+    await db.generationJob.create({ data: { type: "character.sheet", payload: {}, userId: late.id, runAfter: ago(10) } });
     await bookActions.artAction(null, form({ bookId: book.id, pageId: page.id, mode: "redraw", note: "" }));
-    const first = await claimNext("w1", 60);
-    const second = await claimNext("w1", 60);
-    expect([first!.userId, second!.pageId]).toEqual([parent.id, page.id]);
+    const claimed = [];
+    for (let i = 0; i < 6; i++) claimed.push((await claimNext("w1", 60))!);
+    // Every parent's work first, in turns; then the picture just asked for, then the waiting samples.
+    expect(claimed.map((j) => j.userId)).toEqual([parent.id, late.id, parent.id, book.userId, book.userId, book.userId]);
+    expect(claimed[3].pageId).toBe(page.id);
   });
 
   it("the steps name the people in this book, not the ones chosen for the story since", async () => {

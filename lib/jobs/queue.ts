@@ -2,6 +2,7 @@ import type { GenerationJob, Prisma } from "@prisma/client";
 import { recordCost } from "../spending";
 import { db } from "../db";
 import { errorMessage, log } from "../log";
+import { SAMPLES_EMAIL } from "../samples/account";
 import type { Usage } from "../providers/types";
 
 /**
@@ -136,7 +137,9 @@ export async function claimNext(
     const busy = new Map(running.map((r) => [r.userId, r._count._all]));
     const load = (userId: string | null) => (userId ? (busy.get(userId) ?? 0) : -1);
     const waitedSince = (a: (typeof accounts)[number]) => a._min.runAfter?.getTime() ?? 0;
-    const pick = accounts.reduce((best, a) => {
+    // The site's own sample books (lib/samples) wait while anyone else's work does: "Make all samples" queues hours of it.
+    const samples = accounts.length > 1 ? await db.user.findUnique({ where: { email: SAMPLES_EMAIL }, select: { id: true } }) : null;
+    const pick = accounts.filter((a) => !samples || a.userId !== samples.id).reduce((best, a) => {
       const d = load(a.userId) - load(best.userId);
       return d < 0 || (d === 0 && waitedSince(a) < waitedSince(best)) ? a : best;
     });

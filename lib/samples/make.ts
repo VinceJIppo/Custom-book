@@ -36,7 +36,7 @@ import { allStories, storiesIn, storyOf } from "./index";
 import { drawNext } from "./editor";
 import { tellAdminsSampleStopped } from "./notify";
 import { peopleIn, SAMPLE_PEOPLE, type SamplePerson } from "./people";
-import { redrawing, sampleState } from "./state";
+import { redrawing, sampleState, startedStraight, stepIds } from "./state";
 
 export type SampleResult = { ok: true } | { ok: false; message: string };
 
@@ -58,9 +58,6 @@ export function sampleEstimateUsd(storyId: string, speed: PictureSpeed = "now"):
 
 /** `straight`: its pictures start at this speed as soon as the words are written, without anyone reading them first. */
 type Step = { storyId: string; round: string; step: number; straight?: PictureSpeed };
-
-/** One round's jobs have fixed ids, so the next one can't be queued twice. */
-export const stepIds = (round: string) => `smp_${round}_`;
 
 async function queueStep(userId: string, step: Step, tx: Prisma.TransactionClient = db, delayMs = 0) {
   await enqueue("sample.make", step, { userId, id: `${stepIds(step.round)}${step.step}`, runAfter: new Date(Date.now() + delayMs) }, tx);
@@ -90,8 +87,8 @@ export async function samplesToMake(): Promise<string[]> {
 
 /**
  * "Make all samples": every one that was never made, each like makeSample. Nobody reads the words of so many
- * books first, so their pictures start by themselves. They all belong to one account, so the queue gives
- * customers' books their turn in between (claimNext in lib/jobs/queue.ts).
+ * books first, so their pictures start by themselves. Customers' books always go before them (claimNext in
+ * lib/jobs/queue.ts).
  */
 export async function makeAllSamples(speed: PictureSpeed): Promise<SampleResult> {
   for (const storyId of await samplesToMake()) {
@@ -119,14 +116,16 @@ export async function trySampleAgain(storyId: string): Promise<SampleResult> {
   const redraws = at === "finished" && !redrawing(state) && !!(await changesFailedAt(book!.id));
   if ((at !== "stopped" && !redraws) || !draft) return { ok: false, message: "This sample hasn't stopped, so there is nothing to try again." };
   if (!book) {
-    // The way it was started: with all the others, or to be read first.
-    const last = await db.generationJob.findFirst({ where: { id: { startsWith: stepIds(draft.round) } }, orderBy: { createdAt: "desc" }, select: { payload: true } });
-    await newRoundOf(storyId, draft.round, { bookId: null }, (last?.payload as Step | undefined)?.straight);
+    await newRoundOf(storyId, draft.round, { bookId: null }, await startedStraight(draft.round));
     return { ok: true };
   }
+  // Every picture of a book that is "ready" was drawn or given up on by its own job. An overnight batch or a plan that
+  // failed on the way there is over: run again, it would draw the same pages a second time.
+  const alone = book.status === "ready";
+  if (alone) await db.generationJob.updateMany({ where: { bookId: book.id, status: "failed", type: { in: ["book.batch", "book.batch.poll", "book.artdirect", "book.set", "book.check"] } }, data: { status: "cancelled" } });
   const r = await retryBook(book.userId, book.id);
   if (!r.ok) return r;
-  if (redraws) await drawNext(book.userId, book.id);
+  if (alone) await drawNext(book.userId, book.id);
   return r.retried ? { ok: true } : { ok: false, message: "There was nothing left to try again. Start over to make it from nothing." };
 }
 

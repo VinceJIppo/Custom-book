@@ -15,7 +15,7 @@ Changes made afterwards, or starting over, don't touch the published copy until 
 
 ## Making the rest at once
 
-While two or more stories have their people chosen and were never made, `/admin/samples` shows **Make all samples** with what they cost together, and a box to draw the pictures overnight for less. These go straight on to their pictures without waiting to be read: read each one when it is finished, and change what needs it with **Edit pages**. They take turns with customers' books in the queue. A page or cover you ask to be drawn again on one sample goes ahead of the others.
+While two or more stories have their people chosen and were never made, `/admin/samples` shows **Make all samples** with what they cost together, and a box to draw the pictures overnight for less. These go straight on to their pictures without waiting to be read: read each one when it is finished, and change what needs it with **Edit pages**. Customers' books always go before them in the queue. A page or cover you ask to be drawn again on one sample goes ahead of the others.
 
 ## Choosing the people for another story
 

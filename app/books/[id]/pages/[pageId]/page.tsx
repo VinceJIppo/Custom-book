@@ -85,7 +85,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
           {pending && <p className="animate-pulse text-sm font-semibold text-delft">Drawing a new picture for this page...</p>}
           {failed && (
             <div className="ss-note ss-note--error break-words" data-testid="art-failed">
-              <p>The last picture change didn&apos;t work: {plainPictureError(lastJob?.error)}. Your previous picture is kept.</p>
+              <p>The last picture change didn&apos;t work: {plainPictureError(lastJob?.error)}. {page.imageKey ? "Your previous picture is kept." : "This page has no picture yet."}</p>
               {isAdminEmail(me.email) && lastJob?.error && <p className="mt-1 font-mono text-xs">Only admins see this: {lastJob.error}</p>}
             </div>
           )}

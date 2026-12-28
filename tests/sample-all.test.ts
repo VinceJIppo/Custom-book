@@ -143,7 +143,12 @@ describe("making every sample at once", () => {
     const broken = step === "writeManuscript" ? vi.spyOn(getStoryProvider(), step).mockRejectedValue(fail) : vi.spyOn(getImageProvider(), step).mockRejectedValue(fail);
     await makeAllSamplesAction(null, form());
     await work();
-    for (const id of [SOLO, "last-hen-home"]) expect((await sampleState(id)).at).toBe("stopped");
+    for (const id of [SOLO, "last-hen-home"]) {
+      const state = await sampleState(id);
+      expect(state.at).toBe("stopped");
+      // Trying again goes straight to its pictures too, so no step promises a stop to read.
+      expect((await sampleProgress(id, state)).steps.map((s) => s.label)).not.toContain("Ready for you to read");
+    }
     broken.mockRestore();
     expect(await trySampleAgain(SOLO)).toEqual({ ok: true });
     await work();

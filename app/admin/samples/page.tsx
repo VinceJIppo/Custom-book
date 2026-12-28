@@ -45,7 +45,7 @@ export default async function AdminSamples() {
         <div className="ss-card max-w-2xl space-y-3" data-testid="samples-to-make">
           <h2 className="title">Make the rest</h2>
           <p>
-            {toMake.length} stories have their made-up people chosen and no sample yet. Making them all costs about ${usd("now").toFixed(0)}. They share the queue with customers&apos; books, so it takes several hours.
+            {toMake.length} stories have their made-up people chosen and no sample yet. Making them all costs about ${usd("now").toFixed(0)}. Customers&apos; books go first, so it takes several hours.
           </p>
           <p className="text-ink-muted">Their pictures start as soon as the words are written. You read each book when it is finished, and can change anything before you publish it. To read a story before its pictures, open it and make it on its own.</p>
           <MakeAllSamples count={toMake.length} usd={{ now: usd("now"), overnight: usd("overnight") }} action={makeAllSamplesAction} />
