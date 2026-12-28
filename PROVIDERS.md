@@ -56,9 +56,10 @@ Adapter: `lib/providers/gemini/image.ts` (raw HTTP, no SDK).
   its products (the free tier is). Use a paid-tier key.
 - **Watermark:** all Gemini images carry an invisible SynthID watermark.
 - **Price (paid tier):** $0.0336 per 1K image, $0.0504 per 2K, $0.113 per 4K, plus
-  about $0.0017 per reference image. Size is chosen per layout: 4K for full pages, the
-  cover and spreads (so print needs no real upscaling), 2K for smaller art.
-  Override with `GEMINI_PAGE_SIZE`.
+  about $0.0017 per reference image. Every page is drawn at `GEMINI_PAGE_SIZE`: 2K by
+  default, enlarged for print. `auto` chooses per layout: 4K for full pages, the cover and
+  spreads, 2K for smaller art. Estimates and the money set aside for a book follow this
+  setting and `GEMINI_IMAGE_MODEL` (`lib/cost/pictures.ts`).
 
 ## OpenAI GPT Image: images (comparison / alternative)
 

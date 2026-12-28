@@ -27,11 +27,10 @@ import { BUSY_MESSAGE, isRunning } from "../cost/inlineGuard";
 import { freeAllowanceLeft } from "../spending";
 import { jobEstimate } from "../spending/hold";
 import { LOCK_BUSY } from "../spending/lock";
-import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
-import { getVisionProvider, imageProviderChoice } from "../providers/registry";
+import { getVisionProvider } from "../providers/registry";
 import { HOUSE_STYLE } from "../schemas/theme";
 import type { ChildProfileInput, GrownUpInput, PetInput } from "../schemas/child";
-import { checkPhotoBytes, hasHouseCharacter, MAX_PHOTOS, newPhotoId, photoVerdict, startCharacterSheet, storeCheckedPhoto } from "../characters/service";
+import { checkPhotoBytes, hasHouseCharacter, MAX_PHOTOS, newPhotoId, photoVerdict, sheetRoomUsd, startCharacterSheet, storeCheckedPhoto } from "../characters/service";
 import { insertChild, insertGrownUp, insertPet, validateChildInput, validateGrownUpInput, validatePetInput, type ProfileLink } from "../children/service";
 import { rowProblem, type FamilyRow } from "../children/family";
 import { FAMILY_MAX_ROWS, READY_MAX_PEOPLE, type FamilyRowProblem, type FamilySaved, type FamilyState } from "../family";
@@ -186,8 +185,7 @@ export async function familyPhotoPlan(userId: string): Promise<CheckPlan> {
   if (left !== null) {
     // Priced as the character page does (lib/characters/service.ts); the free budget and the daily cap
     // aren't modelled: the note says what the free allowance covers, and each drawing still checks everything.
-    const perIllustration = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
-    drawingsCovered = drawingsCoveredFor(left, 0, perIllustration * cfg.CHARACTER_SHEET_OPTIONS, jobEstimate("character.sheet"));
+    drawingsCovered = drawingsCoveredFor(left, 0, sheetRoomUsd(), jobEstimate("character.sheet"));
   }
   return { checksLeft, nextCheckAt, drawingsCovered };
 }

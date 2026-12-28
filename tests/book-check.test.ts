@@ -491,20 +491,23 @@ describe("the whole-book check", () => {
     const checked = await newBook();
     await drainQueue();
     expect((await approveAtGeminiPrices(checked)).ok).toBe(true);
-    // 12 pages and the cover, then the check ($0.20) and ceil(12/8) = 2 redraws with their checks.
-    expect(await held(checked)).toBeCloseTo(13 * 0.115 + 0.2 + 2 * (0.115 + 0.03), 9);
+    // 12 pages and the cover; their checks (17, this checker's at $0.02) and usual redraws (4); then the look at
+    // the whole book ($0.20) and ceil(12/8) = 2 redraws with their checks. A picture is $0.0504 at 2K, with up to 6 references.
+    const page = 0.0504 + 6 * 0.0017;
+    const cents = (n: number) => Math.round(n * 100) / 100;
+    expect(await held(checked)).toBeCloseTo(cents(13 * page) + cents(17 * 0.02 + 4 * page) + cents(0.2 + 2 * (page + 0.02)), 9);
     resetProviders({ image: images, vision: new MockVisionProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
     const offline = await newBook();
     await drainQueue();
     expect((await approveAtGeminiPrices(offline)).ok).toBe(true);
-    expect(await held(offline)).toBeCloseTo(13 * 0.115, 9);
+    expect(await held(offline)).toBeCloseTo(cents(13 * page), 9);
     // The set picture is drawn on its own first, so it is held at the full price even when the pages go overnight.
     setEnv({ SET_PICTURE: "true" });
     for (const speed of ["now", "overnight"] as const) {
       const id = await newBook();
       await drainQueue();
       expect((await approveAtGeminiPrices(id, speed)).ok).toBe(true);
-      expect(await held(id)).toBeCloseTo(13 * 0.115 * (speed === "overnight" ? 0.5 : 1) + 0.115 + 0.03, 9);
+      expect(await held(id)).toBeCloseTo(cents(13 * page * (speed === "overnight" ? 0.5 : 1)) + cents(0.0336 + 0.0017), 9);
     }
   });
 

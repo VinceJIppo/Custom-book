@@ -18,10 +18,10 @@ import { isAdminEmail } from "../admin";
 import { enqueue, NOT_BOOK_JOBS } from "../jobs/queue";
 import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
 import { artDirectionUsd, bookSpentSoFar } from "../spending/hold";
-import { estimateWholeRedraw, type CostEstimate } from "../cost/estimate";
+import { estimateWholeRedraw, pictureExtras, type CostEstimate } from "../cost/estimate";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { dailyUsage } from "../cost/usage";
-import { activeProviderNames, imageProviderChoice } from "../providers/registry";
+import { getUpscaler, imageProviderChoice } from "../providers/registry";
 import { OutlineSchema } from "../schemas/story";
 import { underBudget } from "./pages";
 import { newBookCheckKey } from "./state";
@@ -45,19 +45,18 @@ export function wholeRedrawOf(book: Pick<Book, "outline">): WholeRedraw | null {
   return { n: raw.n as number, at: typeof raw.at === "string" ? raw.at : "", pending: raw.pending === true };
 }
 
-/** What redrawing every picture of a book with this many story pages may cost, with today's providers and settings. */
-export function wholeRedrawEstimate(storyPages: number): CostEstimate {
-  const c = getConfig();
-  const p = activeProviderNames();
+/** How many people are in the book beside the hero. */
+export const castSizeOf = (book: Pick<Book, "castSnapshot">) => (Array.isArray(book.castSnapshot) ? book.castSnapshot.length : 0);
+
+/** What redrawing every picture of a book with this many story pages (and people beside the hero) may cost, with today's providers and settings. */
+export function wholeRedrawEstimate(storyPages: number, castSize = 0): CostEstimate {
   return estimateWholeRedraw({
     storyPages,
-    planningUsd: artDirectionUsd(storyPages),
+    planningUsd: artDirectionUsd(storyPages, castSize),
     // Priced like every other money check (lib/spending/hold.ts jobEstimate).
     imageProvider: imageProviderChoice(),
-    upscaler: p.upscaler,
-    vision: p.vision,
-    setPicture: c.SET_PICTURE,
-    bookCheck: c.BOOK_CHECK !== "off" && c.CONSISTENCY_QA,
+    upscaler: getUpscaler().name,
+    ...pictureExtras(castSize),
   });
 }
 
@@ -94,7 +93,7 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
   // The page shows how many whole redraws the book has had: a repeated request carries the old count.
   if (seen !== (wholeRedrawOf(book)?.n ?? 0)) return { ok: false, message: ALREADY };
 
-  const estimate = wholeRedrawEstimate(book.pages.length);
+  const estimate = wholeRedrawEstimate(book.pages.length, castSizeOf(book));
   const usd = estimate.totalUsd;
   // The usual checks: the book is bought, the free accounts' budget and the daily cap (admins pass all three).
   const budget = await underBudget(user.id, usd, book.id);

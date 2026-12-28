@@ -476,10 +476,10 @@ describe("the plan", () => {
   });
 
   it("counts the free drawings left, for a parent who has not bought anything", async () => {
-    expect(drawingsCoveredFor(0.5, 0, 0.115, 0.12)).toBe(4);
-    expect(drawingsCoveredFor(0.1, 0, 0.115, 0.12)).toBe(0);
-    expect(drawingsCoveredFor(5, 4.9, 0.115, 0.12)).toBe(0);
-    expect(drawingsCoveredFor(1, 0, 0.115, 0)).toBe(24);
+    expect(drawingsCoveredFor(0.5, 0, 0.12, 0.12)).toBe(4);
+    expect(drawingsCoveredFor(0.1, 0, 0.12, 0.12)).toBe(0);
+    expect(drawingsCoveredFor(5, 4.9, 0.12, 0.12)).toBe(0);
+    expect(drawingsCoveredFor(1, 0, 0.12, 0)).toBe(24);
     setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "true" });
     expect((await familyPhotoPlan(userId)).drawingsCovered).toEqual(expect.any(Number));
     expect((await familyPhotoPlan((await makeUser(ADMIN)).id)).drawingsCovered).toBeNull();

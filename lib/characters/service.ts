@@ -17,7 +17,8 @@ import { getVisionProvider, imageProviderChoice } from "../providers/registry";
 import { ArtStyleSchema, HOUSE_STYLE } from "../schemas/theme";
 import { CharacterBibleSchema, type BibleKey, type CharacterBible } from "../schemas/story";
 import { checkBibleInput } from "./bibleFields";
-import { IMAGE_PRICES, PLANNING_IMAGE_PRICE, VISION_CHECK_USD } from "../cost/prices";
+import { picturePrices } from "../cost/pictures";
+import { VISION_CHECK_USD } from "../cost/prices";
 import { BUSY_MESSAGE, inlineCallRefusal, oneAtATime } from "../cost/inlineGuard";
 import { dailyUsage, heldToDailyLimit } from "../cost/usage";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
@@ -328,8 +329,16 @@ export async function deletePhotosUpTo(childId: string, at: Date | null): Promis
 }
 
 export function sheetOptionCost(count = getConfig().CHARACTER_SHEET_OPTIONS) {
-  const p = IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE;
-  return Math.round(count * p.perSheetOption * 100) / 100;
+  return Math.round(count * picturePrices(imageProviderChoice()).perSheetOption * 100) / 100;
+}
+
+/**
+ * What must be left of an account's free drawings before another try starts: as much as is set aside for each
+ * drawing while it is made (lib/spending/hold.ts). Character drawings are always the same size, so this doesn't
+ * follow the size the book's pages are drawn at.
+ */
+export function sheetRoomUsd(): number {
+  return jobEstimate("character.sheet") * getConfig().CHARACTER_SHEET_OPTIONS;
 }
 
 /**
@@ -386,7 +395,7 @@ async function startCharacterSheetLocked(userId: string, childId: string, input:
 
   // As many tries as the parent likes: within the free allowance and the daily cap.
   const cfg = getConfig();
-  const credit = await spendProblem(userId, (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * cfg.CHARACTER_SHEET_OPTIONS);
+  const credit = await spendProblem(userId, sheetRoomUsd());
   if (credit) return { ok: false, message: credit };
   if (await db.characterSheet.count({ where: { childId, status: "generating" } })) {
     return { ok: false, message: "This character is already being drawn. Give it a minute." };

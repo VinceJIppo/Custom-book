@@ -413,15 +413,15 @@ describe("an admin redraws the whole book", () => {
     };
     const estimate = await atGeminiPrices(async () => wholeRedrawEstimate(12));
     // The new plans, 13 pictures, their checks and usual redraws, the set picture, and the look at the whole book.
-    expect(estimate.lines.map((l) => l.usd)).toEqual([
-      Math.round(artDirectionUsd(12) * 100) / 100,
-      1.5,
-      0,
-      Math.round((17 * 0.02 + 4 * 0.115) * 100) / 100,
-      Math.round((0.115 + 0.02) * 100) / 100,
-      Math.round((0.2 + 2 * (0.115 + 0.02)) * 100) / 100,
-    ]);
-    expect(estimate.totalUsd).toBeGreaterThan(3);
+    // At the site's 2K: $0.0504 a picture and up to 6 reference pictures at $0.0017. The set picture is 1K.
+    const page = 0.0504 + 6 * 0.0017;
+    const cents = (n: number) => Math.round(n * 100) / 100;
+    expect(estimate.lines.map((l) => l.usd)).toEqual([cents(artDirectionUsd(12)), cents(13 * page), 0, cents(17 * 0.02 + 4 * page), cents(0.0336 + 0.0017 + 0.02), cents(0.2 + 2 * (page + 0.02))]);
+    expect(estimate.totalUsd).toBeGreaterThan(2);
+    // A big family's book also has crowded pages to mend and longer picture plans.
+    const family = await atGeminiPrices(async () => wholeRedrawEstimate(12, 9));
+    expect(family.lines.some((l) => /^Family fix passes/.test(l.label))).toBe(true);
+    expect(family.totalUsd).toBeGreaterThan(estimate.totalUsd + 0.5);
 
     // Over today's budget (admins are held to it here): refused with a plain message, and nothing changes.
     setEnv({ DAILY_COST_CAP_USD: "2" });

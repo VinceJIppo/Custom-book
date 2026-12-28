@@ -17,7 +17,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { isAdminEmail } from "@/lib/admin";
 import { getConfig } from "@/lib/config";
 import { getVisionProvider } from "@/lib/providers/registry";
-import { wholeRedrawBlocker, wholeRedrawEstimate, wholeRedrawOf } from "@/lib/books/redraw";
+import { castSizeOf, wholeRedrawBlocker, wholeRedrawEstimate, wholeRedrawOf } from "@/lib/books/redraw";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +57,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
     ? {
         // What it does with today's settings (the offline checker never looks at a whole book).
         draws: [cfg.SET_PICTURE ? "a new set picture, " : "", "every page and the cover", cfg.BOOK_CHECK !== "off" && cfg.CONSISTENCY_QA && getVisionProvider().name !== "mock" ? " and looks over the whole book at the end" : ""].join(""),
-        usd: wholeRedrawEstimate(story.length).totalUsd.toFixed(2),
+        usd: wholeRedrawEstimate(story.length, castSizeOf(book)).totalUsd.toFixed(2),
         blocker: await wholeRedrawBlocker(book),
         seen: wholeRedrawOf(book)?.n ?? 0,
         error: (await searchParams).redrawError?.slice(0, 400),

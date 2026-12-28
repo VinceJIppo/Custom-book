@@ -14,7 +14,7 @@ import type { CharacterSheet, GenerationJob, Prisma } from "@prisma/client";
 import { createAndStartBook, estimateFor, retryBook } from "../books/service";
 import { approveSheetOption } from "../characters/service";
 import { deleteChildEverything } from "../children/service";
-import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
+import { picturePrices } from "../cost/pictures";
 import { db } from "../db";
 import { storeFaceCopy } from "../images/face";
 import { storeScreenCopy } from "../images/screen";
@@ -49,7 +49,7 @@ const newRound = () => crypto.randomBytes(8).toString("hex");
 export function sampleEstimateUsd(storyId: string): number {
   const people = SAMPLE_PEOPLE[storyId];
   if (!people) return 0;
-  const each = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perSheetOption + jobEstimate("character.bible");
+  const each = picturePrices(imageProviderChoice()).perSheetOption + jobEstimate("character.bible");
   return estimateFor({ length: (storyOf(storyId)?.starter.length ?? DEFAULT_STORY_LENGTH) as BookOptions["length"] }).totalUsd + peopleIn(people).length * each;
 }
 

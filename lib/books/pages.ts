@@ -19,8 +19,7 @@ import { getConfig } from "../config";
 import { dailyUsage } from "../cost/usage";
 import { isHouseAccount } from "../samples/account";
 import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
-import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
-import { imageProviderChoice } from "../providers/registry";
+import { jobEstimate } from "../spending/hold";
 import { whileVisitorWaits } from "../visitorWait";
 
 /**
@@ -185,7 +184,8 @@ async function requestNewArtLocked(userId: string, pageId: string, mode: "redraw
   if (mode === "edit" && !page.imageKey) return { ok: false, message: "This page has no picture yet. Use Redraw instead." };
   const active = await db.generationJob.count({ where: { pageId, status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "This page is already being redrawn." };
-  const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration * 2;
+  // Room for a second try, each with its check.
+  const price = jobEstimate(mode === "edit" ? "page.edit" : "page.illustrate") * 2;
   // A page that never got its picture isn't being changed: drawing it is part of making the book.
   const counted = !!page.imageKey;
   const budget = (await underBudget(userId, price, page.bookId)) ?? (counted ? await changesProblem(page.book.user.email, page.bookId, "picture") : null);
@@ -220,7 +220,7 @@ async function requestNewCoverLocked(userId: string, bookId: string, note?: stri
   const clean = note?.trim().slice(0, 300) || undefined;
   const active = await db.generationJob.count({ where: { bookId, type: "book.cover", status: { in: ["queued", "running"] } } });
   if (active) return { ok: false, message: "The cover is already being redrawn." };
-  const price = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
+  const price = jobEstimate("book.cover");
   const counted = !!book.coverImageKey;
   const budget = (await underBudget(userId, price, book.id)) ?? (counted ? await changesProblem(book.user.email, book.id, "picture") : null);
   if (budget) return { ok: false, message: budget };

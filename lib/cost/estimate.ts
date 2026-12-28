@@ -1,4 +1,7 @@
-import { BOOK_CHECK_USD, IMAGE_PRICES, PLANNING_IMAGE_PRICE, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "./prices";
+import { getConfig } from "../config";
+import { getVisionProvider } from "../providers/registry";
+import { picturePrices } from "./pictures";
+import { BOOK_CHECK_USD, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "./prices";
 
 export interface CostLine {
   label: string;
@@ -13,7 +16,7 @@ export interface CostEstimate {
 }
 
 /** What a book's pictures are drawn with, and which extras run. */
-interface PictureArgs {
+export interface PictureArgs {
   storyPages: number;
   imageProvider: string;
   upscaler: string;
@@ -24,6 +27,20 @@ interface PictureArgs {
   bookCheck?: boolean;
   /** More people in the book than one picture keeps the likeness of (over 3 beside the hero): crowded pages get fix passes. */
   crowd?: boolean;
+  /** The pages and cover go to the overnight batch, at half price. Everything drawn on its own (the set picture, redraws) is still full price. */
+  overnight?: boolean;
+}
+
+/** The extras today's settings run on a book's pictures. `castSize` is how many people are in it beside the hero. */
+export function pictureExtras(castSize = 0): Pick<PictureArgs, "vision" | "setPicture" | "bookCheck" | "crowd"> {
+  const c = getConfig();
+  return {
+    vision: getVisionProvider().name,
+    setPicture: c.SET_PICTURE,
+    bookCheck: c.BOOK_CHECK !== "off" && c.CONSISTENCY_QA,
+    // More than 3 others: crowded pages may need fix passes (lib/jobs/handlers/illustrate.ts mendCrowd).
+    crowd: castSize > 3 && c.CROWD_FIXES > 0,
+  };
 }
 
 export function estimateBookCost(args: PictureArgs & { storyProvider: string; storyModel: string }): CostEstimate {
@@ -60,23 +77,31 @@ export function estimateWholeRedraw(args: PictureArgs & { planningUsd: number })
   return { lines, totalUsd, withRealImagesUsd: round(args.planningUsd + realPicturesUsd(args)) };
 }
 
-/** The pictures at the planning price (what they would cost with a real image provider). */
-function realPicturesUsd(args: PictureArgs) {
-  return (args.storyPages + 1) * (PLANNING_IMAGE_PRICE.perIllustration + PLANNING_IMAGE_PRICE.perUpscale) + (args.setPicture ? PLANNING_IMAGE_PRICE.perIllustration : 0);
+/**
+ * What a book's pictures may cost from here on, everything counted (the same picture lines as a new book's
+ * estimate): what is checked and set aside when its story is approved (lib/books/pictures.ts).
+ */
+export function estimatePictures(args: PictureArgs): number {
+  return round(pictureLines(args).reduce((s, l) => s + l.usd, 0));
 }
 
-/** A book's picture lines: every page and the cover, their print upscales, the checks and usual redraws, the set picture and the look at the whole book. */
+/** The pictures drawn once each with Gemini (what they would cost with a real image provider). */
+function realPicturesUsd(args: PictureArgs) {
+  const real = picturePrices("gemini");
+  return (args.storyPages + 1) * real.perIllustration + (args.setPicture ? real.perSet : 0);
+}
+
+/** A book's picture lines: every page and the cover, their print upscales (made here, so free), the checks and usual redraws, the set picture and the look at the whole book. */
 function pictureLines(args: PictureArgs): CostLine[] {
   const { storyPages } = args;
   const illustrations = storyPages + 1; // + cover
   const lines: CostLine[] = [];
-  const img = IMAGE_PRICES[args.imageProvider] ?? PLANNING_IMAGE_PRICE;
+  const img = picturePrices(args.imageProvider);
   lines.push({
     label: `${illustrations} illustrations (${args.imageProvider}${args.imageProvider === "mock" ? ", free" : ""})`,
-    usd: round(illustrations * img.perIllustration),
+    usd: round(illustrations * img.perIllustration * (args.overnight ? 0.5 : 1)),
   });
-  const up = IMAGE_PRICES[args.upscaler] ?? PLANNING_IMAGE_PRICE;
-  lines.push({ label: `${illustrations} upscales for print (${args.upscaler})`, usd: round(illustrations * up.perUpscale) });
+  lines.push({ label: `${illustrations} upscales for print (${args.upscaler})`, usd: 0 });
   const vision = args.vision ?? "mock";
   if (vision !== "mock" && args.imageProvider !== "mock") {
     // One check per page (likeness and words-vs-picture), plus a redraw and re-check on about a quarter of pages.
@@ -89,7 +114,7 @@ function pictureLines(args: PictureArgs): CostLine[] {
     const crowded = Math.ceil(illustrations / 2);
     lines.push({ label: `Family fix passes on crowded pages (about ${crowded}: someone missing or drawn like someone else)`, usd: round(crowded * (img.perIllustration + 2 * (VISION_CHECK_USD[vision] ?? 0.02))) });
   }
-  if (args.setPicture) lines.push({ label: "1 set picture (drawn once and matched by every page)", usd: round(img.perIllustration + (VISION_CHECK_USD[vision] ?? 0.02)) });
+  if (args.setPicture) lines.push({ label: "1 set picture (drawn once and matched by every page)", usd: round(img.perSet + (VISION_CHECK_USD[vision] ?? 0.02)) });
   // The whole-book check runs only with a real checker and real pictures; it usually asks for about one redraw per 8 pages.
   if (args.bookCheck && vision !== "mock" && args.imageProvider !== "mock") {
     lines.push({ label: "1 look at the whole book and a few continuity redraws", usd: round((BOOK_CHECK_USD[vision] ?? 0.2) + Math.ceil(storyPages / 8) * (img.perIllustration + (VISION_CHECK_USD[vision] ?? 0.02))) });

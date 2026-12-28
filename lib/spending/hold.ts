@@ -7,7 +7,8 @@ import type { GenerationJob } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { getStoryProvider, imageProviderChoice } from "../providers/registry";
-import { BOOK_CHECK_USD, IMAGE_PRICES, PLANNING_IMAGE_PRICE, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "../cost/prices";
+import { picturePrices } from "../cost/pictures";
+import { BOOK_CHECK_USD, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "../cost/prices";
 import { estimateBookCost } from "../cost/estimate";
 import { ceilingFor, oneTryUsd, storyTryUsd } from "../cost/ceiling";
 import { INPUT_TOKENS, LARGEST_PAGES_CALL, MAX_TOKENS } from "../providers/anthropic/limits";
@@ -21,10 +22,13 @@ export function jobEstimate(type: string): number {
   if (type === "book.artdirect") return 0.25;
   // The whole-book check: one careful look at every story page.
   if (type === "book.check") return BOOK_CHECK_USD.anthropic ?? 0.2;
-  const pic = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration + (VISION_CHECK_USD.anthropic ?? 0.03);
-  // The set picture: up to 2 draws at 1K and 2 checks, inside one page's figure.
-  if (type === "page.illustrate" || type === "page.edit" || type === "book.cover" || type === "book.set" || type === "sample.make") return pic;
-  if (type === "character.sheet") return (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perSheetOption * 2;
+  const price = picturePrices(imageProviderChoice());
+  const check = VISION_CHECK_USD.anthropic ?? 0.03;
+  if (type === "page.illustrate" || type === "page.edit" || type === "book.cover") return price.perIllustration + check;
+  // The set picture: up to 2 draws at 1K and 2 checks.
+  if (type === "book.set") return (price.perSet + check) * 2;
+  // A character drawing, of a customer's people or of a sample book's made-up ones.
+  if (type === "character.sheet" || type === "sample.make") return price.perSheetOption * 2;
   // Clearing up after a deleted account or book never costs anything.
   if (type === "account.sweep" || type === "book.sweep") return 0;
   return 0.05;

@@ -1,8 +1,8 @@
 import { underBudget } from "./pages";
 import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
-import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
-import { getVisionProvider, imageProviderChoice } from "../providers/registry";
+import { estimatePictures, pictureExtras } from "../cost/estimate";
+import { getUpscaler, imageProviderChoice } from "../providers/registry";
 import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { enqueue, enqueueMany } from "../jobs/queue";
@@ -10,7 +10,7 @@ import { PictureSpeedSchema, type PictureSpeed } from "../schemas/book";
 import { plansAreStale } from "./review";
 import { getConfig } from "../config";
 import { plateOf, setOf } from "./set";
-import { queueWholeRedraw, wholeRedrawOf } from "./redraw";
+import { castSizeOf, queueWholeRedraw, wholeRedrawOf } from "./redraw";
 
 /** The picture speed chosen for a book (older books, and anything unknown, read as "now"). */
 export function pictureSpeedOf(book: Pick<Book, "options">): PictureSpeed {
@@ -70,24 +70,24 @@ async function approveStoryLocked(userId: string, bookId: string, speed?: string
   if (!book) return { ok: false, message: "Book not found." };
   if (book.status !== "story_review") return { ok: false, message: "The pictures for this story have already been started." };
   const chosen = PictureSpeedSchema.safeParse(speed);
-  // Room for the pictures (overnight is about half price).
-  const pictures = (await db.page.count({ where: { bookId: book.id, kind: "story" } })) + 1;
-  const each = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration;
-  const pictureStage = pictures * each * ((chosen.success ? chosen.data : pictureSpeedOf(book)) === "overnight" ? 0.5 : 1);
-  // The set picture is drawn on its own before the pages (never in the overnight batch), so at full price.
-  const setStage = getConfig().SET_PICTURE ? jobEstimate("book.set") : 0;
-  // The look at the whole book and the continuity redraws it usually asks for (about one per 8 pages; at
-  // most max(2, pages/4), each a full-price single picture). The hold is the expected number, not the cap.
-  // Nothing is held when the check can't run (the offline checker passes everything, so it never does).
-  const checks = getConfig().BOOK_CHECK !== "off" && getConfig().CONSISTENCY_QA && getVisionProvider().name !== "mock";
-  const checkStage = checks ? jobEstimate("book.check") + Math.ceil((pictures - 1) / 8) * jobEstimate("page.illustrate") : 0;
+  // Room for everything the pictures may still cost: each one and its check, the usual redraws, the set
+  // picture (drawn on its own before the pages, so at full price) and the look at the whole book. What the
+  // offline checker does is free. Overnight is about half price for the pages and the cover.
+  const storyPages = await db.page.count({ where: { bookId: book.id, kind: "story" } });
+  const picturesUsd = estimatePictures({
+    storyPages,
+    imageProvider: imageProviderChoice(),
+    upscaler: getUpscaler().name,
+    ...pictureExtras(castSizeOf(book)),
+    overnight: (chosen.success ? chosen.data : pictureSpeedOf(book)) === "overnight",
+  });
   const options = { ...(book.options as object), ...(chosen.success ? { pictureSpeed: chosen.data } : {}) };
   // The budget check and the save that sets the pictures' money aside, together (see withSiteLock).
   return withSiteLock(async () => {
-  const problem = await underBudget(userId, pictureStage + setStage + checkStage, book.id);
+  const problem = await underBudget(userId, picturesUsd, book.id);
   if (problem) return { ok: false as const, message: /make for one family in a day/.test(problem) ? "Your story is saved. That's all the pictures we can paint for one family in a day, so please approve it again tomorrow." : problem };
   // What the book may still cost from here: what it has spent plus the pictures (the hold).
-  const estimatedCostUsd = (await bookSpentSoFar(book.id)) + jobEstimate("book.artdirect") + pictureStage + setStage + checkStage;
+  const estimatedCostUsd = (await bookSpentSoFar(book.id)) + jobEstimate("book.artdirect") + picturesUsd;
   return db.$transaction(async (tx) => {
     // Only one approval wins, even if the button is pressed twice.
     const claimed = await tx.book.updateMany({

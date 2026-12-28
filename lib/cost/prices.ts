@@ -47,20 +47,6 @@ export const STORY_TOKEN_BUDGET = {
 };
 
 /**
- * Per-image high-side prices used for estimates (actual cost is recorded from
- * each response). Gemini: Nano Banana 2.1 is $0.0504 at 2K and $0.113 at 4K;
- * the estimate assumes 4K for every page. OpenAI: token-priced; this is a
- * planning figure for high quality near 4K. Upscaling is local (free).
- */
-export const IMAGE_PRICES: Record<string, { perIllustration: number; perUpscale: number; perSheetOption: number }> = {
-  mock: { perIllustration: 0, perUpscale: 0, perSheetOption: 0 },
-  gemini: { perIllustration: 0.115, perUpscale: 0, perSheetOption: 0.06 },
-  openai: { perIllustration: 0.3, perUpscale: 0, perSheetOption: 0.25 },
-};
-/** Planning figure when the image provider is not configured yet. */
-export const PLANNING_IMAGE_PRICE = { perIllustration: 0.115, perUpscale: 0, perSheetOption: 0.06 };
-
-/**
  * High-side usual cost of one vision check (page check: likeness plus words-vs-picture; or photo
  * check) at Sonnet prices: about 4,000 tokens in (two pictures and the prompt) and up to about 2,000
  * out (thinking and the answer). A check that runs long is cut off and tried again, which can cost

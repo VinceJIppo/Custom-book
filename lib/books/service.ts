@@ -18,7 +18,7 @@ import { approvedSheetFor } from "../characters/service";
 import { ART_STYLE_LABELS, maxCastFor } from "../schemas/theme";
 import { CastMemberSnapshotSchema, canStarInGrandparentStory, canStarInPetStory, isGrandparent, notAGrandparent, notFourLegged, parseBabyLook, type CastMemberSnapshot } from "../schemas/child";
 import { callThemFor, coStarCall, heroCallName } from "./familyNames";
-import { estimateBookCost } from "../cost/estimate";
+import { estimateBookCost, pictureExtras } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
@@ -34,9 +34,7 @@ export type CreateBookResult =
 
 export function estimateFor(options: Pick<BookOptions, "length"> & Partial<Pick<BookOptions, "cast">>) {
   const p = activeProviderNames();
-  // More than 3 others: crowded pages may need fix passes (lib/jobs/handlers/illustrate.ts mendCrowd).
-  const crowd = (options.cast?.length ?? 0) > 3 && getConfig().CROWD_FIXES > 0;
-  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, vision: p.vision, setPicture: getConfig().SET_PICTURE, bookCheck: getConfig().BOOK_CHECK !== "off" && getConfig().CONSISTENCY_QA, crowd });
+  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, ...pictureExtras(options.cast?.length) });
 }
 
 export { dailyUsage };
