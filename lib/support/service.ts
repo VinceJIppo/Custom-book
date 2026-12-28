@@ -420,7 +420,8 @@ export async function getSupportRequest(id: string) {
 export async function updateSupportRequest(id: string, input: { status?: string; adminNote?: string }) {
   const status = SUPPORT_STATUSES.find((s) => s === input.status);
   const data: Prisma.SupportRequestUpdateInput = {};
-  if (status) {
+  // Saving a note on a message that was resolved before doesn't resolve it again (lib/orders/lookOver.ts goes by when it was).
+  if (status && (await db.supportRequest.count({ where: { id, status: { not: status } } }))) {
     data.status = status;
     data.resolvedAt = status === "resolved" ? new Date() : null;
   }

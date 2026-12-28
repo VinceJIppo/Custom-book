@@ -118,7 +118,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
       )}
       {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} />}
       {!unbought && cards(newer)}
-      <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
+      <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}
         <Link href={`/contact?topic=changes&book=${book.id}#help`} className="ss-link" data-testid="report-book-problem">

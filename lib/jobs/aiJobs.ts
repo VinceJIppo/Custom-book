@@ -33,6 +33,9 @@ export async function stopAccountWork(userId: string, reason: string) {
   for (const j of changes) if ((await db.generationJob.updateMany({ where: { id: j.id, status: "queued" }, data: stopped })).count) await giveChangeBack(j.bookId!);
   await db.generationJob.updateMany({ where: queued, data: stopped });
   await stopBooks({ userId });
+  // A finished book whose page was being redrawn keeps the picture it has, or it would wait for the new one for good.
+  await db.page.updateMany({ where: { book: { userId, status: "ready" }, imageStatus: "pending", imageKey: { not: null } }, data: { imageStatus: "ready" } });
+  await db.page.updateMany({ where: { book: { userId, status: "ready" }, imageStatus: "pending", imageKey: null }, data: { imageStatus: "failed" } });
   await db.characterSheet.updateMany({ where: { child: { userId }, status: "generating" }, data: { status: "failed", error: reason } });
   await db.characterSheet.updateMany({ where: { child: { userId }, bibleStatus: "pending" }, data: { bibleStatus: "failed" } });
 }

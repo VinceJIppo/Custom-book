@@ -124,10 +124,16 @@ export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) =>
  */
 export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false, gift = false, approve = false, unbought = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean; gift?: boolean; approve?: boolean; unbought?: boolean | "disputed" }) {
   const [state, setState] = useState(initial);
+  // What the server says now takes over when the book's status changed there ("Try again", a redraw of the cover).
+  const [from, setFrom] = useState(initial.status);
+  if (from !== initial.status) {
+    setFrom(initial.status);
+    setState(initial);
+  }
   const generating = state.status === "generating";
   const router = useRouter();
   // The words are written: show the story review screen. The pictures are done: the page adds what goes with a
-  // finished book (until when to look it over). It starts this component again as "ready", so this runs once.
+  // finished book (until when to look it over), and the reader stays on its page.
   const wasReady = initial.status === "ready";
   useEffect(() => {
     if (state.status === "story_review" || (state.status === "ready" && !wasReady)) router.refresh();

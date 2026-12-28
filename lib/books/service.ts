@@ -317,18 +317,20 @@ const countedIn = (jobs: Array<{ payload: Prisma.JsonValue }>) => jobs.filter((j
 export async function retryFailedJobs(userId: string, bookId: string) {
   const book = await db.book.findFirst({ where: { id: bookId, userId } });
   if (!book) return 0;
-  const failedJobs = await db.generationJob.findMany({ where: { bookId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { id: true, payload: true } });
+  const failedJobs = await db.generationJob.findMany({ where: { bookId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { id: true, type: true, pageId: true, payload: true } });
   const failed = failedJobs.length;
   if (!failed) return book.status === "failed" ? startLostWork(book) : 0;
   // A picture change given back when it failed counts again (giveChangeBack in lib/books/paid.ts).
   const counted = countedIn(failedJobs);
   if (counted) await countChanges(db, bookId, "picture", counted);
-  // Each job gets a fresh picture budget; earlier draws stay on record.
-  for (const j of failedJobs) await retryJob(j.id, userId);
+  // A page that kept its earlier picture waits for the new one too, so the book isn't finished before the last of them.
+  const redrawn = failedJobs.flatMap((j) => (j.pageId && (j.type === "page.illustrate" || j.type === "page.edit") ? [j.pageId] : []));
   await db.$transaction([
-    db.page.updateMany({ where: { bookId, imageStatus: "failed" }, data: { imageStatus: "pending" } }),
+    db.page.updateMany({ where: { bookId, OR: [{ imageStatus: "failed" }, { id: { in: redrawn } }] }, data: { imageStatus: "pending" } }),
     db.book.update({ where: { id: bookId }, data: { status: "generating" } }),
   ]);
+  // Each job gets a fresh picture budget; earlier draws stay on record.
+  for (const j of failedJobs) await retryJob(j.id, userId);
   return failed;
 }
 

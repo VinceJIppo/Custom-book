@@ -75,6 +75,9 @@ async function send(message: EmailMessage) {
   }
 }
 
+/** The clock as this pass read it. An admin who gives more time, or another worker, changes it, and then this pass has no say. */
+const asRead = (o: Waiting) => ({ approveBy: o.approveBy, approvalRemindedAt: o.approvalRemindedAt });
+
 async function remindOfWords(o: Waiting, now: Date) {
   // Every reminder that is due by now counts as this one, so a worker that was away doesn't send several at once.
   const days = (now.getTime() - o.wordsReadyAt!.getTime()) / DAY;
@@ -113,15 +116,16 @@ async function remindOfBook(o: Waiting, now: Date, failed: boolean) {
       idempotencyKey: `approve-reminder-${o.id}-${o.approveBy!.getTime()}-${o.approvalRemindedAt?.getTime() ?? 0}`,
     });
   }
-  await db.order.updateMany({ where: { id: o.id, status: "paid", printApprovedAt: null, approvalRemindedAt: o.approvalRemindedAt, approveBy: o.approveBy }, data: { approvalRemindedAt: now, approveBy } });
-  if (failed) await tellAdmins(o, `Some pictures the parent asked for didn't work, so the book still has the earlier ones. They have been told and have ${REMINDER_HOURS} hours to try again. After that it is printed as it is. "Add ${LOOK_OVER_HOURS} hours" on the All orders page holds it for longer.`);
+  await db.order.updateMany({ where: { id: o.id, status: "paid", printApprovedAt: null, ...asRead(o) }, data: { approvalRemindedAt: now, approveBy } });
+  if (failed) await tellAdmins(o, `Some pictures the parent asked for didn't work, so the book still has the earlier ones. They have been told and have ${REMINDER_HOURS} hours to try again. After that it is printed as it is. "Add ${LOOK_OVER_HOURS} hours" on the All orders page holds it for longer.`, `changes:${now.getTime()}`);
 }
 
 /** The parent's messages to us that this book may be about (lib/support), also ones written while signed out. */
 const messagesAbout = (o: Waiting): Prisma.SupportRequestWhereInput => ({
   AND: [
     { OR: [{ userId: o.userId }, { userId: null, email: o.user.email }] },
-    { OR: [{ bookId: o.bookId }, { orderId: o.id }, { bookId: null, orderId: null, category: { in: ["changes", "billing", "other"] } }] },
+    // One that names no book may be about this one (a wrong address, say). "Damaged" is about a book that came already.
+    { OR: [{ bookId: o.bookId }, { orderId: o.id }, { bookId: null, orderId: null, category: { not: "damaged" } }] },
   ],
 });
 
@@ -136,10 +140,10 @@ async function sendAsItIs(o: Waiting, now: Date) {
   const files = await ensurePrintFiles(o.userId, o.bookId!, { retryBefore: new Date(now.getTime() - RETRY_FILES_MS) });
   // The next pass finds them ready.
   if (files.state === "making") return;
-  const sent = files.state === "ready" ? await approveForPrint(o.userId, o.bookId!, files.exportId, `Sent to print after ${LOOK_OVER_HOURS} hours`) : files;
+  const sent = files.state === "ready" ? await approveForPrint(o.userId, o.bookId!, files.exportId, { message: `Sent to print after ${LOOK_OVER_HOURS} hours`, only: { ...asRead(o), user: WAITING.user } }) : files;
   if (!("ok" in sent && sent.ok)) {
-    // Approved, refunded or changed since the list was read: nothing is wrong.
-    if (await db.order.count({ where: { id: o.id, ...WAITING, book: SETTLED } })) await tellAdmins(o, `It couldn't be sent to the printer: ${sent.message} We keep trying every few hours. If it stays stuck, fix the book or refund the order.`);
+    // Approved, refunded, changed or given more time since the list was read: nothing is wrong.
+    if (await db.order.count({ where: { id: o.id, ...WAITING, ...asRead(o), book: SETTLED } })) await tellAdmins(o, `It couldn't be sent to the printer: ${sent.message} We keep trying every few hours. If it stays stuck, fix the book or refund the order.`);
     return;
   }
   log.info("A book went to the printer because the time to look it over was up", { orderId: o.id });
@@ -162,12 +166,12 @@ export async function giveMoreTime(orderId: string, now = new Date()): Promise<b
 }
 
 /** A book isn't going to the printer as its parent was told it would, or not as they wanted it: somebody has to look. */
-async function tellAdmins(o: Waiting, reason: string) {
+async function tellAdmins(o: Waiting, reason: string, about = "held") {
   const link = `${site()}/orders/${o.id}`;
   const lines = [`"${titleOf(o)}" (order ${ref(o)}) needs a look before it goes to the printer.`, reason.slice(0, 500)];
   await emailAdminsOnce({
     kind: "book.stopped",
-    key: `overdue:${o.id}`,
+    key: `overdue:${o.id}:${about}`,
     windowMs: DAY,
     what: "Book to look at before print",
     summary: `order ${ref(o)}`,
@@ -176,7 +180,7 @@ async function tellAdmins(o: Waiting, reason: string) {
       subject: `[StoryStar admin] A book needs a look before print: order ${ref(o)}`,
       text: `${lines.join("\n\n")}\n\n${link}`,
       html: brandedHtml({ eyebrow: "Admin alert", heading: "A book needs a look before print", lines, button: { label: "Open the order", href: link } }),
-      idempotencyKey: `admin-overdue-${o.id}-${Math.floor(Date.now() / DAY)}-${to}`,
+      idempotencyKey: `admin-overdue-${o.id}-${about}-${Math.floor(Date.now() / DAY)}-${to}`,
     }),
   });
 }

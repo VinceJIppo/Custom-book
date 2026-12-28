@@ -531,6 +531,74 @@ describe("buying a book before it is written", () => {
       expect(await submits()).toBe(1);
     });
 
+    it.each([
+      ["signed in, with no book named", { signedIn: true, category: "safety" }],
+      ["signed out, about where it is sent", { signedIn: false, category: "where" }],
+    ])("a message that names no book holds it back too: %s", async (_how, from) => {
+      quiet();
+      const { bookId } = await finished();
+      await printFiles(bookId);
+      await pass(49);
+      await db.supportRequest.create({ data: { reference: "SS-CCCC", ...(from.signedIn ? { userId } : {}), email: PARENT, category: from.category, priority: "P1", message: "x" } });
+      await pass(73);
+      expect(await submits()).toBe(0);
+      expect(mail(ADMIN)).toEqual([expect.stringMatching(/A book needs a look before print/)]);
+    });
+
+    it("a note saved on an answered message doesn't start another day", async () => {
+      const m = await db.supportRequest.create({ data: { reference: "SS-DDDD", email: PARENT, category: "changes", priority: "P3", message: "x" } });
+      const { resolvedAt } = await updateSupportRequest(m.id, { status: "resolved" });
+      expect(resolvedAt).toBeTruthy();
+      await new Promise((r) => setTimeout(r, 5));
+      expect(await updateSupportRequest(m.id, { status: "resolved", adminNote: "Sent a kind reply" })).toMatchObject({ resolvedAt, adminNote: "Sent a kind reply" });
+      expect(await updateSupportRequest(m.id, { status: "waiting_on_parent" })).toMatchObject({ resolvedAt: null });
+    });
+
+    it("more time given while the worker is at it wins", async () => {
+      quiet();
+      const { bookId, orderId } = await finished();
+      const exp = await printFiles(bookId);
+      await pass(49);
+      const { approveBy, approvalRemindedAt } = await orderOf(orderId);
+      expect(await giveMoreTime(orderId)).toBe(true);
+      expect(await approveForPrint(userId, bookId, exp.id, { only: { approveBy, approvalRemindedAt } })).toMatchObject({ ok: false });
+      expect(await submits()).toBe(0);
+      expect((await orderOf(orderId)).printApprovedAt).toBeNull();
+    });
+
+    it("a page waiting to be redrawn when the account is blocked doesn't hold the book for good", async () => {
+      quiet();
+      const { bookId, orderId } = await finished();
+      const page = await db.page.findFirstOrThrow({ where: { bookId, kind: "story" } });
+      expect(await requestNewArt(userId, page.id, "redraw")).toEqual({ ok: true });
+      expect((await blockAccount({ email: ADMIN }, userId)).ok).toBe(true);
+      expect(await db.page.findUniqueOrThrow({ where: { id: page.id } })).toMatchObject({ imageStatus: "ready", imageKey: page.imageKey });
+      expect((await unblockAccount({ email: ADMIN }, userId)).ok).toBe(true);
+      await pass(1);
+      expect(await hoursLeft(orderId)).toBe(73);
+      await pass(49.1);
+      expect(emails.sent.filter((m) => m.to === PARENT).at(-1)!.text).toContain("didn't work, so the earlier ones are still there");
+    });
+
+    it("a book tried again isn't finished before the last of its pictures", async () => {
+      quiet();
+      const { bookId } = await finished();
+      const pages = await db.page.findMany({ where: { bookId, kind: "story" }, take: 2 });
+      const broken = vi.spyOn(getImageProvider(), "generateIllustration").mockRejectedValue(Object.assign(new Error("down"), { permanent: true }));
+      for (const p of pages) expect(await requestNewArt(userId, p.id, "redraw")).toEqual({ ok: true });
+      await drainQueue();
+      broken.mockRestore();
+      await pass(49);
+      expect(await retryBook(userId, bookId)).toMatchObject({ ok: true, retried: 2 });
+      await drainQueue({ maxJobs: 1 });
+      expect((await bookOf(bookId)).status).toBe("generating");
+      await pass(80);
+      expect(await submits()).toBe(0);
+      await drainQueue();
+      expect((await bookOf(bookId)).status).toBe("ready");
+      await complete(bookId);
+    });
+
     it("a message about another book, or one from someone else, holds nothing back", async () => {
       quiet();
       const { bookId } = await finished();

@@ -841,7 +841,7 @@ export async function printApproval(userId: string, bookId: string): Promise<App
  * the print files the page they approved it on was for: a picture changed since is never printed unseen.
  * Once their time to look it over is up, the worker does it in their place (./lookOver.ts), with its own `message`.
  */
-export async function approveForPrint(userId: string, bookId: string, exportId: string, message = "Approved for printing"): Promise<Result<{ orderId: string }>> {
+export async function approveForPrint(userId: string, bookId: string, exportId: string, { message = "Approved for printing", only = {} }: { message?: string; only?: Prisma.OrderWhereInput } = {}): Promise<Result<{ orderId: string }>> {
   const order = await waitingOrderFor(userId, bookId);
   if (!order) return { ok: false, message: "This book has no paid order waiting to be printed." };
   const { book, exports } = await orderableExports(userId, bookId);
@@ -850,7 +850,7 @@ export async function approveForPrint(userId: string, bookId: string, exportId: 
   const files = { exportId: found.export.id, pageCount: found.export.pageCount, bookTitle: titleOf(book) };
   const sent = await db.$transaction(async (tx) => {
     const r = await tx.order.updateMany({
-      where: { id: order.id, status: "paid", printApprovedAt: null },
+      where: { ...only, id: order.id, status: "paid", printApprovedAt: null },
       data: { ...files, printApprovedAt: new Date(), statusHistory: pushHistory(order.statusHistory, { status: "paid", message }) as unknown as Prisma.InputJsonValue },
     });
     if (r.count !== 1) return false;
