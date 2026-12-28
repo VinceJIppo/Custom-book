@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
@@ -40,6 +41,7 @@ import { heldToDailyLimit } from "@/lib/cost/usage";
 import { db } from "@/lib/db";
 import { drainQueue } from "@/lib/jobs/runner";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
+import { faceKeyFor, screenKeyFor } from "@/lib/images/screen";
 import { getImageProvider, getStoryProvider, resetProviders } from "@/lib/providers/registry";
 import { allStories, sampleBook, sampleHref } from "@/lib/samples";
 import { isHouseAccount, SAMPLES_EMAIL, samplesUser } from "@/lib/samples/account";
@@ -223,6 +225,18 @@ describe("making a sample book", () => {
     await finish();
     expect((await draftOf(SOLO)).bookId).toBe(book.id);
     expect(await db.book.count()).toBe(1);
+  });
+
+  it("keeps the light copies of a real drawing beside it", async () => {
+    const png = await sharp({ create: { width: 1536, height: 1024, channels: 3, background: "#f3ead9" } }).png().toBuffer();
+    vi.spyOn(getImageProvider(), "generateCharacterSheet").mockResolvedValue({ value: [{ data: png, mimeType: "image/png", width: 1536, height: 1024 }], usage: { provider: "mock", model: "mock-image", imageCalls: 1, costUsd: 0.05 } });
+    await makeSample(SOLO);
+    await drainQueue({ maxJobs: 1 });
+    const [sheet] = await db.characterSheet.findMany();
+    const [key] = sheet.imageKeys as string[];
+    expect(sheet).toMatchObject({ status: "approved", costUsd: 0.05 });
+    expect(key).toMatch(/\.png$/);
+    for (const k of [key, screenKeyFor(key), faceKeyFor(key)]) expect(await getStorage().exists(k), k).toBe(true);
   });
 
   it("waits for a drawing's details by queueing itself again later, without holding the worker", async () => {

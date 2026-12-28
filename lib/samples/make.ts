@@ -174,10 +174,10 @@ async function drawPerson(userId: string, person: SamplePerson, sheet: Pick<Char
   return afterPaid(usage, async () => {
     const [value] = drawn;
     const key = keyFor(EXT[value.mimeType] ?? "png");
-    // The copies first: the picture itself says that this person is drawn.
+    // The copies after it: one whose picture isn't there is deleted again. One a stop leaves out is made later (lib/images).
+    await getStorage().put(key, value.data, value.mimeType);
     await storeScreenCopy(key, value.data);
     await storeFaceCopy(key, value.data);
-    await getStorage().put(key, value.data, value.mimeType);
     await save(key, usage.costUsd);
     return usage;
   });
