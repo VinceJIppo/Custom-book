@@ -3,7 +3,8 @@
  * worker does the rest, one small job after another ("sample.make", sampleMakeHandler). Each made-up person
  * (people.ts) is drawn from words, then the book is started like any parent's and the usual jobs write, check
  * and paint it. An admin reads the words before the pictures and changes the book the way a parent does
- * (editor.ts). Only one thing differs from a parent's book: nobody pays first.
+ * (editor.ts). Only one thing differs from a parent's book: nobody pays first. The ones made all at once
+ * (makeAllSamples) go straight on to their pictures, and are read when they are finished.
  *
  * Every job looks at what is already there and does what is still missing, so one that runs again after a
  * crash or a restart never draws a person or starts a book twice. Work from an earlier round (the draft's
@@ -11,6 +12,7 @@
  */
 import crypto from "node:crypto";
 import type { CharacterSheet, GenerationJob, Prisma } from "@prisma/client";
+import { changesFailedAt } from "../books/missing";
 import { createAndStartBook, estimateFor, retryBook } from "../books/service";
 import { approveSheetOption } from "../characters/service";
 import { deleteChildEverything } from "../children/service";
@@ -23,17 +25,18 @@ import type { JobOutcome } from "../jobs/types";
 import { errorMessage, log } from "../log";
 import { getImageProvider, imageProviderChoice } from "../providers/registry";
 import { afterPaid, PermanentProviderError, type Usage } from "../providers/types";
-import { DEFAULT_STORY_LENGTH, readingLevelForAge, type BookOptions } from "../schemas/book";
+import { DEFAULT_STORY_LENGTH, GRANDPARENT_STAR_READING_LEVEL, PET_STAR_READING_LEVEL, readingLevelForAge, type BookOptions, type PictureSpeed } from "../schemas/book";
 import { HOUSE_STYLE } from "../schemas/theme";
 import { jobEstimate } from "../spending/hold";
 import { LOCK_BUSY, SITE_BUSY } from "../spending/lock";
 import { getStorage, keys } from "../storage";
 import { listThemesForUser } from "../themes";
 import { samplesUser } from "./account";
-import { storiesIn, storyOf } from "./index";
+import { allStories, storiesIn, storyOf } from "./index";
+import { drawNext } from "./editor";
 import { tellAdminsSampleStopped } from "./notify";
 import { peopleIn, SAMPLE_PEOPLE, type SamplePerson } from "./people";
-import { sampleState } from "./state";
+import { redrawing, sampleState } from "./state";
 
 export type SampleResult = { ok: true } | { ok: false; message: string };
 
@@ -46,14 +49,15 @@ const MAX_STEPS = 240;
 const newRound = () => crypto.randomBytes(8).toString("hex");
 
 /** What drawing its people and making the book is expected to cost, by the app's own estimates. */
-export function sampleEstimateUsd(storyId: string): number {
+export function sampleEstimateUsd(storyId: string, speed: PictureSpeed = "now"): number {
   const people = SAMPLE_PEOPLE[storyId];
   if (!people) return 0;
   const each = picturePrices(imageProviderChoice()).perSheetOption + jobEstimate("character.bible");
-  return estimateFor({ length: (storyOf(storyId)?.starter.length ?? DEFAULT_STORY_LENGTH) as BookOptions["length"] }).totalUsd + peopleIn(people).length * each;
+  return estimateFor({ length: (storyOf(storyId)?.starter.length ?? DEFAULT_STORY_LENGTH) as BookOptions["length"] }, { overnight: speed === "overnight" }).totalUsd + peopleIn(people).length * each;
 }
 
-type Step = { storyId: string; round: string; step: number };
+/** `straight`: its pictures start at this speed as soon as the words are written, without anyone reading them first. */
+type Step = { storyId: string; round: string; step: number; straight?: PictureSpeed };
 
 /** One round's jobs have fixed ids, so the next one can't be queued twice. */
 export const stepIds = (round: string) => `smp_${round}_`;
@@ -63,14 +67,14 @@ async function queueStep(userId: string, step: Step, tx: Prisma.TransactionClien
 }
 
 /** The button: makes the story's sample. A second press while it is being made changes nothing. */
-export async function makeSample(storyId: string): Promise<SampleResult> {
+export async function makeSample(storyId: string, straight?: PictureSpeed): Promise<SampleResult> {
   if (!SAMPLE_PEOPLE[storyId] || !storyOf(storyId)) return { ok: false, message: NOT_CHOSEN };
   const user = await samplesUser();
   const round = newRound();
   try {
     await db.$transaction(async (tx) => {
       await tx.sampleDraft.create({ data: { storyId, round } });
-      await queueStep(user.id, { storyId, round, step: 0 }, tx);
+      await queueStep(user.id, { storyId, round, step: 0, straight }, tx);
     });
   } catch (err) {
     if ((err as { code?: string }).code !== "P2002") throw err;
@@ -78,26 +82,51 @@ export async function makeSample(storyId: string): Promise<SampleResult> {
   return { ok: true };
 }
 
+/** The stories whose people are chosen and whose sample was never made. */
+export async function samplesToMake(): Promise<string[]> {
+  const made = new Set((await db.sampleDraft.findMany({ select: { storyId: true } })).map((d) => d.storyId));
+  return allStories().flatMap(({ starter: { id } }) => (SAMPLE_PEOPLE[id] && !made.has(id) ? [id] : []));
+}
+
+/**
+ * "Make all samples": every one that was never made, each like makeSample. Nobody reads the words of so many
+ * books first, so their pictures start by themselves. They all belong to one account, so the queue gives
+ * customers' books their turn in between (claimNext in lib/jobs/queue.ts).
+ */
+export async function makeAllSamples(speed: PictureSpeed): Promise<SampleResult> {
+  for (const storyId of await samplesToMake()) {
+    const r = await makeSample(storyId, speed);
+    if (!r.ok) return r;
+  }
+  return { ok: true };
+}
+
 /** Queues a new round of an existing draft, once: of two presses only one finds the round it saw. */
-async function newRoundOf(storyId: string, seen: string, data: Prisma.SampleDraftUpdateManyMutationInput) {
+async function newRoundOf(storyId: string, seen: string, data: Prisma.SampleDraftUpdateManyMutationInput, straight?: PictureSpeed) {
   const user = await samplesUser();
   const round = newRound();
   await db.$transaction(async (tx) => {
     const claimed = await tx.sampleDraft.updateMany({ where: { storyId, round: seen }, data: { ...data, round, problem: null } });
-    if (claimed.count) await queueStep(user.id, { storyId, round, step: 0 }, tx);
+    if (claimed.count) await queueStep(user.id, { storyId, round, step: 0, straight }, tx);
   });
 }
 
 /** "Try again" on one that stopped: it carries on with whatever is there already. */
 export async function trySampleAgain(storyId: string): Promise<SampleResult> {
-  const { at, draft, book } = await sampleState(storyId);
-  if (at !== "stopped" || !draft) return { ok: false, message: "This sample hasn't stopped, so there is nothing to try again." };
+  const state = await sampleState(storyId);
+  const { at, draft, book } = state;
+  // A finished one has something to try again too: redraws that didn't work.
+  const redraws = at === "finished" && !redrawing(state) && !!(await changesFailedAt(book!.id));
+  if ((at !== "stopped" && !redraws) || !draft) return { ok: false, message: "This sample hasn't stopped, so there is nothing to try again." };
   if (!book) {
-    await newRoundOf(storyId, draft.round, { bookId: null });
+    // The way it was started: with all the others, or to be read first.
+    const last = await db.generationJob.findFirst({ where: { id: { startsWith: stepIds(draft.round) } }, orderBy: { createdAt: "desc" }, select: { payload: true } });
+    await newRoundOf(storyId, draft.round, { bookId: null }, (last?.payload as Step | undefined)?.straight);
     return { ok: true };
   }
   const r = await retryBook(book.userId, book.id);
   if (!r.ok) return r;
+  if (redraws) await drawNext(book.userId, book.id);
   return r.retried ? { ok: true } : { ok: false, message: "There was nothing left to try again. Start over to make it from nothing." };
 }
 
@@ -142,13 +171,15 @@ async function addPeople(userId: string, { storyId, round }: Step, people: Sampl
           about: p.about,
           look: p.look,
           age: p.age ?? 0,
+          newborn: !!p.baby,
+          babyLook: p.baby,
           pronouns: p.pronouns,
           species: p.species,
           favorites: { colors: [], animals: [], foods: [], activities: [] },
           friends: [],
         },
       });
-      await tx.characterSheet.create({ data: { childId: child.id, style: HOUSE_STYLE, status: "generating", imageKeys: [] } });
+      await tx.characterSheet.create({ data: { childId: child.id, style: HOUSE_STYLE, newborn: !!p.baby, status: "generating", imageKeys: [] } });
       ids.push(child.id);
     }
     const saved = await tx.sampleDraft.updateMany({ where: { storyId, round }, data: { people: ids } });
@@ -170,7 +201,7 @@ async function drawPerson(userId: string, person: SamplePerson, sheet: Pick<Char
     }
   }
   // The same three-view sheet a customer's character gets, so every page has the same kind of drawing to follow.
-  const { value: drawn, usage } = await getImageProvider().generateCharacterSheet({ photos: [], subject: person.kind, description: person.look, species: person.species, pronouns: person.pronouns, style: HOUSE_STYLE, count: 1 });
+  const { value: drawn, usage } = await getImageProvider().generateCharacterSheet({ photos: [], subject: person.baby ? "newborn" : person.kind, description: person.look, species: person.species, pronouns: person.pronouns, style: HOUSE_STYLE, count: 1 });
   return afterPaid(usage, async () => {
     const [value] = drawn;
     const key = keyFor(EXT[value.mimeType] ?? "png");
@@ -232,14 +263,15 @@ export async function sampleMakeHandler(job: GenerationJob): Promise<JobOutcome>
       themeId: story.theme.id,
       options: {
         length: story.starter.length ?? DEFAULT_STORY_LENGTH,
-        readingLevel: readingLevelForAge(plan.star.age ?? 5),
+        readingLevel: plan.star.kind === "pet" ? PET_STAR_READING_LEVEL : plan.star.kind === "grownup" ? GRANDPARENT_STAR_READING_LEVEL : readingLevelForAge(plan.star.age ?? 5),
         style: HOUSE_STYLE,
         voice: story.starter.voice ?? "classic",
         trimSize: "square-8.5",
         includePet: false,
         includeFriend: false,
         starterId: at.storyId,
-        pictureSpeed: "now",
+        pictureSpeed: at.straight ?? "now",
+        ...(at.straight ? { readFirst: false } : {}),
         dedication: plan.dedication,
         ...(ids.length > 1 ? { cast: ids.slice(1).map((profileId) => ({ profileId })) } : {}),
       },

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { SampleAction, SampleFormState } from "@/app/admin/samples/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { useReady } from "./useReady";
@@ -34,6 +34,26 @@ export function SampleButton({ story, action, label, busyLabel, primary = false,
     <form method="post" onSubmit={onSubmit} className="flex w-full flex-col gap-2 sm:w-auto">
       <input type="hidden" name="story" value={story} />
       {confirmText ? <ConfirmButton confirmText={confirmText} {...button} /> : <button {...button} />}
+      <Status state={state} />
+    </form>
+  );
+}
+
+/** One button for every sample not made yet, with what they cost together at either speed. */
+export function MakeAllSamples({ count, usd, action }: { count: number; usd: { now: number; overnight: number }; action: SampleAction }) {
+  const ready = useReady();
+  const { state, busy, onSubmit } = useKept(action);
+  const [overnight, setOvernight] = useState(false);
+  const cost = `$${(overnight ? usd.overnight : usd.now).toFixed(0)}`;
+  return (
+    <form method="post" onSubmit={onSubmit} className="space-y-3">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2">
+        <input type="checkbox" name="pictureSpeed" value="overnight" checked={overnight} onChange={(e) => setOvernight(e.currentTarget.checked)} className="ss-check shrink-0" data-testid="all-overnight" />
+        <span>No rush: draw overnight for about ${usd.overnight.toFixed(0)}</span>
+      </label>
+      <ConfirmButton confirmText={`Make ${count} sample books? They cost about ${cost} together.`} disabled={!ready || busy} className="ss-btn ss-btn--primary w-full sm:w-auto" data-testid="make-all-samples">
+        {busy ? "Starting..." : "Make all samples"}
+      </ConfirmButton>
       <Status state={state} />
     </form>
   );

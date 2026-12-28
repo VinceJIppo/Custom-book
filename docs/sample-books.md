@@ -13,12 +13,17 @@ Every story gets one full sample book, starring made-up people, that anyone can 
 
 Changes made afterwards, or starting over, don't touch the published copy until it is published again. **Take it down** removes it and its links. A story with no published sample shows customers nothing, and shows admins a placeholder with its real cover picture and page count (`lib/samplePlaceholders.ts`).
 
+## Making the rest at once
+
+While two or more stories have their people chosen and were never made, `/admin/samples` shows **Make all samples** with what they cost together, and a box to draw the pictures overnight for less. These go straight on to their pictures without waiting to be read: read each one when it is finished, and change what needs it with **Edit pages**. They take turns with customers' books in the queue. A page or cover you ask to be drawn again on one sample goes ahead of the others.
+
 ## Choosing the people for another story
 
-Add the story to `SAMPLE_PEOPLE` in `lib/samples/people.ts`: its star, a co-star if the story has a part for one, and a dedication. The button then appears. `tests/samples.test.ts` checks that no name clashes with the story's own characters and that the descriptions fit.
+Add the story to `SAMPLE_PEOPLE` in `lib/samples/people.ts`: its star, a co-star if the story has a part for one, and a dedication. The button then appears. Keep the cast small, because the story brings characters of its own. The stories made for a newborn, a pet or a grandparent star one. `tests/samples.test.ts` checks that no name clashes with the story's own characters and that the descriptions fit.
 
 - **People must be made up.** The privacy page promises that customers' photos and books are never used as examples. They are drawn only from the words in that file.
-- A star is a child of 1 or older for now. A newborn's story needs a baby's look, which isn't supported yet.
+- Dress them for the story's first page, at home if it starts there. The words add coats, mittens and helmets when they are needed.
+- A newborn star has `age: 0`, a `baby` look (the same choices a parent makes) and `look: babyLookText(...)` made from it. A pet star has a `species`, and a grandparent star a `relationship`.
 
 ## How it works
 

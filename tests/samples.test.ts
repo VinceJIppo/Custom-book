@@ -14,6 +14,7 @@ import { peopleIn, SAMPLE_PEOPLE } from "@/lib/samples/people";
 import { checkFieldsForProtectedNames } from "@/lib/safety/protectedNames";
 import { buildCharacterSheetPrompt } from "@/lib/providers/image/prompt";
 import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
+import { babyLookText, canStarInGrandparentStory, canStarInPetStory } from "@/lib/schemas/child";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import { getStorage } from "@/lib/storage";
 import { resetDb } from "./helpers";
@@ -132,22 +133,38 @@ describe("the published sample books", () => {
 
 describe("the made-up people", () => {
   const stories = allStories();
+  it("every story has its people chosen, and nobody is in two books", () => {
+    expect(stories.map((s) => s.starter.id).filter((id) => !SAMPLE_PEOPLE[id])).toEqual([]);
+    const names = Object.values(SAMPLE_PEOPLE).flatMap(peopleIn).map((p) => p.name);
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  });
   it.each(Object.entries(SAMPLE_PEOPLE))("%s: people the story can use, with no name it already has", (id, plan) => {
     const story = stories.find((s) => s.starter.id === id);
     expect(story, "the story is offered").toBeTruthy();
     const { theme, starter } = story!;
-    expect(plan.star).toMatchObject({ kind: "child", age: expect.any(Number) });
+    // The star its story is made for: a child, or a newborn, a pet or a grandparent.
+    expect([plan.star.kind, !!plan.star.baby]).toEqual(theme.forPets ? ["pet", false] : theme.forGrandparents ? ["grownup", false] : ["child", !!theme.forNewborns || !!theme.newbornGrows]);
+    if (plan.star.kind === "pet") expect(canStarInPetStory(plan.star.species)).toBe(true);
+    if (plan.star.kind === "grownup") expect(canStarInGrandparentStory(plan.star)).toBe(true);
+    if (plan.star.kind === "child" && !plan.star.baby) expect(plan.star.age).toBeGreaterThanOrEqual(theme.ageRange[0]);
+    expect((plan.family ?? []).length).toBeLessThanOrEqual(3);
     const people = peopleIn(plan);
     const names = people.flatMap((p) => [p.name, ...(p.nickname ?? "").split(" ")]).filter(Boolean);
     const taken = `${starter.title} ${starter.idea} ${theme.supportingCast.map((c) => c.name).join(" ")}`.split(/[^A-Za-z]+/);
-    for (const n of names.filter((x) => !["Grandpa", "Nana"].includes(x))) expect(taken, n).not.toContain(n);
+    for (const n of names.filter((x) => !["Grandpa", "Grandma", "Nana", "Abuela", "Mom", "Mama", "Dad", "Papa", "Uncle"].includes(x))) expect(taken, n).not.toContain(n);
     for (const p of people) {
       expect(p.look.length, p.name).toBeLessThanOrEqual(240);
       expect((p.about ?? "").length).toBeLessThanOrEqual(300);
       if (p.kind === "grownup") {
         expect(p.relationship).toBeTruthy();
         expect(theme.familyParts?.grownUp).toBeTruthy();
-      } else if (p !== plan.star) expect(p.age).toBeLessThan(plan.star.age!);
+      } else if (p.kind === "pet") {
+        expect(p.species).toBeTruthy();
+      } else {
+        expect(p.age).toEqual(expect.any(Number));
+        expect(p.look).toBe(p.baby ? babyLookText(p.baby) : p.look);
+        expect(p.baby ?? p.age).toBeTruthy();
+      }
     }
     expect(plan.dedication).not.toMatch(/[,\u2013\u2014]/);
     expect(checkFieldsForProtectedNames({ dedication: plan.dedication, looks: people.map((p) => p.look) })).toBeNull();
@@ -177,7 +194,7 @@ describe("the samples account's address", () => {
 describe("how the made-up people are drawn", () => {
   it("asks for the same three-view sheet as a customer's character, from the words alone", () => {
     for (const person of Object.values(SAMPLE_PEOPLE).flatMap(peopleIn)) {
-      const prompt = buildCharacterSheetPrompt({ subject: person.kind, description: person.look, species: person.species, pronouns: person.pronouns, style: HOUSE_STYLE, variant: 0, hasPhotos: false });
+      const prompt = buildCharacterSheetPrompt({ subject: person.baby ? "newborn" : person.kind, description: person.look, species: person.species, pronouns: person.pronouns, style: HOUSE_STYLE, variant: 0, hasPhotos: false });
       expect(prompt, person.name).toContain("three times side by side on a plain light background");
       expect(prompt, person.name).toContain(person.look);
       expect(prompt, person.name).toContain("There are no photos.");

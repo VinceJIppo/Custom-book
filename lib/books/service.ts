@@ -21,6 +21,7 @@ import { callThemFor, coStarCall, heroCallName } from "./familyNames";
 import { estimateBookCost, pictureExtras } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
+import { waitsToBeRead } from "./readFirst";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { startOfToday } from "../cost/siteBudget";
 import { isPayer } from "../payments/payer";
@@ -32,9 +33,9 @@ export type CreateBookResult =
   | { ok: true; bookId: string; /** Saved only: it is written once it is bought (lib/books/paid.ts). */ unpaid: boolean }
   | { ok: false; message: string; errors?: Record<string, string>; suggestedThemeIds?: string[] };
 
-export function estimateFor(options: Pick<BookOptions, "length"> & Partial<Pick<BookOptions, "cast">>) {
+export function estimateFor(options: Pick<BookOptions, "length"> & Partial<Pick<BookOptions, "cast">>, { overnight = false }: { overnight?: boolean } = {}) {
   const p = activeProviderNames();
-  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, ...pictureExtras(options.cast?.length) });
+  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, overnight, ...pictureExtras(options.cast?.length) });
 }
 
 export { dailyUsage };
@@ -337,8 +338,8 @@ export async function retryFailedJobs(userId: string, bookId: string) {
  * from the start; one whose words were never approved goes back to its parent to read; and otherwise the
  * pictures still missing are planned and drawn.
  */
-async function startLostWork(book: Pick<Book, "id" | "userId">): Promise<number> {
-  const review = getConfig().STORY_REVIEW;
+async function startLostWork(book: Pick<Book, "id" | "userId" | "options">): Promise<number> {
+  const review = waitsToBeRead(book);
   return db.$transaction(async (tx) => {
     const pages = await tx.page.findMany({ where: { bookId: book.id, kind: "story" }, select: { scene: true } });
     const unread = pages.length > 0 && review && pages.every((p) => p.scene == null);

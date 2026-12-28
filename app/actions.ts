@@ -20,7 +20,7 @@ import { startExport, startBooklet, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
-import { bookEditor } from "@/lib/samples/editor";
+import { bookEditor, drawNext } from "@/lib/samples/editor";
 import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 
 // Paid actions that wait on AI (a page rewrite, a photo check, a theme draft) answer within
@@ -196,6 +196,7 @@ export async function redrawCoverAction(_prev: EditState | null, fd: FormData): 
   const bookId = String(fd.get("bookId") ?? "");
   const res = await requestNewCover(user.id, bookId, String(fd.get("note") ?? ""));
   if (!res.ok) return { message: res.message };
+  if (user.sample) await drawNext(user.id, bookId);
   redirect(user.home);
 }
 
@@ -401,6 +402,7 @@ export async function artAction(_prev: EditState | null, fd: FormData): Promise<
   const mode = fd.get("mode") === "edit" ? "edit" : "redraw";
   const res = await requestNewArt(user.id, String(fd.get("pageId") ?? ""), mode, opt(fd.get("note")));
   if (!res.ok) return { message: res.message };
+  if (user.sample) await drawNext(user.id, String(fd.get("bookId") ?? ""));
   revalidatePath(editPath(fd));
   return { ok: true, message: mode === "edit" ? "Changing the picture..." : "Redrawing the picture..." };
 }

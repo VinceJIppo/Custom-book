@@ -4,6 +4,7 @@
  * ask here first, and then everything is looked up and changed as the account this answers with, so each
  * change still checks that the book, or the page, is that account's.
  */
+import type { Prisma } from "@prisma/client";
 import { isAdminEmail } from "../admin";
 import { db } from "../db";
 import { SAMPLES_EMAIL } from "./account";
@@ -25,4 +26,16 @@ export async function bookEditor(me: { id: string; email: string }, bookId: stri
   const book = await db.book.findFirst({ where: { id: bookId, user: { email: SAMPLES_EMAIL } }, select: { user: { select: { id: true, email: true } } } });
   const draft = book && (await db.sampleDraft.findFirst({ where: { bookId }, select: { storyId: true } }));
   return draft ? { ...book.user, sample: draft.storyId, home: `/admin/samples/${draft.storyId}` } : own;
+}
+
+/**
+ * A picture an admin asks for on one sample is drawn before the other samples' waiting pictures: they all share
+ * one account, whose oldest job is next (claimNext in lib/jobs/queue.ts), and "Make all samples" fills it for
+ * hours. Customers' books keep their turn.
+ */
+export async function drawNext(userId: string, bookId: string) {
+  const waiting = { userId, status: "queued" } satisfies Prisma.GenerationJobWhereInput;
+  const first = await db.generationJob.findFirst({ where: waiting, orderBy: { runAfter: "asc" }, select: { runAfter: true } });
+  if (!first) return;
+  await db.generationJob.updateMany({ where: { ...waiting, bookId, type: { in: ["page.illustrate", "page.edit", "book.cover"] } }, data: { runAfter: new Date(first.runAfter.getTime() - 1) } });
 }

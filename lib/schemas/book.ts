@@ -69,6 +69,8 @@ export const BookOptionsSchema = z.object({
   storyAbout: z.string().trim().max(400).optional(),
   /** When the pictures are drawn. Optional so older books parse (they read as "now"). */
   pictureSpeed: PictureSpeedSchema.optional(),
+  /** False: the pictures start without anyone reading the words first (lib/books/readFirst.ts). No form sets it. */
+  readFirst: z.boolean().optional(),
   /** One of the theme's ready-made story ideas, or none for a brand-new story. */
   starterId: z.string().regex(/^[a-z0-9-]+$/).optional(),
   /** The parent's notes on the previous draft when they asked for the whole story to be rewritten. */

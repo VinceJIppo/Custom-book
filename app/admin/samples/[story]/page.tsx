@@ -69,42 +69,55 @@ async function Progress({ story, state }: { story: string; state: SampleState })
   );
 }
 
-/** What needs a look before publishing: pictures the checks weren't sure of, and redraws that didn't work. */
-async function Attention({ state, view }: { state: SampleState; view: BookView }) {
+/** What needs a look before publishing: pictures that are missing, ones the checks weren't sure of, and redraws that didn't work. */
+async function Attention({ id, state, view }: { id: string; state: SampleState; view: BookView }) {
   const book = state.book!;
   // The latest redraw of each picture that didn't work (asking again replaces it). The whole-book check's own redraws are extras.
   const failed = await db.generationJob.findMany({ where: { bookId: book.id, status: "failed", type: { in: ["page.illustrate", "page.edit", "book.cover"] } }, orderBy: { createdAt: "asc" }, select: { pageId: true, error: true, payload: true } });
   const problemOf = (pageId: string | null) => failed.findLast((j) => j.pageId === pageId && !(j.payload as { fix?: unknown } | null)?.fix);
   const story = book.pages.filter((p) => p.kind === "story");
   const cover = book.status === "generating" ? undefined : problemOf(null);
+  const missing = story.filter((p) => !p.imageKey && p.imageStatus !== "pending");
   const redraws = story.flatMap((p) => {
-    const job = p.imageStatus === "pending" ? undefined : problemOf(p.id);
+    const job = p.imageStatus === "pending" || !p.imageKey ? undefined : problemOf(p.id);
     return job ? [{ page: p, why: plainPictureError(job.error) }] : [];
   });
   const flagged = story.filter((p) => p.imageStatus === "flagged");
-  if (!cover && !redraws.length && !flagged.length && !view.warnings.length) return null;
+  if (!cover && !missing.length && !redraws.length && !flagged.length && !view.warnings.length) return null;
   const link = (p: Page) => (
     <Link href={`/books/${book.id}/pages/${p.id}`} className="ss-link">
       Page {p.storyNumber}
     </Link>
   );
   return (
-    <ul className="ss-note ss-note--warn space-y-1" data-testid="sample-attention">
-      {cover && <li>The last cover redraw didn&apos;t work, so the earlier cover is still there: {plainPictureError(cover.error)}.</li>}
-      {redraws.map(({ page, why }) => (
-        <li key={page.id}>
-          {link(page)}: the last redraw didn&apos;t work, so the earlier picture is still there: {why}.
-        </li>
-      ))}
-      {flagged.map((p) => (
-        <li key={p.id}>
-          {link(p)}: {flaggedNote((p.qaIssues as string[] | null) ?? []).headline}
-        </li>
-      ))}
-      {view.warnings.map((w) => (
-        <li key={w}>{w}</li>
-      ))}
-    </ul>
+    <div className="ss-note ss-note--warn space-y-3" data-testid="sample-attention">
+      <ul className="space-y-1">
+        {cover && (
+          <li>
+            {book.coverImageKey ? "The last cover redraw didn't work, so the earlier cover is still there" : "The cover has no picture yet"}: {plainPictureError(cover.error)}.
+          </li>
+        )}
+        {missing.map((p) => (
+          <li key={p.id}>
+            {link(p)} has no picture yet: {plainPictureError(problemOf(p.id)?.error)}. You can change its words, or draw it again with a note.
+          </li>
+        ))}
+        {redraws.map(({ page, why }) => (
+          <li key={page.id}>
+            {link(page)}: the last redraw didn&apos;t work, so the earlier picture is still there: {why}.
+          </li>
+        ))}
+        {flagged.map((p) => (
+          <li key={p.id}>
+            {link(p)}: {flaggedNote((p.qaIssues as string[] | null) ?? []).headline}
+          </li>
+        ))}
+        {view.warnings.map((w) => (
+          <li key={w}>{w}</li>
+        ))}
+      </ul>
+      {state.at === "finished" && (cover || redraws.length > 0) && !redrawing(state) && <SampleButton story={id} action={trySampleAgainAction} label="Try again" busyLabel="Starting..." testId="try-redraws-again" />}
+    </div>
   );
 }
 
@@ -117,16 +130,18 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
   if (!story) notFound();
   const [state, published, times] = await Promise.all([sampleState(id), db.sampleBook.findUnique({ where: { storyId: id }, select: { bookId: true, contentKey: true, publishedAt: true } }), viewerTimes()]);
   const { at, book } = state;
-  const view = at === "finished" && book ? await buildBookView(book, { screen: true }) : null;
+  // Finished, or finished but for a picture that couldn't be drawn: it can be looked through and changed.
+  const view = book && (at === "finished" || book.status === "ready") ? await buildBookView(book, { screen: true }) : null;
+  const finished = at === "finished";
   const people = SAMPLE_PEOPLE[id] ? peopleIn(SAMPLE_PEOPLE[id]) : [];
   const drawing = redrawing(state);
-  const changed = !!published && !!view && published.contentKey !== view.contentKey;
+  const changed = !!published && finished && !!view && published.contentKey !== view.contentKey;
   const about = {
     unchosen: "Placeholder. The cover picture and page count are real. The words and pictures inside are still to come. Its made-up people aren't chosen yet.",
     ready: "Not made yet. This is its placeholder: the cover picture and page count are real, and the words and pictures inside are still to come.",
-    making: state.draft?.toldAt ? "Its pictures are being drawn again. You can leave this page." : "Being made. You can leave this page. Admins get an email when there is something to read.",
+    making: state.draft?.toldAt || view ? "Its pictures are being drawn again. You can leave this page." : "Being made. You can leave this page. Admins get an email when there is something to read.",
     reading: "Its words are written. Read them and change what you like, then start the pictures. Nothing is painted until you do.",
-    stopped: "Making it stopped. Try again carries on from where it was.",
+    stopped: view ? "A picture is missing. Try again draws it once more, or change that page first." : "Making it stopped. Try again carries on from where it was.",
     finished: published ? "Finished and published." : "Finished. Only admins can see it until you publish it.",
   }[at];
   return (
@@ -146,7 +161,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
             <Link href={`/examples/${id}`} className="ss-link">
               Read what customers see
             </Link>
-            . {changed ? "This book has changed since. Customers get the changes when you publish again." : view ? "Changes you make here reach customers only when you publish again." : "It stays up until you publish the new one."}
+            . {changed ? "This book has changed since. Customers get the changes when you publish again." : finished ? "Changes you make here reach customers only when you publish again." : "It stays up until you publish the new one."}
           </p>
         )}
       </div>
@@ -168,7 +183,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
         </div>
       )}
       {(at === "making" || at === "stopped") && <Progress story={id} state={state} />}
-      {(at === "stopped" || at === "reading" || at === "finished" || published) && (
+      {(at === "stopped" || at === "reading" || view || published) && (
         <div className="flex flex-wrap items-start gap-3">
           {at === "stopped" && <SampleButton story={id} action={trySampleAgainAction} label="Try again" busyLabel="Starting..." primary testId="try-sample-again" />}
           {at === "reading" && book && (
@@ -176,15 +191,15 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
               Read story
             </Link>
           )}
-          {view && (!published || changed) && !drawing && <SampleButton story={id} action={publishSampleAction} label="Publish sample" busyLabel="Publishing..." primary testId="publish-sample" />}
+          {finished && (!published || changed) && !drawing && <SampleButton story={id} action={publishSampleAction} label="Publish sample" busyLabel="Publishing..." primary testId="publish-sample" />}
           {view && book && (
             <Link href={`/books/${book.id}/edit`} className="ss-btn ss-btn--secondary w-full sm:w-auto" data-testid="edit-sample">
               Edit pages
             </Link>
           )}
-          {view && book && !drawing && <RedrawCover bookId={book.id} />}
+          {view && book && at !== "making" && !drawing && <RedrawCover bookId={book.id} />}
           {published && <SampleButton story={id} action={takeSampleDownAction} label="Take it down" busyLabel="Taking down..." confirmText="Take this sample off the site? Customers can't read it until you publish it again." testId="take-sample-down" />}
-          {(at === "stopped" || at === "reading" || at === "finished") && people.length > 0 && <SampleButton story={id} action={startSampleOverAction} label="Start over" busyLabel="Starting..." confirmText={START_OVER} testId="start-sample-over" />}
+          {(at === "stopped" || at === "reading" || finished) && people.length > 0 && <SampleButton story={id} action={startSampleOverAction} label="Start over" busyLabel="Starting..." confirmText={START_OVER} testId="start-sample-over" />}
         </div>
       )}
       {drawing && (
@@ -192,7 +207,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
           A picture is being drawn again. You can publish once it is done.
         </p>
       )}
-      {view && <Attention state={state} view={view} />}
+      {view && <Attention id={id} state={state} view={view} />}
       {view ? <Flipbook book={view} /> : (at === "ready" || at === "unchosen") && <Flipbook book={placeholderBook(story)} />}
     </div>
   );

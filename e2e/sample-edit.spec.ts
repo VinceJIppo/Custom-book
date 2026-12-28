@@ -35,6 +35,16 @@ for (const [theme, story] of [["daytime", "lumas-glow"], ["bedtime", "before-the
     };
     await onboard(page, theme);
 
+    // The list offers to make every sample at once while some were never made (not pressed here: it makes 19 books).
+    await page.goto("/admin/samples");
+    await look("samples");
+    if ((await page.getByTestId("make-all-samples").count()) > 0) {
+      const box = page.getByTestId("all-overnight");
+      await expect(page.getByTestId("make-all-samples")).toBeEnabled();
+      await box.check();
+      await expect(box).toBeChecked();
+    }
+
     const home = `/admin/samples/${story}`;
     await page.goto(home);
     // Made by an earlier run on this server: from nothing again.

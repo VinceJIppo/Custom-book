@@ -125,6 +125,8 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
         // (the art director gives the new plans their own key).
         bookCheckKey: newBookCheckKey(),
         bookCheck: null,
+        // An earlier redraw of only the cover is over.
+        coverRedraw: null,
         // queuePictures (lib/books/pictures.ts) queues the redraws once the plans and the set picture are ready.
         wholeRedraw: { n: seen + 1, at: new Date().toISOString(), pending: true } satisfies WholeRedraw,
       };
@@ -136,6 +138,8 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
       if (claimed.count !== 1) return { ok: false, message: ALREADY };
       // Every page waits for its new picture (it keeps showing the old one until then).
       await tx.page.updateMany({ where: { bookId: book.id, kind: "story" }, data: { imageStatus: "pending" } });
+      // Earlier tries that failed are replaced by these pictures, so nothing says they didn't work and "Try again" never draws both.
+      await tx.generationJob.updateMany({ where: { bookId: book.id, type: { in: ["page.illustrate", "page.edit", "book.cover"] }, status: "failed" }, data: { status: "cancelled" } });
       await enqueue("book.artdirect", { whole: true }, { userId: user.id, bookId: book.id }, tx);
       return { ok: true, pictures: book.pages.length + 1, estimateUsd: usd };
     });
