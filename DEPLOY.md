@@ -189,6 +189,8 @@ Terms promise a full refund until the parent approves the words. They are remind
 days after the story is written, and nothing more happens until they do. Once the book is finished they
 have 72 hours to look it over (`/admin/orders` shows when that ends), with a reminder a day before. Then
 the worker sends it to the printer as it is, and Lulu bills you. If it can't be sent you get an email.
+A book waits while its parent's message on `/admin/support` is open, so mark those resolved. For a parent who
+wrote to you another way, press **Add 72 hours** on `/admin/orders`.
 
 Chargebacks: when a bank opens one on a printed book, the order shows "Payment disputed" and the
 error log says so. It stops counting as paid, a book still being made stops, and it isn't sent to the

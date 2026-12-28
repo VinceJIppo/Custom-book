@@ -7,10 +7,11 @@ import { cardCents, formatMoney } from "@/lib/orders/pricing";
 import { BOOK_FOR_LABEL, bookStage, isReversed, STATUS_LABELS, type OrderStatus, waitsForApproval } from "@/lib/orders/status";
 import { OrderStatusBadge } from "@/components/OrderStatus";
 import { EmailText } from "@/components/EmailText";
-import { checkStatusAction, closeDisputeAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
+import { checkStatusAction, closeDisputeAction, giveMoreTimeAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
 import type { ShippingAddress } from "@/lib/providers/print/types";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 import { viewerTimes } from "@/lib/time";
+import { LOOK_OVER_HOURS } from "@/lib/books/lookOver";
 import { testPaymentOf } from "@/lib/orders/testOrders";
 import { heardFromCounts, heardFromLabel } from "@/lib/orders/heardFrom";
 import { DeleteTestOrder } from "./DeleteTestOrder";
@@ -18,7 +19,7 @@ import { DeleteTestOrder } from "./DeleteTestOrder";
 export const dynamic = "force-dynamic";
 
 /** Every order with its printer status, plus the actions that need a human. */
-export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ error?: string; refunded?: string; resent?: string; status?: string; disputeClosed?: string; deleted?: string }> }) {
+export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ error?: string; refunded?: string; resent?: string; status?: string; disputeClosed?: string; moreTime?: string; deleted?: string }> }) {
   const user = await requireOnboardedUser();
   if (!isAdmin(user)) notFound();
   const sp = await searchParams;
@@ -26,7 +27,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     where: sp.status ? { status: sp.status } : { status: { notIn: ["expired"] } },
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { user: { select: { email: true, deletedAt: true } }, couponUse: { select: { coupon: { select: { note: true } } } }, book: { select: { ...BOOK_FOR_LABEL.select, exports: { orderBy: { createdAt: "desc" }, take: 1, select: { status: true } } } } },
+    include: { user: { select: { email: true, deletedAt: true, approval: true } }, couponUse: { select: { coupon: { select: { note: true } } } }, book: { select: { ...BOOK_FOR_LABEL.select, exports: { orderBy: { createdAt: "desc" }, take: 1, select: { status: true } } } } },
   });
   const times = await viewerTimes();
   // The worker sends a book whose time is up within minutes, or once its print files are made.
@@ -66,6 +67,11 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
       {sp.refunded && (
         <p className="ss-note ss-note--success" role="status">
           Refunded.
+        </p>
+      )}
+      {sp.moreTime && (
+        <p className="ss-note ss-note--success" role="status">
+          The parent has {LOOK_OVER_HOURS} hours from now to look over the book. They get a reminder a day before it goes to print.
         </p>
       )}
       {sp.disputeClosed && (
@@ -144,7 +150,11 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     )}
                     {waitsForApproval(o) && o.approveBy && (
                       <div className="mt-1 max-w-xs text-ink-muted" data-testid="prints-by">
-                        Goes to print {times.moment(o.approveBy, "dayTime")} if the parent hasn&apos;t approved it by then.
+                        {o.user.approval === "rejected" ? (
+                          "On hold: this account is blocked. Unblock it or refund the order."
+                        ) : (
+                          <>Goes to print {times.moment(o.approveBy, "dayTime")} if the parent hasn&apos;t approved it by then.</>
+                        )}
                       </div>
                     )}
                     {waitsForApproval(o) && !o.approveBy && o.wordsReadyAt && o.book?.status === "story_review" && (
@@ -173,6 +183,12 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                         <input type="hidden" name="orderId" value={o.id} />
                         <input type="hidden" name="back" value={back} />
                         <button className="ss-btn ss-btn--secondary ss-btn--sm whitespace-nowrap">Send again</button>
+                      </form>
+                    )}
+                    {waitsForApproval(o) && o.approveBy && o.user.approval !== "rejected" && (
+                      <form action={giveMoreTimeAction}>
+                        <input type="hidden" name="orderId" value={o.id} />
+                        <button className="ss-btn ss-btn--secondary ss-btn--sm whitespace-nowrap" data-testid="more-time">Add {LOOK_OVER_HOURS} hours</button>
                       </form>
                     )}
                     {o.status === "disputed" && (

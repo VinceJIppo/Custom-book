@@ -14,7 +14,7 @@ export function LookOverBy({ approveBy, times }: { approveBy: Date | null; times
           Look through your book and change what isn&apos;t right by <strong>{times.moment(approveBy, "dayTime")}</strong>. If you haven&apos;t approved it by then, we print it as it is.
         </>
       ) : (
-        "The time to look over this book is up, so it goes to the printer as it is."
+        "The time to look over this book is up. If you've written to us about it, we sort that out first. Otherwise it goes to the printer as it is."
       )}
     </p>
   );

@@ -53,6 +53,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
           <h1 className="heading break-words">{titleBeforeWriting(book)}</h1>
           <p className="max-w-2xl text-ink-muted">
             A hardcover starring {book.child.nickname || book.child.firstName}. Your choices are saved. Once you&apos;ve bought it we write the story, you read it and change any words you like, and then we paint the pictures.
+            {" "}
             {LOOK_OVER_LINE}
           </p>
           <Link href={`/books/${book.id}/order`} className="ss-btn ss-btn--primary" data-testid="buy-book">
@@ -116,7 +117,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         </p>
       )}
       {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} />}
-      {cards(newer)}
+      {!unbought && cards(newer)}
       <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}

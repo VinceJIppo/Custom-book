@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import type { JobType } from "./queue";
 import { picturesMissing } from "../books/missing";
+import { giveChangeBack, givesChangeBack } from "../books/paid";
 
 /**
  * Jobs that spend money on AI. Blocking an account stops these; clean-up, orders, print files
@@ -25,7 +26,12 @@ export async function stopBooks(where: Prisma.BookWhereInput) {
 
 /** Stops an account's AI work: queued AI jobs, books being made and characters being drawn. */
 export async function stopAccountWork(userId: string, reason: string) {
-  await db.generationJob.updateMany({ where: { userId, status: "queued", type: { in: AI_JOBS } }, data: { status: "failed", error: reason, finishedAt: new Date() } });
+  const queued = { userId, status: "queued", type: { in: AI_JOBS } };
+  const changes = (await db.generationJob.findMany({ where: { ...queued, bookId: { not: null } }, select: { id: true, bookId: true, payload: true } })).filter((j) => givesChangeBack(j.payload));
+  const stopped = { status: "failed", error: reason, finishedAt: new Date() };
+  // Picture changes that never ran are given back, as when they fail: "Try again" counts them again.
+  for (const j of changes) if ((await db.generationJob.updateMany({ where: { id: j.id, status: "queued" }, data: stopped })).count) await giveChangeBack(j.bookId!);
+  await db.generationJob.updateMany({ where: queued, data: stopped });
   await stopBooks({ userId });
   await db.characterSheet.updateMany({ where: { child: { userId }, status: "generating" }, data: { status: "failed", error: reason } });
   await db.characterSheet.updateMany({ where: { child: { userId }, bibleStatus: "pending" }, data: { bibleStatus: "failed" } });

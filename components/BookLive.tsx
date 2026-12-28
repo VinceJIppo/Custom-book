@@ -126,10 +126,12 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
   const [state, setState] = useState(initial);
   const generating = state.status === "generating";
   const router = useRouter();
-  // The words are written: show the story review screen.
+  // The words are written: show the story review screen. The pictures are done: the page adds what goes with a
+  // finished book (until when to look it over). It starts this component again as "ready", so this runs once.
+  const wasReady = initial.status === "ready";
   useEffect(() => {
-    if (state.status === "story_review") router.refresh();
-  }, [state.status, router]);
+    if (state.status === "story_review" || (state.status === "ready" && !wasReady)) router.refresh();
+  }, [state.status, wasReady, router]);
 
   // Asks for the book's progress while it is being made (see pollProgress). The page view comes only
   // when it changed since the stamp of the last answer (app/api/books/[id]/status).

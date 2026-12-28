@@ -119,7 +119,13 @@ test("a book is bought, written, approved and printed", async ({ page }, info) =
   await expect(page.getByTestId("order-book")).toHaveText("Print my book", { timeout: 240_000 });
   await page.goto(order);
   await expect(page.getByTestId("order-status")).toHaveText("Ready to approve");
+  // How long there is to look it over, on the order and on the book itself.
+  await expect(page.getByTestId("look-over-by")).toContainText("If you haven't approved it by then, we print it as it is.");
   await shot(page, `${tag}-5-finished`);
+  await page.goto(book);
+  await expect(page.getByTestId("look-over-by")).toBeVisible();
+  expect(await noSideScroll(page)).toBe(true);
+  await shot(page, `${tag}-5b-finished-book`);
   await page.goto(`${book}/order`);
   await expect(page.getByTestId("approve-print-button")).toBeVisible({ timeout: 180_000 });
   await shot(page, `${tag}-6-approve`);

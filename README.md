@@ -102,7 +102,7 @@ How a test order flows:
 ```
 Order form -> shipping options (printer price + your margin + card fee = one total per speed)
   -> checkout (Stripe test mode, or the offline test checkout) -> payment confirmed
-  -> a book bought before it is made is written, drawn and approved by the parent first
+  -> a book bought before it is made is written and drawn first, then approved by the parent (or 72 hours pass)
   -> order "paid": exact PDFs frozen, print job queued (exactly once, even if the webhook and
      the return page both confirm the payment)
   -> worker creates the Lulu print job -> status by webhook (or polling every ORDER_POLL_MINUTES)

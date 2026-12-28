@@ -89,7 +89,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
             within 21 days of the date it shipped, and keep the book and its box until you hear from us.
           </p>
           <p className="body-s text-ink-muted">
-            Small color differences from your screen and slight shifts on the page are normal in printing on demand. A spelling mistake, a name typed wrong or a picture you approved isn&apos;t a printing fault.{" "}
+            Small color differences from your screen and slight shifts on the page are normal in printing on demand. A spelling mistake, a name typed wrong or a picture that was in the book isn&apos;t a printing fault.{" "}
             <Link href="/shipping#printing-problems-and-normal-variation" className="ss-link">
               What counts as a fault
             </Link>

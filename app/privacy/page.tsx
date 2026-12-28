@@ -276,7 +276,7 @@ export default function PrivacyPage() {
           <li>to make print files, take payment through Stripe and have your books printed and shipped by Lulu;</li>
           <li>to show a book you send as a digital gift to anyone who has its link;</li>
           <li>
-            to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, order confirmations and shipping updates, our replies, and confirmation that
+            to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, reminders about them, order confirmations and shipping updates, our replies, and confirmation that
             an account was deleted;
           </li>
           <li>to answer your messages and take printing and delivery claims to Lulu for you;</li>

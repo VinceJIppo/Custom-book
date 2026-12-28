@@ -11,6 +11,8 @@ const outbox: EmailMessage[] = ((globalThis as { __mockOutbox?: EmailMessage[] }
 export class MockEmailProvider implements EmailProvider {
   readonly name = "mock";
   async send(message: EmailMessage) {
+    // As the real service does: the same message sent again by its key isn't delivered twice.
+    if (message.idempotencyKey && outbox.some((m) => m.to === message.to && m.idempotencyKey === message.idempotencyKey)) return { id: "mock_repeat" };
     outbox.push(message);
     if (outbox.length > 50) outbox.shift();
     log.info("Email (mock, not sent)", { to: message.to, subject: message.subject });

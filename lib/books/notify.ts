@@ -1,7 +1,7 @@
 /** "Your book is ready" and "Your story is ready" emails. Best effort: a failed email never breaks a book. */
 import type { Book } from "@prisma/client";
 import { db } from "../db";
-import { picturesMissing } from "./missing";
+import { changesFailedAt, picturesMissing } from "./missing";
 import { LOOK_OVER_HOURS, timeLeft } from "./lookOver";
 import { titleBeforeWriting, unpaidProblem, waitingOrderFor } from "./paid";
 import { isAdminEmail } from "../admin";
@@ -71,7 +71,12 @@ export async function notifyBookReady(bookId: string) {
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
     // Said in hours: a parent's time zone isn't kept, and the book's page shows the time on their own clock.
     const left = order?.approveBy ? timeLeft(order.approveBy) : `${LOOK_OVER_HOURS} hours`;
-    const line = order
+    // Some of a switch or redraw failed on every try. With the time up, the reminder that says so follows (lib/orders/lookOver.ts).
+    const undone = !!order && !!(await changesFailedAt(book.id));
+    if (undone && !left) return;
+    const line = undone
+      ? `Some of the new pictures for "${title}" didn't work, so the earlier ones are still there. Open it and choose Try again. It doesn't cost anything extra. You have ${left}, then we print the book as it is.`
+      : order
       ? left
         ? `The pictures for "${title}" are finished. Open it to read it, change any page and approve it for printing. You have ${left}, then we print it as it is.`
         : `The pictures for "${title}" are finished, and the time to look it over is up, so it goes to the printer now.`

@@ -63,12 +63,14 @@ export async function runJob(job: GenerationJob) {
     if (holdUp === "blocked") {
       // A blocked account's AI work doesn't run (blocking stops its queued jobs; this catches the rest).
       await fail(job, new Error("This account was blocked."), { permanent: true });
+      if (job.bookId && givesChangeBack(job.payload)) await giveChangeBack(job.bookId);
       await stopAccountWork(job.userId, "This account was blocked.");
       return;
     }
     if (holdUp === "unpaid") {
       await fail(job, new Error(BUY_FIRST), { permanent: true });
       if (!(await stopUnpaidBook(job.bookId!))) await onJobGaveUp(job, new Error(BUY_FIRST));
+      else if (givesChangeBack(job.payload)) await giveChangeBack(job.bookId!);
       return;
     }
     if (holdUp === "budget" && optionalExtra(job)) {

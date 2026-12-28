@@ -53,7 +53,7 @@ const STEPS = [
   },
   {
     title: "Unwrap it together",
-    text: "You read every word and see every picture before it is printed. Then the hardcover comes to you.",
+    text: "You can read every word and see every picture before it is printed. Then the hardcover comes to you.",
     rot: 12,
   },
 ];

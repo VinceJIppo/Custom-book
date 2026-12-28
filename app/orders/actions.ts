@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { chargeCents, customerLines, formatMoney } from "@/lib/orders/pricing";
 import { approveForPrint, closeDispute, isAdmin, refreshOrderStatus, refundOrder, resendOrder, shippingQuotes, startCheckout, getOrder } from "@/lib/orders/service";
 import { cartQuotes, startCartCheckout } from "@/lib/orders/cart";
+import { giveMoreTime } from "@/lib/orders/lookOver";
 import { getPaymentProvider } from "@/lib/providers/registry";
 import { MockPaymentProvider } from "@/lib/providers/payment/mock";
 import { saveHeardFrom } from "@/lib/orders/heardFrom";
@@ -149,6 +150,14 @@ export async function closeDisputeAction(fd: FormData) {
   if (outcome !== "won" && outcome !== "lost") redirect(`/admin/orders?error=${encodeURIComponent("Choose whether the dispute was won or lost.")}`);
   const res = await closeDispute(String(fd.get("orderId") ?? ""), outcome === "won", "admin");
   redirect(`/admin/orders${res.ok ? "?disputeClosed=1" : `?error=${encodeURIComponent(res.message)}`}`);
+}
+
+/** Admins: a finished book gets its full time to be looked over again (lib/orders/lookOver.ts). */
+export async function giveMoreTimeAction(fd: FormData) {
+  const user = await getCurrentUser();
+  if (!isAdmin(user)) redirect("/orders");
+  const given = await giveMoreTime(String(fd.get("orderId") ?? ""));
+  redirect(`/admin/orders?${given ? "moreTime=1" : `error=${encodeURIComponent("That book isn't waiting to be printed any more.")}`}`);
 }
 
 /** The offline test checkout's Pay and Cancel buttons. */

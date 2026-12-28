@@ -86,10 +86,17 @@ export async function sendApprovalDigest(): Promise<boolean> {
 
 export type ApprovalResult = { ok: true } | { ok: false; message: string };
 
+/**
+ * A blocked account couldn't open its finished books. Before it is let back in, their time to be looked over
+ * starts again, so none goes to the printer the minute it is (lib/orders/lookOver.ts).
+ */
+const lookOverAgain = (userId: string) =>
+  db.order.updateMany({ where: { userId, user: { approval: "rejected" }, prepaid: true, printApprovedAt: null, status: "paid" }, data: { approveBy: null, approvalRemindedAt: null } });
+
 /** An admin approves an account: it can now make books. */
 export async function approveAccount(admin: Pick<User, "email">, userId: string): Promise<ApprovalResult> {
   if (!isAdminEmail(admin.email)) return { ok: false, message: "Only admins can approve accounts." };
-  const r = await db.user.updateMany({ where: { id: userId, approval: { not: "approved" }, deletedAt: null }, data: { approval: "approved" } });
+  const [, r] = await db.$transaction([lookOverAgain(userId), db.user.updateMany({ where: { id: userId, approval: { not: "approved" }, deletedAt: null }, data: { approval: "approved" } })]);
   if (r.count !== 1) return { ok: false, message: "That account is already approved or doesn't exist." };
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
   try {
@@ -134,7 +141,7 @@ export async function blockAccount(admin: Pick<User, "email">, userId: string): 
 /** An admin unblocks an account: it can sign in and make things again. No welcome email. */
 export async function unblockAccount(admin: Pick<User, "email">, userId: string): Promise<ApprovalResult> {
   if (!isAdminEmail(admin.email)) return { ok: false, message: "Only admins can unblock accounts." };
-  const r = await db.user.updateMany({ where: { id: userId, approval: "rejected", deletedAt: null }, data: { approval: "approved" } });
+  const [, r] = await db.$transaction([lookOverAgain(userId), db.user.updateMany({ where: { id: userId, approval: "rejected", deletedAt: null }, data: { approval: "approved" } })]);
   return r.count === 1 ? { ok: true } : { ok: false, message: "That account isn't blocked." };
 }
 
