@@ -81,7 +81,7 @@ async function Fixes({ story, state, view }: { story: string; state: SampleState
     return job && <p className="ss-note ss-note--warn body-s">The last redraw didn&apos;t work, so the earlier picture is still there: {plainPictureError(job.error)}.</p>;
   };
   return (
-    <Disclosure summary="Change words or pictures" summaryClassName="label inline-flex min-h-11 cursor-pointer items-center" className="ss-card" testId="sample-fixes">
+    <Disclosure summary="Change words or pictures" summaryClassName="ss-summary font-semibold" className="ss-card" testId="sample-fixes">
       <p className="body-s mb-4 text-ink-muted">Customers see a change only once you publish again. Each picture drawn again costs a little.</p>
       <ul className="space-y-6">
         <li className="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">

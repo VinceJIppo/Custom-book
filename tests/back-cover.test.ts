@@ -298,6 +298,9 @@ describe("the title page", () => {
     expect(worldLine("The Wishing Garden")).toBe("A Wishing Garden story");
     expect(worldLine("Board Game Valley")).toBe("A Board Game Valley story");
     expect(worldLine("Ocean Deep")).toBe("An Ocean Deep story");
+    expect(worldLine("Unicorn Picnic")).toBe("A Unicorn Picnic story");
+    expect(worldLine("Once Upon a Pond")).toBe("A Once Upon a Pond story");
+    expect(worldLine("The Oncoming Storm")).toBe("An Oncoming Storm story");
     for (const raw of Object.values(BUILT_IN_THEME_FILES)) {
       const name = (raw as { name: string }).name;
       const page = html({ themeName: name });

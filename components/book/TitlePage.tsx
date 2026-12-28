@@ -12,7 +12,8 @@ const WORDS_W = 5.1;
 /** "A Wishing Garden story", "An Ocean Deep story": the story world's name without its own "The". */
 export function worldLine(name: string) {
   const world = name.replace(/^the\s+/i, "");
-  return `${/^[aeiou]/i.test(world) ? "An" : "A"} ${world} story`;
+  // By its sound: "An Ocean Deep", but "A Unicorn Picnic" and "A Once Upon a Pond".
+  return `${/^(?!uni|use|uku|ufo|eu|onc?e\b)[aeiou]/i.test(world) ? "An" : "A"} ${world} story`;
 }
 
 /**

@@ -24,7 +24,7 @@ import { underBudget } from "./pages";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { startOfToday } from "../cost/siteBudget";
 import { isPayer } from "../payments/payer";
-import { isHouseAccount, isSamplesUser } from "../samples/account";
+import { isHouseAccount, isSamplesEmail, isSamplesUser } from "../samples/account";
 import { recent, DAY } from "../rateLimit";
 import type { RecordedUsage } from "../jobs/queue";
 
@@ -205,7 +205,7 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   const owner0 = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, approval: true } });
   const estimate = estimateFor(options);
   const today = await dailyUsage(userId);
-  if (today.books >= cfg.DAILY_BOOK_CAP) {
+  if (today.books >= cfg.DAILY_BOOK_CAP && !isSamplesEmail(owner0.email)) {
     return { ok: false, message: `You've reached today's limit of ${cfg.DAILY_BOOK_CAP} books. Try again tomorrow.` };
   }
   // Bought before it's written (lib/books/paid.ts): it is only saved now, so nothing is set aside for it.

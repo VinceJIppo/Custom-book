@@ -12,7 +12,9 @@ import { allStories, forgetSamples, hasSample, sampleBook, sampleHref, sampleHre
 import { SAMPLES_EMAIL } from "@/lib/samples/account";
 import { peopleIn, SAMPLE_PEOPLE } from "@/lib/samples/people";
 import { checkFieldsForProtectedNames } from "@/lib/safety/protectedNames";
+import { buildCharacterSheetPrompt } from "@/lib/providers/image/prompt";
 import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
+import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import { getStorage } from "@/lib/storage";
 import { resetDb } from "./helpers";
 
@@ -102,9 +104,10 @@ describe("the published sample books", () => {
     expect(Object.fromEntries(ok.headers)).toMatchObject({ "content-type": "image/webp", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" });
     expect(Buffer.from(await ok.arrayBuffer()).toString()).toBe("a picture");
     const refused: Array<[string, string, string]> = [
-      ["lumas-glow", old, "cover.webp"],
       ["lumas-glow", VERSION, "page-03.webp"],
       ["lumas-glow", VERSION, "notes.txt"],
+      ["lumas-glow", old, "notes.txt"],
+      ["lumas-glow", old, "../../secret.webp"],
       ["lumas-glow", VERSION, "../../secret.webp"],
       ["lumas-glow", VERSION, "cover.webp/../../../secret.webp"],
       ["lumas-glow", "..", "secret.webp"],
@@ -119,6 +122,9 @@ describe("the published sample books", () => {
       expect(res.status, parts.join("/")).toBe(404);
       expect(res.headers.get("cache-control")).toBe("no-store");
     }
+    // An earlier version's picture isn't given out: a page opened before the change is sent to the public one's.
+    const moved = await get("lumas-glow", old, "cover.webp");
+    expect([moved.status, moved.headers.get("location"), moved.headers.get("cache-control"), await moved.text()]).toEqual([307, `/samples/lumas-glow/${VERSION}/cover.webp`, "no-store", ""]);
     // Only a well-formed name of the public version is ever looked for in storage.
     expect(asked.mock.calls.map((c) => c[0])).toEqual([`samples/lumas-glow/${VERSION}/page-03.webp`]);
   });
@@ -166,4 +172,17 @@ describe("the placeholders for samples still to be made", () => {
 
 describe("the samples account's address", () => {
   it("can never exist", () => expect(SAMPLES_EMAIL).toMatch(/\.invalid$/));
+});
+
+describe("how the made-up people are drawn", () => {
+  it("asks for the same three-view sheet as a customer's character, from the words alone", () => {
+    for (const person of Object.values(SAMPLE_PEOPLE).flatMap(peopleIn)) {
+      const prompt = buildCharacterSheetPrompt({ subject: person.kind, description: person.look, species: person.species, pronouns: person.pronouns, style: HOUSE_STYLE, variant: 0, hasPhotos: false });
+      expect(prompt, person.name).toContain("three times side by side on a plain light background");
+      expect(prompt, person.name).toContain(person.look);
+      expect(prompt, person.name).toContain("There are no photos.");
+      expect(prompt, person.name).not.toMatch(/attached|real (child|grown-up)|neutral everyday|jeans and a/);
+      expect(prompt, person.name).not.toContain("..");
+    }
+  });
 });

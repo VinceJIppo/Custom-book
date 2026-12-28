@@ -49,7 +49,7 @@ const newRound = () => crypto.randomBytes(8).toString("hex");
 export function sampleEstimateUsd(storyId: string): number {
   const people = SAMPLE_PEOPLE[storyId];
   if (!people) return 0;
-  const each = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perIllustration + jobEstimate("character.bible");
+  const each = (IMAGE_PRICES[imageProviderChoice()] ?? PLANNING_IMAGE_PRICE).perSheetOption + jobEstimate("character.bible");
   return estimateFor({ length: (storyOf(storyId)?.starter.length ?? DEFAULT_STORY_LENGTH) as BookOptions["length"] }).totalUsd + peopleIn(people).length * each;
 }
 
@@ -157,7 +157,6 @@ async function addPeople(userId: string, { storyId, round }: Step, people: Sampl
   });
 }
 
-const WHO = { child: "the child", grownup: "the grown-up", pet: "the pet" };
 const EXT: Record<string, string> = { "image/svg+xml": "svg", "image/jpeg": "jpg", "image/png": "png" };
 
 /** Draws one person from their words. A picture an interrupted job had already stored is used as it is. */
@@ -170,27 +169,10 @@ async function drawPerson(userId: string, person: SamplePerson, sheet: Pick<Char
       return undefined;
     }
   }
-  const who = WHO[person.kind];
-  const { value, usage } = await getImageProvider().generateIllustration({
-    characterRef: null,
-    bible: null,
-    childName: who,
-    scene: {
-      action: `A character drawing for a picture book: ${person.look}. ${who[0].toUpperCase()}${who.slice(1)} stands facing us with a happy, open face${person.kind === "pet" ? "" : ", arms relaxed"}`,
-      characters: [who],
-      setting: "plain warm white background with nothing else in the picture",
-      mood: "friendly and bright",
-      framing: "one single figure, head to toe, centered, with space around it",
-      mustShow: [],
-      continuity: "",
-    },
-    style: HOUSE_STYLE,
-    aspect: 1,
-    textZone: null,
-    palette: [],
-    label: `${person.name}, character`,
-  });
+  // The same three-view sheet a customer's character gets, so every page has the same kind of drawing to follow.
+  const { value: drawn, usage } = await getImageProvider().generateCharacterSheet({ photos: [], subject: person.kind, description: person.look, species: person.species, pronouns: person.pronouns, style: HOUSE_STYLE, count: 1 });
   return afterPaid(usage, async () => {
+    const [value] = drawn;
     const key = keyFor(EXT[value.mimeType] ?? "png");
     // The copies first: the picture itself says that this person is drawn.
     await storeScreenCopy(key, value.data);

@@ -120,7 +120,7 @@ afterEach(() => {
 describe("making a sample book", () => {
   it("one press draws the made-up people from words and makes the whole book, with nothing else to do", async () => {
     const drawn = vi.spyOn(getImageProvider(), "generateIllustration");
-    const fromPhotos = vi.spyOn(getImageProvider(), "generateCharacterSheet");
+    const sheets = vi.spyOn(getImageProvider(), "generateCharacterSheet");
     expect(await actions.makeSampleAction(null, form({ story: STORY }))).toEqual({ ok: true, message: "" });
     expect((await sampleState(STORY)).at).toBe("making");
     // The web request itself starts nothing but the job.
@@ -138,15 +138,11 @@ describe("making a sample book", () => {
     expect(people.map((p) => p.id)).toEqual(draft!.people);
     expect(people.map((p) => [p.firstName, p.kind, p.relationship, p.photos.length])).toEqual([["Felix", "child", null, 0], ["Walt", "grownup", "Grandpa", 0]]);
     expect(people.map((p) => p.characterSheets.map((s) => [s.status, s.bibleStatus]))).toEqual([[["approved", "ready"]], [["approved", "ready"]]]);
-    expect(fromPhotos).not.toHaveBeenCalled();
-    const portraits = drawn.mock.calls.map(([r]) => r).filter((r) => r.label.endsWith(", character"));
-    expect(portraits.map((r) => [r.label, r.characterRef, r.bible])).toEqual([["Felix, character", null, null], ["Walt, character", null, null]]);
-    expect(portraits[1].scene.action).toContain(SAMPLE_PEOPLE[STORY].family![0].look);
-    expect(portraits[1].scene.action).toContain("The grown-up stands facing us");
+    const [felix, walt] = [SAMPLE_PEOPLE[STORY].star, SAMPLE_PEOPLE[STORY].family![0]];
+    expect(sheets.mock.calls.map(([r]) => [r.subject, r.photos, r.drawing, r.description, r.count])).toEqual([["child", [], undefined, felix.look, 1], ["grownup", [], undefined, walt.look, 1]]);
     // The co-star is in the book the way a parent's family is.
     expect(book!.castSnapshot).toMatchObject([{ id: people[1].id, kind: "grownup", name: "Walt", nickname: "Grandpa Walt", relationship: "Grandpa", characterSheetId: people[1].characterSheets[0].id }]);
-    const pages = drawn.mock.calls.map(([r]) => r).filter((r) => !r.label.endsWith(", character"));
-    expect(pages.some((r) => JSON.stringify(r.cast ?? r).includes("Grandpa Walt"))).toBe(true);
+    expect(drawn.mock.calls.some(([r]) => JSON.stringify(r.cast ?? r).includes("Grandpa Walt"))).toBe(true);
     // The admins hear once. Nobody writes to the samples account, and nothing is printed.
     expect(subjects()).toEqual([`${ADMIN}: [StoryStar admin] A sample book is finished: The Monster of Pinecone Pond`]);
     expect(emails.sent[0].text).toContain(`/admin/samples/${STORY}`);
@@ -184,8 +180,7 @@ describe("making a sample book", () => {
   });
 
   it("carries on after a stop at any moment, and never draws anyone or starts a book twice", async () => {
-    const drawn = vi.spyOn(getImageProvider(), "generateIllustration");
-    const portraits = () => drawn.mock.calls.filter(([r]) => r.label.endsWith(", character")).length;
+    const sheets = vi.spyOn(getImageProvider(), "generateCharacterSheet");
     await makeSample(STORY);
     // Every sample job runs twice, as when a worker stops just before it marks one done.
     for (let i = 0; i < 40 && !(await db.sampleDraft.findUnique({ where: { storyId: STORY } }))?.bookId; i++) {
@@ -196,7 +191,7 @@ describe("making a sample book", () => {
       if (ran?.status === "succeeded" && ran.attempts === 1) await db.generationJob.update({ where: { id: ran.id }, data: { status: "queued" } });
     }
     await finish();
-    expect(portraits()).toBe(2);
+    expect(sheets).toHaveBeenCalledTimes(2);
     expect(await db.childProfile.count()).toBe(2);
     expect(await db.characterSheet.count()).toBe(2);
     expect(await db.book.count()).toBe(1);
@@ -204,7 +199,7 @@ describe("making a sample book", () => {
   });
 
   it("uses a drawing that was stored just before the worker stopped, and a book started just before", async () => {
-    const drawn = vi.spyOn(getImageProvider(), "generateIllustration");
+    const drawn = vi.spyOn(getImageProvider(), "generateCharacterSheet");
     await makeSample(SOLO);
     await drainQueue({ maxJobs: 1 });
     expect(drawn).toHaveBeenCalledTimes(1);
@@ -242,7 +237,7 @@ describe("making a sample book", () => {
 
   it("a drawing that fails on every try stops it, says why and tells the admins, and Try again carries on", async () => {
     quiet();
-    const drawn = vi.spyOn(getImageProvider(), "generateIllustration").mockRejectedValue(new Error("Gemini HTTP 503: overloaded"));
+    const drawn = vi.spyOn(getImageProvider(), "generateCharacterSheet").mockRejectedValue(new Error("Gemini HTTP 503: overloaded"));
     await makeSample(STORY);
     await finish();
     expect(await sampleState(STORY)).toMatchObject({ at: "stopped", book: null, draft: { problem: expect.stringContaining("overloaded") } });
@@ -392,7 +387,9 @@ describe("publishing a sample", () => {
     expect(second.pages.find((p) => p.storyNumber === 2)!.text).toBe("Nia tiptoed through the painted door.");
     expect(second.contentKey).not.toBe(first.contentKey);
     expect((await cover(second.cover.imageUrl!)).status).toBe(200);
-    expect((await cover(first.cover.imageUrl!)).status).toBe(404);
+    // A page that was open meanwhile still gets its pictures; the earlier files are gone.
+    const moved = await cover(first.cover.imageUrl!);
+    expect([moved.status, moved.headers.get("location"), moved.headers.get("cache-control")]).toEqual([307, second.cover.imageUrl, "no-store"]);
     expect(await getStorage().exists(first.cover.imageUrl!.slice(1))).toBe(false);
     expect(await adminPage(SOLO)).not.toContain("publish-sample");
   });
@@ -520,6 +517,7 @@ describe("the samples account", () => {
     process.env.FREE_DAILY_BUDGET_USD = "0";
     process.env.DAILY_COST_CAP_USD = "0";
     process.env.PICTURE_CHANGES_PER_BOOK = "0";
+    process.env.DAILY_BOOK_CAP = "0";
     resetConfigCache();
     try {
       const user = await samplesUser();
@@ -532,6 +530,11 @@ describe("the samples account", () => {
         const { value, usage } = await real(r);
         return { value, usage: { ...usage, costUsd: 0.1 } };
       });
+      const sheet = getImageProvider().generateCharacterSheet.bind(getImageProvider());
+      vi.spyOn(getImageProvider(), "generateCharacterSheet").mockImplementation(async (r) => {
+        const { value, usage } = await sheet(r);
+        return { value, usage: { ...usage, costUsd: 0.1 } };
+      });
       const book = await made();
       expect(await changesLeft(user.email, book.id, "picture")).toBeNull();
       // Nia, 20 pages and the cover at least, all of it with the admins' own use.
@@ -542,7 +545,7 @@ describe("the samples account", () => {
       const page = book.pages.find((p) => p.storyNumber === 1)!;
       expect(await actions.redrawSamplePageAction(null, form({ story: SOLO, page: page.id, note: "" }))).toMatchObject({ ok: true });
     } finally {
-      for (const k of ["FREE_ACCOUNT_USD", "FREE_DAILY_BUDGET_USD", "DAILY_COST_CAP_USD", "PICTURE_CHANGES_PER_BOOK"]) delete process.env[k];
+      for (const k of ["FREE_ACCOUNT_USD", "FREE_DAILY_BUDGET_USD", "DAILY_COST_CAP_USD", "PICTURE_CHANGES_PER_BOOK", "DAILY_BOOK_CAP"]) delete process.env[k];
     }
   });
 
