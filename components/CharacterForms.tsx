@@ -220,7 +220,10 @@ export function PhotoUpload({
   // connection, or the first visit after an update). Photos chosen in that moment wait in the
   // file box: pick them up now instead of losing them.
   const fileRef = useRef<HTMLInputElement>(null);
+  const consentRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    // The permission box ticked in that moment stays ticked.
+    if (consentRef.current?.checked) setConsent(true);
     const el = fileRef.current;
     if (!el?.files?.length) return;
     const files = Array.from(el.files);
@@ -345,7 +348,7 @@ export function PhotoUpload({
       )}
       {needsConsent && (
         <label className="ss-option body-s">
-          <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} className="ss-check mt-0.5 shrink-0" />
+          <input ref={consentRef} type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} className="ss-check mt-0.5 shrink-0" />
           <span>
             {/* The same words as the family screen's box for one person (lib/family.ts). */}
             {subject === "grownup" ? photoPermissionText(0, 1) : photoPermissionText(1, 0)}

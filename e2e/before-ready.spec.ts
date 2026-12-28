@@ -59,7 +59,7 @@ test.describe("before a screen's code has loaded", () => {
     await expect(page.getByTestId("save-family")).toBeEnabled();
   });
 
-  test("a character's photo page keeps photos chosen early", async ({ page }) => {
+  test("a character's photo page keeps photos chosen and permission given early", async ({ page }) => {
     await signIn(page);
     const name = unique("Early");
     await page.goto("/children/new");
@@ -78,9 +78,12 @@ test.describe("before a screen's code has loaded", () => {
       { name: "one.jpg", mimeType: "image/jpeg", buffer: await jpeg("#a07050") },
       { name: "two.jpg", mimeType: "image/jpeg", buffer: await jpeg("#b08060") },
     ]);
+    const permission = page.getByTestId("photo-upload").getByRole("checkbox");
+    await permission.check();
     release();
     await expect(page.getByTestId("crop-photo")).toHaveCount(2, { timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Upload 2 photos" })).toBeVisible();
+    await expect(permission).toBeChecked();
   });
 });
 
@@ -129,6 +132,8 @@ test("a photo upload that gets no answer keeps the photos and says to try again"
   const thisPage = (u: URL) => u.pathname === own;
   await page.route(thisPage, (route) => (route.request().method() === "POST" ? route.abort("connectionreset") : route.fallback()));
   const upload = page.getByTestId("photo-upload");
+  // The page's loading screen can still be showing: count() doesn't wait.
+  await expect(upload).toBeVisible();
   const consent = upload.getByRole("checkbox");
   if (await consent.count()) await consent.check();
   await upload.locator("input[name=photos]").setInputFiles({ name: "pap.jpg", mimeType: "image/jpeg", buffer: await jpeg("#b08060") });
