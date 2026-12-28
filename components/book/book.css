@@ -226,6 +226,53 @@
   flex: none;
   position: relative;
 }
+/* The title page's words and its small painting, inside the same frame. The painting takes the room
+   the words leave. */
+.bk-title-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.bk-title-page h1 {
+  font-size: inherit;
+  line-height: 1.1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.bk-title-page .bk-vignette {
+  flex: 1 1 0;
+  min-height: 0;
+  max-width: 100%;
+}
+/* The picture's own shape, so on screen its edges fade evenly on all four sides. */
+.bk-title-page .bk-art {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+/* Its white ground takes the paper's color and is gone by the edges, which show more at this size.
+   Print files have that baked into the picture instead. */
+.bk-page[data-mode="screen"] .bk-title-page .bk-vignette .bk-art {
+  mix-blend-mode: darken;
+  -webkit-mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 80%, transparent 97%);
+  mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 80%, transparent 97%);
+}
+.bk-title-page p {
+  font-size: calc(var(--in) * 0.25);
+  line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.bk-title-page p span {
+  display: block;
+}
+/* EB Garamond's heaviest cut that the app and the print files carry: bolder would be faked. */
+.bk-page:not([data-look="classic"]) .bk-title-page strong {
+  font-weight: 500;
+}
 /* The brand asks for clear space of at least the height of the wordmark's "s" (33.92 of its 345
    units: 0.167 in at 1.7 in wide), measured here from the foot of the mark's own box. */
 .bk-back-url {

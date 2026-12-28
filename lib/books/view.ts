@@ -15,11 +15,11 @@ import { coStarNames, coStarsOf, heroCallName, starsOf } from "./familyNames";
 
 /**
  * The design of the printed brand pages: the back cover, the "Our story" page that closes
- * every book, the title page's line and how the words in the story's own color are colored. Part of
+ * every book, the title page and how the words in the story's own color are colored. Part of
  * every book's content key, so changing any of them (or the printed web address) makes fresh print
  * files for books ordered after it.
  */
-export const BACK_COVER_DESIGN = "keepsake-frame-5";
+export const BACK_COVER_DESIGN = "keepsake-frame-6";
 
 /**
  * How printed pictures blend into cream paper (lib/print/render.tsx featherToWhite and joinPaper). Part of
