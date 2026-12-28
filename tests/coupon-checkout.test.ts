@@ -26,6 +26,7 @@ import { MockPaymentProvider } from "@/lib/providers/payment/mock";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import AdminCoupons from "@/app/admin/coupons/page";
 import AdminOrders from "@/app/admin/orders/page";
+import CartPage from "@/app/cart/page";
 import OrderPage from "@/app/orders/[id]/page";
 import BuyPage from "@/app/books/[id]/order/page";
 import { makeUser, resetDb } from "./helpers";
@@ -298,6 +299,19 @@ describe("the live site before checkout takes real money", () => {
 });
 
 describe("what the pages say", () => {
+  it("the cart says why two copies can't be ordered when one can", async () => {
+    env(LIVE_PRINTER);
+    const bookId = await finished("The Moon Garden");
+    await db.order.create({ data: { userId: rose.id, bookId, provider: "mock", bookTitle: "T", status: "delivered", paidAt: new Date(), prepaid: true, printApprovedAt: new Date(), live: true } });
+    await addToCart(rose.id, bookId);
+    await give();
+    const cart = async () => renderToStaticMarkup(await CartPage({ searchParams: Promise.resolve({}) }));
+    expect(await cart()).toContain('data-testid="get-prices"');
+    await stepCartQuantity(rose.id, bookId, 1);
+    expect(await cart()).toContain("Leave just one copy in your cart to order it today.");
+    expect(await cart()).not.toContain('data-testid="get-prices"');
+  });
+
   const buyPage = async (id: string) => renderToStaticMarkup(await BuyPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
   it("the buy page shows the saved coupon, a place for a code, or that ordering isn't open", async () => {
     const bookId = await choose();

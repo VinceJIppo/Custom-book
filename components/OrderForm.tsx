@@ -83,7 +83,9 @@ export function OrderForm({
   return (
     <form
       className="space-y-6"
-      // Sent by hand: a form action resets the form when it ends, which put the country back to the first in the list.
+      // For a press before the page's code has started: without it the browser would put the address into the page's own link.
+      action={quoteFormAction}
+      // After that it is sent by hand: a form action resets the form when it ends, which put the country back to the first in the list.
       onSubmit={(e) => {
         e.preventDefault();
         const submitter = (e.nativeEvent as SubmitEvent).submitter;

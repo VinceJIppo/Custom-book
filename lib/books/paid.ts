@@ -75,7 +75,7 @@ export async function needsBuying(book: Pick<Book, "id" | "status">, email: stri
 
 /** Why a finished book can't be printed as it is with others (from the cart), or null when it can: its parent looks it over first. */
 export async function notYetPrintable(book: Pick<Book, "id" | "status" | "userId">, email: string): Promise<string | null> {
-  if (await needsBuying(book, email)) return "This book hasn't been bought yet. Buy it on its own page first, so you can look it over before it's printed.";
+  if (await needsBuying(book, email)) return (await reversedPayment(book.id)) === "disputed" ? DISPUTED : "This book hasn't been bought yet. Buy it on its own page first, so you can look it over before it's printed.";
   return (await waitingOrderFor(book.userId, book.id)) ? "This book is paid for and waits for you to approve it. Do that first, then you can order more copies." : null;
 }
 

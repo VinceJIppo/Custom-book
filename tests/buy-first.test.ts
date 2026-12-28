@@ -457,6 +457,21 @@ describe("buying a book before it is written", () => {
       await drainQueue();
       expect((await bookOf(bookId)).status).toBe("ready");
 
+      // The other way round: the page is done first, and the book still waits for its new cover.
+      expect(await requestNewArt(userId, page.id, "edit", "make him wave")).toEqual({ ok: true });
+      expect(await requestNewCover(userId, bookId)).toEqual({ ok: true });
+      const { coverImageKey } = await bookOf(bookId);
+      const told = mail(PARENT).length;
+      await db.generationJob.updateMany({ where: { bookId, type: "book.cover", status: "queued" }, data: { runAfter: new Date(Date.now() + 3600_000) } });
+      await drainQueue();
+      expect(await db.page.count({ where: { bookId, imageStatus: "pending" } })).toBe(0);
+      expect(await bookOf(bookId)).toMatchObject({ status: "generating", coverImageKey });
+      expect(mail(PARENT)).toHaveLength(told);
+      await db.generationJob.updateMany({ where: { bookId, type: "book.cover" }, data: { runAfter: new Date(0) } });
+      await drainQueue();
+      expect((await bookOf(bookId)).status).toBe("ready");
+      expect((await bookOf(bookId)).coverImageKey).not.toBe(coverImageKey);
+
       // One that failed on every try, tried again.
       const down = vi.spyOn(getImageProvider(), "editIllustration").mockRejectedValue(Object.assign(new Error("down"), { permanent: true }));
       expect(await requestNewArt(userId, page.id, "edit", "make him laugh")).toEqual({ ok: true });
@@ -583,6 +598,7 @@ describe("buying a book before it is written", () => {
       const { bookId, orderId } = await finished();
       await handlePaymentEvent({ type: "payment.reversed", paymentRef: (await orderOf(orderId)).paymentRef!, reason: "disputed" });
       expect(await startCheckout(userId, { bookId, exportId: "", address, shippingLevel: "MAIL" })).toEqual({ ok: false, message: DISPUTED });
+      expect(await addToCart(userId, bookId)).toEqual({ ok: false, message: DISPUTED });
       const page = await db.page.findFirstOrThrow({ where: { bookId, kind: "story" } });
       expect(await requestNewArt(userId, page.id, "redraw")).toEqual({ ok: false, message: DISPUTED });
       expect((await closeDispute(orderId, false, "test")).ok).toBe(true);
@@ -639,6 +655,7 @@ describe("buying a book before it is written", () => {
       await pay(late.checkoutSessionId!);
       expect(await orderOf(late.id)).toMatchObject({ status: "failed", statusReason: expect.stringMatching(/nothing to print. We'll refund you in full/) });
       expect(mail(ADMIN).at(-1)).toMatch(/is failed/);
+      expect(emails.sent.filter((m) => m.to === ADMIN).at(-1)!.text).toContain("Please refund it on All orders");
       expect(emails.sent.filter((m) => m.to === PARENT).at(-1)!.text).toMatch(/nothing to print. We'll refund you in full/);
       expect((await refundOrder(late.id)).ok).toBe(true);
     });

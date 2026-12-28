@@ -231,7 +231,9 @@ async function requestNewCoverLocked(userId: string, bookId: string, note?: stri
   }
   await db.$transaction(async (tx) => {
     // "generating" shows progress; the cover job sets the book back to ready when it's done.
-    await tx.book.update({ where: { id: book.id }, data: { status: "generating" } });
+    // The cover it starts from is kept, so a page done meanwhile doesn't finish the book without the new one (lib/jobs/handlers/finalize.ts).
+    const now = await tx.book.findUniqueOrThrow({ where: { id: book.id }, select: { outline: true, coverImageKey: true } });
+    await tx.book.update({ where: { id: book.id }, data: { status: "generating", ...(now.outline ? { outline: { ...(now.outline as object), coverRedraw: { oldCover: now.coverImageKey } } as Prisma.InputJsonValue } : {}) } });
     if (counted) await countChanges(tx, book.id, "picture");
     await tx.generationJob.updateMany({ where: { bookId: book.id, type: "book.cover", status: "failed" }, data: { status: "cancelled" } });
     await enqueue("book.cover", { note: clean, redraw: true, counted }, { userId, bookId: book.id }, tx);

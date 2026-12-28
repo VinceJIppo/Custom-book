@@ -156,12 +156,14 @@ export async function notifyOrderStatus(order: Order, status: string) {
       idempotencyKey: `order-${order.id}-${status}-${order.providerOrderId ?? "0"}`,
     });
     if (status === "rejected" || status === "failed") {
+      // Paid for a book that is gone (paidWithoutBook in service.ts): nobody but an admin can send the money back.
+      const reason = [`Reason: ${order.statusReason ?? "not given"}`, ...(order.prepaid && !order.bookId ? ["Please refund it on All orders: the parent has been told we will."] : [])];
       for (const to of adminEmails()) {
         await email.send({
           to,
           subject: `[StoryStar admin] Order ${order.id.slice(-8).toUpperCase()} is ${status}`,
-          text: `Reason: ${order.statusReason ?? "not given"}\n\n${link}`,
-          html: brandedHtml({ eyebrow: "Admin alert", heading: `Order ${order.id.slice(-8).toUpperCase()} is ${status}`, lines: [`Reason: ${order.statusReason ?? "not given"}`], button: { label: "Open the order", href: link } }),
+          text: [...reason, link].join("\n\n"),
+          html: brandedHtml({ eyebrow: "Admin alert", heading: `Order ${order.id.slice(-8).toUpperCase()} is ${status}`, lines: reason, button: { label: "Open the order", href: link } }),
           idempotencyKey: `admin-${order.id}-${status}-${order.providerOrderId ?? "0"}-${to}`,
         });
       }

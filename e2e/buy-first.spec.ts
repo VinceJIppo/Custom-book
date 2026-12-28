@@ -18,6 +18,7 @@ test.setTimeout(420_000);
 // The coupon is written straight into the database the server uses, as in gift.spec.ts.
 const url = process.env.DATABASE_URL ?? /^DATABASE_URL=(.*)$/m.exec(fs.existsSync(".env.local") ? fs.readFileSync(".env.local", "utf8") : "")?.[1].trim().replace(/^"(.*)"$/, "$1");
 const db = new PrismaClient({ datasourceUrl: url });
+test.beforeEach(async () => void (await db.user.updateMany({ data: { savedCouponId: null } })));
 test.afterAll(() => db.$disconnect());
 
 /** SHOTS: a folder to save 390px screenshots of each step in, in both themes. */
@@ -137,7 +138,7 @@ test("an address abroad and the shipping chosen stay as they were when the check
   await page.getByTestId("coupon-box").getByText("Have a coupon?").click();
   await page.getByTestId("coupon-code").fill(code);
   await page.getByTestId("coupon-use").click();
-  await expect(page.getByTestId("coupon-box")).toContainText("Coupon: $5.00 off.");
+  await expect(page.getByTestId("coupon-box")).toContainText("Coupon: $5 off.");
 
   const country = page.locator("select[name=countryCode]");
   await fillAddress(page);
@@ -154,12 +155,15 @@ test("an address abroad and the shipping chosen stay as they were when the check
   // The coupon stops working just before the button is pressed.
   await db.coupon.update({ where: { id: coupon.id }, data: { offAt: new Date() } });
   await page.getByTestId("checkout").click();
-  await expect(page.locator("form").getByRole("alert").filter({ hasText: "turned off" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Your coupon changed since these prices." })).toBeVisible();
+  await expect(page.getByTestId("coupon-box")).toContainText("This coupon has been turned off.");
   await expect(country).toHaveValue("CA");
-  await expect(page.locator(`input[name=shippingLevel][value=${level}]`)).toBeChecked();
   await shot(page, `${info.project.name}-10-checkout-stopped`);
 
-  await db.coupon.update({ where: { id: coupon.id }, data: { offAt: null } });
+  // New prices for the same address, with the same shipping still picked.
+  await page.getByTestId("get-prices").click();
+  await expect(page.locator(`input[name=shippingLevel][value=${level}]`)).toBeChecked();
+  await expect(country).toHaveValue("CA");
   await page.getByTestId("checkout").click();
   await expect(page.getByTestId("mock-pay")).toBeVisible();
   const order = await db.order.findFirstOrThrow({ where: { bookId: book.split("/").pop() } });

@@ -141,7 +141,9 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
           <CouponBox saved={coupon.saved} at="/cart" />
           {cart.ready && !orderingOpen(user.email, coupon.usable, cart.copies) ? (
             <p className="ss-note" role="status" data-testid="not-open">
-              {notOpen(coupon.usable)}
+              {coupon.usable && orderingOpen(user.email, coupon.usable)
+                ? "Your coupon covers one copy of one book, and more can't be bought yet. Leave just one copy in your cart to order it today."
+                : notOpen(coupon.usable)}
             </p>
           ) : cart.ready ? (
             // The address stays as typed when copies change; prices are asked for again (they belong to one cart).
