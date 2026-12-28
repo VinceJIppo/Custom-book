@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
+import { bookEditor } from "@/lib/samples/editor";
 import { buildBookView } from "@/lib/books/view";
 import { listVersions } from "@/lib/books/pages";
 import { BookPage } from "@/components/book/BookPage";
@@ -31,8 +32,9 @@ function historyLabel(note: string | null) {
 }
 
 export default async function EditPage({ params }: { params: Promise<{ id: string; pageId: string }> }) {
-  const user = await requireOnboardedUser();
+  const me = await requireOnboardedUser();
   const { id, pageId } = await params;
+  const user = await bookEditor(me, id);
   const book = await getBookForUser(user.id, id);
   const page = book?.pages.find((p) => p.id === pageId);
   if (!book || !page) notFound();
@@ -84,7 +86,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
           {failed && (
             <div className="ss-note ss-note--error break-words" data-testid="art-failed">
               <p>The last picture change didn&apos;t work: {plainPictureError(lastJob?.error)}. Your previous picture is kept.</p>
-              {isAdminEmail(user.email) && lastJob?.error && <p className="mt-1 font-mono text-xs">Only admins see this: {lastJob.error}</p>}
+              {isAdminEmail(me.email) && lastJob?.error && <p className="mt-1 font-mono text-xs">Only admins see this: {lastJob.error}</p>}
             </div>
           )}
           {page.imageStatus === "flagged" && (

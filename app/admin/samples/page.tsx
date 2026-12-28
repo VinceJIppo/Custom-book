@@ -13,7 +13,7 @@ import { BackToAdmin } from "@/app/admin/BackToAdmin";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sample books | StoryStar" };
 
-const STAGE: Record<SampleStage, string> = { unchosen: "Placeholder", ready: "Ready to make", making: "Being made", stopped: "Stopped", finished: "Ready to publish" };
+const STAGE: Record<SampleStage, string> = { unchosen: "Placeholder", ready: "Ready to make", making: "Being made", reading: "Ready to read", stopped: "Stopped", finished: "Ready to publish" };
 
 /** Every story with where its sample book stands. */
 export default async function AdminSamples() {
@@ -24,7 +24,7 @@ export default async function AdminSamples() {
   const stories = allStories().map(({ theme, starter: { id, title } }) => {
     const stage = stages.get(id) ?? (SAMPLE_PEOPLE[id] ? "ready" : "unchosen");
     // A published one says what is happening to its next version only while something is.
-    const state = !published.has(id) ? STAGE[stage] : stage === "making" || stage === "stopped" ? `Published. New one: ${STAGE[stage].toLowerCase()}` : "Published";
+    const state = !published.has(id) ? STAGE[stage] : stage === "making" || stage === "reading" || stage === "stopped" ? `Published. New one: ${STAGE[stage].toLowerCase()}` : "Published";
     return { id, title, state, cover: storyPictures(theme.id, [id])[id] };
   });
   return (

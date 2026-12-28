@@ -26,6 +26,10 @@ import AdminSample from "@/app/admin/samples/[story]/page";
 import AdminSamples from "@/app/admin/samples/page";
 import AdminSpend from "@/app/admin/spend/page";
 import AdminUsers from "@/app/admin/users/page";
+import * as bookActions from "@/app/actions";
+import EditBook from "@/app/books/[id]/edit/page";
+import BookPageRoute from "@/app/books/[id]/page";
+import EditPage from "@/app/books/[id]/pages/[pageId]/page";
 import SamplePage, { generateMetadata } from "@/app/examples/[story]/page";
 import { GET as picture } from "@/app/samples/[story]/[version]/[file]/route";
 import { isAdminEmail } from "@/lib/admin";
@@ -45,6 +49,7 @@ import { faceKeyFor, screenKeyFor } from "@/lib/images/screen";
 import { getImageProvider, getStoryProvider, resetProviders } from "@/lib/providers/registry";
 import { allStories, sampleBook, sampleHref } from "@/lib/samples";
 import { isHouseAccount, SAMPLES_EMAIL, samplesUser } from "@/lib/samples/account";
+import { bookEditor } from "@/lib/samples/editor";
 import { makeSample, sampleEstimateUsd, startSampleOver, trySampleAgain } from "@/lib/samples/make";
 import { SAMPLE_PEOPLE } from "@/lib/samples/people";
 import { publishSample, takeSampleDown } from "@/lib/samples/publish";
@@ -74,10 +79,25 @@ const quiet = () => {
 };
 const draftOf = (storyId: string) => db.sampleDraft.findUniqueOrThrow({ where: { storyId } });
 const bookOf = async (storyId: string) => db.book.findUniqueOrThrow({ where: { id: (await draftOf(storyId)).bookId! }, include: { pages: { orderBy: { index: "asc" } } } });
-/** Runs everything, without the waits between steps. */
-const finish = async () => {
+/** Runs everything, without the waits between steps, until nothing is left to do but an admin's part. */
+const work = async () => {
   do await db.generationJob.updateMany({ where: { status: "queued" }, data: { runAfter: new Date(Date.now() - 1000) } });
   while (await drainQueue());
+};
+/** The words are right: "Draw the pictures" on the story's page. */
+const approve = (bookId: string) => goesTo(bookActions.approveStoryAction(form({ bookId, pictureSpeed: "now" })));
+/** Runs everything to the end: an admin reads each story and starts its pictures. */
+const finish = async () => {
+  await work();
+  for (const { id } of await db.book.findMany({ where: { status: "story_review", user: { email: SAMPLES_EMAIL } }, select: { id: true } })) await approve(id);
+  await work();
+};
+/** Made up to where its words wait to be read. */
+const written = async (storyId = SOLO) => {
+  expect(await makeSample(storyId)).toEqual({ ok: true });
+  await work();
+  expect((await sampleState(storyId)).at).toBe("reading");
+  return bookOf(storyId);
 };
 const made = async (storyId = SOLO) => {
   expect(await makeSample(storyId)).toEqual({ ok: true });
@@ -90,12 +110,26 @@ const form = (fields: Record<string, string>) => {
   for (const [k, v] of Object.entries(fields)) fd.set(k, v);
   return fd;
 };
+/** Where an action sends the browser. */
+const goesTo = async (run: Promise<unknown>): Promise<string> => {
+  try {
+    await run;
+  } catch (err) {
+    const to = /^redirect (.*)$/.exec((err as Error).message)?.[1];
+    if (to) return to;
+    throw err;
+  }
+  throw new Error("It went nowhere");
+};
 const htmlOf = async (el: ReactElement) => {
   const stream = await renderToReadableStream(el);
   await stream.allReady;
   return (await new Response(stream).text()).replaceAll("<!-- -->", "");
 };
 const adminPage = async (story: string) => htmlOf(await AdminSample({ params: Promise.resolve({ story }) }));
+const bookPage = async (id: string) => htmlOf(await BookPageRoute({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
+const editPage = async (id: string) => htmlOf(await EditBook({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
+const pageEditor = async (id: string, pageId: string) => htmlOf(await EditPage({ params: Promise.resolve({ id, pageId }) }));
 /** The house rules every page keeps: one primary button, capital first, and no commas or long dashes. */
 const houseRules = (html: string) => {
   expect((html.match(/ss-btn--primary/g) ?? []).length).toBeLessThanOrEqual(1);
@@ -123,7 +157,7 @@ afterEach(() => {
 });
 
 describe("making a sample book", () => {
-  it("one press draws the made-up people from words and makes the whole book, with nothing else to do", async () => {
+  it("one press draws the made-up people from words and writes the story, and once it is read the book is finished", async () => {
     const drawn = vi.spyOn(getImageProvider(), "generateIllustration");
     const sheets = vi.spyOn(getImageProvider(), "generateCharacterSheet");
     expect(await actions.makeSampleAction(null, form({ story: STORY }))).toEqual({ ok: true, message: "" });
@@ -132,7 +166,17 @@ describe("making a sample book", () => {
     expect(drawn).not.toHaveBeenCalled();
     expect(await db.generationJob.findMany({ select: { type: true } })).toEqual([{ type: "sample.make" }]);
 
-    await finish();
+    await work();
+    const { at: reading, book: words } = await sampleState(STORY);
+    expect(reading).toBe("reading");
+    expect(words!.pages.filter((p) => p.kind === "story" && p.text)).toHaveLength(20);
+    // Nothing is painted before an admin has read it, and they hear that it is there to read.
+    expect(drawn).not.toHaveBeenCalled();
+    expect(subjects()).toEqual([`${ADMIN}: [StoryStar admin] A sample story is ready to read: The Monster of Pinecone Pond`]);
+    expect(emails.sent[0].text).toContain(`/admin/samples/${STORY}`);
+    expect(await approve(words!.id)).toBe(`/admin/samples/${STORY}`);
+    expect((await sampleState(STORY)).at).toBe("making");
+    await work();
     const { at, draft, book } = await sampleState(STORY);
     expect(at).toBe("finished");
     expect(book).toMatchObject({ status: "ready", style: HOUSE_STYLE, dedication: SAMPLE_PEOPLE[STORY].dedication, coverImageKey: expect.any(String) });
@@ -149,19 +193,43 @@ describe("making a sample book", () => {
     expect(book!.castSnapshot).toMatchObject([{ id: people[1].id, kind: "grownup", name: "Walt", nickname: "Grandpa Walt", relationship: "Grandpa", characterSheetId: people[1].characterSheets[0].id }]);
     expect(drawn.mock.calls.some(([r]) => JSON.stringify(r.cast ?? r).includes("Grandpa Walt"))).toBe(true);
     // The admins hear once. Nobody writes to the samples account, and nothing is printed.
-    expect(subjects()).toEqual([`${ADMIN}: [StoryStar admin] A sample book is finished: The Monster of Pinecone Pond`]);
-    expect(emails.sent[0].text).toContain(`/admin/samples/${STORY}`);
+    expect(subjects().slice(1)).toEqual([`${ADMIN}: [StoryStar admin] A sample book is finished: The Monster of Pinecone Pond`]);
+    expect(emails.sent[1].text).toContain(`/admin/samples/${STORY}`);
     expect(await db.bookExport.count()).toBe(0);
     expect(await db.generationJob.count({ where: { OR: [{ type: "book.export" }, { status: { not: "succeeded" } }] } })).toBe(0);
     expect(await sampleHref(STORY)).toBeNull();
   });
 
-  it("writes it the way a parent's book is written, then plans its pictures without waiting for the words to be read", async () => {
+  it("writes it the way a parent's book is written, and plans its pictures only once the words are read", async () => {
     const words = vi.spyOn(getStoryProvider(), "writeManuscript");
     const plans = vi.spyOn(getStoryProvider(), "directArt");
-    await made();
+    const { id } = await written();
     expect(words).toHaveBeenCalledTimes(1);
+    expect(plans).not.toHaveBeenCalled();
+    await approve(id);
+    await work();
     expect(plans).toHaveBeenCalledTimes(1);
+    expect((await sampleState(SOLO)).at).toBe("finished");
+  });
+
+  it("goes straight on to the pictures where parents don't read the words first either", async () => {
+    process.env.STORY_REVIEW = "false";
+    resetConfigCache();
+    expect(await adminPage(SOLO)).not.toContain("You read the story");
+    await makeSample(SOLO);
+    expect(await adminPage(SOLO)).not.toContain("Ready for you to read");
+    await work();
+    expect((await sampleState(SOLO)).at).toBe("finished");
+    expect(subjects()).toEqual([`${ADMIN}: [StoryStar admin] A sample book is finished: Luma's Lost Glow`]);
+  });
+
+  it("a story nobody likes can be started over while it is being read", async () => {
+    const old = await written();
+    expect(await startSampleOver(SOLO)).toEqual({ ok: true });
+    await work();
+    expect((await sampleState(SOLO)).at).toBe("reading");
+    expect((await bookOf(SOLO)).id).not.toBe(old.id);
+    expect(await db.book.count()).toBe(1);
   });
 
   it("two presses make one book", async () => {
@@ -268,16 +336,16 @@ describe("making a sample book", () => {
     expect((await sampleState(STORY)).at).toBe("finished");
     expect((await draftOf(STORY)).people).toEqual(people);
     expect(await db.book.count()).toBe(1);
-    expect(subjects().slice(1)).toEqual([`${ADMIN}: [StoryStar admin] A sample book is finished: The Monster of Pinecone Pond`]);
+    expect(subjects().slice(1)).toEqual(["A sample story is ready to read", "A sample book is finished"].map((what) => `${ADMIN}: [StoryStar admin] ${what}: The Monster of Pinecone Pond`));
   });
 
-  it.each(["writeManuscript", "directArt"] as const)("a book that stops at %s is told once, and Try again finishes it without anyone reading the words", async (step) => {
+  it.each(["writeManuscript", "directArt"] as const)("a book that stops at %s is told once, and Try again carries on from there", async (step) => {
     quiet();
     const broken = vi.spyOn(getStoryProvider(), step).mockRejectedValue(new Error("Anthropic HTTP 529: overloaded"));
     await makeSample(SOLO);
     await finish();
     expect((await sampleState(SOLO)).at).toBe("stopped");
-    expect(subjects()).toEqual([`${ADMIN}: [StoryStar admin] A sample book stopped: Luma's Lost Glow`]);
+    expect(subjects().filter((x) => !x.includes("ready to read"))).toEqual([`${ADMIN}: [StoryStar admin] A sample book stopped: Luma's Lost Glow`]);
     broken.mockRestore();
     expect(await actions.trySampleAgainAction(null, form({ story: SOLO }))).toMatchObject({ ok: true });
     await finish();
@@ -285,15 +353,15 @@ describe("making a sample book", () => {
     expect(await db.book.count()).toBe(1);
   });
 
-  it("a lost step never leaves the words waiting to be read", async () => {
-    await makeSample(SOLO);
-    for (let i = 0; i < 20 && !(await db.page.count()); i++) {
-      await db.generationJob.updateMany({ where: { status: "queued" }, data: { runAfter: new Date(0) } });
-      await drainQueue({ maxJobs: 1 });
-    }
-    await db.generationJob.deleteMany({ where: { status: "queued" } });
+  it("a step lost after the words were written brings them back to be read, and nothing is painted without that", async () => {
+    const drawn = vi.spyOn(getImageProvider(), "generateIllustration");
+    await written();
     await db.book.updateMany({ data: { status: "failed" } });
+    expect((await sampleState(SOLO)).at).toBe("stopped");
     expect(await trySampleAgain(SOLO)).toEqual({ ok: true });
+    await work();
+    expect((await sampleState(SOLO)).at).toBe("reading");
+    expect(drawn).not.toHaveBeenCalled();
     await finish();
     expect((await sampleState(SOLO)).at).toBe("finished");
   });
@@ -382,20 +450,20 @@ describe("publishing a sample", () => {
     await publishSample(SOLO);
     const first = (await sampleBook(SOLO))!;
     const page = book.pages.find((p) => p.storyNumber === 2)!;
-    expect(await actions.saveSampleWordsAction(null, form({ story: SOLO, page: page.id, words: "Nia tiptoed through the painted door." }))).toEqual({ ok: true, message: "Saved." });
-    expect(await actions.redrawSamplePageAction(null, form({ story: SOLO, page: page.id, note: "more lanterns" }))).toMatchObject({ ok: true });
+    expect(await bookActions.updateTextAction(null, form({ bookId: book.id, pageId: page.id, text: "Nia tiptoed through the painted door." }))).toMatchObject({ ok: true });
+    expect(await bookActions.artAction(null, form({ bookId: book.id, pageId: page.id, mode: "redraw", note: "more lanterns" }))).toMatchObject({ ok: true });
     expect((await watchStamp("anyone", { kind: "sample", id: SOLO }, { admin: true }))?.busy).toBe(true);
     // Not while a picture is on its way.
     expect(await publishSample(SOLO)).toMatchObject({ ok: false, message: expect.stringContaining("still being drawn") });
     await finish();
-    expect(await actions.redrawSampleCoverAction(null, form({ story: SOLO, note: "" }))).toMatchObject({ ok: true });
+    expect(await goesTo(bookActions.redrawCoverAction(null, form({ bookId: book.id, note: "" })))).toBe(`/admin/samples/${SOLO}`);
     expect((await sampleState(SOLO)).at).toBe("finished");
     expect(await adminPage(SOLO)).toContain("A picture is being drawn again");
     await finish();
     expect((await watchStamp("anyone", { kind: "sample", id: SOLO }, { admin: true }))?.busy).toBe(false);
     expect((await bookOf(SOLO)).coverImageKey).not.toBe(book.coverImageKey);
     // Redrawing isn't finishing: no second email.
-    expect(subjects()).toHaveLength(1);
+    expect(subjects().filter((x) => x.includes("is finished"))).toHaveLength(1);
     expect(await sampleBook(SOLO)).toEqual(first);
     expect(await adminPage(SOLO)).toContain("This book has changed since");
 
@@ -448,16 +516,28 @@ describe("publishing a sample", () => {
 
 describe("who can do it", () => {
   const all = Object.entries(actions) as Array<[string, typeof actions.makeSampleAction]>;
+  /** Everything a book's own forms can do. */
+  const bookForms: Array<[string, (fd: FormData) => Promise<unknown>]> = [
+    ...(["reviewTextAction", "redrawCoverAction", "changeStoryAction", "undoStoryChangeAction", "reviewReviseAction", "updateTextAction", "reviseTextAction", "artAction", "layoutAction", "saveTitleAndCoverAction", "currentDrawingAction"] as const).map((n): [string, (fd: FormData) => Promise<unknown>] => [n, (fd) => bookActions[n](null, fd)]),
+    ...(["approveStoryAction", "redrawWholeBookAction", "movePageAction", "restoreVersionAction", "acceptFlaggedAction"] as const).map((n): [string, (fd: FormData) => Promise<unknown>] => [n, (fd) => bookActions[n](fd)]),
+  ];
+  const CHANGE = { text: "Mine now", instruction: "make it mine", note: "x", mode: "redraw", layout: "imageTop", textZone: "top", title: "Mine", coverLine: "mine", backBlurb: "mine", direction: "down", scope: "pages", from: "1", to: "3", seen: "0", undoTag: "x", pictureSpeed: "now", personId: "x" };
 
   it("nobody but an admin can use any of the actions or see the page", async () => {
     const book = await made();
     await publishSample(SOLO);
     const page = book.pages.find((p) => p.storyNumber === 1)!;
     const before = JSON.stringify([await bookOf(SOLO), await draftOf(SOLO), await db.sampleBook.findMany(), await db.generationJob.count()]);
-    expect(all.length).toBe(8);
-    for (const who of [await makeUser("parent@example.com"), await samplesUser()]) {
+    expect(all.length).toBe(5);
+    // (The samples account can't sign in at all: below.)
+    for (const who of [await makeUser("parent@example.com")]) {
       session.user = who;
-      for (const [name, run] of all) await expect(run(null, form({ story: SOLO, page: page.id, words: "Mine now", note: "x" })), name).rejects.toThrow("redirect /");
+      for (const [name, run] of all) await expect(run(null, form({ story: SOLO })), name).rejects.toThrow("redirect /");
+      const fields = { bookId: book.id, pageId: page.id, versionId: "x", ...CHANGE };
+      for (const [name, run] of bookForms) await run(form(fields)).catch((err: Error) => expect(err.message, name).toMatch(/^redirect \/books\//));
+      for (const see of [() => bookPage(book.id), () => editPage(book.id), () => pageEditor(book.id, page.id)]) await expect(see()).rejects.toThrow("not found");
+      expect(await bookEditor(who, book.id)).toMatchObject({ id: who.id, sample: null });
+      for (const kind of ["book", "page"] as const) expect(await watchStamp(who.id, { kind, id: kind === "book" ? book.id : page.id }, { admin: isAdminEmail(who.email) })).toBeNull();
       await expect(AdminSample({ params: Promise.resolve({ story: SOLO }) })).rejects.toThrow("not found");
       await expect(AdminSamples()).rejects.toThrow("not found");
       expect(await watchStamp(who.id, { kind: "sample", id: SOLO }, { admin: isAdminEmail(who.email) })).toBeNull();
@@ -481,30 +561,157 @@ describe("who can do it", () => {
     const jobs = await db.generationJob.count({ where: { userId: parent.id } });
     await made();
     const page = before.pages.find((p) => p.kind === "story")!;
-    for (const [name, run] of all.filter(([n]) => /Words|Redraw|redraw/.test(n))) {
-      const res = await run(null, form({ story: SOLO, page: page.id, book: before.id, bookId: before.id, userId: parent.id, words: "Not yours", note: "x" }));
-      if (!/Cover/.test(name)) expect(res, name).toMatchObject({ ok: false });
-      expect((await run(null, form({ story: before.id, page: page.id, words: "Not yours" }))) as object, name).toMatchObject({ ok: false });
+    const sample = await bookOf(SOLO);
+    const admin = session.user!;
+    // Their book named outright, and their page slipped into a form for the sample.
+    for (const bookId of [before.id, sample.id]) {
+      expect(await bookEditor(admin, bookId)).toMatchObject(bookId === before.id ? { id: admin.id, sample: null } : { id: sample.userId, sample: SOLO });
+      for (const [, run] of bookForms.filter(([n]) => bookId === before.id || !/Cover|Whole|approve|change|undo/.test(n))) await run(form({ bookId, pageId: page.id, versionId: "x", userId: parent.id, ...CHANGE })).catch((err: Error) => expect(err.message).toMatch(/^redirect /));
+      await expect(pageEditor(bookId, page.id)).rejects.toThrow("not found");
     }
+    await expect(bookPage(before.id)).rejects.toThrow("not found");
+    await expect(editPage(before.id)).rejects.toThrow("not found");
+    expect(await watchStamp(admin.id, { kind: "book", id: before.id }, { admin: true })).toBeNull();
+    expect(await watchStamp(admin.id, { kind: "page", id: page.id }, { admin: true })).toBeNull();
+    expect((await bookOf(SOLO)).pages).toEqual(sample.pages);
     // Even a draft that somehow names a customer's book shows and changes nothing of it.
     await db.sampleDraft.update({ where: { storyId: SOLO }, data: { bookId: before.id } });
     expect((await sampleState(SOLO)).book).toBeNull();
-    for (const [, run] of all) await run(null, form({ story: SOLO, page: page.id, words: "Not yours", note: "x" }));
+    expect(await bookEditor(admin, before.id)).toMatchObject({ id: admin.id, sample: null });
+    for (const [, run] of all) await run(null, form({ story: SOLO }));
     expect(await sampleBook(SOLO)).toBeNull();
     await finish();
     expect(await theirs()).toEqual(before);
     expect(await db.generationJob.count({ where: { userId: parent.id } })).toBe(jobs);
   });
+});
 
-  it("only words that fit the page are saved", async () => {
-    const book = await made();
+describe("editing a sample like a parent's book", () => {
+  it("its story is read and changed first: words by hand, some pages or all of it written again, with Undo", async () => {
+    const book = await written();
+    const html = await bookPage(book.id);
+    houseRules(html);
+    for (const has of ["Draw the pictures", "Change something", "review-page-20", "overnight", "Back to the sample", `/admin/samples/${SOLO}`]) expect(html, has).toContain(has);
+    // Nothing of buying, deleting, or a limit on changes.
+    for (const not of ["/order", "delete-book", "left for this book", "refund"]) expect(html, not).not.toContain(not);
     const page = book.pages.find((p) => p.storyNumber === 1)!;
-    const save = (words: string, id = page.id) => actions.saveSampleWordsAction(null, form({ story: SOLO, page: id, words }));
-    expect(await save("  ")).toMatchObject({ ok: false });
-    expect(await save("x".repeat(901))).toMatchObject({ ok: false });
-    // The dedication and the other fixed pages aren't story pages.
-    expect(await save("Hello", book.pages.find((p) => p.kind === "dedication")!.id)).toMatchObject({ ok: false });
-    expect((await bookOf(SOLO)).pages).toEqual(book.pages);
+    const save = (text: string, pageId = page.id) => bookActions.reviewTextAction(null, form({ bookId: book.id, pageId, text }));
+    expect(await save("  ")).not.toMatchObject({ ok: true });
+    expect(await save("Nia heard a tiny knock.")).toEqual({ ok: true, message: "Saved." });
+    expect(await bookPage(book.id)).toContain("Nia heard a tiny knock.");
+
+    const wordsOf = async () => (await bookOf(SOLO)).pages.filter((p) => p.kind === "story").map((p) => p.text);
+    const before = await wordsOf();
+    const range = await bookActions.changeStoryAction(null, form({ bookId: book.id, scope: "pages", from: "2", to: "4", instruction: "Make it funnier" }));
+    expect(range).toMatchObject({ ok: true, undoTag: expect.any(String) });
+    expect(await wordsOf()).not.toEqual(before);
+    expect(await bookActions.undoStoryChangeAction(null, form({ bookId: book.id, undoTag: range.undoTag! }))).toMatchObject({ ok: true });
+    expect(await wordsOf()).toEqual(before);
+
+    expect(await goesTo(bookActions.changeStoryAction(null, form({ bookId: book.id, scope: "all", instruction: "Set it at the beach" })))).toBe(`/admin/samples/${SOLO}`);
+    expect((await sampleState(SOLO)).at).toBe("making");
+    // The story's page has nothing to read meanwhile: it sends an admin to the sample's own page.
+    await expect(bookPage(book.id)).rejects.toThrow(`redirect /admin/samples/${SOLO}`);
+    await work();
+    expect((await sampleState(SOLO)).at).toBe("reading");
+    expect(subjects().filter((x) => x.includes("ready to read"))).toHaveLength(2);
+    expect(await approve(book.id)).toBe(`/admin/samples/${SOLO}`);
+    await work();
+    expect((await sampleState(SOLO)).at).toBe("finished");
+  });
+
+  it("a finished one has every form of a parent's book, each saved to the sample", async () => {
+    const book = await made();
+    const story = () => bookOf(SOLO).then((b) => b.pages.filter((p) => p.kind === "story"));
+    const [one, two] = await story();
+    const main = await adminPage(SOLO);
+    houseRules(main);
+    for (const has of [`/books/${book.id}/edit`, "redraw-cover", "publish-sample"]) expect(main, has).toContain(has);
+    let html = await editPage(book.id);
+    houseRules(html);
+    for (const has of ["title-and-cover", "redraw-book-submit", "sample-note", "Back to the sample", `/admin/samples/${SOLO}`]) expect(html, has).toContain(has);
+    expect(html.match(/data-testid="edit-page-card"/g)).toHaveLength(20);
+    expect(html).not.toContain("left for this book");
+    html = await pageEditor(book.id, one.id);
+    houseRules(html);
+    expect(html).toContain(`/books/${book.id}/edit`);
+
+    const on = (p: { id: string }, fields: Record<string, string>) => form({ bookId: book.id, pageId: p.id, ...fields });
+    expect(await bookActions.saveTitleAndCoverAction(null, form({ bookId: book.id, title: "Nia And The Lantern", coverLine: "starring Nia", backBlurb: "A small light. A big night." }))).toMatchObject({ ok: true });
+    expect(await bookOf(SOLO)).toMatchObject({ title: "Nia And The Lantern", backBlurb: "A small light. A big night." });
+    expect(await bookActions.updateTextAction(null, on(one, { text: "x".repeat(901) }))).not.toMatchObject({ ok: true });
+    expect(await bookActions.updateTextAction(null, on(one, { text: "Nia lit the lantern." }))).toMatchObject({ ok: true });
+    expect(await bookActions.reviseTextAction(null, on(two, { instruction: "make it shorter" }))).toMatchObject({ ok: true });
+    expect((await story())[0].text).toBe("Nia lit the lantern.");
+    const [version] = await db.pageVersion.findMany({ where: { pageId: one.id }, orderBy: { version: "desc" } });
+    await bookActions.restoreVersionAction(on(one, { versionId: version.id }));
+    expect((await story())[0].text).toBe(one.text);
+    await bookActions.movePageAction(on(one, { direction: "down" }));
+    expect((await story()).slice(0, 2).map((p) => p.id)).toEqual([two.id, one.id]);
+    const other = one.layout === "imageTop" ? "fullBleed" : "imageTop";
+    expect(await bookActions.layoutAction(null, on(one, { layout: other, textZone: "bottom" }))).toMatchObject({ ok: true });
+    expect((await db.page.findUniqueOrThrow({ where: { id: one.id } })).layout).toBe(other);
+    await db.page.update({ where: { id: two.id }, data: { imageStatus: "flagged", qaIssues: ["Story: the lantern is missing"] } });
+    expect(await adminPage(SOLO)).toContain("This picture may not match the words on the page.");
+    await bookActions.acceptFlaggedAction(on(two, {}));
+    expect(await adminPage(SOLO)).not.toContain("sample-attention");
+
+    // A picture changed by note: the edit pages follow it, as they follow a parent's.
+    expect(await bookActions.artAction(null, on(two, { mode: "edit", note: "add a moon" }))).toMatchObject({ ok: true });
+    const me = session.user!;
+    for (const [kind, id] of [["book", book.id], ["page", two.id]] as const) expect(await watchStamp(me.id, { kind, id }, { admin: true })).toMatchObject({ busy: true });
+    await work();
+    for (const [kind, id] of [["book", book.id], ["page", two.id]] as const) expect(await watchStamp(me.id, { kind, id }, { admin: true })).toMatchObject({ busy: false });
+    expect(await db.page.findUniqueOrThrow({ where: { id: two.id } })).toMatchObject({ imageStatus: "ready", imageKey: expect.not.stringMatching(two.imageKey!) });
+    // Only the finished book itself was changed: the public has nothing until it is published.
+    expect(await sampleBook(SOLO)).toBeNull();
+    expect(await publishSample(SOLO)).toEqual({ ok: true });
+    expect((await sampleBook(SOLO))!.title).toBe("Nia And The Lantern");
+  });
+
+  it("a redraw that didn't work says so on the sample's page, with a link to the picture", async () => {
+    quiet();
+    const book = await made();
+    const page = book.pages.find((p) => p.storyNumber === 3)!;
+    const broken = vi.spyOn(getImageProvider(), "generateIllustration").mockRejectedValue(new Error("Gemini HTTP 503: overloaded"));
+    await bookActions.artAction(null, form({ bookId: book.id, pageId: page.id, mode: "redraw", note: "" }));
+    await work();
+    broken.mockRestore();
+    const html = await adminPage(SOLO);
+    houseRules(html);
+    expect(html).toContain("the last redraw didn&#x27;t work, so the earlier picture is still there");
+    expect(html).toContain(`/books/${book.id}/pages/${page.id}`);
+    expect(await pageEditor(book.id, page.id)).toContain("art-failed");
+  });
+
+  it("an admin can redraw the whole book, whatever the samples cost that day, and is told only once that it is finished", async () => {
+    const book = await made();
+    process.env.DAILY_COST_CAP_USD = "0";
+    resetConfigCache();
+    try {
+      expect(await goesTo(bookActions.redrawWholeBookAction(form({ bookId: book.id, seen: "0" })))).toBe(`/admin/samples/${SOLO}`);
+      expect((await sampleState(SOLO)).at).toBe("making");
+      const html = await adminPage(SOLO);
+      houseRules(html);
+      expect(html).toContain("Its pictures are being drawn again");
+      await work();
+    } finally {
+      delete process.env.DAILY_COST_CAP_USD;
+      resetConfigCache();
+    }
+    expect((await sampleState(SOLO)).at).toBe("finished");
+    const now = await bookOf(SOLO);
+    expect(now.coverImageKey).not.toBe(book.coverImageKey);
+    expect(now.pages.filter((p) => p.kind === "story").every((p, i) => p.imageKey && p.imageKey !== book.pages.filter((x) => x.kind === "story")[i].imageKey)).toBe(true);
+    expect(subjects().filter((x) => x.includes("is finished"))).toHaveLength(1);
+  });
+
+  it("an earlier version's book, from before Start over, can no longer be opened", async () => {
+    const old = await made();
+    expect((await bookEditor(session.user!, old.id)).sample).toBe(SOLO);
+    await startSampleOver(SOLO);
+    expect((await bookEditor(session.user!, old.id)).sample).toBeNull();
+    await expect(editPage(old.id)).rejects.toThrow("not found");
   });
 });
 
@@ -560,7 +767,7 @@ describe("the samples account", () => {
       expect(spent).toMatchObject({ free: 0, paid: 0, total: spent.admin });
       expect(await db.spendLog.count({ where: { kind: "sample.make", userId: user.id } })).toBe(1);
       const page = book.pages.find((p) => p.storyNumber === 1)!;
-      expect(await actions.redrawSamplePageAction(null, form({ story: SOLO, page: page.id, note: "" }))).toMatchObject({ ok: true });
+      expect(await bookActions.artAction(null, form({ bookId: book.id, pageId: page.id, mode: "redraw", note: "" }))).toMatchObject({ ok: true });
     } finally {
       for (const k of ["FREE_ACCOUNT_USD", "FREE_DAILY_BUDGET_USD", "DAILY_COST_CAP_USD", "PICTURE_CHANGES_PER_BOOK", "DAILY_BOOK_CAP"]) delete process.env[k];
     }
@@ -603,15 +810,23 @@ describe("the admin's pages", () => {
       await drainQueue({ maxJobs: 1 });
       html = await adminPage(STORY);
       houseRules(html);
-      expect(html).not.toContain("Ready for you to read");
+      if (html.includes("sample-progress")) expect(html).toContain("Ready for you to read");
     }
+    await work();
+    html = await adminPage(STORY);
+    houseRules(html);
+    expect(html).toContain(`href="/books/${(await draftOf(STORY)).bookId}"`);
+    expect(html).toContain("read-sample-story");
+    expect(html).toContain("start-sample-over");
+    expect(html).not.toContain("publish-sample");
+    expect(await htmlOf(await AdminSamples())).toContain("Ready to read");
     await finish();
 
     html = await adminPage(STORY);
     houseRules(html);
     expect(html).toContain("publish-sample");
     expect(html).toContain("start-sample-over");
-    expect(html.match(/data-testid="sample-page"/g)).toHaveLength(20);
+    expect(html).toContain("edit-sample");
     expect(html).not.toContain("take-sample-down");
     await publishSample(STORY);
     html = await adminPage(STORY);

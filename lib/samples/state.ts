@@ -2,6 +2,7 @@
 import type { Book, Page, SampleDraft } from "@prisma/client";
 import { getBookProgress, type BookProgress, type StepState } from "../books/progress";
 import { NOT_WHOLE, picturesMissing } from "../books/missing";
+import { getConfig } from "../config";
 import { db } from "../db";
 import { DEFAULT_STORY_LENGTH } from "../schemas/book";
 import { SAMPLES_EMAIL } from "./account";
@@ -13,6 +14,8 @@ export type SampleStage =
   /** Nothing made yet. */
   | "ready"
   | "making"
+  /** Its words are written and wait for an admin to read them (app/books/[id]): nothing is painted before that. */
+  | "reading"
   | "stopped"
   | "finished";
 
@@ -30,7 +33,7 @@ const LIVE = ["queued", "running"];
 const coverRedraw = (book: Pick<Book, "status" | "outline">) => book.status === "generating" && !!(book.outline as { coverRedraw?: unknown } | null)?.coverRedraw;
 
 const stageOf = (book: Pick<Book, "status" | "outline">, whole: boolean): SampleStage =>
-  whole && (book.status === "ready" || coverRedraw(book)) ? "finished" : book.status === "generating" ? "making" : "stopped";
+  whole && (book.status === "ready" || coverRedraw(book)) ? "finished" : book.status === "generating" ? "making" : book.status === "story_review" ? "reading" : "stopped";
 
 /** Every story's stage at once, for the list of samples. A story with no draft isn't in it. */
 export async function sampleStages(): Promise<Map<string, SampleStage>> {
@@ -74,12 +77,12 @@ export async function sampleProgress(storyId: string, { at, draft, book }: Sampl
   const rest: StepState = at === "stopped" ? "failed" : "working";
   const first: BookProgress["steps"] = people.map((p, i) => ({ id: `person-${i}`, label: `Drawing ${p.nickname ?? p.name}`, state: i < count ? "done" : i === count ? rest : "waiting" }));
   const later = (label: string, id: string) => ({ id, label, state: "waiting" as const });
-  if (!book) return { steps: [...first, later("Planning the story", "outline"), later("Writing every page", "pages"), later("Painting the pictures", "art"), later("Making the cover", "cover")], percent: Math.round((count / Math.max(people.length, 1)) * 10), problems: undefined };
+  const review = getConfig().STORY_REVIEW;
+  if (!book) return { steps: [...first, later("Planning the story", "outline"), later("Writing every page", "pages"), ...(review ? [later("Ready for you to read", "ready")] : []), later("Painting the pictures", "art"), later("Making the cover", "cover")], percent: Math.round((count / Math.max(people.length, 1)) * 10), problems: undefined };
   const p = await getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: true, book });
   const story = p.phase === "story";
   return {
-    // Nobody reads the words of a sample before its pictures, so there is no step for that.
-    steps: [...first, ...p.steps.filter((s) => s.id !== "ready"), ...(story ? [later("Painting the pictures", "art"), later("Making the cover", "cover")] : [])],
+    steps: [...first, ...p.steps.filter((s) => review || s.id !== "ready"), ...(story ? [later("Painting the pictures", "art"), later("Making the cover", "cover")] : [])],
     percent: Math.round(story ? 10 + p.percent * 0.2 : 30 + p.percent * 0.7),
     problems: p.problems,
   };

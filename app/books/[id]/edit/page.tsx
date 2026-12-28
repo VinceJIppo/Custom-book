@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
+import { bookEditor } from "@/lib/samples/editor";
 import { buildBookView } from "@/lib/books/view";
 import { BookPage } from "@/components/book/BookPage";
 import { changesLeft, needsBuying, reversedPayment, waitingOrderFor } from "@/lib/books/paid";
@@ -36,13 +37,15 @@ function Chevron({ dir }: { dir: "left" | "right" }) {
 }
 
 export default async function EditBook({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ redrawError?: string }> }) {
-  const user = await requireOnboardedUser();
-  const book = await getBookForUser(user.id, (await params).id);
+  const me = await requireOnboardedUser();
+  const { id } = await params;
+  const user = await bookEditor(me, id);
+  const book = await getBookForUser(user.id, id);
   if (!book) notFound();
   if (!book.pages.length) {
     return (
       <p>
-        This book is still being written. <Link href={`/books/${book.id}`} className="ss-link">Back to the book</Link>
+        This book is still being written. <Link href={user.home} className="ss-link">Back to the {user.sample ? "sample" : "book"}</Link>
       </p>
     );
   }
@@ -53,7 +56,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
   const busy = story.some((p) => p.imageStatus === "pending");
   // Admins only (lib/books/redraw.ts): plan and draw every picture again.
   const cfg = getConfig();
-  const redraw = isAdminEmail(user.email)
+  const redraw = isAdminEmail(me.email)
     ? {
         // What it does with today's settings (the offline checker never looks at a whole book).
         draws: [cfg.SET_PICTURE ? "a new set picture, " : "", "every page and the cover", cfg.BOOK_CHECK !== "off" && cfg.CONSISTENCY_QA && getVisionProvider().name !== "mock" ? " and looks over the whole book at the end" : ""].join(""),
@@ -69,11 +72,16 @@ export default async function EditBook({ params, searchParams }: { params: Promi
       <AutoRefresh active={busy} what="book" id={book.id} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <Link href={`/books/${book.id}`} className="ss-link body-s inline-flex min-h-11 items-center">
-            ← Back to the flipbook
+          <Link href={user.home} className="ss-link body-s inline-flex min-h-11 items-center">
+            ← Back to the {user.sample ? "sample" : "flipbook"}
           </Link>
           <h1 className="heading mt-1 min-w-0 break-words">Edit {book.title}</h1>
           <p className="mt-2 text-ink-muted">Change the title and cover words, or tap a page to change its words, picture or layout. Use the arrows to reorder.</p>
+          {user.sample && (
+            <p className="body-s mt-1 text-ink-muted" data-testid="sample-note">
+              This is a sample book. Customers see your changes only once you publish it.
+            </p>
+          )}
           {disputed && (
             <p className="body-s mt-1 text-ink-muted" data-testid="disputed-note">
               <Disputed bookId={book.id} />

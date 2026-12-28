@@ -10,6 +10,7 @@ import crypto from "node:crypto";
 import { db } from "../db";
 import { waitsForApproval } from "../books/paid";
 import { READY_MAX_PEOPLE } from "../family";
+import { SAMPLES_EMAIL } from "../samples/account";
 import { redrawing, sampleState } from "../samples/state";
 import { HOUSE_STYLE } from "../schemas/theme";
 
@@ -42,14 +43,16 @@ export function familyIds(id: string | undefined): string[] {
 
 /**
  * The stamp for what the signed-in person (`userId`, `admin`) watches, or null when it isn't theirs
- * (or doesn't exist). Admins may watch anyone's order, as they may open it.
+ * (or doesn't exist). Admins may watch anyone's order and the sample books' pictures, as they may open them.
  */
 export async function watchStamp(userId: string, watch: Watch, opts: { admin?: boolean } = {}): Promise<WatchAnswer | null> {
   const id = watch.id ?? "";
+  // The pages an admin edits a sample book on are the parents' own (lib/samples/editor.ts).
+  const theirs = opts.admin ? { OR: [{ userId }, { user: { email: SAMPLES_EMAIL } }] } : { userId };
   switch (watch.kind) {
     case "book": {
       // The edit page: every story picture.
-      const book = await db.book.findFirst({ where: { id, userId }, select: { status: true, updatedAt: true, pages: { select: { id: true, kind: true, imageStatus: true, updatedAt: true }, orderBy: { index: "asc" } } } });
+      const book = await db.book.findFirst({ where: { id, ...theirs }, select: { status: true, updatedAt: true, pages: { select: { id: true, kind: true, imageStatus: true, updatedAt: true }, orderBy: { index: "asc" } } } });
       if (!book) return null;
       const busy = book.pages.some((p) => p.kind === "story" && p.imageStatus === "pending");
       return { busy, stamp: stampOf([book.status, ms(book.updatedAt), ...book.pages.map((p) => `${p.id}:${p.imageStatus}:${ms(p.updatedAt)}`)]) };
@@ -57,7 +60,7 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
     case "page": {
       // One page's edit screen: its picture, and its last picture job (a failed one shows a note).
       const page = await db.page.findFirst({
-        where: { id, book: { userId } },
+        where: { id, book: theirs },
         select: { imageStatus: true, updatedAt: true, jobs: { where: { type: { in: ["page.edit", "page.illustrate"] } }, orderBy: { createdAt: "desc" }, take: 1, select: { id: true, status: true } } },
       });
       if (!page) return null;

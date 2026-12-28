@@ -14,7 +14,7 @@
 import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
-import { isAdminEmail } from "../admin";
+import { isHouseAccount, isSamplesEmail } from "../samples/account";
 import { enqueue, NOT_BOOK_JOBS } from "../jobs/queue";
 import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
 import { artDirectionUsd, bookSpentSoFar } from "../spending/hold";
@@ -71,7 +71,8 @@ export async function wholeRedrawBlocker(book: Pick<Book, "id" | "status">, tx: 
 }
 
 /**
- * Starts a whole-book redraw (admins only). `seen` is the number of whole redraws the page showed
+ * Starts a whole-book redraw (admins only: of their own book, or of a sample book, whose account nobody can
+ * sign in to). `seen` is the number of whole redraws the page showed
  * (wholeRedrawOf(book)?.n ?? 0): a double click or a retried request carries a count that is no
  * longer the book's, so it starts nothing. Every money gate applies, with the whole redraw's estimate
  * checked up front and held while it runs.
@@ -79,7 +80,7 @@ export async function wholeRedrawBlocker(book: Pick<Book, "id" | "status">, tx: 
 export async function redrawWholeBook(userId: string, bookId: string, seen: number): Promise<WholeRedrawResult> {
   // Refused before anything else happens, the money lock included.
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
-  if (!user || !isAdminEmail(user.email)) return { ok: false, message: ADMIN_ONLY };
+  if (!user || !isHouseAccount(user.email)) return { ok: false, message: ADMIN_ONLY };
   // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as WholeRedrawResult, () => redrawWholeBookLocked(user, bookId, seen));
 }
@@ -100,9 +101,10 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
   if (budget) return { ok: false, message: budget };
   // Admins are charged but never held to the daily cap elsewhere. This is a large spend in one click,
   // so it is: today's spend and unfinished work plus this redraw must fit under DAILY_COST_CAP_USD.
+  // The sample books share one account, where making a few in a day is already more than that, so they aren't.
   const cap = getConfig().DAILY_COST_CAP_USD;
   const today = (await dailyUsage(user.id)).costUsd;
-  if (today + usd > cap) {
+  if (today + usd > cap && !isSamplesEmail(user.email)) {
     return { ok: false, message: `Redrawing this book needs about $${usd.toFixed(2)}, which would go over today's generation budget of $${cap.toFixed(2)} ($${today.toFixed(2)} spent or set aside today). Try again tomorrow, or raise DAILY_COST_CAP_USD.` };
   }
   // What the book may still cost from here: what it has spent plus the whole redraw (the hold, lib/spending/hold.ts).

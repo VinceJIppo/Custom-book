@@ -3,9 +3,11 @@ import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import { LookOverBy } from "@/components/LookOverBy";
 import { viewerTimes } from "@/lib/time";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import type { Page } from "@prisma/client";
 import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
+import { bookEditor, type BookEditor } from "@/lib/samples/editor";
 import { buildBookView } from "@/lib/books/view";
 import { getBookProgress } from "@/lib/books/progress";
 import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
@@ -24,9 +26,28 @@ import { Disputed } from "@/components/Disputed";
 
 export const dynamic = "force-dynamic";
 
+/** A story's sample, for an admin: its words are read here before its pictures, like a parent's. Everything else is on the sample's own page. */
+async function SampleStory({ editor, bookId, emailsWhenDone, error }: { editor: BookEditor; bookId: string; emailsWhenDone: boolean; error?: string }) {
+  const book = await getBookForUser(editor.id, bookId);
+  if (book?.status !== "story_review") redirect(editor.home);
+  return (
+    <div className="space-y-4">
+      <Link href={editor.home} className="ss-link body-s inline-flex min-h-11 items-center">
+        ← Back to the sample
+      </Link>
+      <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={reviewPages(book.pages)} speed={pictureSpeedOf(book)} emailsWhenDone={emailsWhenDone} error={error} />
+    </div>
+  );
+}
+
+const reviewPages = (pages: Page[]) => pages.filter((p) => p.kind === "story").map((p) => ({ id: p.id, storyNumber: p.storyNumber ?? p.index, text: p.text }));
+
 export default async function BookPageRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const user = await requireOnboardedUser();
-  const book = await getBookForUser(user.id, (await params).id);
+  const { id } = await params;
+  const editor = await bookEditor(user, id);
+  if (editor.sample) return <SampleStory editor={editor} bookId={id} emailsWhenDone={canEmail(user.email)} error={(await searchParams).error} />;
+  const book = await getBookForUser(user.id, id);
   if (!book) notFound();
   // Someone in the book drawn again since it was made: offer their current drawing (lib/books/currentDrawing.ts).
   // Each lookup below reuses the book read above instead of reading it again.
@@ -83,13 +104,12 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   );
   if (book.status === "story_review") {
     const [newer, deletion, sp, rewrites] = await Promise.all([newerDrawingsToShow(user.id, book), bookDeletion(user.id, book.id), searchParams, changesLeft(user.email, book.id, "rewrite")]);
-    const pages = book.pages.filter((p) => p.kind === "story").map((p) => ({ id: p.id, storyNumber: p.storyNumber ?? p.index, text: p.text }));
     return (
       <div className="space-y-4">
         {back}
         {buyNote}
         {cards(newer)}
-        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={pages} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} />
+        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={reviewPages(book.pages)} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} />
         {remove(deletion)}
       </div>
     );

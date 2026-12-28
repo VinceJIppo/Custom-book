@@ -20,6 +20,7 @@ import { startExport, startBooklet, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
+import { bookEditor } from "@/lib/samples/editor";
 import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 
 // Paid actions that wait on AI (a page rewrite, a photo check, a theme draft) answer within
@@ -167,17 +168,22 @@ export async function deleteBookAction(_prev: DeleteBookState | null, fd: FormDa
   redirect(res.ok ? "/?deleted=book" : "/?deleted=missing");
 }
 
+/** The account a book's forms change it as: the parent's own, or for an admin a sample book's (lib/samples/editor.ts). */
+async function editorOf(fd: FormData) {
+  return bookEditor(await getCurrentUser(), String(fd.get("bookId") ?? ""));
+}
+
 /** The parent approved the story: start the pictures. */
 export async function approveStoryAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const id = String(fd.get("bookId") ?? "");
   const res = await approveStory(user.id, id, String(fd.get("pictureSpeed") ?? ""));
-  redirect(res.ok ? `/books/${id}` : `/books/${id}?error=${encodeURIComponent(res.message)}`);
+  redirect(res.ok ? user.home : `/books/${id}?error=${encodeURIComponent(res.message)}`);
 }
 
 /** Save one page's words while reviewing the story (stays on the review screen). */
 export async function reviewTextAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await updatePageText(user.id, String(fd.get("pageId") ?? ""), String(fd.get("text") ?? ""));
   if (!res.ok) return { message: res.message };
   revalidatePath(`/books/${String(fd.get("bookId") ?? "")}`);
@@ -186,11 +192,11 @@ export async function reviewTextAction(_prev: EditState | null, fd: FormData): P
 
 /** Redraw the book's cover, with an optional note. */
 export async function redrawCoverAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const bookId = String(fd.get("bookId") ?? "");
   const res = await requestNewCover(user.id, bookId, String(fd.get("note") ?? ""));
   if (!res.ok) return { message: res.message };
-  redirect(`/books/${bookId}`);
+  redirect(user.home);
 }
 
 /** Switch a book to someone's current drawing, redrawing the pictures they are in (lib/books/currentDrawing.ts). */
@@ -206,14 +212,15 @@ export async function currentDrawingAction(_prev: EditState | null, fd: FormData
 
 /** Admins only: plan and draw every picture of a finished book again (lib/books/redraw.ts). */
 export async function redrawWholeBookAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const me = await getCurrentUser();
   const bookId = String(fd.get("bookId") ?? "");
   const back = (message: string) => redirect(`/books/${bookId}/edit?redrawError=${encodeURIComponent(message)}`);
-  if (!isAdminEmail(user.email)) back(ADMIN_ONLY);
+  if (!isAdminEmail(me.email)) back(ADMIN_ONLY);
+  const user = await bookEditor(me, bookId);
   const res = await redrawWholeBook(user.id, bookId, Number(fd.get("seen") ?? NaN));
   if (!res.ok) back(res.message);
   // The book's page shows the pictures' progress.
-  redirect(`/books/${bookId}`);
+  redirect(user.home);
 }
 
 export interface StoryChangeState {
@@ -224,13 +231,13 @@ export interface StoryChangeState {
 
 /** Rewrite the whole story, or a range of pages, from the parent's notes. */
 export async function changeStoryAction(_prev: StoryChangeState | null, fd: FormData): Promise<StoryChangeState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const bookId = String(fd.get("bookId") ?? "");
   const note = String(fd.get("instruction") ?? "");
   if (fd.get("scope") === "all") {
     const res = await rewriteWholeStory(user.id, bookId, note);
     if (!res.ok) return { message: res.message };
-    redirect(`/books/${bookId}`);
+    redirect(user.home);
   }
   const res = await answerWithin("A pages rewrite", () => rewritePageRange(user.id, bookId, Number(fd.get("from")), Number(fd.get("to")), note), LATE);
   revalidatePath(`/books/${bookId}`);
@@ -238,7 +245,7 @@ export async function changeStoryAction(_prev: StoryChangeState | null, fd: Form
 }
 
 export async function undoStoryChangeAction(_prev: StoryChangeState | null, fd: FormData): Promise<StoryChangeState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const bookId = String(fd.get("bookId") ?? "");
   const res = await undoRewrite(user.id, bookId, String(fd.get("undoTag") ?? ""));
   revalidatePath(`/books/${bookId}`);
@@ -247,7 +254,7 @@ export async function undoStoryChangeAction(_prev: StoryChangeState | null, fd: 
 
 /** Ask for a rewrite of one page while reviewing the story. */
 export async function reviewReviseAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await answerWithin("A page rewrite", () => reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? "")), LATE);
   if (!res.ok) return { message: res.message };
   revalidatePath(`/books/${String(fd.get("bookId") ?? "")}`);
@@ -374,7 +381,7 @@ function editPath(fd: FormData) {
 }
 
 export async function updateTextAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await updatePageText(user.id, String(fd.get("pageId") ?? ""), String(fd.get("text") ?? ""));
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
@@ -382,7 +389,7 @@ export async function updateTextAction(_prev: EditState | null, fd: FormData): P
 }
 
 export async function reviseTextAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await answerWithin("A page rewrite", () => reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? "")), LATE);
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
@@ -390,7 +397,7 @@ export async function reviseTextAction(_prev: EditState | null, fd: FormData): P
 }
 
 export async function artAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const mode = fd.get("mode") === "edit" ? "edit" : "redraw";
   const res = await requestNewArt(user.id, String(fd.get("pageId") ?? ""), mode, opt(fd.get("note")));
   if (!res.ok) return { message: res.message };
@@ -399,7 +406,7 @@ export async function artAction(_prev: EditState | null, fd: FormData): Promise<
 }
 
 export async function layoutAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await changeLayout(user.id, String(fd.get("pageId") ?? ""), String(fd.get("layout") ?? ""), String(fd.get("textZone") ?? "bottom"));
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
@@ -416,7 +423,7 @@ export interface CoverTextState {
 
 /** The edit page's "Title and cover" form: the title, the line under it and the back cover words. */
 export async function saveTitleAndCoverAction(_prev: CoverTextState | null, fd: FormData): Promise<CoverTextState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const bookId = String(fd.get("bookId") ?? "");
   const res = await updateTitleAndCover(user.id, bookId, {
     title: String(fd.get("title") ?? ""),
@@ -433,19 +440,19 @@ export async function saveTitleAndCoverAction(_prev: CoverTextState | null, fd: 
 }
 
 export async function movePageAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   await movePage(user.id, String(fd.get("pageId") ?? ""), fd.get("direction") === "up" ? "up" : "down");
   revalidatePath(`/books/${String(fd.get("bookId") ?? "")}/edit`);
 }
 
 export async function restoreVersionAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   await restoreVersion(user.id, String(fd.get("pageId") ?? ""), String(fd.get("versionId") ?? ""));
   revalidatePath(editPath(fd));
 }
 
 export async function acceptFlaggedAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   await acceptFlagged(user.id, String(fd.get("pageId") ?? ""));
   revalidatePath(editPath(fd));
 }

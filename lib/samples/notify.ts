@@ -1,4 +1,4 @@
-/** Emails to the admins about the sample books: one when a sample is finished, one when making it stops. */
+/** Emails to the admins about the sample books: when a story is ready to read, when a sample is finished and when making it stops. */
 import { emailAdminsOnce } from "../adminMail";
 import { picturesMissing } from "../books/missing";
 import { getConfig } from "../config";
@@ -47,6 +47,31 @@ export async function tellAdminsSampleStopped(storyId: string, event: string) {
   }
 }
 
+/** The draft a sample's book belongs to. By its star as well: the book can stop before the draft has its id. */
+const draftOf = async (book: { id: string; childId: string }) => (await db.sampleDraft.findMany()).find((d) => d.bookId === book.id || (d.people as string[])[0] === book.childId);
+
+/** The words of a sample are written, or written again: an admin reads them before its pictures are painted. Best effort. */
+export async function tellAdminsStoryReady(book: { id: string; childId: string; updatedAt: Date }) {
+  try {
+    const draft = await draftOf(book);
+    if (!draft) return;
+    const title = storyOf(draft.storyId)?.starter.title ?? draft.storyId;
+    const event = `${book.id}:${book.updatedAt.getTime()}`;
+    await tellAdmins({
+      kind: "admin.alert",
+      key: `sample-story:${event}`,
+      windowMs: 24 * HOUR,
+      storyId: draft.storyId,
+      subject: `A sample story is ready to read: ${title}`,
+      heading: "A sample story is ready to read",
+      line: `The words of the sample book for "${title}" are written. Read them, change what you like, then press Draw the pictures. Nothing is painted until you do.`,
+      idempotencyKey: `sample-story-${event}`,
+    });
+  } catch (err) {
+    log.warn("Couldn't email about a sample story", { bookId: book.id, err: errorMessage(err) });
+  }
+}
+
 /**
  * A sample's book was finished, or stopped. Finished is told once for each time it is made from nothing: a
  * picture redrawn later finishes the book again and says nothing. Best effort, like every email about a book.
@@ -55,8 +80,7 @@ export async function tellAdminsOfSample(bookId: string) {
   try {
     const book = await db.book.findUnique({ where: { id: bookId }, select: { id: true, childId: true, status: true, updatedAt: true } });
     if (!book) return;
-    // By its star as well: the book can stop before the draft has its id.
-    const draft = (await db.sampleDraft.findMany()).find((d) => d.bookId === book.id || (d.people as string[])[0] === book.childId);
+    const draft = await draftOf(book);
     if (!draft) return;
     if (book.status === "failed" || (book.status === "ready" && (await picturesMissing(book.id)))) return await tellAdminsSampleStopped(draft.storyId, `${book.id}:${book.updatedAt.getTime()}`);
     if (book.status !== "ready" || draft.toldAt) return;

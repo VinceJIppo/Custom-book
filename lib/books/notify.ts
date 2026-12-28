@@ -11,7 +11,7 @@ import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { wholeRedrawOf } from "./redraw";
 import { brandedHtml } from "../email/layout";
-import { tellAdminsOfSample } from "../samples/notify";
+import { tellAdminsOfSample, tellAdminsStoryReady } from "../samples/notify";
 import { homeScreenUrl } from "../homeScreen/address";
 
 
@@ -108,6 +108,7 @@ export async function notifyBookReady(bookId: string) {
 export async function notifyStoryReady(bookId: string) {
   try {
     const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true } });
+    if (book && isSamplesEmail(book.user.email)) return await tellAdminsStoryReady(book);
     if (!book || !canEmail(book.user.email)) return;
     // Refunded while it was being written.
     if (await unpaidProblem(book.user.email, book.id)) return;

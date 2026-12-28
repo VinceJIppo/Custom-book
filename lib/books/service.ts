@@ -24,7 +24,7 @@ import { underBudget } from "./pages";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { startOfToday } from "../cost/siteBudget";
 import { isPayer } from "../payments/payer";
-import { isHouseAccount, isSamplesEmail, isSamplesUser } from "../samples/account";
+import { isHouseAccount, isSamplesEmail } from "../samples/account";
 import { recent, DAY } from "../rateLimit";
 import type { RecordedUsage } from "../jobs/queue";
 
@@ -338,8 +338,7 @@ export async function retryFailedJobs(userId: string, bookId: string) {
  * pictures still missing are planned and drawn.
  */
 async function startLostWork(book: Pick<Book, "id" | "userId">): Promise<number> {
-  // The words of a sample book (lib/samples) are never waited for.
-  const review = getConfig().STORY_REVIEW && !(await isSamplesUser(book.userId));
+  const review = getConfig().STORY_REVIEW;
   return db.$transaction(async (tx) => {
     const pages = await tx.page.findMany({ where: { bookId: book.id, kind: "story" }, select: { scene: true } });
     const unread = pages.length > 0 && review && pages.every((p) => p.scene == null);

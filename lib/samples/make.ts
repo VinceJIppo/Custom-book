@@ -2,8 +2,8 @@
  * Making a story's sample book on the site itself: an admin presses the button once (makeSample) and the
  * worker does the rest, one small job after another ("sample.make", sampleMakeHandler). Each made-up person
  * (people.ts) is drawn from words, then the book is started like any parent's and the usual jobs write, check
- * and paint it. Only two things differ from a parent's book: nobody pays first, and nobody reads the words
- * before the pictures (lib/jobs/handlers/story.ts).
+ * and paint it. An admin reads the words before the pictures and changes the book the way a parent does
+ * (editor.ts). Only one thing differs from a parent's book: nobody pays first.
  *
  * Every job looks at what is already there and does what is still missing, so one that runs again after a
  * crash or a restart never draws a person or starts a book twice. Work from an earlier round (the draft's
@@ -105,7 +105,7 @@ export async function trySampleAgain(storyId: string): Promise<SampleResult> {
 export async function startSampleOver(storyId: string): Promise<SampleResult> {
   if (!SAMPLE_PEOPLE[storyId]) return { ok: false, message: NOT_CHOSEN };
   const { at, draft } = await sampleState(storyId);
-  if (!draft || (at !== "finished" && at !== "stopped")) return { ok: false, message: "This sample is still being made. Wait until it is finished, then start over." };
+  if (!draft || (at !== "finished" && at !== "stopped" && at !== "reading")) return { ok: false, message: "This sample is still being made. Wait until it is finished, then start over." };
   // The job deletes the earlier people and their book: no draft names them any more.
   await newRoundOf(storyId, draft.round, { people: [], bookId: null, toldAt: null });
   return { ok: true };
