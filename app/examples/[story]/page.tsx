@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,17 +13,20 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ story: string }> };
 
+/** Read once for the page and its title. */
+const readSample = cache(sampleBook);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { story } = await params;
-  const book = sampleBook(story);
+  const book = await readSample(story);
   if (!book) return {};
   return publicMetadata(`/examples/${story}`, `${book.title} | StoryStar`, `Read all of ${book.title}, a sample StoryStar picture book, before you make one starring a child you love.`);
 }
 
-/** One story's whole sample book (lib/samples.ts), for anyone to read before they buy their own. */
+/** One story's whole sample book (lib/samples), for anyone to read before they buy their own. */
 export default async function SampleBookPage({ params }: Props) {
   const { story } = await params;
-  const book = sampleBook(story);
+  const book = await readSample(story);
   if (!book) notFound();
   const user = await getOptionalUser();
   return (

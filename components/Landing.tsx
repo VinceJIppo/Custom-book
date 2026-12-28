@@ -11,7 +11,6 @@ import {
 } from "@/components/brand/BookCover";
 import { PRINT_TIME } from "@/lib/legal/printTime";
 import { giftDayText, type GiftDate } from "@/lib/orders/giftDates";
-import { sampleHref } from "@/lib/samples";
 import { shippedSamples, storyPictures } from "@/lib/themeSamples";
 
 /**
@@ -70,11 +69,14 @@ const TRAIL: Array<
 export function Landing({
   startHref,
   giftDate = null,
+  samples = {},
 }: {
   signedIn: boolean;
   startHref: string;
   /** The next gift day and the last day to order for it (lib/orders/giftDates.ts). */
   giftDate?: GiftDate | null;
+  /** The page each story's sample book is read on, for the stories that have one (lib/samples sampleHrefs). */
+  samples?: Record<string, string>;
 }) {
   // The base stories, each from its own world.
   const stories = houseStories(loadBuiltInThemeFiles()).map(({ theme, starter }) => ({
@@ -219,8 +221,8 @@ export function Landing({
                 <p className="ss-book__detail">
                   {s.summary}
                 </p>
-                {sampleHref(s.id) && (
-                  <Link className="ss-link inline-flex min-h-11 items-center" href={sampleHref(s.id)!} data-testid={`landing-sample-${s.id}`}>
+                {samples[s.id] && (
+                  <Link className="ss-link inline-flex min-h-11 items-center" href={samples[s.id]} data-testid={`landing-sample-${s.id}`}>
                     Read the whole book
                   </Link>
                 )}

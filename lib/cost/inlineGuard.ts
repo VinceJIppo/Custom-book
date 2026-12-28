@@ -9,11 +9,11 @@
  *   who used it up can still fix a name or a note (word checks never wait for the site's free budget:
  *   editing what you've made is never paused),
  * - and only one such call per account at a time.
- * Admins are never limited.
+ * Admins and the sample books are never limited.
  */
 import { db } from "../db";
 import { getConfig } from "../config";
-import { isAdminEmail } from "../admin";
+import { isHouseAccount } from "../samples/account";
 import { freeAllowanceLeft, spendProblem } from "../spending";
 import { hit, DAY, HOUR } from "../rateLimit";
 import { dailyUsage } from "./usage";
@@ -46,7 +46,7 @@ export type InlineRefusal = { reason: "hourly" | "daily" | "allowance" | "unfund
 /** Exactly what inlineCallProblem decides, with why: hourly limit, daily cap, free allowance (photo checks) or the unfunded word-check allowance. */
 export async function inlineCallRefusal(userId: string, kind: "moderation.check" | "photo.check", estimateUsd: number): Promise<InlineRefusal | null> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
-  if (!user || isAdminEmail(user.email)) return null;
+  if (!user || isHouseAccount(user.email)) return null;
   const cfg = getConfig();
   const words = kind === "moderation.check";
   if (!(await hit(kind, userId, words ? cfg.MODERATION_CHECKS_PER_HOUR : cfg.PHOTO_CHECKS_PER_HOUR, HOUR))) {

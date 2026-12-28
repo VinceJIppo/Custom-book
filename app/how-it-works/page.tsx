@@ -1,5 +1,6 @@
 import { publicMetadata } from "@/lib/shareMeta";
 import { getOptionalUser } from "@/lib/auth";
+import { sampleHrefs } from "@/lib/samples";
 import { Landing } from "@/components/Landing";
 
 export const dynamic = "force-dynamic";
@@ -11,5 +12,5 @@ export const generateMetadata = () => publicMetadata("/how-it-works", "How it wo
  */
 export default async function HowItWorks() {
   const user = await getOptionalUser();
-  return <Landing signedIn={!!user} startHref={user ? "/books/new" : "/signin"} />;
+  return <Landing signedIn={!!user} startHref={user ? "/books/new" : "/signin"} samples={await sampleHrefs()} />;
 }

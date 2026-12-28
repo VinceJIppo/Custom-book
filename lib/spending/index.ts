@@ -4,12 +4,13 @@
  * A parent buys a book before it is written (lib/books/paid.ts), so a book's own work is paid for by its
  * order. Before that they can draw their characters: every account that hasn't bought anything has
  * FREE_ACCOUNT_USD of that in all, and all of them together share FREE_DAILY_BUDGET_USD a day.
- * Every cost goes in the spend log (lib/cost/siteBudget.ts). Admins are recorded but never blocked.
+ * Every cost goes in the spend log (lib/cost/siteBudget.ts). Admins and the sample books (lib/samples) are recorded but never blocked.
  */
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { isAdminEmail } from "../admin";
+import { isHouseAccount } from "../samples/account";
 import { log } from "../log";
 import { wasDeletedBefore } from "../accounts/deleted";
 import { isApproved } from "../accounts/mode";
@@ -32,13 +33,13 @@ export async function recordCost(userId: string, costUsd: number, opts: { bookId
 
 /**
  * What an account that hasn't bought anything may still spend on drawings (USD), or null when no such
- * limit applies (an admin, a paying customer, or buying first switched off). It counts every drawing and
+ * limit applies (an admin, the samples account, a paying customer, or buying first switched off). It counts every drawing and
  * check the account ever cost, from the spend log, so deleting drawings never brings any back. An account whose
  * email or inbox had one before gets half, so signing up again isn't a way around it.
  */
 export async function freeAllowanceLeft(user: { id: string; email: string }): Promise<number | null> {
   const cfg = getConfig();
-  if (!cfg.PAY_FIRST || isAdminEmail(user.email) || (await isPayer(user.id))) return null;
+  if (!cfg.PAY_FIRST || isHouseAccount(user.email) || (await isPayer(user.id))) return null;
   const [spent, held, again] = await Promise.all([
     // A book's own work is paid for by its order, or was made before books were bought first.
     db.spendLog.aggregate({ where: { userId: user.id, NOT: [{ kind: { startsWith: "book." } }, { kind: { startsWith: "page." } }] }, _sum: { costUsd: true } }),
@@ -56,7 +57,7 @@ export const ALLOWANCE_USED = "You've used all the free drawings that come with 
  */
 export async function spendProblem(userId: string, estimateUsd: number): Promise<string | null> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true, approval: true } });
-  if (!user || isAdminEmail(user.email)) return null;
+  if (!user || isHouseAccount(user.email)) return null;
   if (!isApproved(user)) return approvalProblem(user.approval);
   // The site's daily budget for accounts that haven't paid.
   const budget = await freeBudgetProblem(user, estimateUsd);

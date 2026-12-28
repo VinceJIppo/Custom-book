@@ -24,7 +24,7 @@ import { underBudget } from "./pages";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { startOfToday } from "../cost/siteBudget";
 import { isPayer } from "../payments/payer";
-import { isAdminEmail } from "../admin";
+import { isHouseAccount, isSamplesUser } from "../samples/account";
 import { recent, DAY } from "../rateLimit";
 import type { RecordedUsage } from "../jobs/queue";
 
@@ -216,7 +216,7 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     const problem = await spendProblem(userId, estimate.totalUsd);
     if (problem) return { ok: false, message: problem };
     // Room for this book and for the pictures of today's other stories still waiting to be read.
-    if (today.costUsd + (await reviewReserve(userId)) + estimate.totalUsd > cfg.DAILY_COST_CAP_USD && !isAdminEmail(owner0.email)) {
+    if (today.costUsd + (await reviewReserve(userId)) + estimate.totalUsd > cfg.DAILY_COST_CAP_USD && !isHouseAccount(owner0.email)) {
       return { ok: false, message: `This book would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Try again tomorrow.` };
     }
   }
@@ -283,7 +283,7 @@ export async function retryProblem(userId: string, bookId: string): Promise<stri
   // that cost nothing (a provider outage, a timeout) can be tried again freely.
   const lastRoundCost = failedJobs.reduce((s, j) => s + Math.max(0, j.costUsd - ((j.usage as RecordedUsage | null)?.earlierCostUsd ?? 0)), 0);
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
-  if (lastRoundCost > 0 && user && !isAdminEmail(user.email) && !(await isPayer(userId))) {
+  if (lastRoundCost > 0 && user && !isHouseAccount(user.email) && !(await isPayer(userId))) {
     // A refused press isn't recorded, so it can't keep the limit closed.
     if ((await recent("book.retry", bookId, DAY)) >= getConfig().FREE_RETRIES_PER_BOOK_PER_DAY) {
       return "This book has been tried again several times in the last day. Please try again tomorrow, or tell us on the contact page and we'll take a look.";
@@ -340,9 +340,11 @@ export async function retryFailedJobs(userId: string, bookId: string) {
  * pictures still missing are planned and drawn.
  */
 async function startLostWork(book: Pick<Book, "id" | "userId">): Promise<number> {
+  // The words of a sample book (lib/samples) are never waited for.
+  const review = getConfig().STORY_REVIEW && !(await isSamplesUser(book.userId));
   return db.$transaction(async (tx) => {
     const pages = await tx.page.findMany({ where: { bookId: book.id, kind: "story" }, select: { scene: true } });
-    const unread = pages.length > 0 && getConfig().STORY_REVIEW && pages.every((p) => p.scene == null);
+    const unread = pages.length > 0 && review && pages.every((p) => p.scene == null);
     const r = await tx.book.updateMany({ where: { id: book.id, status: "failed" }, data: { status: unread ? "story_review" : "generating" } });
     if (r.count !== 1) return 0;
     await tx.page.updateMany({ where: { bookId: book.id, imageStatus: "failed" }, data: { imageStatus: "pending" } });

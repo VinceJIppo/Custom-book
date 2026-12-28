@@ -49,6 +49,7 @@ import { getConfig } from "../config";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { isDeletedEmail } from "../accounts/deleted";
+import { isSamplesEmail } from "../samples/account";
 import { brandedHtml } from "../email/layout";
 import { emailAdminsOnce } from "../adminMail";
 import { withNext } from "./next";
@@ -130,8 +131,8 @@ const EmailSchema = z.string().trim().toLowerCase().email().max(254);
 
 export function normalizeEmail(input: unknown): string | null {
   const r = EmailSchema.safeParse(input);
-  // The placeholder address of a deleted account can never sign in.
-  return r.success && !isDeletedEmail(r.data) ? r.data : null;
+  // The placeholder address of a deleted account can never sign in, nor can the sample books' own account.
+  return r.success && !isDeletedEmail(r.data) && !isSamplesEmail(r.data) ? r.data : null;
 }
 
 export type LinkResult = { ok: true; devLink?: string; devCode?: string } | { ok: false; message: string };
@@ -486,7 +487,7 @@ export async function pruneSignInRecords(now = new Date()) {
 export async function userForSession(sessionToken: string | undefined | null) {
   if (!sessionToken) return null;
   const s = await db.session.findUnique({ where: { tokenHash: hashToken(sessionToken) }, include: { user: true } });
-  if (!s || s.expiresAt < new Date() || s.user.deletedAt) return null;
+  if (!s || s.expiresAt < new Date() || s.user.deletedAt || isSamplesEmail(s.user.email)) return null;
   // Note activity at most once an hour.
   if (Date.now() - s.lastSeenAt.getTime() > 3600_000) await db.session.update({ where: { id: s.id }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
   return s.user;

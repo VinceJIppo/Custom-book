@@ -15,6 +15,7 @@ import { withCostCeiling } from "../cost/ceiling";
 import { getConfig } from "../config";
 import { db } from "../db";
 import { isAdminEmail } from "../admin";
+import { isHouseAccount } from "../samples/account";
 import { isPayer } from "../payments/payer";
 import { BUY_FIRST, giveChangeBack, givesChangeBack, isBookPaid, mustPayFirst, stopUnpaidBook } from "../books/paid";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
@@ -37,7 +38,7 @@ async function paidJobProblem(userId: string, bookId: string | null): Promise<"b
   if (u.approval === "rejected" && !isAdminEmail(u.email)) return "blocked";
   // A bought book's own work is paid for by its order: it never waits for the free accounts' budget.
   if (bookId && mustPayFirst(u.email)) return (await isBookPaid(bookId)) ? null : "unpaid";
-  if (isAdminEmail(u.email) || (await isPayer(userId))) return null;
+  if (isHouseAccount(u.email) || (await isPayer(userId))) return null;
   if (await freeBudgetUsedUp()) return "budget";
   return null;
 }
@@ -257,6 +258,9 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
         where: { id: sheetId, bibleStatus: "pending" },
         data: { bibleStatus: "failed" },
       });
+  } else if (job.type === "sample.make") {
+    const { sampleMakeGaveUp } = await import("../samples/make");
+    await sampleMakeGaveUp(job, _err);
   } else if (job.type === "order.submit") {
     const orderId = (job.payload as { orderId?: string }).orderId;
     const { submitGaveUp } = await import("../orders/service");

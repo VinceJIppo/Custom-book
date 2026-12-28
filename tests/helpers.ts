@@ -6,6 +6,7 @@ import type { BookOptions } from "@/lib/schemas/book";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { resetSignupBackfill } from "@/lib/accounts/signupLog";
 import { resetPayerCache } from "@/lib/payments/payer";
+import { forgetSamples } from "@/lib/samples";
 import type { EmailMessage, EmailProvider } from "@/lib/providers/email/types";
 
 export const sampleChild: ChildSnapshot = {
@@ -48,6 +49,9 @@ export async function resetDb() {
   await db.supportRequest.deleteMany();
   await db.generationJob.deleteMany();
   await db.order.deleteMany();
+  await db.sampleDraft.deleteMany();
+  await db.sampleBook.deleteMany();
+  forgetSamples();
   await db.page.deleteMany();
   await db.book.deleteMany();
   await db.familyPhotoCrop.deleteMany();

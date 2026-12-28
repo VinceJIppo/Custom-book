@@ -56,7 +56,7 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   {
     href: "/admin/samples",
     label: "Sample books",
-    purpose: "The sample book for every story. Page through the finished ones and the placeholders still to be made.",
+    purpose: "The sample book for every story. Make one, look it over, then publish it for everyone to read.",
   },
   {
     href: "/admin/support",

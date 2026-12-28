@@ -59,9 +59,9 @@ describe("sharing and search", () => {
     expect([size.width, size.height]).toEqual([1200, 630]);
     expect(fs.readFileSync("app/page.tsx", "utf8")).toContain('"StoryStar | Picture books where your child is the star"');
   });
-  it("lists only pages that exist and that anyone can read, and never hides a gift's noindex", () => {
+  it("lists only pages that exist and that anyone can read, and never hides a gift's noindex", async () => {
     const base = getConfig().APP_URL;
-    expect(sitemap().map((p) => p.url)).toEqual(PUBLIC_PAGES.map((p) => new URL(p, base).href));
+    expect((await sitemap()).map((p) => p.url)).toEqual(PUBLIC_PAGES.map((p) => new URL(p, base).href));
     for (const p of PUBLIC_PAGES) expect(fs.existsSync(`app${p === "/" ? "" : p}/page.tsx`), p).toBe(true);
     expect(robots().sitemap).toBe(new URL("/sitemap.xml", base).href);
     expect(JSON.stringify(robots().rules)).not.toContain("gift");

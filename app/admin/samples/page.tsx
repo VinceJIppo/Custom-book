@@ -3,27 +3,37 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
-import { allStories } from "@/lib/samplePlaceholders";
-import { hasSample } from "@/lib/samples";
+import { db } from "@/lib/db";
+import { allStories } from "@/lib/samples";
+import { SAMPLE_PEOPLE } from "@/lib/samples/people";
+import { sampleStages, type SampleStage } from "@/lib/samples/state";
 import { storyPictures } from "@/lib/themeSamples";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sample books | StoryStar" };
 
-/** Every story with its sample book: finished, or still a stand-in to page through. */
+const STAGE: Record<SampleStage, string> = { unchosen: "Placeholder", ready: "Ready to make", making: "Being made", stopped: "Stopped", finished: "Ready to publish" };
+
+/** Every story with where its sample book stands. */
 export default async function AdminSamples() {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
-  const stories = allStories().map(({ theme, starter }) => ({ id: starter.id, title: starter.title, ready: hasSample(starter.id), cover: storyPictures(theme.id, [starter.id])[starter.id] }));
-  const ready = stories.filter((s) => s.ready).length;
+  const [stages, rows] = await Promise.all([sampleStages(), db.sampleBook.findMany({ select: { storyId: true } })]);
+  const published = new Set(rows.map((r) => r.storyId));
+  const stories = allStories().map(({ theme, starter: { id, title } }) => {
+    const stage = stages.get(id) ?? (SAMPLE_PEOPLE[id] ? "ready" : "unchosen");
+    // A published one says what is happening to its next version only while something is.
+    const state = !published.has(id) ? STAGE[stage] : stage === "making" || stage === "stopped" ? `Published. New one: ${STAGE[stage].toLowerCase()}` : "Published";
+    return { id, title, state, cover: storyPictures(theme.id, [id])[id] };
+  });
   return (
     <div className="space-y-6">
       <BackToAdmin />
       <div className="max-w-2xl">
         <h1 className="heading">Sample books</h1>
         <p className="mt-2 text-ink-muted" data-testid="samples-ready">
-          {ready} of {stories.length} finished. The rest are placeholders that only admins can see. Customers see a sample once it is finished.
+          {published.size} of {stories.length} published. Open a story to make its sample, look it over and publish it. Customers see a sample only once it is published.
         </p>
       </div>
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4" data-testid="samples">
@@ -33,7 +43,7 @@ export default async function AdminSamples() {
               {s.cover && <img src={s.cover} alt="" loading="lazy" className="mb-3 block aspect-square w-full rounded-[var(--radius-book)] object-cover shadow-book" />}
               {s.title}
             </Link>
-            <p className="body-s mt-1 text-ink-muted">{s.ready ? "Finished" : "Placeholder"}</p>
+            <p className="body-s mt-1 text-ink-muted">{s.state}</p>
           </li>
         ))}
       </ul>

@@ -17,7 +17,7 @@ import { VIGNETTE_STYLES } from "../schemas/theme";
 import { storyContextFor } from "./context";
 import { getConfig } from "../config";
 import { dailyUsage } from "../cost/usage";
-import { isAdminEmail } from "../admin";
+import { isHouseAccount } from "../samples/account";
 import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
 import { IMAGE_PRICES, PLANNING_IMAGE_PRICE } from "../cost/prices";
 import { imageProviderChoice } from "../providers/registry";
@@ -82,9 +82,9 @@ export async function underBudget(userId: string, usd: number, bookId?: string):
 export async function underDailyCap(userId: string, usd: number): Promise<string | null> {
   const account = await accountProblem(userId);
   if (account) return account;
-  // Admins are charged but never blocked.
+  // Admins and the sample books are charged but never blocked.
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
-  if (user && isAdminEmail(user.email)) return null;
+  if (user && isHouseAccount(user.email)) return null;
   const cap = getConfig().DAILY_COST_CAP_USD;
   const today = await dailyUsage(userId);
   return today.costUsd + usd > cap ? `That's more than we can make for one family in a day. Please try again tomorrow.` : null;

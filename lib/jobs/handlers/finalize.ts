@@ -4,6 +4,7 @@ import { getConfig } from "../../config";
 import { getVisionProvider } from "../../providers/registry";
 import { enqueue } from "../queue";
 import { errorMessage, log } from "../../log";
+import { isSamplesUser } from "../../samples/account";
 
 /** The whole-book check's fields on Book.outline (lib/jobs/handlers/bookCheck.ts). */
 type CheckOutline = { bookCheckKey?: unknown; bookCheck?: unknown } | null;
@@ -121,7 +122,8 @@ export async function maybeFinalizeBook(bookId: string, opts: { coverJobId?: str
     await notifyBookReady(bookId);
     // Print files are made in the background so "Order" is ready when the parent is.
     try {
-      if (!getConfig().AUTO_PRINT_FILES) return true;
+      // A sample book (lib/samples) is only ever read on the site.
+      if (!getConfig().AUTO_PRINT_FILES || (await isSamplesUser(book.userId))) return true;
       const { ensurePrintFiles } = await import("../../books/export");
       await ensurePrintFiles(book.userId, bookId);
     } catch {
