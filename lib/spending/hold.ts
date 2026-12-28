@@ -9,7 +9,7 @@ import { getConfig } from "../config";
 import { getStoryProvider, imageProviderChoice } from "../providers/registry";
 import { picturePrices } from "../cost/pictures";
 import { BOOK_CHECK_USD, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "../cost/prices";
-import { estimateBookCost } from "../cost/estimate";
+import { crowdPasses, estimateBookCost, pictureExtras } from "../cost/estimate";
 import { ceilingFor, oneTryUsd, storyTryUsd } from "../cost/ceiling";
 import { INPUT_TOKENS, LARGEST_PAGES_CALL, MAX_TOKENS } from "../providers/anthropic/limits";
 import { verseShape } from "../schemas/storyText";
@@ -32,6 +32,12 @@ export function jobEstimate(type: string): number {
   // Clearing up after a deleted account or book never costs anything.
   if (type === "account.sweep" || type === "book.sweep") return 0;
   return 0.05;
+}
+
+/** A high-side figure for drawing this many of a finished book's pictures again. `castSize` is how many people are in the book beside the hero. */
+export function redrawsUsd(pictures: number, castSize: number): number {
+  const { crowd, vision } = pictureExtras(castSize);
+  return pictures * jobEstimate("page.illustrate") + (crowd ? crowdPasses(pictures, imageProviderChoice(), vision ?? "mock").usd : 0);
 }
 
 /**

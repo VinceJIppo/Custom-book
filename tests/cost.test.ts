@@ -10,16 +10,16 @@ import { GeminiImageProvider } from "@/lib/providers/gemini/image";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
 import { resetProviders } from "@/lib/providers/registry";
 import { sampleEstimateUsd } from "@/lib/samples/make";
-import { jobCeilingUsd, jobEstimate } from "@/lib/spending/hold";
+import { jobCeilingUsd, jobEstimate, redrawsUsd } from "@/lib/spending/hold";
 
-/** A page at the standard 2K: the picture ($0.0504) and up to 6 reference pictures ($0.0017 each). */
-const PAGE = 0.0504 + 6 * 0.0017;
+/** A page at the standard 2K: the picture ($0.0504) and up to 5 reference pictures ($0.0017 each). */
+const PAGE = 0.0504 + 5 * 0.0017;
 /** The set picture at 1K, and its layout sketch. */
 const SET = 0.0336 + 0.0017;
 
 const kept = { ...process.env };
 afterEach(() => {
-  for (const k of ["IMAGE_PROVIDER", "GEMINI_PAGE_SIZE", "GEMINI_IMAGE_MODEL", "GEMINI_API_KEY"]) {
+  for (const k of ["IMAGE_PROVIDER", "GEMINI_PAGE_SIZE", "GEMINI_IMAGE_MODEL", "GEMINI_API_KEY", "VISION_PROVIDER", "ANTHROPIC_API_KEY"]) {
     if (kept[k] === undefined) delete process.env[k];
     else process.env[k] = kept[k];
   }
@@ -68,7 +68,9 @@ describe("cost", () => {
     const e = estimateBookCost({ storyPages: 16, storyProvider: "anthropic", storyModel: "claude-sonnet-5-5", imageProvider: "mock", upscaler: "mock" });
     expect(e.totalUsd).toBeGreaterThan(0.1);
     expect(e.totalUsd).toBeLessThan(1); // plan, draft, review, rewrite, review, polish, art direction
-    expect(e.withRealImagesUsd).toBeGreaterThan(e.totalUsd);
+    // What it would cost with Gemini on: everything the real estimate counts.
+    const args = { storyPages: 16, storyProvider: "anthropic", storyModel: "claude-sonnet-5-5", upscaler: "mock", setPicture: true, bookCheck: true };
+    expect(estimateBookCost({ ...args, imageProvider: "mock", vision: "mock" }).withRealImagesUsd).toBeCloseTo(estimateBookCost({ ...args, imageProvider: "gemini", vision: "anthropic" }).totalUsd, 2);
   });
 });
 
@@ -81,18 +83,18 @@ describe("picture prices follow the settings", () => {
   it("a picture is priced at the size and by the model the site draws with", () => {
     expect(picturePrices("gemini").perIllustration).toBeCloseTo(PAGE, 9); // the standard setting, 2K
     settings({ GEMINI_PAGE_SIZE: "1K" });
-    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.0336 + 6 * 0.0017, 9);
+    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.0336 + 5 * 0.0017, 9);
     settings({ GEMINI_PAGE_SIZE: "4K" });
     const at4K = picturePrices("gemini").perIllustration;
-    expect(at4K).toBeCloseTo(0.113 + 6 * 0.0017, 9);
+    expect(at4K).toBeCloseTo(0.113 + 5 * 0.0017, 9);
     // "auto" draws full pages at 4K.
     settings({ GEMINI_PAGE_SIZE: "auto" });
     expect(picturePrices("gemini").perIllustration).toBe(at4K);
     settings({ GEMINI_PAGE_SIZE: "2K", GEMINI_IMAGE_MODEL: "gemini-3-pro-image" });
-    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.134 + 6 * 0.0011, 9);
+    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.134 + 5 * 0.0011, 9);
     // A model that isn't in the table is priced like the dearest, as the adapter charges it.
     settings({ GEMINI_IMAGE_MODEL: "some-new-model" });
-    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.134 + 6 * 0.0011, 9);
+    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.134 + 5 * 0.0011, 9);
     // No provider set up yet: planned at Gemini's price. The offline one is free.
     expect(picturePrices("none yet")).toEqual(picturePrices("gemini"));
     expect(picturePrices("mock")).toEqual({ perIllustration: 0, perSet: 0, perSheetOption: 0 });
@@ -102,20 +104,20 @@ describe("picture prices follow the settings", () => {
     const data = await sharp({ create: { width: 32, height: 32, channels: 3, background: "#ffffff" } }).png().toBuffer();
     const image = { data, mimeType: "image/png" as const, width: 32, height: 32 };
     const fetchImpl = (async () => Response.json({ steps: [{ type: "model_output", content: [{ type: "image", data: data.toString("base64"), mime_type: "image/png" }] }] })) as typeof fetch;
-    // The hero, 3 more people, the set picture and its sketch.
+    // The hero, up to 3 more people and the set picture. The set picture itself sends its layout sketch.
     const request = (people: number, kind?: "set") =>
       ({
         characterRef: kind ? null : image, bible: null, childName: "Mia", style: "crayon", aspect: 1, targetPx: { widthPx: 2625, heightPx: 2625 }, textZone: null, layout: "fullBleed", palette: ["#ffffff"], label: "Page 1", kind,
         scene: { action: "waves", characters: ["Mia"], setting: "a hill", mood: "happy", framing: "wide", mustShow: [] },
         cast: Array.from({ length: people }, (_, i) => ({ name: `Person ${i}`, label: "a friend", image, bible: null })),
-        set: { world: "hills", indoor: false, place: { name: "Hill", layout: "a hill" }, props: [], ...(kind ? {} : { plate: { image, same: true } }), sketch: { image } },
+        set: { world: "hills", indoor: false, place: { name: "Hill", layout: "a hill" }, props: [], ...(kind ? { sketch: { image } } : { plate: { image, same: true } }) },
       }) as unknown as IllustrationRequest;
     for (const model of ["gemini-nano-banana-2.1", "gemini-3-pro-image"]) {
       for (const size of ["1K", "2K", "4K"] as const) {
         settings({ GEMINI_IMAGE_MODEL: model, GEMINI_PAGE_SIZE: size });
         const g = new GeminiImageProvider({ apiKey: "k", model, pageSize: size, fetchImpl });
         const price = picturePrices("gemini");
-        const full = await g.generateIllustration(request(MAX_PAGE_REFERENCES - 3));
+        const full = await g.generateIllustration(request(MAX_PAGE_REFERENCES - 2));
         expect(full.usage.costUsd).toBeCloseTo(price.perIllustration, 9);
         expect((await g.generateIllustration(request(0))).usage.costUsd).toBeLessThan(price.perIllustration);
         expect((await g.generateIllustration(request(0, "set"))).usage.costUsd).toBeCloseTo(price.perSet, 9);
@@ -131,7 +133,7 @@ describe("picture prices follow the settings", () => {
     const at2K = estimateBookCost(real).totalUsd;
     expect(at2K).toBeGreaterThan(3.5);
     expect(at2K).toBeLessThan(4.3);
-    expect(estimateBookCost(real).lines[1]).toEqual({ label: "21 illustrations (gemini)", usd: 1.27 });
+    expect(estimateBookCost(real).lines[1]).toEqual({ label: "21 illustrations (gemini)", usd: 1.24 });
     settings({ GEMINI_PAGE_SIZE: "4K" });
     expect(estimateBookCost(real).totalUsd).toBeGreaterThan(at2K + 1.5);
     settings({ IMAGE_PROVIDER: "gemini", GEMINI_PAGE_SIZE: "2K", GEMINI_API_KEY: "placeholder" });
@@ -150,6 +152,14 @@ describe("picture prices follow the settings", () => {
       // The $2 that comes with an account covers 16 drawings started at once, as it always has.
       expect(drawingsCoveredFor(2, 0, sheetRoomUsd(), jobEstimate("character.sheet"))).toBe(16);
     }
+  });
+
+  it("drawing a finished book's pictures again counts a big family's crowded pages", () => {
+    settings({ IMAGE_PROVIDER: "gemini", GEMINI_API_KEY: "placeholder", VISION_PROVIDER: "anthropic", ANTHROPIC_API_KEY: "placeholder" });
+    resetProviders();
+    expect(redrawsUsd(25, 3)).toBeCloseTo(25 * (PAGE + 0.03), 9);
+    expect(redrawsUsd(25, 4)).toBeCloseTo(25 * (PAGE + 0.03) + 13 * (PAGE + 0.06), 9);
+    expect(redrawsUsd(0, 9)).toBe(0);
   });
 
   it("overnight halves the pages and the cover, never what is drawn on its own", () => {

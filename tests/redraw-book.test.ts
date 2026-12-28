@@ -413,8 +413,8 @@ describe("an admin redraws the whole book", () => {
     };
     const estimate = await atGeminiPrices(async () => wholeRedrawEstimate(12));
     // The new plans, 13 pictures, their checks and usual redraws, the set picture, and the look at the whole book.
-    // At the site's 2K: $0.0504 a picture and up to 6 reference pictures at $0.0017. The set picture is 1K.
-    const page = 0.0504 + 6 * 0.0017;
+    // At the site's 2K: $0.0504 a picture and up to 5 reference pictures at $0.0017. The set picture is 1K.
+    const page = 0.0504 + 5 * 0.0017;
     const cents = (n: number) => Math.round(n * 100) / 100;
     expect(estimate.lines.map((l) => l.usd)).toEqual([cents(artDirectionUsd(12)), cents(13 * page), 0, cents(17 * 0.02 + 4 * page), cents(0.0336 + 0.0017 + 0.02), cents(0.2 + 2 * (page + 0.02))]);
     expect(estimate.totalUsd).toBeGreaterThan(2);

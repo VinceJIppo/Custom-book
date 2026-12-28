@@ -21,7 +21,7 @@ import { db } from "../db";
 import { changesProblem, countChanges, isBookPaid, switchIncluded } from "./paid";
 import { enqueue } from "../jobs/queue";
 import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
-import { bookSpentSoFar, jobEstimate } from "../spending/hold";
+import { bookSpentSoFar, redrawsUsd } from "../spending/hold";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { CharacterBibleSchema, SceneSchema, type CharacterBible, type Scene } from "../schemas/story";
 import { heroIsGrownUp, heroIsPet, type CastMemberSnapshot } from "../schemas/child";
@@ -31,6 +31,7 @@ import { hasName, heroCallName } from "./familyNames";
 import { bookLooks, guideNames, guideWithLook, lookFor } from "./realLooks";
 import { freshScene } from "./state";
 import { underBudget } from "./pages";
+import { castSizeOf } from "./redraw";
 
 /** A book can switch drawings while its story is read and once its pictures are finished. */
 const SWITCHABLE = new Set(["story_review", "ready"]);
@@ -231,7 +232,7 @@ async function newerFor(userId: string, book: BookRow): Promise<NewerDrawing[]> 
         pages: drawn.pages.map((x) => x.storyNumber),
         cover: drawn.cover,
         changes: changesIn(drawn),
-        estimateUsd: Math.round(pictures * jobEstimate("page.illustrate") * 100) / 100,
+        estimateUsd: Math.round(redrawsUsd(pictures, castSizeOf(book)) * 100) / 100,
       });
       continue;
     }
@@ -253,7 +254,7 @@ async function newerFor(userId: string, book: BookRow): Promise<NewerDrawing[]> 
       pages: drawn.pages.map((x) => x.storyNumber),
       cover: drawn.cover,
       changes: changesIn(drawn),
-      estimateUsd: Math.round(pictures * jobEstimate("page.illustrate") * 100) / 100,
+      estimateUsd: Math.round(redrawsUsd(pictures, castSizeOf(book)) * 100) / 100,
     });
   }
   return out;
@@ -305,7 +306,7 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   const drawn = finished ? await whereDrawn(book, ctx, who, others) : NOWHERE;
   const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
   const changes = changesIn(drawn);
-  const usd = pictures * jobEstimate("page.illustrate");
+  const usd = redrawsUsd(pictures, castSizeOf(book));
   let included = false;
   if (pictures > 0) {
     const owner = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });

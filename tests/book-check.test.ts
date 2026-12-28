@@ -492,8 +492,8 @@ describe("the whole-book check", () => {
     await drainQueue();
     expect((await approveAtGeminiPrices(checked)).ok).toBe(true);
     // 12 pages and the cover; their checks (17, this checker's at $0.02) and usual redraws (4); then the look at
-    // the whole book ($0.20) and ceil(12/8) = 2 redraws with their checks. A picture is $0.0504 at 2K, with up to 6 references.
-    const page = 0.0504 + 6 * 0.0017;
+    // the whole book ($0.20) and ceil(12/8) = 2 redraws with their checks. A picture is $0.0504 at 2K, with up to 5 references.
+    const page = 0.0504 + 5 * 0.0017;
     const cents = (n: number) => Math.round(n * 100) / 100;
     expect(await held(checked)).toBeCloseTo(cents(13 * page) + cents(17 * 0.02 + 4 * page) + cents(0.2 + 2 * (page + 0.02)), 9);
     resetProviders({ image: images, vision: new MockVisionProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });

@@ -85,10 +85,18 @@ export function estimatePictures(args: PictureArgs): number {
   return round(pictureLines(args).reduce((s, l) => s + l.usd, 0));
 }
 
-/** The pictures drawn once each with Gemini (what they would cost with a real image provider). */
+/** The same picture lines with Gemini and a real checker (what they would cost with a real image provider). */
 function realPicturesUsd(args: PictureArgs) {
-  const real = picturePrices("gemini");
-  return (args.storyPages + 1) * real.perIllustration + (args.setPicture ? real.perSet : 0);
+  return estimatePictures({ ...args, imageProvider: "gemini", vision: "anthropic" });
+}
+
+/**
+ * A big family: about half the pages are crowded, and those need about one fix pass each (an edit and a check
+ * that reads everyone's drawings, about twice a usual check) for someone missing or drawn like someone else.
+ */
+export function crowdPasses(pictures: number, imageProvider: string, vision: string): { passes: number; usd: number } {
+  const passes = vision === "mock" || imageProvider === "mock" ? 0 : Math.ceil(pictures / 2);
+  return { passes, usd: passes * (picturePrices(imageProvider).perIllustration + 2 * (VISION_CHECK_USD[vision] ?? 0.02)) };
 }
 
 /** A book's picture lines: every page and the cover, their print upscales (made here, so free), the checks and usual redraws, the set picture and the look at the whole book. */
@@ -108,12 +116,8 @@ function pictureLines(args: PictureArgs): CostLine[] {
     const checks = Math.ceil(illustrations * 1.25);
     lines.push({ label: `Picture checks (${checks}: likeness and words match) and occasional redraws`, usd: round(checks * (VISION_CHECK_USD[vision] ?? 0.02) + Math.ceil(illustrations / 4) * img.perIllustration) });
   }
-  // A big family: about half the pages are crowded, and those need about one fix pass each (an edit and a check
-  // that reads everyone's drawings, about twice a usual check) for someone missing or drawn like someone else.
-  if (args.crowd && vision !== "mock" && args.imageProvider !== "mock") {
-    const crowded = Math.ceil(illustrations / 2);
-    lines.push({ label: `Family fix passes on crowded pages (about ${crowded}: someone missing or drawn like someone else)`, usd: round(crowded * (img.perIllustration + 2 * (VISION_CHECK_USD[vision] ?? 0.02))) });
-  }
+  const crowd = args.crowd ? crowdPasses(illustrations, args.imageProvider, vision) : null;
+  if (crowd?.passes) lines.push({ label: `Family fix passes on crowded pages (about ${crowd.passes}: someone missing or drawn like someone else)`, usd: round(crowd.usd) });
   if (args.setPicture) lines.push({ label: "1 set picture (drawn once and matched by every page)", usd: round(img.perSet + (VISION_CHECK_USD[vision] ?? 0.02)) });
   // The whole-book check runs only with a real checker and real pictures; it usually asks for about one redraw per 8 pages.
   if (args.bookCheck && vision !== "mock" && args.imageProvider !== "mock") {

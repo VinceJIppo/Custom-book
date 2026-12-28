@@ -9,6 +9,7 @@ import { enqueue, enqueueMany } from "../jobs/queue";
 import { PictureSpeedSchema, type PictureSpeed } from "../schemas/book";
 import { plansAreStale } from "./review";
 import { getConfig } from "../config";
+import { isBookPaid } from "./paid";
 import { plateOf, setOf } from "./set";
 import { castSizeOf, queueWholeRedraw, wholeRedrawOf } from "./redraw";
 
@@ -84,7 +85,10 @@ async function approveStoryLocked(userId: string, bookId: string, speed?: string
   const options = { ...(book.options as object), ...(chosen.success ? { pictureSpeed: chosen.data } : {}) };
   // The budget check and the save that sets the pictures' money aside, together (see withSiteLock).
   return withSiteLock(async () => {
-  const problem = await underBudget(userId, picturesUsd, book.id);
+  // A bought book is never refused for its own size alone, or no day would ever be the right one: one that needs
+  // more than the whole daily limit can start on a day with nothing else. All of it is still set aside.
+  const cap = getConfig().DAILY_COST_CAP_USD;
+  const problem = await underBudget(userId, cap > 0 && (await isBookPaid(book.id)) ? Math.min(picturesUsd, cap) : picturesUsd, book.id);
   if (problem) return { ok: false as const, message: /make for one family in a day/.test(problem) ? "Your story is saved. That's all the pictures we can paint for one family in a day, so please approve it again tomorrow." : problem };
   // What the book may still cost from here: what it has spent plus the pictures (the hold).
   const estimatedCostUsd = (await bookSpentSoFar(book.id)) + jobEstimate("book.artdirect") + picturesUsd;

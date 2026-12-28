@@ -18,9 +18,10 @@ export interface PicturePrices {
 
 /**
  * The most reference pictures a page sends (lib/jobs/handlers/illustrate.ts): the hero's drawing, 3 more
- * (3 people, or 2 and the family lineup), the set picture and its layout sketch. An edit sends at most 5.
+ * (3 people, or 2 and the family lineup) and the set picture. An edit sends as many: the picture, the hero's
+ * drawing and 3 more.
  */
-export const MAX_PAGE_REFERENCES = 6;
+export const MAX_PAGE_REFERENCES = 5;
 /** The set picture sends its layout sketch at most. */
 const MAX_SET_REFERENCES = 1;
 /** A character drawing sends up to 3 photos (or the chosen drawing) and the earlier drawing, with one to spare. */

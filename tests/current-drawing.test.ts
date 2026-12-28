@@ -17,6 +17,7 @@ import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { getStorage } from "@/lib/storage";
 import { MockImageProvider } from "@/lib/providers/image/mock";
 import { MockUpscaler } from "@/lib/providers/upscale/mock";
+import { MockVisionProvider } from "@/lib/providers/vision/mock";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
@@ -27,6 +28,7 @@ import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { getBookProgress } from "@/lib/books/progress";
 import { orderableExports } from "@/lib/orders/service";
 import { restoreVersion } from "@/lib/books/pages";
+import { bookSpentSoFar, jobEstimate, redrawsUsd } from "@/lib/spending/hold";
 import { SITE_BUSY } from "@/lib/spending/lock";
 import { holdSiteLock, makeUser, resetDb } from "./helpers";
 
@@ -249,6 +251,30 @@ describe("using someone's current drawing in a book", () => {
     expect((await orderableExports(userId, bookId)).exports).toEqual([]);
     const version = await db.pageVersion.findFirstOrThrow({ where: { pageId: page2.id } });
     expect(await restoreVersion(userId, page2.id, version.id)).toEqual({ ok: false, message: "This page's picture is being drawn. Restore it once it's done." });
+  });
+
+  it("sets aside a big family's crowded pages too, and says so in the price", async () => {
+    const bookId = await finishedBook();
+    await drawKarlaAgain();
+    const { castSnapshot } = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+    const karla = (castSnapshot as Array<Record<string, unknown>>)[0];
+    const more = ["Ava", "Ben", "Cora"].map((name) => ({ ...karla, id: `person-${name}`, name, characterSheetId: null }));
+    await db.book.update({ where: { id: bookId }, data: { castSnapshot: [karla, ...more] as Prisma.InputJsonValue } });
+    const checker = Object.assign(new MockVisionProvider(), { name: "anthropic" });
+    resetProviders({ image: new MockImageProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider(), vision: checker });
+    process.env.IMAGE_PROVIDER = "gemini";
+    resetConfigCache();
+    try {
+      const usual = 3 * jobEstimate("page.illustrate");
+      const family = redrawsUsd(3, 4);
+      expect(family).toBeGreaterThan(usual + 0.2);
+      expect((await newerDrawings(userId, bookId))[0]).toMatchObject({ name: "Karla", pages: [2, 5], cover: true, estimateUsd: Math.round(family * 100) / 100 });
+      expect(await switchToCurrentDrawing(userId, bookId, karlaId)).toEqual({ ok: true, pictures: 3 });
+      expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).estimatedCostUsd! - (await bookSpentSoFar(bookId))).toBeCloseTo(family, 9);
+    } finally {
+      delete process.env.IMAGE_PROVIDER;
+      resetConfigCache();
+    }
   });
 
   it("finds a page a parent's picture change put Karla on, and never a page whose plan sends her away", async () => {

@@ -188,9 +188,9 @@ Adapter: `lib/providers/stripe/payment.ts` (stripe-node 23.2.0), checked against
 ## Upscaler
 
 `lib/providers/upscale/sharp.ts`: Lanczos resize to the exact print size, center crop to
-the layout's aspect, sRGB, tagged 300 ppi. Because Gemini renders full pages at 4K
-(4096 px) and print needs 2625 px, this is a downscale or a small upscale (2K art for
-picture-on-top pages is about 1.04x). A hosted super-resolution model (Real-ESRGAN on
+the layout's aspect, sRGB, tagged 300 ppi. Print needs 2625 px for a full page: Gemini's 2K
+art (2048 px, the default) is enlarged about 1.28x, and 4K art (4096 px, with
+`GEMINI_PAGE_SIZE` 4K or auto) is made smaller. A hosted super-resolution model (Real-ESRGAN on
 Replicate) can be added behind the same interface. Its docs page renders with JavaScript
 and couldn't be read from this environment, so it wasn't built.
 
@@ -198,11 +198,16 @@ and couldn't be read from this environment, so it wasn't built.
 
 | | 12 pages | 16 pages | 24 pages |
 |---|---|---|---|
-| Gemini + Claude | $2.53 | $3.24 | $4.67 |
-| OpenAI + Claude | $5.67 | $7.30 | $10.58 |
+| Gemini at 2K (default) + Claude | $2.84 | $3.37 | $4.53 |
+| Gemini at 4K or auto + Claude | $4.02 | $4.88 | $6.72 |
+| OpenAI + Claude | $7.67 | $9.42 | $13.23 |
 
-These assume every page at 4K, a likeness check per page, and a redraw on a quarter of
-pages. Typical real cost is lower: roughly $2 for a 16-page Gemini book.
+These count a check of every picture, a redraw on a quarter of pages, the set picture, and the look
+at the whole book with a few redraws after it. A book with more than 3 people beside the hero costs
+more (its crowded pages need fix passes): $3.67, $4.44 and $6.08 with Gemini at 2K. Real cost is
+usually lower, and with `PICTURE_CHECK=flag` (the default) most of those redraws never happen: what
+each job really cost is on the admin's AI spend page. A dearer provider or size can take one book
+past `DAILY_COST_CAP_USD` ($10), so raise that with it.
 One character drawing costs about $0.05 to $0.06 with Gemini (CHARACTER_SHEET_OPTIONS=1; each extra option adds the same).
 
 ## Comparison script

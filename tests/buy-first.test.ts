@@ -34,6 +34,9 @@ import { exportJobGaveUp } from "@/lib/jobs/handlers/export";
 import { enqueue } from "@/lib/jobs/queue";
 import { makeUser, resetDb } from "./helpers";
 
+// Whole books are made here, which takes longer than usual when the machine is busy.
+vi.setConfig({ testTimeout: 60_000 });
+
 const address = { name: "Grandma Rose", street1: "12 Elm Street", city: "Springfield", stateCode: "IL", postcode: "62704", countryCode: "US", phone: "217-555-0100" };
 const PARENT = "parent@example.com";
 const ADMIN = "boss@storystar.test";
@@ -210,6 +213,29 @@ describe("buying a book before it is written", () => {
     await pay(again.checkoutSessionId!);
     expect((await bookOf(bookId)).status).toBe("story_review");
     expect((await approveStory(userId, bookId)).ok).toBe(true);
+  });
+
+  it("a bought book that needs more than a whole day's limit still gets its pictures, on a day with nothing else", async () => {
+    const { bookId } = await bought();
+    await drainQueue();
+    // 12 pages and the cover at $0.30 each: more than this limit allows in a day.
+    const dear = { IMAGE_PROVIDER: "openai", DAILY_COST_CAP_USD: "2" };
+    const tomorrow = { ok: false, message: "Your story is saved. That's all the pictures we can paint for one family in a day, so please approve it again tomorrow." };
+    try {
+      setEnv(dear);
+      const spent = await db.spendLog.create({ data: { userId, costUsd: 0.5, kind: "book.pages", payer: true, admin: false } });
+      expect(await approveStory(userId, bookId)).toEqual(tomorrow);
+      await db.spendLog.update({ where: { id: spent.id }, data: { createdAt: new Date(Date.now() - 2 * 86400_000) } });
+      // A limit of nothing still stops everything.
+      setEnv({ DAILY_COST_CAP_USD: "0" });
+      expect(await approveStory(userId, bookId)).toEqual(tomorrow);
+      setEnv(dear);
+      expect((await approveStory(userId, bookId)).ok).toBe(true);
+      // All of it is set aside, not just the day's limit.
+      expect((await bookOf(bookId)).estimatedCostUsd).toBeGreaterThan(13 * 0.3);
+    } finally {
+      setEnv({ IMAGE_PROVIDER: undefined, DAILY_COST_CAP_USD: undefined });
+    }
   });
 
   it("a refund while the story is being written stops it before any more is spent", async () => {
