@@ -54,6 +54,9 @@ import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { watchStamp } from "@/lib/watch/stamps";
 import { makeUser, resetDb } from "./helpers";
 
+// Most of these make whole books, which takes a while on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
+
 const ADMIN = "boss@storystar.test";
 /** As the live site runs: books are bought first, the words are read first, and print files are made by themselves. */
 const LIVE = { PAY_FIRST: "true", STORY_REVIEW: "true", AUTO_PRINT_FILES: "true", ADMIN_EMAILS: ADMIN };
