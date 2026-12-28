@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { ART_STYLES, ART_STYLE_LABELS, type ArtStyle } from "@/lib/schemas/theme";
@@ -55,14 +55,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
   const [level, setLevel] = useState<ReadingLevel>(defaultReadingLevel);
   const [speed, setSpeed] = useState<"now" | "overnight">("now");
   const est = estimates[length];
-  const starters = useRef<HTMLFieldSetElement>(null);
-  const sample = useSampleReader({
-    heroName: child.name,
-    onPick: (id) => {
-      const choice = starters.current?.querySelector<HTMLInputElement>(`input[value="${id}"]`);
-      if (choice) choice.checked = true;
-    },
-  });
+  const sample = useSampleReader({ heroName: child.name, busy: pending });
   const suggested = state && !state.ok ? themes.filter((t) => state.suggestedThemeIds?.includes(t.slug)) : [];
 
   return (
@@ -120,7 +113,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
         </section>
 
         {theme?.starters?.length ? (
-          <fieldset key={theme.id} ref={starters} data-testid="starters" className="min-w-0">
+          <fieldset key={theme.id} data-testid="starters" className="min-w-0">
             <legend className="title">Pick a story</legend>
             <p className="mt-1 text-sm text-ink-muted">
               A ready-made story is written faster and has been tried and tested. Either way it&apos;s written fresh around {child.name} and everyone you add.

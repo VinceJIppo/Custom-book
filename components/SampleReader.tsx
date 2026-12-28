@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Star } from "@/components/brand/Star";
 import { Flipbook } from "@/components/flipbook/Flipbook";
 import type { BookView } from "@/lib/books/viewTypes";
@@ -10,9 +10,6 @@ type Story = { id: string; title: string };
 /** `from`: the button pressed, which has the focus again once the sample is closed. */
 type Open = (story: Story, from: HTMLElement) => void;
 
-/** Samples already read on this page, so opening one again is instant. */
-const opened = new Map<string, Sample>();
-
 /** How long the book may take to arrive before the reader says so. */
 const LIMIT_MS = 20_000;
 
@@ -20,8 +17,10 @@ const LIMIT_MS = 20_000;
  * A story's whole sample book, open over the page where a book is started, so the choices made there stay
  * as they are. Closes with its button, Escape or the browser's Back. Gives back `open` for SampleButton and
  * the `reader` itself, which goes outside the page's form: the book's own buttons would send it.
+ * `busy`: the form is being sent. No sample opens then (`open` is null), since closing one is a step back in
+ * the browser's history, which would call off the move to the new book.
  */
-export function useSampleReader({ heroName, onPick }: { heroName: string; onPick: (storyId: string) => void }): { open: Open; reader: ReactNode } {
+export function useSampleReader({ heroName, busy }: { heroName: string; busy: boolean }): { open: Open | null; reader: ReactNode } {
   const [reading, setReading] = useState<Story | null>(null);
   const pressed = useRef<HTMLElement | null>(null);
   const closing = useRef(false);
@@ -42,24 +41,30 @@ export function useSampleReader({ heroName, onPick }: { heroName: string; onPick
     if (!closing.current) window.history.back();
     closing.current = true;
   };
+  /** Picks the story on the form the sample was opened from, and goes back to that choice instead of the button. */
   const pick = () => {
-    if (reading) onPick(reading.id);
+    const choice = pressed.current?.closest("form")?.querySelector<HTMLInputElement>(`input[name="starterId"][value="${reading?.id}"]`);
+    if (choice) {
+      choice.click();
+      pressed.current = choice;
+    }
     close();
   };
-  return { open, reader: reading && <SampleReader story={reading} heroName={heroName} onPick={pick} onClose={close} /> };
+  return { open: busy ? null : open, reader: reading && <SampleReader story={reading} heroName={heroName} onPick={pick} onClose={close} /> };
 }
 
 /** Opens a story's sample. A plain link to the sample's own page until this page's code runs, or in a new tab. */
-export function SampleButton({ story, href, open, className = "" }: { story: Story; href: string; open: Open; className?: string }) {
+export function SampleButton({ story, href, open, className = "" }: { story: Story; href: string; open: Open | null; className?: string }) {
   return (
     <a
       href={href}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
-        open(story, e.currentTarget);
+        open?.(story, e.currentTarget);
       }}
       aria-haspopup="dialog"
+      aria-disabled={!open || undefined}
       className={`ss-btn ss-btn--secondary ss-btn--sm ${className}`}
       data-testid={`read-sample-${story.id}`}
     >
@@ -70,7 +75,7 @@ export function SampleButton({ story, href, open, className = "" }: { story: Sto
 
 function SampleReader({ story, heroName, onPick, onClose }: { story: Story; heroName: string; onPick: () => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [sample, setSample] = useState<Sample | null>(() => opened.get(story.id) ?? null);
+  const [sample, setSample] = useState<Sample | null>(null);
   const [problem, setProblem] = useState<"gone" | "failed" | null>(null);
   const [tries, setTries] = useState(0);
 
@@ -87,16 +92,13 @@ function SampleReader({ story, heroName, onPick, onClose }: { story: Story; hero
   }, []);
 
   useEffect(() => {
-    if (opened.has(story.id)) return;
     const stop = new AbortController();
     const late = setTimeout(() => stop.abort("late"), LIMIT_MS);
     (async () => {
       const res = await fetch(`/api/samples/${story.id}`, { signal: stop.signal });
       if (res.status === 404) return setProblem("gone");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const got = (await res.json()) as Sample;
-      opened.set(story.id, got);
-      setSample(got);
+      setSample((await res.json()) as Sample);
     })()
       .catch(() => {
         if (stop.signal.reason !== "closed") setProblem("failed");
@@ -121,7 +123,8 @@ function SampleReader({ story, heroName, onPick, onClose }: { story: Story; hero
       className="m-0 h-dvh max-h-none w-full max-w-none bg-paper text-ink"
       data-testid="sample-reader"
     >
-      <div className="flex h-full flex-col">
+      {/* The title and the button stay in view beside the book. On a phone held sideways (or zoomed far in) there is no room for that, so all of it scrolls. */}
+      <div className="flex h-full flex-col [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:min-h-full">
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3 sm:px-8">
           <div className="min-w-0">
             <p className="ss-eyebrow !mb-1">Sample book</p>
@@ -133,14 +136,17 @@ function SampleReader({ story, heroName, onPick, onClose }: { story: Story; hero
             Close
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-8">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 py-4 sm:px-8 [@media(max-height:500px)]:overflow-x-clip [@media(max-height:500px)]:overflow-y-visible" data-testid="sample-scroller">
           {sample ? (
             <>
               <p className="body-s mx-auto mb-4 max-w-2xl text-center text-ink-muted" data-testid="sample-about">
                 This is the whole book, starring {sample.book.childName}, {sample.madeUp}. Yours will star {heroName}, drawn to look like them, with words written for them.
               </p>
-              {/* On a wide screen the open book is as big as fits with its buttons still in view (330px: everything but the book). */}
-              <div className="mx-auto" style={{ maxWidth: `max(480px, calc((100dvh - 330px) * ${(2 * sample.book.trim.widthIn) / sample.book.trim.heightIn}))` }}>
+              {/* The open book is as big as fits with its buttons still in view (330px: everything but the book); on a phone held sideways, a page is as tall as the screen. */}
+              <div
+                className="mx-auto max-w-[max(480px,calc((100dvh-330px)*var(--spread)))] [@media(max-height:500px)_and_(max-width:767px)]:max-w-[calc(100dvh+32px)]"
+                style={{ "--spread": (2 * sample.book.trim.widthIn) / sample.book.trim.heightIn } as CSSProperties}
+              >
                 <Flipbook book={sample.book} />
               </div>
             </>

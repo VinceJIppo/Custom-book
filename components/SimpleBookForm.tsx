@@ -84,7 +84,7 @@ export function SimpleBookForm({
   const [storyId, setStoryId] = useState<string>(stories[0]?.id ?? "");
   const story = stories.find((s) => s.id === storyId);
   const blocked = needsCharacter && !heroReady;
-  const sample = useSampleReader({ heroName: child.name, onPick: setStoryId });
+  const sample = useSampleReader({ heroName: child.name, busy: pending });
 
   return (
     <>
@@ -189,7 +189,7 @@ export function SimpleBookForm({
                       {s.whimsy != null && <WhimsyMeter level={s.whimsy} />}
                     </span>
                   </label>
-                  {s.sampleHref && <SampleButton story={s} href={s.sampleHref} open={sample.open} className="z-10" />}
+                  {s.sampleHref && <SampleButton story={s} href={s.sampleHref} open={sample.open} className="z-10 px-2 whitespace-nowrap sm:px-5" />}
                 </div>
               );
             })}
