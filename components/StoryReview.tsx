@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { approveStoryAction, changeStoryAction, reviewReviseAction, reviewTextAction, undoStoryChangeAction, type EditState } from "@/app/actions";
+import { useReady } from "./useReady";
 
 export interface ReviewPage {
   id: string;
@@ -233,6 +234,7 @@ export function StoryReview({
   /** Not bought, or its payment is disputed: the words can still be read and edited, and nothing paid for is offered. */
   unbought?: boolean | "disputed";
 }) {
+  const ready = useReady();
   const [choice, setChoice] = useState(speed);
   const [approving, setApproving] = useState(false);
   return (
@@ -279,7 +281,7 @@ export function StoryReview({
         )}
         <input type="hidden" name="pictureSpeed" value={choice} />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <button disabled={approving} className="ss-btn ss-btn--primary w-full sm:w-auto" data-testid="approve-story">
+          <button disabled={!ready || approving} className="ss-btn ss-btn--primary w-full sm:w-auto" data-testid="approve-story">
             {approving ? "Starting the pictures..." : "Draw the pictures"}
           </button>
           {/* Slower pictures save the site money, not the parent, so only admins choose. */}

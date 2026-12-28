@@ -45,6 +45,9 @@ import { CODE_ERRORS_KEY, CODE_RAN_KEY, CODE_RETRY_KEY } from "./codeKeys";
  *   else is on the same page with the same browser.
  * - Once the code runs, components/brand/CodeReady.tsx sets data-code="ready", which hides the note
  *   again, and clears the retry marker.
+ * - A form pressed before the code runs is held: the browser would otherwise send it itself, which reloads
+ *   the page, loses the press and puts what was typed into the page's address. Only forms that leave the
+ *   sending to their code (no action and no method); once it runs, that code has already stopped the event.
  * The note is shown with CSS (html[data-code="stuck"] .ss-code-note), so React's markup is never touched.
  */
 
@@ -92,5 +95,6 @@ export const CODE_GUARD_SCRIPT = [
   js`function check(){if(ready())return;if(document.hidden){setTimeout(check,2000);return}if(pending().length){if(onScreen()<${SLOW_CODE_MS}){setTimeout(check,3000);return}return stuck("slow")}var on=onScreen();if(!((loadedOn>=0&&on-loadedOn>=8000)||on>=25000)){setTimeout(check,1000);return}stuck(failed.length?"failed":"not-running")}`,
   js`window.addEventListener("error",function(e){var t=e.target;if(!t||!t.tagName){caught(e.message||"Error",where(e.filename,e.lineno,e.colno));return}if(t.tagName!=="SCRIPT"||!ours(t.src)||ready())return;failed.push(t.src);try{var last=parseInt(sessionStorage.getItem(k)||"0",10)||0;if(Date.now()-last>30000){sessionStorage.setItem(k,Date.now()+"-"+Math.random().toString(36).slice(2,10));reported=true;send("retry","failed");location.reload();return}}catch(x){}stuck("failed")},true);`,
   js`window.addEventListener("unhandledrejection",function(e){try{var r=e.reason,m=/(https?:[^\s()]+?):(\d+):(\d+)/.exec((r&&r.stack)||"");caught("Promise: "+(r&&r.message?(r.name||"Error")+": "+r.message:r),m?where(m[1],m[2],m[3]):"")}catch(x){}});`,
+  js`window.addEventListener("submit",function(e){var f=e.target;if(!e.defaultPrevented&&f&&f.getAttribute&&f.getAttribute("action")===null&&f.getAttribute("method")===null)e.preventDefault()});`,
   js`window.addEventListener("load",function(){loadedOn=onScreen();setTimeout(check,8000)});setTimeout(check,25000)})();`,
 ].join("");

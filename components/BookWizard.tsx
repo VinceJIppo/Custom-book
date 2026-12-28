@@ -10,6 +10,7 @@ import type { CostEstimate } from "@/lib/cost/estimate";
 import { Star } from "@/components/brand/Star";
 import { CastPicker, type CastOption } from "./CastPicker";
 import { ThemeSamples } from "./ThemeSamples";
+import { useReady } from "./useReady";
 
 export interface WizardTheme {
   id: string;
@@ -43,6 +44,7 @@ export interface WizardProps {
 const input = "ss-input mt-1";
 
 export function BookWizard({ child, themes, defaultReadingLevel, estimates, storyProvider, approvedStyles, needsCharacter, people }: WizardProps) {
+  const ready = useReady();
   const [state, action, pending] = useActionState(createBookAction, null);
   const [themeId, setThemeId] = useState<string | null>(null);
   const theme = themes.find((t) => t.id === themeId) ?? null;
@@ -304,7 +306,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
             {storyProvider === "mock" && " Stories are written by the offline mock until an Anthropic key is added."}
           </p>
         </div>
-        <button disabled={!theme || pending} data-testid="create-book" className="ss-btn ss-btn--primary w-full shrink-0 sm:w-auto">
+        <button disabled={!ready || !theme || pending} data-testid="create-book" className="ss-btn ss-btn--primary w-full shrink-0 sm:w-auto">
           {!pending && <Star />}
           {pending ? "Starting..." : "Make my book"}
         </button>

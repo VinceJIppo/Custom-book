@@ -5,6 +5,7 @@ import Script from "next/script";
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { sendContactAction, type ContactFormState } from "@/app/contact/actions";
 import { cropToJpeg, openPhoto } from "@/components/PhotoCropper";
+import { useReady } from "@/components/useReady";
 import type { CategoryInfo, SupportCategory } from "@/lib/support/categories";
 
 const input = "ss-input mt-1";
@@ -65,6 +66,7 @@ export function ContactForm({
   turnstileSiteKey?: string;
   maxPhotos: number;
 }) {
+  const ready = useReady();
   const [state, action, pending] = useActionState<ContactFormState | null, FormData>(sendContactAction, null);
   const [preparing, setPreparing] = useState(false);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
@@ -286,7 +288,7 @@ export function ContactForm({
           {state.message}
         </p>
       )}
-      <button className="ss-btn ss-btn--primary" disabled={busy} data-testid="contact-send">
+      <button className="ss-btn ss-btn--primary" disabled={!ready || busy} data-testid="contact-send">
         {preparing ? "Getting your photos ready..." : pending ? "Sending..." : "Send message"}
       </button>
     </form>

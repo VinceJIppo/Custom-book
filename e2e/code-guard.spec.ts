@@ -141,3 +141,35 @@ for (const theme of ["daytime", "bedtime"] as const) {
     });
   });
 }
+
+test("a form pressed before the page's code has arrived keeps what was typed, and works once it has", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "one project is enough");
+  test.setTimeout(120_000);
+  await page.goto("/");
+  if (page.url().includes("/welcome")) {
+    await page.getByLabel("I am 18 or older.").check();
+    await page.getByRole("button", { name: "Continue" }).click();
+  }
+  // A slow connection: the page is there, its code files are not.
+  let arrive = () => {};
+  const arrived = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/_next/static/**", async (route) => {
+    if (route.request().resourceType() === "script") await arrived;
+    await route.fallback();
+  });
+  await page.goto("/children/new", { waitUntil: "commit" });
+  const name = page.locator("input[name=firstName]");
+  await name.fill("Marigold");
+  await expect(page.getByRole("button", { name: "Next: add photos" })).toBeDisabled();
+  // Enter in the box, or a button that doesn't wait, sends the form too.
+  await page.locator("form", { has: name }).evaluate((form: HTMLFormElement) => {
+    form.noValidate = true;
+    form.requestSubmit();
+  });
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).search).toBe("");
+  await expect(name).toHaveValue("Marigold");
+  arrive();
+  await expect(page.getByRole("button", { name: "Next: add photos" })).toBeEnabled({ timeout: 60_000 });
+  await expect(name).toHaveValue("Marigold");
+});

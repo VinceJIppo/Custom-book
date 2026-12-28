@@ -6,6 +6,7 @@ import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { Star } from "@/components/brand/Star";
 import { CastPicker, type CastOption } from "./CastPicker";
+import { useReady } from "./useReady";
 import { WhimsyMeter } from "./WhimsyMeter";
 import type { FamilyParts } from "@/lib/schemas/theme";
 import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
@@ -77,6 +78,7 @@ export function SimpleBookForm({
   /** The book is bought before it is written (lib/books/paid.ts). */
   payFirst?: boolean;
 }) {
+  const ready = useReady();
   const [state, action, pending] = useActionState(createBookAction, null);
   const [storyId, setStoryId] = useState<string>(stories[0]?.id ?? "");
   const story = stories.find((s) => s.id === storyId);
@@ -233,7 +235,7 @@ export function SimpleBookForm({
       )}
 
       <div className="flex flex-col items-start gap-2">
-        <button disabled={!story || pending || blocked} data-testid="create-book" className="ss-btn ss-btn--primary w-full sm:w-auto">
+        <button disabled={!ready || !story || pending || blocked} data-testid="create-book" className="ss-btn ss-btn--primary w-full sm:w-auto">
           {!pending && <Star />}
           {pending ? (payFirst ? "Saving..." : "Starting...") : payFirst ? "Buy this book" : "Write my story"}
         </button>
