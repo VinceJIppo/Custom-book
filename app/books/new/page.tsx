@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { getChild, listPeople } from "@/lib/children/service";
 import { listThemesForUser } from "@/lib/themes";
-import { sampleHref } from "@/lib/samples";
+import { sampleHrefs } from "@/lib/samples";
 import { storyPictures, themeSamples } from "@/lib/themeSamples";
 import { isAdminEmail } from "@/lib/admin";
 import { ALL_OPTIONS_LABEL } from "@/lib/adminPages";
@@ -159,6 +159,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
     // A newborn gets only the stories made for a newborn, a pet only those made for pets, and a grandparent only those made for grandparents.
     const stories = grand ? grandStories : pet ? petStories : houseStories(await listThemesForUser(user.id), { newborn: child.newborn });
     if (!stories.length) notFound();
+    const wholeSamples = await sampleHrefs();
     const samples = await themeSamples(user.id, stories.map((s) => ({ id: s.theme.id, slug: s.theme.slug })));
     const pictureOf = (s: (typeof stories)[number]) => storyPictures(s.theme.slug, [s.starter.id], samples[s.theme.id] ?? [])[s.starter.id];
     return (
@@ -188,7 +189,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
             length: s.starter.length ?? DEFAULT_STORY_LENGTH,
             familyParts: s.theme.config.familyParts ?? null,
             picture: pictureOf(s),
-            sampleHref: sampleHref(s.starter.id),
+            sampleHref: wholeSamples[s.starter.id] ?? null,
             palette: s.theme.config.artDirection.palette,
             maxCast: maxCastFor(s.theme.config),
           }))}

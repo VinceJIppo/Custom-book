@@ -1,7 +1,7 @@
 /**
  * Stand-ins for the sample books that aren't made yet: the real cover picture, title, look and page count of
  * each story, with a marked blank where every picture and every page's words will go. Only admins see them
- * (/admin/samples). Saving the finished sample as public/samples/<story>/book.json replaces the stand-in.
+ * (/admin/samples), until the story's sample is made there (lib/samples).
  */
 import { readableOn } from "@/components/book/wordColor";
 import { tint } from "@/components/book/BookPage";
@@ -9,21 +9,10 @@ import { paginate } from "./books/paginate";
 import type { BookView } from "./books/viewTypes";
 import { DEFAULT_TRIM, getTrim } from "./print/geometry";
 import { CATALOG } from "./print/products";
-import { sampleBook } from "./samples";
-import { houseStories, type HouseStory, type ThemeConfig } from "./schemas/theme";
+import { DEFAULT_STORY_LENGTH } from "./schemas/book";
+import type { HouseStory, ThemeConfig } from "./schemas/theme";
 import { storyPictures } from "./themeSamples";
-import { loadBuiltInThemeFiles } from "./themes";
 import { printedSiteAddress } from "./brand/siteAddress";
-
-/** The page count a story gets when it doesn't name its own, as in the parent's form. */
-const STORY_PAGES = 16;
-
-/** Every story a parent can pick, in the order they are offered, each once. */
-export function allStories(): Array<HouseStory<ThemeConfig>> {
-  const themes = loadBuiltInThemeFiles();
-  const all = [{}, { newborn: true }, { pet: true }, { grandparent: true }].flatMap((who) => houseStories(themes, who));
-  return all.filter((s, i) => all.findIndex((o) => o.starter.id === s.starter.id) === i);
-}
 
 /** A blank picture in the story's own color, marked with its page, as a link an <img> can show. */
 function blankPicture(palette: string[], page: number) {
@@ -36,7 +25,7 @@ function blankPicture(palette: string[], page: number) {
 export function placeholderBook({ theme, starter }: HouseStory<ThemeConfig>): BookView {
   const { palette, defaultStyle } = theme.artDirection;
   const trim = getTrim(DEFAULT_TRIM);
-  const count = starter.length ?? STORY_PAGES;
+  const count = starter.length ?? DEFAULT_STORY_LENGTH;
   const star = theme.forPets ? "a pet you love" : theme.forGrandparents ? "a grandparent you love" : "a child you love";
   const logical = [
     { id: "belongsTo", kind: "belongsTo", layout: "belongsTo" as const, text: "Their name", storyNumber: null },
@@ -73,10 +62,3 @@ export function placeholderBook({ theme, starter }: HouseStory<ThemeConfig>): Bo
   };
 }
 
-/** What an admin sees for a story: its finished sample when there is one, its stand-in otherwise. */
-export function sampleOrPlaceholder(storyId: string): { book: BookView; ready: boolean } | null {
-  const story = allStories().find((s) => s.starter.id === storyId);
-  if (!story) return null;
-  const made = sampleBook(storyId);
-  return made ? { book: made, ready: true } : { book: placeholderBook(story), ready: false };
-}

@@ -1,12 +1,12 @@
 import { db } from "../db";
 import { heldUsd } from "../spending/hold";
 import { startOfToday } from "./siteBudget";
-import { isAdminEmail } from "../admin";
+import { isHouseAccount } from "../samples/account";
 
-/** False for an admin: admins are charged for what they make but never held to the daily limits. */
+/** False for an admin and for the sample books: what they make is charged but never held to the daily limits. */
 export async function heldToDailyLimit(userId: string): Promise<boolean> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
-  return !user || !isAdminEmail(user.email);
+  return !user || !isHouseAccount(user.email);
 }
 
 /**

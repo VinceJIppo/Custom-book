@@ -19,6 +19,7 @@ import { savedCoupon } from "@/lib/coupons/service";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
+import { sampleHrefs } from "@/lib/samples";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ const MONO = ["bg-ballet", "bg-buttercup", "bg-sage"];
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   // Visitors who aren't signed in see the home page with example books.
-  if (!(await getOptionalUser())) return <Landing signedIn={false} startHref="/signin" giftDate={nextGiftDate(new Date(), getConfig().GIFT_LEAD_DAYS)} />;
+  if (!(await getOptionalUser())) return <Landing signedIn={false} startHref="/signin" giftDate={nextGiftDate(new Date(), getConfig().GIFT_LEAD_DAYS)} samples={await sampleHrefs()} />;
   const user = await requireOnboardedUser();
   const { deleted } = await searchParams;
   const grownUps = await db.childProfile.findMany({ where: { userId: user.id, kind: "grownup" }, orderBy: { createdAt: "asc" } });

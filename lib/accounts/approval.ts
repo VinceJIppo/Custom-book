@@ -15,6 +15,7 @@ import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { HOUR } from "../rateLimit";
 import { stopAccountWork } from "../jobs/aiJobs";
+import { isSamplesEmail } from "../samples/account";
 import { brandedHtml } from "../email/layout";
 export { approvalMode, approvalRequired, isApproved } from "./mode";
 
@@ -132,6 +133,7 @@ export async function blockAccount(admin: Pick<User, "email">, userId: string): 
   const target = await db.user.findUnique({ where: { id: userId }, select: { email: true, deletedAt: true } });
   if (!target || target.deletedAt) return { ok: false, message: "That account doesn't exist." };
   if (isAdminEmail(target.email)) return { ok: false, message: "Admins can't be blocked." };
+  if (isSamplesEmail(target.email)) return { ok: false, message: "The sample books' account can't be blocked." };
   await db.$transaction([db.user.update({ where: { id: userId }, data: { approval: "rejected" } }), db.session.deleteMany({ where: { userId } })]);
   await stopAccountWork(userId, "This account was blocked.");
   log.warn("Account blocked", { userId });

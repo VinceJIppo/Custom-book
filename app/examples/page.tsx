@@ -26,7 +26,7 @@ const SAMPLE = {
 export default async function ExamplesPage() {
   const user = await getOptionalUser();
   const startHref = user ? "/books/new" : "/signin";
-  const samples = sampleStories();
+  const samples = await sampleStories();
   return (
     <div className="space-y-12">
       <div className="max-w-2xl">

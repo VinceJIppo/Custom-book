@@ -4,19 +4,20 @@ import { db } from "../db";
 import { changesFailedAt, picturesMissing } from "./missing";
 import { LOOK_OVER_HOURS, timeLeft } from "./lookOver";
 import { titleBeforeWriting, unpaidProblem, waitingOrderFor } from "./paid";
-import { isAdminEmail } from "../admin";
+import { isHouseAccount, isSamplesEmail } from "../samples/account";
 import { getConfig } from "../config";
 import { emailAdminsOnce } from "../adminMail";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { wholeRedrawOf } from "./redraw";
 import { brandedHtml } from "../email/layout";
+import { tellAdminsOfSample } from "../samples/notify";
 import { homeScreenUrl } from "../homeScreen/address";
 
 
-/** True when this account has a real email address to send to (the local single-user account has none). */
+/** True when this account has a real email address to send to (the local single-user account and the sample books' account have none). */
 export function canEmail(email: string): boolean {
-  return !email.endsWith(".local");
+  return !email.endsWith(".local") && !isSamplesEmail(email);
 }
 
 /**
@@ -61,6 +62,7 @@ async function firstReadyBook(book: Pick<Book, "id" | "userId" | "outline">): Pr
 export async function notifyBookReady(bookId: string) {
   try {
     const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true } });
+    if (book && isSamplesEmail(book.user.email)) return await tellAdminsOfSample(book.id);
     if (!book || !emailsWhenPicturesDone(book, book.user.email)) return;
     // Its payment went back while a picture was being redrawn: nobody is invited to read it.
     if (await unpaidProblem(book.user.email, book.id)) return;
@@ -131,7 +133,7 @@ export async function notifyStoryReady(bookId: string) {
 export async function notifyPrintFilesFailed(exportId: string, reason: string) {
   try {
     const exp = await db.bookExport.findUnique({ where: { id: exportId }, include: { book: { include: { user: { select: { email: true } } } } } });
-    if (!exp || isAdminEmail(exp.book.user.email)) return;
+    if (!exp || isHouseAccount(exp.book.user.email)) return;
     const last = await db.bookExport.findMany({ where: { bookId: exp.bookId }, orderBy: { createdAt: "desc" }, take: 2, select: { status: true } });
     if (last.length < 2 || last.some((e) => e.status !== "failed")) return;
     const { book } = exp;
@@ -166,6 +168,7 @@ export async function notifyPrintFilesFailed(exportId: string, reason: string) {
 export async function notifyPaidBookStopped(bookId: string) {
   try {
     const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true } });
+    if (book && isSamplesEmail(book.user.email)) return await tellAdminsOfSample(book.id);
     if (!book || (book.status !== "failed" && !(book.status === "ready" && (await picturesMissing(book.id))))) return;
     const order = await waitingOrderFor(book.userId, book.id);
     if (!order) return;

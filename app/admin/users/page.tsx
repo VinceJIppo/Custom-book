@@ -12,6 +12,7 @@ import { startOfToday } from "@/lib/cost/siteBudget";
 import { getConfig } from "@/lib/config";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 import { viewerTimes } from "@/lib/time";
+import { SAMPLES_EMAIL } from "@/lib/samples/account";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +26,11 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const spentToday = new Map(today.map((r) => [r.userId, r._sum.costUsd ?? 0]));
   const bySpend = sp.sort === "spend";
   const topIds = today.map((r) => r.userId).filter((id): id is string => !!id);
+  // The sample books' account isn't a customer.
+  const customers = { deletedAt: null, email: { not: SAMPLES_EMAIL } };
   const users = bySpend
-    ? (await db.user.findMany({ where: { id: { in: topIds }, deletedAt: null } })).sort((x, y) => (spentToday.get(y.id) ?? 0) - (spentToday.get(x.id) ?? 0))
-    : await db.user.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 200 });
+    ? (await db.user.findMany({ where: { id: { in: topIds }, ...customers } })).sort((x, y) => (spentToday.get(y.id) ?? 0) - (spentToday.get(x.id) ?? 0))
+    : await db.user.findMany({ where: customers, orderBy: { createdAt: "desc" }, take: 200 });
   const ids = users.map((u) => u.id);
   // Accounts whose daily limits an admin reset today: what still counts toward the limit is what they spent since the reset.
   const midnight = startOfToday();

@@ -5,12 +5,12 @@
  *
  * A book chosen but not bought yet has the status "unpaid" and has cost nothing. Its first order is
  * `prepaid`: paid before the book exists. Once it is approved it is an order like any other, and more
- * copies are ordered the usual way. Admins never buy first.
+ * copies are ordered the usual way. Admins never buy first, and neither do the sample books (lib/samples).
  */
 import { Prisma, type Book } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
-import { isAdminEmail } from "../admin";
+import { isHouseAccount } from "../samples/account";
 import { countedPayments } from "../payments/realMoney";
 import { REVERSED_STATUSES, waitsForApproval } from "../orders/status";
 import { enqueue } from "../jobs/queue";
@@ -24,7 +24,7 @@ import type { PageCountRules } from "../print/padding";
 /** Chosen, not bought. */
 export const UNPAID = "unpaid";
 
-export const mustPayFirst = (email: string) => getConfig().PAY_FIRST && !isAdminEmail(email);
+export const mustPayFirst = (email: string) => getConfig().PAY_FIRST && !isHouseAccount(email);
 
 /** An order that still counts for this book: paid, and the money never went back. */
 const paidFor = (bookId: string): Prisma.OrderWhereInput => ({

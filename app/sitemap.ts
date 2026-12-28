@@ -7,6 +7,6 @@ import { PUBLIC_PAGES } from "@/lib/shareMeta";
 export const dynamic = "force-dynamic";
 
 /** The public pages and every sample book, for search engines. */
-export default function sitemap(): MetadataRoute.Sitemap {
-  return [...PUBLIC_PAGES, ...sampleStories().map((s) => s.href)].map((path) => ({ url: new URL(path, getConfig().APP_URL).href }));
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return [...PUBLIC_PAGES, ...(await sampleStories()).map((s) => s.href)].map((path) => ({ url: new URL(path, getConfig().APP_URL).href }));
 }

@@ -1,35 +1,150 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import sitemap from "@/app/sitemap";
-import { allStories, placeholderBook, sampleOrPlaceholder } from "@/lib/samplePlaceholders";
-import { hasSample, sampleBook, sampleHref, sampleStories } from "@/lib/samples";
+import { GET as picture } from "@/app/samples/[story]/[version]/[file]/route";
+import { Landing } from "@/components/Landing";
+import { db } from "@/lib/db";
+import { placeholderBook } from "@/lib/samplePlaceholders";
+import { allStories, forgetSamples, hasSample, sampleBook, sampleHref, sampleHrefs, sampleStories } from "@/lib/samples";
+import { SAMPLES_EMAIL } from "@/lib/samples/account";
+import { peopleIn, SAMPLE_PEOPLE } from "@/lib/samples/people";
+import { checkFieldsForProtectedNames } from "@/lib/safety/protectedNames";
+import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
+import { getStorage } from "@/lib/storage";
+import { resetDb } from "./helpers";
 
-const DIR = path.join(process.cwd(), "public", "samples");
-const made = fs.existsSync(DIR) ? fs.readdirSync(DIR) : [];
+const VERSION = "mabc123def456";
+const get = async (story: string, version: string, file: string) => picture(new Request("http://localhost/"), { params: Promise.resolve({ story, version, file }) });
+const publish = (storyId: string, version = VERSION) =>
+  db.sampleBook.create({ data: { storyId, bookId: "book_1", title: `The ${storyId} book`, cover: "cover.webp", view: { title: `The ${storyId} book`, pages: [] }, version, contentKey: "k" } });
+const landing = async () => renderToStaticMarkup(createElement(Landing, { signedIn: false, startHref: "/signin", samples: await sampleHrefs() }));
 
-describe("the sample books", () => {
-  it("links a story only when its whole sample is there, and never reads outside the samples", () => {
-    expect(sampleHref("no-such-story")).toBeNull();
-    expect(sampleBook("../../package")).toBeNull();
-    expect(hasSample("..")).toBe(false);
+describe("the published sample books", () => {
+  beforeEach(resetDb);
+  afterEach(() => vi.restoreAllMocks());
+
+  it("a story has no link until its sample is published, and then the homepage, the list and the sitemap have it", async () => {
+    expect(await sampleHref("lumas-glow")).toBeNull();
+    expect(await sampleStories()).toEqual([]);
+    expect(await landing()).not.toContain("landing-sample-");
+
+    await publish("before-the-tide");
+    await publish("lumas-glow");
+    await publish("no-longer-offered");
+    // Asked for often, so the list is remembered for a moment. Publishing clears it.
+    expect(await hasSample("lumas-glow")).toBe(false);
+    forgetSamples();
+    expect(await sampleHref("lumas-glow")).toBe("/examples/lumas-glow");
+    const order = allStories().map((s) => s.starter.id).filter((id) => ["lumas-glow", "before-the-tide"].includes(id));
+    expect((await sampleStories()).map((s) => s.id)).toEqual(order);
+    expect((await sampleStories()).find((s) => s.id === "lumas-glow")).toEqual({ id: "lumas-glow", title: "The lumas-glow book", href: "/examples/lumas-glow", cover: `/samples/lumas-glow/${VERSION}/cover.webp` });
+    const html = await landing();
+    expect(html).toContain('data-testid="landing-sample-lumas-glow"');
+    expect(html).not.toContain('data-testid="landing-sample-monster-of-pinecone-pond"');
+    const urls = (await sitemap()).map((u) => new URL(u.url).pathname);
+    expect(urls).toEqual(expect.arrayContaining(["/examples/lumas-glow", "/examples/before-the-tide"]));
+    expect(urls).not.toContain("/examples/no-longer-offered");
   });
-  it("lists every sample made, and the sitemap names each", () => {
-    expect(sampleStories().map((s) => s.id).sort()).toEqual([...made].sort());
-    const urls = sitemap().map((u) => new URL(u.url).pathname);
-    for (const id of made) expect(urls).toContain(`/examples/${id}`);
+
+  it("reads the list without the books themselves, once for many visitors", async () => {
+    await publish("lumas-glow");
+    forgetSamples();
+    const read = vi.spyOn(db.sampleBook, "findMany");
+    await Promise.all([sampleHrefs(), sampleStories(), hasSample("lumas-glow")]);
+    await sampleHrefs();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read.mock.calls[0][0]?.select).toEqual({ storyId: true, title: true, cover: true, version: true });
   });
-  it.each(made)("%s is a finished book with every picture shipped beside it, and nothing private in it", (id) => {
-    const b = sampleBook(id)!;
-    expect(b.title).not.toContain(",");
-    const pictures = [b.cover.imageUrl, ...b.pages.map((p) => p.imageUrl)].filter((u): u is string => !!u);
-    expect(b.cover.imageUrl).toBeTruthy();
-    for (const u of pictures) expect(fs.existsSync(path.join(process.cwd(), "public", u)), u).toBe(true);
-    const story = b.pages.filter((p) => p.kind === "story");
-    expect(story.length).toBeGreaterThanOrEqual(12);
-    for (const p of story) expect(p.text.trim() && p.imageUrl, `page ${p.number}`).toBeTruthy();
-    const raw = fs.readFileSync(path.join(DIR, id, "book.json"), "utf8");
-    expect(raw).not.toMatch(/localhost|\/api\/files|storystar\.local/);
+
+  it("the homepage shows no samples when the database fails or doesn't answer, and has them again afterwards", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await publish("lumas-glow");
+    forgetSamples();
+    const read = vi.spyOn(db.sampleBook, "findMany").mockRejectedValueOnce(new Error("Can't reach database server"));
+    expect(await landing()).not.toContain("landing-sample-");
+    expect(await landing()).toContain("landing-sample-lumas-glow");
+    forgetSamples();
+    read.mockReturnValueOnce(new Promise(() => undefined) as never);
+    const from = Date.now();
+    expect(await sampleHrefs()).toEqual({});
+    expect(Date.now() - from).toBeLessThan(4000);
+  });
+
+  it("what was read before a publish is never remembered after it", async () => {
+    let answer!: (rows: unknown[]) => void;
+    forgetSamples();
+    vi.spyOn(db.sampleBook, "findMany").mockReturnValueOnce(new Promise((r) => (answer = r)) as never);
+    const early = sampleHrefs();
+    await publish("lumas-glow");
+    forgetSamples();
+    answer([]);
+    expect(await early).toEqual({});
+    expect(await sampleHrefs()).toEqual({ "lumas-glow": "/examples/lumas-glow" });
+  });
+
+  it("reads one whole book by its story, and nothing for a made-up name", async () => {
+    await publish("lumas-glow");
+    expect((await sampleBook("lumas-glow"))?.title).toBe("The lumas-glow book");
+    expect(await sampleBook("no-such-story")).toBeNull();
+    expect(await sampleBook("../../package")).toBeNull();
+  });
+
+  it("gives out the pictures of the version that is public, to keep for good, and nothing else", async () => {
+    const storage = getStorage();
+    await publish("lumas-glow");
+    const old = "mold1234567890";
+    for (const key of [`samples/lumas-glow/${VERSION}/cover.webp`, `samples/lumas-glow/${old}/cover.webp`, `samples/lumas-glow/${VERSION}/notes.txt`, "samples/secret.webp", "users/u1/children/c1/photos/p1.jpg"]) await storage.put(key, Buffer.from("a picture"), "image/webp");
+    const ok = await get("lumas-glow", VERSION, "cover.webp");
+    expect(ok.status).toBe(200);
+    expect(Object.fromEntries(ok.headers)).toMatchObject({ "content-type": "image/webp", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" });
+    expect(Buffer.from(await ok.arrayBuffer()).toString()).toBe("a picture");
+    const refused: Array<[string, string, string]> = [
+      ["lumas-glow", old, "cover.webp"],
+      ["lumas-glow", VERSION, "page-03.webp"],
+      ["lumas-glow", VERSION, "notes.txt"],
+      ["lumas-glow", VERSION, "../../secret.webp"],
+      ["lumas-glow", VERSION, "cover.webp/../../../secret.webp"],
+      ["lumas-glow", "..", "secret.webp"],
+      ["lumas-glow", `${VERSION}/..`, "cover.webp"],
+      ["..", VERSION, "cover.webp"],
+      ["before-the-tide", VERSION, "cover.webp"],
+      ["lumas-glow", "", ""],
+    ];
+    const asked = vi.spyOn(storage, "get");
+    for (const parts of refused) {
+      const res = await get(...parts);
+      expect(res.status, parts.join("/")).toBe(404);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    }
+    // Only a well-formed name of the public version is ever looked for in storage.
+    expect(asked.mock.calls.map((c) => c[0])).toEqual([`samples/lumas-glow/${VERSION}/page-03.webp`]);
+  });
+});
+
+describe("the made-up people", () => {
+  const stories = allStories();
+  it.each(Object.entries(SAMPLE_PEOPLE))("%s: people the story can use, with no name it already has", (id, plan) => {
+    const story = stories.find((s) => s.starter.id === id);
+    expect(story, "the story is offered").toBeTruthy();
+    const { theme, starter } = story!;
+    expect(plan.star).toMatchObject({ kind: "child", age: expect.any(Number) });
+    const people = peopleIn(plan);
+    const names = people.flatMap((p) => [p.name, ...(p.nickname ?? "").split(" ")]).filter(Boolean);
+    const taken = `${starter.title} ${starter.idea} ${theme.supportingCast.map((c) => c.name).join(" ")}`.split(/[^A-Za-z]+/);
+    for (const n of names.filter((x) => !["Grandpa", "Nana"].includes(x))) expect(taken, n).not.toContain(n);
+    for (const p of people) {
+      expect(p.look.length, p.name).toBeLessThanOrEqual(240);
+      expect((p.about ?? "").length).toBeLessThanOrEqual(300);
+      if (p.kind === "grownup") {
+        expect(p.relationship).toBeTruthy();
+        expect(theme.familyParts?.grownUp).toBeTruthy();
+      } else if (p !== plan.star) expect(p.age).toBeLessThan(plan.star.age!);
+    }
+    expect(plan.dedication).not.toMatch(/[,\u2013\u2014]/);
+    expect(checkFieldsForProtectedNames({ dedication: plan.dedication, looks: people.map((p) => p.look) })).toBeNull();
   });
 });
 
@@ -42,17 +157,13 @@ describe("the placeholders for samples still to be made", () => {
       expect(b.warnings, b.title).toEqual([]);
       expect(fs.existsSync(path.join(process.cwd(), "public", b.cover.imageUrl!)), b.title).toBe(true);
       const pages = b.pages.filter((p) => p.kind === "story");
-      expect(pages.map((p) => p.storyNumber)).toEqual(Array.from({ length: s.starter.length ?? 16 }, (_, i) => i + 1));
+      expect(pages.map((p) => p.storyNumber)).toEqual(Array.from({ length: s.starter.length ?? DEFAULT_STORY_LENGTH }, (_, i) => i + 1));
       expect(pages.every((p) => p.imageUrl?.startsWith("data:image/svg+xml,"))).toBe(true);
       expect(b.pages.length % 2).toBe(0);
     }
   });
-  it("is never offered to customers", () => {
-    const id = allStories().map((s) => s.starter.id).find((s) => !hasSample(s));
-    if (!id) return;
-    expect(sampleOrPlaceholder(id)!.ready).toBe(false);
-    expect(sampleHref(id)).toBeNull();
-    expect(sampleBook(id)).toBeNull();
-  });
-  it("a story that isn't offered has none", () => expect(sampleOrPlaceholder("no-such-story")).toBeNull());
+});
+
+describe("the samples account's address", () => {
+  it("can never exist", () => expect(SAMPLES_EMAIL).toMatch(/\.invalid$/));
 });

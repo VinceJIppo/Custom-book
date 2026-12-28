@@ -17,6 +17,7 @@ import { notifyStoryReady } from "../../books/notify";
 import { nameWaitingOrder } from "../../books/paid";
 import { settleLayouts } from "../../books/paginate";
 import { applyPlans, newBookCheckKey, planNames, withEveryGrandkid } from "../../books/state";
+import { isSamplesUser } from "../../samples/account";
 
 async function loadBook(job: GenerationJob) {
   if (!job.bookId) throw new PermanentProviderError("Job has no book");
@@ -74,6 +75,8 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   if (!outline) throw new PermanentProviderError("Book has no outline yet");
   const raw = (book.outline ?? {}) as { draft?: DraftCheckpoint | null };
   const review = getConfig().STORY_REVIEW;
+  // Written the same way as a parent's book, but nobody reads the words of a sample book first (lib/samples).
+  const sample = review && (await isSamplesUser(book.userId));
   // Progress is saved after every stage, so a retry picks up where it stopped.
   const opts = {
     resume: raw.draft ?? null,
@@ -135,7 +138,9 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
         Object.assign(next, { coverScene: art.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])), set: art.set, setPlate: null, bookCheckKey: newBookCheckKey(), bookCheck: null });
       }
       await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, outline: next as Prisma.InputJsonValue } });
-      if (review) {
+      if (sample) {
+        await enqueue("book.artdirect", {}, { userId: book.userId, bookId: book.id }, tx);
+      } else if (review) {
         // Stop here: the parent reads (and can edit) the words before any picture is paid for.
         await tx.book.update({ where: { id: book.id }, data: { status: "story_review" } });
       } else {
@@ -145,6 +150,6 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
     });
   });
   if (!saved) return { usage, result: { gone: true } };
-  if (review) await notifyStoryReady(book.id);
+  if (review && !sample) await notifyStoryReady(book.id);
   return { usage, result: { pages: value.pages.length } };
 }

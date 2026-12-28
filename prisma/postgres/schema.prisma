@@ -931,3 +931,40 @@ model CouponUse {
   @@index([couponId])
   @@index([userId])
 }
+
+/// The sample book of one story while it is made and looked over by an admin (lib/samples). Its book and its
+/// made-up people belong to the samples account (lib/samples/account.ts); nobody but admins sees any of it.
+model SampleDraft {
+  storyId   String    @id
+  /// New each time it is made from nothing, so work left over from an earlier round does nothing.
+  round     String
+  /// ChildProfile ids of its made-up people, the star first. Empty until the worker has added them.
+  people    Json      @default("[]")
+  /// Book id, once its people are drawn and it is started.
+  bookId    String?
+  /// Why making it stopped before there was a book. Null while it is under way.
+  problem   String?
+  /// When the admins were told it is finished.
+  toldAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+/// A story's published sample: a copy of the book as it was when an admin pressed Publish, with its pictures
+/// under their own storage keys (samples/<storyId>/<version>/), so later changes to the book, or deleting it,
+/// never touch what is public. Everyone can read it at /examples/<storyId>.
+model SampleBook {
+  storyId     String   @id
+  /// The book it was copied from. Never sent to a browser.
+  bookId      String
+  title       String
+  /// The cover's file name in this version.
+  cover       String
+  /// The whole book as the reader shows it (BookView), with plain ids.
+  view        Json
+  /// New on every publish: part of every picture's address.
+  version     String
+  /// The book's own contentKey when it was copied, to tell when it has changed since.
+  contentKey  String
+  publishedAt DateTime @default(now())
+}

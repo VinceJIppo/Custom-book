@@ -9,6 +9,7 @@ import { waitsForApproval } from "../books/paid";
 import { LOOK_OVER_HOURS, LOOK_OVER_LINE } from "../books/lookOver";
 import { getConfig } from "../config";
 import { adminEmails } from "../admin";
+import { isSamplesEmail } from "../samples/account";
 import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { cardCents, formatMoney } from "./pricing";
@@ -127,7 +128,7 @@ export async function notifyOrderStatus(order: Order, status: string) {
     const user = await db.user.findUnique({ where: { id: order.userId } });
     const books = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { position: "asc" }, select: { bookTitle: true, quantity: true, pageCount: true } });
     const c = content(order, status, books, await madeOf(order.bookId));
-    if (!user || !c || user.deletedAt || user.email.endsWith(".local")) return;
+    if (!user || !c || user.deletedAt || user.email.endsWith(".local") || isSamplesEmail(user.email)) return;
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/orders/${order.id}`;
     // The number parents quote to us (the contact form asks for it when they aren't signed in).
     const ref = order.id.slice(-8).toUpperCase();
