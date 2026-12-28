@@ -4,11 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import sitemap from "@/app/sitemap";
+import { GET as wholeBook } from "@/app/api/samples/[story]/route";
 import { GET as picture } from "@/app/samples/[story]/[version]/[file]/route";
 import { Landing } from "@/components/Landing";
+import { SimpleBookForm, type StoryCard } from "@/components/SimpleBookForm";
 import { db } from "@/lib/db";
 import { placeholderBook } from "@/lib/samplePlaceholders";
 import { allStories, forgetSamples, hasSample, sampleBook, sampleHref, sampleHrefs, sampleStories } from "@/lib/samples";
+import { sampleStar } from "@/lib/samples/about";
 import { SAMPLES_EMAIL } from "@/lib/samples/account";
 import { peopleIn, SAMPLE_PEOPLE } from "@/lib/samples/people";
 import { checkFieldsForProtectedNames } from "@/lib/safety/protectedNames";
@@ -18,6 +21,13 @@ import { babyLookText, canStarInGrandparentStory, canStarInPetStory } from "@/li
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import { getStorage } from "@/lib/storage";
 import { resetDb } from "./helpers";
+
+// The form reads the page's address, which only a real page has.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  usePathname: () => "/books/new",
+  useSearchParams: () => new URLSearchParams("childId=c1"),
+}));
 
 const VERSION = "mabc123def456";
 const get = async (story: string, version: string, file: string) => picture(new Request("http://localhost/"), { params: Promise.resolve({ story, version, file }) });
@@ -95,6 +105,15 @@ describe("the published sample books", () => {
     expect(await sampleBook("../../package")).toBeNull();
   });
 
+  it("gives the reader over the form the whole book and who its star is, and 404 when there is none", async () => {
+    await publish("lumas-glow");
+    const ask = (story: string) => wholeBook(new Request("http://localhost/"), { params: Promise.resolve({ story }) });
+    const ok = await ask("lumas-glow");
+    expect([ok.status, ok.headers.get("cache-control")]).toEqual([200, "no-store"]);
+    expect(await ok.json()).toEqual({ book: { title: "The lumas-glow book", pages: [] }, madeUp: "a made-up child" });
+    for (const story of ["before-the-tide", "no-such-story", "../../package"]) expect((await ask(story)).status, story).toBe(404);
+  });
+
   it("gives out the pictures of the version that is public, to keep for good, and nothing else", async () => {
     const storage = getStorage();
     await publish("lumas-glow");
@@ -128,6 +147,40 @@ describe("the published sample books", () => {
     expect([moved.status, moved.headers.get("location"), moved.headers.get("cache-control"), await moved.text()]).toEqual([307, `/samples/lumas-glow/${VERSION}/cover.webp`, "no-store", ""]);
     // Only a well-formed name of the public version is ever looked for in storage.
     expect(asked.mock.calls.map((c) => c[0])).toEqual([`samples/lumas-glow/${VERSION}/page-03.webp`]);
+  });
+});
+
+describe("reading a sample while starting a book", () => {
+  const card = (id: string, sampleHref: string | null): StoryCard => ({ id, themeId: "t1", title: `The ${id} story`, summary: "s", voice: "classic", voiceLabel: "Classic", trait: null, whimsy: null, length: 16, familyParts: null, picture: null, sampleHref, palette: [] });
+
+  it("each story with a sample has the button on its own card, chosen or not, and the others have none", () => {
+    const html = renderToStaticMarkup(
+      createElement(SimpleBookForm, {
+        child: { id: "c1", name: "Rosie", age: 4, petName: null, friend: null },
+        style: HOUSE_STYLE,
+        readingLevel: "2-4",
+        stories: [card("first", null), card("second", "/examples/second"), card("third", "/examples/third")],
+        people: [],
+        needsCharacter: false,
+        heroReady: true,
+      }),
+    );
+    expect([...html.matchAll(/data-testid="read-sample-([a-z]+)"/g)].map((m) => m[1])).toEqual(["second", "third"]);
+    // It works as a plain link before the page's code runs, and isn't inside the label that picks the story.
+    expect(html).toMatch(/<\/label><a href="\/examples\/second"[^>]*>Read a sample<span class="sr-only"> of The second story<\/span><\/a>/);
+    // The reader isn't open, and the page keeps its one persimmon button.
+    expect(html).not.toContain("sample-reader");
+    expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
+  });
+
+  it("says who the made-up star is, for each kind of story", () => {
+    const kinds = allStories().map(({ theme, starter }) => ({ id: starter.id, kind: theme.forPets ? "pet" : theme.forGrandparents ? "grandparent" : SAMPLE_PEOPLE[starter.id].star.baby ? "baby" : "child" }));
+    expect(new Set(kinds.map((k) => k.kind))).toEqual(new Set(["pet", "grandparent", "baby", "child"]));
+    for (const { id, kind } of kinds) {
+      const { madeUp, yours } = sampleStar(id);
+      expect(yours, id).toBe(`the ${kind} you love`);
+      expect(madeUp, id).toBe(`a made-up ${kind === "pet" ? SAMPLE_PEOPLE[id].star.species : kind}`);
+    }
   });
 });
 

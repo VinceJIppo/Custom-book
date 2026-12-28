@@ -7,6 +7,7 @@ import { Star } from "@/components/brand/Star";
 import { Flipbook } from "@/components/flipbook/Flipbook";
 import { getOptionalUser } from "@/lib/auth";
 import { sampleBook } from "@/lib/samples";
+import { sampleStar } from "@/lib/samples/about";
 import { publicMetadata } from "@/lib/shareMeta";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,7 @@ export default async function SampleBookPage({ params }: Props) {
   const book = await readSample(story);
   if (!book) notFound();
   const user = await getOptionalUser();
+  const star = sampleStar(story);
   return (
     <div className="space-y-6">
       <BackLink href="/examples">All sample books</BackLink>
@@ -36,7 +38,7 @@ export default async function SampleBookPage({ params }: Props) {
         <p className="ss-eyebrow">Sample book</p>
         <h1 className="heading break-words">{book.title}</h1>
         <p className="mt-2 text-ink-muted" data-testid="sample-intro">
-          This is the whole book. {book.childName} is a made-up child. In your copy the star is the child you love, drawn to look like them, and the words are written for them.
+          This is the whole book. {book.childName} is {star.madeUp}. In your copy the star is {star.yours}, drawn to look like them, and the words are written for them.
         </p>
       </div>
       <Flipbook book={book} />

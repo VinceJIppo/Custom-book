@@ -9,7 +9,7 @@ Every story gets one full sample book, starring made-up people, that anyone can 
 3. Admins get an email when the story is ready to read. **Read story** opens the same screen a customer reads theirs on: change any words, ask for a rewrite of some pages or the whole story, then press **Draw the pictures**. Nothing is painted before that. Another email comes when the book is finished, or if it stops.
 4. If it stops, **Try again** carries on from where it was. **Start over** makes a new one from nothing, and costs the same again.
 5. Page through the finished book. **Edit pages** opens a customer's own editing pages: the title and cover words, and each page's words, picture, layout, order and history. **Redraw the cover** is beside it, and admins can redraw the whole book from the editing page.
-6. **Publish sample** puts a copy of the book, as it is then, at `/examples/<story id>`. The homepage, the examples page, the story picker and the sitemap link to it within about a minute.
+6. **Publish sample** puts a copy of the book, as it is then, at `/examples/<story id>`. The homepage, the examples page and the sitemap link to it within about a minute, and where a parent starts a book, its story's card gets a **Read a sample** button that opens the whole book over the form (`components/SampleReader.tsx`).
 
 Changes made afterwards, or starting over, don't touch the published copy until it is published again. **Take it down** removes it and its links. A story with no published sample shows customers nothing, and shows admins a placeholder with its real cover picture and page count (`lib/samplePlaceholders.ts`).
 

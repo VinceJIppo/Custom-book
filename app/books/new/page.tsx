@@ -152,6 +152,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
       }),
   );
   const friendList = child.friends as string[];
+  const wholeSamples = await sampleHrefs();
 
   // Parents pick one of the base stories (each brings its own world); admins can open the full options
   // (not for a pet's book, which only ever takes the stories made for pets).
@@ -159,7 +160,6 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
     // A newborn gets only the stories made for a newborn, a pet only those made for pets, and a grandparent only those made for grandparents.
     const stories = grand ? grandStories : pet ? petStories : houseStories(await listThemesForUser(user.id), { newborn: child.newborn });
     if (!stories.length) notFound();
-    const wholeSamples = await sampleHrefs();
     const samples = await themeSamples(user.id, stories.map((s) => ({ id: s.theme.id, slug: s.theme.slug })));
     const pictureOf = (s: (typeof stories)[number]) => storyPictures(s.theme.slug, [s.starter.id], samples[s.theme.id] ?? [])[s.starter.id];
     return (
@@ -222,7 +222,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           ageRange: t.config.ageRange,
           cast: t.config.supportingCast.map((c) => c.name),
           samples: samples[t.id],
-          starters: t.config.starters,
+          starters: t.config.starters?.map((s) => ({ ...s, sampleHref: wholeSamples[s.id] ?? null })),
         }))}
         defaultReadingLevel={readingLevelForAge(child.age)}
         estimates={estimates}
