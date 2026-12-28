@@ -1,0 +1,21 @@
+import { timeLeft } from "@/lib/books/lookOver";
+import type { ViewerTimes } from "@/lib/time";
+
+/**
+ * On a finished book that is paid for: until when its parent can look it over, in their own time zone. After
+ * that it is printed as it is (lib/orders/lookOver.ts). `approveBy` is empty for the few minutes before the worker sets it.
+ */
+export function LookOverBy({ approveBy, times }: { approveBy: Date | null; times: Pick<ViewerTimes, "moment"> }) {
+  if (!approveBy) return null;
+  return (
+    <p className="ss-note" role="status" data-testid="look-over-by">
+      {timeLeft(approveBy) ? (
+        <>
+          Look through your book and change what isn&apos;t right by <strong>{times.moment(approveBy, "dayTime")}</strong>. If you haven&apos;t approved it by then, we print it as it is.
+        </>
+      ) : (
+        "The time to look over this book is up, so it goes to the printer as it is."
+      )}
+    </p>
+  );
+}

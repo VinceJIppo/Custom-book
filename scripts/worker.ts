@@ -98,6 +98,7 @@ async function main() {
   const { backfillSignupEvents, thinSignupLog } = await import("../lib/accounts/signupLog");
   const { sendApprovalDigest } = await import("../lib/accounts/approval");
   const { repairStuckBooks } = await import("../lib/jobs/aiJobs");
+  const { lookOverPass } = await import("../lib/orders/lookOver");
   const { recordWorkerHeartbeat } = await import("../lib/jobs/heartbeat");
   const { pruneSiteHealth } = await import("../lib/siteHealth/reports");
   const { emptyOldJobsIfDue, emptyOldJobs } = await import("../lib/jobs/housekeeping");
@@ -144,6 +145,7 @@ async function main() {
   packetTimer = setTimeout(makePackets, 120_000);
   // "Add your family from photos": runs nobody came back to, and their checked crops. One pass at a time.
   let pruningRuns = false;
+  let lookingOver = false;
   // Finished jobs older than 90 days, emptied once a day at a quiet hour (lib/jobs/housekeeping.ts).
   let emptyingJobs = false;
   // Housekeeping every 5 minutes. Its tasks start a few seconds apart, so they never all reach the
@@ -153,6 +155,14 @@ async function main() {
   const housekeeping: Array<() => void> = [
     () => recordWorkerHeartbeat().catch((err) => log.error("Worker heartbeat failed", { err })),
     () => scheduleOrderChecks().catch((err) => log.error("Order status scheduling failed", { err })),
+    // Books that wait for their parents: reminders, and the ones whose time is up go to the printer (lib/orders/lookOver.ts).
+    () => {
+      if (lookingOver) return;
+      lookingOver = true;
+      lookOverPass({ stopping: () => stopping })
+        .catch((err) => log.error("Looking after the books that wait for approval failed", { err }))
+        .finally(() => (lookingOver = false));
+    },
     () => checkSpendAlerts().catch((err) => log.error("Spend alert check failed", { err })),
     () => sendApprovalDigest().catch((err) => log.error("Approval digest failed", { err })),
     () => pruneRateEvents().catch((err) => log.error("Rate counter cleanup failed", { err })),

@@ -365,6 +365,7 @@ describe("using someone's current drawing in a book", () => {
       "This book draws Karla from your description. We'll redraw pages 2 and 5, where Karla appears, with Karla's drawing. The words stay the same, and each page's earlier picture stays in its history so you can bring it back. This uses 2 of the picture changes that come with this book.",
     );
     expect(newerDrawingText({ ...base, old: "drawing", counted: false })).toMatch(/bring it back\.$/);
+    expect(newerDrawingText({ ...base, old: "drawing", included: true })).toMatch(/bring it back\. One redraw like this comes with your book, so it doesn't use any of your picture changes\.$/);
     expect(newerDrawingText({ ...base, old: "words", finished: false })).toBe("This story describes Karla in words. Switch now and every picture will show Karla as drawn now. Nothing is painted yet, so nothing is lost.");
   });
 

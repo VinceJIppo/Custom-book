@@ -1,3 +1,4 @@
+import { LOOK_OVER_HOURS, LOOK_OVER_LINE, REMINDER_HOURS } from "@/lib/books/lookOver";
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { getConfig } from "@/lib/config";
@@ -105,10 +106,10 @@ describe("the claim windows and cancelling", () => {
 
   it("say a book can be cancelled until its words are approved, and not once it goes to the printer except a late one", () => {
     expect(terms).toContain("You can cancel a book you bought for a full refund until you approve its words.");
-    expect(terms).toContain("When you approve a finished book for printing, or pay for another copy of one, it goes to Lulu right away");
+    expect(terms).toContain("When you approve a finished book for printing, the time to look it over is up (see section 8), or you pay for another copy of one, it goes to Lulu right away");
     expect(terms).toContain("From then on you can't cancel or change the order. The only exception to cancelling is an order that is running late, as section 10 explains.");
     expect(terms).toContain("Lulu can sometimes change the address before the book ships, but it can't promise to.");
-    expect(shipping).toContain("Once you approve your finished book it goes to the printer right away, and the order can't be cancelled or changed. If you notice a mistake in the address, [contact us](/contact?topic=where#help) straight away.");
+    expect(shipping).toContain("Once you approve your finished book, or the time to look it over is up, it goes to the printer right away, and the order can't be cancelled or changed. If you notice a mistake in the address, [contact us](/contact?topic=where#help) straight away.");
     expect(shipping).toContain("The printer can sometimes change the address before the book ships, but it can't promise to.");
     expect(shipping).toContain("If a book can't be delivered because the address was wrong, it isn't replaced or refunded.");
     expect(contact).toContain("You can cancel a book for a full refund until you approve its words.");
@@ -119,6 +120,11 @@ describe("the claim windows and cancelling", () => {
     );
     expect(terms).toContain("You can then choose to cancel it for a full refund.");
     expect(contact).toContain("Lulu can sometimes change the address before the book ships, but it can't promise to.");
+    // How long there is to look a finished book over, what happens then, and that it counts as approving it: on every page the same.
+    expect(terms).toContain(`you have ${LOOK_OVER_HOURS} hours to look it over, change it and approve it for printing. We remind you by email about ${REMINDER_HOURS} hours before the time is up.`);
+    expect(terms).toContain("If you haven't approved it by then, we send it to Lulu as it is, and that counts as your approval.");
+    expect(shipping).toContain(LOOK_OVER_LINE);
+    for (const t of [terms, shipping, contact]) expect(t).not.toMatch(/nothing is printed until/i);
     // Paying no longer sends a book to the printer by itself, so nothing says it does.
     for (const t of [terms, shipping, contact]) expect(t).not.toMatch(/once you pay, (your|a|an) (book|order)/i);
   });

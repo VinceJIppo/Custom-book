@@ -185,7 +185,10 @@ and neither does an order that is refunded or charged back.
 
 A paid book waits for its parent to approve it, so a "paid" order that isn't at the printer is normal
 (its page says "Paid, book being made"). Refund one from `/admin/orders`: the work on it stops. The
-Terms promise a full refund until the parent approves the words.
+Terms promise a full refund until the parent approves the words. They are reminded by email 1, 3 and 7
+days after the story is written, and nothing more happens until they do. Once the book is finished they
+have 72 hours to look it over (`/admin/orders` shows when that ends), with a reminder a day before. Then
+the worker sends it to the printer as it is, and Lulu bills you. If it can't be sent you get an email.
 
 Chargebacks: when a bank opens one on a printed book, the order shows "Payment disputed" and the
 error log says so. It stops counting as paid, a book still being made stops, and it isn't sent to the

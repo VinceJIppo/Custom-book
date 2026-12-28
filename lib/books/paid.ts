@@ -1,7 +1,7 @@
 /**
  * Buying first: a parent picks a story, pays for the printed book, and only then is it written and drawn.
- * They read the words, see every picture and change what they like, and nothing goes to the printer until
- * they approve it (approveForPrint in lib/orders/service.ts).
+ * They read the words, see every picture and change what they like, and the book goes to the printer once
+ * they approve it (approveForPrint in lib/orders/service.ts) or the time to look it over is up (lib/orders/lookOver.ts).
  *
  * A book chosen but not bought yet has the status "unpaid" and has cost nothing. Its first order is
  * `prepaid`: paid before the book exists. Once it is approved it is an order like any other, and more
@@ -16,6 +16,7 @@ import { REVERSED_STATUSES, waitsForApproval } from "../orders/status";
 import { enqueue } from "../jobs/queue";
 import { DEFAULT_STORY_LENGTH } from "../schemas/book";
 import type { ThemeConfig } from "../schemas/theme";
+import { lookOverUntil } from "./lookOver";
 import { NOT_WHOLE } from "./missing";
 import { paginate } from "./paginate";
 import type { PageCountRules } from "../print/padding";
@@ -54,6 +55,17 @@ export async function waitingOrderFor(userId: string, bookId: string) {
 }
 
 export { waitsForApproval };
+
+/** Books with every picture there and none being drawn: the only ones to look over, or to print. */
+export const SETTLED = { status: "ready", NOT: NOT_WHOLE, pages: { none: { kind: "story", imageStatus: "pending" } } } satisfies Prisma.BookWhereInput;
+
+/**
+ * The finished book is there for its parent to look over: their time to do it starts, once. Changes they
+ * ask for don't start it again. Does nothing for a book that isn't finished, or has no paid order waiting.
+ */
+export async function startLookOver(bookId: string, now = new Date()): Promise<void> {
+  await db.order.updateMany({ where: { bookId, prepaid: true, printApprovedAt: null, status: "paid", approveBy: null, book: SETTLED }, data: { approveBy: lookOverUntil(now) } });
+}
 
 export const BUY_FIRST = "This book hasn't been bought yet. Buy it first, then you can carry on with it.";
 export const DISPUTED = "Your bank is disputing the payment for this book, so we've stopped work on it until that is settled.";
@@ -117,10 +129,24 @@ export async function changesProblem(email: string, bookId: string, what: Includ
     : `You've used all ${all} rewrites that come with this book. You can still change any words yourself with Edit.`;
 }
 
-/** A counted picture change that failed for good is given back: its job carries `counted` (lib/books/pages.ts). */
+/**
+ * What a picture job's payload says about the changes that come with the book: `counted`, it uses one of
+ * them; `included`, it belongs to the one switch of drawing that comes with the book and uses none.
+ */
+type ChangePayload = { counted?: unknown; included?: unknown } | null;
+/** Whether a change is given back when this job fails for good, and counted again when it is tried again. */
+export const givesChangeBack = (payload: unknown) => (payload as ChangePayload)?.counted === true || (payload as ChangePayload)?.included === true;
+
+/**
+ * A picture that failed for good gives its change back. One of the included switch gives one too, though it
+ * never used any (the count may go below zero): that page can then be redrawn without using up the parent's own.
+ */
 export async function giveChangeBack(bookId: string) {
-  await db.book.updateMany({ where: { id: bookId, pictureChanges: { gt: 0 } }, data: { pictureChanges: { decrement: 1 } } });
+  await db.book.updateMany({ where: { id: bookId }, data: { pictureChanges: { decrement: 1 } } });
 }
+
+/** Whether the one switch to a newer drawing that comes with a book is still there to use (lib/books/currentDrawing.ts). */
+export const switchIncluded = (email: string, book: Pick<Book, "switchUsed">) => mustPayFirst(email) && !book.switchUsed;
 
 /** Counts changes as they start (inside the save that starts them). */
 export async function countChanges(tx: Prisma.TransactionClient, bookId: string, what: IncludedWork, count = 1) {

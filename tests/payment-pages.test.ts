@@ -113,7 +113,8 @@ describe("pages of a book that is bought before it is made", () => {
     expect(primaries(p)).toBe(1);
     const o = await orderPage(book.id);
     expect(o).toContain("Buy Luma&#x27;s Lost Glow</h1>");
-    expect(o).toContain("Nothing is printed before that.");
+    expect(o).toContain("You have 72 hours to look through the finished book");
+    expect(o).toContain("If you don&#x27;t get to it in that time, we print it as it is.");
     expect(o).toContain("cancel for a full refund until you approve the words");
     expect(o).not.toMatch(/credit/i);
     expect(o).not.toContain('data-testid="approve-print"');
@@ -149,6 +150,9 @@ describe("pages of a book that is bought before it is made", () => {
 
   it("a paid one says how far it is, and is approved from the order page, not bought again", async () => {
     const { parent, book } = await chosen("ready");
+    await syncBuiltInThemes(true);
+    const world = (await listThemesForUser(parent.id)).find((t) => t.slug === "space-explorer")!;
+    await db.book.update({ where: { id: book.id }, data: { themeSnapshot: world.config as object, options: { length: 12, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false } } });
     const order = await db.order.create({ data: { userId: parent.id, bookId: book.id, provider: "mock", bookTitle: "T", status: "paid", paidAt: new Date(), prepaid: true, productId: "hardcover-square-8.5" } });
     const o = await orderPage(book.id, { error: "Tick the box first." });
     expect(o).toContain('data-testid="approve-print"');
@@ -158,13 +162,19 @@ describe("pages of a book that is bought before it is made", () => {
     const own = () => html(OrderPage({ params: Promise.resolve({ id: order.id }), searchParams: Promise.resolve({}) }));
     expect(await own()).toContain("Ready to approve");
     expect(await own()).not.toContain('data-testid="check-status"');
+    // How long there is to look it over: on the order, the book, its editing page and where it is approved.
+    const approveBy = new Date("2030-01-05T17:30:00Z");
+    await db.order.update({ where: { id: order.id }, data: { approveBy } });
+    for (const shown of [await own(), await page(book.id), await orderPage(book.id)]) expect(shown.replace(/<[^>]+>/g, "")).toContain("by Jan 5, 5:30 PM UTC. If you haven&#x27;t approved it by then, we print it as it is.");
+    await db.order.update({ where: { id: order.id }, data: { approveBy: new Date(Date.now() - 60_000) } });
+    expect(await orderPage(book.id)).toContain("The time to look over this book is up");
     // A page whose picture failed on every try: there is nothing to approve yet.
-    const page = await db.page.create({ data: { bookId: book.id, index: 0, kind: "story", layout: "fullBleed", text: "Hello.", imageStatus: "failed", scene: {} } });
+    const drawn = await db.page.create({ data: { bookId: book.id, index: 0, kind: "story", layout: "fullBleed", text: "Hello.", imageStatus: "failed", scene: {} } });
     expect(await own()).toContain("Book needs another try");
     session.user = await makeUser(ADMIN);
     expect(await html(AdminOrders({ searchParams: Promise.resolve({}) }))).toContain("1 need attention");
     session.user = parent;
-    await db.page.delete({ where: { id: page.id } });
+    await db.page.delete({ where: { id: drawn.id } });
     for (const [status, label] of [["generating", "Paid, book being made"], ["story_review", "Story ready to read"], ["failed", "Book needs another try"]]) {
       await db.book.update({ where: { id: book.id }, data: { status } });
       expect(await own()).toContain(label);

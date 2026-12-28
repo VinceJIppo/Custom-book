@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
 import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
 import { createChild, deleteChildEverything, NOT_DELETED, WAITING_BOOK } from "@/lib/children/service";
@@ -12,7 +13,9 @@ import { deleteBook } from "@/lib/books/deleteBook";
 import { updateTitleAndCover } from "@/lib/books/cover";
 import { buildBookView } from "@/lib/books/view";
 import { ALLOWANCE_USED, freeAllowanceLeft, spendProblem } from "@/lib/spending";
-import { BUY_FIRST, changesLeft, DISPUTED, isBookPaid, needsBuying, plannedPages, UNPAID } from "@/lib/books/paid";
+import { BUY_FIRST, changesLeft, DISPUTED, isBookPaid, needsBuying, plannedPages, switchIncluded, UNPAID } from "@/lib/books/paid";
+import { newerDrawings, switchToCurrentDrawing } from "@/lib/books/currentDrawing";
+import { lookOverPass } from "@/lib/orders/lookOver";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import { drainQueue } from "@/lib/jobs/runner";
 import { getStorage } from "@/lib/storage";
@@ -293,6 +296,221 @@ describe("buying a book before it is written", () => {
     } finally {
       setEnv({ PICTURE_CHANGES_PER_BOOK: undefined, STORY_REWRITES_PER_BOOK: undefined });
     }
+  });
+
+  describe("waiting for the parent", () => {
+    const HOUR = 3600_000;
+    /** Runs the worker's look so many hours after now, as if nobody had come back since. */
+    const pass = (hours: number) => lookOverPass({ now: new Date(Date.now() + hours * HOUR) });
+    const hoursLeft = async (orderId: string) => Math.round((((await orderOf(orderId)).approveBy?.getTime() ?? NaN) - Date.now()) / HOUR);
+
+    it("a finished book has 72 hours: a reminder a day before, then it is printed as it is, once", async () => {
+      const { bookId, orderId } = await finished();
+      expect(await hoursLeft(orderId)).toBe(72);
+      expect(mail(PARENT).at(-1)).toMatch(/^Ready to read/);
+      expect(emails.sent.at(-1)!.text).toContain("You have 72 hours, then we print it as it is.");
+      const exp = await printFiles(bookId);
+      const told = mail(PARENT).length;
+      await pass(47);
+      expect(mail(PARENT)).toHaveLength(told);
+      await Promise.all([pass(48.1), pass(48.1)]);
+      await pass(60);
+      expect(mail(PARENT).slice(told)).toEqual([expect.stringMatching(/^24 hours left to check your book: /)]);
+      expect(await hoursLeft(orderId)).toBe(72);
+      expect(await submits()).toBe(0);
+      await Promise.all([pass(72.2), pass(72.2)]);
+      await pass(73);
+      expect(await submits()).toBe(1);
+      expect(mail(PARENT).slice(told + 1)).toEqual([expect.stringMatching(/^Off to the printer: /)]);
+      const order = await orderOf(orderId);
+      expect(order).toMatchObject({ exportId: exp.id, items: [{ exportId: exp.id }] });
+      expect((order.statusHistory as Array<{ message?: string }>).at(-1)?.message).toBe("Sent to print after 72 hours");
+      expect(await approveForPrint(userId, bookId, exp.id)).toMatchObject({ ok: false });
+      await drainQueue();
+      expect((await orderOf(orderId)).providerOrderId).toBeTruthy();
+      expect(emails.sent.map((m) => m.text).join(" ")).not.toMatch(/[\u2013\u2014]/);
+    });
+
+    it("approving it in time ends the wait", async () => {
+      const { bookId } = await finished();
+      expect((await approveForPrint(userId, bookId, (await printFiles(bookId)).id)).ok).toBe(true);
+      const told = mail(PARENT).length;
+      await pass(50);
+      await pass(80);
+      expect(mail(PARENT)).toHaveLength(told);
+      expect(await submits()).toBe(1);
+    });
+
+    it("changes don't start the time again, and a picture still being painted when it is up is waited for", async () => {
+      const { bookId, orderId } = await finished();
+      const { approveBy } = await orderOf(orderId);
+      await pass(48.1);
+      const page = await db.page.findFirstOrThrow({ where: { bookId, kind: "story" } });
+      expect(await requestNewArt(userId, page.id, "redraw")).toEqual({ ok: true });
+      expect(await requestNewCover(userId, bookId)).toEqual({ ok: true });
+      await printFiles(bookId);
+      await pass(73);
+      expect(await submits()).toBe(0);
+      await drainQueue();
+      expect((await orderOf(orderId)).approveBy).toEqual(approveBy);
+      // Printed as the book is now, from files made of it now.
+      const now = await printFiles(bookId);
+      await pass(73);
+      expect(await orderOf(orderId)).toMatchObject({ exportId: now.id });
+      expect(await submits()).toBe(1);
+    });
+
+    it("nothing is printed without a reminder a day before: not after the worker was away, nor while email is down", async () => {
+      quiet();
+      const { bookId, orderId } = await finished();
+      await printFiles(bookId);
+      const down = vi.spyOn(emails, "send").mockRejectedValue(new Error("down"));
+      await pass(100);
+      await pass(101);
+      expect(await submits()).toBe(0);
+      expect(await orderOf(orderId)).toMatchObject({ approvalRemindedAt: null });
+      expect(await hoursLeft(orderId)).toBe(72);
+      down.mockRestore();
+      await pass(102);
+      expect(mail(PARENT).at(-1)).toMatch(/^24 hours left/);
+      expect(await hoursLeft(orderId)).toBe(126);
+      await pass(125);
+      expect(await submits()).toBe(0);
+      await pass(126.1);
+      expect(await submits()).toBe(1);
+    });
+
+    it("a book that can't be printed when its time is up is told to the admin, and goes once it can", async () => {
+      quiet();
+      const { bookId } = await finished();
+      const exp = await printFiles(bookId);
+      await db.bookExport.update({ where: { id: exp.id }, data: { preflightOk: false } });
+      await pass(49);
+      await pass(73);
+      await pass(74);
+      expect(await submits()).toBe(0);
+      expect(mail(ADMIN)).toEqual([expect.stringMatching(/A book couldn't be sent to print/)]);
+      expect(mail(PARENT).at(-1)).toMatch(/^24 hours left/);
+      await db.bookExport.update({ where: { id: exp.id }, data: { preflightOk: true } });
+      await pass(75);
+      expect(await submits()).toBe(1);
+    });
+
+    it("print files are made when there are none for the book as it is", async () => {
+      const { bookId } = await finished();
+      await pass(49);
+      await pass(73);
+      expect(await db.generationJob.count({ where: { bookId, type: "book.export" } })).toBe(1);
+      expect(await submits()).toBe(0);
+      expect(mail(ADMIN)).toEqual([]);
+    });
+
+    it("a disputed or refunded book isn't sent, and winning the dispute gives the full time again", async () => {
+      quiet();
+      const { bookId, orderId } = await finished();
+      await printFiles(bookId);
+      await pass(49);
+      await handlePaymentEvent({ type: "payment.reversed", paymentRef: (await orderOf(orderId)).paymentRef!, reason: "disputed" });
+      await pass(73);
+      expect(await submits()).toBe(0);
+      await db.order.update({ where: { id: orderId }, data: { approveBy: new Date(Date.now() - HOUR) } });
+      expect((await closeDispute(orderId, true, "test")).ok).toBe(true);
+      expect(await orderOf(orderId)).toMatchObject({ approvalRemindedAt: null });
+      expect(await hoursLeft(orderId)).toBe(72);
+      await pass(49);
+      await refundOrder(orderId);
+      await pass(100);
+      expect(await submits()).toBe(0);
+    });
+
+    it("a finished book bought again starts with the full time, and its email says so", async () => {
+      const { bookId, orderId } = await finished();
+      await refundOrder(orderId);
+      const again = await checkout(bookId);
+      await pay(again.checkoutSessionId!);
+      expect(await hoursLeft(again.id)).toBe(72);
+      expect(emails.sent.at(-1)!.text).toContain("You have 72 hours, then we print it as it is.");
+    });
+
+    it("a blocked account's book waits for an admin", async () => {
+      const { bookId } = await finished();
+      await printFiles(bookId);
+      await pass(49);
+      await db.user.update({ where: { id: userId }, data: { approval: "rejected" } });
+      await pass(80);
+      expect(await submits()).toBe(0);
+    });
+
+    it("a story waiting to be read is reminded of after 1, 3 and 7 days, and is never approved for them", async () => {
+      quiet();
+      const { bookId, orderId } = await bought();
+      await drainQueue();
+      const told = mail(PARENT).length;
+      const reminders = () => mail(PARENT).slice(told);
+      await pass(0);
+      await pass(23);
+      expect(reminders()).toEqual([]);
+      const down = vi.spyOn(emails, "send").mockRejectedValue(new Error("down"));
+      await pass(24.1);
+      down.mockRestore();
+      await Promise.all([pass(24.2), pass(24.2)]);
+      await pass(40);
+      expect(reminders()).toEqual([expect.stringMatching(/^Your story is waiting: /)]);
+      // The worker was away for the second one: the third is sent alone.
+      await pass(24 * 8);
+      await pass(24 * 9);
+      await pass(24 * 30);
+      expect(reminders()).toHaveLength(2);
+      expect((await bookOf(bookId)).status).toBe("story_review");
+      expect(await orderOf(orderId)).toMatchObject({ wordsReminders: 3, approveBy: null });
+      expect(await submits()).toBe(0);
+    });
+  });
+
+  describe("the switch to a newer drawing that comes with a book", () => {
+    /** The star drawn again: approved, as approveSheetOption leaves it. */
+    const drawAgain = async (look: string) => {
+      const key = `users/${userId}/children/${childId}/sheets/${look}.png`;
+      await getStorage().put(key, await sharp({ create: { width: 48, height: 48, channels: 3, background: { r: 200, g: 180, b: 160 } } }).png().toBuffer(), "image/png");
+      return db.characterSheet.create({ data: { childId, style: HOUSE_STYLE, status: "approved", imageKeys: [key], selectedIndex: 0, approvedAt: new Date(Date.now() + 60_000 * look.length), bibleStatus: "ready" } });
+    };
+
+    it("redraws everything they are in without using the picture changes, once for each book", async () => {
+      const { bookId } = await finished();
+      await drawAgain("curls");
+      const [offer] = await newerDrawings(userId, bookId);
+      expect(offer.changes).toBeGreaterThan(10);
+      expect(switchIncluded(PARENT, await bookOf(bookId))).toBe(true);
+      expect((await switchToCurrentDrawing(userId, bookId, childId)).ok).toBe(true);
+      await drainQueue();
+      expect(await bookOf(bookId)).toMatchObject({ status: "ready", switchUsed: true, pictureChanges: 0 });
+      expect(await changesLeft(PARENT, bookId, "picture")).toBe(10);
+      // The next one is like any other change, and takes more than there are.
+      await drawAgain("glasses");
+      expect(await switchToCurrentDrawing(userId, bookId, childId)).toEqual({ ok: false, message: expect.stringMatching(/^That needs \d+ picture changes and this book has 10 left\.$/) });
+      expect((await bookOf(bookId)).status).toBe("ready");
+    });
+
+    it("pictures of it that fail for good can be drawn again without using up the parent's own", async () => {
+      quiet();
+      const { bookId } = await finished();
+      await drawAgain("curls");
+      const image = getImageProvider();
+      const real = image.generateIllustration.bind(image);
+      let failing = 2;
+      vi.spyOn(image, "generateIllustration").mockImplementation(async (req) => {
+        if (failing-- > 0) throw Object.assign(new Error("down"), { permanent: true });
+        return real(req);
+      });
+      expect((await switchToCurrentDrawing(userId, bookId, childId)).ok).toBe(true);
+      await drainQueue();
+      expect(await db.generationJob.count({ where: { bookId, status: "failed" } })).toBe(2);
+      expect(await changesLeft(PARENT, bookId, "picture")).toBe(12);
+      expect(await retryBook(userId, bookId)).toMatchObject({ ok: true, retried: 2 });
+      await drainQueue();
+      expect(await changesLeft(PARENT, bookId, "picture")).toBe(10);
+      expect((await bookOf(bookId)).switchUsed).toBe(true);
+    });
   });
 
   describe("when it doesn't go as it should", () => {

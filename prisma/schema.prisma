@@ -435,6 +435,8 @@ model Book {
   /// Picture changes and story rewrites asked for so far: so many come with every book (lib/books/paid.ts).
   pictureChanges   Int             @default(0)
   storyRewrites    Int             @default(0)
+  /// The one switch to someone's newer drawing that comes with a book is used (lib/books/currentDrawing.ts).
+  switchUsed       Boolean         @default(false)
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -614,6 +616,12 @@ model Order {
   /// approves the finished book, which sets printApprovedAt.
   prepaid           Boolean   @default(false)
   printApprovedAt   DateTime?
+  /// When its story was first seen waiting for the parent to read it, and how many reminders went out (lib/orders/lookOver.ts).
+  wordsReadyAt      DateTime?
+  wordsReminders    Int       @default(0)
+  /// When its finished book goes to the printer without the parent's approval, and when they were reminded of it.
+  approveBy         DateTime?
+  approvalRemindedAt DateTime?
   /// True when the payment provider took real money (Stripe live mode). For an order paid fully
   /// with credits: true when the site was taking real payments and the account had already paid
   /// real money. On the live site only these count as paid (paying customer, account level).

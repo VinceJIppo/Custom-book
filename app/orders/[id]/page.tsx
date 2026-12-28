@@ -24,6 +24,8 @@ import { GiftLinks } from "@/components/gift/GiftLinks";
 import { linksOf } from "@/lib/books/pile";
 import { db } from "@/lib/db";
 import { waitsForApproval } from "@/lib/books/paid";
+import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
+import { LookOverBy } from "@/components/LookOverBy";
 import { DeleteTestOrder } from "@/app/admin/orders/DeleteTestOrder";
 import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
 
@@ -119,7 +121,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {waiting && (
           <div className="space-y-3" data-testid="order-waiting">
             <p className="font-semibold">{WAITING[bookStage(order.book)] ?? "Your book is being made."}</p>
-            <p className="text-ink-muted">Nothing is printed until you&apos;ve seen the finished book and approved it.</p>
+            {bookStage(order.book) === "ready" ? <LookOverBy approveBy={order.approveBy} times={times} /> : <p className="text-ink-muted">{LOOK_OVER_LINE}</p>}
             {order.bookId && (
               <Link href={`/books/${order.bookId}`} className="ss-btn ss-btn--primary" data-testid="open-book">
                 Open your book

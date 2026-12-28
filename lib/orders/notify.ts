@@ -6,6 +6,7 @@
 import type { Order } from "@prisma/client";
 import { db } from "../db";
 import { waitsForApproval } from "../books/paid";
+import { LOOK_OVER_HOURS, LOOK_OVER_LINE } from "../books/lookOver";
 import { getConfig } from "../config";
 import { adminEmails } from "../admin";
 import { getEmailProvider } from "../providers/registry";
@@ -50,12 +51,11 @@ async function madeOf(bookId: string | null): Promise<Made> {
 function content(order: Order, status: string, books: EmailBook[], made: Made): Content | null {
   const title = order.bookTitle || "your book";
   if (status === "paid" && waitsForApproval(order)) {
-    const printed = "Nothing is printed until you've seen the finished book and approved it.";
     const [start, next] = {
-      nothing: [`and we've started writing "${title}"`, `We'll email you when the story is ready to read. You can change any words you like, then we paint the pictures. ${printed}`],
-      story: [`and the story of "${title}" is ready for you to read`, `Open your order to read it and change any words you like, then we paint the pictures. ${printed}`],
-      partly: [`and we're carrying on with "${title}" from where it stopped`, `We'll email you when it's ready for you. ${printed}`],
-      finished: [`and "${title}" is finished`, "Open your order to look through it and change any picture that isn't right. It's printed once you approve it."],
+      nothing: [`and we've started writing "${title}"`, `We'll email you when the story is ready to read. You can change any words you like, then we paint the pictures. ${LOOK_OVER_LINE}`],
+      story: [`and the story of "${title}" is ready for you to read`, `Open your order to read it and change any words you like, then we paint the pictures. ${LOOK_OVER_LINE}`],
+      partly: [`and we're carrying on with "${title}" from where it stopped`, `We'll email you when it's ready for you. ${LOOK_OVER_LINE}`],
+      finished: [`and "${title}" is finished`, `Open your order to look through it, change any picture that isn't right and approve it for printing. You have ${LOOK_OVER_HOURS} hours, then we print it as it is.`],
     }[made];
     return { subject: `Order confirmed: ${title}`, heading: "Thank you for your order", lines: [`Thank you! ${received(order)} ${start}.`, next] };
   }

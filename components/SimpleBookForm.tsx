@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
+import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { Star } from "@/components/brand/Star";
@@ -238,7 +239,7 @@ export function SimpleBookForm({
         </button>
         <p className="text-sm text-ink-muted">
           {payFirst &&
-            "Next you choose shipping and pay. Then we write the story, you read it and change what you like, and we paint the pictures. Nothing is printed until you approve it. "}
+            `Next you choose shipping and pay. Then we write the story, you read it and change what you like, and we paint the pictures. ${LOOK_OVER_LINE} `}
           {/* A longer story (the 24-page saga) took about ten minutes to write in a real run. */}
           {(story?.length ?? DEFAULT_STORY_LENGTH) > DEFAULT_STORY_LENGTH
             ? payFirst

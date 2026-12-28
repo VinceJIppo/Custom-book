@@ -4,7 +4,7 @@ import { freeBudgetProblem } from "../cost/siteBudget";
 import { moderate } from "../safety/moderate";
 import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
-import { changesProblem, countChanges, mustPayFirst, UNPAID } from "./paid";
+import { changesProblem, countChanges, givesChangeBack, mustPayFirst, UNPAID } from "./paid";
 import { isApproved } from "../accounts/mode";
 import { getConfig } from "../config";
 import { enqueue, NOT_BOOK_JOBS, retryJob } from "../jobs/queue";
@@ -311,7 +311,7 @@ export async function retryBook(userId: string, bookId: string): Promise<{ ok: t
 }
 
 /** How many of these jobs count toward the picture changes that come with a book. */
-const countedIn = (jobs: Array<{ payload: Prisma.JsonValue }>) => jobs.filter((j) => (j.payload as { counted?: unknown } | null)?.counted === true).length;
+const countedIn = (jobs: Array<{ payload: Prisma.JsonValue }>) => jobs.filter((j) => givesChangeBack(j.payload)).length;
 
 /** Re-queue the failed jobs of a book (the UI "Try again" button). Check retryProblem first. */
 export async function retryFailedJobs(userId: string, bookId: string) {

@@ -1,4 +1,5 @@
 import { PRINT_TIME } from "@/lib/legal/printTime";
+import { LOOK_OVER_HOURS } from "@/lib/books/lookOver";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getOptionalUser } from "@/lib/auth";
@@ -102,7 +103,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
             Before you approve it for printing, you can change it yourself: open the book, choose Edit pages, then change the words on any page or redraw its picture. Before the pictures are drawn you can also ask for the whole story to
             be rewritten.
           </p>
-          <p>Once you approve a book for printing, Lulu prints exactly what you approved, so a change means a new copy. Tell us below if something went wrong that you couldn&apos;t fix.</p>
+          <p>You have {LOOK_OVER_HOURS} hours for that once a book you bought is finished. Then, or as soon as you approve it, Lulu prints the book exactly as it is, so a change means a new copy. Tell us below if something went wrong that you couldn&apos;t fix.</p>
           {signedIn && books.length > 0 && (
             <ul className="m-0 flex list-none flex-wrap gap-2 p-0" data-testid="contact-books">
               {books.slice(0, 6).map((b) => (

@@ -9,13 +9,13 @@
  *
  * A book is bought before it is written (lib/books/paid.ts): its first order is `prepaid`. Paying
  * starts the book instead of the printer, and the order waits as "paid" until the parent approves
- * the finished book (approveForPrint), which sends it to the printer.
+ * the finished book (approveForPrint), which sends it to the printer, or their time to look it over is up (./lookOver.ts).
  *
  * Prices are always recalculated on the server; nothing the browser sends
  * about money is trusted. The coupon saved on the buyer's account (lib/coupons) comes off the price;
  * one that covers all of it leaves nothing to pay, so that order is paid as it is placed.
  */
-import { DISPUTED, isBookPaid, needsBuying, notYetPrintable, plannedPages, reversedPayment, startPaidBook, storyPagesOf, titleBeforeWriting, waitingOrderFor, waitsForApproval } from "../books/paid";
+import { DISPUTED, isBookPaid, needsBuying, notYetPrintable, plannedPages, reversedPayment, startLookOver, startPaidBook, storyPagesOf, titleBeforeWriting, waitingOrderFor, waitsForApproval } from "../books/paid";
 import { ensurePrintFiles } from "../books/export";
 import { closeCheckouts } from "./closeCheckouts";
 import { LOCK_BUSY, withMoneyLock } from "../spending/lock";
@@ -519,7 +519,11 @@ async function markPaid(orderId: string, paymentRef: string | undefined, live = 
     log.info("Order paid", { orderId: order.id });
     if (noBook) return paidWithoutBook(order.id);
     // One that had stopped (its earlier payment went back, say) carries on where it was.
-    if (order.prepaid) await carryOn(order.userId, order.bookId!);
+    if (order.prepaid) {
+      await carryOn(order.userId, order.bookId!);
+      // Finished already: the time to look it over starts now.
+      await startLookOver(order.bookId!);
+    }
   }
   const fresh = await db.order.findUnique({ where: { id: order.id } });
   if (moved && fresh) await notifyOrderStatus(fresh, "paid");
@@ -651,7 +655,8 @@ export async function closeDispute(orderId: string, won: boolean, by: string): P
     const status: OrderStatus = won ? restored : "refunded";
     const r = await tx.order.updateMany({
       where: { id: order.id, status: "disputed" },
-      data: { status, statusHistory: pushHistory(order.statusHistory, { status, message, detail: by }) as unknown as Prisma.InputJsonValue },
+      // A book that still waits for its parent gets its full time to be looked over again.
+      data: { status, statusHistory: pushHistory(order.statusHistory, { status, message, detail: by }) as unknown as Prisma.InputJsonValue, ...(won && waitsForApproval({ ...order, status }) ? { approveBy: null, approvalRemindedAt: null } : {}) },
     });
     if (r.count !== 1) return null;
     if (won) {
@@ -677,7 +682,10 @@ export async function closeDispute(orderId: string, won: boolean, by: string): P
   const fresh = await db.order.findUnique({ where: { id: order.id } });
   if (fresh && won && status !== before) await notifyOrderStatus(fresh, status);
   // Making its book stopped while the payment was disputed.
-  if (fresh?.bookId && won && waitsForApproval(fresh)) await carryOn(fresh.userId, fresh.bookId);
+  if (fresh?.bookId && won && waitsForApproval(fresh)) {
+    await carryOn(fresh.userId, fresh.bookId);
+    await startLookOver(fresh.bookId);
+  }
   return { ok: true, status };
 }
 
@@ -810,28 +818,30 @@ export async function submitOrder(orderId: string, attempt: number) {
   return { providerOrderId: state.providerOrderId };
 }
 
-export type ApprovalView = { orderId: string; files: { state: "ready"; exportId: string; pageCount: number } | { state: "making"; since: Date | null } | { state: "failed"; message: string; brokeOff?: boolean } };
+export type ApprovalView = { orderId: string; approveBy: Date | null; files: { state: "ready"; exportId: string; pageCount: number } | { state: "making"; since: Date | null } | { state: "failed"; message: string; brokeOff?: boolean } };
 
 /** For a finished book whose paid order waits for the parent's approval: that order and its print files (made when missing). Null when none waits. */
 export async function printApproval(userId: string, bookId: string): Promise<ApprovalView | null> {
   const order = await waitingOrderFor(userId, bookId);
   if (!order) return null;
+  const about = { orderId: order.id, approveBy: order.approveBy };
   const hardcover = async () => (await orderableExports(userId, bookId)).exports.find((x) => x.product.id === order.productId);
   let found = await hardcover();
   if (!found) {
     const files = await ensurePrintFiles(userId, bookId);
-    if (files.state !== "ready") return { orderId: order.id, files: files.state === "making" ? { state: "making", since: files.since } : { state: "failed", message: files.message, brokeOff: files.brokeOff } };
+    if (files.state !== "ready") return { ...about, files: files.state === "making" ? { state: "making", since: files.since } : { state: "failed", message: files.message, brokeOff: files.brokeOff } };
     found = await hardcover();
   }
-  if (!found?.export.pageCount) return { orderId: order.id, files: { state: "failed", message: "We couldn't get this book ready to print yet." } };
-  return { orderId: order.id, files: { state: "ready", exportId: found.export.id, pageCount: found.export.pageCount } };
+  if (!found?.export.pageCount) return { ...about, files: { state: "failed", message: "We couldn't get this book ready to print yet." } };
+  return { ...about, files: { state: "ready", exportId: found.export.id, pageCount: found.export.pageCount } };
 }
 
 /**
  * The parent has checked the finished book: its paid order goes to the printer, exactly once. `exportId` is
  * the print files the page they approved it on was for: a picture changed since is never printed unseen.
+ * Once their time to look it over is up, the worker does it in their place (./lookOver.ts), with its own `message`.
  */
-export async function approveForPrint(userId: string, bookId: string, exportId: string): Promise<Result<{ orderId: string }>> {
+export async function approveForPrint(userId: string, bookId: string, exportId: string, message = "Approved for printing"): Promise<Result<{ orderId: string }>> {
   const order = await waitingOrderFor(userId, bookId);
   if (!order) return { ok: false, message: "This book has no paid order waiting to be printed." };
   const { book, exports } = await orderableExports(userId, bookId);
@@ -841,7 +851,7 @@ export async function approveForPrint(userId: string, bookId: string, exportId: 
   const sent = await db.$transaction(async (tx) => {
     const r = await tx.order.updateMany({
       where: { id: order.id, status: "paid", printApprovedAt: null },
-      data: { ...files, printApprovedAt: new Date(), statusHistory: pushHistory(order.statusHistory, { status: "paid", message: "Approved for printing" }) as unknown as Prisma.InputJsonValue },
+      data: { ...files, printApprovedAt: new Date(), statusHistory: pushHistory(order.statusHistory, { status: "paid", message }) as unknown as Prisma.InputJsonValue },
     });
     if (r.count !== 1) return false;
     await tx.orderItem.updateMany({ where: { orderId: order.id, bookId }, data: files });

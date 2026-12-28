@@ -16,7 +16,7 @@ import { getConfig } from "../config";
 import { db } from "../db";
 import { isAdminEmail } from "../admin";
 import { isPayer } from "../payments/payer";
-import { BUY_FIRST, giveChangeBack, isBookPaid, mustPayFirst, stopUnpaidBook } from "../books/paid";
+import { BUY_FIRST, giveChangeBack, givesChangeBack, isBookPaid, mustPayFirst, stopUnpaidBook } from "../books/paid";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
 import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { handlers } from "./handlers";
@@ -211,7 +211,7 @@ export async function reclaimAbandonedJobs(now = new Date()) {
 /** When a job fails for good, mark the related book or page so the UI can show it. */
 async function onJobGaveUp(job: GenerationJob, _err: unknown) {
   const { db } = await import("../db");
-  if (job.bookId && (job.payload as { counted?: unknown } | null)?.counted === true) await giveChangeBack(job.bookId);
+  if (job.bookId && givesChangeBack(job.payload)) await giveChangeBack(job.bookId);
   if (
     (job.type === "page.illustrate" || job.type === "page.edit") &&
     job.pageId

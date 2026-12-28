@@ -114,6 +114,9 @@ export async function maybeFinalizeBook(bookId: string, opts: { coverJobId?: str
   // continuity redraws a check that has just finished set going.
   const res = await db.book.updateMany({ where: { id: bookId, status: "generating", pages: { none: { kind: "story", imageStatus: "pending" } } }, data: { status: "ready" } });
   if (res.count === 1) {
+    // A book paid for before it was made: its parent has so long to look it over (the worker starts it if this fails).
+    const { startLookOver } = await import("../../books/paid");
+    await startLookOver(bookId).catch((err) => log.warn("Couldn't start the time to look over a book", { bookId, err: errorMessage(err) }));
     const { notifyBookReady } = await import("../../books/notify");
     await notifyBookReady(bookId);
     // Print files are made in the background so "Order" is ready when the parent is.

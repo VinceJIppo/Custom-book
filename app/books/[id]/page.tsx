@@ -1,4 +1,7 @@
-import { changesLeft, mustPayFirst, needsBuying, reversedPayment, titleBeforeWriting, UNPAID, waitingOrderFor } from "@/lib/books/paid";
+import { changesLeft, mustPayFirst, needsBuying, reversedPayment, switchIncluded, titleBeforeWriting, UNPAID, waitingOrderFor } from "@/lib/books/paid";
+import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
+import { LookOverBy } from "@/components/LookOverBy";
+import { viewerTimes } from "@/lib/time";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
@@ -29,10 +32,11 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   // Each lookup below reuses the book read above instead of reading it again.
   const pictures = await changesLeft(user.email, book.id, "picture");
   // More pictures than the changes this book has left: the card says so, and offers no button that can only refuse.
-  const tooMany = (d: { changes: number }) => pictures !== null && book.status === "ready" && d.changes > pictures;
+  const included = switchIncluded(user.email, book);
+  const tooMany = (d: { changes: number }) => !included && pictures !== null && book.status === "ready" && d.changes > pictures;
   const cards = (newer: Awaited<ReturnType<typeof newerDrawingsToShow>>) =>
     newer.filter((d) => d.kind !== "refresh" || !tooMany(d)).map((d) => (
-      <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} changes={d.changes} counted={mustPayFirst(user.email)} left={tooMany(d) ? pictures : null} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
+      <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} changes={d.changes} counted={mustPayFirst(user.email)} included={included} left={tooMany(d) ? pictures : null} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
     ));
   const remove = (deletion: BookDeletion) => <DeleteBookSection bookId={book.id} title={book.title} making={book.status === "generating"} deletion={deletion} />;
   const back = (
@@ -49,7 +53,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
           <h1 className="heading break-words">{titleBeforeWriting(book)}</h1>
           <p className="max-w-2xl text-ink-muted">
             A hardcover starring {book.child.nickname || book.child.firstName}. Your choices are saved. Once you&apos;ve bought it we write the story, you read it and change any words you like, and then we paint the pictures.
-            Nothing is printed until you&apos;ve seen the finished book and approved it.
+            {LOOK_OVER_LINE}
           </p>
           <Link href={`/books/${book.id}/order`} className="ss-btn ss-btn--primary" data-testid="buy-book">
             Buy this book
@@ -90,7 +94,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     );
   }
   const error = (await searchParams).error;
-  const [newer, view, progress, tips, gift, deletion, waiting] = await Promise.all([
+  const [newer, view, progress, tips, gift, deletion, waiting, times] = await Promise.all([
     newerDrawingsToShow(user.id, book),
     book.pages.length ? buildBookView(book, { screen: true }) : null,
     getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email), book }),
@@ -100,6 +104,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     book.status === "ready" && (!!giftOf(book) || giftAllowed(user, book.id)),
     bookDeletion(user.id, book.id),
     waitingOrderFor(user.id, book.id),
+    viewerTimes(),
   ]);
   return (
     <div className="space-y-4">
@@ -110,6 +115,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
           {error.slice(0, 300)}
         </p>
       )}
+      {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} />}
       {cards(newer)}
       <BookLive key={book.status} bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
       <p className="body-s text-ink-muted">

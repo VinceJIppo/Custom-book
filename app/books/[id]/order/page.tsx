@@ -1,4 +1,6 @@
 import type { Book } from "@prisma/client";
+import { LOOK_OVER_HOURS } from "@/lib/books/lookOver";
+import { LookOverBy } from "@/components/LookOverBy";
 import { paymentNote } from "@/lib/payments/paymentNote";
 import { orderingOpen } from "@/lib/payments/realMoney";
 import { couponBox, type CouponForBox } from "@/lib/coupons/service";
@@ -17,7 +19,7 @@ import { Disputed } from "@/components/Disputed";
 import { OrderForm } from "@/components/OrderForm";
 import { approveForPrintAction } from "@/app/orders/actions";
 import { addToCartAction } from "@/app/cart/actions";
-import { viewerTimes } from "@/lib/time";
+import { viewerTimes, type ViewerTimes } from "@/lib/time";
 import { WaitNote } from "@/components/WaitNote";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +34,7 @@ export default async function OrderBook({ params, searchParams }: { params: Prom
     return <BuyBook book={own} star={own.child.nickname || own.child.firstName} email={user.email} coupon={coupon} disputed={reversed === "disputed"} approved={approved} cancelled={!!(await searchParams).cancelled} />;
   }
   const approval = await printApproval(user.id, bookId);
-  if (approval) return <ApproveBook book={own} finished={own.status === "ready"} approval={approval} error={(await searchParams).error?.slice(0, 300)} />;
+  if (approval) return <ApproveBook book={own} finished={own.status === "ready"} approval={approval} times={await viewerTimes()} error={(await searchParams).error?.slice(0, 300)} />;
   const found = await orderableExports(user.id, bookId);
   const book = found.book;
   let exports = found.exports;
@@ -170,8 +172,8 @@ function BuyForm({ book, email, coupon, approved }: { book: Book; email: string;
           {(NEXT_STEPS[book.status] ?? CARRY_ON).map((s) => (
             <li key={s}>{s}</li>
           ))}
-          <li>You look through the finished book and change any picture that isn&apos;t right.</li>
-          <li>You approve it and we send it to the printer. Nothing is printed before that.</li>
+          <li>You have {LOOK_OVER_HOURS} hours to look through the finished book and change any picture that isn&apos;t right.</li>
+          <li>You approve it and we send it to the printer. If you don&apos;t get to it in that time, we print it as it is.</li>
         </ol>
         <p className="body-s mt-4 text-ink-muted">
           {book.status === "ready" ? "This book is painted already, so we can't refund it if you change your mind." : approved ? "You've approved the words of this book already, so we can't refund it if you change your mind." : "Changed your mind? You can cancel for a full refund until you approve the words."} The{" "}
@@ -217,7 +219,7 @@ function NotOpen({ coupon }: { coupon: CouponForBox }) {
 }
 
 /** The finished book, already paid for: one last look before it is printed. */
-function ApproveBook({ book, finished, approval, error }: { book: Book; finished: boolean; approval: ApprovalView; error?: string }) {
+function ApproveBook({ book, finished, approval, times, error }: { book: Book; finished: boolean; approval: ApprovalView; times: ViewerTimes; error?: string }) {
   const { files } = approval;
   const drawnAt = new Date().getTime();
   return (
@@ -229,6 +231,7 @@ function ApproveBook({ book, finished, approval, error }: { book: Book; finished
         <h1 className="heading break-words">Print {titleBeforeWriting(book)}</h1>
         <p className="mt-2 max-w-2xl text-ink-muted">You&apos;ve paid for this book, so there is nothing more to pay. Once you approve it, it goes to the printer and can&apos;t be changed.</p>
       </div>
+      {finished && <LookOverBy approveBy={approval.approveBy} times={times} />}
       {error && (
         <p className="ss-note ss-note--error" role="alert">
           {error}

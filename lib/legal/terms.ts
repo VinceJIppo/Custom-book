@@ -4,6 +4,7 @@
  * Section 13's numbers must match PICTURE_CHANGES_PER_BOOK and STORY_REWRITES_PER_BOOK (tests/legal-pages.test.ts checks). [CONTACT EMAIL] stays here as it is: the page
  * fills it from the SUPPORT_EMAIL setting when it is shown (app/terms/page.tsx), and shows the bracket while that setting is empty.
  */
+import { LOOK_OVER_HOURS, REMINDER_HOURS } from "../books/lookOver";
 import type { LegalPage } from "./types";
 
 export const TERMS: LegalPage = {
@@ -16,7 +17,7 @@ export const TERMS: LegalPage = {
     "Stories and pictures are made with AI. Your child's character is drawn from your photos, but we can't promise a perfect likeness.",
     "Lulu, our print partner, prints and ships every book and is responsible for print quality. If a book arrives damaged or misprinted, tell us within 21 days of the date it shipped. If it never arrives, tell us within 45 days of that date. We take it up with Lulu for you.",
     "You buy a book before we make it. You can cancel for a full refund until you approve the words and we start on the pictures. After that it is made for one child, so we can't take returns or give refunds if you change your mind. Your rights under the law still apply.",
-    "Nothing is printed until you have seen the finished book and approved it.",
+    `You have ${LOOK_OVER_HOURS} hours to look over your finished book, change it and approve it. If you don't approve it in that time, we print it as it is.`,
     "We never use your photos or your books for marketing, examples or training."
   ],
   "sections": [
@@ -90,7 +91,7 @@ export const TERMS: LegalPage = {
       "paragraphs": [
         "StoryStar uses AI to write your story and draw the pictures. Claude, from Anthropic, writes and checks the words, and checks each photo you upload: for a person, that one face is clear, and for a family pet, that one animal is clear and no person is in it. Google's Gemini draws your child's character from your photos, then draws every page and the cover from that character. A newborn baby is drawn from the description you choose instead of a photo, and grown-ups and pets you add are drawn the same way as a child, from their photos or your description.",
         "When you add your family from photos, software in your browser finds the faces and dogs in the photos you choose, on your own phone or computer, and you tap who is who. It never recognizes anyone or compares one face with another. Only the photos cut out for the people and dogs you add are sent to us, and each one is checked and drawn like a photo you upload. A face you mark as a newborn baby is never cut out or sent. If a photo of that face was already sent before you marked it as a baby, we delete that photo. Our [privacy policy](/privacy#family-photos) explains each step and how long the photos are kept.",
-        "Because you see every page before it is printed, you decide what gets printed. If a page isn't right, change it before you approve the book. AI can surprise you. Please know that:"
+        "Because you can see every page before it is printed, you decide what gets printed. If a page isn't right, change it before the book goes to the printer. AI can surprise you. Please know that:"
       ],
       "bullets": [
         "The character is an illustration based on your photos (or, for a newborn, on your description), not a photo. We can't promise it will look exactly like your child, your family or your pet, or exactly the same on every page.",
@@ -125,8 +126,9 @@ export const TERMS: LegalPage = {
       "heading": "8. Checking your book before it is printed",
       "paragraphs": [
         "You are your book's final proofreader. Before any pictures are drawn, you read and approve the story. After the pictures are drawn, you can review every page and the cover, change words and redraw pictures.",
+        `When a book you bought is finished, we email you and you have ${LOOK_OVER_HOURS} hours to look it over, change it and approve it for printing. We remind you by email about ${REMINDER_HOURS} hours before the time is up. If you haven't approved it by then, we send it to Lulu as it is, and that counts as your approval. Asking for changes doesn't start the ${LOOK_OVER_HOURS} hours again. If a picture is still being painted when the time is up, we wait for it and then send the book.`,
         "When you approve the finished book for printing, or order another copy of it, you confirm that it is ready to print as it is. Lulu prints your book exactly as the print files show it. Neither we nor Lulu can fix a mistake in a book after you approve it for printing, and mistakes that were in the book you approved aren't covered by section 11 or our refund rules. You can fix the book and order a new copy at the normal price.",
-        "We check your print files with Lulu before you can approve them. This catches most technical file problems, but not spelling or picture mistakes.",
+        "We check your print files with Lulu before they are printed. This catches most technical file problems, but not spelling or picture mistakes.",
         "Before you approve the book, please check:"
       ],
       "bullets": [
@@ -140,7 +142,7 @@ export const TERMS: LegalPage = {
       "id": "ordering-and-paying",
       "heading": "9. Ordering and paying",
       "paragraphs": [
-        "You buy a book when you choose its story. We then write it for you, you read it and approve the words, and we paint the pictures. The price covers all of that and one printed hardcover. When you approve the finished book, we send it to Lulu. You can order more copies of a finished book at any time.",
+        "You buy a book when you choose its story. We then write it for you, you read it and approve the words, and we paint the pictures. The price covers all of that and one printed hardcover. When you approve the finished book, or the time to look it over is up (see section 8), we send it to Lulu. You can order more copies of a finished book at any time.",
         "Prices are in US dollars. At checkout you see a line for your book and a line for shipping. Any tax the printer charges is included. The shipping price is the rate Lulu quotes for your address and the option you choose. Our [Shipping page](/shipping) explains the options.",
         "Prices can change until you pay. We work out the final price again when you go to pay, and the amount on the payment page is the amount you pay. If the shipping option you chose is no longer offered for your address, we will ask you to choose again.",
         "Payment is handled by Stripe on its own secure page. You enter your card details with Stripe, and we never see your full card number. The payment page stays open for one hour. If you leave it or cancel, nothing is charged.",
@@ -154,8 +156,8 @@ export const TERMS: LegalPage = {
       "id": "printing-and-shipping-by-lulu",
       "heading": "10. Printing and shipping by Lulu",
       "paragraphs": [
-        "Every StoryStar book is printed, bound, packed and shipped by Lulu Press, Inc. (\"Lulu\"), our print partner. Lulu prints each book to order after you approve it, at the print site it chooses, and sends each order to one address. We can't choose the print site or the carrier.",
-        "Shipping options, prices and estimated arrival dates come from Lulu for your address. When you buy a book we still have to make, checkout shows no arrival dates, because they count from the day you approve it. Arrival dates are estimates from Lulu and its carriers, not guarantees, and busy seasons such as the holidays can be slower. Our [Shipping page](/shipping) explains the options, how long printing takes and where we ship. We ship only to the countries offered at checkout, and not every option is available for every address.",
+        "Every StoryStar book is printed, bound, packed and shipped by Lulu Press, Inc. (\"Lulu\"), our print partner. Lulu prints each book to order after you approve it or the time to look it over is up, at the print site it chooses, and sends each order to one address. We can't choose the print site or the carrier.",
+        "Shipping options, prices and estimated arrival dates come from Lulu for your address. When you buy a book we still have to make, checkout shows no arrival dates, because they count from the day the book goes to Lulu. Arrival dates are estimates from Lulu and its carriers, not guarantees, and busy seasons such as the holidays can be slower. Our [Shipping page](/shipping) explains the options, how long printing takes and where we ship. We ship only to the countries offered at checkout, and not every option is available for every address.",
         "You are responsible for giving a complete and correct address and a phone number, which the carrier needs for delivery. If Lulu suggests a corrected address, check it before you pay. We usually can't change an address after the book goes to Lulu, and books sent to an address you entered wrongly aren't covered by section 11. If you send a book to someone else, you confirm that you may give us their name, address and phone number for delivery.",
         "We email you when your order is confirmed and when it ships, with tracking when the shipping option has it. Your order page shows its progress, the carrier, the tracking number and the estimated arrival date. Some carriers don't report delivery, so an order can still show as shipped after it arrives.",
         "Gift notes stay with your order on StoryStar. Lulu can't put notes in the box, and its packing slip shows the book title, the recipient's name and address and the order number, with no prices. To have a message printed inside the book, edit its dedication page.",
@@ -216,8 +218,8 @@ export const TERMS: LegalPage = {
       "heading": "12. Cancellations and refunds",
       "paragraphs": [
         "You can cancel a book you bought for a full refund until you approve its words. Write to us at [CONTACT EMAIL] or from our [contact page](/contact?topic=billing#help).",
-        "Once you approve the words, we start painting pictures of one child, so we don't accept returns or give refunds if you change your mind. If the finished book still isn't right after you have used the changes that come with it, tell us before you approve it for printing and we will work with you to put it right.",
-        "When you approve a finished book for printing, or pay for another copy of one, it goes to Lulu right away, and Lulu starts printing after a short waiting period. From then on you can't cancel or change the order. The only exception to cancelling is an order that is running late, as section 10 explains. If you notice a mistake in the shipping address, write to us at [CONTACT EMAIL] straight away. Lulu can sometimes change the address before the book ships, but it can't promise to.",
+        "Once you approve the words, we start painting pictures of one child, so we don't accept returns or give refunds if you change your mind. If the finished book still isn't right after you have used the changes that come with it, tell us before it goes to the printer and we will work with you to put it right.",
+        "When you approve a finished book for printing, the time to look it over is up (see section 8), or you pay for another copy of one, it goes to Lulu right away, and Lulu starts printing after a short waiting period. From then on you can't cancel or change the order. The only exception to cancelling is an order that is running late, as section 10 explains. If you notice a mistake in the shipping address, write to us at [CONTACT EMAIL] straight away. Lulu can sometimes change the address before the book ships, but it can't promise to.",
         "If Lulu accepts a quality claim but can't send a replacement, we refund that book (see section 11).",
         "Refunds go back to the card you paid with, through Stripe, and your bank decides how long they take to appear. We refund what you paid. If you used a coupon, you can use it again as long as it hasn't expired or been turned off.",
         "When we refund a book we haven't finished, we stop working on it.",
@@ -241,6 +243,7 @@ export const TERMS: LegalPage = {
       ],
       "bullets": [
         "10 picture changes: each page or cover we draw again counts as one.",
+        "1 switch to a new drawing: if you have someone in your book drawn again, we redraw every page they are on and the cover once, without using your picture changes.",
         "5 story rewrites: each time you ask us to rewrite the whole story or several pages counts as one.",
         "A change that fails on our side can be tried again. We may put limits on how much can be made in one day.",
         "Before you buy. You can have characters drawn before you buy a book, up to a set amount for each account. We may change that amount, and we give a smaller one to a person who has had an account before."

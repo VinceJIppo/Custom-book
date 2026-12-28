@@ -407,7 +407,7 @@ describe("the homepage questions", () => {
     const html = render(createElement(Landing, { signedIn: false, startHref: "/signin" }));
     const t = text(html).replace(/\s+/g, " ");
     expect(t).toContain(
-      "Lulu, our print partner, makes each book to order. Printing starts when you approve your finished book and can be as quick as 3-5 business days, but may be delayed during holiday seasons. Then it ships at the speed you choose at checkout, from standard mail to overnight. Gift orders can ship straight to the lucky reader.",
+      "Lulu, our print partner, makes each book to order. Printing starts when you approve your finished book, or 72 hours after it is finished, and can be as quick as 3-5 business days, but may be delayed during holiday seasons. Then it ships at the speed you choose at checkout, from standard mail to overnight. Gift orders can ship straight to the lucky reader.",
     );
     expect(t).not.toContain("[YOUR SHIPPING WINDOW]");
     expect(html).toContain('href="/privacy#photos">Read how we handle photos</a>');

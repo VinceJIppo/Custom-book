@@ -4,7 +4,9 @@ import { requireOnboardedUser } from "@/lib/session";
 import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { BookPage } from "@/components/book/BookPage";
-import { changesLeft, needsBuying, reversedPayment } from "@/lib/books/paid";
+import { changesLeft, needsBuying, reversedPayment, waitingOrderFor } from "@/lib/books/paid";
+import { LookOverBy } from "@/components/LookOverBy";
+import { viewerTimes } from "@/lib/time";
 import { Disputed } from "@/components/Disputed";
 import { CoverPreview } from "@/components/CoverPreview";
 import { TitleCoverForm } from "@/components/TitleCoverForm";
@@ -46,7 +48,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
   }
   const view = await buildBookView(book, { screen: true });
   const story = book.pages.filter((p) => p.kind === "story").sort((a, b) => a.index - b.index);
-  const [left, unbought] = await Promise.all([changesLeft(user.email, book.id, "picture"), needsBuying(book, user.email)]);
+  const [left, unbought, waiting, times] = await Promise.all([changesLeft(user.email, book.id, "picture"), needsBuying(book, user.email), waitingOrderFor(user.id, book.id), viewerTimes()]);
   const disputed = unbought && (await reversedPayment(book.id)) === "disputed";
   const busy = story.some((p) => p.imageStatus === "pending");
   // Admins only (lib/books/redraw.ts): plan and draw every picture again.
@@ -92,6 +94,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
           )}
         </div>
       </div>
+      {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} />}
       <section className="ss-card min-w-0" id="title-and-cover" data-testid="title-and-cover">
         <h2 className="title mb-4">Title and cover</h2>
         <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">

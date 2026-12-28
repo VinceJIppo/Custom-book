@@ -2,6 +2,7 @@
 
 import { Fragment, startTransition, useActionState, useState, type ReactNode } from "react";
 import { checkoutAction, quoteAction, type OrderFormState } from "@/app/orders/actions";
+import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import { formatCalendarDate } from "@/lib/time/format";
 
 const SHIPPING_LABELS: Record<string, string> = {
@@ -249,7 +250,7 @@ export function OrderForm({
             )}
             {toMake && (
               <p className="body-s text-ink-muted" data-testid="to-make-note">
-                {toMake === "new" && <>We start writing as soon as {free ? "your order is placed" : "you've paid"}. </>}Printing starts when you&apos;ve approved the finished book, so arrival dates count from then.
+                {toMake === "new" && <>We start writing as soon as {free ? "your order is placed" : "you've paid"}. </>}{LOOK_OVER_LINE} Arrival dates count from when it goes to the printer.
               </p>
             )}
             <button disabled={paying} className="ss-btn ss-btn--primary" data-testid="checkout">

@@ -3,7 +3,7 @@ import { getOptionalUser } from "@/lib/auth";
 import { Landing } from "@/components/Landing";
 
 export const dynamic = "force-dynamic";
-export const generateMetadata = () => publicMetadata("/how-it-works", "How it works | StoryStar", "From one photo to a hardcover picture book: add a photo, pick a story, buy the book, then read and approve every page before it is printed.");
+export const generateMetadata = () => publicMetadata("/how-it-works", "How it works | StoryStar", "From one photo to a hardcover picture book: add a photo, pick a story, buy the book, then read and change every page before it is printed.");
 
 /**
  * How StoryStar works, for everyone: the home page a visitor sees ("/" shows a signed-in parent

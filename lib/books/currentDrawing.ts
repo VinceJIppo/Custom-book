@@ -11,11 +11,14 @@
  * cover if they are on it (page.illustrate and book.cover with `redraw`): each page's old picture goes
  * into its history and can be restored, the words never change, and the book shows the normal picture
  * progress until the new pictures are done (lib/jobs/handlers/finalize.ts).
+ *
+ * Redrawing someone takes more pictures than the changes that come with a book, so every bought book also
+ * comes with one such switch that uses none of them (Book.switchUsed). Later ones count like any other change.
  */
 import { screenUrl } from "../images/screen";
 import type { CharacterSheet, Prisma } from "@prisma/client";
 import { db } from "../db";
-import { changesProblem, countChanges, isBookPaid } from "./paid";
+import { changesProblem, countChanges, isBookPaid, switchIncluded } from "./paid";
 import { enqueue } from "../jobs/queue";
 import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
@@ -303,9 +306,11 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
   const pictures = drawn.pages.length + (drawn.cover ? 1 : 0);
   const changes = changesIn(drawn);
   const usd = pictures * jobEstimate("page.illustrate");
+  let included = false;
   if (pictures > 0) {
     const owner = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
-    const money = (await underBudget(userId, usd, book.id)) ?? (await changesProblem(owner.email, book.id, "picture", changes));
+    included = changes > 0 && switchIncluded(owner.email, book);
+    const money = (await underBudget(userId, usd, book.id)) ?? (included ? null : await changesProblem(owner.email, book.id, "picture", changes));
     if (money) return { ok: false, message: money };
   }
   const sheet = await db.characterSheet.findUniqueOrThrow({ where: { id: offer.sheetId } });
@@ -339,18 +344,20 @@ async function switchLocked(userId: string, bookId: string, personId: string): P
           outline: nextOutline as Prisma.InputJsonValue,
           // "generating" shows the pictures' progress; the last new picture sets the book back to ready.
           ...(pictures > 0 ? { status: "generating", estimatedCostUsd } : {}),
+          ...(included ? { switchUsed: true } : {}),
         },
       });
       if (saved.count !== 1) return false;
       if (!pictures) return true;
-      await countChanges(tx, book.id, "picture", changes);
+      if (!included) await countChanges(tx, book.id, "picture", changes);
+      const uses = (painted: boolean) => (included ? { included: painted } : { counted: painted });
       if (drawn.pages.length) await tx.page.updateMany({ where: { id: { in: drawn.pages.map((p) => p.id) } }, data: { imageStatus: "pending" } });
       // Earlier tries at these pictures that failed are replaced, so "Try again" never draws both.
       const replaced: Prisma.GenerationJobWhereInput[] = [{ type: { in: ["page.illustrate", "page.edit"] }, pageId: { in: drawn.pages.map((p) => p.id) } }];
       if (drawn.cover) replaced.push({ type: "book.cover" });
       await tx.generationJob.updateMany({ where: { bookId: book.id, status: "failed", OR: replaced }, data: { status: "cancelled" } });
-      for (const p of drawn.pages) await enqueue("page.illustrate", { pageId: p.id, note, redraw: true, history, counted: p.painted }, { userId, bookId: book.id, pageId: p.id }, tx);
-      if (drawn.cover) await enqueue("book.cover", { note, redraw: true, counted: true }, { userId, bookId: book.id }, tx);
+      for (const p of drawn.pages) await enqueue("page.illustrate", { pageId: p.id, note, redraw: true, history, ...uses(p.painted) }, { userId, bookId: book.id, pageId: p.id }, tx);
+      if (drawn.cover) await enqueue("book.cover", { note, redraw: true, ...uses(true) }, { userId, bookId: book.id }, tx);
       return true;
     });
     return done ? { ok: true, pictures } : { ok: false, message: "This book just changed. Refresh the page and try again." };

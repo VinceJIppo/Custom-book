@@ -29,7 +29,9 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
     include: { user: { select: { email: true, deletedAt: true } }, couponUse: { select: { coupon: { select: { note: true } } } }, book: { select: { ...BOOK_FOR_LABEL.select, exports: { orderBy: { createdAt: "desc" }, take: 1, select: { status: true } } } } },
   });
   const times = await viewerTimes();
-  const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created") || (waitsForApproval(o) && (bookStage(o.book) === "failed" || o.book?.exports[0]?.status === "failed")));
+  // The worker sends a book whose time is up within minutes, or once its print files are made.
+  const late = new Date(new Date().getTime() - 3600_000);
+  const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created") || (waitsForApproval(o) && (bookStage(o.book) === "failed" || o.book?.exports[0]?.status === "failed" || (!!o.approveBy && o.approveBy < late))));
   // Refunded and charged-back orders aren't money in.
   const counted = orders.filter((o) => o.paidAt && !isReversed(o.status));
   const paidCents = counted.reduce((s, o) => s + cardCents(o), 0);
@@ -139,6 +141,16 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     <OrderStatusBadge order={o} />
                     {o.status === "disputed" && (
                       <div className="mt-1 max-w-xs text-ink-muted">Chargeback: respond in the payment dashboard. Not counted as paid. Closes here by itself when Stripe closes the dispute; use the buttons only if it doesn&apos;t.</div>
+                    )}
+                    {waitsForApproval(o) && o.approveBy && (
+                      <div className="mt-1 max-w-xs text-ink-muted" data-testid="prints-by">
+                        Goes to print {times.moment(o.approveBy, "dayTime")} if the parent hasn&apos;t approved it by then.
+                      </div>
+                    )}
+                    {waitsForApproval(o) && !o.approveBy && o.wordsReadyAt && o.book?.status === "story_review" && (
+                      <div className="mt-1 max-w-xs text-ink-muted">
+                        The story is waiting to be read since {times.moment(o.wordsReadyAt, "dayTime")}.{o.wordsReminders > 0 && ` Reminded ${o.wordsReminders === 1 ? "once" : `${o.wordsReminders} times`}.`}
+                      </div>
                     )}
                     {o.statusReason && <div className="mt-1 max-w-xs text-ink-muted">{o.statusReason}</div>}
                   </td>

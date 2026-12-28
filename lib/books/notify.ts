@@ -2,6 +2,7 @@
 import type { Book } from "@prisma/client";
 import { db } from "../db";
 import { picturesMissing } from "./missing";
+import { LOOK_OVER_HOURS, timeLeft } from "./lookOver";
 import { titleBeforeWriting, unpaidProblem, waitingOrderFor } from "./paid";
 import { isAdminEmail } from "../admin";
 import { getConfig } from "../config";
@@ -68,8 +69,12 @@ export async function notifyBookReady(bookId: string) {
     if (order && (await picturesMissing(book.id))) return notifyPaidBookStopped(book.id);
     const title = book.title || "Your book";
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
+    // Said in hours: a parent's time zone isn't kept, and the book's page shows the time on their own clock.
+    const left = order?.approveBy ? timeLeft(order.approveBy) : `${LOOK_OVER_HOURS} hours`;
     const line = order
-      ? `The pictures for "${title}" are finished. Open it to read it, change any page, then approve it so we can print it.`
+      ? left
+        ? `The pictures for "${title}" are finished. Open it to read it, change any page and approve it for printing. You have ${left}, then we print it as it is.`
+        : `The pictures for "${title}" are finished, and the time to look it over is up, so it goes to the printer now.`
       : `The pictures for "${title}" are finished. Open it to read it, change any page, or order a printed copy.`;
     const help = !book.user.homeScreenAppAt && (await firstReadyBook(book)) ? homeScreenUrl() : null;
     await getEmailProvider().send({

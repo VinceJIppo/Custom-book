@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { LOOK_OVER_HOURS, LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import Link from "next/link";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { houseStories } from "@/lib/schemas/theme";
@@ -349,15 +350,15 @@ export function Landing({
               <p>
                 Drawing your child is free, so you see your star first. When you
                 pick a story you buy the book, then we write it and paint it for
-                you. Nothing is printed until you have read it, changed what you
-                like and approved it.
+                you. {LOOK_OVER_LINE}
               </p>
             </div>
             <div className="ss-faq__item">
               <h3>When will it arrive?</h3>
               <p>
                 Lulu, our print partner, makes each book to order. Printing
-                starts when you approve your finished book and can be{" "}
+                starts when you approve your finished book, or {LOOK_OVER_HOURS}{" "}
+                hours after it is finished, and can be{" "}
                 {PRINT_TIME}. Then it ships at the speed you choose at checkout,
                 from standard mail to overnight. Gift orders can
                 ship straight to the lucky reader.

@@ -1,5 +1,6 @@
 /** The Shipping page. Written from Lulu's published shipping help and API docs (checked November 2026) and from how the app's checkout really works. The claim windows and the wrong address rule are the owner's (December 16, 2026) and match the Terms. */
 import type { LegalPage } from "./types";
+import { LOOK_OVER_HOURS, LOOK_OVER_LINE } from "../books/lookOver";
 import { PRINT_TIME } from "./printTime";
 
 export const SHIPPING: LegalPage = {
@@ -12,14 +13,14 @@ export const SHIPPING: LegalPage = {
     "The Shipping line at checkout is exactly what the printer charges us to send your book. We don't mark it up.",
     "We email you when your order is confirmed, when your story and your finished book are ready, when it ships and when the carrier reports it delivered.",
     "If your book arrives damaged or misprinted, send us photos within 21 days of the date it shipped and we will ask the printer to replace it.",
-    "You buy the book first, then we make it. Nothing is printed until you've seen the finished book and approved it. Please check the address and every page before you approve, because then it goes straight to the printer."
+    `You buy the book first, then we make it. ${LOOK_OVER_LINE} Please check the address and every page, because once you approve it or the time is up it goes straight to the printer.`
   ],
   "sections": [
     {
       "id": "printed-to-order",
       "heading": "Printed to order",
       "paragraphs": [
-        "Each StoryStar book is made only after you buy it. We write the story, you read it, and we paint the pictures. When you approve the finished book, we send its print files to our print partner Lulu. If you order another copy of a finished book, it goes to Lulu as soon as you pay. Lulu prints and binds it at its print site closest to the delivery address, then hands it to the carrier. Neither the print site nor the carrier can be chosen.",
+        `Each StoryStar book is made only after you buy it. We write the story, you read it, and we paint the pictures. When you approve the finished book, or ${LOOK_OVER_HOURS} hours after it is finished if you haven't, we send its print files to our print partner Lulu. If you order another copy of a finished book, it goes to Lulu as soon as you pay. Lulu prints and binds it at its print site closest to the delivery address, then hands it to the carrier. Neither the print site nor the carrier can be chosen.`,
         `Printing can be ${PRINT_TIME}. A hardcover's binding needs time to cure, and printing can't be sped up, even with a faster delivery option.`,
         "Busy seasons like the holidays and back to school can be slower. If the book is a gift for a special day, buy early, approve the book as soon as you can and choose a faster option. The days in the table below count from when printing is done. Arrival dates are the printer's estimates, not a promise."
       ],
@@ -114,7 +115,7 @@ export const SHIPPING: LegalPage = {
         "Please check every line of the address before you pay. The carrier needs a phone number for delivery, so we ask for one.",
         "The printer checks each address. If something looks off, we show it under Please check the address, and you can switch to the printer's version with the Use the printer's suggested address button.",
         "The printer allows up to 35 characters for the name and 30 for each street line and the city. Put an apartment or unit number on the second line.",
-        "Once you approve your finished book it goes to the printer right away, and the order can't be cancelled or changed. If you notice a mistake in the address, [contact us](/contact?topic=where#help) straight away. The printer can sometimes change the address before the book ships, but it can't promise to."
+        "Once you approve your finished book, or the time to look it over is up, it goes to the printer right away, and the order can't be cancelled or changed. If you notice a mistake in the address, [contact us](/contact?topic=where#help) straight away. The printer can sometimes change the address before the book ships, but it can't promise to."
       ],
       "bullets": []
     },
@@ -135,7 +136,7 @@ export const SHIPPING: LegalPage = {
       "id": "following-your-order",
       "heading": "Following your order",
       "paragraphs": [
-        "While we make your book, your order page says so and links to it. After you approve it, the page shows each step: Paid, With the printer, Printing, Shipped and Delivered. Right after you approve, the printer waits a short while before printing starts.",
+        "While we make your book, your order page says so and links to it. Once it goes to the printer, the page shows each step: Paid, With the printer, Printing, Shipped and Delivered. At first the printer waits a short while before printing starts.",
         "Once your book ships, the page shows the carrier and the tracking number with a tracking link when the carrier provides them, plus the estimated arrival date. The page updates on its own, and the Check status now button asks the printer for the latest.",
         "Tracking can take up to 48 hours to start moving after the shipping email. Some carriers never send a delivered update, so your order may still say Shipped after the book has arrived.",
         "If you add a recipient email with the address, we pass it to the printer with the delivery details. We can't control whether the printer or the carrier uses it to send updates.",
@@ -144,6 +145,8 @@ export const SHIPPING: LegalPage = {
       "bullets": [
         "Your order is confirmed.",
         "Your story is ready to read, and later when the pictures are finished.",
+        "Your story or your finished book is still waiting for you, as a reminder.",
+        "The time to look over your book is up and we've sent it to the printer.",
         "Your book ships, with the tracking link or number.",
         "The carrier reports it delivered.",
         "Something needs fixing before your book can be printed."
@@ -181,7 +184,7 @@ export const SHIPPING: LegalPage = {
       "heading": "Printing problems and normal variation",
       "paragraphs": [
         "The printer checks each report by comparing your book with the print files it was made from, not with how it looked on your screen.",
-        "What's in the book is yours to check. A spelling mistake, a name typed wrong or a picture you approved is not a printing fault, because the printer prints the book exactly as it was when you approved it. Please read every page before you approve it.",
+        "What's in the book is yours to check. A spelling mistake, a name typed wrong or a picture that was in the book is not a printing fault, because the printer prints the book exactly as it was when you approved it or the time to look it over was up. Please read every page before then.",
         "Not sure whether something is a fault? Send us a photo and we will take a look.",
         "Small differences are a normal part of printing on demand and aren't faults:"
       ],
