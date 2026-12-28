@@ -144,7 +144,7 @@ function SampleReader({ story, heroName, onPick, onClose }: { story: Story; hero
               </p>
               {/* The open book is as big as fits with its buttons still in view (330px: everything but the book); on a phone held sideways, a page is as tall as the screen. */}
               <div
-                className="mx-auto max-w-[max(480px,calc((100dvh-330px)*var(--spread)))] [@media(max-height:500px)_and_(max-width:767px)]:max-w-[calc(100dvh+32px)]"
+                className="mx-auto max-w-[max(480px,calc((100dvh-330px)*var(--spread)))] [@media(max-height:500px)_and_(max-width:767px)]:max-w-[calc(100dvh+32px)] [@media(max-height:500px)_and_(min-width:768px)]:max-w-[calc((100dvh-16px)*var(--spread))]"
                 style={{ "--spread": (2 * sample.book.trim.widthIn) / sample.book.trim.heightIn } as CSSProperties}
               >
                 <Flipbook book={sample.book} />

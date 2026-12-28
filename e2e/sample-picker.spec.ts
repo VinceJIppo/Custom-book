@@ -206,7 +206,9 @@ test("the whole book fits a tablet and a phone held sideways", async ({ page }, 
     await page.getByTestId(`read-sample-${STORY}`).click();
     await expect(reader.getByTestId("page-indicator")).toHaveText(/^1 \//);
     const book = reader.getByTestId("flipbook").or(reader.getByTestId("phone-reader").locator(".ring-1").first());
-    expect((await book.boundingBox())!.height, `${width}x${height}: a page is no taller than the screen`).toBeLessThanOrEqual(height);
+    const tall = (await book.boundingBox())!.height;
+    expect(tall, `${width}x${height}: a page is no taller than the screen`).toBeLessThanOrEqual(height);
+    if (height < 500) expect(tall, `${width}x${height}: a page is big enough to read`).toBeGreaterThan(0.8 * height);
     if (SHOTS) await book.scrollIntoViewIfNeeded().then(() => page.screenshot({ path: `${SHOTS}/fits-${width}x${height}.png` }));
     // To the back cover, which sits in the middle of a wide screen: nothing slides sideways.
     const total = Number((await reader.getByTestId("page-indicator").textContent())!.split("/")[1]);
