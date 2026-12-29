@@ -150,6 +150,8 @@ test("a parent reads a story's whole sample from its card, and nothing chosen is
   expect(await noSideScroll(page)).toBe(true);
   let pressedAt = await page.evaluate(() => Number(document.documentElement.dataset.pressedAt));
   expect(pressedAt).toBeGreaterThan(0);
+  // A reload, or pages opened after this one, put the visitor back where they were as usual.
+  expect(await page.evaluate(() => history.scrollRestoration)).toBe("auto");
   await shot("reader-cover", false);
   await reader.getByRole("button", { name: "Next page" }).click();
   await expect(reader.getByTestId("page-indicator")).not.toHaveText(/^1 \//);
@@ -172,6 +174,7 @@ test("a parent reads a story's whole sample from its card, and nothing chosen is
     await expect(page.locator("input[name=dedication]")).toHaveValue("For my snow fox");
     await expect(button).toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(pressedAt);
+    await expect.poll(() => page.evaluate(() => history.scrollRestoration)).toBe("auto");
   };
   await reader.getByTestId("close-sample").click();
   await asItWas();

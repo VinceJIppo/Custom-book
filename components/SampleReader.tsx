@@ -42,15 +42,16 @@ export function useSampleReader({ heroName, busy }: { heroName: string; busy: bo
     pressed.current = from;
     next.current = null;
     closing.current = false;
-    // The browser leaves the page where it is on the way back, and not where it once was.
-    const restores = window.history.scrollRestoration;
+    // On the way back the browser leaves the page where it is, and not where it once was. Only for this step
+    // in the history: the new one starts as a copy of it, and so would every page after it.
     window.history.scrollRestoration = "manual";
     window.history.pushState(null, "");
+    window.history.scrollRestoration = "auto";
     window.addEventListener(
       "popstate",
       () => {
         setReading(null);
-        setTimeout(() => (window.history.scrollRestoration = restores));
+        setTimeout(() => (window.history.scrollRestoration = "auto"));
       },
       { once: true },
     );
