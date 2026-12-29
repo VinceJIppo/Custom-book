@@ -5,10 +5,10 @@ import { SHIPPING_LEVELS } from "@/lib/providers/print/types";
 
 describe("what a shipping option says", () => {
   it("gives the days it takes when there is no date to count from", () => {
-    expect(arrivalLine({ daysMin: 8, daysMax: 12 })).toBe("Arrives 8 to 12 business days after it goes to the printer");
-    expect(arrivalLine({ daysMin: 6, daysMax: 6 })).toBe("Arrives 6 business days after it goes to the printer");
-    expect(arrivalLine({ daysMin: 1, daysMax: 1 })).toBe("Arrives 1 business day after it goes to the printer");
-    expect(arrivalLine({ daysMax: 12 })).toBe("Arrives within 12 business days of going to the printer");
+    expect(arrivalLine({ daysMin: 8, daysMax: 12 })).toBe("Arrives in 8 to 12 business days");
+    expect(arrivalLine({ daysMin: 6, daysMax: 6 })).toBe("Arrives in 6 business days");
+    expect(arrivalLine({ daysMin: 1, daysMax: 1 })).toBe("Arrives in 1 business day");
+    expect(arrivalLine({ daysMax: 12 })).toBe("Arrives within 12 business days");
     // Dates win, and nothing is made up when the printer gives neither.
     expect(arrivalLine({ daysMin: 8, daysMax: 12, arrivalMin: "2026-12-28", arrivalMax: "2027-01-02" })).toBe("Arrives Dec 28 to Jan 2");
     expect(arrivalLine({})).toBe("");
@@ -17,9 +17,10 @@ describe("what a shipping option says", () => {
   it("says how each one travels, and what it means when it can't be followed", () => {
     for (const l of SHIPPING_LEVELS) expect(travelLine(l)).toBe(SHIPPING_ABOUT[l]);
     expect(Object.keys(SHIPPING_LABELS)).toEqual([...SHIPPING_LEVELS]);
-    expect(travelLine("GROUND", true)).toBe("A courier by road. Can't go to a PO box. Comes with tracking.");
-    expect(travelLine("MAIL", false)).toBe("Postal mail, the slowest way. No tracking, so it can take up to 28 days once it ships.");
-    expect(travelLine("EXPRESS", false)).toMatch(/ No tracking\.$/);
+    expect(travelLine("GROUND", { tracked: true, transitDays: 4 })).toBe("A courier by road. About 4 days on the way once it's printed. Comes with tracking.");
+    expect(travelLine("EXPRESS", { transitDays: 1 })).toBe("The fastest way. About 1 day on the way once it's printed.");
+    expect(travelLine("MAIL", { tracked: false })).toBe("Postal mail, the slowest way. No tracking, and now and then it takes longer: up to 28 days after it ships.");
+    expect(travelLine("EXPRESS", { tracked: false })).toMatch(/ No tracking\.$/);
   });
 
   it("counts Monday to Friday, for a printer that sends dates alone", () => {

@@ -72,7 +72,7 @@ export async function quoteAction(_prev: OrderFormState | null, fd: FormData): P
       atCost: q.atCost,
       cardFee: q.cardFees > 0,
       arrival: arrivalLine(q),
-      travel: travelLine(q.shippingLevel, q.tracked),
+      travel: travelLine(q.shippingLevel, q),
     })),
     warnings: res.warnings,
     suggestion: res.suggestion,

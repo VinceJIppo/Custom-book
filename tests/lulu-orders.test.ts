@@ -33,7 +33,7 @@ describe("Lulu ordering adapter (no network)", () => {
       (url) =>
         url.endsWith("/shipping-options/")
           ? Response.json([
-              { level: "EXPRESS", cost_excl_tax: "39.00", currency: "USD", max_delivery_date: "2026-11-25T00:00:00Z", total_days_min: 6, total_days_max: 8, traceable: true },
+              { level: "EXPRESS", cost_excl_tax: "39.00", currency: "USD", max_delivery_date: "2026-11-25T00:00:00Z", total_days_min: 6, total_days_max: 8, transit_time: 1, traceable: true },
               { level: "MAIL", cost_excl_tax: "5.99", currency: "USD", min_delivery_date: "2026-11-28", max_delivery_date: "2026-12-04", traceable: false },
               { level: "MAIL", cost_excl_tax: "4.99", currency: "USD", max_delivery_date: "2026-12-05" },
               { level: "GROUND_BUS", cost_excl_tax: "9.00", currency: "USD", business_only: true },
@@ -45,7 +45,7 @@ describe("Lulu ordering adapter (no network)", () => {
       ["MAIL", 4.99],
       ["EXPRESS", 39],
     ]);
-    expect(options[1]).toMatchObject({ arrivalMax: "2026-11-25", daysMin: 6, daysMax: 8, traceable: true });
+    expect(options[1]).toMatchObject({ arrivalMax: "2026-11-25", daysMin: 6, daysMax: 8, transitDays: 1, traceable: true });
     expect(api(calls)[0].body).toEqual({
       line_items: [{ pod_package_id: product.sku, page_count: 32, quantity: 1 }],
       shipping_address: { country: "US", state: "IL", postcode: "62704", city: "Springfield", street1: "12 Elm Street", street2: "Apt 4", name: "Grandma Rose", phone_number: "+1 217 555 0100" },

@@ -8,7 +8,7 @@
  *   GET  /validate-interior/{id}/   status: VALIDATING | VALIDATED | NORMALIZING | NORMALIZED | ERROR
  *   POST /validate-cover/     { source_url, pod_package_id, interior_page_count } -> { id, status, errors }
  *   GET  /validate-cover/{id}/      status: NORMALIZING | NORMALIZED | ERROR
- *   POST /shipping-options/  { line_items, shipping_address: { country, state, ... }, currency } -> [{ level, cost_excl_tax, min/max_delivery_date, total_days_min/max, traceable, business_only }]
+ *   POST /shipping-options/  { line_items, shipping_address: { country, state, ... }, currency } -> [{ level, cost_excl_tax, min/max_delivery_date, total_days_min/max, transit_time, traceable, business_only }]
  *   POST /print-job-cost-calculations/ { line_items, shipping_address, shipping_option }
  *        -> { line_item_costs[], shipping_cost, fulfillment_cost, fees[], total_tax, total_cost_incl_tax, shipping_address.warnings/suggested_address }
  *   POST /print-jobs/  { contact_email, external_id, shipping_level, shipping_address,
@@ -216,6 +216,7 @@ export class LuluPrintProvider implements PrintProvider {
         ...(r.total_days_min && r.total_days_max
           ? { daysMin: r.total_days_min, daysMax: r.total_days_max }
           : { daysMin: businessDaysUntil(day(r.min_delivery_date)), daysMax: businessDaysUntil(day(r.max_delivery_date)) }),
+        transitDays: r.transit_time || undefined,
         traceable: r.traceable ?? undefined,
       };
       const prev = best.get(r.level);
@@ -323,6 +324,8 @@ interface LuluShippingOption {
   /** Business days from the start of production to delivery. */
   total_days_min?: number | null;
   total_days_max?: number | null;
+  /** Average days in transit (0 when it has none). */
+  transit_time?: number | null;
   traceable?: boolean | null;
   business_only?: boolean | null;
 }

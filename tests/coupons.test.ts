@@ -112,7 +112,7 @@ describe("a code", () => {
     // What people paste: the link Copy link gives, the whole message, and what comes along with a copied code.
     const link = "https://www.storystar-books.com/coupon/STAR-ABCD-EFG9";
     const message = `Here is a coupon for a picture book starring your child. One free book with shipping. Tap to use it: ${link}`;
-    for (const pasted of [link, `${link}?saved=1`, link.toLowerCase(), message, `${message}\nLove, Rose`, "STAR-ABCD-EFG9.", "Code STAR-ABCD-EFG9.", "\u200bSTAR-ABCD-EFG9\u2060", "STAR\u2212ABCD\u2212EFG9", "ABCD-EFG9"]) expect(readCode(pasted), pasted).toBe(code);
+    for (const pasted of [link, `${link}?saved=1`, link.toLowerCase(), `https://nam02.safelinks.example.com/?url=${encodeURIComponent(link)}&data=05`, `https://www.storystar-books.com/signin?next=${encodeURIComponent("/coupon/STAR-ABCD-EFG9")}`, message, `${message}\nLove, Rose`, "STAR-ABCD-EFG9.", "Code STAR-ABCD-EFG9.", "\u200bSTAR-ABCD-EFG9\u2060", "STAR\u2212ABCD\u2212EFG9", "ABCD-EFG9"]) expect(readCode(pasted), pasted).toBe(code);
     for (const not of [message.split(" Tap")[0], "https://www.storystar-books.com/coupon", "a star that they made", "STAR-ABCD", `${link}9`, "SUPERSTAR-ABCD-EFG9", `${"x ".repeat(600)}${link}`]) expect(readCode(not), not).toBeNull();
     // Nothing that can be mistaken when it is read out or written down.
     expect(CODE_ALPHABET).not.toMatch(/[ILO01]/);

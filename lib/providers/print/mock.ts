@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import { businessDaysUntil } from "./days";
 import {
   WebhookSignatureError,
   type CoverDimensions,
@@ -44,11 +43,11 @@ export function catalogAsProducts(provider: string): ProductSpec[] {
 /** Mock shipping prices and delivery days (roughly Lulu-like, for testing only). */
 const copiesOf = (items: PrintItem[]) => items.reduce((n, i) => n + i.quantity, 0);
 
-const MOCK_SHIPPING: Partial<Record<ShippingLevel, { cost: number; days: [number, number] }>> = {
-  MAIL: { cost: 4.99, days: [8, 14] },
-  GROUND: { cost: 7.99, days: [5, 8] },
-  EXPEDITED: { cost: 14.99, days: [3, 5] },
-  EXPRESS: { cost: 24.99, days: [2, 3] },
+const MOCK_SHIPPING: Partial<Record<ShippingLevel, { cost: number; days: [number, number]; business: [number, number]; transit: number }>> = {
+  MAIL: { cost: 4.99, days: [8, 14], business: [6, 10], transit: 7 },
+  GROUND: { cost: 7.99, days: [5, 8], business: [4, 6], transit: 4 },
+  EXPEDITED: { cost: 14.99, days: [3, 5], business: [3, 4], transit: 2 },
+  EXPRESS: { cost: 24.99, days: [2, 3], business: [2, 3], transit: 1 },
 };
 
 /** Secret for signing mock webhooks in tests. */
@@ -93,19 +92,17 @@ export class MockPrintProvider implements PrintProvider {
     const intl = address.countryCode.toUpperCase() !== "US";
     // One parcel: each book after the first adds a little to the shipping, never a whole second charge.
     const extra = Math.max(0, copiesOf(items) - 1) * 0.25;
-    return Object.entries(MOCK_SHIPPING).map(([level, v]) => {
-      const [arrivalMin, arrivalMax] = [addDays(v!.days[0] + (intl ? 4 : 0)), addDays(v!.days[1] + (intl ? 6 : 0))];
-      return {
-        level: level as ShippingLevel,
-        costExclTax: Math.round(v!.cost * (1 + extra) * (intl ? 2 : 1) * 100) / 100,
-        currency: "USD",
-        arrivalMin,
-        arrivalMax,
-        daysMin: businessDaysUntil(arrivalMin),
-        daysMax: businessDaysUntil(arrivalMax),
-        traceable: level !== "MAIL",
-      };
-    });
+    return Object.entries(MOCK_SHIPPING).map(([level, v]) => ({
+      level: level as ShippingLevel,
+      costExclTax: Math.round(v!.cost * (1 + extra) * (intl ? 2 : 1) * 100) / 100,
+      currency: "USD",
+      arrivalMin: addDays(v!.days[0] + (intl ? 4 : 0)),
+      arrivalMax: addDays(v!.days[1] + (intl ? 6 : 0)),
+      daysMin: v!.business[0] + (intl ? 3 : 0),
+      daysMax: v!.business[1] + (intl ? 4 : 0),
+      transitDays: v!.transit + (intl ? 3 : 0),
+      traceable: level !== "MAIL",
+    }));
   }
 
   async quote(items: PrintItem[], address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote> {

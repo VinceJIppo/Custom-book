@@ -52,6 +52,8 @@ export interface ShippingOption {
   /** Business days from the start of printing to the door, for a book that isn't at the printer yet. */
   daysMin?: number;
   daysMax?: number;
+  /** Average days from the printer's door to theirs. */
+  transitDays?: number;
   traceable?: boolean;
 }
 

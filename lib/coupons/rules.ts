@@ -80,8 +80,8 @@ export const CODE_LETTERS = RANDOM;
 /** The longest text a code is looked for in: a whole message with the coupon's link in it. */
 export const CODE_TEXT_MAX = 1000;
 const FOUR = `([${CODE_ALPHABET}]{4})`;
-// No lookbehind: it stops the whole page on an iPhone older than iOS 16.4.
-const WRITTEN_OUT = new RegExp(`(?:^|[^A-Z0-9])${PREFIX}-${FOUR}-${FOUR}(?![A-Z0-9])`);
+// %2F is a slash in a link that an email program put inside its own. No lookbehind: it stops the whole page on an iPhone older than iOS 16.4.
+const WRITTEN_OUT = new RegExp(`(?:^|[^A-Z0-9]|%2F)${PREFIX}-${FOUR}-${FOUR}(?![A-Z0-9])`);
 
 /**
  * The code in what someone typed, pasted or followed, as it is stored: capitals, no dashes. People paste the

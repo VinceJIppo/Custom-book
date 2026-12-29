@@ -96,9 +96,9 @@ test("a book is bought, written, approved and printed", async ({ page }, info) =
   await page.getByTestId("get-prices").click();
   await expect(page.getByTestId("to-make-note")).toContainText("We start writing as soon as you've paid.");
   // Each way says when it gets there, how it travels and whether it can be followed.
-  for (const o of await page.getByTestId("shipping-options").locator(".ss-option").all()) await expect(o).toContainText(/Arrives \d+( to \d+)? business days? after it goes to the printer.*racking/);
+  for (const o of await page.getByTestId("shipping-options").locator(".ss-option").all()) await expect(o).toContainText(/Arrives in \d+ to \d+ business days.*on the way once it's printed.*racking/);
   await expect(page.getByRole("radio", { name: /^Ground \$/ })).toHaveAccessibleDescription(/A courier by road/);
-  await expect(page.getByTestId("delivery-note")).toContainText("These times are the printer's estimates");
+  await expect(page.getByTestId("delivery-note")).toContainText("Arrival times are the printer's estimates");
   expect(await noSideScroll(page)).toBe(true);
   await shot(page, `${tag}-2-buy`);
   // A second thought about the address: the prices go, and nothing can be bought for the old one.

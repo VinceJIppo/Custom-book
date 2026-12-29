@@ -165,6 +165,7 @@ const deliveryOf = (lines: LoadedLine[], opt: ShippingOption): Delivery => ({
   ...(lines.some((l) => !l.exp) ? {} : { arrivalMin: opt.arrivalMin, arrivalMax: opt.arrivalMax }),
   daysMin: opt.daysMin,
   daysMax: opt.daysMax,
+  transitDays: opt.transitDays,
   tracked: opt.traceable,
 });
 const booksOf = (lines: LoadedLine[]): BookLine[] => lines.map((l) => ({ title: titleOf(l.book), quantity: l.quantity }));

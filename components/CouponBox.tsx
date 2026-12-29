@@ -13,9 +13,10 @@ export interface SavedCoupon {
   problem: string | null;
 }
 
-/** A pasted link or message turns into the code in it, so people see what will be used. Anything else is pasted as it is. */
+/** A pasted link or message turns into the code in it, so people see what will be used. Anything else, like another shop's code, is pasted as it is. */
 function pasteCode(e: ClipboardEvent<HTMLInputElement>) {
-  const code = readCode(e.clipboardData.getData("text") || e.clipboardData.getData("text/uri-list"));
+  const text = e.clipboardData.getData("text") || e.clipboardData.getData("text/uri-list");
+  const code = /star/i.test(text) ? readCode(text) : null;
   if (!code) return;
   e.preventDefault();
   e.currentTarget.value = showCode(code);

@@ -170,7 +170,7 @@ describe("buying a book before it is written", () => {
     expect(q.quotes.length).toBeGreaterThan(0);
     for (const x of q.quotes) {
       expect([x.arrivalMin, x.arrivalMax]).toEqual([undefined, undefined]);
-      expect(arrivalLine(x)).toMatch(/^Arrives \d+( to \d+)? business days? after it goes to the printer$/);
+      expect(arrivalLine(x)).toMatch(/^Arrives in \d+ to \d+ business days$/);
     }
     const order = await checkout(bookId);
     await pay(order.checkoutSessionId!);

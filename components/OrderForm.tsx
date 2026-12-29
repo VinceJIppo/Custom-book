@@ -190,6 +190,7 @@ export function OrderForm({
         )}
         {fresh && (
           <div className="space-y-3" data-testid="shipping-options">
+            <p>{toMake ? "The days count from when your book goes to the printer, with printing included." : "The dates include printing."}</p>
             {quote!.options!.map((o) => (
               <label key={o.level} className="ss-option group min-w-0" data-testid={`ship-${o.level}`}>
                 <input
@@ -214,11 +215,9 @@ export function OrderForm({
                 </span>
               </label>
             ))}
-            {quote!.options!.some((o) => o.arrival) && (
-              <p className="body-s text-ink-muted" data-testid="delivery-note">
-                {toMake ? "These times" : "These dates"} are the printer&apos;s estimates, not a promise. They include printing, which can be {PRINT_TIME}. A faster option speeds up the delivery, not the printing.
-              </p>
-            )}
+            <p className="body-s text-ink-muted" data-testid="delivery-note">
+              Arrival {toMake ? "times" : "dates"} are the printer&apos;s estimates, not a promise. Printing can be {PRINT_TIME}, and a faster option doesn&apos;t speed it up. Only Standard mail and Priority mail can go to a PO box.
+            </p>
             {selected && (
               <div className="rounded-[var(--radius-sm)] bg-paper-sunk p-4" data-testid="price-lines">
                 <dl className="body-s m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums">
