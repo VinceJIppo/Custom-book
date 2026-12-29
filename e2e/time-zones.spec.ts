@@ -142,16 +142,16 @@ for (const z of ZONES) {
   });
 }
 
-test("an order past its arrival date says it is late, on a phone and in both themes", async ({ page }) => {
+test("an order past its arrival date: late with the printer, neutral once shipped, on a phone and in both themes", async ({ page }) => {
   await signedIn(page);
   const wasDue = (await db.order.findUniqueOrThrow({ where: { id: orderId } })).estimatedArrival;
   await page.setViewportSize({ width: 390, height: 850 });
   for (const status of ["in_production", "shipped"]) {
     await db.order.update({ where: { id: orderId }, data: { status, estimatedArrival: "2020-12-28" } });
     await page.goto(`/orders/${orderId}`);
-    const note = page.getByTestId("late-order");
-    await expect(note).toContainText("This order is running late. The printer expected it to arrive by Monday, December 28");
-    await expect(note).toContainText(status === "shipped" ? "It has shipped" : "they haven't shipped it yet");
+    const words = page.getByTestId(status === "shipped" ? "expected-by" : "late-order");
+    await expect(words).toContainText("by Monday, December 28");
+    await expect(page.getByTestId("late-order")).toHaveCount(status === "shipped" ? 0 : 1);
     await expect(page.getByTestId("estimated-arrival")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     for (const theme of ["daytime", "bedtime"]) {
@@ -159,6 +159,9 @@ test("an order past its arrival date says it is late, on a phone and in both the
       await page.screenshot({ path: `test-results/late-${status}-${theme}.png` });
     }
   }
+  // Shipped and still not there: the link opens the questions about a missing order.
+  await page.getByTestId("expected-by").getByRole("link", { name: "Tell us" }).click();
+  await page.waitForURL((u) => u.pathname === "/contact" && u.searchParams.get("topic") === "where" && u.searchParams.get("order") === orderId);
   await db.order.update({ where: { id: orderId }, data: { status: "shipped", estimatedArrival: wasDue } });
 });
 

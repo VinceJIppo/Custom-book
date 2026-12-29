@@ -257,8 +257,11 @@ describe("the cart: several books in one order, one print job and one parcel", (
     await fulfillCheckout(order.checkoutSessionId!);
     await drainQueue();
     expect((await db.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("rejected");
+    await db.order.update({ where: { id: order.id }, data: { estimatedArrival: "2020-12-28" } });
     const r = await resendOrder(userId, order.id);
     expect(r.ok).toBe(true);
+    // The rejected print job's arrival date goes with it.
+    expect((await db.order.findUniqueOrThrow({ where: { id: order.id } })).estimatedArrival).toBeNull();
     await drainQueue();
     const items = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { position: "asc" } });
     expect(items.map((i) => i.interiorPdfKey?.endsWith(`${order.id}-2-interior.pdf`))).toEqual([true, true]);

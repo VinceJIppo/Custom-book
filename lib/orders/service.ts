@@ -971,6 +971,8 @@ export async function resendOrder(userId: string, orderId: string, opts: { admin
         trackingNumber: null,
         trackingUrl: null,
         carrier: null,
+        // The date was the old print job's.
+        estimatedArrival: null,
         status: "paid",
         statusHistory: pushHistory(order.statusHistory, { status: "paid", message: "Sent again with new print files" }) as unknown as Prisma.InputJsonValue,
       },

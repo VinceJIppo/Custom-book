@@ -193,7 +193,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </p>
         )}
         {order.estimatedArrival && showsArrival(order.status) && (
-          <EstimatedArrival day={order.estimatedArrival} shipped={order.status === "shipped"} tracked={!!order.trackingUrl} />
+          <EstimatedArrival orderId={order.id} day={order.estimatedArrival} shipped={order.status === "shipped"} tracked={!!(order.trackingUrl || order.trackingNumber)} />
         )}
         {/* A disputed order's own status isn't the printer's, so only admins see the printer job then. */}
         {order.providerOrderId && (admin || !disputed) && (

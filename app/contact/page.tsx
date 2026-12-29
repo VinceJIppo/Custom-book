@@ -64,7 +64,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
                         </a>
                       </p>
                     )}
-                    {o.estimatedArrival && showsArrival(o.status) && <EstimatedArrival day={o.estimatedArrival} shipped={o.status === "shipped"} short />}
+                    {o.estimatedArrival && showsArrival(o.status) && <EstimatedArrival orderId={o.id} day={o.estimatedArrival} shipped={o.status === "shipped"} short />}
                   </li>
                 ))}
               </ul>

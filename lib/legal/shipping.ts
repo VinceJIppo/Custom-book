@@ -65,13 +65,13 @@ export const SHIPPING: LegalPage = {
             "$$"
           ],
           [
-            "Expedited (2-day)",
+            "Expedited",
             "Second day delivery by air or similar.",
             "About 2 days in the US. Monday to Friday only. Checkout shows the time for your address.",
             "$$$"
           ],
           [
-            "Express (overnight)",
+            "Express",
             "The fastest option.",
             "Overnight in the US. Monday to Friday only. Checkout shows the time for your address.",
             "$$$$"

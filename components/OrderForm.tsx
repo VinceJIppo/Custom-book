@@ -190,7 +190,7 @@ export function OrderForm({
         )}
         {fresh && (
           <div className="space-y-3" data-testid="shipping-options">
-            <p>{toMake ? "The days count from when your book goes to the printer, with printing included." : "The dates include printing."}</p>
+            <p id="ship-days">{toMake ? "The days count from when your book goes to the printer, with printing included." : "The dates include printing."}</p>
             {quote!.options!.map((o) => (
               <label key={o.level} className="ss-option group min-w-0" data-testid={`ship-${o.level}`}>
                 <input
@@ -200,7 +200,7 @@ export function OrderForm({
                   checked={selected?.level === o.level}
                   onChange={() => setLevel(o.level)}
                   aria-labelledby={`ship-${o.level}-name`}
-                  aria-describedby={`ship-${o.level}-about`}
+                  aria-describedby={`ship-${o.level}-about ship-days`}
                   className="ss-check mt-[3px] shrink-0"
                 />
                 <span className="min-w-0 flex-1">

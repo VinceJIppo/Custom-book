@@ -1,15 +1,15 @@
 import type { ShippingLevel } from "../providers/print/types";
 import { calendarDay, formatCalendarDate } from "../time/format";
 
-/** What each shipping option is called, wherever it is named. No server code in here: the order form reads it too. */
+/** What each shipping option is called, wherever it is named: no speeds, since the printer says how long each takes for one address. No server code in here: the order form reads it too. */
 export const SHIPPING_LABELS: Record<ShippingLevel, string> = {
   MAIL: "Standard mail",
   PRIORITY_MAIL: "Priority mail",
   GROUND_HD: "Ground (home delivery)",
   GROUND_BUS: "Ground (business)",
   GROUND: "Ground",
-  EXPEDITED: "Expedited (2-day)",
-  EXPRESS: "Express (overnight)",
+  EXPEDITED: "Expedited",
+  EXPRESS: "Express",
 };
 
 /** What each one is, from Lulu's API docs and shipping help (checked December 2026), like the table on the Shipping page. */

@@ -385,28 +385,39 @@ describe("pages show moments in the viewer's zone and calendar dates on their da
     expect(await html(AdminOrders({ searchParams: Promise.resolve({}) }))).toContain(">Dec 13, 2026, 1:00 PM</time>");
   });
 
-  it("an arrival date that has passed: the order is late, not still to arrive on a past day", async () => {
+  it("an arrival date that has passed: late while the printer has the order, and no past day still to come", async () => {
     const parent = await makeUser("parent@example.com");
     const order = await shippedOrder(parent.id);
     session.user = parent;
     const render = () => html(OrderPage({ params: Promise.resolve({ id: order.id }), searchParams: Promise.resolve({}) }));
-    const late = async (data: { status: string; trackingUrl?: string; trackingNumber?: string }) => {
+    const passed = async (data: { status: string; trackingUrl?: string | null; trackingNumber?: string | null }) => {
       await db.order.update({ where: { id: order.id }, data: { estimatedArrival: "2020-12-28", ...data } });
       const page = await render();
       expect(page).not.toContain("Estimated arrival");
-      expect(page).toContain("This order is running late.");
-      return page;
+      return page.replaceAll("&#x27;", "'");
     };
-    expect(await late({ status: "in_production" })).toMatch(/expected it to arrive by <time dateTime="2020-12-28">Monday, December 28<\/time>, but they haven(&#x27;|')t shipped it yet/);
-    let page = await late({ status: "shipped" });
-    expect(page).toContain("It has shipped, so it should be on its way.");
-    expect(page).not.toContain("The tracking link has the latest.");
-    page = await late({ status: "shipped", trackingUrl: "https://carrier.example.com/1", trackingNumber: "1Z1" });
-    expect(page).toContain("The tracking link has the latest.");
-    expect(await html(ContactPage({ searchParams: Promise.resolve({ topic: "where" }) }))).toContain('Running late. It was expected by <time dateTime="2020-12-28">Monday, December 28</time>.');
+    const contact = async () => (await html(ContactPage({ searchParams: Promise.resolve({ topic: "where" }) }))).replaceAll("&#x27;", "'");
+    const day = '<time dateTime="2020-12-28">Monday, December 28</time>';
+
+    let page = await passed({ status: "in_production" });
+    expect(page).toContain("This order is running late.");
+    expect(page).toContain(`expected it to arrive by ${day}, but they haven't shipped it yet.`);
+    expect(await contact()).toContain(`Running late. It was expected by ${day}.`);
+    // Several books, one parcel already on its way.
+    page = await passed({ status: "in_production", trackingUrl: "https://carrier.example.com/1", trackingNumber: "1Z1" });
+    expect(page).toContain("but part of it hasn't shipped yet.");
+
+    // Shipped: it may have arrived, since some carriers never say, so it isn't called late.
+    page = await passed({ status: "shipped" });
+    expect(page).not.toContain("running late");
+    expect(page).toContain(`It was expected by ${day}. Some carriers don't tell us when a book arrives.`);
+    expect(page).toContain(`href="/contact?topic=where&amp;order=${order.id}#help"`);
+    expect(await contact()).toContain(`It was expected by ${day}.`);
+    expect(await contact()).not.toContain("Running late");
+
     // Once it has arrived there is nothing to say.
     await db.order.update({ where: { id: order.id }, data: { status: "delivered" } });
-    expect(await render()).not.toMatch(/running late|Estimated arrival/);
+    expect(await render()).not.toMatch(/running late|expected by|Estimated arrival/);
   });
 
   it("admin pages: accounts, customers and site health in the admin's zone, the spend page's days of the server's clock as they are", async () => {

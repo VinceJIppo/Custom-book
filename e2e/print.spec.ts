@@ -83,7 +83,7 @@ test("make print files, check them, then order a printed copy and follow its sta
   await page.getByTestId("get-prices").click();
   const options = page.getByTestId("shipping-options");
   await expect(options).toContainText("Standard mail");
-  await expect(options).toContainText("Express (overnight)");
+  await expect(options).toContainText("Express");
   for (const o of await options.locator(".ss-option").all()) await expect(o).toContainText(/Arrives [A-Z][a-z]{2} \d+/);
   await options.getByText("Ground", { exact: true }).click();
   await page.locator("textarea[name=giftNote]").fill("Happy birthday from Grandma!");
