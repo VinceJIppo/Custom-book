@@ -52,7 +52,8 @@ test.beforeAll(async () => {
       createdAt: PLACED,
       paymentProvider: "mock",
       paymentRef: `pi_tz_${Date.now()}`,
-      estimatedArrival: "2026-12-28",
+      // December 28 is a Monday again in 2037, still to come whenever this runs.
+      estimatedArrival: "2037-12-28",
       statusHistory: [
         { at: PLACED.toISOString(), status: "paid" },
         { at: SHIPPED.toISOString(), status: "shipped" },
@@ -125,7 +126,7 @@ for (const z of ZONES) {
       markup = await res!.text();
       expect(markup).toContain(`>${z.placed}</time>`);
       expect(markup).not.toContain(" UTC</time>");
-      expect(markup).toContain('<time dateTime="2026-12-28">Monday, December 28</time>');
+      expect(markup).toContain('<time dateTime="2037-12-28">Monday, December 28</time>');
       await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
       await expect(placed).toHaveText(z.placed);
       await expect(history).toHaveText([z.shipped, z.placed]);
@@ -140,6 +141,26 @@ for (const z of ZONES) {
     });
   });
 }
+
+test("an order past its arrival date says it is late, on a phone and in both themes", async ({ page }) => {
+  await signedIn(page);
+  const wasDue = (await db.order.findUniqueOrThrow({ where: { id: orderId } })).estimatedArrival;
+  await page.setViewportSize({ width: 390, height: 850 });
+  for (const status of ["in_production", "shipped"]) {
+    await db.order.update({ where: { id: orderId }, data: { status, estimatedArrival: "2020-12-28" } });
+    await page.goto(`/orders/${orderId}`);
+    const note = page.getByTestId("late-order");
+    await expect(note).toContainText("This order is running late. The printer expected it to arrive by Monday, December 28");
+    await expect(note).toContainText(status === "shipped" ? "It has shipped" : "they haven't shipped it yet");
+    await expect(page.getByTestId("estimated-arrival")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    for (const theme of ["daytime", "bedtime"]) {
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      await page.screenshot({ path: `test-results/late-${status}-${theme}.png` });
+    }
+  }
+  await db.order.update({ where: { id: orderId }, data: { status: "shipped", estimatedArrival: wasDue } });
+});
 
 test.describe("a traveller: the cookie still says Arizona, the phone is in Tokyo", () => {
   test.use({ timezoneId: TOKYO.zone });
@@ -159,7 +180,7 @@ test.describe("a traveller: the cookie still says Arizona, the phone is in Tokyo
     const markup = await res!.text();
     expect(markupTimes(markup, PLACED)).toEqual([PHOENIX.placed]);
     expect(markupTimes(markup, SHIPPED)).toEqual([PHOENIX.shipped]);
-    expect(markup).toContain('<time dateTime="2026-12-28">Monday, December 28</time>');
+    expect(markup).toContain('<time dateTime="2037-12-28">Monday, December 28</time>');
     await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
     await expect(page.getByTestId("order-placed").locator("time")).toHaveText(TOKYO.placed);
     await expect(page.getByTestId("order-history").locator("time")).toHaveText([TOKYO.shipped, TOKYO.placed]);

@@ -330,7 +330,8 @@ describe("pages show moments in the viewer's zone and calendar dates on their da
         paymentRef: "pi_1",
         providerOrderId: "mock-o-1-abc",
         lastCheckedAt: new Date("2026-12-13T20:05:00Z"),
-        estimatedArrival: "2026-12-28",
+        // December 28 is a Monday again in 2037, still to come whenever this runs.
+        estimatedArrival: "2037-12-28",
         statusHistory: [
           { at: "2026-12-13T20:00:47.000Z", status: "paid" },
           { at: "2026-12-16T03:10:00.000Z", status: "shipped" },
@@ -350,7 +351,7 @@ describe("pages show moments in the viewer's zone and calendar dates on their da
     expect(page).toMatch(/data-testid="order-placed">Order [A-Z0-9]{8} · placed <time [^>]+>Dec 13, 2026, 1:00 PM<\/time>/);
     expect(page).toContain("· checked <time");
     expect(times(page)).toEqual(["Dec 13, 2026, 1:00 PM", "Monday, December 28", "Dec 13, 1:05 PM", "Dec 15, 2026, 8:10 PM", "Dec 13, 2026, 1:00 PM"]);
-    expect(page).toContain('Estimated arrival: <time dateTime="2026-12-28">Monday, December 28</time>');
+    expect(page).toContain('Estimated arrival: <time dateTime="2037-12-28">Monday, December 28</time>');
 
     jar.zone = "Asia/Tokyo";
     page = await render();
@@ -377,11 +378,35 @@ describe("pages show moments in the viewer's zone and calendar dates on their da
     for (const zone of ["Asia/Tokyo", "America/Phoenix"]) {
       jar.zone = zone;
       const contact = await html(ContactPage({ searchParams: Promise.resolve({ topic: "where" }) }));
-      expect(contact).toContain('Estimated arrival: <time dateTime="2026-12-28">Monday, December 28</time>');
+      expect(contact).toContain('Estimated arrival: <time dateTime="2037-12-28">Monday, December 28</time>');
     }
     session.user = await makeUser(ADMIN);
     jar.zone = "America/Phoenix";
     expect(await html(AdminOrders({ searchParams: Promise.resolve({}) }))).toContain(">Dec 13, 2026, 1:00 PM</time>");
+  });
+
+  it("an arrival date that has passed: the order is late, not still to arrive on a past day", async () => {
+    const parent = await makeUser("parent@example.com");
+    const order = await shippedOrder(parent.id);
+    session.user = parent;
+    const render = () => html(OrderPage({ params: Promise.resolve({ id: order.id }), searchParams: Promise.resolve({}) }));
+    const late = async (data: { status: string; trackingUrl?: string; trackingNumber?: string }) => {
+      await db.order.update({ where: { id: order.id }, data: { estimatedArrival: "2020-12-28", ...data } });
+      const page = await render();
+      expect(page).not.toContain("Estimated arrival");
+      expect(page).toContain("This order is running late.");
+      return page;
+    };
+    expect(await late({ status: "in_production" })).toMatch(/expected it to arrive by <time dateTime="2020-12-28">Monday, December 28<\/time>, but they haven(&#x27;|')t shipped it yet/);
+    let page = await late({ status: "shipped" });
+    expect(page).toContain("It has shipped, so it should be on its way.");
+    expect(page).not.toContain("The tracking link has the latest.");
+    page = await late({ status: "shipped", trackingUrl: "https://carrier.example.com/1", trackingNumber: "1Z1" });
+    expect(page).toContain("The tracking link has the latest.");
+    expect(await html(ContactPage({ searchParams: Promise.resolve({ topic: "where" }) }))).toContain('Running late. It was expected by <time dateTime="2020-12-28">Monday, December 28</time>.');
+    // Once it has arrived there is nothing to say.
+    await db.order.update({ where: { id: order.id }, data: { status: "delivered" } });
+    expect(await render()).not.toMatch(/running late|Estimated arrival/);
   });
 
   it("admin pages: accounts, customers and site health in the admin's zone, the spend page's days of the server's clock as they are", async () => {

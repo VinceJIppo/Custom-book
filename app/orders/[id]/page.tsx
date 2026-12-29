@@ -9,7 +9,7 @@ import { cardCents, customerLines, formatMoney } from "@/lib/orders/pricing";
 import { bookStage, historyMessage, isReversed, STATUS_LABELS, type OrderStatus, type StatusEvent, onTheWay, showsArrival } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
 import { viewerTimes } from "@/lib/time";
-import { CalendarDate } from "@/components/CalendarDate";
+import { EstimatedArrival } from "@/components/EstimatedArrival";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { AWAITING_PAYMENT_MS } from "@/lib/watch/stamps";
 import { OrderStatusBadge, OrderSteps } from "@/components/OrderStatus";
@@ -193,10 +193,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </p>
         )}
         {order.estimatedArrival && showsArrival(order.status) && (
-          <p data-testid="estimated-arrival">
-            {/* A calendar date from the printer ("2026-12-28"): the same day wherever the parent is. */}
-            Estimated arrival: <CalendarDate day={order.estimatedArrival} style="long" />
-          </p>
+          <EstimatedArrival day={order.estimatedArrival} shipped={order.status === "shipped"} tracked={!!order.trackingUrl} />
         )}
         {/* A disputed order's own status isn't the printer's, so only admins see the printer job then. */}
         {order.providerOrderId && (admin || !disputed) && (

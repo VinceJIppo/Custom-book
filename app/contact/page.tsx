@@ -9,7 +9,7 @@ import { BOOK_FOR_LABEL, orderLabel, showsArrival, type Labelled } from "@/lib/o
 import { CATEGORIES, isCategory, SUPPORT_CATEGORIES, type SupportCategory } from "@/lib/support/categories";
 import { MAX_SUPPORT_PHOTOS, turnstileEnabled } from "@/lib/support/service";
 import { ContactForm } from "@/components/ContactForm";
-import { CalendarDate } from "@/components/CalendarDate";
+import { EstimatedArrival } from "@/components/EstimatedArrival";
 import { EmailText } from "@/components/EmailText";
 
 export const dynamic = "force-dynamic";
@@ -64,12 +64,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
                         </a>
                       </p>
                     )}
-                    {/* A calendar date from the printer: the same day wherever the parent is. */}
-                    {o.estimatedArrival && showsArrival(o.status) && (
-                      <p className="m-0 text-ink-muted">
-                        Estimated arrival: <CalendarDate day={o.estimatedArrival} style="long" />
-                      </p>
-                    )}
+                    {o.estimatedArrival && showsArrival(o.status) && <EstimatedArrival day={o.estimatedArrival} shipped={o.status === "shipped"} short />}
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalLine, SHIPPING_ABOUT, SHIPPING_LABELS, travelLine } from "@/lib/orders/delivery";
+import { arrivalLine, dayIsOver, SHIPPING_ABOUT, SHIPPING_LABELS, travelLine } from "@/lib/orders/delivery";
 import { businessDaysUntil } from "@/lib/providers/print/days";
 import { SHIPPING_LEVELS } from "@/lib/providers/print/types";
 
@@ -30,5 +30,14 @@ describe("what a shipping option says", () => {
     expect(businessDaysUntil("2027-01-25", friday)).toBe(11);
     // Today, a weekend away, long ago or no date at all: nothing to say.
     for (const d of ["2027-01-08", "2027-01-10", "2026-01-01", undefined, "soon"]) expect(businessDaysUntil(d, friday)).toBeUndefined();
+  });
+
+  it("calls a day over only when it is over everywhere", () => {
+    // Late evening on the day in Hawaii, already the next morning in UTC.
+    expect(dayIsOver("2026-12-28", new Date("2026-12-29T09:00:00Z"))).toBe(false);
+    expect(dayIsOver("2026-12-28", new Date("2026-12-29T11:59:00Z"))).toBe(false);
+    expect(dayIsOver("2026-12-28", new Date("2026-12-29T12:00:00Z"))).toBe(true);
+    expect(dayIsOver("2026-12-28", new Date("2026-12-20T12:00:00Z"))).toBe(false);
+    expect(dayIsOver("soon", new Date("2030-01-01T00:00:00Z"))).toBe(false);
   });
 });

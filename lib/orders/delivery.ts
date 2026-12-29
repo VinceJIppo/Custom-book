@@ -1,5 +1,5 @@
 import type { ShippingLevel } from "../providers/print/types";
-import { formatCalendarDate } from "../time/format";
+import { calendarDay, formatCalendarDate } from "../time/format";
 
 /** What each shipping option is called, wherever it is named. No server code in here: the order form reads it too. */
 export const SHIPPING_LABELS: Record<ShippingLevel, string> = {
@@ -59,4 +59,10 @@ export function travelLine(level: ShippingLevel, d: Delivery = {}): string {
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/** Whether a calendar date is over everywhere on earth (noon UTC the day after), so no order is called late on its last day. */
+export function dayIsOver(day: string, now = new Date()): boolean {
+  const ymd = calendarDay(day);
+  return !!ymd && now.getTime() >= Date.parse(`${ymd}T12:00:00Z`) + 86400_000;
 }
