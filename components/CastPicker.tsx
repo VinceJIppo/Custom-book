@@ -8,8 +8,6 @@ import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 /** The heading's id: where a story picked from its sample goes on to (SampleReader.tsx). */
 export const CAST_HEADING = "who-else";
-/** The name of the "No additional characters" tick in the form. */
-export const NOBODY_ELSE = "nobodyElse";
 
 export interface CastOption {
   id: string;
@@ -96,7 +94,8 @@ function listWords(items: string[]) {
 
 /**
  * Pick other real people for the book, their part, who the story centers on, and what it's about.
- * An answer is required: at least one of them, or "No additional characters".
+ * The pet and best friend typed on the child's profile (a name, no profile of their own) are on the
+ * list too. An answer is required: at least one of them all, or "No additional characters".
  */
 export function CastPicker({
   heroId,
@@ -107,6 +106,9 @@ export function CastPicker({
   heroGrandparent = false,
   max = DEFAULT_MAX_CAST,
   people,
+  petName,
+  petType,
+  friend,
   style,
   needsCharacter,
   showAbout = true,
@@ -125,6 +127,10 @@ export function CastPicker({
   /** How many other people the chosen story has room for (most have 3; a story for grandparents has more). */
   max?: number;
   people: CastOption[];
+  /** The pet and best friend typed on the child's profile. */
+  petName?: string | null;
+  petType?: string | null;
+  friend?: string | null;
   style: string | null;
   needsCharacter: boolean;
   /** The simple book form picks a ready-made story, so it leaves this out. */ showAbout?: boolean;
@@ -133,15 +139,24 @@ export function CastPicker({
   storyParts?: FamilyParts | null;
 }) {
   const [pickedAll, setPicked] = useState<string[]>([]);
-  // Picks past the story's room are dropped (the form only ever offers stories with the same room today).
-  const picked = pickedAll.slice(0, max);
   const [nobody, setNobody] = useState(false);
-  const answered = nobody || picked.length > 0;
+  // Picks past the story's room are dropped (the form only ever offers stories with the same room today).
+  // "No additional characters" sets every pick aside; unticking it brings them back.
+  const picked = nobody ? [] : pickedAll.slice(0, max);
+  // Someone with a profile of their own is on the list already.
+  const typed = [
+    { field: "includePet", name: petName, label: petType || "pet" },
+    { field: "includeFriend", name: friend, label: "best friend" },
+  ].filter((t) => t.name && !people.some((p) => p.name.trim().toLowerCase() === t.name!.trim().toLowerCase()));
+  const [typedAll, setTyped] = useState<string[]>([]);
+  const typedPicked = nobody ? [] : typedAll;
+  const answered = nobody || picked.length + typedPicked.length > 0;
   // The form was sent without an answer: says so here until there is one.
   const [asked, setAsked] = useState(false);
   const missing = asked && !answered;
-  const pick = (ids: string[]) => {
+  const pick = (ids: string[], typedFields = typedPicked) => {
     setPicked(ids);
+    setTyped(typedFields);
     setNobody(false);
   };
   const big = max > DEFAULT_MAX_CAST;
@@ -182,7 +197,7 @@ export function CastPicker({
         <h2 ref={headingRef} id={CAST_HEADING} tabIndex={-1} className="title scroll-mt-6">{step ? `${step}. ` : ""}Who else is in the story?</h2>
         <p className="body-s text-ink-muted">
           {step ? `${heroName} is the star. ` : ""}
-          {people.length > 0 && !heroGrandparent ? "Choose one or more below. " : ""}
+          {people.length + typed.length > 0 && !heroGrandparent ? "Choose one or more below. " : ""}
           {heroGrandparent
             ? `Add the grandkids, their parents and the other grandparent: up to ${max} people. We plan every grandkid you pick into the pictures, even on pages whose words don't name them, and we never make up family members.`
             : partLabels.length
@@ -315,12 +330,28 @@ export function CastPicker({
         </button>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
+        {typed.map((t) => (
+          <div key={t.field} className="ss-option min-w-0 cursor-default">
+            <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                name={t.field}
+                checked={typedPicked.includes(t.field)}
+                onChange={(e) => pick(picked, e.target.checked ? [...typedPicked, t.field] : typedPicked.filter((x) => x !== t.field))}
+                className="ss-check shrink-0"
+                data-testid={t.field}
+              />
+              <span className="min-w-0">
+                <span className="font-semibold">{t.name}</span> <span className="text-sm text-ink-muted">{t.label}</span>
+              </span>
+            </label>
+          </div>
+        ))}
         <div className="ss-option min-w-0 cursor-default">
           <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
             {/* Required while nobody is picked, so the browser holds the form back, and the words here say why. */}
             <input
               type="checkbox"
-              name={NOBODY_ELSE}
               checked={nobody}
               required={!answered}
               onInvalid={(e) => {
@@ -329,10 +360,7 @@ export function CastPicker({
                 headingRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
                 headingRef.current?.focus({ preventScroll: true });
               }}
-              onChange={(e) => {
-                setPicked([]);
-                setNobody(e.target.checked);
-              }}
+              onChange={(e) => setNobody(e.target.checked)}
               aria-describedby={missing ? "cast-missing" : undefined}
               className="ss-check shrink-0"
               data-testid="no-additional-characters"

@@ -469,11 +469,17 @@ describe("parts, labels and kinds for pets and newborns", () => {
     expect(html).toContain("Choose one or more below. This story has a part for a grown-up and an older child if you add them. Stories work better with at least one adult");
     // An answer is needed: someone, or "No additional characters", also when nobody has been added yet.
     expect(html).not.toContain("Optional");
-    expect(html).toMatch(/<input(?=[^>]*name="nobodyElse")[^>]*required/);
-    const alone = renderToStaticMarkup(createElement(CastPicker, { heroId: "h", heroName: "Theo", heroAge: 5, people: [], style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2 }));
-    expect(alone).toMatch(/<input(?=[^>]*name="nobodyElse")[^>]*required/);
-    expect(alone).toContain("No additional characters");
-    expect(alone).not.toContain("Choose one or more below");
+    const needed = /<input(?=[^>]*data-testid="no-additional-characters")[^>]*required/;
+    expect(html).toMatch(needed);
+    const picker = (over: object) => renderToStaticMarkup(createElement(CastPicker, { heroId: "h", heroName: "Theo", heroAge: 5, people: [], style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, ...over }));
+    expect(picker({})).toMatch(needed);
+    expect(picker({})).not.toContain("Choose one or more below");
+    // The pet and best friend typed on the profile are choices too, once each when they have a profile of their own.
+    const typed = picker({ petName: "Biscuit", petType: "dog", friend: "Nico" });
+    expect(typed).toContain("Choose one or more below");
+    expect(typed).toMatch(/name="includePet"[^>]*>.*Biscuit.*dog.*name="includeFriend"[^>]*>.*Nico.*best friend/);
+    expect(typed).not.toMatch(/name="include(Pet|Friend)"[^>]*checked/);
+    expect(picker({ people: [biscuit], petName: "biscuit ", friend: "Nico" })).not.toContain("includePet");
   });
 
   it("the guide locks a newborn hero listed under their first name, not a second entry under the nickname", () => {

@@ -29,7 +29,7 @@ export interface WizardTheme {
 }
 
 export interface WizardProps {
-  child: { id: string; name: string; age: number; petName: string | null; friend: string | null; lesson: string | null };
+  child: { id: string; name: string; age: number; petName: string | null; petType: string | null; friend: string | null; lesson: string | null };
   themes: WizardTheme[];
   defaultReadingLevel: ReadingLevel;
   estimates: Record<number, CostEstimate>;
@@ -144,7 +144,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
           </fieldset>
         ) : null}
 
-        <CastPicker heroId={child.id} heroName={child.name} people={people} style={style ?? theme?.defaultStyle ?? null} needsCharacter={needsCharacter} />
+        <CastPicker heroId={child.id} heroName={child.name} people={people} petName={child.petName} petType={child.petType} friend={child.friend} style={style ?? theme?.defaultStyle ?? null} needsCharacter={needsCharacter} />
 
         <fieldset disabled={!theme} className={`min-w-0 ${theme ? "" : "opacity-40"}`}>
           <legend className="title">2. Book options</legend>
@@ -225,16 +225,6 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
                 <option value="portrait-8.5x11">8.5 x 11 in portrait</option>
               </select>
             </label>
-            <div className="space-y-2 sm:col-span-2">
-              <label className={`flex min-h-11 items-center gap-3 ${child.petName ? "cursor-pointer" : "opacity-50"}`}>
-                <input type="checkbox" name="includePet" defaultChecked={!!child.petName} disabled={!child.petName} className="ss-check shrink-0" />
-                Include {child.petName ?? "a pet (add one to the profile first)"}
-              </label>
-              <label className={`flex min-h-11 items-center gap-3 ${child.friend ? "cursor-pointer" : "opacity-50"}`}>
-                <input type="checkbox" name="includeFriend" defaultChecked={!!child.friend} disabled={!child.friend} className="ss-check shrink-0" />
-                Include best friend {child.friend ?? "(add one to the profile first)"}
-              </label>
-            </div>
             <label className="block">
               <span className="font-semibold">Lesson</span> <span className="text-sm text-ink-muted">optional</span>
               <input name="lesson" defaultValue={child.lesson ?? ""} placeholder="bravery, sharing..." className={input} />

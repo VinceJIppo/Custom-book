@@ -12,17 +12,17 @@ const setting = (name: string) =>
 const db = new PrismaClient({ datasourceUrl: setting("DATABASE_URL") });
 const EMAIL = setting("SINGLE_USER_EMAIL") ?? "parent@storystar.local";
 const SHOTS = process.env.SHOTS;
-/** Letters from the time: earlier runs' people stay in the local database. */
-const tag = String(Date.now() % 1_000_000).replace(/\d/g, (d) => "abcdefghij"[Number(d)]);
-const MOM = `Mo${tag}`;
+let MOM = "";
 let childId = "";
 let momId = "";
 
-test.beforeAll(async () => {
+test.beforeAll(async ({}, info) => {
+  // Letters from the time, and the worker: earlier runs' people stay in the local database.
+  const tag = `${info.parallelIndex}${Date.now() % 1_000_000}`.replace(/\d/g, (d) => "abcdefghij"[Number(d)]);
+  MOM = `Mo${tag}`;
   // The local account (the server makes the same one on the first visit).
   const user = await db.user.upsert({ where: { email: EMAIL }, update: {}, create: { email: EMAIL, name: "Parent" } });
   const someone = { userId: user.id, favorites: { colors: [], animals: [], foods: [], activities: [] } };
-  // A pet and a best friend on the profile join the child's books without being asked for.
   childId = (await db.childProfile.create({ data: { ...someone, firstName: `Th${tag}`, age: 5, pronouns: "he", petName: "Biscuit", petType: "dog", friends: ["Nico"] } })).id;
   momId = (await db.childProfile.create({ data: { ...someone, kind: "grownup", firstName: MOM, relationship: "Mom", look: "short brown hair", age: 0, pronouns: "she", friends: [] } })).id;
 });
@@ -33,6 +33,9 @@ test.afterAll(async () => {
 
 const nobody = (page: Page) => page.getByTestId("no-additional-characters");
 const mom = (page: Page) => page.getByTestId(`cast-${MOM}`);
+/** The pet and best friend typed on the child's profile. */
+const pet = (page: Page) => page.getByTestId("includePet");
+const friend = (page: Page) => page.getByTestId("includeFriend");
 
 async function newBook(page: Page) {
   await page.goto("/");
@@ -90,23 +93,34 @@ test("a book needs an answer: someone, or no additional characters", async ({ pa
 
   // One or the other, never both.
   await mom(page).check();
+  await pet(page).check();
   await expect(problem).toHaveCount(0);
+  await shoot(page, "who-else-picked");
   await nobody(page).check();
   await expect(mom(page)).not.toBeChecked();
+  await expect(pet(page)).not.toBeChecked();
   await expect(page.getByText("Who is the story mostly about?")).toHaveCount(0);
-  await mom(page).check();
+  // Unticked by mistake: the picks come back. Picking someone else unticks it too, and starts afresh.
+  await nobody(page).uncheck();
+  await expect(mom(page)).toBeChecked();
+  await expect(pet(page)).toBeChecked();
+  await nobody(page).check();
+  await friend(page).check();
   await expect(nobody(page)).not.toBeChecked();
+  await expect(mom(page)).not.toBeChecked();
+  await expect(pet(page)).not.toBeChecked();
+  await friend(page).uncheck();
+  await expect(problem).toBeVisible();
   await nobody(page).check();
   await nobody(page).scrollIntoViewIfNeeded();
   await shoot(page, "who-else-nobody");
 
-  // Nobody else: not the pet and best friend on the child's profile either.
   expect(await made(page)).toMatchObject({ includePet: false, includeFriend: false, cast: [] });
 });
 
-test("someone picked is answer enough, and the profile's pet and best friend still join in", async ({ page }) => {
+test("the pet on the child's profile is answer enough, and only who was picked is in the book", async ({ page }) => {
   test.setTimeout(240_000);
   await newBook(page);
-  await mom(page).check();
-  expect(await made(page)).toMatchObject({ includePet: true, includeFriend: true, cast: [{ profileId: momId }] });
+  await pet(page).check();
+  expect(await made(page)).toMatchObject({ includePet: true, includeFriend: false, cast: [] });
 });

@@ -5,7 +5,7 @@ import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { Star } from "@/components/brand/Star";
-import { CastPicker, NOBODY_ELSE, type CastOption } from "./CastPicker";
+import { CastPicker, type CastOption } from "./CastPicker";
 import { SampleButton, useSampleReader } from "./SampleReader";
 import { useReady } from "./useReady";
 import { WhimsyMeter } from "./WhimsyMeter";
@@ -50,9 +50,8 @@ function washOf(palette: string[]) {
 /**
  * Starting a book in two questions: which story, and who's in it. Everything
  * else is set for the parent: the story's own world, the house art style, the story's own
- * length (DEFAULT_STORY_LENGTH pages unless the story sets it), the reading level for the child's age, the story's own voice, the pet and best
- * friend when the profile has them (unless the parent chose "No additional characters"), and pictures
- * drawn right away.
+ * length (DEFAULT_STORY_LENGTH pages unless the story sets it), the reading level for the child's age, the story's own voice,
+ * and pictures drawn right away.
  */
 export function SimpleBookForm({
   child,
@@ -69,7 +68,7 @@ export function SimpleBookForm({
    * pet: the family's pet stars (the page offers only the stories made for pets), with its kind of animal.
    * grandparent: a grandparent stars (the page offers only the stories made for grandparents).
    */
-  child: { id: string; name: string; age: number; newborn?: boolean; pet?: boolean; grandparent?: boolean; species?: string; petName: string | null; friend: string | null };
+  child: { id: string; name: string; age: number; newborn?: boolean; pet?: boolean; grandparent?: boolean; species?: string; petName: string | null; petType?: string | null; friend: string | null };
   style: string;
   readingLevel: string;
   stories: StoryCard[];
@@ -93,8 +92,6 @@ export function SimpleBookForm({
         onSubmit={(e) => {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
-          // "No additional characters" means the pet and best friend on the child's profile too.
-          if (fd.has(NOBODY_ELSE)) for (const extra of ["includePet", "includeFriend"]) fd.delete(extra);
           startTransition(() => action(fd));
         }}
         className="space-y-8"
@@ -108,8 +105,6 @@ export function SimpleBookForm({
         <input type="hidden" name="trimSize" value="square-8.5" />
         <input type="hidden" name="pictureSpeed" value="now" />
         <input type="hidden" name="voice" value={story?.voice ?? ""} />
-        {child.petName && <input type="hidden" name="includePet" value="on" />}
-        {child.friend && <input type="hidden" name="includeFriend" value="on" />}
 
         {blocked && (
           <div className="ss-note ss-note--warn" role="alert">
@@ -208,6 +203,9 @@ export function SimpleBookForm({
           heroGrandparent={child.grandparent}
           max={story?.maxCast}
           people={people}
+          petName={child.petName}
+          petType={child.petType}
+          friend={child.friend}
           style={style}
           needsCharacter={needsCharacter}
           showAbout={false}

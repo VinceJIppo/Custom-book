@@ -173,7 +173,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           )}
         </div>
         <SimpleBookForm
-          child={{ id: child.id, name: heroName, age: child.age, newborn: child.newborn, pet, grandparent: grand, species: pet ? (child.species ?? "pet") : undefined, petName: pet || grand ? null : child.petName, friend: pet || grand ? null : (friendList[0] ?? null) }}
+          child={{ id: child.id, name: heroName, age: child.age, newborn: child.newborn, pet, grandparent: grand, species: pet ? (child.species ?? "pet") : undefined, petName: pet || grand ? null : child.petName, petType: child.petType, friend: pet || grand ? null : (friendList[0] ?? null) }}
           style={HOUSE_STYLE}
           // A pet's or a grandparent's book is read to the family's children: pitched at the oldest reading level.
           readingLevel={grand ? GRANDPARENT_STAR_READING_LEVEL : pet ? PET_STAR_READING_LEVEL : readingLevelForAge(child.age)}
@@ -211,7 +211,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
     <div className="space-y-6">
       <h1 className="heading">A new book for {child.nickname || child.firstName}</h1>
       <BookWizard
-        child={{ id: child.id, name: child.nickname || child.firstName, age: child.age, petName: child.petName, friend: friends[0] ?? null, lesson: child.lesson }}
+        child={{ id: child.id, name: child.nickname || child.firstName, age: child.age, petName: child.petName, petType: child.petType, friend: friends[0] ?? null, lesson: child.lesson }}
         themes={themes.map((t) => ({
           id: t.id,
           slug: t.slug,
