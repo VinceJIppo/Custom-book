@@ -196,7 +196,14 @@ test("a coupon typed at checkout pays for the whole book", async ({ page }, info
   await fillAddress(page);
   await page.getByTestId("get-prices").click();
   await expect(page.getByTestId("checkout")).toHaveText("Continue to test checkout");
-  await page.getByTestId("coupon-code").fill(`${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}`.toLowerCase());
+  // Pasted for real: the whole message with the coupon's link, as the admin page sends it, leaves the code alone in the box.
+  const shown = `${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}`;
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate((t) => navigator.clipboard.writeText(t), `Here is a coupon for a picture book starring your child. One free book with shipping. Tap to use it: https://www.storystar-books.com/coupon/${shown}`);
+  await page.getByTestId("coupon-code").press("ControlOrMeta+A");
+  await page.getByTestId("coupon-code").press("ControlOrMeta+V");
+  await expect(page.getByTestId("coupon-code")).toHaveValue(shown);
+  await shot(page, `${tag}-7-coupon-pasted`);
   await page.getByTestId("coupon-use").click();
   await expect(box).toContainText("Coupon: One free book with shipping.");
   await expect(page.locator("input[name=street1]")).toHaveValue("12 Elm Street");

@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ClipboardEvent } from "react";
 import { removeCouponAction, enterCouponAction } from "@/app/coupon/actions";
 import { Disclosure } from "@/components/Disclosure";
+import { CODE_TEXT_MAX, readCode, showCode } from "@/lib/coupons/rules";
 
 export interface SavedCoupon {
   /** As people read it: STAR-7KQ4-M2XP */
@@ -10,6 +11,14 @@ export interface SavedCoupon {
   label: string;
   /** Why it can't be used now, or null when it comes off the price. */
   problem: string | null;
+}
+
+/** A pasted link or message turns into the code in it, so people see what will be used. Anything else is pasted as it is. */
+function pasteCode(e: ClipboardEvent<HTMLInputElement>) {
+  const code = readCode(e.clipboardData.getData("text") || e.clipboardData.getData("text/uri-list"));
+  if (!code) return;
+  e.preventDefault();
+  e.currentTarget.value = showCode(code);
 }
 
 /** The coupon saved on the account, or a place to type one, above the order form. `at` is the page it is on, shown again after a change. */
@@ -35,8 +44,8 @@ export function CouponBox({ saved, at }: { saved: SavedCoupon | null; at: string
         <form action={submit} className="mt-3 flex flex-wrap items-end gap-3">
           <input type="hidden" name="at" value={at} />
           <label className="block min-w-0 flex-1 basis-56">
-            <span className="label">Coupon code</span>
-            <input name="code" required maxLength={60} autoComplete="off" autoCapitalize="characters" spellCheck={false} defaultValue={state?.code} aria-invalid={!!state} aria-describedby={state ? "coupon-problem" : undefined} placeholder="STAR-XXXX-XXXX" className="ss-input mt-1" data-testid="coupon-code" />
+            <span className="label">Coupon code or link</span>
+            <input name="code" required maxLength={CODE_TEXT_MAX} onPaste={pasteCode} autoComplete="off" autoCapitalize="characters" spellCheck={false} defaultValue={state?.code} aria-invalid={!!state} aria-describedby={state ? "coupon-problem" : undefined} placeholder="STAR-XXXX-XXXX" className="ss-input mt-1" data-testid="coupon-code" />
           </label>
           <button disabled={busy} className="ss-btn ss-btn--secondary" data-testid="coupon-use">
             {busy ? "Checking..." : "Use coupon"}

@@ -77,11 +77,28 @@ const RANDOM = 8;
 export const codeFrom = (numbers: number[]) => PREFIX + numbers.slice(0, RANDOM).map((n) => CODE_ALPHABET[n]).join("");
 export const CODE_LETTERS = RANDOM;
 
-/** What someone typed or followed, as it is stored: capitals, no dashes or spaces. Null when it can't be a code. */
+/** The longest text a code is looked for in: a whole message with the coupon's link in it. */
+export const CODE_TEXT_MAX = 1000;
+const FOUR = `([${CODE_ALPHABET}]{4})`;
+// No lookbehind: it stops the whole page on an iPhone older than iOS 16.4.
+const WRITTEN_OUT = new RegExp(`(?:^|[^A-Z0-9])${PREFIX}-${FOUR}-${FOUR}(?![A-Z0-9])`);
+
+/**
+ * The code in what someone typed, pasted or followed, as it is stored: capitals, no dashes. People paste the
+ * coupon's link, the message it came in, or the code with the full stop after it, and type it with spaces or
+ * without STAR. Null when there is no code in it.
+ */
 export function readCode(raw: unknown): string | null {
-  if (typeof raw !== "string" || raw.length > 60) return null;
-  const code = raw.toUpperCase().replace(/[\s\-\u2010-\u2015]/g, "");
-  return code.startsWith(PREFIX) && code.length === PREFIX.length + RANDOM && [...code.slice(PREFIX.length)].every((x) => CODE_ALPHABET.includes(x)) ? code : null;
+  if (typeof raw !== "string" || raw.length > CODE_TEXT_MAX) return null;
+  const text = raw
+    .toUpperCase()
+    .replace(/[\u2010-\u2015\u2212]/g, "-") // every kind of dash
+    .replace(/[\u00AD\u200B-\u200F\u2060\uFEFF]/g, ""); // characters nobody sees
+  const found = WRITTEN_OUT.exec(text);
+  if (found) return PREFIX + found[1] + found[2];
+  const typed = text.replace(/[^A-Z0-9]/g, "");
+  const letters = typed.startsWith(PREFIX) ? typed.slice(PREFIX.length) : typed;
+  return letters.length === RANDOM && [...letters].every((x) => CODE_ALPHABET.includes(x)) ? PREFIX + letters : null;
 }
 
 /** As people read it: STAR-7KQ4-M2XP */
