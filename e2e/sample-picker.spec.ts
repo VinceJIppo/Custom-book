@@ -86,6 +86,16 @@ async function startABook(page: Page) {
   return name;
 }
 
+/** The next step's heading has the focus, at the top of the screen (or as near as a short page lets it), and stays there. */
+async function atStepTwo(page: Page) {
+  const heading = page.getByRole("heading", { name: "Who else is in the story?" });
+  await expect(heading).toBeFocused();
+  await page.waitForTimeout(500);
+  const at = await heading.evaluate((el) => ({ top: el.getBoundingClientRect().top, left: document.documentElement.scrollHeight - window.innerHeight - window.scrollY }));
+  if (at.left > 1) expect(at.top).toBeCloseTo(24, -1);
+  await expect(heading).toBeInViewport();
+}
+
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
 test("a parent reads a story's whole sample from its card, and nothing chosen is lost", async ({ page }) => {
@@ -173,12 +183,12 @@ test("a parent reads a story's whole sample from its card, and nothing chosen is
   await page.goBack();
   await asItWas();
 
-  // Picking the story there picks it on the form.
+  // Picking the story there picks it on the form and goes on to step 2.
   await button.click();
   await reader.getByTestId("pick-sample-story").click();
   await expect(reader).toHaveCount(0);
   await expect(page.locator(`input[value=${STORY}]`)).toBeChecked();
-  await expect(page.locator(`input[value=${STORY}]`)).toBeFocused();
+  await atStepTwo(page);
   await expect(page.locator("input[name=dedication]")).toHaveValue("For my snow fox");
   // The book is still made from here, and no sample opens while it is being started: closing one would call it off.
   const sent = page.waitForRequest((r) => r.method() === "POST" && r.url().includes("/books/new"));
@@ -260,5 +270,6 @@ test("a sample that can't be reached says so and opens on another try", async ({
   await reader.getByTestId("pick-sample-story").click();
   await expect(reader).toHaveCount(0);
   await expect(page.getByTestId(`starter-${STORY}`)).toBeChecked();
+  await atStepTwo(page);
   if (SHOTS) await page.getByTestId("starters").screenshot({ path: `${SHOTS}/advanced-starters.png` });
 });

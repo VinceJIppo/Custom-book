@@ -6,6 +6,9 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { DEFAULT_MAX_CAST, familyPartFor, familyPartLabels, type FamilyParts } from "@/lib/schemas/theme";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
+/** The heading's id: where a story picked from its sample goes on to (SampleReader.tsx). */
+export const CAST_HEADING = "who-else";
+
 export interface CastOption {
   id: string;
   name: string;
@@ -159,7 +162,7 @@ export function CastPicker({
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="title">{step ? `${step}. ` : ""}Who else is in the story?</h2>
+        <h2 id={CAST_HEADING} tabIndex={-1} className="title scroll-mt-6">{step ? `${step}. ` : ""}Who else is in the story?</h2>
         <p className="body-s text-ink-muted">
           {step ? `${heroName} is the star. ` : ""}
           {heroGrandparent

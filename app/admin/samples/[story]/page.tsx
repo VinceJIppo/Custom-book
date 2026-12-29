@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Page } from "@prisma/client";
 import { AutoRefresh } from "@/components/AutoRefresh";
-import { Star } from "@/components/brand/Star";
+import { ProgressSteps } from "@/components/ProgressSteps";
 import { Flipbook } from "@/components/flipbook/Flipbook";
 import { RedrawCover } from "@/components/RedrawCover";
 import { SampleButton } from "@/components/SampleForms";
 import { isAdminEmail } from "@/lib/admin";
 import { flaggedNote } from "@/lib/books/flagged";
 import { plainPictureError } from "@/lib/books/pictureErrors";
-import { explainFailure, type StepState } from "@/lib/books/progress";
+import { explainFailure } from "@/lib/books/progress";
 import { buildBookView } from "@/lib/books/view";
 import type { BookView } from "@/lib/books/viewTypes";
 import { getConfig } from "@/lib/config";
@@ -26,9 +26,6 @@ import { makeSampleAction, publishSampleAction, startSampleOverAction, takeSampl
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sample book | StoryStar" };
 
-const ICON: Record<StepState, string> = { waiting: "○", working: "◐", done: "●", failed: "✕" };
-const COLOR: Record<StepState, string> = { waiting: "text-ink-muted", working: "text-delft", done: "text-persimmon", failed: "text-persimmon" };
-const STATE_LABEL: Record<StepState, string> = { waiting: "Waiting", working: "Working", done: "Done", failed: "Didn't finish" };
 
 const START_OVER = "Make this sample again from nothing? The people are drawn again and a new story is written, and it costs the same again. This version is deleted.";
 
@@ -42,18 +39,7 @@ async function Progress({ story, state }: { story: string; state: SampleState })
       <div className="h-2 overflow-hidden rounded-full bg-delft-wash" role="progressbar" aria-label="Sample progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.percent}>
         <div className="h-full rounded-full bg-delft" style={{ width: `${p.percent}%` }} />
       </div>
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-        {p.steps.map((s) => (
-          <li key={s.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center ${COLOR[s.state]}`} aria-hidden>
-              {s.state === "done" ? <Star className="h-4 w-4 rotate-[-12deg]" /> : ICON[s.state]}
-            </span>
-            <span className="font-semibold">{s.label}</span>
-            <span className="sr-only">{STATE_LABEL[s.state]}</span>
-            {s.detail && <span className="body-s min-w-0 break-words text-ink-muted">{s.detail}</span>}
-          </li>
-        ))}
-      </ul>
+      <ProgressSteps steps={p.steps} />
       {problems.length > 0 && (
         <div className="ss-note ss-note--warn mt-4 space-y-2" data-testid="sample-problem">
           <p className="font-semibold">Why it stopped</p>

@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Star } from "@/components/brand/Star";
+import { CAST_HEADING } from "@/components/CastPicker";
 import { Flipbook } from "@/components/flipbook/Flipbook";
 import type { BookView } from "@/lib/books/viewTypes";
 
 type Sample = { book: BookView; madeUp: string };
 type Story = { id: string; title: string };
-/** `from`: the button pressed, which has the focus again once the sample is closed. */
+/** `from`: the button pressed. */
 type Open = (story: Story, from: HTMLElement) => void;
 
 /** How long the book may take to arrive before the reader says so. */
@@ -15,7 +16,8 @@ const LIMIT_MS = 20_000;
 
 /**
  * A story's whole sample book, open over the page where a book is started, so the choices made there stay
- * as they are. Closes with its button, Escape or the browser's Back. Gives back `open` for SampleButton and
+ * as they are. Closes with its button, Escape or the browser's Back, all of which go back to where it was
+ * opened; picking its story there goes on to who else is in it, the form's next step. Gives back `open` for SampleButton and
  * the `reader` itself, which goes outside the page's form: the book's own buttons would send it.
  * `busy`: the form is being sent. No sample opens then (`open` is null), since closing one is a step back in
  * the browser's history, which would call off the move to the new book.
@@ -24,16 +26,34 @@ export function useSampleReader({ heroName, busy }: { heroName: string; busy: bo
   const [reading, setReading] = useState<Story | null>(null);
   const pressed = useRef<HTMLElement | null>(null);
   const closing = useRef(false);
+  /** Where a picked story goes on to, instead of back to the button. */
+  const next = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (reading) return () => pressed.current?.focus({ preventScroll: true });
+    if (!reading) return;
+    return () => {
+      (next.current ?? pressed.current)?.focus({ preventScroll: true });
+      const to = next.current;
+      if (to) requestAnimationFrame(() => to.scrollIntoView({ block: "start", behavior: "instant" }));
+    };
   }, [reading]);
   // The open sample is a step in the browser's history, so Back on a phone closes it instead of leaving the
   // form. Every other way of closing it takes that same step back.
   const open: Open = (story, from) => {
     pressed.current = from;
+    next.current = null;
     closing.current = false;
+    // The browser leaves the page where it is on the way back, and not where it once was.
+    const restores = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
     window.history.pushState(null, "");
-    window.addEventListener("popstate", () => setReading(null), { once: true });
+    window.addEventListener(
+      "popstate",
+      () => {
+        setReading(null);
+        setTimeout(() => (window.history.scrollRestoration = restores));
+      },
+      { once: true },
+    );
     setReading(story);
   };
   const close = () => {
@@ -41,13 +61,11 @@ export function useSampleReader({ heroName, busy }: { heroName: string; busy: bo
     if (!closing.current) window.history.back();
     closing.current = true;
   };
-  /** Picks the story on the form the sample was opened from, and goes back to that choice instead of the button. */
+  /** Picks the story on the form the sample was opened from, then goes on to who else is in it. */
   const pick = () => {
-    const choice = pressed.current?.closest("form")?.querySelector<HTMLInputElement>(`input[name="starterId"][value="${reading?.id}"]`);
-    if (choice) {
-      choice.click();
-      pressed.current = choice;
-    }
+    const form = pressed.current?.closest("form");
+    form?.querySelector<HTMLInputElement>(`input[name="starterId"][value="${reading?.id}"]`)?.click();
+    next.current = form?.querySelector<HTMLElement>(`#${CAST_HEADING}`) ?? null;
     close();
   };
   return { open: busy ? null : open, reader: reading && <SampleReader story={reading} heroName={heroName} onPick={pick} onClose={close} /> };

@@ -7,12 +7,12 @@ import { Flipbook } from "@/components/flipbook/Flipbook";
 import { retryBookAction } from "@/app/actions";
 import { addToCartAction } from "@/app/cart/actions";
 import { RedrawCover } from "@/components/RedrawCover";
-import { Star } from "@/components/brand/Star";
+import { ProgressSteps } from "@/components/ProgressSteps";
 import { GiftIcon } from "@/components/gift/GiftIcon";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import type { BookView } from "@/lib/books/viewTypes";
-import type { BookProgress, StepState } from "@/lib/books/progress";
+import type { BookProgress } from "@/lib/books/progress";
 import { failureWord, REPORT_AFTER_FAILURES, reportAsksFailing } from "@/components/clientReport";
 
 interface LiveState {
@@ -22,9 +22,6 @@ interface LiveState {
   view: BookView | null;
 }
 
-const ICON: Record<StepState, string> = { waiting: "○", working: "◐", done: "●", failed: "✕" };
-const COLOR: Record<StepState, string> = { waiting: "text-ink-muted", working: "text-delft animate-pulse", done: "text-persimmon", failed: "text-persimmon" };
-const STATE_LABEL: Record<StepState, string> = { waiting: "Waiting", working: "Working", done: "Done", failed: "Didn't finish" };
 
 /** How often the progress is asked for, and how often once QUIET_AFTER answers in a row brought nothing new. */
 export const POLL_MS = 4000;
@@ -248,18 +245,7 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
           >
             <div className="h-full rounded-full bg-delft transition-all duration-700" style={{ width: `${p.percent}%` }} />
           </div>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {p.steps.map((s) => (
-              <li key={s.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center ${COLOR[s.state]}`} aria-hidden>
-                  {s.state === "done" ? <Star className="h-4 w-4 rotate-[-12deg]" /> : ICON[s.state]}
-                </span>
-                <span className="font-semibold">{s.label}</span>
-                <span className="sr-only">{STATE_LABEL[s.state]}</span>
-                {s.detail && <span className="body-s min-w-0 break-words text-ink-muted">{s.detail}</span>}
-              </li>
-            ))}
-          </ul>
+          <ProgressSteps steps={p.steps} />
           {(state.status === "failed" || p.failedJobs > 0) && !generating && !unbought && (
             <form action={retryBookAction} className="ss-note ss-note--warn mt-4 flex flex-wrap items-center gap-3">
               <input type="hidden" name="bookId" value={bookId} />
