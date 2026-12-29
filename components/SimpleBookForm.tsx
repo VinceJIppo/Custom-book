@@ -5,7 +5,7 @@ import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { Star } from "@/components/brand/Star";
-import { CastPicker, type CastOption } from "./CastPicker";
+import { CastPicker, NOBODY_ELSE, type CastOption } from "./CastPicker";
 import { SampleButton, useSampleReader } from "./SampleReader";
 import { useReady } from "./useReady";
 import { WhimsyMeter } from "./WhimsyMeter";
@@ -51,7 +51,8 @@ function washOf(palette: string[]) {
  * Starting a book in two questions: which story, and who's in it. Everything
  * else is set for the parent: the story's own world, the house art style, the story's own
  * length (DEFAULT_STORY_LENGTH pages unless the story sets it), the reading level for the child's age, the story's own voice, the pet and best
- * friend when the profile has them, and pictures drawn right away.
+ * friend when the profile has them (unless the parent chose "No additional characters"), and pictures
+ * drawn right away.
  */
 export function SimpleBookForm({
   child,
@@ -92,6 +93,8 @@ export function SimpleBookForm({
         onSubmit={(e) => {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
+          // "No additional characters" means the pet and best friend on the child's profile too.
+          if (fd.has(NOBODY_ELSE)) for (const extra of ["includePet", "includeFriend"]) fd.delete(extra);
           startTransition(() => action(fd));
         }}
         className="space-y-8"

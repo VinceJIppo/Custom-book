@@ -28,6 +28,7 @@ async function finishedBook(page: Page, name: string) {
   await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
   // The local account is shared by the test projects running side by side: when another book is
   // still starting, the form asks to wait a moment and try again.
+  await page.getByTestId("no-additional-characters").check();
   for (let tries = 0; ; tries++) {
     await page.getByTestId("create-book").click();
     const started = await page.waitForURL(/\/books\/\w+$/, { timeout: 30_000 }).then(() => true, () => false);

@@ -19,6 +19,8 @@ test("make print files, check them, then order a printed copy and follow its sta
   await page.getByRole("link", { name: /^← / }).click();
   // This child's own New book link (the page also has Make a new book, and other tests' children).
   await page.getByTestId("child-shelf").filter({ hasText: name }).getByRole("link", { name: "New book" }).click();
+  await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  await page.getByTestId("no-additional-characters").check();
   await page.getByTestId("create-book").click();
   await page.getByTestId("print-files").click({ timeout: 60_000 });
 

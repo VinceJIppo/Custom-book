@@ -20,6 +20,7 @@ async function finishedBook(page: Page, name: string) {
   await page.getByTestId("child-shelf").filter({ hasText: name }).getByRole("link", { name: "New book" }).click();
   await expect(page.getByTestId("simple-book-form")).toBeVisible();
   await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  await page.getByTestId("no-additional-characters").check();
   for (let tries = 0; ; tries++) {
     await page.getByTestId("create-book").click();
     if (await page.waitForURL(/\/books\/\w+$/, { timeout: 30_000 }).then(() => true, () => false)) break;

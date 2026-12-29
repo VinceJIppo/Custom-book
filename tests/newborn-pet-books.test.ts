@@ -466,7 +466,14 @@ describe("parts, labels and kinds for pets and newborns", () => {
     const html = renderToStaticMarkup(
       createElement(CastPicker, { heroId: "h", heroName: "Rosie", heroAge: 0, heroNewborn: true, people: [biscuit, mom], style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, storyParts: { grownUp: "Holds the baby.", youngerChild: "Snuggles close.", olderChild: "Fetches the blanket." } }),
     );
-    expect(html).toContain("This story has a part for a grown-up and an older child if you add them.");
+    expect(html).toContain("Choose one or more below. This story has a part for a grown-up and an older child if you add them. Stories work better with at least one adult");
+    // An answer is needed: someone, or "No additional characters", also when nobody has been added yet.
+    expect(html).not.toContain("Optional");
+    expect(html).toMatch(/<input(?=[^>]*name="nobodyElse")[^>]*required/);
+    const alone = renderToStaticMarkup(createElement(CastPicker, { heroId: "h", heroName: "Theo", heroAge: 5, people: [], style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2 }));
+    expect(alone).toMatch(/<input(?=[^>]*name="nobodyElse")[^>]*required/);
+    expect(alone).toContain("No additional characters");
+    expect(alone).not.toContain("Choose one or more below");
   });
 
   it("the guide locks a newborn hero listed under their first name, not a second entry under the nickname", () => {

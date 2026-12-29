@@ -49,6 +49,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
     const character = page.url();
     await page.getByRole("link", { name: new RegExp(`Make a book with ${name}`) }).click();
     await page.getByTestId("story-snow-house").click();
+    await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+    await page.getByTestId("no-additional-characters").check();
     await page.getByTestId("create-book").click();
     await expect(page.getByTestId("edit-pages")).toBeVisible({ timeout: 90_000 });
     const book = page.url();

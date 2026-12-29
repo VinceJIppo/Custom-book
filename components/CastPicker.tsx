@@ -8,6 +8,8 @@ import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 /** The heading's id: where a story picked from its sample goes on to (SampleReader.tsx). */
 export const CAST_HEADING = "who-else";
+/** The name of the "No additional characters" tick in the form. */
+export const NOBODY_ELSE = "nobodyElse";
 
 export interface CastOption {
   id: string;
@@ -92,7 +94,10 @@ function listWords(items: string[]) {
   return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-/** Pick other real people for the book, their part, who the story centers on, and what it's about. */
+/**
+ * Pick other real people for the book, their part, who the story centers on, and what it's about.
+ * An answer is required: at least one of them, or "No additional characters".
+ */
 export function CastPicker({
   heroId,
   heroName,
@@ -130,6 +135,15 @@ export function CastPicker({
   const [pickedAll, setPicked] = useState<string[]>([]);
   // Picks past the story's room are dropped (the form only ever offers stories with the same room today).
   const picked = pickedAll.slice(0, max);
+  const [nobody, setNobody] = useState(false);
+  const answered = nobody || picked.length > 0;
+  // The form was sent without an answer: says so here until there is one.
+  const [asked, setAsked] = useState(false);
+  const missing = asked && !answered;
+  const pick = (ids: string[]) => {
+    setPicked(ids);
+    setNobody(false);
+  };
   const big = max > DEFAULT_MAX_CAST;
   const [about, setAbout] = useState("");
   // A story with room for the whole family shows everyone at once.
@@ -156,28 +170,37 @@ export function CastPicker({
   const countRef = useRef<HTMLParagraphElement>(null);
   const pickAllKids = () => {
     const rest = kids.filter((k) => !picked.includes(k.id)).map((k) => k.id);
-    setPicked([...picked, ...rest].slice(0, max));
+    pick([...picked, ...rest].slice(0, max));
     requestAnimationFrame(() => countRef.current?.focus());
   };
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // A grandparent star is the adult in their own story.
+  const better = heroGrandparent ? "" : "Stories work better with at least one adult";
   return (
     <section className="space-y-4">
       <div>
-        <h2 id={CAST_HEADING} tabIndex={-1} className="title scroll-mt-6">{step ? `${step}. ` : ""}Who else is in the story?</h2>
+        <h2 ref={headingRef} id={CAST_HEADING} tabIndex={-1} className="title scroll-mt-6">{step ? `${step}. ` : ""}Who else is in the story?</h2>
         <p className="body-s text-ink-muted">
           {step ? `${heroName} is the star. ` : ""}
+          {people.length > 0 && !heroGrandparent ? "Choose one or more below. " : ""}
           {heroGrandparent
             ? `Add the grandkids, their parents and the other grandparent: up to ${max} people. We plan every grandkid you pick into the pictures, even on pages whose words don't name them, and we never make up family members.`
             : partLabels.length
-            ? `Optional. This story has a part for ${listWords(partLabels)} if you add them. It works just as well without, and we never make up family members.`
+            ? `This story has a part for ${listWords(partLabels)} if you add them. ${better}, and we never make up family members.`
             : heroPet
-              ? `Optional. Add the family ${heroName} comes home to: a child, a grown-up or another pet.`
+              ? `Add the family ${heroName} comes home to: a child, a grown-up or another pet. ${better}.`
               : FAMILY_EXTRAS_LIVE
-              ? "Optional. Add a parent, grandparent, sibling or pet."
-              : "Optional. Add a parent, grandparent or sibling."}{" "}
+              ? `Add a parent, grandparent, sibling or pet. ${better}.`
+              : `Add a parent, grandparent or sibling. ${better}.`}{" "}
           <Link href={addPeople} className="ss-link">
             {FAMILY_EXTRAS_LIVE ? "Add family members" : "Add a grown-up"}
           </Link>
         </p>
+        {missing && (
+          <p id="cast-missing" className="ss-note ss-note--error mt-3" role="alert">
+            Please choose who else is in the story, or &quot;No additional characters&quot;.
+          </p>
+        )}
       </div>
       {people.length === 0 ? (
         <p className="ss-card ss-card--sunk text-sm">
@@ -222,7 +245,7 @@ export function CastPicker({
                     checked={on}
                     disabled={!on && picked.length >= max}
                     onChange={(e) =>
-                      setPicked(
+                      pick(
                         e.target.checked
                           ? [...picked, p.id]
                           : picked.filter((x) => x !== p.id),
@@ -291,6 +314,33 @@ export function CastPicker({
           Show all {sorted.length} people
         </button>
       )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="ss-option min-w-0 cursor-default">
+          <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+            {/* Required while nobody is picked, so the browser holds the form back, and the words here say why. */}
+            <input
+              type="checkbox"
+              name={NOBODY_ELSE}
+              checked={nobody}
+              required={!answered}
+              onInvalid={(e) => {
+                e.preventDefault();
+                setAsked(true);
+                headingRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+                headingRef.current?.focus({ preventScroll: true });
+              }}
+              onChange={(e) => {
+                setPicked([]);
+                setNobody(e.target.checked);
+              }}
+              aria-describedby={missing ? "cast-missing" : undefined}
+              className="ss-check shrink-0"
+              data-testid="no-additional-characters"
+            />
+            <span className="min-w-0 font-semibold">No additional characters</span>
+          </label>
+        </div>
+      </div>
       {/* A pet's own book is always about the pet, and a grandparent's about the grandparents. */}
       {chosen.length > 0 && !heroPet && !heroGrandparent && (
         <fieldset className="min-w-0 space-y-2">

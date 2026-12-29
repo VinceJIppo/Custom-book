@@ -199,6 +199,7 @@ test("a parent reads a story's whole sample from its card, and nothing chosen is
     if (r.request().method() === "POST") await new Promise((done) => setTimeout(done, 1_500));
     await r.continue();
   });
+  await page.getByTestId("no-additional-characters").check();
   await page.getByTestId("create-book").click();
   await sent;
   await expect(button).toHaveAttribute("aria-disabled", "true");

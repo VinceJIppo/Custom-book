@@ -47,9 +47,9 @@ made earlier keep their theme and style.
    face. **Drawing starts by itself** as soon as a photo is added; use the drawing or draw again (up to 3 tries). The
    character details can be fixed under "Fix a detail". Grown-ups work the same way.
 3. **New book, two questions:** pick one of the **ready-made stories** (each has its own voice),
-   then who else is in it. An optional "personal touch" holds a dedication and anything to
+   then who else is in it (someone, or "No additional characters"). An optional "personal touch" holds a dedication and anything to
    include. Everything else is set: the story's own length (16 pages unless it sets one), the reading level for the child's age, the pet and
-   best friend when the profile has them, pictures right away. Admins can open "All options".
+   best friend when the profile has them (not with "No additional characters"), pictures right away. Admins can open "All options".
 4. **Read the story** before any pictures: tap Edit on a page, or "Change something" for a
    rewrite. "Looks good, draw the pictures" (or tick "draw overnight" for about half the cost).
    Pictures are checked against the character and the words, and redrawn once if needed.
@@ -271,6 +271,7 @@ working.
 
 In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups, siblings or pets),
 each with a note about their part ("Mama is secretly a superhero, and Oliver doesn't know it").
+An answer is required: at least one of them, or "No additional characters".
 Choose who the story is mostly about, and what it's about (a parent's job, a family secret, a big
 change coming up). The story writer plans around that; every picture gets each person's character
 sheet (or description), and the cover says "starring Oliver and Mama". Notes are checked for

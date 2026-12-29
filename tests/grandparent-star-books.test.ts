@@ -372,6 +372,9 @@ describe("starting a grandparent's book", () => {
     ];
     const html = renderToStaticMarkup(createElement(CastPicker, { heroId: "gma", heroName: "Grandma Linda", heroGrandparent: true, max: 14, people, style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, storyParts: lane.familyParts }));
     expect(html).toContain("Add the grandkids, their parents and the other grandparent: up to 14 people.");
+    // The star is an adult already.
+    expect(html).not.toContain("at least one adult");
+    expect(html).toContain("No additional characters");
     expect(html).toContain("0 of up to 14 picked");
     expect(html).toContain("Pick all the grandkids");
     // Everyone is shown at once (no "Show all").

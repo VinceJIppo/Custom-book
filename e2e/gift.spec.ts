@@ -28,6 +28,8 @@ async function finishedBook(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: /Photos of/ })).toBeVisible();
   await page.getByRole("link", { name: /^← / }).click();
   await page.getByTestId("child-shelf").filter({ hasText: name }).getByRole("link", { name: "New book" }).click();
+  await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  await page.getByTestId("no-additional-characters").check();
   await page.getByTestId("create-book").click();
   await expect(page.getByTestId("print-files")).toBeVisible({ timeout: 60_000 });
   return { id: /\/books\/([^/?#]+)/.exec(page.url())![1], name };

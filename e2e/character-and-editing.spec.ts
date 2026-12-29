@@ -39,6 +39,8 @@ test("photo -> character options -> approve -> book -> edit one page", async ({ 
 
   await page.getByRole("link", { name: new RegExp(`Make a book with ${name}`) }).click();
   await page.getByTestId("story-snow-house").click();
+  await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  await page.getByTestId("no-additional-characters").check();
   await page.getByTestId("create-book").click();
   await expect(page.getByTestId("edit-pages")).toBeVisible({ timeout: 60_000 });
 
