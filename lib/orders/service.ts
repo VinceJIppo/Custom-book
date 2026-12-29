@@ -38,6 +38,7 @@ import { alertSetupProblem } from "../adminMail";
 import { ProviderAuthError } from "../providers/types";
 import { notifyOrderStatus } from "./notify";
 import { GiftNoteSchema, parseAddress } from "./address";
+import type { Delivery } from "./delivery";
 import { cardCents, chargeCents, customerLines, priceQuote, type BookLine, type CustomerQuote, type PricingConfig } from "./pricing";
 import { bookLinesOf, copiesIn, MAX_COPIES, MAX_ORDER_BOOKS, orderLines, orderTitle, WITH_ITEMS, type OrderLine, type OrderWithItems } from "./items";
 import { BOOK_FOR_LABEL, isReversed, OPEN_PRINT_STATUSES, printerStatus, printerStillWorking, pushHistory, REVERSED_STATUSES, shouldApply, statusBeforeDispute, STATUS_LABELS, type OrderStatus } from "./status";
@@ -159,8 +160,13 @@ async function printJobFor(lines: LoadedLine[], address: ShippingAddress): Promi
 }
 
 const titleOf = titleBeforeWriting;
-/** The printer's arrival dates count from today, so a book still to be made is promised none. */
-const arrivalOf = (lines: LoadedLine[], opt: { arrivalMin?: string; arrivalMax?: string }) => (lines.some((l) => !l.exp) ? {} : { min: opt.arrivalMin, max: opt.arrivalMax });
+/** When it gets there. The printer's dates count from today, so a book still to be made has only the days it takes. */
+const deliveryOf = (lines: LoadedLine[], opt: ShippingOption): Delivery => ({
+  ...(lines.some((l) => !l.exp) ? {} : { arrivalMin: opt.arrivalMin, arrivalMax: opt.arrivalMax }),
+  daysMin: opt.daysMin,
+  daysMax: opt.daysMax,
+  tracked: opt.traceable,
+});
 const booksOf = (lines: LoadedLine[]): BookLine[] => lines.map((l) => ({ title: titleOf(l.book), quantity: l.quantity }));
 
 /**
@@ -213,7 +219,7 @@ export async function shippingQuotes(
     const options = await provider.shippingOptions(items, parsed.address);
     if (!options.length) return { ok: false, message: "The printer doesn't ship to this address. Check the country and postcode." };
     const all = await Promise.all(
-      options.map(async (opt) => withCoupon(priceQuote(await provider.quote(items, parsed.address, opt.level), pricing, arrivalOf(o.lines, opt), copies), coupon, o.lines, options)),
+      options.map(async (opt) => withCoupon(priceQuote(await provider.quote(items, parsed.address, opt.level), pricing, deliveryOf(o.lines, opt), copies), coupon, o.lines, options)),
     );
     const quotes = all.filter((q) => canPlace(buyer.email, q)).sort((a, b) => a.totalCents - b.totalCents);
     if (!quotes.length) return { ok: false, message: notOpen(coupon) };
@@ -341,7 +347,7 @@ async function startCheckoutLocked(userId: string, input: CheckoutInput, opts: {
     const options = await job.provider.shippingOptions(job.items, parsed.address);
     const opt = options.find((x) => x.level === level);
     if (!opt) return { ok: false, message: "That shipping option isn't available for this address any more. Get new prices and choose again." };
-    quote = withCoupon(priceQuote(await job.provider.quote(job.items, parsed.address, level), pricingConfig(buyer.email), arrivalOf(lines, opt), copies), coupon, lines, options);
+    quote = withCoupon(priceQuote(await job.provider.quote(job.items, parsed.address, level), pricingConfig(buyer.email), deliveryOf(lines, opt), copies), coupon, lines, options);
   } catch (err) {
     if (err instanceof ProviderAuthError) return setupProblem(err, buyer.email, ORDERS_PAUSED);
     if (err instanceof MixedPrintersError) return { ok: false, message: err.message };

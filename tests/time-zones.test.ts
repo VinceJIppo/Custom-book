@@ -28,7 +28,7 @@ import { rememberTimeZone, viewerTimes } from "@/lib/time";
 import { accountTimeZones } from "@/lib/time/accounts";
 import { browserText, LocalTime } from "@/components/LocalTime";
 import { CalendarDate } from "@/components/CalendarDate";
-import { dateRange } from "@/components/OrderForm";
+import { arrivalLine } from "@/lib/orders/delivery";
 import { recordWorkerHeartbeat, warnIfWorkerStopped } from "@/lib/jobs/heartbeat";
 import OrderPage from "@/app/orders/[id]/page";
 import OrdersPage from "@/app/orders/page";
@@ -304,9 +304,9 @@ describe("calendar dates stay on their day", () => {
         expect(formatCalendarDate("2026-12-28", "short"), zone).toBe("Dec 28");
         expect(formatCalendarDate("2026-12-28T23:59:59-08:00", "long"), zone).toBe("Monday, December 28");
         // The shipping options at checkout.
-        expect(dateRange("2026-12-28", "2027-01-02"), zone).toBe("Arrives Dec 28 to Jan 2");
-        expect(dateRange("2026-12-28", "2026-12-28"), zone).toBe("Arrives Dec 28");
-        expect(dateRange(undefined, "2027-01-02"), zone).toBe("Arrives by Jan 2");
+        expect(arrivalLine({ arrivalMin: "2026-12-28", arrivalMax: "2027-01-02" }), zone).toBe("Arrives Dec 28 to Jan 2");
+        expect(arrivalLine({ arrivalMin: "2026-12-28", arrivalMax: "2026-12-28" }), zone).toBe("Arrives Dec 28");
+        expect(arrivalLine({ arrivalMax: "2027-01-02" }), zone).toBe("Arrives by Jan 2");
         expect(renderToStaticMarkup(createElement(CalendarDate, { day: "2026-12-28", style: "long" }))).toBe('<time dateTime="2026-12-28">Monday, December 28</time>');
       });
     }

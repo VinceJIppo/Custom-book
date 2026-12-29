@@ -1,4 +1,5 @@
 import type { PrintQuote, ShippingLevel } from "../providers/print/types";
+import type { Delivery } from "./delivery";
 
 export interface PricingConfig {
   /** Margin on the printer's charge for the book itself (printing, fulfillment and fees). Never on shipping. */
@@ -17,7 +18,7 @@ export const CARD_FEE_FIXED_CENTS = 30;
  * What the customer pays, with the internal breakdown stored on the order.
  * Customers see `customerLines` (margin is never shown to them); admins see everything.
  */
-export interface CustomerQuote {
+export interface CustomerQuote extends Delivery {
   currency: string;
   shippingLevel: ShippingLevel;
   /** The printer's full charge to you (print, shipping, fulfillment, fees, tax). */
@@ -33,8 +34,6 @@ export interface CustomerQuote {
   coupon?: { label: string; cents: number };
   /** How many books the order holds, every copy counted (missing on orders from before the cart: 1). */
   copies?: number;
-  arrivalMin?: string;
-  arrivalMax?: string;
   quotedAt: string;
 }
 
@@ -45,7 +44,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * through at cost; the margin applies to everything else the printer charges, with the flat part
  * once per book. An admin's own order (`atCost`) has none.
  */
-export function priceQuote(printer: PrintQuote, cfg: PricingConfig, arrival: { min?: string; max?: string } = {}, copies = 1): CustomerQuote {
+export function priceQuote(printer: PrintQuote, cfg: PricingConfig, delivery: Delivery = {}, copies = 1): CustomerQuote {
   const books = Math.max(1, Math.floor(copies));
   const bookCost = Math.max(0, printer.total - printer.shippingCost);
   const margin = cfg.atCost ? 0 : round2((bookCost * cfg.marginPercent) / 100 + cfg.marginFlatUsd * books);
@@ -61,8 +60,7 @@ export function priceQuote(printer: PrintQuote, cfg: PricingConfig, arrival: { m
     totalCents,
     ...(cfg.atCost ? { atCost: true } : {}),
     copies: books,
-    arrivalMin: arrival.min,
-    arrivalMax: arrival.max,
+    ...delivery,
     quotedAt: new Date().toISOString(),
   };
 }
@@ -116,13 +114,3 @@ export function customerLines(quote: Pick<CustomerQuote, "printer" | "creditChar
 export function formatMoney(cents: number, currency = "USD") {
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
 }
-
-export const SHIPPING_LABELS: Record<ShippingLevel, string> = {
-  MAIL: "Standard mail",
-  PRIORITY_MAIL: "Priority mail",
-  GROUND_HD: "Ground (home delivery)",
-  GROUND_BUS: "Ground (business)",
-  GROUND: "Ground",
-  EXPEDITED: "Expedited (2-day)",
-  EXPRESS: "Express (overnight)",
-};

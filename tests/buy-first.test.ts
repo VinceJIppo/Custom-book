@@ -15,6 +15,7 @@ import { buildBookView } from "@/lib/books/view";
 import { ALLOWANCE_USED, freeAllowanceLeft, spendProblem } from "@/lib/spending";
 import { BUY_FIRST, changesLeft, DISPUTED, isBookPaid, needsBuying, plannedPages, switchIncluded, UNPAID } from "@/lib/books/paid";
 import { newerDrawings, switchToCurrentDrawing } from "@/lib/books/currentDrawing";
+import { arrivalLine } from "@/lib/orders/delivery";
 import { giveMoreTime, lookOverPass } from "@/lib/orders/lookOver";
 import { approveAccount, blockAccount, unblockAccount } from "@/lib/accounts/approval";
 import { createSupportRequest, updateSupportRequest } from "@/lib/support/service";
@@ -162,12 +163,15 @@ describe("buying a book before it is written", () => {
     expect((await bookOf(bookId)).status).toBe("story_review");
   });
 
-  it("promises no arrival dates for a book still to be made, and prices the pages it will have", async () => {
+  it("gives a book still to be made days instead of arrival dates, and prices the pages it will have", async () => {
     const bookId = await choose();
     const q = await shippingQuotes(userId, { bookId, exportId: "", address });
     if (!q.ok) throw new Error(q.message);
     expect(q.quotes.length).toBeGreaterThan(0);
-    for (const x of q.quotes) expect([x.arrivalMin, x.arrivalMax]).toEqual([undefined, undefined]);
+    for (const x of q.quotes) {
+      expect([x.arrivalMin, x.arrivalMax]).toEqual([undefined, undefined]);
+      expect(arrivalLine(x)).toMatch(/^Arrives \d+( to \d+)? business days? after it goes to the printer$/);
+    }
     const order = await checkout(bookId);
     await pay(order.checkoutSessionId!);
     await drainQueue();

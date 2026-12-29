@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
+import { arrivalLine, travelLine } from "@/lib/orders/delivery";
 import { chargeCents, customerLines, formatMoney } from "@/lib/orders/pricing";
 import { approveForPrint, closeDispute, isAdmin, refreshOrderStatus, refundOrder, resendOrder, shippingQuotes, startCheckout, getOrder } from "@/lib/orders/service";
 import { cartQuotes, startCartCheckout } from "@/lib/orders/cart";
@@ -26,8 +27,10 @@ export interface QuoteOption {
   atCost?: boolean;
   /** The price covers the card fee. */
   cardFee?: boolean;
-  arrivalMin?: string;
-  arrivalMax?: string;
+  /** "Arrives Dec 28 to Jan 2", or the days it takes when the book is still to be made. */
+  arrival: string;
+  /** How it travels and whether it can be followed. */
+  travel: string;
 }
 
 export interface OrderFormState {
@@ -68,8 +71,8 @@ export async function quoteAction(_prev: OrderFormState | null, fd: FormData): P
       tax: q.printer.tax > 0 ? formatMoney(Math.round(q.printer.tax * 100), q.currency) : null,
       atCost: q.atCost,
       cardFee: q.cardFees > 0,
-      arrivalMin: q.arrivalMin,
-      arrivalMax: q.arrivalMax,
+      arrival: arrivalLine(q),
+      travel: travelLine(q.shippingLevel, q.tracked),
     })),
     warnings: res.warnings,
     suggestion: res.suggestion,

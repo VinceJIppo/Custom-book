@@ -49,6 +49,9 @@ export interface ShippingOption {
   /** Estimated delivery dates (YYYY-MM-DD) when the provider gives them. */
   arrivalMin?: string;
   arrivalMax?: string;
+  /** Business days from the start of printing to the door, for a book that isn't at the printer yet. */
+  daysMin?: number;
+  daysMax?: number;
   traceable?: boolean;
 }
 

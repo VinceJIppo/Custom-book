@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { businessDaysUntil } from "./days";
 import {
   WebhookSignatureError,
   type CoverDimensions,
@@ -92,14 +93,19 @@ export class MockPrintProvider implements PrintProvider {
     const intl = address.countryCode.toUpperCase() !== "US";
     // One parcel: each book after the first adds a little to the shipping, never a whole second charge.
     const extra = Math.max(0, copiesOf(items) - 1) * 0.25;
-    return Object.entries(MOCK_SHIPPING).map(([level, v]) => ({
-      level: level as ShippingLevel,
-      costExclTax: Math.round(v!.cost * (1 + extra) * (intl ? 2 : 1) * 100) / 100,
-      currency: "USD",
-      arrivalMin: addDays(v!.days[0] + (intl ? 4 : 0)),
-      arrivalMax: addDays(v!.days[1] + (intl ? 6 : 0)),
-      traceable: level !== "MAIL",
-    }));
+    return Object.entries(MOCK_SHIPPING).map(([level, v]) => {
+      const [arrivalMin, arrivalMax] = [addDays(v!.days[0] + (intl ? 4 : 0)), addDays(v!.days[1] + (intl ? 6 : 0))];
+      return {
+        level: level as ShippingLevel,
+        costExclTax: Math.round(v!.cost * (1 + extra) * (intl ? 2 : 1) * 100) / 100,
+        currency: "USD",
+        arrivalMin,
+        arrivalMax,
+        daysMin: businessDaysUntil(arrivalMin),
+        daysMax: businessDaysUntil(arrivalMax),
+        traceable: level !== "MAIL",
+      };
+    });
   }
 
   async quote(items: PrintItem[], address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote> {

@@ -3,27 +3,11 @@
 import { Fragment, startTransition, useActionState, useState, type ReactNode } from "react";
 import { checkoutAction, quoteAction, type OrderFormState } from "@/app/orders/actions";
 import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
-import { formatCalendarDate } from "@/lib/time/format";
-
-const SHIPPING_LABELS: Record<string, string> = {
-  MAIL: "Standard mail",
-  PRIORITY_MAIL: "Priority mail",
-  GROUND_HD: "Ground (home delivery)",
-  GROUND_BUS: "Ground (business)",
-  GROUND: "Ground",
-  EXPEDITED: "Expedited (2-day)",
-  EXPRESS: "Express (overnight)",
-};
+import { PRINT_TIME } from "@/lib/legal/printTime";
+import { SHIPPING_LABELS } from "@/lib/orders/delivery";
+import type { ShippingLevel } from "@/lib/providers/print/types";
 
 type Fields = { name: string; street1: string; street2: string; city: string; stateCode: string; postcode: string; countryCode: string; phone: string; email: string; giftNote: string };
-
-/** A shipping option's arrival days from the printer ("2026-12-28"): calendar dates, the same days wherever the parent is. */
-export function dateRange(min?: string, max?: string) {
-  const f = (d: string) => formatCalendarDate(d, "short");
-  if (min && max) return min === max ? `Arrives ${f(max)}` : `Arrives ${f(min)} to ${f(max)}`;
-  if (max) return `Arrives by ${f(max)}`;
-  return "";
-}
 
 export function OrderForm({
   bookId,
@@ -41,7 +25,7 @@ export function OrderForm({
   cart?: { key: string; copies: number };
   countries: Array<[string, string]>;
   paymentName: string;
-  /** A book bought before it's made (lib/books/paid.ts), described above the form: it has no print files yet and no arrival dates. */
+  /** A book bought before it's made (lib/books/paid.ts), described above the form: it has no print files yet, and days to arrive instead of dates. */
   toMake?: "new" | "started";
   /** The code of the coupon that comes off the price (components/CouponBox.tsx, above the form), or null. */
   coupon?: string | null;
@@ -207,17 +191,34 @@ export function OrderForm({
         {fresh && (
           <div className="space-y-3" data-testid="shipping-options">
             {quote!.options!.map((o) => (
-              <label key={o.level} className="ss-option group min-w-0 items-center justify-between">
-                <span className="flex min-w-0 items-center gap-3">
-                  <input type="radio" name="shippingLevel" value={o.level} checked={selected?.level === o.level} onChange={() => setLevel(o.level)} className="ss-check shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{SHIPPING_LABELS[o.level] ?? o.level}</span>
-                    <span className="body-s text-ink-muted group-has-checked:text-ink">{dateRange(o.arrivalMin, o.arrivalMax)}</span>
+              <label key={o.level} className="ss-option group min-w-0" data-testid={`ship-${o.level}`}>
+                <input
+                  type="radio"
+                  name="shippingLevel"
+                  value={o.level}
+                  checked={selected?.level === o.level}
+                  onChange={() => setLevel(o.level)}
+                  aria-labelledby={`ship-${o.level}-name`}
+                  aria-describedby={`ship-${o.level}-about`}
+                  className="ss-check mt-[3px] shrink-0"
+                />
+                <span className="min-w-0 flex-1">
+                  <span id={`ship-${o.level}-name`} className="flex items-baseline justify-between gap-x-4">
+                    <span className="min-w-0 font-semibold">{SHIPPING_LABELS[o.level as ShippingLevel] ?? o.level}</span>
+                    <span className="shrink-0 text-lg font-bold">{o.total}</span>
+                  </span>
+                  <span id={`ship-${o.level}-about`} className="body-s block">
+                    {o.arrival && <span className="block">{o.arrival}</span>}
+                    <span className="block text-ink-muted group-has-checked:text-ink">{o.travel}</span>
                   </span>
                 </span>
-                <span className="shrink-0 text-lg font-bold">{o.total}</span>
               </label>
             ))}
+            {quote!.options!.some((o) => o.arrival) && (
+              <p className="body-s text-ink-muted" data-testid="delivery-note">
+                {toMake ? "These times" : "These dates"} are the printer&apos;s estimates, not a promise. They include printing, which can be {PRINT_TIME}. A faster option speeds up the delivery, not the printing.
+              </p>
+            )}
             {selected && (
               <div className="rounded-[var(--radius-sm)] bg-paper-sunk p-4" data-testid="price-lines">
                 <dl className="body-s m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums">
@@ -250,7 +251,7 @@ export function OrderForm({
             )}
             {toMake && (
               <p className="body-s text-ink-muted" data-testid="to-make-note">
-                {toMake === "new" && <>We start writing as soon as {free ? "your order is placed" : "you've paid"}. </>}{LOOK_OVER_LINE} Arrival dates count from when it goes to the printer.
+                {toMake === "new" && <>We start writing as soon as {free ? "your order is placed" : "you've paid"}. </>}{LOOK_OVER_LINE}
               </p>
             )}
             <button disabled={paying} className="ss-btn ss-btn--primary" data-testid="checkout">
