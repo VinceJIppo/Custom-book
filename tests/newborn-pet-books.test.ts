@@ -121,6 +121,9 @@ describe("pets and newborns in books", () => {
     const pick = await page();
     expect(pick).toContain("Pick one, then add grown-ups to the story in the next step.");
     expect(pick).not.toMatch(/pets/);
+    // With his pet on the list there is someone to pick; without, nobody yet.
+    expect(await page(oliverId)).not.toContain("No one else yet");
+    await db.childProfile.update({ where: { id: oliverId }, data: { petName: null } });
     const book = await page(oliverId);
     expect(book).toMatch(/<a [^>]*href="\/people\/new"[^>]*>Add a grown-up<\/a>/);
     expect(book).not.toContain("returnTo");
@@ -479,7 +482,15 @@ describe("parts, labels and kinds for pets and newborns", () => {
     expect(typed).toContain("Choose one or more below");
     expect(typed).toMatch(/name="includePet"[^>]*>.*Biscuit.*dog.*name="includeFriend"[^>]*>.*Nico.*best friend/);
     expect(typed).not.toMatch(/name="include(Pet|Friend)"[^>]*checked/);
+    expect(typed).not.toContain("No one else yet");
     expect(picker({ people: [biscuit], petName: "biscuit ", friend: "Nico" })).not.toContain("includePet");
+    expect(picker({ people: [{ ...biscuit, name: "Bis", firstName: "Biscuit" }], petName: "Biscuit" })).not.toContain("includePet");
+    // Someone else who only shares the name is not the pet.
+    expect(picker({ people: [{ ...mom, name: "Max" }], petName: "Max" })).toContain("includePet");
+    // A story led by the family's own dog asks for it.
+    expect(typed).not.toContain("your dog too");
+    expect(picker({ petName: "Biscuit", familyDog: true })).toContain("so choose your dog too.");
+    expect(picker({ people: [mom], familyDog: true })).toContain("so add your dog too.");
   });
 
   it("the guide locks a newborn hero listed under their first name, not a second entry under the nickname", () => {

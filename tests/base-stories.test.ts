@@ -236,6 +236,8 @@ describe("big-hearted base stories", () => {
     expect(forChildren.some((s) => s.theme.id === "best-seat-in-the-house")).toBe(true);
     expect(forNewborns.some((s) => s.theme.id === "best-seat-in-the-house")).toBe(true);
     expect(seat.newbornGrows).toBe(true);
+    // Its step 2 asks for the family's dog (components/CastPicker.tsx); no other story does.
+    expect(stories.concat(forNewborns).filter((s) => s.theme.familyDog).map((s) => s.theme.id).filter((id, i, l) => l.indexOf(id) === i)).toEqual(["best-seat-in-the-house"]);
     // The dog only ever eats food that is safe for dogs.
     expect(seat.contentRules.join(" ")).toMatch(/never grapes, raisins, chocolate or onion/);
   });

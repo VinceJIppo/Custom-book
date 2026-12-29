@@ -140,6 +140,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
         return {
           id: p.id,
           name: p.nickname || p.firstName,
+          firstName: p.firstName,
           label: subject === "grownup" ? (p.relationship ?? "grown-up") : subject === "pet" ? (p.species ?? "pet") : subject === "newborn" ? "newborn" : `child, ${p.age}`,
           kind: subject === "grownup" || subject === "pet" ? subject : "child",
           newborn: subject === "newborn" || undefined,
@@ -188,6 +189,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
             whimsy: s.starter.whimsy ?? null,
             length: s.starter.length ?? DEFAULT_STORY_LENGTH,
             familyParts: s.theme.config.familyParts ?? null,
+            familyDog: s.theme.config.familyDog,
             picture: pictureOf(s),
             sampleHref: wholeSamples[s.starter.id] ?? null,
             palette: s.theme.config.artDirection.palette,

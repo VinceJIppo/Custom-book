@@ -29,6 +29,8 @@ export interface StoryCard {
   length: number;
   /** The parts family members play in this story, if the parent adds them. */
   familyParts: FamilyParts | null;
+  /** The family's own dog leads the story. */
+  familyDog?: boolean;
   picture: string | null;
   /** Where the story's whole sample book is read, when it has one (lib/samples): it opens over the form. */
   sampleHref?: string | null;
@@ -211,6 +213,7 @@ export function SimpleBookForm({
           showAbout={false}
           step={2}
           storyParts={story?.familyParts ?? null}
+          familyDog={story?.familyDog}
         />
 
         <details className="ss-card">

@@ -93,6 +93,8 @@ test("a book needs an answer: someone, or no additional characters", async ({ pa
 
   // One or the other, never both.
   await mom(page).check();
+  await page.locator(`textarea[name="part_${momId}"]`).fill("Sings all the way home.");
+  await page.getByLabel(MOM, { exact: true }).check();
   await pet(page).check();
   await expect(problem).toHaveCount(0);
   await shoot(page, "who-else-picked");
@@ -103,6 +105,8 @@ test("a book needs an answer: someone, or no additional characters", async ({ pa
   // Unticked by mistake: the picks come back. Picking someone else unticks it too, and starts afresh.
   await nobody(page).uncheck();
   await expect(mom(page)).toBeChecked();
+  await expect(page.locator(`textarea[name="part_${momId}"]`)).toHaveValue("Sings all the way home.");
+  await expect(page.getByLabel(MOM, { exact: true })).toBeChecked();
   await expect(pet(page)).toBeChecked();
   await nobody(page).check();
   await friend(page).check();

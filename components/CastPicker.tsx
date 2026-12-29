@@ -11,7 +11,9 @@ export const CAST_HEADING = "who-else";
 
 export interface CastOption {
   id: string;
+  /** What they are called in books: the nickname when there is one. */
   name: string;
+  firstName?: string;
   /** "Mom", "Grandpa", "child, 7", "newborn", or a pet's kind of animal ("dog") */
   label: string;
   kind: "child" | "grownup" | "pet";
@@ -114,6 +116,7 @@ export function CastPicker({
   showAbout = true,
   step,
   storyParts,
+  familyDog = false,
 }: {
   heroId: string;
   heroName: string;
@@ -137,23 +140,29 @@ export function CastPicker({
   /** A step number to put before the heading, when the picker is one numbered step of a form. */ step?: number;
   /** The base story's parts for family members: shown as the hint and as each person's default part. */
   storyParts?: FamilyParts | null;
+  /** The family's own dog leads the story (ThemeConfig.familyDog), so the words ask for it. */
+  familyDog?: boolean;
 }) {
   const [pickedAll, setPicked] = useState<string[]>([]);
   const [nobody, setNobody] = useState(false);
   // Picks past the story's room are dropped (the form only ever offers stories with the same room today).
   // "No additional characters" sets every pick aside; unticking it brings them back.
   const picked = nobody ? [] : pickedAll.slice(0, max);
-  // Someone with a profile of their own is on the list already.
+  // A pet or a child with that name on the list is the same one, with a profile of their own.
+  const same = (a: string | undefined, b: string) => a?.trim().toLowerCase() === b.trim().toLowerCase();
   const typed = [
-    { field: "includePet", name: petName, label: petType || "pet" },
-    { field: "includeFriend", name: friend, label: "best friend" },
-  ].filter((t) => t.name && !people.some((p) => p.name.trim().toLowerCase() === t.name!.trim().toLowerCase()));
+    { field: "includePet", kind: "pet", name: petName, label: petType || "pet" },
+    { field: "includeFriend", kind: "child", name: friend, label: "best friend" },
+  ].filter((t) => t.name && !people.some((p) => p.kind === t.kind && (same(p.name, t.name!) || same(p.firstName, t.name!))));
   const [typedAll, setTyped] = useState<string[]>([]);
   const typedPicked = nobody ? [] : typedAll;
   const answered = nobody || picked.length + typedPicked.length > 0;
   // The form was sent without an answer: says so here until there is one.
   const [asked, setAsked] = useState(false);
   const missing = asked && !answered;
+  // Kept while a pick is set aside, so it comes back whole.
+  const [parts, setParts] = useState<Record<string, string>>({});
+  const [spotlight, setSpotlight] = useState(heroId);
   const pick = (ids: string[], typedFields = typedPicked) => {
     setPicked(ids);
     setTyped(typedFields);
@@ -198,6 +207,7 @@ export function CastPicker({
         <p className="body-s text-ink-muted">
           {step ? `${heroName} is the star. ` : ""}
           {people.length + typed.length > 0 && !heroGrandparent ? "Choose one or more below. " : ""}
+          {familyDog ? `This story is told from your dog's side, so ${typed.some((t) => t.kind === "pet") || people.some((p) => p.kind === "pet") ? "choose" : "add"} your dog too. ` : ""}
           {heroGrandparent
             ? `Add the grandkids, their parents and the other grandparent: up to ${max} people. We plan every grandkid you pick into the pictures, even on pages whose words don't name them, and we never make up family members.`
             : partLabels.length
@@ -217,7 +227,7 @@ export function CastPicker({
           </p>
         )}
       </div>
-      {people.length === 0 ? (
+      {people.length === 0 ? typed.length === 0 && (
         <p className="ss-card ss-card--sunk text-sm">
           {heroGrandparent
             ? `No one else yet. Add the grandkids (and their parents if you like) to make a story about them and ${heroName} together.`
@@ -285,6 +295,8 @@ export function CastPicker({
                       </span>
                       <textarea
                         name={`part_${p.id}`}
+                        value={parts[p.id] ?? ""}
+                        onChange={(e) => setParts({ ...parts, [p.id]: e.target.value })}
                         maxLength={300}
                         rows={storyPartFor(p) ? 4 : 2}
                         className={input}
@@ -376,7 +388,7 @@ export function CastPicker({
             Who is the story mostly about?
           </legend>
           <div className="flex flex-wrap gap-3">
-            {[{ id: heroId, name: heroName }, ...chosen].map((p, i) => (
+            {[{ id: heroId, name: heroName }, ...chosen].map((p) => (
               <label
                 key={p.id}
                 className="ss-option min-h-11 items-center gap-2 rounded-full py-1.5 font-semibold"
@@ -385,7 +397,8 @@ export function CastPicker({
                   type="radio"
                   name="spotlightId"
                   value={p.id}
-                  defaultChecked={i === 0}
+                  checked={p.id === (chosen.some((c) => c.id === spotlight) ? spotlight : heroId)}
+                  onChange={() => setSpotlight(p.id)}
                   className="ss-check"
                 />
                 {p.name}
