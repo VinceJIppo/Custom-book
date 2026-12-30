@@ -370,7 +370,7 @@ function newbornSceneRule(ctx: StoryContext): string {
   return [growing, `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`].filter(Boolean).join(" ");
 }
 
-export function describeContext(ctx: StoryContext): string {
+export function describeContext(ctx: StoryContext, rule = readingRule(ctx)): string {
   const { child, theme, options } = ctx;
   const cast = ctx.cast ?? [];
   const pet = heroIsPet(child);
@@ -465,7 +465,7 @@ export function describeContext(ctx: StoryContext): string {
       : null,
     options: {
       storyPages: options.length,
-      readingLevel: readingRule(ctx),
+      readingLevel: rule,
       // With no lesson from the parent, a base story builds the trait shown on its card.
       lesson: options.lesson || child.lesson || chosenStarter(ctx)?.trait || null,
       extraInstructionsFromParent: options.instructions || null,
@@ -835,7 +835,7 @@ export function rewritePrompt(
   const n = ctx.options.length;
   const head = [
     "Here are the details for this book:",
-    describeContext(ctx),
+    describeContext(ctx, mode === "parent" ? editedPageRule(ctx) : undefined),
     "",
     "The story spine:",
     // An older plan may list a real person as "Mom Jess": the spine shows them by what they are called.
