@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isAdminEmail } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
-import { addFeedback, deleteFeedback, giveBook, sortFeedback, type FeedbackField } from "@/lib/feedback/service";
+import { tellFixed } from "@/lib/feedback/notify";
+import { addFeedback, deleteFeedback, getFeedback, giveBook, sortFeedback, type FeedbackField } from "@/lib/feedback/service";
 import { addTester, stopTesting } from "@/lib/feedback/testers";
 import { log } from "@/lib/log";
 
@@ -36,6 +37,7 @@ export async function addFeedbackAction(_prev: AddState | null, fd: FormData): P
   redirect(`${LIST}/${res.id}?added=${res.lost ? "lost" : "1"}`);
 }
 
+/** Saves what is done with it, and tells the people who raised it when it is fixed and "Email them" is ticked. */
 export async function sortFeedbackAction(fd: FormData) {
   await admin();
   const id = text(fd, "id");
@@ -48,8 +50,11 @@ export async function sortFeedbackAction(fd: FormData) {
   });
   const given = fd.has("bookId") ? await giveBook(id, text(fd, "bookId")) : sorted;
   const res = sorted.ok ? given : sorted;
+  const f = fd.has("tellThem") ? await getFeedback(id) : null;
+  const { told, missed } = f ? await tellFixed(f, text(fd, "fixedNote")) : { told: 0, missed: 0 };
   revalidatePath(LIST);
-  redirect(`${LIST}/${encodeURIComponent(id)}?${res.ok ? "saved=1" : `error=${encodeURIComponent(res.message)}`}`);
+  const went = [res.ok ? "saved=1" : `error=${encodeURIComponent(res.message)}`, told && `told=${told}`, missed && `missed=${missed}`].filter(Boolean).join("&");
+  redirect(`${LIST}/${encodeURIComponent(id)}?${went}`);
 }
 
 export async function deleteFeedbackAction(fd: FormData) {

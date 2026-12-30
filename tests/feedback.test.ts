@@ -558,6 +558,174 @@ describe("the admin's pages", () => {
   });
 });
 
+describe("the emails about it", () => {
+  const SHOP = "hello@storystar.test";
+  const mail = () => getEmailProvider() as MockEmailProvider;
+  /** The emails sent to someone about feedback, once those on their way have gone. */
+  const to = async (email: string) => {
+    await new Promise((done) => setTimeout(done, 60));
+    return mail().sent.filter((m) => m.to === email && m.idempotencyKey?.startsWith("feedback-"));
+  };
+  const cleared = () => ((globalThis as { __mockOutbox?: unknown[] }).__mockOutbox!.length = 0);
+  const item = (id: string, sp: Record<string, string> = {}) => page(AdminFeedbackItem({ params: Promise.resolve({ id }), searchParams: Promise.resolve(sp) }));
+  /** Saves the form on its page as an admin, and where that leads. */
+  const save = async (id: string, fields: Record<string, string>) => {
+    session.user = admin;
+    return new URL(await sentTo(sortFeedbackAction(form({ id, ...fields }))), "https://x").searchParams;
+  };
+  beforeEach(cleared);
+
+  it("a problem reaches the support inbox in the tester's words, and a reply goes to them", async () => {
+    const b = await book(tester);
+    const id = await say(tester, "The fox <b>vanished</b>\nThen the page went white", { about: "pictures", path: `/books/${b.id}`, userAgent: IPHONE, storyPage: "0", photos: [await picture(20, 20)] });
+    const [sent, ...more] = await to(ADMIN);
+    expect(more).toHaveLength(0);
+    expect(sent).toMatchObject({ subject: "[StoryStar] A tester reported a problem: the pictures, the cover", replyTo: "tester@example.com" });
+    for (const s of ["The fox <b>vanished</b>\nThen the page went white", "From: tester@example.com", "About: The pictures, the cover", `Page: A book: ${b.title}`, "Using: iPhone Safari", "1 screenshot, which you can see on its page", `/admin/feedback/${id}`]) expect(sent.text, s).toContain(s);
+    expect(sent.html).toContain("The fox &lt;b&gt;vanished&lt;/b&gt;<br>Then");
+    expect(sent.html).toContain("A tester reported a problem</h1>");
+    // Neither a screenshot nor anything of the copy goes along.
+    const f = (await getFeedback(id))!;
+    expect(sent.html + sent.text).not.toContain((f.photoKeys as string[])[0]);
+    expect(sent.html).not.toMatch(/<img(?![^>]*\/brand\/email\/)/);
+  });
+
+  it("goes to the shop's own address when there is one, with the question it answers", async () => {
+    vi.stubEnv("SUPPORT_EMAIL", SHOP);
+    resetConfigCache();
+    const b = await book(tester);
+    await answerQuestion({ user: tester, question: "pictures", id: b.id, skip: false, message: "Her ears are gone" });
+    const [sent] = await to(SHOP);
+    expect(sent.text).toContain("Her ears are gone");
+    expect(sent.text).toContain("Asked: Does anything look wrong in the pictures?");
+    expect(await to(ADMIN)).toHaveLength(0);
+  });
+
+  it("only a tester's problem is emailed, and a mail service that is down loses nothing", async () => {
+    for (const kind of FEEDBACK_KINDS) if (kind !== "problem") await say(tester, `It is ${kind}`, { kind });
+    const b = await book(tester);
+    await answerQuestion({ user: tester, question: "story", id: b.id, skip: false, message: "Page two" });
+    await answerQuestion({ user: tester, question: "pictures", id: b.id, skip: true, message: "" });
+    await addFeedback(admin, { who: "Rose", kind: "problem", about: "site", message: "Rose says it is slow" });
+    expect(await to(ADMIN)).toHaveLength(0);
+    const down = vi.spyOn(mail(), "send").mockRejectedValue(new Error("down"));
+    const id = await say(tester, "Nothing happens");
+    expect(await to(ADMIN)).toHaveLength(0);
+    expect(down).toHaveBeenCalled();
+    expect(await getFeedback(id)).toMatchObject({ message: "Nothing happens" });
+  });
+
+  it("each person who raised it is told once that it is fixed, with the admin's line and never the private note", async () => {
+    const id = await say(tester, "The Send button <does> nothing");
+    const again = await say(tester, "Still nothing");
+    await startTesting(parent.id);
+    const idea = await say(await fresh(parent.id), "Make the button bigger", { kind: "idea" });
+    await stopTesting(parent.id);
+    const rose = await addFeedback(admin, { who: "Rose", kind: "problem", about: "site", message: "Button" });
+    for (const other of [again, idea, (rose as { id: string }).id]) await sortFeedback(other, { sameAsId: id });
+    await to(ADMIN);
+    cleared();
+
+    session.user = admin;
+    const before = await item(id);
+    // Nothing about it until Fixed is picked.
+    expect(before).not.toContain('data-testid="tell-them"');
+    const went = await save(id, { status: "fixed", adminNote: "SECRET", tellThem: "on", fixedNote: "It was a loose wire." });
+    expect(went.get("saved")).toBe("1");
+    expect(went.get("told")).toBe("2");
+    const [mine, ...rest] = await to("tester@example.com");
+    expect(rest).toHaveLength(0);
+    expect(mine.subject).toBe("We fixed what you told us about");
+    for (const s of ['You told us: "The Send button <does> nothing"', "It's fixed now, thanks to you.", "It was a loose wire.", "press Send feedback and tell us"]) expect(mine.text, s).toContain(s);
+    expect(mine.html).toContain("We fixed it</h1>");
+    expect(mine.html).toContain("&lt;does&gt;");
+    const [theirs] = await to("parent@example.com");
+    expect(theirs.subject).toBe("We used your idea");
+    // They stopped testing, so there is no button to send them to.
+    expect(theirs.text).toContain("just reply to this email");
+    for (const m of [mine, theirs]) {
+      expect(m.html + m.text).not.toContain("SECRET");
+      expect(m.html + m.text).not.toMatch(/[\u2013\u2014]/);
+      expect(m.text.match(/!/g)).toBeNull();
+      expect(m.replyTo).toBe(ADMIN);
+    }
+
+    const after = await item(id, { saved: "1", told: "2" });
+    expect(after).toContain("Saved. We emailed 2 people that it&#x27;s fixed.");
+    expect(after).toContain("Told it&#x27;s fixed");
+    expect(after).toContain("It was a loose wire.");
+    // Saved again: nobody hears it twice, even from an old page with the box still ticked.
+    expect(after).not.toContain('data-testid="tell-them"');
+    expect((await save(id, { status: "fixed", tellThem: "on" })).get("told")).toBeNull();
+    expect(await to("tester@example.com")).toHaveLength(1);
+  });
+
+  it("nobody is told without the tick, or before it is fixed, and someone who joins later can still be", async () => {
+    const id = await say(tester, "Too slow");
+    await to(ADMIN);
+    await save(id, { status: "planned", tellThem: "on" });
+    await save(id, { status: "fixed" });
+    expect(await to("tester@example.com")).toHaveLength(0);
+    // Marked as fixed before: the box is there, and only an admin ticks it now.
+    const html = await item(id);
+    expect(html).toContain('data-testid="tell-them"');
+    expect(html).toContain("To tester@example.com, when you save.");
+    expect(html).not.toMatch(/name="tellThem"[^>]*checked/);
+    expect((await save(id, { status: "fixed", tellThem: "on" })).get("told")).toBe("1");
+    expect(await to("tester@example.com")).toHaveLength(1);
+
+    await startTesting(parent.id);
+    const late = await say(await fresh(parent.id), "Slow for me too", { kind: "confusing" });
+    await sortFeedback(late, { sameAsId: id });
+    expect(await item(id)).toContain("To parent@example.com, when you save.");
+    expect((await save(id, { status: "fixed", tellThem: "on" })).get("told")).toBe("1");
+    expect(await to("tester@example.com")).toHaveLength(1);
+    expect((await to("parent@example.com"))[0].text).toContain("We've made it clearer");
+  });
+
+  it("an email that doesn't go is said so, and can be tried again", async () => {
+    const id = await say(tester, "It is stuck");
+    await to(ADMIN);
+    const down = vi.spyOn(mail(), "send").mockRejectedValue(new Error("down"));
+    const went = await save(id, { status: "fixed", tellThem: "on", fixedNote: "New books only." });
+    expect([went.get("saved"), went.get("told"), went.get("missed")]).toEqual(["1", null, "1"]);
+    const html = await item(id, { saved: "1", missed: "1" });
+    expect(html).toContain("didn&#x27;t go to everyone");
+    // The line they wrote is still there.
+    expect(html).toContain("New books only.</textarea>");
+    expect(html).not.toContain("Told it&#x27;s fixed");
+    down.mockRestore();
+    expect((await save(id, { status: "fixed", tellThem: "on", fixedNote: "New books only." })).get("told")).toBe("1");
+    expect(await to("tester@example.com")).toHaveLength(1);
+  });
+
+  it("one that turned out not to be fixed can be told about again", async () => {
+    const id = await say(tester, "It is stuck");
+    await save(id, { status: "fixed", tellThem: "on" });
+    await save(id, { status: "new" });
+    expect(await getFeedback(id)).toMatchObject({ fixedToldAt: null });
+    await save(id, { status: "fixed", tellThem: "on", fixedNote: "Really this time." });
+    expect((await to("tester@example.com")).map((m) => m.text.includes("Really this time."))).toEqual([false, true]);
+  });
+
+  it("points to their book or order, and never quotes what an admin wrote down for them", async () => {
+    const b = await book(tester);
+    const about = await say(tester, "Her hat is gone", { path: `/books/${b.id}` });
+    await save(about, { status: "fixed", tellThem: "on" });
+    expect((await to("tester@example.com")).at(-1)!.text).toContain(`/books/${b.id}`);
+    const told = await addFeedback(admin, { who: "tester@example.com", kind: "problem", about: "site", message: "They grumbled about the cart" });
+    const id = (told as { id: string }).id;
+    await save(id, { status: "fixed", tellThem: "on", fixedNote: "The cart is quicker." });
+    const sent = (await to("tester@example.com")).at(-1)!;
+    expect(sent.text).toContain("The cart is quicker.");
+    expect(sent.text).not.toContain("grumbled");
+    // Someone without an account can't be emailed.
+    const rose = (await addFeedback(admin, { who: "Rose", kind: "problem", about: "site", message: "Slow" })) as { id: string };
+    const went = await save(rose.id, { status: "fixed", tellThem: "on" });
+    expect([went.get("told"), went.get("missed")]).toEqual([null, null]);
+  });
+});
+
 describe("the words for it", () => {
   it("know which book, order, person or sample a page is about, and name the page", () => {
     const id = "cmy8x03gw000pnx0dygdmiq3c";

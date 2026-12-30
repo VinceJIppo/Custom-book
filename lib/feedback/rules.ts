@@ -39,6 +39,8 @@ export const isStatus = (v: unknown): v is FeedbackStatus => (FEEDBACK_STATUSES 
 
 export const MESSAGE_MAX = 2000;
 export const NOTE_MAX = 2000;
+/** What an admin adds to the email that says it is fixed. */
+export const FIXED_NOTE_MAX = 300;
 export const NAME_MAX = 80;
 export const MAX_SCREENSHOTS = 3;
 
@@ -114,6 +116,12 @@ const PAGES: ReadonlyArray<[RegExp, string]> = [
 ];
 /** A page's address in plain words, or the address itself. */
 export const pageName = (path: string) => PAGES.find(([at]) => at.test(path))?.[1] ?? path;
+
+/** Which part of StoryStar it is about, and which page of the story: "The pictures, page 4". */
+export const aboutOf = (f: { about: string; storyPage: number | null }) => [ABOUT_LABELS[f.about as FeedbackAbout] ?? f.about, f.storyPage !== null && pageLabel(f.storyPage).toLowerCase()].filter(Boolean).join(", ");
+
+/** Where they were, in a few words: the page, and the book or order it was about. */
+export const whereOf = (f: { path: string; book: { title: string | null } | null; order: { bookTitle: string } | null }) => [f.path && pageName(f.path), f.book?.title || f.order?.bookTitle].filter(Boolean).join(": ");
 
 /** The page of the story in view: its number, 0 for the cover, both when two lie open, or null when it is none of them. */
 export type StoryPageInView = number | [number, number] | null;

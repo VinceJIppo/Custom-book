@@ -7,7 +7,8 @@ import { Disclosure } from "@/components/Disclosure";
 import { isAdminEmail } from "@/lib/admin";
 import { making } from "@/lib/feedback/making";
 import { pictureOf, type FeedbackRecordData } from "@/lib/feedback/record";
-import { ABOUT_LABELS, FEEDBACK_ABOUT, FEEDBACK_KINDS, FEEDBACK_STATUSES, gist, KIND_LABELS, NOTE_MAX, pageLabel, pageName, sourceLabel, STATUS_LABELS, type FeedbackStatus, type TrailStep } from "@/lib/feedback/rules";
+import { waitingToHear } from "@/lib/feedback/notify";
+import { ABOUT_LABELS, aboutOf, FEEDBACK_ABOUT, FEEDBACK_KINDS, gist, KIND_LABELS, NOTE_MAX, pageLabel, pageName, sourceLabel, STATUS_LABELS, type FeedbackStatus, type TrailStep } from "@/lib/feedback/rules";
 import { booksToPick, couldBeSame, getFeedback, peopleWho, recordsOf, screenshotUrls } from "@/lib/feedback/service";
 import { requireOnboardedUser } from "@/lib/session";
 import { viewerTimes } from "@/lib/time";
@@ -15,7 +16,8 @@ import { deleteFeedbackAction, sortFeedbackAction } from "../actions";
 import { Facts } from "../Facts";
 import { RecordPicture } from "../RecordPicture";
 import { SaveButton } from "../SaveButton";
-import { aboutOf, KindPill, Who } from "../Said";
+import { KindPill, Who } from "../Said";
+import { StatusField } from "../StatusField";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Feedback | StoryStar" };
@@ -57,7 +59,7 @@ async function seen({ id, href, data, storyPage, at }: { id: string; href: strin
 }
 
 /** One piece of feedback: all of it, what it was about, who else said the same, and what is done with it. */
-export default async function AdminFeedbackItem({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; added?: string; error?: string }> }) {
+export default async function AdminFeedbackItem({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; added?: string; error?: string; told?: string; missed?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
   const f = await getFeedback((await params).id);
@@ -65,6 +67,8 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
   const [sp, shots, others, times, records, books] = await Promise.all([searchParams, screenshotUrls(f), couldBeSame(f.id), viewerTimes(), recordsOf(f.id), booksToPick(f)]);
   const copies = await Promise.all(records.map((r) => seen({ id: r.id, href: `/admin/feedback/${f.id}/made/${r.id}`, data: r.data as unknown as FeedbackRecordData, storyPage: f.storyPage, at: times.moment(r.createdAt) })));
   const people = peopleWho(f);
+  const waiting = f.sameAsId ? [] : waitingToHear(f);
+  const told = Number(sp.told) || 0;
   const trail = (f.trail as unknown as TrailStep[]) ?? [];
   const facts: Array<[string, React.ReactNode]> = [
     ["About", aboutOf(f)],
@@ -83,6 +87,7 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
       : []),
     ...(f.device ? [["Using", f.device] as [string, string]] : []),
     ...(f.appVersion ? [["Site version", f.appVersion] as [string, string]] : []),
+    ...(f.fixedToldAt ? [["Told it's fixed", times.moment(f.fixedToldAt)] as [string, React.ReactNode], ...(f.fixedNote ? [["You added", f.fixedNote] as [string, string]] : [])] : []),
   ];
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -93,9 +98,15 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
           <Who f={f} /> · {times.moment(f.createdAt)}
         </p>
       </div>
-      {(sp.saved || sp.added) && (
+      {(sp.saved || sp.added || told > 0) && (
         <p className="ss-note ss-note--success" role="status">
-          {sp.added === "lost" ? "Added, but a screenshot couldn't be kept." : sp.added ? "Added." : "Saved."}
+          {sp.added === "lost" ? "Added, but a screenshot couldn't be kept." : sp.added ? "Added." : sp.saved ? "Saved." : ""}
+          {told > 0 && ` We emailed ${told === 1 ? "one person" : `${told} people`} that it's fixed.`}
+        </p>
+      )}
+      {sp.missed && (
+        <p className="ss-note ss-note--error" role="alert">
+          The email that it&apos;s fixed didn&apos;t go to everyone. Tick the box by Status and save to try again.
         </p>
       )}
       {sp.error && (
@@ -163,21 +174,19 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
 
       <section className="ss-card">
         <h2 className="title mb-4">What to do with it</h2>
-        <form action={sortFeedbackAction} className="space-y-5" data-testid="sort-feedback">
+        {/* A fresh form each time it is saved: React puts the choices back as they were first drawn. */}
+        <form key={String(f.updatedAt)} action={sortFeedbackAction} className="space-y-5" data-testid="sort-feedback">
           <input type="hidden" name="id" value={f.id} />
+          {!f.sameAsId && (
+            <StatusField
+              status={f.status as FeedbackStatus}
+              people={waiting.map((w) => w.email)}
+              wroteDown={waiting.some((w) => w.said.source === "admin")}
+              tick={f.status !== "fixed" && f.kind !== "loved"}
+              note={f.fixedToldAt ? "" : f.fixedNote}
+            />
+          )}
           <div className="grid gap-5 sm:grid-cols-2">
-            {!f.sameAsId && (
-              <label className="block min-w-0">
-                <span className="label">Status</span>
-                <select name="status" defaultValue={f.status} className="ss-input mt-1">
-                  {FEEDBACK_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {STATUS_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
             <label className="block min-w-0">
               <span className="label">What is it?</span>
               <select name="kind" defaultValue={f.kind} className="ss-input mt-1">

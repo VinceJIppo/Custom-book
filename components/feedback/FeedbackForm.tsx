@@ -102,6 +102,8 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
         e.preventDefault();
         if (busy) return;
         const fd = new FormData(e.currentTarget);
+        // Puts a phone's keyboard away before the thank you takes the field's place.
+        (e.currentTarget.elements.namedItem("message") as HTMLElement).blur();
         setPhotoNote(null);
         if (fd.getAll("photos").some((f) => f instanceof File && f.size > 0)) {
           setPreparing(true);

@@ -31,7 +31,7 @@ export function claimAdminSend(kind: RateKind, key: string): Promise<boolean> {
 }
 
 /**
- * Sends one email to each admin. An address that fails is logged and skipped. Returns how many
+ * Sends one email to each admin, or to each address in `inbox`. An address that fails is logged and skipped. Returns how many
  * addresses accepted it: 0 when ADMIN_EMAILS is empty or every send failed.
  *
  * Each caller reuses an idempotency key only for another try of the same email to the same
@@ -40,9 +40,9 @@ export function claimAdminSend(kind: RateKind, key: string): Promise<boolean> {
  * through even though it looked failed to us: that address counts as done, and the alert is not
  * tried again all day.
  */
-export async function emailAdmins(build: (to: string) => Omit<EmailMessage, "to">, what: string, meta: Record<string, unknown> = {}): Promise<number> {
+export async function emailAdmins(build: (to: string) => Omit<EmailMessage, "to">, what: string, meta: Record<string, unknown> = {}, inbox = adminEmails()): Promise<number> {
   let delivered = 0;
-  for (const to of adminEmails()) {
+  for (const to of inbox) {
     try {
       await getEmailProvider().send({ ...build(to), to });
       delivered++;

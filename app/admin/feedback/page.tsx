@@ -5,14 +5,14 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { Disclosure } from "@/components/Disclosure";
 import { EmailText } from "@/components/EmailText";
 import { isAdminEmail } from "@/lib/admin";
-import { ABOUT_LABELS, FEEDBACK_ABOUT, FEEDBACK_STATUSES, gist, isAbout, isStatus, STATUS_LABELS, type FeedbackAbout, type FeedbackStatus } from "@/lib/feedback/rules";
+import { ABOUT_LABELS, aboutOf, FEEDBACK_ABOUT, FEEDBACK_STATUSES, gist, isAbout, isStatus, STATUS_LABELS, whereOf, type FeedbackAbout, type FeedbackStatus } from "@/lib/feedback/rules";
 import { feedbackBoard, peopleWho } from "@/lib/feedback/service";
 import { listTesters } from "@/lib/feedback/testers";
 import { requireOnboardedUser } from "@/lib/session";
 import { viewerTimes } from "@/lib/time";
 import { stopTestingAction, addTesterAction } from "./actions";
 import { AddForm } from "./AddForm";
-import { aboutOf, KindPill, shotsOf, whereOf, Who } from "./Said";
+import { KindPill, shotsOf, Who } from "./Said";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Feedback | StoryStar" };
@@ -44,7 +44,7 @@ export default async function AdminFeedback({ searchParams }: { searchParams: Pr
       <BackToAdmin />
       <div>
         <h1 className="heading">Feedback</h1>
-        <p className="mt-2 text-ink-muted">What your testers tell you. Whatever most of them raised comes first. When two say the same thing, open one and pick the other under Same as.</p>
+        <p className="mt-2 text-ink-muted">What your testers tell you. Each problem is emailed to you too. Whatever most of them raised comes first. When two say the same thing, open one and pick the other under Same as.</p>
       </div>
       {sp.deleted && (
         <p className="ss-note ss-note--success" role="status">

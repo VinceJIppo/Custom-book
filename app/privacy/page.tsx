@@ -39,7 +39,8 @@ export const metadata = {
  * Change notes:
  * - December 30, 2026: people who agree to test the site (User.testerAt) have a Send feedback button and are asked
  *   a few short questions (lib/feedback): their words, screenshots, last pages, errors, device and version are kept
- *   until the account is deleted, and are never emailed. A copy of the book or the drawings it is about, and how they
+ *   until the account is deleted. Only the words of a problem are emailed, to the support inbox, and
+ *   the tester gets a note once it is fixed (lib/feedback/notify.ts). A copy of the book or the drawings it is about, and how they
  *   were made (FeedbackRecord), goes with the book or the person. The last pages wait in the tab's own storage
  *   (components/feedback/trail.ts) and only reach us with some feedback.
  * - December 25, 2026: one gift link can hold several of an order's books, and an order can have several such links
@@ -255,8 +256,8 @@ export default function PrivacyPage() {
           <li>
             <Label>Helping us test StoryStar:</Label> only if you&apos;ve agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add, the last
             few pages you opened and any errors on them, the kind of device and browser, the size of its window, whether you opened StoryStar from your home screen and in Daytime or Bedtime, and which version of StoryStar you were using. If it&apos;s about a book or a person&apos;s characters, we keep a copy of
-            them as they were then, with your choices, the words, the pictures and how each was made, so we can find out why something came out wrong. We also keep the day you started and which questions you answered or skipped. A
-            screenshot can show your child&apos;s name and picture, so only our own team sees it, and it is never emailed. If you tell us something in person or by text, we may note it with your name.
+            them as they were then, with your choices, the words, the pictures and how each was made, so we can find out why something came out wrong. We also keep the day you started, which questions you answered or skipped and when we told you something was fixed. A
+            screenshot can show your child&apos;s name and picture, so only our own team sees it, and it is never emailed. When you report a problem, our support inbox gets an email with your words, your email address, the page and book it was about and what you were using, but never the screenshots or our copy of the book. If you tell us something in person or by text, we may note it with your name.
           </li>
           <li>
             <Label>Your network address:</Label> we never store it as it is. To limit how many sign-in links, new accounts and messages one network can send, and how many sign-in codes it can try, we keep a scrambled one-way code made from it
@@ -287,8 +288,8 @@ export default function PrivacyPage() {
           <li>to make print files, take payment through Stripe and have your books printed and shipped by Lulu;</li>
           <li>to show a book you send as a digital gift to anyone who has its link;</li>
           <li>
-            to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, reminders about them, order confirmations and shipping updates, our replies, and confirmation that
-            an account was deleted;
+            to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, reminders about them, order confirmations and shipping updates, our replies, a note when something you told us as a tester is
+            fixed, and confirmation that an account was deleted;
           </li>
           <li>to fix and improve StoryStar with what our testers tell us;</li>
           <li>to answer your messages and take printing and delivery claims to Lulu for you;</li>
@@ -469,12 +470,13 @@ export default function PrivacyPage() {
           </li>
           <li>
             Our email provider, <Label>Resend</Label>, sends sign-in links and notices about your books and orders, never images. It receives your email address and the emails we send you, and delivers the
-            messages you send from our Contact us page to our support inbox.
+            messages you send from our Contact us page, and the words of any problem a tester reports, to our support inbox.
           </li>
           <li>
             Our support inbox is hosted by <Label>Apple (iCloud Mail)</Label>. It receives the emails you send to our contact address and a copy of each message you send from our Contact us page:
             what you wrote and your answers, your email address and any name you give, the order or book you chose, the page you came from, any error reference or order number you typed, and how many
-            photos you attached. The photos themselves stay in our private storage.
+            photos you attached. The photos themselves stay in our private storage. If you help us test StoryStar, it also receives the words of each problem you report, with your email address, the page and book it
+            was about and what you were using.
           </li>
           <li>If you delete your account, Stripe and Lulu keep their own records of past payments and orders under their own policies.</li>
         </ul>
@@ -580,7 +582,7 @@ export default function PrivacyPage() {
               Account page
             </Link>
             , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, checkouts you didn&apos;t pay for, the messages and any feedback you sent us, your photo
-            sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) for our accounts; and a scrambled
+            sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages, and of any problems you reported as a tester, in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) for our accounts; and a scrambled
             one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings again; a sign-up record linked to the closed account, holding a scrambled one-way code
             made from your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
             limits; and a log of what the AI work cost (amounts, dates and the kind of work, never what was made), no longer linked to you. An account can&apos;t be deleted while a print order is unfinished
@@ -616,7 +618,7 @@ export default function PrivacyPage() {
             and otherwise 12 months after the conversation ends.
           </li>
           <li>
-            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. Deleting a book or a person deletes our copy of it, but not what you told us about it. Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.
+            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. The words of each problem also reach our support inbox as an email, without the screenshots. We delete those emails when you ask, and otherwise 12 months after you sent the feedback. Deleting a book or a person deletes our copy of it, but not what you told us about it. Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.
           </li>
           <li>
             The scrambled codes made from network addresses: 2 days in our limit counters, about a week in the sign-up record, and for a message sent without signing in, as long as the message.
@@ -724,8 +726,8 @@ export default function PrivacyPage() {
             <Label>{LAST_UPDATED}:</Label> some families help us test StoryStar. We explain what their feedback holds in{" "}
             <a href="#what-we-collect" className="ss-link">
               What we collect
-            </a>{" "}
-            and how long we keep it.
+            </a>
+            , including which of it is emailed to our support inbox, and how long we keep it.
           </li>
           <li>
             <Label>December 27, 2026:</Label> after you order, we ask how you heard about us. Answering is up to you: you pick from a list, we keep your pick with the order, and it is erased if you delete your

@@ -2,11 +2,12 @@
  * Feedback from the people testing the site. A tester (User.testerAt) has a Send feedback button on
  * every page and is asked a few short questions (./rules.ts); an admin adds what people said some other
  * way, and sorts it all on /admin/feedback. Each keeps a copy of the book or the drawings it is about
- * (./record.ts). It stays on the site, and is never emailed, because a screenshot can show a child's name
- * and face.
+ * (./record.ts). Those copies and the screenshots stay on the site and are never emailed, because they show a
+ * child's name and face. The words of a problem are emailed to the support inbox (./notify.ts).
  */
 import type { Feedback, Order, Prisma, User } from "@prisma/client";
 import { userPrefix } from "../accounts/deleteAccount";
+import { afterAnswer } from "../afterAnswer";
 import { db } from "../db";
 import { normalizeEvidencePhoto, PhotoProblem } from "../images/process";
 import { errorMessage, log } from "../log";
@@ -19,6 +20,7 @@ import { containsCardNumber, redactSignInLinks } from "../support/service";
 import { storyPagesOf } from "../books/viewTypes";
 import { sampleBook } from "../samples";
 import { bookEditor } from "../samples/editor";
+import { emailProblem } from "./notify";
 import { keepRecords } from "./record";
 import {
   aboutPage,
@@ -213,7 +215,7 @@ export async function sendFeedback(input: SentFeedback): Promise<FeedbackResult>
   const path = keptPath(input.path);
   const page = aboutPage(path);
   const about = await theirs(input.user, { ...readerAbout(input.reading), ...page });
-  return save(
+  const saved = await save(
     {
       userId: input.user.id,
       kind: input.kind,
@@ -231,6 +233,8 @@ export async function sendFeedback(input: SentFeedback): Promise<FeedbackResult>
     input.user.id,
     about,
   );
+  if (saved.ok && input.kind === "problem") afterAnswer(() => emailProblem(saved.id));
+  return saved;
 }
 
 /** Whether to ask this account one of the short questions: testers only, and never one they answered or skipped. */
@@ -261,7 +265,7 @@ export async function answerQuestion(input: SentWith & { user: Pick<User, "id" |
     const message = readMessage(input.message);
     if ("problem" in message) return no(message.problem, "message");
     if (!(await hit("feedback.send", user.id, MAX_PER_HOUR, HOUR))) return no(TOO_MANY);
-    await save(
+    const saved = await save(
       {
         userId: user.id,
         kind,
@@ -278,6 +282,7 @@ export async function answerQuestion(input: SentWith & { user: Pick<User, "id" |
       [],
       user.id,
     );
+    if (saved.ok && kind === "problem") afterAnswer(() => emailProblem(saved.id));
   }
   const asked = { userId: user.id, about: askedAbout(question, found) };
   await db.askedQuestion.upsert({ where: { userId_about: asked }, create: asked, update: {} });
@@ -302,7 +307,7 @@ export async function addFeedback(admin: Pick<User, "id">, input: { who: string;
 
 /** Everything the admin's pages show of one, with the ones said to be the same. */
 const SHOWN = {
-  user: { select: { email: true } },
+  user: { select: { email: true, testerAt: true } },
   book: { select: { id: true, title: true } },
   order: { select: { id: true, bookTitle: true } },
 } satisfies Prisma.FeedbackInclude;
@@ -369,10 +374,12 @@ export async function giveBook(id: string, bookId: string): Promise<FeedbackResu
 /**
  * Sorts one: what it is and is about, what is done with it, a private note, and which other one says the
  * same. One put with another is counted there and takes its status, along with any put with it before. When
- * that other one is gone, the rest is saved all the same: a note may have taken a while to write.
+ * that other one is gone, the rest is saved all the same: a note may have taken a while to write. Whoever was
+ * told it is fixed can be told again after it turned out not to be.
  */
 export async function sortFeedback(id: string, input: { kind?: unknown; about?: unknown; status?: unknown; adminNote?: string; sameAsId?: string }): Promise<FeedbackResult> {
   const note = input.adminNote?.trim().slice(0, NOTE_MAX);
+  const as = (status: string) => ({ status, ...(status === "fixed" ? {} : { fixedToldAt: null }) });
   return db.$transaction(async (tx) => {
     const f = await tx.feedback.findUnique({ where: { id }, select: { id: true, sameAsId: true } });
     if (!f) return no("That feedback isn't here any more.");
@@ -381,16 +388,16 @@ export async function sortFeedback(id: string, input: { kind?: unknown; about?: 
     if (leadId) {
       const lead = leadId === id ? null : await tx.feedback.findUnique({ where: { id: leadId }, select: { status: true, sameAsId: true } });
       if (!lead || lead.sameAsId) {
-        const status = !f.sameAsId && isStatus(input.status) ? { status: input.status } : {};
+        const status = !f.sameAsId && isStatus(input.status) ? as(input.status) : {};
         await tx.feedback.update({ where: { id }, data: { ...own, ...status } });
         await tx.feedback.updateMany({ where: { sameAsId: id }, data: status });
         return no("The rest is saved, but the one you picked under Same as isn't in the list any more. Pick another.");
       }
-      await tx.feedback.updateMany({ where: { sameAsId: id }, data: { sameAsId: leadId, status: lead.status } });
-      await tx.feedback.update({ where: { id }, data: { ...own, sameAsId: leadId, status: lead.status } });
+      await tx.feedback.updateMany({ where: { sameAsId: id }, data: { sameAsId: leadId, ...as(lead.status) } });
+      await tx.feedback.update({ where: { id }, data: { ...own, sameAsId: leadId, ...as(lead.status) } });
       return { ok: true, id } as const;
     }
-    const status = isStatus(input.status) ? { status: input.status } : {};
+    const status = isStatus(input.status) ? as(input.status) : {};
     await tx.feedback.update({ where: { id }, data: { ...own, ...status, sameAsId: null } });
     await tx.feedback.updateMany({ where: { sameAsId: id }, data: status });
     return { ok: true, id } as const;

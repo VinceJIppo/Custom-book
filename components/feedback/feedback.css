@@ -8,6 +8,12 @@
   z-index: 20;
   box-shadow: inset 0 0 0 1.5px var(--delft), var(--shadow-lift);
 }
+/* How far an iPhone puts these too high after its keyboard was used (components/feedback/pinned.ts). */
+.ss-feedback,
+.ss-feedback-window,
+html:has(.ss-feedback) :is(.ss-code-note, .ss-bottom-note) {
+  translate: 0 var(--feedback-drop, 0px);
+}
 /* Whatever else sits at the bottom of the window moves up, so the button never covers it. */
 html:has(.ss-feedback) {
   --feedback-room: calc(56px + max(12px, env(safe-area-inset-bottom)));

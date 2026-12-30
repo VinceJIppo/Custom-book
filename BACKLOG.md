@@ -48,7 +48,8 @@ no code carries out yet, so until this is built they are deleted by hand:
    (`resolvedAt`) for 12 months. Today the only deletion is with the account (`lib/accounts/deleteAccount.ts`).
 2. The email copies in the support inbox (Apple iCloud Mail): 12 months after the conversation ends, or
    sooner when the parent asks. No code can reach that mailbox, so this stays a by-hand task: add it to
-   the admin's monthly checklist (or a reminder on `/admin/support`).
+   the admin's monthly checklist (or a reminder on `/admin/support`). The same goes for the "A tester reported
+   a problem" emails (`lib/feedback/notify.ts`): 12 months after they were sent, or when the tester asks.
 3. The records kept after an account is deleted to stop misuse: 2 years after the deletion. That is
    `User.deletedEmailHash` on a deleted account (clear it; keep the row for the paid order records),
    its `SignupEvent` row and its `SpendLog` rows (`userId` of an account whose `deletedAt` is over 2 years old).

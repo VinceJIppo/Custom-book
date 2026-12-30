@@ -136,6 +136,8 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
   await sort.getByLabel("Status").selectOption("planned");
   await sort.getByTestId("sort-save").click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  // The form shows what was saved, not what it was before.
+  await expect(sort.getByLabel("Status")).toHaveValue("planned");
   await page.goto("/admin/feedback?status=planned");
   await expect(page.getByTestId("feedback-list")).toContainText(`The fox is lovely ${mark}`);
 
@@ -145,6 +147,110 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
   await expect(page.getByTestId("testers").getByRole("status")).toContainText("Stopped.");
   await expect(button).toHaveCount(0);
   await db.feedback.deleteMany({ where: { message: { contains: mark } } });
+});
+
+test("an admin marks something as fixed, and the people who raised it are told", async ({ page }, info) => {
+  const mark = `${info.project.name} ${Date.now()}`;
+  const sam = await db.user.create({ data: { email: `sam-${mark.replace(/\W/g, "")}@example.com`, ageConfirmedAt: new Date(), testerAt: new Date() } });
+  try {
+    const f = await db.feedback.create({ data: { userId: sam.id, kind: "problem", about: "site", message: `The cart is empty ${mark}` } });
+    await page.goto(`/admin/feedback/${f.id}`);
+    await codeReady(page);
+    const sort = page.getByTestId("sort-feedback");
+    const tell = page.getByTestId("tell-them");
+    await expect(tell).toHaveCount(0);
+    await sort.getByLabel("Status").selectOption("fixed");
+    await expect(tell).toContainText(`To ${sam.email}, when you save.`);
+    await expect(tell.getByRole("checkbox")).toBeChecked();
+    // Another choice puts it away.
+    await sort.getByLabel("Status").selectOption("planned");
+    await expect(tell).toHaveCount(0);
+    await sort.getByLabel("Status").selectOption("fixed");
+    await tell.getByLabel("Add a line").fill("It was a loose wire.");
+    expect(await noSideScroll(page)).toBe(true);
+    await shot(page, `${info.project.name}-feedback-fixed-form`);
+    await sort.getByTestId("sort-save").click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved. We emailed one person that it's fixed." })).toBeVisible();
+    await expect(sort.getByLabel("Status")).toHaveValue("fixed");
+    await expect(tell).toHaveCount(0);
+    await expect(page.getByTestId("feedback-item")).toContainText("It was a loose wire.");
+    await shot(page, `${info.project.name}-feedback-fixed-told`);
+    // Without the tick nothing goes, and the box is there for later.
+    await db.feedback.update({ where: { id: f.id }, data: { status: "new", fixedToldAt: null, fixedNote: "" } });
+    await page.goto(`/admin/feedback/${f.id}`);
+    await codeReady(page);
+    await sort.getByLabel("Status").selectOption("fixed");
+    await tell.getByRole("checkbox").uncheck();
+    await sort.getByTestId("sort-save").click();
+    await expect(page.getByRole("status").filter({ hasText: /^Saved\.$/ })).toBeVisible();
+    await expect(tell.getByRole("checkbox")).not.toBeChecked();
+    expect((await db.feedback.findUniqueOrThrow({ where: { id: f.id } })).fixedToldAt).toBeNull();
+  } finally {
+    await db.user.delete({ where: { id: sam.id } });
+  }
+});
+
+/** An iPhone whose keyboard went away but left the page's own window this much too high (components/feedback/pinned.ts). */
+const leftHigh = (page: Page, by: number) =>
+  page.evaluate((n) => {
+    const view = window.visualViewport!;
+    Object.defineProperty(view, "offsetTop", { configurable: true, get: () => n });
+    view.dispatchEvent(new Event("scroll"));
+  }, by);
+
+test("the button goes back to its corner when an iPhone puts it too high, and stays there while the page scrolls", async ({ page }) => {
+  const user = await me();
+  await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
+  await page.goto("/examples");
+  await codeReady(page);
+  const button = page.getByTestId("send-feedback");
+  const y = async () => Math.round((await button.boundingBox())!.y);
+  const corner = await y();
+  const moved = () => page.evaluate(() => document.documentElement.style.getPropertyValue("--feedback-drop"));
+
+  // Nothing is moved on a page that is as it should be, wherever it is scrolled to.
+  for (const to of [400, 0, 900]) {
+    await page.evaluate((top) => window.scrollTo(0, top), to);
+    await page.waitForTimeout(250);
+    expect(await moved()).toBe("");
+    expect(await y()).toBe(corner);
+  }
+
+  // Put 300 too high, it comes down by as much once the page is still. The page is nudged and stays where it was.
+  await page.evaluate(() => {
+    const seen = ((window as unknown as { seen: number[] }).seen = []) as number[];
+    const real = window.scrollTo.bind(window);
+    window.scrollTo = ((...a: [number, number]) => {
+      seen.push(a[1]);
+      real(...a);
+    }) as typeof window.scrollTo;
+  });
+  await leftHigh(page, 300);
+  await expect.poll(y).toBe(corner + 300);
+  await page.waitForTimeout(900);
+  expect(await page.evaluate(() => window.scrollY)).toBe(900);
+  expect(await page.evaluate(() => (window as unknown as { seen: number[] }).seen)).toEqual([899, 900, 899, 900, 899, 900]);
+  // From then on it follows at once.
+  await leftHigh(page, 120);
+  expect(await y()).toBe(corner + 120);
+  // The window opens where it can be seen too.
+  await button.dispatchEvent("click");
+  const box = page.getByTestId("feedback-window");
+  await expect(box).toBeVisible();
+  const top = (await box.boundingBox())!.y;
+  await leftHigh(page, 0);
+  await expect.poll(moved).toBe("");
+  expect(Math.round(top - (await box.boundingBox())!.y)).toBe(120);
+  // Closing it with the keyboard up puts that away first.
+  await box.getByTestId("feedback-message").focus();
+  await page.evaluate(() => {
+    const field = document.activeElement!;
+    field.addEventListener("blur", () => ((window as unknown as { open: unknown }).open = !!field.closest("dialog[open]")), { once: true });
+  });
+  await page.goBack();
+  await expect(box).toBeHidden();
+  expect(await page.evaluate(() => (window as unknown as { open: unknown }).open)).toBe(true);
+  expect(await y()).toBe(corner);
 });
 
 test("nothing is lost when the signal drops, or when Back or a stray tap is used on the window", async ({ page }, info) => {

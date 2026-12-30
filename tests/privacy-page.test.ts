@@ -304,7 +304,12 @@ describe("adding your family from photos, in the privacy policy", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
       "Helping us test StoryStar: only if you've agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add",
-      "only our own team sees it, and it is never emailed.",
+      "only our own team sees it, and it is never emailed. When you report a problem, our support inbox gets an email with your words, your email address, the page and book it was about and what you were using, but never the screenshots or our copy of the book.",
+      "which questions you answered or skipped and when we told you something was fixed.",
+      "our replies, a note when something you told us as a tester is fixed, and confirmation that an account was deleted;",
+      "it also receives the words of each problem you report, with your email address, the page and book it was about and what you were using.",
+      "The email copies of your messages, and of any problems you reported as a tester, in our support inbox are deleted as described below.",
+      "We delete those emails when you ask, and otherwise 12 months after you sent the feedback.",
       "to fix and improve StoryStar with what our testers tell us;",
       "books, orders, messages and testers' feedback) and our server logs.",
       "photos attached to messages and testers' screenshots.",
