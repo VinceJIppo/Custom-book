@@ -27,7 +27,7 @@ import {
   type StoryPagesResult,
 } from "../../schemas/story";
 import { note, phrase } from "../../schemas/story";
-import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, verseProblems, verseShape } from "../../schemas/storyText";
+import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, tooLongAfterEdit, verseProblems, verseShape } from "../../schemas/storyText";
 import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
@@ -548,11 +548,11 @@ export class AnthropicStoryProvider implements StoryProvider {
     };
     // Rhyming books are written and checked as prose, then put into verse.
     const inVerse = !!verseShape(ctx.options.voice, ctx.options.readingLevel);
-    const proseCtx: StoryContext = inVerse ? { ...ctx, options: { ...ctx.options, voice: "classic" } } : ctx;
-    // Page-shape checks: verse line limits, and the page word cap for prose voices that set one.
+    const proseCtx: StoryContext = inVerse ? { ...ctx, forVerse: ctx.options.voice, options: { ...ctx.options, voice: "classic" } } : ctx;
+    // Page-shape checks: verse line limits, and the word cap for a page of prose (not prose on its way to verse).
     const verse = (pages: Array<{ pageNumber: number; text: string }>, c: StoryContext) => [
       ...verseProblems(pages, c.options.voice, c.options.readingLevel),
-      ...proseProblems(pages, c.options.voice, c.options.readingLevel),
+      ...(c.forVerse ? [] : proseProblems(pages, c.options.voice, c.options.readingLevel)),
     ];
     const resume = opts.resume && opts.resume.pages.length === n ? opts.resume : null;
     let manuscript: Manuscript = resume ? { pages: resume.pages, dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : (null as unknown as Manuscript);
@@ -849,6 +849,10 @@ export class AnthropicStoryProvider implements StoryProvider {
         const mine = x.pages.filter((pg) => wanted.has(pg.pageNumber));
         return [
           ...verseProblems(mine, ctx.options.voice, ctx.options.readingLevel),
+          ...mine.flatMap((pg) => {
+            const long = tooLongAfterEdit(pg.text, pages.find((o) => o.pageNumber === pg.pageNumber)?.text ?? "", ctx.options.voice, ctx.options.readingLevel);
+            return long ? [`Page ${pg.pageNumber} ${long}`] : [];
+          }),
           ...familyNameNotes(mine.map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes),
           // The parent's note may ask for an age ("say she's turning six"); otherwise nobody's age is said,
           // except one a page already said before this change (a parent may have asked for it earlier),
@@ -876,6 +880,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
       softCheck: (r) => [
+        ...((long) => (long ? [`The new text ${long}`] : []))(tooLongAfterEdit(r.text, page.text, ctx.options.voice, ctx.options.readingLevel)),
         ...familyNameNotes([{ pageNumber: 0, text: fix(r.text) }], ctx, notes),
         // Nobody's age, unless the parent's note asks for it or the page already said that one before
         // this change (and this note doesn't ask to take an age out).

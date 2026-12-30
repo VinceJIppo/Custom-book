@@ -29,7 +29,7 @@ export interface Voice {
   guide: string;
   /** Replaces the default reading-level rule for this voice (null = use the default). */
   readingLevels: Record<ReadingLevel, string> | null;
-  /** Most words on one page of prose, per reading level. Longer pages are sent back for a redraft. */
+  /** Most words on one page of prose, per reading level, instead of the level's own (wordCap in ./storyText.ts). Longer pages are sent back for a redraft. */
   maxWordsPerPage?: Record<ReadingLevel, number>;
   /**
    * Told to the editor (who otherwise sees only the voice's name). A voice with a note also asks
@@ -110,7 +110,7 @@ Warmth and humor
 
 ${NEVER_COPY}`,
     readingLevels: {
-      "2-4": "One or two very short, gentle sentences per page.",
+      "2-4": "Two or three short, gentle sentences per page (about 15 to 30 words).",
       "4-6": "Two to four short sentences per page, often a small question and a thoughtful answer.",
       "6-8": "A short, calm paragraph per page, with a quiet exchange of dialogue.",
     },
@@ -187,11 +187,11 @@ Shape and endings
 
 ${NEVER_COPY}`,
     readingLevels: {
-      "2-4": "One or two short, simple sentences per page (about 10 to 20 words).",
+      "2-4": "Two or three short, simple sentences per page (about 15 to 30 words).",
       "4-6": "Two to four sentences per page (about 25 to 40 words).",
       "6-8": "A short paragraph per page (about 40 to 60 words), with a little dialogue.",
     },
-    maxWordsPerPage: { "2-4": 20, "4-6": 40, "6-8": 60 },
+    maxWordsPerPage: { "2-4": 30, "4-6": 40, "6-8": 60 },
     editorNote: "This voice is simple, warm and fun. Keep pages short. Flag a missing reason only if a child could not follow what happens. Do not ask for reasons behind jokes, funny details, make-believe rules or a character's feelings that the story already shows.",
   },
 };

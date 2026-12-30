@@ -207,7 +207,8 @@ A story is written like a real picture book, in stages (`lib/providers/anthropic
    read blind and edited once more.
 
    Printed words never contain long dashes, and rhyming verse has a word limit per line (8 for
-   ages 2 to 4, 10 for ages 4 to 6; `lib/schemas/storyText.ts`). Over-long lines get one redraft.
+   ages 2 to 4, 10 for ages 4 to 6; `lib/schemas/storyText.ts`). In every other voice a page for
+   ages 2 to 4 (children under 4) has at most 30 words. Over-long lines and pages get one redraft.
 4. **Art direction:** for the final words, each page gets a scene, a **must-show** list phrased
    exactly as the words say ("the teapot hat on the Mayor's head"), and continuity notes, plus a
    short **story summary** that goes into every illustration prompt along with the page's words and
@@ -308,7 +309,7 @@ Every new book defaults to **Rhyming and mischievous**: bouncy rhyming couplets,
 words, a cheeky narrator who talks to the reader, and gloriously ridiculous grown-ups, with a warm
 heart and nothing mean or scary. Other voices: **Classic storybook**, **Gentle bedtime** and
 **Big adventure**. Voices live in `lib/schemas/voices.ts` (style guide, sample, and reading-level
-rules, since rhyming verse can't be "one short sentence per page"). They describe qualities and
+rules, since rhyming verse can't be "two or three short sentences per page"). They describe qualities and
 never name real authors, so the writer produces original verse rather than borrowed lines,
 characters or coined words. Page rewrites keep the book's voice. Books made before voices existed
 stay "Classic storybook".

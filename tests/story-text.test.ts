@@ -17,7 +17,7 @@ describe("long dashes are removed from printed words", () => {
 
 describe("verse line limits", () => {
   it("apply only to rhyming verse for ages 2 to 6", () => {
-    expect(verseShape("rhyming-mischief", "2-4")).toEqual({ maxWordsPerLine: 8, maxLines: 2 });
+    expect(verseShape("rhyming-mischief", "2-4")).toEqual({ maxWordsPerLine: 8, maxLines: 2, proseRule: expect.stringMatching(/^One short, simple sentence per page/) });
     expect(verseShape("rhyming-mischief", "4-6")).toEqual({ maxWordsPerLine: 10, maxLines: 4 });
     expect(verseShape("rhyming-mischief", "6-8")).toBeNull();
     expect(verseShape("classic", "4-6")).toBeNull();

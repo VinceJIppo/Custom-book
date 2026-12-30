@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_VOICE, VOICES, VOICE_IDS, voiceFor } from "@/lib/schemas/voices";
 import { BookOptionsSchema } from "@/lib/schemas/book";
 import { artDirectionPrompt, editorPrompt, fullRewritePrompt, manuscriptPrompt, outlinePrompt, readingRule, rewritePrompt, revisePrompt } from "@/lib/providers/anthropic/storyPrompts";
-import { proseProblems } from "@/lib/schemas/storyText";
+import { proseProblems, verseShape, wordCap } from "@/lib/schemas/storyText";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
@@ -76,7 +76,7 @@ describe("story prompts carry the voice", () => {
   });
 
   it("classic voice keeps the default reading rules", () => {
-    expect(readingRule(ctx("classic", "2-4"))).toMatch(/One short, simple sentence per page/);
+    expect(readingRule(ctx("classic", "2-4"))).toMatch(/Two or three short, simple sentences per page \(about 15 to 30 words\)/);
     expect(outlinePrompt(ctx("classic"))).toContain("STORY VOICE: Classic storybook");
   });
 });
@@ -135,7 +135,7 @@ describe("offline writer grammar", () => {
 describe("big-hearted voice: page word cap and editor note", () => {
   it("sets a word cap for every reading level and an editor note", () => {
     const v = VOICES["big-hearted"];
-    expect(v.maxWordsPerPage).toEqual({ "2-4": 20, "4-6": 40, "6-8": 60 });
+    expect(v.maxWordsPerPage).toEqual({ "2-4": 30, "4-6": 40, "6-8": 60 });
     expect(v.editorNote).toMatch(/Flag a missing reason only if a child could not follow/);
     for (const id of VOICE_IDS) if (VOICES[id].maxWordsPerPage) expect(Object.keys(VOICES[id].maxWordsPerPage!).sort()).toEqual(["2-4", "4-6", "6-8"]);
   });
@@ -152,6 +152,25 @@ describe("big-hearted voice: page word cap and editor note", () => {
     expect(proseProblems(pages, "big-hearted", "6-8")).toEqual([]);
     expect(proseProblems(pages, "classic", "4-6")).toEqual([]);
     expect(proseProblems(pages, undefined, "4-6")).toEqual([]);
+  });
+
+  it("keeps every page of prose for the youngest to 30 words, whatever the voice, and says so to the writer", () => {
+    const page = (n: number) => [{ pageNumber: 3, text: Array.from({ length: n }, () => "word").join(" ") }];
+    for (const id of VOICE_IDS) {
+      const verse = !!verseShape(id, "2-4");
+      expect(wordCap(id, "2-4"), id).toBe(verse ? null : 30);
+      expect(proseProblems(page(30), id, "2-4"), id).toEqual([]);
+      expect(proseProblems(page(31), id, "2-4"), id).toHaveLength(verse ? 0 : 1);
+      const rule = readingRule(ctx(id, "2-4"));
+      if (verse) expect(rule).not.toMatch(/on any page/);
+      else expect(rule).toMatch(/^Ages 2 to 4: Two or three short, (simple|gentle) sentences per page \(about 15 to 30 words\)\. At most 30 words on any page\.$/);
+    }
+    // Prose that becomes a couplet of 16 words stays short, or the verse would leave things out.
+    expect(readingRule({ ...ctx("classic", "2-4"), forVerse: "rhyming-mischief" })).toBe("Ages 2 to 4: One short, simple sentence per page (about 5 to 12 words).");
+    expect(readingRule({ ...ctx("classic", "4-6"), forVerse: "rhyming-mischief" })).toBe(readingRule(ctx("classic", "4-6")));
+    // A book from before voices has the same limit, and older children's keep theirs.
+    expect(proseProblems(page(31), undefined, "2-4")).toHaveLength(1);
+    expect([wordCap("quiet-wisdom", "4-6"), wordCap("quiet-wisdom", "6-8"), wordCap("big-hearted", "4-6"), wordCap("big-hearted", "6-8")]).toEqual([null, null, 40, 60]);
   });
 
   it("puts the cap in the reading rule and the note in the editor prompt, leaving other voices as they were", async () => {

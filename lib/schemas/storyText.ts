@@ -1,4 +1,4 @@
-import type { ReadingLevel } from "./book";
+import { READING_LEVEL_RULES, type ReadingLevel } from "./book";
 import { VOICES, type VoiceId } from "./voices";
 
 /**
@@ -11,12 +11,14 @@ interface VerseShape {
   maxWordsPerLine: number;
   /** Most lines of verse on one page. */
   maxLines: number;
+  /** How much prose is written first, so that it fits in those lines. Unset: the reading level's own rule. */
+  proseRule?: string;
 }
 
 /** Verse limits per voice and reading level; null means prose (no line limits). */
 const VERSE: Partial<Record<VoiceId, Partial<Record<ReadingLevel, VerseShape>>>> = {
   "rhyming-mischief": {
-    "2-4": { maxWordsPerLine: 8, maxLines: 2 },
+    "2-4": { maxWordsPerLine: 8, maxLines: 2, proseRule: "One short, simple sentence per page (about 5 to 12 words)." },
     "4-6": { maxWordsPerLine: 10, maxLines: 4 },
   },
 };
@@ -45,15 +47,33 @@ export function verseProblems(pages: Array<{ pageNumber: number; text: string }>
   return problems.slice(0, 12);
 }
 
-/** Problems with prose page length for voices that cap it, phrased as instructions for a redraft. */
+/** Most words on one page of prose: the voice's own limit, else the reading level's. Null where there is none, and for verse, whose lines have limits of their own. */
+export function wordCap(voice: VoiceId | undefined, level: ReadingLevel): number | null {
+  if (verseShape(voice, level)) return null;
+  return (voice && VOICES[voice]?.maxWordsPerPage?.[level]) ?? READING_LEVEL_RULES[level].maxWords;
+}
+
+/** Problems with prose page length where it has a limit, phrased as instructions for a redraft. */
 export function proseProblems(pages: Array<{ pageNumber: number; text: string }>, voice: VoiceId | undefined, level: ReadingLevel): string[] {
-  const cap = voice ? VOICES[voice]?.maxWordsPerPage?.[level] : undefined;
+  const cap = wordCap(voice, level);
   if (!cap) return [];
   return pages
     .map((p) => ({ page: p.pageNumber, n: words(p.text) }))
     .filter((p) => p.n > cap)
     .map((p) => `Page ${p.page} has ${p.n} words; keep it to ${cap} words or fewer. Cut explaining and repeated details, never events.`)
     .slice(0, 12);
+}
+
+/**
+ * A page a parent asked to change, where the reading level has a limit of its own (the youngest): null, or what to
+ * fix ("has 41 words; ..."). A page that was longer already may stay as long as it was.
+ */
+export function tooLongAfterEdit(text: string, before: string, voice: VoiceId | undefined, level: ReadingLevel): string | null {
+  const cap = READING_LEVEL_RULES[level].maxWords && wordCap(voice, level);
+  if (!cap) return null;
+  const most = Math.max(cap, words(before));
+  const n = words(text);
+  return n > most ? `has ${n} words; keep it to ${most} words or fewer.` : null;
 }
 
 /**

@@ -15,10 +15,15 @@ export const READING_LEVELS = ["2-4", "4-6", "6-8"] as const;
 export const ReadingLevelSchema = z.enum(READING_LEVELS);
 export type ReadingLevel = z.infer<typeof ReadingLevelSchema>;
 
-export const READING_LEVEL_RULES: Record<ReadingLevel, { label: string; rule: string; sentences: [number, number] }> = {
-  "2-4": { label: "Ages 2 to 4", rule: "One short, simple sentence per page (about 5 to 12 words).", sentences: [1, 1] },
-  "4-6": { label: "Ages 4 to 6", rule: "Two or three short sentences per page.", sentences: [2, 3] },
-  "6-8": { label: "Ages 6 to 8", rule: "A short paragraph per page (three to five sentences).", sentences: [3, 5] },
+/**
+ * How much goes on a page, unless the story's voice says otherwise (lib/schemas/voices.ts). `maxWords`: the most words
+ * on a page of prose, whatever the voice; a longer one gets one redraft (wordCap in ./storyText.ts). With 20 words a page, stories for the youngest
+ * lost steps a listener needs; with 40 they were too long to sit through.
+ */
+export const READING_LEVEL_RULES: Record<ReadingLevel, { label: string; rule: string; sentences: [number, number]; maxWords: number | null }> = {
+  "2-4": { label: "Ages 2 to 4", rule: "Two or three short, simple sentences per page (about 15 to 30 words).", sentences: [2, 3], maxWords: 30 },
+  "4-6": { label: "Ages 4 to 6", rule: "Two or three short sentences per page.", sentences: [2, 3], maxWords: null },
+  "6-8": { label: "Ages 6 to 8", rule: "A short paragraph per page (three to five sentences).", sentences: [3, 5], maxWords: null },
 };
 
 /** A pet's own book is read aloud to the family's children: pitched at the oldest level, which suits a longer story. */
