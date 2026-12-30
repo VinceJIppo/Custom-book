@@ -220,8 +220,8 @@ export async function recordOfBook(bookId: string, until?: Date): Promise<BookRe
 }
 
 /**
- * What a picture of a published sample is stored as. Its files stay for as long as a copy names them
- * (isSampleCopied), whatever happens to the book they came from. Never its public address: once the sample is
+ * What a picture of a published sample is stored as. Publishing it again or taking it down leaves the files a
+ * copy names (isSampleCopied), whatever happens to the book they came from. Never its public address: once the sample is
  * published again, that leads to the new picture.
  */
 const storedAs = (address: string | null | undefined) => address?.replace(/^\//, "") ?? null;

@@ -22,9 +22,6 @@ const ALSO = {
 type Place = { path: string; reading: Reading | null };
 const samePlace = (a: Place, b: Place) => a.path === b.path && a.reading?.ref === b.reading?.ref && String(a.reading?.page) === String(b.reading?.page);
 
-type Picks = { kind?: FeedbackKind; about?: FeedbackAbout; storyPage?: string };
-const pickedPage = (value: string | undefined) => (value === undefined || value === "all" ? value : Number(value));
-
 /**
  * A tester's note to us. `path` is the page it is about and `reading` the story on it. It is the same in the
  * window the Send feedback button opens and on /feedback, where it also sends before the page's code has
@@ -42,13 +39,13 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
   /** Where they were when they started writing: they may look at another page before they send it. */
   const [place, setPlace] = useState<Place>({ path, reading });
   const [written, setWritten] = useState(false);
-  /** What they ticked and picked, to go along when nothing is written yet and they have moved on to another page. */
-  const [picks, setPicks] = useState<Picks>({});
+  /** What they ticked, to go along when nothing is written yet and they have moved on to another page. */
+  const [ticks, setTicks] = useState<{ kind?: FeedbackKind; about?: FeedbackAbout }>({});
   /** The refused note they emptied and left: nothing of it comes back on another page's form. */
   const [putAway, setPutAway] = useState<FeedbackState | null>(null);
-  if (thanks && (written || Object.keys(picks).length)) {
+  if (thanks && (written || Object.keys(ticks).length)) {
     setWritten(false);
-    setPicks({});
+    setTicks({});
   }
   // A thank you that was read is put away with the window, so the next tap on the button has the form.
   const [wasOpen, setWasOpen] = useState(open);
@@ -58,7 +55,6 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
     if (open && !written && !samePlace(place, { path, reading })) {
       setPlace({ path, reading });
       setPutAway(state);
-      if (place.reading?.ref !== reading?.ref) setPicks(({ storyPage: _, ...rest }) => rest);
     }
   }
   if (thanks) {
@@ -121,7 +117,7 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
       onChange={(e) => {
         const fd = new FormData(e.currentTarget);
         const { name, value } = e.target as unknown as HTMLInputElement;
-        if (name === "kind" || name === "about" || name === "storyPage") setPicks((was) => ({ ...was, [name]: value }));
+        if (name === "kind" || name === "about") setTicks((was) => ({ ...was, [name]: value }));
         setWritten(!!String(fd.get("message")).trim() || fd.getAll("photos").some((f) => f instanceof File && f.size > 0));
       }}
       className="space-y-5"
@@ -129,9 +125,9 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
     >
       <input type="hidden" name="path" value={place.path} />
       <input type="hidden" name="reading" value={place.reading?.ref ?? ""} />
-      <KindPicker id="feedback-kind" chosen={typed?.kind ?? picks.kind} problem={problem("kind")} />
-      <AboutPicker id="feedback-about" chosen={typed?.about ?? picks.about ?? (place.reading ? null : likelyAbout(place.path))} problem={problem("about")} />
-      {place.reading && <PagePicker pages={place.reading.pages} chosen={typed?.storyPage ?? pickedPage(picks.storyPage) ?? place.reading.page} />}
+      <KindPicker id="feedback-kind" chosen={typed?.kind ?? ticks.kind} problem={problem("kind")} />
+      <AboutPicker id="feedback-about" chosen={typed?.about ?? ticks.about ?? (place.reading ? null : likelyAbout(place.path))} problem={problem("about")} />
+      {place.reading && <PagePicker pages={place.reading.pages} chosen={typed?.storyPage ?? place.reading.page} />}
       <label className="block min-w-0">
         <span className="label">In your own words</span>
         <textarea

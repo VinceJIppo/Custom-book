@@ -51,7 +51,7 @@ const dropFiles = (prefix: string) =>
     .deletePrefix(prefix)
     .catch((err) => log.warn("Couldn't delete the pictures of an earlier sample", { prefix, err: errorMessage(err) }));
 
-/** Deletes the pictures of a version that isn't public any more, unless a tester wrote about it: their feedback still shows them. */
+/** Deletes the pictures of a version that isn't public any more, unless a tester wrote about it: their feedback still shows them. Those stay, also once the feedback is deleted: they are small, and nobody in them is real. */
 async function dropVersion(storyId: string, version: string) {
   const prefix = samplePicturePrefix(storyId, version);
   // When that can't be told now, a few small pictures of made-up people stay behind.

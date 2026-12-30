@@ -444,6 +444,7 @@ test("a tester says a page is confusing, and an admin sees that page and how the
   await expect(picked).toHaveValue("0");
   // What is only ticked goes along to the page they turn to, and the page picked for them is the new one.
   await box.getByText("Confusing").click();
+  await picked.selectOption("5");
   await box.getByTestId("feedback-close").click();
   let on = "0";
   for (let i = 0; i < 12 && !(Number(on) > 1); i++) {
@@ -456,6 +457,7 @@ test("a tester says a page is confusing, and an admin sees that page and how the
     if (two) await expect(picked).toHaveJSProperty("required", true);
     await expect(box.getByRole("radio", { name: "Confusing" })).toBeChecked();
     on = two ? two[1] : await picked.inputValue();
+    if (i === 0) expect(on).not.toBe("5");
     await box.getByTestId("feedback-close").click();
     await expect(box).toBeHidden();
   }
