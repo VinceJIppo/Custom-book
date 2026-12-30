@@ -60,7 +60,11 @@ function PageTurner({ book, startAt }: { book: BookView; startAt: 0 | 1 }) {
   const [speaking, setSpeaking] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   // The closed book is 0 and the inside of its cover 1, then the pages. Two of them show at once when it lies open.
-  useReading(book.id, storyPagesOf(book), () => (current === 0 ? 0 : (book.pages[current - 2]?.storyNumber ?? (landscape ? (book.pages[current - 1]?.storyNumber ?? null) : null))));
+  useReading(book.id, storyPagesOf(book), () => {
+    if (current === 0) return 0;
+    const [one, other] = new Set([book.pages[current - 2], landscape ? book.pages[current - 1] : undefined].flatMap((p) => p?.storyNumber ?? []));
+    return one === undefined ? null : other === undefined ? one : [one, other];
+  });
   // False on the server and during hydration, true in browsers with speech synthesis.
   const canSpeak = useSyncExternalStore(
     noopSubscribe,

@@ -22,6 +22,14 @@ html:has(.ss-feedback) :is(.ss-code-note, .ss-bottom-note) {
   bottom: var(--feedback-room);
 }
 
+/* A wrapped gift covers the whole window, and its own button keeps clear of this one. */
+html:has(.gift-stage) .ss-feedback {
+  z-index: 41;
+}
+html:has(.ss-feedback) .gift-stage__inner {
+  padding-bottom: var(--feedback-room);
+}
+
 /* A whole screen on a phone, a card in the middle of a wider one. */
 .ss-feedback-window {
   width: 100%;

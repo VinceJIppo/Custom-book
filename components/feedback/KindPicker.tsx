@@ -1,4 +1,4 @@
-import { ABOUT_LABELS, FEEDBACK_ABOUT, FEEDBACK_KINDS, KIND_LABELS, type FeedbackAbout } from "@/lib/feedback/rules";
+import { ABOUT_LABELS, FEEDBACK_ABOUT, FEEDBACK_KINDS, KIND_LABELS, type FeedbackAbout, type FeedbackKind } from "@/lib/feedback/rules";
 
 /** One of a few, as big as a thumb. */
 function Choice<T extends string>({ id, name, legend, options, labels, chosen, problem }: { id: string; name: string; legend: string; options: readonly T[]; labels: Record<T, string>; chosen?: T | null; problem?: string }) {
@@ -23,7 +23,7 @@ function Choice<T extends string>({ id, name, legend, options, labels, chosen, p
 }
 
 /** What the feedback is: one of four. */
-export const KindPicker = ({ id, problem }: { id: string; problem?: string }) => <Choice id={id} name="kind" legend="What is it?" options={FEEDBACK_KINDS} labels={KIND_LABELS} problem={problem} />;
+export const KindPicker = ({ id, chosen, problem }: { id: string; chosen?: FeedbackKind | null; problem?: string }) => <Choice id={id} name="kind" legend="What is it?" options={FEEDBACK_KINDS} labels={KIND_LABELS} chosen={chosen} problem={problem} />;
 
 /** Which part of StoryStar it is about. */
 export const AboutPicker = ({ id, chosen, problem }: { id: string; chosen?: FeedbackAbout | null; problem?: string }) => (

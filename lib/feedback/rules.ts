@@ -77,6 +77,8 @@ export function aboutPage(path: string): PageAbout {
   const id = /^\/(books|orders|children|people|pets)\/([a-z0-9]{20,40})(?:\/(?:pages\/([a-z0-9]{20,40}))?|$)/.exec(path);
   if (id?.[1] === "books") return { bookId: id[2], ...(id[3] ? { pageId: id[3] } : {}) };
   if (id) return id[1] === "orders" ? { orderId: id[2] } : { personId: id[2] };
+  const printed = /^\/print\/([a-z0-9]{20,40})$/.exec(path);
+  if (printed) return { bookId: printed[1] };
   const sample = /^\/examples\/([a-z0-9-]{1,80})$/.exec(path);
   return sample ? { sampleOf: sample[1] } : {};
 }
@@ -93,6 +95,7 @@ const PAGES: ReadonlyArray<[RegExp, string]> = [
   [/^\/books\/[^/]+\/order/, "Checkout"],
   [/^\/books\/[^/]+\/gift/, "Sending a gift link"],
   [/^\/books\/[^/]+\/print/, "Print files"],
+  [/^\/print\//, "Print layout preview"],
   [/^\/books\/[^/]+\/(edit|pages)/, "Changing a book"],
   [/^\/books\/[^/]+/, "A book"],
   [/^\/orders\/[^/]+\/gift/, "Sending a gift link"],
@@ -111,6 +114,9 @@ const PAGES: ReadonlyArray<[RegExp, string]> = [
 ];
 /** A page's address in plain words, or the address itself. */
 export const pageName = (path: string) => PAGES.find(([at]) => at.test(path))?.[1] ?? path;
+
+/** The page of the story in view: its number, 0 for the cover, both when two lie open, or null when it is none of them. */
+export type StoryPageInView = number | [number, number] | null;
 
 /** The start of what was said, on one line. */
 export function gist(message: string, max: number): string {

@@ -241,7 +241,7 @@ export async function openPile(key: string): Promise<OpenedPile | null> {
 }
 
 /** One present of a link: its book to read, and the numbers of all the presents around it. */
-export async function openPresent(key: string, n: number): Promise<(Omit<OpenedGift, "bookId"> & { all: number[] }) | null> {
+export async function openPresent(key: string, n: number): Promise<(OpenedGift & { all: number[] }) | null> {
   const live = await livePile(key);
   const present = live?.pile.presents.find((p) => p.n === n);
   if (!live || !present) return null;
@@ -253,6 +253,7 @@ export async function openPresent(key: string, n: number): Promise<(Omit<OpenedG
     // The note is for all of them: it is on the page with the pile.
     gift: { to: present.to, from: pile.from, message: "", printed: pile.printed },
     ownerId: order.userId,
+    bookId: book.id,
     starring: isStar(present.to, book),
     view: giftComplete(book) ? await giftView(book, key, n) : null,
     printedComing: pile.printed && onTheWay(order),

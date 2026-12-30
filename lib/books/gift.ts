@@ -187,6 +187,9 @@ export async function giftView(book: BookWithPages, key: string, present?: numbe
   return { ...view, id: "", warnings: [], pages: view.pages.map((p) => ({ ...p, pageId: null })) };
 }
 
+/** The same book, with its id for the tester whose own it is: what they say with Send feedback is then about this book (components/feedback/reading.ts). */
+export const viewFor = (user: { id: string; testerAt: Date | null } | null, gift: { ownerId: string; bookId: string; view: BookView }): BookView => (user?.testerAt && user.id === gift.ownerId ? { ...gift.view, id: gift.bookId } : gift.view);
+
 /** How long a picture's private link works once handed out, and how long a browser may reuse it. */
 export const GIFT_PICTURE_TTL = 600;
 export const GIFT_PICTURE_REUSE = 240;

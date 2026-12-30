@@ -254,7 +254,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <Label>Helping us test StoryStar:</Label> only if you&apos;ve agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add, the last
-            few pages you opened and any errors on them, the kind of device and browser and the size of its window, and which version of StoryStar you were using. If it&apos;s about a book or a person&apos;s characters, we keep a copy of
+            few pages you opened and any errors on them, the kind of device and browser, the size of its window, whether you opened StoryStar from your home screen and in Daytime or Bedtime, and which version of StoryStar you were using. If it&apos;s about a book or a person&apos;s characters, we keep a copy of
             them as they were then, with your choices, the words, the pictures and how each was made, so we can find out why something came out wrong. We also keep the day you started and which questions you answered or skipped. A
             screenshot can show your child&apos;s name and picture, so only our own team sees it, and it is never emailed. If you tell us something in person or by text, we may note it with your name.
           </li>
@@ -536,7 +536,7 @@ export default function PrivacyPage() {
             holds only the word &ldquo;hidden&rdquo;, our server sets it, the page&apos;s own scripts can&apos;t read it, and it lasts a year. It isn&apos;t saved with your account.
           </li>
           <li>
-            <Label>ss-theme</Label> (saved in your browser) remembers whether you chose Daytime or Bedtime. It never leaves your browser.
+            <Label>ss-theme</Label> (saved in your browser) remembers whether you chose Daytime or Bedtime. It never leaves your browser, except that a tester&apos;s feedback says which of the two the page was in.
           </li>
           <li>
             <Label>ss-presents</Label> (saved in the browser of whoever opens a gift link with several books) remembers which presents have been unwrapped there, so the ones still to open are easy to see. It

@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
-import { whatIsRead, type Reading } from "@/components/feedback/reading";
+import { offerFeedback, whatIsRead, type Reading } from "@/components/feedback/reading";
 import { followTrail, notePage } from "@/components/feedback/trail";
 import { hideGiftKey } from "@/lib/books/giftLink";
 
@@ -73,6 +73,11 @@ export function FeedbackButton() {
       onStepBack = null;
     };
   }, [open]);
+  const latest = useRef(show);
+  useEffect(() => {
+    latest.current = show;
+  });
+  useEffect(() => offerFeedback(() => latest.current()), []);
   useEffect(() => followTrail(), []);
   useEffect(() => notePage(here), [here]);
   const looked = useRef(false);

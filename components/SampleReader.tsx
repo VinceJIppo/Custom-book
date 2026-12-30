@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Star } from "@/components/brand/Star";
 import { CAST_HEADING } from "@/components/CastPicker";
+import { useSendFeedback } from "@/components/feedback/reading";
 import { Flipbook } from "@/components/flipbook/Flipbook";
 import type { BookView } from "@/lib/books/viewTypes";
 
@@ -97,6 +98,7 @@ function SampleReader({ story, heroName, onPick, onClose }: { story: Story; hero
   const [sample, setSample] = useState<Sample | null>(null);
   const [problem, setProblem] = useState<"gone" | "failed" | null>(null);
   const [tries, setTries] = useState(0);
+  const sendFeedback = useSendFeedback();
 
   useEffect(() => {
     const el = dialog.current;
@@ -191,11 +193,17 @@ function SampleReader({ story, heroName, onPick, onClose }: { story: Story; hero
             </p>
           )}
         </div>
-        <div className="flex justify-center border-t border-line bg-paper-raised px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+        <div className="flex flex-wrap justify-center gap-3 border-t border-line bg-paper-raised px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
           <button type="button" onClick={onPick} className="ss-btn ss-btn--primary w-full sm:w-auto" data-testid="pick-sample-story">
             <Star />
             Pick this story
           </button>
+          {/* This window covers the button a tester has on every page. */}
+          {sendFeedback && (
+            <button type="button" onClick={sendFeedback} aria-haspopup="dialog" className="ss-btn ss-btn--secondary w-full sm:w-auto" data-testid="sample-feedback">
+              Send feedback
+            </button>
+          )}
         </div>
       </div>
     </dialog>

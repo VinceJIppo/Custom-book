@@ -39,15 +39,15 @@ export async function addFeedbackAction(_prev: AddState | null, fd: FormData): P
 export async function sortFeedbackAction(fd: FormData) {
   await admin();
   const id = text(fd, "id");
-  const book = text(fd, "bookId");
-  const given = book ? await giveBook(id, book) : null;
-  const res = given?.ok === false ? given : await sortFeedback(id, {
+  const sorted = await sortFeedback(id, {
     kind: text(fd, "kind"),
     about: text(fd, "about"),
     status: text(fd, "status"),
     adminNote: text(fd, "adminNote"),
     sameAsId: fd.has("sameAsId") ? text(fd, "sameAsId") : undefined,
   });
+  const given = fd.has("bookId") ? await giveBook(id, text(fd, "bookId")) : sorted;
+  const res = sorted.ok ? given : sorted;
   revalidatePath(LIST);
   redirect(`${LIST}/${encodeURIComponent(id)}?${res.ok ? "saved=1" : `error=${encodeURIComponent(res.message)}`}`);
 }

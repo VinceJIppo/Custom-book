@@ -3,10 +3,9 @@ import { BackLink } from "@/components/BackLink";
 import { Disclosure } from "@/components/Disclosure";
 import { isAdminEmail } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { asText, drawingFacts, making, type MadePage } from "@/lib/feedback/making";
-import type { BookRecord, FeedbackRecordData, PersonRecord } from "@/lib/feedback/record";
+import { asText, copyNote, drawingFacts, making, type MadePage } from "@/lib/feedback/making";
+import { pictureOf, type BookRecord, type FeedbackRecordData, type PersonRecord } from "@/lib/feedback/record";
 import { ABOUT_LABELS, KIND_LABELS, pageLabel, type FeedbackAbout, type FeedbackKind } from "@/lib/feedback/rules";
-import { screenUrl } from "@/lib/images/screen";
 import { requireOnboardedUser } from "@/lib/session";
 import { viewerTimes } from "@/lib/time";
 import { formatMomentFor } from "@/lib/time/format";
@@ -28,7 +27,7 @@ const Lines = ({ lines }: { lines: string[] }) => (
   </ul>
 );
 
-function PageCard({ page, url, meant }: { page: MadePage; url: string | null; meant: boolean }) {
+function PageCard({ page, url, earlier, meant }: { page: MadePage; url: string | null; earlier: Array<string | null>; meant: boolean }) {
   return (
     <li id={`page-${page.number}`} className="ss-card scroll-mt-24 space-y-3" data-testid={`made-page-${page.number}`}>
       <div className="flex flex-wrap items-center gap-2">
@@ -58,6 +57,19 @@ function PageCard({ page, url, meant }: { page: MadePage; url: string | null; me
           <div className="mt-3 space-y-4">
             <Facts rows={page.plan} />
             {page.history.length > 0 && <Lines lines={page.history} />}
+            {earlier.length > 0 && (
+              <div>
+                <p className="body-s m-0 text-ink-muted">Pictures it had before</p>
+                <ul className="m-0 mt-2 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
+                  {earlier.map((u, i) => (
+                    <li key={i} className="min-w-0">
+                      <RecordPicture url={u} alt={`An earlier picture: ${page.label}`} />
+                      <span className="body-s mt-1 block break-words">{page.earlier[i].name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </Disclosure>
       )}
@@ -67,13 +79,20 @@ function PageCard({ page, url, meant }: { page: MadePage; url: string | null; me
 
 async function bookMade({ r, note, when }: { r: BookRecord; note: { kind: string; about: string; message: string; storyPage: number | null; device: string }; when: When }) {
   const m = making(r, when);
-  const urls = await Promise.all(m.pages.map((p) => (p.picture ? screenUrl(p.picture) : null)));
-  const drawings = await Promise.all(r.drawings.map(async (d) => ({ ...d, url: d.picture && (await screenUrl(d.picture)) })));
+  const urls = await Promise.all(m.pages.map((p) => pictureOf(p.picture)));
+  const earlier = await Promise.all(m.pages.map((p) => Promise.all(p.earlier.map((e) => pictureOf(e.picture)))));
+  const drawings = await Promise.all(r.drawings.map(async (d) => ({ ...d, url: await pictureOf(d.picture) })));
+  const about = copyNote(r);
   return (
     <>
       <section className="ss-card space-y-3">
         <CopyText text={asText(note, r, when)} />
         <p className="body-s text-ink-muted">All of this page as text, with what they said at the top. {r.sample ? "Everyone in a sample book is made up." : "It has the child's name, age and looks in it, so mind who you give it to."}</p>
+        {about && (
+          <p className="body-s" data-testid="copy-note">
+            {about}
+          </p>
+        )}
       </section>
 
       <section className="ss-card space-y-3" data-testid="made-chosen">
@@ -101,6 +120,14 @@ async function bookMade({ r, note, when }: { r: BookRecord; note: { kind: string
           <h2 className="title">The plan</h2>
           <p className="body-s text-ink-muted">Made before a word was written.</p>
           <Facts rows={m.plan} />
+        </section>
+      )}
+
+      {m.set.length > 0 && (
+        <section className="ss-card space-y-3" data-testid="made-set">
+          <h2 className="title">What the pictures share</h2>
+          <p className="body-s text-ink-muted">Planned once, so every page shows the same places and things.</p>
+          <Facts rows={m.set} />
         </section>
       )}
 
@@ -134,10 +161,17 @@ async function bookMade({ r, note, when }: { r: BookRecord; note: { kind: string
         <h2 className="title">Page by page</h2>
         <ol className="m-0 list-none space-y-3 p-0">
           {m.pages.map((p, i) => (
-            <PageCard key={p.number} page={p} url={urls[i]} meant={note.storyPage === p.number} />
+            <PageCard key={p.number} page={p} url={urls[i]} earlier={earlier[i]} meant={note.storyPage === p.number} />
           ))}
         </ol>
       </section>
+
+      {m.around.length > 0 && (
+        <section className="ss-card space-y-3" data-testid="made-around">
+          <h2 className="title">Its other words</h2>
+          <Facts rows={m.around} />
+        </section>
+      )}
 
       <section className="ss-card">
         <Disclosure summary="Every step of making it" summaryClassName="ss-summary">
@@ -152,7 +186,7 @@ async function bookMade({ r, note, when }: { r: BookRecord; note: { kind: string
 
 async function personMade({ r, when }: { r: PersonRecord; when: When }) {
   const { who, drawings, steps } = drawingFacts(r, when);
-  const urls = await Promise.all(drawings.map((d) => Promise.all(d.pictures.map((k) => screenUrl(k)))));
+  const urls = await Promise.all(drawings.map((d) => Promise.all(d.pictures.map((k) => pictureOf(k)))));
   return (
     <>
       <section className="ss-card space-y-3">
@@ -202,7 +236,7 @@ export default async function HowItWasMade({ params }: { params: Promise<{ id: s
       <div>
         <h1 className="heading">How it was made</h1>
         <p className="mt-2 break-words text-ink-muted">
-          {r.kind === "book" ? (r.title ? `${r.title}, just` : "Their book, just") : `${r.person.nickname || r.person.name}'s drawings, just`} as it was on {times.moment(new Date(r.at))}, when this was sent. Changes since then don&apos;t show here.
+          {r.kind === "book" ? (r.title ? `${r.title}, just` : "Their book, just") : `${r.person.nickname || r.person.name}'s drawings, just`} as it was on {times.moment(new Date(r.at))}, {r.kind === "book" && r.picked ? "when it was picked here" : "when this was sent"}. Changes since then don&apos;t show here.
         </p>
       </div>
       <section className="ss-card ss-card--sunk space-y-2">

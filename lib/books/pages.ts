@@ -270,8 +270,8 @@ export async function movePage(userId: string, pageId: string, direction: "up" |
   if (j < 0 || j >= story.length) return { ok: false, message: "That page can't move further." };
   const other = story[j];
   await db.$transaction([
-    db.page.update({ where: { id: page.id }, data: { index: other.index, storyNumber: other.storyNumber } }),
-    db.page.update({ where: { id: other.id }, data: { index: page.index, storyNumber: page.storyNumber } }),
+    db.page.update({ where: { id: page.id }, data: { index: other.index, storyNumber: other.storyNumber, firstNumber: page.firstNumber ?? page.storyNumber } }),
+    db.page.update({ where: { id: other.id }, data: { index: page.index, storyNumber: page.storyNumber, firstNumber: other.firstNumber ?? other.storyNumber } }),
   ]);
   return { ok: true };
 }
@@ -306,6 +306,8 @@ export async function restoreVersion(userId: string, pageId: string, versionId: 
         imageKey: v.imageKey,
         workingImageKey: v.workingImageKey,
         imageStatus: v.imageKey ? "ready" : page.imageStatus,
+        // What the check said was about the other picture.
+        ...(v.imageKey === page.imageKey ? {} : { qaScore: null, qaIssues: [] }),
       },
     });
   });

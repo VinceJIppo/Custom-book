@@ -8,13 +8,15 @@ import HowItWasMade from "@/app/admin/feedback/[id]/made/[record]/page";
 import { sortFeedbackAction } from "@/app/admin/feedback/actions";
 import BookPage from "@/app/books/[id]/page";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
+import { movePage, restoreVersion } from "@/lib/books/pages";
 import { createAndStartBook } from "@/lib/books/service";
+import { buildBookView } from "@/lib/books/view";
 import { deleteCharacterSheet } from "@/lib/characters/service";
 import { createChild, deleteChildEverything } from "@/lib/children/service";
 import { resetConfigCache } from "@/lib/config";
 import { db } from "@/lib/db";
 import { asText, drawingFacts, making } from "@/lib/feedback/making";
-import { recordOfBook, type BookRecord, type PersonRecord } from "@/lib/feedback/record";
+import { recordOfBook, STEP_NAMES, type BookRecord, type PersonRecord } from "@/lib/feedback/record";
 import { QUESTIONS } from "@/lib/feedback/rules";
 import { addFeedback, answerQuestion, booksToPick, feedbackBoard, giveBook, sendFeedback, type SentFeedback } from "@/lib/feedback/service";
 import { startTesting } from "@/lib/feedback/testers";
@@ -105,15 +107,29 @@ describe("the copy kept with feedback about a book", () => {
     expect((await send({ path: `/orders/${order.id}`, about: "print" })).records.map((r) => r.bookId).sort()).toEqual([book.id, other.id].sort());
 
     const sample = await made(await samplesUser());
-    await db.sampleBook.create({ data: { storyId: "teddys-kite", bookId: sample.id, title: "Sample", cover: "cover.webp", view: {}, version: "v1", contentKey: "k" } });
+    const view = await buildBookView(await db.book.findUniqueOrThrow({ where: { id: sample.id }, include: { pages: { orderBy: { index: "asc" } } } }), { resolveUrl: (k) => `/samples/teddys-kite/v1/${k.split("/").at(-1)}` });
+    await db.sampleBook.create({ data: { storyId: "teddys-kite", bookId: sample.id, title: "Sample", cover: "cover.webp", view: view as unknown as Prisma.InputJsonValue, version: "v1", contentKey: view.contentKey, publishedAt: new Date(Date.now() + 1000) } });
     for (const where of [{ path: "/examples/teddys-kite" }, { path: "/books/new", reading: "sample-teddys-kite" }]) {
       const f = await send({ ...where, storyPage: "2" });
-      expect(f).toMatchObject({ bookId: sample.id, storyPage: 2, records: [{ bookId: null, data: { sample: true } }] });
+      expect(f).toMatchObject({ bookId: sample.id, storyPage: 2, records: [{ bookId: null, data: { sample: true, title: sample.title } }] });
+      expect(f.records[0].data).not.toHaveProperty("published");
     }
+    // Its book is changed after it was published: everyone still reads the published words, with that book's plan.
+    const words = sample.pages[1].text;
+    await db.page.update({ where: { id: sample.pages[1].id }, data: { text: "New words nobody has read.", version: { increment: 1 } } });
+    const changed = (await send({ path: "/examples/teddys-kite", storyPage: "2" })).records[0].data as unknown as BookRecord;
+    expect(changed).toMatchObject({ published: "changed", title: "Sample", sample: true, plan: expect.any(Object) });
+    expect(changed.pages.find((p) => p.number === 2)).toMatchObject({ words, picture: expect.stringMatching(/^\/samples\/teddys-kite\/v1\//), scene: expect.any(Object) });
+    expect(JSON.stringify(changed.pages)).not.toContain("New words nobody has read.");
     // The sample is made again from the start: what was said about the old one still shows it.
     await db.book.delete({ where: { id: sample.id } });
-    expect(await db.feedbackRecord.count({ where: { bookId: null } })).toBe(2);
-    expect((await send({ path: "/examples/teddys-kite" })).records).toEqual([]);
+    expect(await db.feedbackRecord.count({ where: { bookId: null } })).toBe(3);
+    const gone = await send({ path: "/examples/teddys-kite", storyPage: "2" });
+    expect(gone).toMatchObject({ bookId: null, storyPage: 2, records: [{ data: { published: "gone", title: "Sample", star: { firstName: "Teddy" }, steps: [] } }] });
+    session.user = admin;
+    const html = await madePage(gone.id, gone.records[0].id);
+    for (const s of ["deleted since, so how it was made isn&#x27;t here", "They meant this one", 'src="/samples/teddys-kite/v1/']) expect(html, s).toContain(s);
+    expect(making(gone.records[0].data as unknown as BookRecord, String).pages).toHaveLength(17);
   });
 
   it("is never of someone else's book, and a page the book hasn't got is left out", async () => {
@@ -123,6 +139,16 @@ describe("the copy kept with feedback about a book", () => {
     for (const storyPage of ["99", "x", "-1", ""]) expect((await send({ path: `/books/${mine.id}`, storyPage })).storyPage, storyPage).toBeNull();
     // On the page where one of its pages is changed, that is the one.
     expect((await send({ path: `/books/${mine.id}/pages/${mine.pages[6].id}` })).storyPage).toBe(7);
+  });
+
+  it("keeps nothing that was asked for the drawing of someone who is only in the story", async () => {
+    const book = await made();
+    const nana = await createChild(tester.id, { firstName: "Rose", nickname: "Nana", age: 7, pronouns: "she", favorites: {}, friends: [] } as never);
+    const sheet = await db.characterSheet.create({ data: { childId: (nana as { id: string }).id, style: "bold-comic", note: "a zigzag plaster", status: "approved", imageKeys: ["n.png"], selectedIndex: 0 } });
+    await db.book.update({ where: { id: book.id }, data: { castSnapshot: [{ name: "Nana", characterSheetId: sheet.id }] } });
+    const { data } = (await send({ path: `/books/${book.id}` })).records[0];
+    expect((data as unknown as BookRecord).drawings).toEqual(expect.arrayContaining([{ name: "Nana", picture: "n.png", style: "bold-comic", round: 1 }]));
+    expect(JSON.stringify(data)).not.toContain("zigzag");
   });
 
   it("goes with the book and with the child, while what was said stays", async () => {
@@ -145,11 +171,17 @@ describe("the copy kept with feedback about a book", () => {
 });
 
 describe("the copy kept with feedback about a character", () => {
-  it("holds each drawing with how it was asked for, and goes when a drawing or the person is deleted", async () => {
+  it("holds each drawing with how it was asked for, without the ones deleted since, and goes with the last one", async () => {
     const child = await createChild(tester.id, { firstName: "Theodore", nickname: "Teddy", age: 5, pronouns: "he", favorites: {}, friends: [] } as never);
     if (!child.ok) throw new Error("no child");
     const sheet = await db.characterSheet.create({ data: { childId: child.id, style: "painted-whimsy", round: 2, note: "curlier hair", status: "approved", imageKeys: ["a.png", "b.png"], selectedIndex: 1, bible: { hair: "short brown curls", glasses: "none" } } });
+    const older = await db.characterSheet.create({ data: { childId: child.id, style: "bold-comic", note: "a rounder chin", status: "approved", imageKeys: ["c.png"], selectedIndex: 0, createdAt: new Date(Date.now() - 60_000) } });
+    await db.generationJob.create({ data: { type: "character.sheet", status: "succeeded", payload: { sheetId: older.id, note: "a rounder chin" }, userId: tester.id, childId: child.id } });
     const f = await send({ path: `/children/${child.id}/character`, about: "pictures", message: "His nose is wrong" });
+    // One of two drawings is deleted: the copy keeps the other.
+    expect((await deleteCharacterSheet(tester.id, older.id)).ok).toBe(true);
+    f.records = await db.feedbackRecord.findMany();
+    expect(JSON.stringify(f.records)).not.toMatch(/rounder chin|c\.png/);
     expect(f).toMatchObject({ bookId: null, records: [{ childId: child.id, bookId: null }] });
     const r = f.records[0].data as unknown as PersonRecord;
     const { who, drawings } = drawingFacts(r, (iso) => iso.slice(0, 4));
@@ -215,14 +247,67 @@ describe("how it was made in plain words", () => {
       { name: "First draft: sent back to be fixed", match: "62% of the plan came through to a first-time listener", overall: "Warm, but the kite appears from nowhere.", retelling: "He wanted a kite. I don't know why it broke.", issues: ["Page 1: Nobody says where the kite came from. Fix: Show him making it. (serious)", "The ending rushes. Fix: Slow it down."] },
       { name: "Second draft: passed", match: "", overall: "Clear now.", retelling: "", issues: [] },
     ]);
-    expect(m.pictureCheck).toEqual(["Page 1: Teddy: a green coat. Should be: a yellow coat", "Painted again because of it: page 1"]);
+    expect(m.pictureCheck).toEqual(["Page 1: Teddy: a green coat. Should be: a yellow coat", "Sent to be painted again: page 1"]);
     expect(m.pages).toHaveLength(17);
     expect(m.pages[0]).toMatchObject({ number: 0, label: "The cover", plan: [["The picture", "Teddy holds the kite up high"], ["Had to show", "the red kite"]] });
     // The opening's plan replaced the first one.
-    expect(m.pages[1]).toMatchObject({ number: 1, words: book.first.text, issues: ["Story: the kite is missing", "Looks like the drawings: 71%"] });
+    expect(m.pages[1]).toMatchObject({ number: 1, words: book.first.text, issues: ["Story: the kite is missing", "Lowest score: 71% (for looking like the drawings, or for showing what the words say)"] });
     expect(m.pages[1].plan).toEqual(expect.arrayContaining([["What had to happen", "Teddy flies his kite"], ["Why it follows", "It is Saturday"], ["Had to show", "the red kite. a yellow coat"], ["Not in this picture", "Pip"]]));
     expect(m.pages[1].history.join()).toMatch(/noon: Painted the picture/);
     expect(m.steps[0]).toMatch(/^noon: Planned the story/);
+  });
+
+  it("follows a page that was moved, words that were changed twice and a picture that was replaced", async () => {
+    const book = await withPlan();
+    const [one, two] = book.pages;
+    await db.book.update({ where: { id: book.id }, data: { dedication: "For Nana", backBlurb: "A windy day out.", outline: { ...PLAN, set: { world: "Low green hills", places: [{ id: "hill", name: "Windy Hill", layout: "one oak on top" }], props: [{ name: "The kite", look: "red with a white tail" }] } } } });
+    for (const [version, text, imageKey] of [[1, "First words.", null], [2, "Second words.", "old.png"], [3, one.text, "old.png"]] as const) await db.pageVersion.create({ data: { pageId: one.id, version, text, layout: one.layout, textZone: one.textZone, imageKey, note: `Change ${version}` } });
+    expect((await movePage(tester.id, one.id, "down")).ok).toBe(true);
+    const r = (await recordOfBook(book.id))!;
+    const m = making(r, () => "noon");
+    const [at1, at2] = [m.pages[1], m.pages[2]];
+    expect(at1).toMatchObject({ words: two.text });
+    expect(at1.plan).toContainEqual(["Moved", "It was written as page 2"]);
+    expect(at1.plan).not.toContainEqual(["What had to happen", "Teddy flies his kite"]);
+    // Its plan and what the checks said about it went with it.
+    expect(at2).toMatchObject({ words: one.text, firstWords: "First words.", earlier: [{ name: "Until noon", picture: "old.png" }] });
+    expect(at2.plan).toEqual(expect.arrayContaining([["Moved", "It was written as page 1"], ["What had to happen", "Teddy flies his kite"]]));
+    expect(m.checks[0].issues[0]).toMatch(/^Page 2: Nobody says/);
+    expect(m.pictureCheck).toEqual(["Page 2: Teddy: a green coat. Should be: a yellow coat", "Sent to be painted again: page 2"]);
+    expect(at2.history).toEqual(expect.arrayContaining(["noon: Change 1 (version 1 until then)", 'noon: Change 2 (version 2 until then). The words before: "Second words."', "noon: Change 3 (version 3 until then)"]));
+    expect(m.set).toEqual([["The land", "Low green hills"], ["Windy Hill", "one oak on top"], ["The kite", "red with a white tail"]]);
+    expect(m.around).toEqual([["Dedication", "For Nana"], ["Back cover", "A windy day out."]]);
+    // Moved back: it is where it was written again.
+    expect((await movePage(tester.id, one.id, "up")).ok).toBe(true);
+    expect(making((await recordOfBook(book.id))!, String).pages.flatMap((p) => p.plan.filter(([n]) => n === "Moved"))).toEqual([]);
+    // A picture put back has no score from the one it replaces.
+    const old = await db.pageVersion.findFirstOrThrow({ where: { pageId: one.id, version: 2 } });
+    expect((await restoreVersion(tester.id, one.id, old.id)).ok).toBe(true);
+    expect(await db.page.findUniqueOrThrow({ where: { id: one.id } })).toMatchObject({ imageKey: "old.png", qaScore: null, qaIssues: [] });
+
+    const f = await send({ path: `/books/${book.id}` });
+    session.user = admin;
+    const html = await madePage(f.id, f.records[0].id);
+    for (const s of ["What the pictures share", "Windy Hill", "Its other words", "Pictures it had before"]) expect(html, s).toContain(s);
+  });
+
+  it("tells each step as it went, and leaves out what isn't about making the book", async () => {
+    const book = await made();
+    const job = (type: string, payload: object = {}, more: object = {}) => db.generationJob.create({ data: { type, payload, status: "succeeded", userId: tester.id, bookId: book.id, ...more } });
+    await db.generationJob.deleteMany({ where: { bookId: book.id } });
+    for (let i = 0; i < 5; i++) await job("book.batch.poll");
+    await job("page.revise", { note: "make it rhyme", failed: "The writer was too busy" });
+    await job("page.revise", { note: "make it shorter", unchanged: true });
+    await job("page.illustrate", { fix: "Draw the coat yellow." }, { pageId: book.pages[0].id, result: { kept: true } });
+    for (const type of ["order.submit", "order.status", "book.sweep", "export.booklet", "book.finalize"]) await job(type);
+    const { steps } = making((await recordOfBook(book.id))!, () => "noon");
+    expect(steps).toEqual([
+      "noon: Looked for the overnight pictures (5 times)",
+      "noon: Rewrote words when asked (failed). Asked for: make it rhyme. Error: The writer was too busy",
+      "noon: Rewrote words when asked. Asked for: make it shorter. It changed nothing",
+      "noon: Painted the picture for page 1. Asked for: Draw the coat yellow. The new picture wasn't better, so the old one was kept",
+    ]);
+    expect(Object.values(STEP_NAMES).every((n) => /^[A-Z][^.]*$/.test(n))).toBe(true);
   });
 
   it("reads a copy with nothing in it, as from a book that never got written", async () => {
@@ -270,7 +355,23 @@ describe("how it was made in plain words", () => {
     await sortFeedbackAction(form({ id, status: "planned", kind: "confusing", about: "pictures", bookId: book.id })).catch(() => undefined);
     expect(await f()).toMatchObject({ bookId: book.id, status: "planned", about: "pictures" });
     expect(await db.feedbackRecord.findMany({ select: { bookId: true, feedbackId: true } })).toEqual([{ bookId: book.id, feedbackId: id }]);
-    expect(await item(id)).not.toContain('data-testid="give-book"');
+    const copy = await db.feedbackRecord.findFirstOrThrow();
+    expect(await madePage(id, copy.id)).toContain("when it was picked here");
+    expect(asText(await f(), copy.data as unknown as BookRecord, () => "noon")).toContain("An admin picked the book later");
+    // Saved again, or twice at once: still the one copy.
+    const again = (o: Record<string, string>) => sortFeedbackAction(form({ id, status: "planned", kind: "confusing", about: "pictures", bookId: book.id, ...o })).then(() => "", (e: { digest?: string }) => decodeURIComponent(e.digest ?? ""));
+    expect(await again({})).toContain("saved=1");
+    expect(await db.feedbackRecord.findMany({ select: { id: true } })).toEqual([{ id: copy.id }]);
+    // A note is kept even when what was picked beside it is gone.
+    expect(await again({ adminNote: "Fix the opening", sameAsId: "gone" })).toContain("The rest is saved");
+    expect(await again({ adminNote: "Fix the opening and the end", bookId: other.id })).toContain("isn't in their list");
+    expect(await f()).toMatchObject({ adminNote: "Fix the opening and the end", bookId: book.id });
+    // The wrong book was picked: another takes its place, or none.
+    const second = await made();
+    await again({ bookId: second.id });
+    expect(await db.feedbackRecord.findMany({ select: { bookId: true } })).toEqual([{ bookId: second.id }]);
+    await again({ bookId: "" });
+    expect(await db.feedbackRecord.count()).toBe(0);
     // What is about the pictures can be read on its own.
     expect((await feedbackBoard("planned", "pictures")).rows.map((r) => r.id)).toEqual([id]);
     expect(await feedbackBoard("planned", "site")).toMatchObject({ rows: [], total: 0, counts: { planned: 0 } });
@@ -288,6 +389,9 @@ describe("what a tester is offered", () => {
     expect(html).toContain('<input type="hidden" name="reading" value="book1"/>');
     expect(html).not.toMatch(/name="about"[^>]*checked/);
     expect(html).toContain("a copy of this book as it is now and how it was made");
+    // With two pages open it asks which.
+    const open = renderToStaticMarkup(createElement(FeedbackForm, { path: "/books/x", reading: { ref: "book1", pages, page: [1, 2] } }));
+    expect(open).toMatch(/<select name="storyPage" required=""[^>]*><option value="" disabled="" selected="">Page 1 or page 2\?<\/option><option value="all">/);
     // Anywhere else it is about the website, unless they say otherwise.
     const cart = at("/cart", null, false);
     expect(cart).not.toContain('name="storyPage"');

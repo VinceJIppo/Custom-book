@@ -8,7 +8,7 @@ import { ART_STYLE_LABELS } from "../schemas/theme";
 import { READING_LEVEL_RULES } from "../schemas/book";
 import { VOICES } from "../schemas/voices";
 import { bookStatusLabel } from "../books/statusLabels";
-import type { BookRecord, PersonRecord, RecordPage, RecordStep } from "./record";
+import { STEP_NAMES, type BookRecord, type PersonRecord, type RecordPage, type RecordStep } from "./record";
 import { ABOUT_LABELS, KIND_LABELS, pageLabel, type FeedbackAbout, type FeedbackKind } from "./rules";
 
 /** A name and what it says, for a list of facts. */
@@ -22,6 +22,8 @@ export interface MadePage {
   /** The words as first written, when they were changed since. */
   firstWords?: string;
   picture: string | null;
+  /** The pictures it had before, the oldest first. */
+  earlier: Array<{ name: string; picture: string }>;
   /** What its picture was checked for and didn't get right. */
   issues: string[];
   /** The plan for its words and its picture. */
@@ -47,6 +49,10 @@ export interface Making {
   chosen: Fact[];
   people: Fact[];
   plan: Fact[];
+  /** The land, the places and the things its pictures share. */
+  set: Fact[];
+  /** Its words outside the story: the dedication and the back cover. */
+  around: Fact[];
   checks: Check[];
   /** What didn't match from picture to picture. */
   pictureCheck: string[];
@@ -65,6 +71,8 @@ function say(v: unknown): string {
   if (Array.isArray(v)) return v.map(say).filter(Boolean).join(", ");
   return "";
 }
+/** Names of places and things are kept as "the oak". */
+const named = (v: unknown) => say(v).replace(/^./, (c) => c.toUpperCase());
 const facts = (rows: Array<[string, unknown]>): Fact[] => rows.flatMap(([name, v]) => (say(v) ? [[name, say(v)] as Fact] : []));
 /** Everything filled in on something, "hair: curly; eyes: brown". */
 const looks = (v: unknown): string =>
@@ -76,37 +84,22 @@ const labelIn = (labels: Record<string, unknown>, key: unknown) => {
   return typeof found === "string" ? found : say(obj(found).label) || say(key);
 };
 
-const STEPS: Record<string, string> = {
-  "book.outline": "Planned the story",
-  "book.pages": "Wrote the words and edited them",
-  "page.revise": "Rewrote words when asked",
-  "book.artdirect": "Planned the pictures",
-  "book.set": "Drew the place the story happens in",
-  "book.batch": "Sent the pictures to the overnight queue",
-  "book.batch.poll": "Looked for the overnight pictures",
-  "book.cover": "Painted the cover",
-  "page.illustrate": "Painted the picture",
-  "page.edit": "Changed the picture",
-  "book.check": "Compared all the pictures",
-  "book.export": "Made the print files",
-  "export.validate": "Had the print files checked",
-  "character.sheet": "Drew the character",
-  "character.bible": "Described the drawing",
-};
+const OUTCOMES = { kept: ". The new picture wasn't better, so the old one was kept", unchanged: ". It changed nothing" };
 const DONE: Record<string, string> = { queued: "waiting", running: "under way", failed: "failed", cancelled: "stopped" };
 
 /** "Painted the picture on page 4: 41 seconds, 2 tries, gemini-x." `when` writes its time. */
 function stepLine(s: RecordStep, when: (iso: string) => string): string {
-  const what = `${STEPS[s.type] ?? s.type}${s.page ? ` for page ${s.page}` : ""}`;
+  const what = `${STEP_NAMES[s.type] ?? "Another step"}${s.page ? ` for page ${s.page}` : ""}`;
   const how = [
     DONE[s.status],
+    s.times && `${s.times} times`,
     s.seconds !== null && (s.seconds < 90 ? `${s.seconds} seconds` : `${Math.round(s.seconds / 60)} minutes`),
     s.tries > 1 && `${s.tries} tries`,
     s.draws && s.draws > 1 && `${s.draws} drawings`,
     s.model,
     s.site && `site version ${s.site}`,
   ].filter(Boolean);
-  return `${when(s.at)}: ${what}${how.length ? ` (${how.join(", ")})` : ""}${s.asked ? `. Asked for: ${s.asked}` : ""}${s.error ? `. Error: ${s.error}` : ""}`;
+  return `${when(s.at)}: ${what}${how.length ? ` (${how.join(", ")})` : ""}${s.asked ? `. Asked for: ${s.asked.replace(/[.\s]+$/, "")}` : ""}${s.outcome ? OUTCOMES[s.outcome] : ""}${s.error ? `. Error: ${s.error}` : ""}`;
 }
 
 /** Who someone in the story is: their age or kind, and how they were described to the writer. */
@@ -119,12 +112,13 @@ function personFact(raw: unknown): Fact | null {
   return [name, [say(p.relationship) || say(p.species) || (p.kind === "grownup" ? "a grown-up" : ""), age, say(p.about), p.look && `looks: ${say(p.look)}`, love && `loves ${love}`, p.part && `their part: ${say(p.part)}`].filter(Boolean).join("; ")];
 }
 
-/** The plan for one page: what had to happen on it, and what its picture had to show. */
-function pagePlan(number: number, scene: unknown, beats: unknown[]): Fact[] {
-  const beat = obj(beats.find((b) => obj(b).pageNumber === number));
+/** The plan for one page: what had to happen on it, and what its picture had to show. `was`: the number it was written as, when it has been moved since. */
+function pagePlan(number: number, scene: unknown, beats: unknown[], was?: number): Fact[] {
+  const beat = obj(beats.find((b) => obj(b).pageNumber === (was ?? number)));
   const s = obj(scene);
   const plan = obj(s.plan);
   return facts([
+    ["Moved", was && `It was written as page ${was}`],
     ["What had to happen", beat.summary],
     ["Why it follows", beat.causeFromPrevious],
     ["The picture", s.action],
@@ -139,8 +133,6 @@ function pagePlan(number: number, scene: unknown, beats: unknown[]): Fact[] {
   ]);
 }
 
-const ISSUE_PAGE = (i: Loose) => (typeof i.page === "number" && i.page > 0 ? `Page ${i.page}: ` : "");
-
 /** `when`: how a time is written. */
 export function making(r: BookRecord, when: (iso: string) => string): Making {
   const o = obj(r.options);
@@ -153,8 +145,18 @@ export function making(r: BookRecord, when: (iso: string) => string): Making {
   const check = obj(p.bookCheck);
   const scenes = obj(p);
   const ROUND: Record<string, string> = { draft: "First draft", rewrite: "Second draft", verse: "In rhyme" };
+  // What the checks say goes by the numbers of that time. A redraw of the whole book checks it with the numbers it has then.
+  const now = new Map(r.pages.flatMap((x) => (x.wasNumber && x.number ? [[x.wasNumber, x.number] as const] : [])));
+  const pageOf = (n: unknown) => (typeof n === "number" ? (now.get(n) ?? n) : 0);
+  const checkedPage = (n: unknown) => (p.wholeRedraw ? Number(n) || 0 : pageOf(n));
+  const at = (n: number) => (n > 0 ? `Page ${n}: ` : "");
+  const set = obj(p.set);
+  const wordsBefore = (page: RecordPage, i: number) => {
+    const { words } = page.changes[i];
+    return i > 0 && words !== page.changes[i - 1].words && words !== (page.changes[i + 1]?.words ?? page.words) ? `. The words before: "${words}"` : "";
+  };
   const historyOf = (n: number, page?: RecordPage) =>
-    [...(page?.changes ?? []).map((c) => ({ at: c.at, line: `${when(c.at)}: ${c.note || "Changed"}` })), ...r.steps.filter((s) => s.page === n).map((s) => ({ at: s.at, line: stepLine({ ...s, page: null }, when) }))]
+    [...(page?.changes ?? []).map((c, i) => ({ at: c.at, line: `${when(c.at)}: ${c.note || "Changed"} (version ${c.version} until then)${wordsBefore(page!, i)}` })), ...r.steps.filter((s) => s.page === n).map((s) => ({ at: s.at, line: stepLine({ ...s, page: null }, when) }))]
       .sort((a, b) => a.at.localeCompare(b.at))
       .map((x) => x.line);
   return {
@@ -195,10 +197,19 @@ export function making(r: BookRecord, when: (iso: string) => string): Making {
       ["As a child would tell it", list(p.kidSummary).map(say).join(" ")],
       ...list(p.characters).map((c): [string, unknown] => [`${say(obj(c).name)} looks like`, [say(obj(c).species), say(obj(c).look)].filter(Boolean).join(". ")]),
     ]),
+    set: facts([
+      ["The land", set.world],
+      ...list(set.places).map((x): [string, unknown] => [named(obj(x).name), obj(x).layout]),
+      ...list(set.props).map((x): [string, unknown] => [named(obj(x).name), obj(x).look]),
+    ]),
+    around: facts([
+      ["Dedication", r.dedication],
+      ["Back cover", r.backBlurb],
+    ]),
     checks: list(p.editorNotes).map((raw) => {
       const c = obj(raw);
       const issues = list(c.issues).map(obj);
-      const line = (i: Loose) => `${ISSUE_PAGE(i)}${say(i.problem)}${i.fix ? ` Fix: ${say(i.fix)}` : ""}`;
+      const line = (i: Loose) => `${at(pageOf(i.page))}${say(i.problem)}${i.fix ? ` Fix: ${say(i.fix)}` : ""}`;
       return {
         name: `${ROUND[say(c.round)] ?? "Check"}: ${c.verdict === "pass" ? "passed" : "sent back to be fixed"}`,
         match: typeof c.retellingMatch === "number" ? `${Math.round(c.retellingMatch * 100)}% of the plan came through to a first-time listener` : "",
@@ -211,25 +222,28 @@ export function making(r: BookRecord, when: (iso: string) => string): Making {
       ...(check.failed ? [`The check didn't finish: ${say(check.reason)}`] : []),
       ...list(check.breaks).map((b) => {
         const x = obj(b);
-        return `${ISSUE_PAGE(x)}${say(x.subject)}: ${say(x.seen)}. Should be: ${say(x.expected)}`;
+        return `${at(checkedPage(x.page))}${say(x.subject)}: ${say(x.seen)}. Should be: ${say(x.expected)}`;
       }),
-      ...(list(check.redrawn).length ? [`Painted again because of it: page ${say(check.redrawn)}`] : []),
+      ...(list(check.redrawn).length ? [`Sent to be painted again: page ${say(list(check.redrawn).map(checkedPage))}`] : []),
     ],
     pages: [
-      { number: 0, label: pageLabel(0), words: r.title, picture: r.cover, issues: [], plan: pagePlan(0, scenes.coverScene, []), history: historyOf(0) },
+      { number: 0, label: pageLabel(0), words: r.title, picture: r.cover, earlier: [], issues: [], plan: pagePlan(0, scenes.coverScene, []), history: historyOf(0) },
       ...r.pages
         .filter((x) => x.kind === "story" && x.number !== null)
         .map((x) => {
           const first = x.changes[0]?.words;
-          const score = x.score === null ? [] : [`Looks like the drawings: ${Math.round(x.score * 100)}%`];
+          // The lower of two scores, and which one isn't kept (lib/jobs/handlers/illustrate.ts).
+          const score = x.score === null ? [] : [`Lowest score: ${Math.round(x.score * 100)}% (for looking like the drawings, or for showing what the words say)`];
+          const had = x.changes.filter((c, i) => c.picture && c.picture !== (x.changes[i + 1]?.picture ?? x.picture));
           return {
             number: x.number!,
             label: pageLabel(x.number!),
             words: x.words,
             ...(first && first !== x.words ? { firstWords: first } : {}),
             picture: x.picture,
+            earlier: had.map((c) => ({ name: `Until ${when(c.at)}`, picture: c.picture! })),
             issues: x.picture ? [...x.issues, ...score] : [],
-            plan: pagePlan(x.number!, x.scene, beats),
+            plan: pagePlan(x.number!, x.scene, beats, x.wasNumber),
             history: historyOf(x.number!, x),
           };
         }),
@@ -268,6 +282,15 @@ export function drawingFacts(r: PersonRecord, when: (iso: string) => string): { 
 const block = (title: string, lines: string[]) => (lines.length ? [`## ${title}`, ...lines, ""] : []);
 const row = ([name, says]: Fact) => `${name}: ${says}`;
 
+/** What the copy is of, when it isn't simply the book as it was when they wrote. */
+export const copyNote = (r: BookRecord): string =>
+  [
+    r.picked && "An admin picked the book later, so it may have changed after they said this.",
+    r.published && `This is the sample as everyone read it. The book it was made in has been ${r.published === "gone" ? "deleted since, so how it was made isn't here" : "changed since, so the plan and the steps are from the day it was published"}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
 /** What was said and everything above, as plain text to paste into a chat. */
 export function asText(f: { kind: string; about: string; message: string; storyPage: number | null; device: string }, r: BookRecord, when: (iso: string) => string): string {
   const m = making(r, when);
@@ -275,15 +298,17 @@ export function asText(f: { kind: string; about: string; message: string; storyP
     `# ${m.title}`,
     "",
     ...block("What the tester said", [`${KIND_LABELS[f.kind as FeedbackKind] ?? f.kind}, about: ${ABOUT_LABELS[f.about as FeedbackAbout] ?? f.about}${f.storyPage === null ? "" : ` (${pageLabel(f.storyPage)})`}`, f.message, ...(f.device ? [`Using: ${f.device}`] : [])]),
-    ...block("The book then", [`${m.state}, copied ${when(r.at)}, started ${when(r.startedAt)}${r.sample ? ". One of our sample books" : ""}`]),
+    ...block("The book then", [`${m.state}, copied ${when(r.at)}, started ${when(r.startedAt)}${r.sample ? ". One of our sample books" : ""}`, copyNote(r)].filter(Boolean)),
     ...block("What was chosen", m.chosen.map(row)),
     ...block("Who is in it", m.people.map(row)),
     ...block("The plan", m.plan.map(row)),
+    ...block("What the pictures share", m.set.map(row)),
     ...m.checks.flatMap((c) => block(`Story check. ${c.name}`, [c.match, c.overall, c.retelling && `What a first-time listener understood: ${c.retelling}`, ...c.issues.map((i) => `- ${i}`)].filter(Boolean))),
     ...block("Check of all the pictures", m.pictureCheck.map((x) => `- ${x}`)),
     ...m.pages.flatMap((p) =>
       block(p.label, [p.words, ...(p.firstWords ? [`First written as: ${p.firstWords}`] : []), ...p.plan.map(row), ...p.issues.map((i) => `Picture check: ${i}`), ...p.history.map((h) => `- ${h}`)]),
     ),
+    ...block("Its other words", m.around.map(row)),
     ...block("Every step", m.steps.map((s) => `- ${s}`)),
   ]
     .join("\n")

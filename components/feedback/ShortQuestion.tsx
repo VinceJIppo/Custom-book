@@ -9,6 +9,8 @@ import { askedAbout, MESSAGE_MAX, QUESTIONS, type Question, type StoryPageChoice
 
 /** What was answered or skipped since this tab was loaded: the browser's Back shows the page as it was before that. */
 const answered = new Set<string>();
+/** What was half written: the page around the question may change under it, such as when the words are approved. */
+const drafts = new Map<string, { message: string; page?: number | "all" }>();
 
 /**
  * One short question for a tester, with a way to skip it. `id`: the book or the order it is about, and `pages`
@@ -19,9 +21,13 @@ export function ShortQuestion({ question, id, pages }: { question: Question; id:
   const { ask, hint } = QUESTIONS[question];
   const about = askedAbout(question, id);
   const [before] = useState(() => answered.has(about));
+  const [draft] = useState(() => drafts.get(about));
+  const page = state?.typed?.storyPage ?? draft?.page;
   const done = !!state?.sent;
   useEffect(() => {
-    if (done) answered.add(about);
+    if (!done) return;
+    answered.add(about);
+    drafts.delete(about);
   }, [done, about]);
   if (before) return null;
   if (state?.sent) {
@@ -43,6 +49,11 @@ export function ShortQuestion({ question, id, pages }: { question: Question; id:
         fillIn(fd);
         send(fd);
       }}
+      onChange={(e) => {
+        const fd = new FormData(e.currentTarget);
+        const at = String(fd.get("storyPage") ?? "all");
+        drafts.set(about, { message: String(fd.get("message") ?? ""), page: at === "all" ? at : Number(at) });
+      }}
       className="ss-card space-y-3"
       data-testid={`question-${question}`}
     >
@@ -55,8 +66,8 @@ export function ShortQuestion({ question, id, pages }: { question: Question; id:
       <p id={`question-${question}-hint`} className="body-s text-ink-muted">
         {hint}
       </p>
-      <textarea id={`question-${question}`} name="message" required maxLength={MESSAGE_MAX} rows={3} className="ss-input" aria-describedby={`question-${question}-hint`} />
-      {pages && pages.length > 0 && <PagePicker pages={pages} whole="No page in particular" />}
+      <textarea id={`question-${question}`} name="message" required maxLength={MESSAGE_MAX} rows={3} defaultValue={state?.typed?.message ?? draft?.message} className="ss-input" aria-describedby={`question-${question}-hint`} />
+      {pages && pages.length > 0 && <PagePicker pages={pages} chosen={page} whole="No page in particular" />}
       {state?.message && !pending && (
         <p className="ss-note ss-note--error" role="alert">
           {state.message}

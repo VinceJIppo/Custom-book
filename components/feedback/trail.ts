@@ -34,7 +34,7 @@ export function noteError(err: unknown) {
   if (error && read().at(-1)?.error !== error) add({ error });
 }
 
-/** Starts noting errors on every page of this tab. Returns how to stop. */
+/** Starts noting errors on every page of this tab. Returns how to stop, which is when they sign out: whoever is next in this tab doesn't send what they did. */
 export function followTrail() {
   following = true;
   const failed = (e: ErrorEvent) => noteError(e.error ?? e.message);
@@ -44,6 +44,15 @@ export function followTrail() {
   return () => {
     window.removeEventListener("error", failed);
     window.removeEventListener("unhandledrejection", refused);
+    following = false;
+    // React may take the button away and put it straight back.
+    setTimeout(() => {
+      try {
+        if (!following) sessionStorage.removeItem(KEY);
+      } catch {
+        // Storage is off: nothing was kept.
+      }
+    });
   };
 }
 

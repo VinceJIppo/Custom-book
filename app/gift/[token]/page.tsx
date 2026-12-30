@@ -5,7 +5,7 @@ import { GiftNotReady } from "@/components/gift/GiftNotReady";
 import { GiftOpening } from "@/components/gift/GiftOpening";
 import { GiftPile } from "@/components/gift/GiftPile";
 import { getOptionalUser } from "@/lib/auth";
-import { openGift } from "@/lib/books/gift";
+import { openGift, viewFor } from "@/lib/books/gift";
 import { giftMetadata } from "@/lib/books/giftMeta";
 import { openPile } from "@/lib/books/pile";
 
@@ -34,7 +34,7 @@ export default async function GiftPage({ params }: { params: Promise<{ token: st
   if (!view) return <GiftNotReady />;
   return (
     <GiftOpening
-      view={view}
+      view={viewFor(user, { ...found, view })}
       to={gift.to}
       from={gift.from}
       message={gift.message}

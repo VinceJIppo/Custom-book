@@ -238,11 +238,13 @@ describe("the Send feedback button", () => {
     const first = await sendFeedbackAction(null, form({ kind: "loved", about: "pictures", message: "The fox", path: "/examples", screen: "390x844" }));
     expect(first).toEqual({ sent: 1, lost: false });
     expect(await sendFeedbackAction(first, form({ kind: "loved", about: "story", message: "" }))).toMatchObject({ sent: 1, field: "message" });
+    // Without the page's code the form comes back new, so what was filled in goes back with the answer.
+    expect((await sendFeedbackAction(first, form({ kind: "loved", about: "nothing", message: "The fox runs", storyPage: "4" }))).typed).toEqual({ kind: "loved", about: undefined, message: "The fox runs", storyPage: 4 });
     expect(await sendFeedbackAction(first, form({ kind: "loved", about: "story", message: "And the owl", screen: "big" }))).toMatchObject({ sent: 2 });
     expect((await db.feedback.findMany({ orderBy: { createdAt: "asc" } })).map((f) => [f.device, f.path])).toEqual([["iPhone Safari, 390 x 844", "/examples"], ["iPhone Safari", ""]]);
     session.user = null;
     // The count stays, so the send after signing in again says thank you.
-    expect(await sendFeedbackAction(first, form({ kind: "idea", message: "Hm" }))).toMatchObject({ sent: 1, message: expect.stringContaining("signed out") });
+    expect(await sendFeedbackAction(first, form({ kind: "idea", message: "Hm" }))).toMatchObject({ sent: 1, message: expect.stringContaining("signed out"), typed: { kind: "idea", message: "Hm" } });
   });
 
   it("has a page of its own with the same form, for testers only", async () => {
@@ -564,6 +566,8 @@ describe("the words for it", () => {
     expect(aboutPage(`/books/${id}/pages/${id}`)).toEqual({ bookId: id, pageId: id });
     for (const p of ["children", "people", "pets"]) expect(aboutPage(`/${p}/${id}/edit`)).toEqual({ personId: id });
     expect(aboutPage("/examples/before-the-tide")).toEqual({ sampleOf: "before-the-tide" });
+    expect(aboutPage(`/print/${id}`)).toEqual({ bookId: id });
+    expect(pageName(`/print/${id}`)).toBe("Print layout preview");
     for (const p of ["/books/new", "/orders", "/", "/examples", "/children/new", `/books/${id}x"`]) expect(aboutPage(p), p).toEqual({});
     expect(["/", "/books/new", `/books/${id}`, `/books/${id}/order`, `/orders/${id}`, "/family/photos", "/admin/orders", "/nowhere"].map(pageName)).toEqual([
       "Bookshelf",

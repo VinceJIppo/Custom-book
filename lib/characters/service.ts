@@ -29,6 +29,7 @@ import { accountBlockOf, giveBackCheck, PHOTO_CHECKS_PAUSED } from "../ai/accoun
 import type { FaceBox, PhotoCheck, PhotoSubject } from "../providers/vision/types";
 import type { ImageData } from "../providers/types";
 import { isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../schemas/child";
+import { forgetDrawing } from "../feedback/record";
 import { SHEET_NOTE_MAX } from "./limits";
 import { chosenDrawingKey, sayWhatChanges } from "./fromDrawing";
 
@@ -512,8 +513,8 @@ export async function deleteCharacterSheet(userId: string, sheetId: string): Pro
       where: { id: sheet.id },
       data: { status: "deleted", imageKeys: [] as unknown as Prisma.InputJsonValue, selectedIndex: null, bible: Prisma.DbNull, bibleStatus: "none" },
     });
-    // A tester's feedback about their drawings holds a copy of how this one was described (lib/feedback/record.ts).
-    await tx.feedbackRecord.deleteMany({ where: { childId: sheet.childId } });
+    // A tester's feedback may hold a copy of how this one was described.
+    await forgetDrawing(tx, sheet.childId, sheet.id);
     // Only this character's description: another drawing of the same person may be waiting for its own.
     const queued = await tx.generationJob.findMany({ where: { type: "character.bible", status: "queued", childId: sheet.childId }, select: { id: true, payload: true } });
     const mine = queued.filter((j) => (j.payload as { sheetId?: string } | null)?.sheetId === sheet.id).map((j) => j.id);

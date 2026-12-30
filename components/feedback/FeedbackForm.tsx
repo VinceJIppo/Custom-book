@@ -20,7 +20,7 @@ const ALSO = {
 
 /** What a note is about: the page they are on, and the story on it with the page of it in view. */
 type Place = { path: string; reading: Reading | null };
-const samePlace = (a: Place, b: Place) => a.path === b.path && a.reading?.ref === b.reading?.ref && a.reading?.page === b.reading?.page;
+const samePlace = (a: Place, b: Place) => a.path === b.path && a.reading?.ref === b.reading?.ref && String(a.reading?.page) === String(b.reading?.page);
 
 /**
  * A tester's note to us. `path` is the page it is about and `reading` the story on it. It is the same in the
@@ -59,6 +59,8 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
             onClick={(e) => {
               e.preventDefault();
               setSeen(sent);
+              // They may have gone on to another page while the first one was being sent.
+              setPlace({ path, reading });
             }}
             className="ss-btn ss-btn--secondary"
             data-testid="feedback-again"
@@ -76,6 +78,7 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
   }
   const at = aboutPage(place.path);
   const what = place.reading || at.bookId || at.sampleOf ? "book" : at.orderId ? "order" : at.personId ? "person" : "nothing";
+  const typed = state?.message ? state.typed : undefined;
   const problem = (field: FeedbackState["field"]) => (!busy && state?.field === field ? state?.message : undefined);
   return (
     <form
@@ -99,14 +102,16 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
         fillIn(fd);
         send(fd);
       }}
+      // Anything filled in stays with the page it is about.
+      onChange={() => setWritten(true)}
       className="space-y-5"
       data-testid="feedback-form"
     >
       <input type="hidden" name="path" value={place.path} />
       <input type="hidden" name="reading" value={place.reading?.ref ?? ""} />
-      <KindPicker id="feedback-kind" problem={problem("kind")} />
-      <AboutPicker id="feedback-about" chosen={place.reading ? null : likelyAbout(place.path)} problem={problem("about")} />
-      {place.reading && <PagePicker pages={place.reading.pages} chosen={place.reading.page} />}
+      <KindPicker id="feedback-kind" chosen={typed?.kind} problem={problem("kind")} />
+      <AboutPicker id="feedback-about" chosen={typed?.about ?? (place.reading ? null : likelyAbout(place.path))} problem={problem("about")} />
+      {place.reading && <PagePicker pages={place.reading.pages} chosen={typed?.storyPage ?? place.reading.page} />}
       <label className="block min-w-0">
         <span className="label">In your own words</span>
         <textarea
@@ -115,7 +120,7 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
           maxLength={MESSAGE_MAX}
           rows={4}
           className="ss-input mt-1"
-          onChange={(e) => setWritten(!!e.currentTarget.value.trim())}
+          defaultValue={typed?.message}
           placeholder="What did you expect, and what happened?"
           aria-describedby={problem("message") ? "feedback-message-problem" : undefined}
           data-testid="feedback-message"

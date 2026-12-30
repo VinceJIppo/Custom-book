@@ -366,7 +366,7 @@ test("a tester reading their story is asked about it, and the button never cover
 });
 
 test("a tester says a page is confusing, and an admin sees that page and how the whole book was made", async ({ page, context }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const user = await me();
   await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
   const words = `Where did the kite come from? ${info.project.name} ${Date.now()}`;
@@ -399,17 +399,24 @@ test("a tester says a page is confusing, and an admin sees that page and how the
   await open();
   await expect(picked).toHaveValue("0");
   await box.getByTestId("feedback-close").click();
-  for (let i = 0, on = "0"; i < 12 && !(Number(on) > 1); i++) {
+  let on = "0";
+  for (let i = 0; i < 12 && !(Number(on) > 1); i++) {
     await page.getByRole("button", { name: "Next page" }).click();
     await page.waitForTimeout(900);
     await open();
-    on = await picked.inputValue();
+    // Two pages lie open on a wide screen: it asks which, and nothing is picked for them.
+    const two = /^Page (\d+) or page \d+\?$/.exec(((await picked.locator("option:checked").textContent()) ?? "").trim());
+    if (info.project.name === "phone") expect(two).toBeNull();
+    if (two) await expect(picked).toHaveJSProperty("required", true);
+    on = two ? two[1] : await picked.inputValue();
     await box.getByTestId("feedback-close").click();
     await expect(box).toBeHidden();
   }
   await open();
-  const n = Number(await picked.inputValue());
+  const n = Number(on);
   expect(n).toBeGreaterThan(1);
+  if (info.project.name === "phone") await expect(picked).toHaveValue(on);
+  else await picked.selectOption(on);
   await expect(picked.locator("option:checked")).toContainText(book.pages[n - 1].text.slice(0, 20));
   await box.getByText("Confusing").click();
   await box.getByText("The story").click();
@@ -450,5 +457,87 @@ test("a tester says a page is confusing, and an admin sees that page and how the
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   for (const s of [words, "## The plan", `## Page ${n}\n${book.pages[n - 1].text}`, "## Every step"]) expect(copied).toContain(s);
   await db.feedback.deleteMany({ where: { message: words } });
+
+  // Reading a sample while a book is started: its window covers the button, so it has one of its own.
+  const story = { desktop: "one-treasure", phone: "every-beat" }[info.project.name]!;
+  const paper = (number: number, over: object) => ({ number, side: number % 2 ? "recto" : "verso", layout: "fullBleed", pageId: `p${number}`, kind: "story", text: "", textZone: "top", imageUrl: null, imageStatus: "none", storyNumber: null, ...over });
+  const view = {
+    id: `sample-${story}`,
+    title: "Juno and the Hill",
+    childName: "Juno",
+    starring: "Juno",
+    coverLine: "starring Juno",
+    themeName: "Hill",
+    voiceLabel: "",
+    style: book.style,
+    status: "ready",
+    trim: { id: "square-8.5", widthIn: 8.5, heightIn: 8.5 },
+    palette: ["#2e4c9e"],
+    readingLevel: "4-6",
+    cover: { imageUrl: null, imageStatus: "ready", fit: "below-title" },
+    backBlurb: "",
+    siteAddress: "",
+    pages: [1, 2, 3, 4].map((i) => paper(i, i === 1 ? { kind: "title", layout: "title", text: "Juno and the Hill" } : { text: `Juno walked on, part ${i - 1}.`, storyNumber: i - 1 })),
+    warnings: [],
+    contentKey: "e2e",
+  };
+  const sample = { bookId: "e2e-feedback", title: view.title, cover: "cover.webp", view, version: "mfe2e1234567", contentKey: "e2e" };
+  await db.sampleBook.upsert({ where: { storyId: story }, create: { storyId: story, ...sample }, update: sample });
+  await page.goto(`/books/new?childId=${book.childId}`);
+  // The site remembers its list of samples for a minute.
+  await expect(async () => {
+    if (!(await page.getByTestId(`read-sample-${story}`).count())) await page.reload();
+    await expect(page.getByTestId(`read-sample-${story}`)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 80_000, intervals: [3_000] });
+  await codeReady(page);
+  await page.getByTestId(`read-sample-${story}`).click();
+  const reader = page.getByTestId("sample-reader");
+  await expect(reader).toContainText("Yours will star");
+  await shot(page, `${info.project.name}-feedback-sample`, false);
+  await reader.getByTestId("sample-feedback").click();
+  await expect(box).toBeVisible();
+  await expect(picked).toHaveValue("0");
+  await picked.selectOption("3");
+  await box.getByText("Loved it").click();
+  await box.getByText("The story").click();
+  await box.getByTestId("feedback-message").fill(words);
+  // Back closes only the window on top, and what was written stays.
+  await page.goBack();
+  await expect(box).toBeHidden();
+  await expect(reader).toBeVisible();
+  await reader.getByTestId("sample-feedback").click();
+  await expect(box.getByTestId("feedback-message")).toHaveValue(words);
+  await box.getByTestId("feedback-send").click();
+  await expect(box.getByTestId("feedback-thanks")).toBeVisible();
+  expect(await db.feedback.findFirstOrThrow({ where: { message: words }, include: { records: true } })).toMatchObject({ path: "/books/new", storyPage: 3, records: [{ data: { title: "Juno and the Hill", published: "gone" } }] });
+  await box.getByRole("button", { name: "Done" }).click();
+  await expect(reader).toBeVisible();
+  await reader.getByTestId("close-sample").click();
+  await expect(reader).toBeHidden();
+  await expect(page).toHaveURL(/\/books\/new/);
+  await db.sampleBook.deleteMany({ where: { bookId: "e2e-feedback" } });
+  await db.feedback.deleteMany({ where: { message: words } });
+
+  // On a gift the button is over the parcel, clear of the one that opens it, and knows whose book it is.
+  const key = `e2e${info.project.name}${Date.now()}`.padEnd(24, "x").slice(0, 24);
+  await db.book.update({ where: { id }, data: { shareEnabled: true, shareToken: key, gift: { to: name, from: "Nana", message: "", printed: false } } });
+  await page.goto(`/gift/${key}`);
+  const [go, ours] = [page.getByTestId("gift-open"), page.getByTestId("send-feedback")];
+  await expect(go).toBeEnabled();
+  await go.scrollIntoViewIfNeeded();
+  const [a, b] = [(await go.boundingBox())!, (await ours.boundingBox())!];
+  expect(a.y + a.height <= b.y || a.x + a.width <= b.x, JSON.stringify([a, b])).toBe(true);
+  await shot(page, `${info.project.name}-feedback-gift`, false);
+  await open();
+  await expect(box.getByTestId("feedback-also")).not.toContainText("a copy of");
+  await box.getByTestId("feedback-close").click();
+  await go.click();
+  await expect(page.getByTestId("gift")).toHaveAttribute("data-step", "unwrapped", { timeout: 10_000 });
+  await go.click();
+  await expect(page.getByTestId("gift")).toHaveAttribute("data-step", "reading", { timeout: 10_000 });
+  await open();
+  await expect(box.getByTestId("feedback-also")).toContainText("a copy of this book");
+  await expect(picked).toBeVisible();
+  await box.getByTestId("feedback-close").click();
   await db.childProfile.delete({ where: { id: book.childId } });
 });

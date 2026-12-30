@@ -473,6 +473,8 @@ model Page {
   kind        String // belongsTo | dedication | title | story | theEnd
   /// 1-based story page number for kind=story
   storyNumber Int?
+  /// The number it was written as, once it has been moved: the story's plan and checks go by that one
+  firstNumber Int?
   text        String   @default("")
   /// SceneSpec
   scene       Json?

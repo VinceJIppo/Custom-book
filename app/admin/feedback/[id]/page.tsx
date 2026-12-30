@@ -6,15 +6,15 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { Disclosure } from "@/components/Disclosure";
 import { isAdminEmail } from "@/lib/admin";
 import { making } from "@/lib/feedback/making";
-import type { FeedbackRecordData } from "@/lib/feedback/record";
+import { pictureOf, type FeedbackRecordData } from "@/lib/feedback/record";
 import { ABOUT_LABELS, FEEDBACK_ABOUT, FEEDBACK_KINDS, FEEDBACK_STATUSES, gist, KIND_LABELS, NOTE_MAX, pageLabel, pageName, sourceLabel, STATUS_LABELS, type FeedbackStatus, type TrailStep } from "@/lib/feedback/rules";
 import { booksToPick, couldBeSame, getFeedback, peopleWho, recordsOf, screenshotUrls } from "@/lib/feedback/service";
-import { screenUrl } from "@/lib/images/screen";
 import { requireOnboardedUser } from "@/lib/session";
 import { viewerTimes } from "@/lib/time";
 import { deleteFeedbackAction, sortFeedbackAction } from "../actions";
 import { Facts } from "../Facts";
 import { RecordPicture } from "../RecordPicture";
+import { SaveButton } from "../SaveButton";
 import { aboutOf, KindPill, Who } from "../Said";
 
 export const dynamic = "force-dynamic";
@@ -33,11 +33,12 @@ async function seen({ id, href, data, storyPage, at }: { id: string; href: strin
         <h2 className="title break-words">{name}</h2>
         <p className="body-s text-ink-muted">
           As it was on {at}
+          {data.kind === "book" && data.picked && ", when it was picked here"}
           {data.kind === "book" && data.sample && ". One of our sample books"}
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
-        <RecordPicture url={key && (await screenUrl(key))} alt={page ? `The picture: ${page.label}` : `The drawing of ${name}`} />
+        <RecordPicture url={await pictureOf(key)} alt={page ? `The picture: ${page.label}` : `The drawing of ${name}`} />
         <div className="min-w-0 space-y-3">
           {page && storyPage !== null && (
             <div>
@@ -200,7 +201,7 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
             {books.length > 0 && (
               <label className="block min-w-0">
                 <span className="label">Which book?</span>
-                <select name="bookId" defaultValue="" className="ss-input mt-1" aria-describedby="book-hint" data-testid="give-book">
+                <select name="bookId" defaultValue={f.bookId ?? ""} className="ss-input mt-1" aria-describedby="book-hint" data-testid="give-book">
                   <option value="">Not about one book</option>
                   {books.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -209,7 +210,7 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
                   ))}
                 </select>
                 <span id="book-hint" className="body-s mt-1 block text-ink-muted">
-                  Pick one to keep a copy of it here and see how it was made.
+                  {f.bookId ? "Pick another, and a copy of that one is kept here instead." : "Pick one to keep a copy of it here and see how it was made."}
                 </span>
               </label>
             )}
@@ -236,9 +237,7 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
             </span>
             <textarea name="adminNote" defaultValue={f.adminNote} maxLength={NOTE_MAX} rows={3} className="ss-input mt-1" />
           </label>
-          <button className="ss-btn ss-btn--primary" data-testid="sort-save">
-            Save
-          </button>
+          <SaveButton />
         </form>
       </section>
 
