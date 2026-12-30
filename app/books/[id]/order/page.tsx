@@ -231,7 +231,7 @@ function ApproveBook({ book, finished, approval, times, error }: { book: Book; f
         <h1 className="heading break-words">Print {titleBeforeWriting(book)}</h1>
         <p className="mt-2 max-w-2xl text-ink-muted">You&apos;ve paid for this book, so there is nothing more to pay. Once you approve it, it goes to the printer and can&apos;t be changed.</p>
       </div>
-      {finished && <LookOverBy approveBy={approval.approveBy} times={times} />}
+      {finished && <LookOverBy approveBy={approval.approveBy} times={times} test={approval.test} />}
       {error && (
         <p className="ss-note ss-note--error" role="alert">
           {error}

@@ -16,10 +16,10 @@ function ConfirmDelete() {
 
 /**
  * Admin: "Delete test order", then a second step that says what deleting does and doesn't do.
- * Shown only for orders paid with a test card (lib/orders/testOrders.ts testPaymentOf). Never
+ * Shown only for orders placed with a test coupon (`coupon`) or paid with a test card (lib/orders/testOrders.ts testPaymentOf). Never
  * persimmon: quiet buttons, with the warning note around the second step.
  */
-export function DeleteTestOrder({ orderId, back }: { orderId: string; back: string }) {
+export function DeleteTestOrder({ orderId, back, coupon = false }: { orderId: string; back: string; coupon?: boolean }) {
   const [asking, setAsking] = useState(false);
   // The button pressed goes away with the step it opens or closes, so focus moves to what replaces it
   // (never the page itself, in the middle of a wide table). Not when the page first draws.
@@ -45,9 +45,9 @@ export function DeleteTestOrder({ orderId, back }: { orderId: string; back: stri
   return (
     <div ref={panel} tabIndex={-1} className="ss-note ss-note--warn w-72 max-w-full space-y-3" data-testid="delete-test-order-confirm">
       <p>
-        This order was paid with a test card. Deleting it removes it and its printer checks from StoryStar. Its book stays as it is.
+        This order was {coupon ? "placed with a test coupon" : "paid with a test card"}. Deleting it removes it and its printer checks from StoryStar. {coupon ? "Its book is kept but no longer counts as bought, so if it is still being made, that stops." : "Its book stays as it is."}
       </p>
-      <p>Nothing changes at the printer or with Stripe. If this order went to Lulu&apos;s live printer, its book is still printed and billed.</p>
+      <p>{coupon ? "It never went to Lulu, and its coupon can be used for another test order." : "Nothing changes at the printer or with Stripe. If this order went to Lulu's live printer, its book is still printed and billed."}</p>
       <form action={deleteTestOrderAction}>
         <input type="hidden" name="orderId" value={orderId} />
         <input type="hidden" name="back" value={back} />

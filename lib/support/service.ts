@@ -15,7 +15,7 @@ import { userPrefix } from "../accounts/deleteAccount";
 import { getEmailProvider } from "../providers/registry";
 import { normalizeEvidencePhoto, PhotoProblem } from "../images/process";
 import { errorMessage, log } from "../log";
-import { showsArrival, STATUS_LABELS as ORDER_STATUS_LABELS, type OrderStatus, type StatusEvent } from "../orders/status";
+import { isTestOrder, showsArrival, STATUS_LABELS as ORDER_STATUS_LABELS, type OrderStatus, type StatusEvent } from "../orders/status";
 import { checkTurnstile, hashIp, turnstileEnabled } from "../security/turnstile";
 import { CATEGORIES, isCategory, SUPPORT_STATUSES, type SupportCategory, type SupportPriority, type SupportStatus } from "./categories";
 import { brandedHtml } from "../email/layout";
@@ -434,7 +434,8 @@ export async function updateSupportRequest(id: string, input: { status?: string;
  * the Lulu print job, the problem, the parent's words and links to the photos (valid 7 days).
  */
 export async function luluClaimText(r: NonNullable<Awaited<ReturnType<typeof getSupportRequest>>>): Promise<string | null> {
-  if (!r.order) return null;
+  // A test order was never at Lulu.
+  if (!r.order || isTestOrder(r.order)) return null;
   const details = (r.details ?? {}) as Record<string, string>;
   const kind = CATEGORIES.damaged.asks.kind!.options.find((o) => o.value === details.kind)?.label ?? "Problem with a printed book";
   const urls = await Promise.all(((r.photoKeys as string[]) ?? []).map((k) => getStorage().signedUrl(k, 7 * 24 * 3600)));

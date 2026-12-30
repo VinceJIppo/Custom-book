@@ -105,13 +105,17 @@ afterEach(() => {
 });
 
 describe("which orders are test orders (lib/orders/testOrders.ts)", () => {
-  const base = { live: false, paymentProvider: "stripe", checkoutSessionId: "cs_test_a1b2", paymentRef: "pi_3Q" };
+  const base = { provider: "lulu", live: false, paymentProvider: "stripe", checkoutSessionId: "cs_test_a1b2", paymentRef: "pi_3Q" };
 
   it("a Stripe test checkout or the offline checkout, never live", () => {
     expect(testPaymentOf(base)).toBe("stripe-test");
     expect(testPaymentOf({ ...base, paymentRef: null })).toBe("stripe-test");
-    expect(testPaymentOf({ live: false, paymentProvider: "mock", checkoutSessionId: "mock_cs_1", paymentRef: "mock_pi_1" })).toBe("mock");
-    expect(testPaymentOf({ live: false, paymentProvider: "mock", checkoutSessionId: null, paymentRef: null })).toBe("mock");
+    expect(testPaymentOf({ provider: "lulu", live: false, paymentProvider: "mock", checkoutSessionId: "mock_cs_1", paymentRef: "mock_pi_1" })).toBe("mock");
+    expect(testPaymentOf({ provider: "lulu", live: false, paymentProvider: "mock", checkoutSessionId: null, paymentRef: null })).toBe("mock");
+    // Placed with a test coupon: the practice printer has it.
+    const coupon = { provider: "test", live: false, paymentProvider: "coupon", checkoutSessionId: null, paymentRef: "coupon-o1" };
+    expect(testPaymentOf(coupon)).toBe("coupon");
+    expect(testPaymentOf({ ...coupon, provider: "lulu" })).toBeNull();
   });
 
   it("refuses live payments and payment ids that don't prove a test", () => {
@@ -123,10 +127,10 @@ describe("which orders are test orders (lib/orders/testOrders.ts)", () => {
     expect(testPaymentProblem({ ...base, checkoutSessionId: null })).toMatch(/cs_test_/);
     expect(testPaymentProblem({ ...base, checkoutSessionId: "cs_a1b2" })).toMatch(/cs_test_/);
     // An offline order carrying a Stripe id isn't clearly a test.
-    expect(testPaymentProblem({ live: false, paymentProvider: "mock", checkoutSessionId: null, paymentRef: "pi_3Q" })).toMatch(/Stripe payment id/);
+    expect(testPaymentProblem({ provider: "lulu", live: false, paymentProvider: "mock", checkoutSessionId: null, paymentRef: "pi_3Q" })).toMatch(/Stripe payment id/);
     // Credits can be bought with real money; an unknown provider is never assumed to be a test.
-    expect(testPaymentProblem({ live: false, paymentProvider: "credits", checkoutSessionId: null, paymentRef: "credits_o1" })).toMatch(/credits/);
-    expect(testPaymentProblem({ live: false, paymentProvider: "paypal", checkoutSessionId: null, paymentRef: "x" })).toMatch(/Only test orders/);
+    expect(testPaymentProblem({ provider: "lulu", live: false, paymentProvider: "credits", checkoutSessionId: null, paymentRef: "credits_o1" })).toMatch(/credits/);
+    expect(testPaymentProblem({ provider: "lulu", live: false, paymentProvider: "paypal", checkoutSessionId: null, paymentRef: "x" })).toMatch(/Only test orders/);
     for (const o of [{ ...base, live: true }, { ...base, checkoutSessionId: "cs_live_a1b2" }, { ...base, checkoutSessionId: null }]) expect(testPaymentOf(o)).toBeNull();
   });
 });

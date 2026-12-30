@@ -1,10 +1,10 @@
 /**
- * Test orders: placed with a test card (the offline test checkout, or Stripe in test mode), so no
- * real money was taken. An admin can delete one (deleteTestOrder) to clear what it leaves behind
+ * Test orders: placed with a test coupon (nothing is printed: lib/providers/print/practice.ts), or with a
+ * test card (the offline test checkout, or Stripe in test mode), so no real money was taken. An admin can delete one (deleteTestOrder) to clear what it leaves behind
  * once the site takes real orders: its print job lives at the printer's sandbox, so the worker's
  * status checks for it keep failing.
  *
- * What a test is: the order isn't `live` (Stripe's own answer, recorded when it was paid) AND its
+ * What a test card is: the order isn't `live` (Stripe's own answer, recorded when it was paid) AND its
  * payment says so by itself: the offline checkout ("mock"), or a Stripe checkout made with test
  * keys (cs_test_). Stripe's payment ids (pi_) look the same in test and live mode, so they prove
  * nothing; an order paid fully with credits is refused, as credits can be bought with real money.
@@ -16,8 +16,9 @@ import { log } from "../log";
 import { getStorage } from "../storage";
 import { WITH_ITEMS } from "./items";
 import type { Result } from "./service";
+import { isTestOrder } from "./status";
 
-type PaymentFields = Pick<Order, "live" | "paymentProvider" | "checkoutSessionId" | "paymentRef">;
+type PaymentFields = Pick<Order, "provider" | "live" | "paymentProvider" | "checkoutSessionId" | "paymentRef">;
 
 /** Stripe names a checkout made with test keys cs_test_ and one made with live keys cs_live_. */
 const STRIPE_TEST_CHECKOUT = /^cs_test_/;
@@ -38,6 +39,7 @@ export const TEST_ORDER_BUSY = "This order is being sent to the printer or check
 
 /** Why this order's payment isn't clearly a test (so it can't be deleted), or null when it is. */
 export function testPaymentProblem(order: PaymentFields): string | null {
+  if (isTestOrder(order) && !order.live) return null;
   if (order.live) return "This order took real money (a live payment), so it can't be deleted. Refund it instead if it won't be printed.";
   if (order.checkoutSessionId && STRIPE_LIVE_CHECKOUT.test(order.checkoutSessionId)) return "This order was placed through Stripe with live keys, so it can't be deleted.";
   if (order.paymentProvider === "mock") {
@@ -48,13 +50,14 @@ export function testPaymentProblem(order: PaymentFields): string | null {
     return order.checkoutSessionId && STRIPE_TEST_CHECKOUT.test(order.checkoutSessionId) ? null : "Only orders paid with a Stripe test card (a cs_test_ checkout) can be deleted. This one's checkout isn't one.";
   }
   if (order.paymentProvider === "credits") return "This order was paid with account credits, which can come from real money, so it can't be deleted.";
-  if (order.paymentProvider === COUPON_PAYMENT) return "This order was paid with a coupon and its book may really be printed, so it can't be deleted. Refund it instead if it won't be printed.";
+  if (order.paymentProvider === COUPON_PAYMENT) return "This order was paid with a coupon and its book may really be printed, so it can't be deleted. Cancel it instead if it shouldn't be printed.";
   return "Only test orders (the offline test checkout or a Stripe test card) can be deleted.";
 }
 
 /** The kind of test payment (for the admin's "Test payment" label and Delete control), or null for a real one. */
-export function testPaymentOf(order: PaymentFields): "mock" | "stripe-test" | null {
+export function testPaymentOf(order: PaymentFields): "coupon" | "mock" | "stripe-test" | null {
   if (testPaymentProblem(order)) return null;
+  if (isTestOrder(order)) return "coupon";
   return order.paymentProvider === "mock" ? "mock" : "stripe-test";
 }
 
@@ -80,7 +83,7 @@ export async function deleteTestOrder(orderId: string): Promise<Result<{ items: 
   const done = await db
     .$transaction(async (tx) => {
       // Checked again as it is now: a payment can't have turned live since, but nothing is assumed.
-      const now = await tx.order.findUnique({ where: { id: order.id }, select: { live: true, paymentProvider: true, checkoutSessionId: true, paymentRef: true } });
+      const now = await tx.order.findUnique({ where: { id: order.id }, select: { provider: true, live: true, paymentProvider: true, checkoutSessionId: true, paymentRef: true } });
       if (!now) return TEST_ORDER_MISSING;
       const again = testPaymentProblem(now);
       if (again) return again;

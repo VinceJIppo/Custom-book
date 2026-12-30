@@ -43,13 +43,13 @@ export default async function CouponPage({ params }: { params: Promise<{ code: s
       <div className="ss-card ss-card--piped space-y-5 p-6 text-center sm:p-8" data-testid="coupon">
         <div>
           <p className="eyebrow">{mine ? "Saved to your account" : "A coupon for you"}</p>
-          <h1 className="heading mt-2">{coupon.kind === "book" ? "A picture book starring your child" : "Something off your picture book"}</h1>
+          <h1 className="heading mt-2">{coupon.kind === "test" ? "Make a test book" : coupon.kind === "book" ? "A picture book starring your child" : "Something off your picture book"}</h1>
         </div>
         <p>{couponPromise(coupon)}</p>
         {mine ? (
           <>
             <p className="text-ink-muted" role="status">
-              It comes off the price by itself when you buy.
+              {coupon.kind === "test" ? "It pays for your next order by itself." : "It comes off the price by itself when you buy."}
             </p>
             <Link href="/books/new" className="ss-btn ss-btn--primary" data-testid="coupon-start">
               Make their book
@@ -72,7 +72,7 @@ export default async function CouponPage({ params }: { params: Promise<{ code: s
         )}
         <p className="body-s text-ink-muted">
           Code <span className="whitespace-nowrap">{showCode(coupon.code)}</span>.
-          {coupon.expiresAt && <> Good until {(await viewerTimes()).moment(coupon.expiresAt, "date")}.</>} It works once for each account and has no cash value.
+          {coupon.expiresAt && <> Good until {(await viewerTimes()).moment(coupon.expiresAt, "date")}.</>} {coupon.kind === "test" ? `It works for ${coupon.maxUses === 1 ? "one test order" : `${coupon.maxUses} test orders`}` : "It works once for each account"} and has no cash value.
         </p>
       </div>
     </div>

@@ -193,7 +193,7 @@ export async function dropFromPiles(userId: string, bookIds: string[]) {
 /** The link a key opens, with what is needed of its order. */
 async function livePile(key: string) {
   if (!GIFT_KEY.test(key)) return null;
-  const find = () => db.orderGift.findFirst({ where: { key, order: { user: liveOwner } }, include: { order: { select: { id: true, userId: true, status: true, prepaid: true, printApprovedAt: true } } } });
+  const find = () => db.orderGift.findFirst({ where: { key, order: { user: liveOwner } }, include: { order: { select: { id: true, userId: true, status: true, prepaid: true, printApprovedAt: true, provider: true } } } });
   let row = await find();
   if (!row) {
     await adopt({ giftKey: key });

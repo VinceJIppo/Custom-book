@@ -1,6 +1,7 @@
 import { changesLeft, mustPayFirst, needsBuying, reversedPayment, switchIncluded, titleBeforeWriting, UNPAID, waitingOrderFor } from "@/lib/books/paid";
 import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import { LookOverBy } from "@/components/LookOverBy";
+import { isTestOrder } from "@/lib/orders/status";
 import { viewerTimes } from "@/lib/time";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -94,7 +95,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         <Disputed bookId={book.id} />
       ) : (
         <>
-          {reversed ? "The payment for this book was refunded." : "This book hasn't been bought yet."}{" "}
+          {reversed ? "The order for this book was cancelled." : "This book hasn't been bought yet."}{" "}
           <Link href={`/books/${book.id}/order`} className="ss-link">
             {book.status === "ready" ? "Buy it to change its pictures and have it printed" : "Buy it to carry on"}
           </Link>
@@ -136,7 +137,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
           {error.slice(0, 300)}
         </p>
       )}
-      {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} />}
+      {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} test={isTestOrder(waiting)} />}
       {!unbought && cards(newer)}
       <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
       <p className="body-s text-ink-muted">

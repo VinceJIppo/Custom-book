@@ -7,6 +7,7 @@ import { buildBookView } from "@/lib/books/view";
 import { BookPage } from "@/components/book/BookPage";
 import { changesLeft, needsBuying, reversedPayment, waitingOrderFor } from "@/lib/books/paid";
 import { LookOverBy } from "@/components/LookOverBy";
+import { isTestOrder } from "@/lib/orders/status";
 import { viewerTimes } from "@/lib/time";
 import { Disputed } from "@/components/Disputed";
 import { CoverPreview } from "@/components/CoverPreview";
@@ -102,7 +103,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
           )}
         </div>
       </div>
-      {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} />}
+      {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} test={isTestOrder(waiting)} />}
       <section className="ss-card min-w-0" id="title-and-cover" data-testid="title-and-cover">
         <h2 className="title mb-4">Title and cover</h2>
         <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">

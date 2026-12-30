@@ -26,6 +26,8 @@ export function paymentsCount(email: string): boolean {
  * must never pay for a book on the live site, so only an admin buys, or someone whose coupon may cover it all.
  */
 export function orderingOpen(email: string, coupon: CouponTerms | null, copies = 1): boolean {
+  // A test order costs nothing and never goes to the printer.
+  if (coupon?.kind === "test") return true;
   return paymentsCount(email) || (!!coupon && printsForReal() && (coupon.kind === "amount" || (coupon.kind === "book" && coupon.shipping && copies === 1)));
 }
 

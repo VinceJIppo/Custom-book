@@ -130,6 +130,13 @@ Order form -> shipping options (printer price + your margin + card fee = one tot
   shipping), money off, or a part of the books' price. An order it covers in full skips Stripe and is paid as it
   is placed (`paymentProvider` "coupon"); you pay the printer. Refunding an order gives its coupon back. On the live
   site a coupon needs Lulu production, and one that doesn't cover everything needs live Stripe keys.
+- **Test orders:** a coupon of the kind "Test order" pays for everything and places an order with the practice
+  printer (`lib/providers/print/practice.ts`, `Order.provider` "test") instead of Lulu. The story and pictures are
+  really made (and cost what they cost), the parent approves the book, and the order goes on to "delivered" one step
+  each `ORDER_POLL_MINUTES`, with its emails, all marked as a test. An admin can delete it like a test-card order.
+- **Cancelling** (`cancelOrder`): on All orders and on the order's page an admin can stop an order until the printer
+  starts on it. One Lulu has already is cancelled there first (`PUT /print-jobs/{id}/status/`), then the card is
+  refunded and the coupon given back.
 - **Safety switch:** live Stripe keys (`sk_live_` or `rk_live_`) and Lulu production are refused unless
   `ALLOW_LIVE_ORDERS=true`.
 - **Lulu sandbox payment:** a new Lulu print job waits as UNPAID until it's paid in the Lulu

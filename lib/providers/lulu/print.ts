@@ -15,6 +15,7 @@
  *        line_items: [{ external_id, title, quantity, printable_normalization: { pod_package_id, cover: { source_url }, interior: { source_url } } }] }
  *   GET  /print-jobs/{id}/  status.name: CREATED | UNPAID | PAYMENT_IN_PROGRESS | PRODUCTION_DELAYED | PRODUCTION_READY |
  *        IN_PRODUCTION | SHIPPED | DELIVERED | REJECTED | ERROR | CANCELED; tracking in line_items[].status.messages
+ *   PUT  /print-jobs/{id}/status/  { name: "CANCELED" }: allowed from CREATED, UNPAID and PRODUCTION_DELAYED, else 400
  *   Webhooks: topic PRINT_JOB_STATUS_CHANGED, body { topic, data: <print job> }, signed with HMAC-SHA256 of the raw
  *        body using the API secret, in the Lulu-HMAC-SHA256 header.
  * A new print job stays UNPAID until paid in the Lulu portal, unless a card is on file in the Lulu account.
@@ -103,7 +104,7 @@ export class LuluPrintProvider implements PrintProvider {
     return json.access_token;
   }
 
-  private async api<T>(method: "GET" | "POST", path: string, body?: unknown, attempt = 1): Promise<T> {
+  private async api<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown, attempt = 1): Promise<T> {
     const res = await this.fetchImpl(`${this.base()}${path}`, {
       method,
       headers: { Authorization: `Bearer ${await this.accessToken()}`, "Content-Type": "application/json", "Cache-Control": "no-cache" },
@@ -285,6 +286,27 @@ export class LuluPrintProvider implements PrintProvider {
 
   async getOrderStatus(providerOrderId: string): Promise<PrintOrderState> {
     return mapLuluJob(await this.api<LuluPrintJob>("GET", `/print-jobs/${encodeURIComponent(providerOrderId)}/`));
+  }
+
+  async cancelOrder(providerOrderId: string): Promise<PrintOrderState> {
+    let refused: unknown;
+    try {
+      await this.api("PUT", `/print-jobs/${encodeURIComponent(providerOrderId)}/status/`, { name: "CANCELED" });
+    } catch (err) {
+      refused = err;
+    }
+    // Not printing yet. While Lulu takes its payment it says no, and yes again right after.
+    const waiting = (s: PrintOrderState) => ["CREATED", "UNPAID", "PAYMENT_IN_PROGRESS", "PRODUCTION_DELAYED"].includes(s.providerStatus ?? "");
+    if (refused) {
+      // Lulu says no once it is about to print, and an answer can get lost: the job itself tells which it was.
+      const now = await this.getOrderStatus(providerOrderId);
+      // Still waiting, so it isn't too late: worth another try, also for the worker, which never repeats a permanent error.
+      if (waiting(now)) throw refused instanceof PermanentProviderError ? new Error(`Lulu can't cancel it just now (${now.providerStatus}). Try again in a minute.`) : refused;
+      return now;
+    }
+    // Lulu agreed. A look at the job that fails, or that is a moment behind, doesn't change that.
+    const now = await this.getOrderStatus(providerOrderId).catch(() => null);
+    return now && !waiting(now) ? now : { providerOrderId, status: "cancelled", providerStatus: "CANCELED" };
   }
 
   async findOrderByExternalId(externalId: string): Promise<PrintOrderState | null> {

@@ -72,13 +72,14 @@ export function CouponForm({ limits, days, main }: { limits: { note: number; use
             {error("percent")}
           </label>
         )}
+        {choice("test", "Test order", "Everything, however it is sent. Every step works, but the order never goes to Lulu and nothing is printed. You still pay for the writing and the pictures.")}
         {error("kind")}
       </fieldset>
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block">
-          <span className="label">How many people can use it?</span>
+          <span className="label">{v.kind === "test" ? "How many test orders?" : "How many people can use it?"}</span>
           <input name="uses" type="number" min={1} max={limits.uses} value={v.uses} onChange={(e) => set({ uses: e.target.value })} required {...field("uses")} />
-          <span className="body-s mt-1 block text-ink-muted">Once each.</span>
+          <span className="body-s mt-1 block text-ink-muted">{v.kind === "test" ? "The same person can place them all." : "Once each."}</span>
           {error("uses")}
         </label>
         <label className="block">

@@ -181,7 +181,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const user = await getOptionalUser();
   const cfg = getConfig();
   const topic = isCategory(sp.topic) ? sp.topic : null;
-  const orderSelect = { id: true, bookTitle: true, status: true, prepaid: true, printApprovedAt: true, book: BOOK_FOR_LABEL, trackingUrl: true, estimatedArrival: true } as const;
+  const orderSelect = { id: true, bookTitle: true, status: true, prepaid: true, printApprovedAt: true, paymentProvider: true, book: BOOK_FOR_LABEL, trackingUrl: true, estimatedArrival: true } as const;
   const [orders, books]: [OrderRow[], BookRow[]] = user
     ? await Promise.all([
         db.order.findMany({ where: { userId: user.id, paidAt: { not: null } }, orderBy: { createdAt: "desc" }, take: 10, select: orderSelect }),

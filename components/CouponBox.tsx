@@ -11,6 +11,8 @@ export interface SavedCoupon {
   label: string;
   /** Why it can't be used now, or null when it comes off the price. */
   problem: string | null;
+  /** It places a test order. */
+  test: boolean;
 }
 
 /** A pasted link or message turns into the code in it, so people see what will be used. Anything else, like another shop's code, is pasted as it is. */
@@ -29,7 +31,7 @@ export function CouponBox({ saved, at }: { saved: SavedCoupon | null; at: string
     return (
       <section className="ss-card flex flex-wrap items-center justify-between gap-x-6 gap-y-3" data-testid="coupon-box">
         <p className="min-w-0 flex-1 basis-64">
-          <span className="font-semibold">Coupon: {saved.label}.</span> {saved.problem ?? "It comes off the price below."} <span className="whitespace-nowrap text-ink-muted">{saved.code}</span>
+          <span className="font-semibold">Coupon: {saved.label}.</span> {saved.problem ?? (saved.test ? "It pays for everything, and nothing is printed or sent." : "It comes off the price below.")} <span className="whitespace-nowrap text-ink-muted">{saved.code}</span>
         </p>
         <form action={removeCouponAction}>
           <input type="hidden" name="at" value={at} />

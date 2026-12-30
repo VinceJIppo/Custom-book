@@ -31,17 +31,18 @@ import { enqueue } from "../jobs/queue";
 import { getStorage, keys } from "../storage";
 import { getPaymentProvider, getPrintRouter } from "../providers/registry";
 import type { PaymentEvent } from "../providers/payment/types";
-import { WebhookSignatureError, type PrintItem, type PrintOrderState, type PrintProvider, type ProductSpec, type ShippingAddress, type ShippingLevel, type ShippingOption, SHIPPING_LEVELS } from "../providers/print/types";
+import { WebhookSignatureError, type PrintItem, type PrintOrderState, type PrintProvider, type ProductSpec, type ShippingAddress, type ShippingLevel, type ShippingOption, SHIPPING_LEVELS, TEST_PRINTER } from "../providers/print/types";
 import { buildBookView } from "../books/view";
 import { isAdminEmail } from "../admin";
-import { alertSetupProblem } from "../adminMail";
+import { alertSetupProblem, emailAdminsOnce } from "../adminMail";
+import { brandedHtml } from "../email/layout";
 import { ProviderAuthError } from "../providers/types";
 import { notifyOrderStatus } from "./notify";
 import { GiftNoteSchema, parseAddress } from "./address";
 import type { Delivery } from "./delivery";
 import { cardCents, chargeCents, customerLines, priceQuote, type BookLine, type CustomerQuote, type PricingConfig } from "./pricing";
 import { bookLinesOf, copiesIn, MAX_COPIES, MAX_ORDER_BOOKS, orderLines, orderTitle, WITH_ITEMS, type OrderLine, type OrderWithItems } from "./items";
-import { BOOK_FOR_LABEL, isReversed, OPEN_PRINT_STATUSES, printerStatus, printerStillWorking, pushHistory, REVERSED_STATUSES, shouldApply, statusBeforeDispute, STATUS_LABELS, type OrderStatus } from "./status";
+import { BOOK_FOR_LABEL, canCancel, isReversed, isTestOrder, OPEN_PRINT_STATUSES, orderLabel, PRINT_STOPPED, printerIsDone, STOPPED_BY_ADMIN, stoppedByAdmin, printerStatus, printerStillWorking, pushHistory, REVERSED_STATUSES, shouldApply, statusBeforeDispute, STATUS_LABELS, type OrderStatus } from "./status";
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; message: string; errors?: Record<string, string> };
 
@@ -173,8 +174,9 @@ const booksOf = (lines: LoadedLine[]): BookLine[] => lines.map((l) => ({ title: 
 /**
  * Whether this order can be placed at this price. Until checkout takes real money a test card must
  * never pay for a book on the live site, so only an admin buys, or someone whose coupon covers it all.
+ * With a test coupon it doesn't matter whether the printer prints: a test order never goes there.
  */
-const canPlace = (email: string, q: CustomerQuote) => paymentsCount(email) || (chargeCents(q) === 0 && printsForReal());
+const canPlace = (email: string, q: CustomerQuote, coupon: Coupon | null) => paymentsCount(email) || (chargeCents(q) === 0 && (printsForReal() || coupon?.kind === "test"));
 
 /** The price with the buyer's coupon taken off. */
 function withCoupon(q: CustomerQuote, coupon: Coupon | null, lines: LoadedLine[], options: ShippingOption[]): CustomerQuote {
@@ -222,7 +224,7 @@ export async function shippingQuotes(
     const all = await Promise.all(
       options.map(async (opt) => withCoupon(priceQuote(await provider.quote(items, parsed.address, opt.level), pricing, deliveryOf(o.lines, opt), copies), coupon, o.lines, options)),
     );
-    const quotes = all.filter((q) => canPlace(buyer.email, q)).sort((a, b) => a.totalCents - b.totalCents);
+    const quotes = all.filter((q) => canPlace(buyer.email, q, coupon)).sort((a, b) => a.totalCents - b.totalCents);
     if (!quotes.length) return { ok: false, message: notOpen(coupon) };
     const first = quotes[0]?.printer;
     return {
@@ -311,6 +313,15 @@ function sentAgainCount(history: Prisma.JsonValue | null) {
 }
 
 /**
+ * The order's id at the printer. Each sending (the first, and each "send again" with new files) has its own,
+ * so a retry finds this sending's print job and never the earlier, rejected one.
+ */
+function externalIdOf(order: Pick<Order, "id" | "statusHistory">) {
+  const copyNumber = sentAgainCount(order.statusHistory) + 1;
+  return copyNumber > 1 ? `${order.id}-${copyNumber}` : order.id;
+}
+
+/**
  * Creates the order at a freshly calculated price and opens a checkout. Returns where to send the
  * browser. One book from its order page, or several (`lines`); `fromCart` when they come from the
  * cart, which they leave once the order is paid. Every book goes in one print job, shipped together.
@@ -355,7 +366,7 @@ async function startCheckoutLocked(userId: string, input: CheckoutInput, opts: {
     return { ok: false, message: `The printer couldn't price this order: ${friendly(err)}` };
   }
 
-  if (!canPlace(buyer.email, quote)) return { ok: false, message: notOpen(coupon) };
+  if (!canPlace(buyer.email, quote, coupon)) return { ok: false, message: notOpen(coupon) };
 
   // One payment for a book still to be made, and one order for a coupon: an earlier checkout left open is closed first.
   const used = quote.coupon ? coupon! : null;
@@ -387,7 +398,8 @@ async function startCheckoutLocked(userId: string, input: CheckoutInput, opts: {
     prepaid,
     productId: job.products[0].id,
     productSku: job.products[0].sku,
-    provider: job.provider.name,
+    // A test order names the practice printer from the start, so no later step can send it to a real one.
+    provider: used?.kind === "test" ? TEST_PRINTER : job.provider.name,
     pageCount: first.pageCount,
     status: "awaiting_payment",
     statusHistory: pushHistory(null, { status: "awaiting_payment", message: "Checkout started" }) as unknown as Prisma.InputJsonValue,
@@ -720,9 +732,9 @@ export async function handlePaymentWebhook(rawBody: string, headers: Record<stri
  * Applies a printer status update to an order (from a webhook, a poll, or order creation).
  * `order` may have been read before a slow call to the printer, so the status and history are
  * written only if the status is still the one read: a refund or chargeback that landed meanwhile
- * is never overwritten (the update is applied again to the order as it is now).
+ * is never overwritten (the update is applied again to the order as it is now). `quiet`: nobody is emailed.
  */
-export async function applyPrintState(order: Order, state: PrintOrderState, source: string, again = false): Promise<Order> {
+export async function applyPrintState(order: Order, state: PrintOrderState, source: string, { quiet = false, again = false } = {}): Promise<Order> {
   if (order.providerOrderId && order.providerOrderId !== state.providerOrderId) return order;
   const tracking: Prisma.OrderUpdateManyMutationInput = { lastCheckedAt: new Date() };
   const changes: string[] = [];
@@ -758,32 +770,34 @@ export async function applyPrintState(order: Order, state: PrintOrderState, sour
   if (r.count === 0) {
     const fresh = await db.order.findUnique({ where: { id: order.id } });
     if (!fresh) return order;
-    if (!again) return applyPrintState(fresh, state, source, true);
+    if (!again) return applyPrintState(fresh, state, source, { quiet, again: true });
     // Changed twice while this update ran: keep only the tracking, which never decides anything.
     await db.order.updateMany({ where: { id: order.id }, data: tracking });
     return (await db.order.findUnique({ where: { id: order.id } })) ?? fresh;
   }
   const updated = await db.order.findUniqueOrThrow({ where: { id: order.id } });
-  if (status !== order.status) await notifyOrderStatus(updated, status);
+  if (status !== order.status && !quiet) await notifyOrderStatus(updated, status);
   return updated;
 }
 
 /** The order.submit job: copies every book's print files for the order and sends them to the printer as one print job. */
 export async function submitOrder(orderId: string, attempt: number) {
   const order = await db.order.findUnique({ where: { id: orderId }, include: { user: true, ...WITH_ITEMS } });
+  // Cancelled or refunded after a first try, whose answer may have been lost: the printer may have it all the same.
+  if (order?.status === "refunded" && attempt > 1) return stopSentOrder(order);
   if (!order || order.status !== "paid" || waitsForApproval(order)) return { skipped: true };
   const router = getPrintRouter();
   const provider = router.provider(order.provider);
-  // Each sending (the first, and each "send again" with new files) has its own id at the printer,
-  // so a retry finds this sending's print job and never the earlier, rejected one.
   const copyNumber = sentAgainCount(order.statusHistory) + 1;
-  const externalId = copyNumber > 1 ? `${order.id}-${copyNumber}` : order.id;
+  const externalId = externalIdOf(order);
   // A retry after a crash must not create a second print job.
   if (attempt > 1) {
     const existing = await provider.findOrderByExternalId(externalId);
     if (existing) {
       await db.order.update({ where: { id: order.id }, data: { providerOrderId: existing.providerOrderId, submittedAt: new Date() } });
-      await applyPrintState({ ...order, providerOrderId: existing.providerOrderId }, existing, "found existing print job");
+      const now = await applyPrintState({ ...order, providerOrderId: existing.providerOrderId }, existing, "found existing print job");
+      // Refunded while the printer was asked.
+      if (now.status === "refunded") return stopSentOrder(now, { sentNow: true });
       return { providerOrderId: existing.providerOrderId, reused: true };
     }
   }
@@ -801,7 +815,7 @@ export async function submitOrder(orderId: string, attempt: number) {
     const { product } = await router.choose(line.productId);
     const interiorUrl = await storage.signedUrl(line.interiorPdfKey!, ttl, { absolute: true });
     const coverUrl = await storage.signedUrl(line.coverPdfKey!, ttl, { absolute: true });
-    if (provider.name !== "mock" && isPrivateUrl(interiorUrl)) throw permanent(publicUrlHelp(provider.name, interiorUrl));
+    if (provider.name !== "mock" && !isTestOrder(order) && isPrivateUrl(interiorUrl)) throw permanent(publicUrlHelp(provider.name, interiorUrl));
     items.push({ product, pageCount: line.pageCount, quantity: line.quantity, interiorUrl, coverUrl, title: line.bookTitle || "Picture book", externalId: line.id ?? order.id });
   }
 
@@ -816,22 +830,64 @@ export async function submitOrder(orderId: string, attempt: number) {
     contactEmail: cfg.ORDER_CONTACT_EMAIL ?? order.user.email,
   });
   const updated = await db.order.update({ where: { id: order.id }, data: { providerOrderId: state.providerOrderId, submittedAt: new Date() } });
-  // ...or during the call itself. The printer has the job by now and only the owner can cancel it.
+  // ...or during the call itself, so the printer has the job by now. Cancelled or refunded: it is stopped there too.
+  if (updated.status === "refunded") return stopSentOrder(updated, { sentNow: true });
   if (isReversed(updated.status)) {
     log.error("A print job was created for an order refunded or charged back while it was being sent: cancel it with the printer", { orderId: order.id, status: updated.status, providerOrderId: state.providerOrderId });
   }
-  await applyPrintState(updated, state, "print job created");
+  const applied = await applyPrintState(updated, state, "print job created");
+  if (applied.status === "refunded") return stopSentOrder(applied, { sentNow: true });
   log.info("Print job created", { orderId: order.id, provider: provider.name, providerOrderId: state.providerOrderId, books: lines.length });
   return { providerOrderId: state.providerOrderId };
 }
 
-export type ApprovalView = { orderId: string; approveBy: Date | null; files: { state: "ready"; exportId: string; pageCount: number } | { state: "making"; since: Date | null } | { state: "failed"; message: string; brokeOff?: boolean } };
+/**
+ * A cancelled or refunded order whose print job reached the printer after all: it is stopped there. Throws
+ * when the printer can't be asked, so the order.submit job tries again; an admin hears about it when that fails.
+ * `sentNow`: the print job is new, so what the history says of an earlier one doesn't count.
+ */
+async function stopSentOrder(order: Order, { sentNow = false } = {}) {
+  if (!sentNow && printerIsDone(order)) return { skipped: true };
+  const provider = getPrintRouter().provider(order.provider);
+  const id = order.providerOrderId ?? (await provider.findOrderByExternalId(externalIdOf(order)))?.providerOrderId;
+  if (!id) return { skipped: true };
+  const state = await provider.cancelOrder(id);
+  const known = order.providerOrderId ? order : await db.order.update({ where: { id: order.id }, data: { providerOrderId: id, submittedAt: new Date() } });
+  await applyPrintState(known, state, "cancelled while it was sent", { quiet: true });
+  const cancelled = PRINT_STOPPED.includes(state.status);
+  if (cancelled) log.warn("An order was cancelled while it was being sent: its print job is cancelled too", { orderId: order.id, providerOrderId: id });
+  else await tellAdminsStillPrinting(order, id);
+  return { providerOrderId: id, cancelled };
+}
+
+/** A closed order that the printer may still print: only a person can stop that now. */
+async function tellAdminsStillPrinting(order: Order, providerOrderId: string | null) {
+  const ref = order.id.slice(-8).toUpperCase();
+  const link = `${getConfig().APP_URL.replace(/\/$/, "")}/orders/${order.id}`;
+  const lines = [`Order ${ref} was cancelled or refunded while it was being sent, and we couldn't stop it at the printer.`, providerOrderId ? `Cancel print job ${providerOrderId} on the printer's own site, or it may still be printed and billed.` : "Look for it on the printer's own site and cancel it there, or it may still be printed and billed."];
+  await emailAdminsOnce({
+    kind: "book.stopped",
+    key: `still-printing:${order.id}`,
+    windowMs: 24 * 3600_000,
+    what: "Cancelled order may still be printed",
+    summary: `order ${ref}`,
+    meta: { orderId: order.id, providerOrderId },
+    build: (to) => ({
+      subject: `[StoryStar admin] Order ${ref} is cancelled but may still be printed`,
+      text: `${lines.join("\n\n")}\n\n${link}`,
+      html: brandedHtml({ eyebrow: "Admin alert", heading: "A cancelled order may still be printed", lines, button: { label: "Open the order", href: link } }),
+      idempotencyKey: `admin-still-printing-${order.id}-${to}`,
+    }),
+  });
+}
+
+export type ApprovalView = { orderId: string; approveBy: Date | null; test: boolean; files: { state: "ready"; exportId: string; pageCount: number } | { state: "making"; since: Date | null } | { state: "failed"; message: string; brokeOff?: boolean } };
 
 /** For a finished book whose paid order waits for the parent's approval: that order and its print files (made when missing). Null when none waits. */
 export async function printApproval(userId: string, bookId: string): Promise<ApprovalView | null> {
   const order = await waitingOrderFor(userId, bookId);
   if (!order) return null;
-  const about = { orderId: order.id, approveBy: order.approveBy };
+  const about = { orderId: order.id, approveBy: order.approveBy, test: isTestOrder(order) };
   const hardcover = async () => (await orderableExports(userId, bookId)).exports.find((x) => x.product.id === order.productId);
   let found = await hardcover();
   if (!found) {
@@ -871,18 +927,20 @@ export async function approveForPrint(userId: string, bookId: string, exportId: 
 /** When order.submit gives up: the customer paid, so flag it loudly for the admin. */
 export async function submitGaveUp(orderId: string, message: string) {
   const order = await db.order.findUnique({ where: { id: orderId } });
+  if (order?.status === "refunded" && !printerIsDone(order)) return tellAdminsStillPrinting(order, order.providerOrderId);
   if (!order || order.status !== "paid" || waitsForApproval(order)) return;
-  const failed = await db.order.update({
-    where: { id: orderId },
+  // Only if it is still paid: an admin may have cancelled it meanwhile.
+  const r = await db.order.updateMany({
+    where: { id: orderId, status: "paid" },
     data: { status: "failed", statusReason: message, statusHistory: pushHistory(order.statusHistory, { status: "failed", message }) as unknown as Prisma.InputJsonValue },
   });
-  await notifyOrderStatus(failed, "failed");
+  if (r.count === 1) await notifyOrderStatus(await db.order.findUniqueOrThrow({ where: { id: orderId } }), "failed");
 }
 
 /** Asks the printer for the latest status (the polling fallback, and the "Check now" button). */
 export async function refreshOrderStatus(orderId: string) {
   const order = await db.order.findUnique({ where: { id: orderId } });
-  if (!order?.providerOrderId) return order;
+  if (!order?.providerOrderId || printerIsDone(order)) return order;
   const state = await getPrintRouter().provider(order.provider).getOrderStatus(order.providerOrderId);
   return applyPrintState(order, state, "status check");
 }
@@ -940,6 +998,7 @@ export async function resendOrder(userId: string, orderId: string, opts: { admin
   if (!order) return { ok: false, message: "Order not found." };
   if (order.status !== "rejected" && order.status !== "failed" && order.status !== "cancelled") return { ok: false, message: "Only orders that need a fix can be sent again." };
   if (!order.paidAt) return { ok: false, message: "This order was never paid." };
+  if (!opts.admin && stoppedByAdmin(order)) return { ok: false, message: "This order was cancelled, so it can't be sent again." };
   const lines = orderLines(order);
   const many = lines.length > 1;
   const next: Array<{ line: OrderLine; exportId: string; pageCount: number }> = [];
@@ -982,8 +1041,64 @@ export async function resendOrder(userId: string, orderId: string, opts: { admin
   return { ok: true, orderId: order.id };
 }
 
-/** Admin: refund an order that won't be printed (only before or after a failed print job). */
-export async function refundOrder(orderId: string): Promise<Result<{ refundId: string }>> {
+/** Stops an order's print job at the printer. The parent isn't emailed: no part of this is for them to fix. */
+async function cancelAtPrinter(order: Order): Promise<Result<object>> {
+  let state: PrintOrderState;
+  try {
+    state = await getPrintRouter().provider(order.provider).cancelOrder(order.providerOrderId!);
+  } catch (err) {
+    return { ok: false, message: `The printer didn't cancel it: ${friendly(err)}` };
+  }
+  if (!PRINT_STOPPED.includes(state.status)) {
+    await applyPrintState(order, state, "status check");
+    return { ok: false, message: `It's too late: the printer is already working on it (${state.providerStatus ?? state.status}).` };
+  }
+  const now = await applyPrintState(order, state, STOPPED_BY_ADMIN, { quiet: true });
+  // Its own line: the printer's message may have been here first (stoppedByAdmin in ./status.ts reads it).
+  await db.order.update({ where: { id: order.id }, data: { statusHistory: pushHistory(now.statusHistory, { status: now.status, message: "Stopped before it was printed", detail: STOPPED_BY_ADMIN }) as unknown as Prisma.InputJsonValue } });
+  return { ok: true };
+}
+
+/**
+ * Admin: stops an order before it is printed. One the printer has already is cancelled there first, which
+ * it allows until it starts printing. Then the money goes back to the card and the coupon can be used again.
+ */
+export async function cancelOrder(orderId: string): Promise<Result<{ refundId: string }>> {
+  let order = await db.order.findUnique({ where: { id: orderId } });
+  if (!order) return { ok: false, message: "Order not found." };
+  if (!canCancel(order)) return { ok: false, message: `This order can't be cancelled any more: it is "${orderLabel(order)}".` };
+  const sending = await db.generationJob.findMany({ where: { userId: order.userId, type: "order.submit", status: "running" }, select: { payload: true } });
+  if (sending.some((j) => (j.payload as { orderId?: string }).orderId === orderId)) return { ok: false, message: "This order is being sent to the printer right now. Try again in a minute." };
+  if (!order.providerOrderId && !waitsForApproval(order)) {
+    // A worker that stopped halfway may have sent it without writing down the print job's number.
+    try {
+      const sent = await getPrintRouter().provider(order.provider).findOrderByExternalId(externalIdOf(order));
+      // Looked up again: the worker may have finished sending it meanwhile.
+      order = sent ? await db.order.update({ where: { id: orderId }, data: { providerOrderId: sent.providerOrderId } }) : await db.order.findUniqueOrThrow({ where: { id: orderId } });
+    } catch (err) {
+      return { ok: false, message: `The order wasn't cancelled. We couldn't ask the printer whether it has it: ${friendly(err)}` };
+    }
+  }
+  if (order.providerOrderId) {
+    const stopped = await cancelAtPrinter(order);
+    if (!stopped.ok) return { ok: false, message: `The order wasn't cancelled. ${stopped.message}` };
+  }
+  const done = await refundOrder(orderId, { cancelled: true });
+  const now = await db.order.findUnique({ where: { id: orderId } });
+  const sentMeanwhile = !!now?.providerOrderId && now.providerOrderId !== order.providerOrderId;
+  if (!done.ok && sentMeanwhile) return { ok: false, message: "The order wasn't cancelled: it reached the printer just now. Try again to stop it there." };
+  if (!done.ok) return { ok: false, message: order.providerOrderId ? `It won't be printed, but the money hasn't gone back yet. ${done.message} Press Refund to try again.` : `The order wasn't cancelled, so it can still be printed. ${done.message} Try again.` };
+  // Sent in the moment before it was closed here: submitOrder may not have seen that.
+  if (now && sentMeanwhile && !PRINT_STOPPED.includes(printerStatus(now.statusHistory) ?? "")) {
+    const late = await cancelAtPrinter(now);
+    if (!late.ok) return { ok: false, message: `The order is closed, but it reached the printer just before and may still be printed (job ${now.providerOrderId}). ${late.message}` };
+  }
+  log.info("Order cancelled by an admin", { orderId });
+  return done;
+}
+
+/** Admin: refund an order that won't be printed (only before or after a failed print job). `cancelled`: it was stopped on purpose (cancelOrder). */
+export async function refundOrder(orderId: string, { cancelled = false } = {}): Promise<Result<{ refundId: string }>> {
   const order = await db.order.findUnique({ where: { id: orderId } });
   if (!order) return { ok: false, message: "Order not found." };
   if (!order.paymentRef || !order.paidAt) return { ok: false, message: "This order has no payment to refund." };
@@ -997,16 +1112,30 @@ export async function refundOrder(orderId: string): Promise<Result<{ refundId: s
     // no card payment here: it's only marked refunded.
     const byCard = order.paymentProvider === payment.name;
     const r = byCard ? await payment.refund(order.paymentRef) : { id: order.paymentProvider };
-    const message = byCard ? `Refunded (${r.id})` : ["credits", COUPON_PAYMENT].includes(order.paymentProvider) ? "Refunded (no card payment)" : `Refunded (no card refund: paid through ${order.paymentProvider})`;
-    // The refund webhook can arrive first and mark the order itself.
-    await db.order.updateMany({
-      where: { id: order.id, status: { not: "refunded" } },
-      data: { status: "refunded", statusHistory: pushHistory(order.statusHistory, { status: "refunded", message }) as unknown as Prisma.InputJsonValue },
-    });
+    const free = ["credits", COUPON_PAYMENT].includes(order.paymentProvider);
+    const money = byCard ? `Refunded (${r.id})` : free ? "Refunded (no card payment)" : `Refunded (no card refund: paid through ${order.paymentProvider})`;
+    const message = !cancelled ? money : free ? "Cancelled before it was printed" : `Cancelled before it was printed. ${money}`;
+    // The refund webhook can arrive first and mark the order itself. Read again, as the payment service may have
+    // taken a while: the parent may have sent the order again meanwhile, and that stays in its history.
+    let now = await db.order.findUnique({ where: { id: order.id } });
+    while (now && now.status !== "refunded") {
+      const closed = await db.order.updateMany({
+        where: { id: order.id, status: now.status },
+        data: { status: "refunded", statusHistory: pushHistory(now.statusHistory, { status: "refunded", message }) as unknown as Prisma.InputJsonValue },
+      });
+      if (closed.count) break;
+      now = await db.order.findUnique({ where: { id: order.id } });
+    }
     forgetPayer(order.userId);
-    const queuedJobs = await db.generationJob.findMany({ where: { type: "order.submit", status: "queued" }, select: { id: true, payload: true } });
+    // One that was tried before stays: the printer may have it, and that job is what finds out and stops it (submitOrder).
+    const queuedJobs = await db.generationJob.findMany({ where: { type: "order.submit", status: "queued", attempts: 0 }, select: { id: true, payload: true } });
     const ids = queuedJobs.filter((j) => (j.payload as { orderId?: string }).orderId === orderId).map((j) => j.id);
     if (ids.length) await db.generationJob.updateMany({ where: { id: { in: ids } }, data: { status: "cancelled" } });
+    // It reached the printer while the money went back: stopped there too.
+    if (now && (OPEN_PRINT_STATUSES as string[]).includes(now.status)) {
+      const sent = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      await stopSentOrder(sent, { sentNow: true }).catch(() => tellAdminsStillPrinting(sent, sent.providerOrderId));
+    }
     return { ok: true, refundId: r.id };
   } catch (err) {
     return { ok: false, message: `The refund didn't go through: ${friendly(err)}` };

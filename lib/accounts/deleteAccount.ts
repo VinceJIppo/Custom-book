@@ -54,7 +54,7 @@ export interface DeletionBlocker {
 
 /** Print orders that still need the account. Empty means the account can be deleted. */
 export async function deletionBlockers(userId: string): Promise<DeletionBlocker[]> {
-  const orders = await db.order.findMany({ where: { userId, status: { in: OPEN_ORDER_STATUSES } }, orderBy: { createdAt: "desc" }, select: { id: true, bookTitle: true, status: true, prepaid: true, printApprovedAt: true } });
+  const orders = await db.order.findMany({ where: { userId, status: { in: OPEN_ORDER_STATUSES } }, orderBy: { createdAt: "desc" }, select: { id: true, bookTitle: true, status: true, prepaid: true, printApprovedAt: true, paymentProvider: true } });
   return orders.map((o) => ({ orderId: o.id, title: o.bookTitle || "Your book", status: o.status as OrderStatus, label: orderLabel(o), waiting: waitsForApproval(o) }));
 }
 

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Prisma } from "@prisma/client";
 import { requireOnboardedUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { isAdmin, quoteOf } from "@/lib/orders/service";
 import { cardCents, formatMoney } from "@/lib/orders/pricing";
-import { BOOK_FOR_LABEL, bookStage, isReversed, STATUS_LABELS, type OrderStatus, waitsForApproval } from "@/lib/orders/status";
+import { BOOK_FOR_LABEL, bookStage, isReversed, isTestOrder, printerIsDone, STATUS_LABELS, type OrderStatus, waitsForApproval } from "@/lib/orders/status";
 import { OrderStatusBadge } from "@/components/OrderStatus";
 import { EmailText } from "@/components/EmailText";
 import { checkStatusAction, closeDisputeAction, giveMoreTimeAction, refundOrderAction, resendOrderAction } from "@/app/orders/actions";
@@ -12,19 +13,28 @@ import type { ShippingAddress } from "@/lib/providers/print/types";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 import { viewerTimes } from "@/lib/time";
 import { LOOK_OVER_HOURS } from "@/lib/books/lookOver";
+import { COUPON_PAYMENT } from "@/lib/coupons/rules";
 import { testPaymentOf } from "@/lib/orders/testOrders";
 import { heardFromCounts, heardFromLabel } from "@/lib/orders/heardFrom";
+import { CancelOrder } from "./CancelOrder";
 import { DeleteTestOrder } from "./DeleteTestOrder";
 
 export const dynamic = "force-dynamic";
 
+/** The orders of one chip above the list, by the label they carry: a cancelled one that a coupon had paid for is "refunded" in the records (orderLabel). */
+const withLabel = (status?: string): Prisma.OrderWhereInput => {
+  const free = { status: "refunded", paymentProvider: COUPON_PAYMENT };
+  if (status === "cancelled") return { OR: [{ status }, free] };
+  return status ? { status, ...(status === "refunded" ? { paymentProvider: { not: COUPON_PAYMENT } } : {}) } : { status: { notIn: ["expired"] } };
+};
+
 /** Every order with its printer status, plus the actions that need a human. */
-export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ error?: string; refunded?: string; resent?: string; status?: string; disputeClosed?: string; moreTime?: string; deleted?: string }> }) {
+export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ error?: string; refunded?: string; resent?: string; status?: string; disputeClosed?: string; moreTime?: string; deleted?: string; cancelled?: string }> }) {
   const user = await requireOnboardedUser();
   if (!isAdmin(user)) notFound();
   const sp = await searchParams;
   const orders = await db.order.findMany({
-    where: sp.status ? { status: sp.status } : { status: { notIn: ["expired"] } },
+    where: withLabel(sp.status),
     orderBy: { createdAt: "desc" },
     take: 200,
     include: { user: { select: { email: true, deletedAt: true, approval: true } }, couponUse: { select: { coupon: { select: { note: true } } } }, book: { select: { ...BOOK_FOR_LABEL.select, exports: { orderBy: { createdAt: "desc" }, take: 1, select: { status: true } } } } },
@@ -32,15 +42,16 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const times = await viewerTimes();
   // The worker sends a book whose time is up within minutes, or once its print files are made.
   const late = new Date(new Date().getTime() - 3600_000);
-  const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.providerStatus === "UNPAID" && o.status === "created") || (waitsForApproval(o) && (bookStage(o.book) === "failed" || o.book?.exports[0]?.status === "failed" || (!!o.approveBy && o.approveBy < late))));
-  // Refunded and charged-back orders aren't money in.
-  const counted = orders.filter((o) => o.paidAt && !isReversed(o.status));
+  const attention = orders.filter((o) => ["failed", "rejected", "disputed"].includes(o.status) || (o.status === "cancelled" && !!o.paidAt) || (o.providerStatus === "UNPAID" && o.status === "created") || (waitsForApproval(o) && (bookStage(o.book) === "failed" || o.book?.exports[0]?.status === "failed" || (!!o.approveBy && o.approveBy < late))));
+  // Refunded and charged-back orders aren't money in, and test orders cost no printing.
+  const counted = orders.filter((o) => o.paidAt && !isReversed(o.status) && !isTestOrder(o));
   const paidCents = counted.reduce((s, o) => s + cardCents(o), 0);
   // What a coupon took off is the site's to pay.
   const marginCents = counted.reduce((s, o) => s + Math.round((quoteOf(o)?.margin ?? 0) * 100) - o.couponCents, 0);
   const heard = heardFromCounts(counted);
-  // The short order number of a test order just deleted (lib/orders/testOrders.ts).
-  const deleted = sp.deleted && /^[A-Z0-9]{1,12}$/i.test(sp.deleted) ? sp.deleted.toUpperCase() : null;
+  // The short number of an order just cancelled, or of a test order just deleted (lib/orders/testOrders.ts).
+  const shortId = (v?: string) => (v && /^[A-Z0-9]{1,12}$/i.test(v) ? v.toUpperCase() : null);
+  const [deleted, cancelled] = [shortId(sp.deleted), shortId(sp.cancelled)];
 
   return (
     <div className="space-y-6">
@@ -79,13 +90,22 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
           Dispute closed.
         </p>
       )}
+      {cancelled && (
+        <p className="ss-note ss-note--success" role="status" data-testid="order-cancelled">
+          Order {cancelled} is cancelled. It won&apos;t be printed or sent. If a coupon paid for it, the coupon works again unless it has expired: turn it off on{" "}
+          <Link href="/admin/coupons#coupons" className="ss-link">
+            Coupons
+          </Link>{" "}
+          if it shouldn&apos;t.
+        </p>
+      )}
       {deleted && (
         <p className="ss-note ss-note--success" role="status" data-testid="test-order-deleted">
-          Test order {deleted} deleted, with its printer checks. Its book is unchanged, and nothing changed at the printer or with Stripe.
+          Test order {deleted} deleted, with its printer checks. Its book is kept, and nothing changed at the printer or with Stripe.
         </p>
       )}
       <nav className="flex flex-wrap gap-2" aria-label="Filter by status">
-        {["", "awaiting_payment", "paid", "created", "in_production", "shipped", "delivered", "rejected", "failed", "refunded", "disputed"].map((s) => (
+        {["", "awaiting_payment", "paid", "created", "in_production", "shipped", "delivered", "rejected", "failed", "cancelled", "refunded", "disputed"].map((s) => (
           <Link key={s || "all"} href={s ? `/admin/orders?status=${s}` : "/admin/orders"} className={`ss-chip ${sp.status === s || (!sp.status && !s) ? "border-2 border-delft bg-delft-wash" : ""}`} aria-current={sp.status === s || (!sp.status && !s) ? "page" : undefined}>
             {s ? (STATUS_LABELS[s as OrderStatus] ?? s) : "All"}
           </Link>
@@ -108,7 +128,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
             {orders.map((o) => {
               const a = o.address as unknown as ShippingAddress | null;
               const back = `/admin/orders${sp.status ? `?status=${sp.status}` : ""}`;
-              // Paid with a test card: no real money, so an admin may delete it.
+              // Placed with a test coupon or a test card: no real money, so an admin may delete it.
               const test = testPaymentOf(o);
               return (
                 <tr key={o.id} className="border-t border-line align-top">
@@ -119,7 +139,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     {test && (
                       <div className="my-1">
                         <span className="ss-pill whitespace-nowrap" data-testid="test-payment">
-                          Test payment
+                          {test === "coupon" ? "Test order" : "Test payment"}
                         </span>
                       </div>
                     )}
@@ -151,7 +171,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     {waitsForApproval(o) && o.approveBy && (
                       <div className="mt-1 max-w-xs text-ink-muted" data-testid="prints-by">
                         {o.user.approval === "rejected" ? (
-                          "On hold: this account is blocked. Unblock it or refund the order."
+                          "On hold: this account is blocked. Unblock it or cancel the order."
                         ) : (
                           <>Goes to print {times.moment(o.approveBy, "dayTime")} if the parent hasn&apos;t approved it by then.</>
                         )}
@@ -165,13 +185,13 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                     {o.statusReason && <div className="mt-1 max-w-xs text-ink-muted">{o.statusReason}</div>}
                   </td>
                   <td className="p-3">
-                    {o.provider}
+                    {isTestOrder(o) ? "Test printer" : o.provider}
                     {o.providerOrderId ? ` #${o.providerOrderId}` : ""}
                     <div className="text-ink-muted">{o.providerStatus ?? ""}</div>
                     {o.trackingNumber && <div>Tracking {o.trackingNumber}</div>}
                   </td>
                   <td className="space-y-2 p-3">
-                    {o.providerOrderId && (
+                    {o.providerOrderId && !printerIsDone(o) && (
                       <form action={checkStatusAction}>
                         <input type="hidden" name="orderId" value={o.id} />
                         <input type="hidden" name="back" value={back} />
@@ -205,13 +225,14 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                         </form>
                       </>
                     )}
-                    {["paid", "failed", "rejected", "cancelled"].includes(o.status) && o.paymentRef && (
+                    <CancelOrder order={o} back={back} />
+                    {["failed", "rejected", "cancelled"].includes(o.status) && o.paymentRef && (
                       <form action={refundOrderAction}>
                         <input type="hidden" name="orderId" value={o.id} />
                         <button className="ss-btn ss-btn--danger ss-btn--sm whitespace-nowrap">Refund</button>
                       </form>
                     )}
-                    {test && <DeleteTestOrder orderId={o.id} back={back} />}
+                    {test && <DeleteTestOrder orderId={o.id} back={back} coupon={test === "coupon"} />}
                   </td>
                 </tr>
               );

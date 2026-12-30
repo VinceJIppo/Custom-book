@@ -4,6 +4,7 @@ import { db } from "../db";
 import { changesFailedAt, picturesMissing } from "./missing";
 import { LOOK_OVER_HOURS, timeLeft } from "./lookOver";
 import { titleBeforeWriting, unpaidProblem, waitingOrderFor } from "./paid";
+import { isTestOrder, TEST_ORDER_LINE } from "../orders/status";
 import { isHouseAccount, isSamplesEmail } from "../samples/account";
 import { getConfig } from "../config";
 import { emailAdminsOnce } from "../adminMail";
@@ -76,13 +77,14 @@ export async function notifyBookReady(bookId: string) {
     // Some of a switch or redraw failed on every try. With the time up, the reminder that says so follows (lib/orders/lookOver.ts).
     const undone = !!order && !!(await changesFailedAt(book.id));
     if (undone && !left) return;
-    const line = undone
+    const words = undone
       ? `Some of the new pictures for "${title}" didn't work, so the earlier ones are still there. Open it and choose Try again. It doesn't cost anything extra. You have ${left}, then we print the book as it is.`
       : order
       ? left
         ? `The pictures for "${title}" are finished. Open it to read it, change any page and approve it for printing. You have ${left}, then we print it as it is.`
         : `The pictures for "${title}" are finished, and the time to look it over is up, so it goes to the printer now.`
       : `The pictures for "${title}" are finished. Open it to read it, change any page, or order a printed copy.`;
+    const line = order && isTestOrder(order) ? `${words} ${TEST_ORDER_LINE}` : words;
     const help = !book.user.homeScreenAppAt && (await firstReadyBook(book)) ? homeScreenUrl() : null;
     await getEmailProvider().send({
       to: book.user.email,
@@ -104,6 +106,8 @@ export async function notifyBookReady(bookId: string) {
   }
 }
 
+const testLine = (order: { provider: string } | null) => (order && isTestOrder(order) ? [TEST_ORDER_LINE] : []);
+
 /** "Your story is ready to read" (so nobody has to wait on the page while it's written). */
 export async function notifyStoryReady(bookId: string) {
   try {
@@ -114,7 +118,8 @@ export async function notifyStoryReady(bookId: string) {
     if (await unpaidProblem(book.user.email, book.id)) return;
     const title = book.title || "Your story";
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
-    const line = `"${title}" is written. Read it, change any words you like, then approve it and we'll paint the pictures.`;
+    const order = await waitingOrderFor(book.userId, book.id);
+    const line = [...testLine(order), `"${title}" is written. Read it, change any words you like, then approve it and we'll paint the pictures.`].join(" ");
     await getEmailProvider().send({
       to: book.user.email,
       subject: `Your story is ready to read: ${title}`,
@@ -140,7 +145,7 @@ export async function notifyPrintFilesFailed(exportId: string, reason: string) {
     const { book } = exp;
     const order = await waitingOrderFor(book.userId, book.id);
     const what = order ? `order ${order.id.slice(-8).toUpperCase()}, already paid for` : "not in a paid order yet";
-    const lines = [`The print files for "${titleBeforeWriting(book)}" failed twice (${what}). The parent sees that we've been told. Opening the book's print page again after an hour makes them once more.`, `Reason: ${reason.slice(0, 300)}`];
+    const lines = [`The print files for "${titleBeforeWriting(book)}" failed twice (${what}). The parent sees that we've been told. Opening the book's print page again after an hour makes them once more.`, ...testLine(order), `Reason: ${reason.slice(0, 300)}`];
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}${order ? `/orders/${order.id}` : "/admin/health"}`;
     await emailAdminsOnce({
       kind: "book.stopped",
@@ -177,7 +182,7 @@ export async function notifyPaidBookStopped(bookId: string) {
     const site = getConfig().APP_URL.replace(/\/$/, "");
     if (canEmail(book.user.email)) {
       const link = `${site}/books/${book.id}`;
-      const lines = [`Something went wrong on our side while we were making "${title}". Your order is safe and nothing you chose is lost.`, "Open your book and choose Try again. It doesn't cost anything extra. We've been told about it too, so if it stops again we'll look into it."];
+      const lines = [...testLine(order), `Something went wrong on our side while we were making "${title}". Your order is safe and nothing you chose is lost.`, "Open your book and choose Try again. It doesn't cost anything extra. We've been told about it too, so if it stops again we'll look into it."];
       await getEmailProvider().send({
         to: book.user.email,
         subject: `Your book needs another try: ${title}`,
@@ -188,7 +193,7 @@ export async function notifyPaidBookStopped(bookId: string) {
     }
     const ref = order.id.slice(-8).toUpperCase();
     const link = `${site}/orders/${order.id}`;
-    const line = `Making "${title}" stopped after it was paid for (order ${ref}). The parent was asked to press Try again on the book. If it stops again, refund the order or make the book for them.`;
+    const line = [...testLine(order), `Making "${title}" stopped after it was paid for (order ${ref}). The parent was asked to press Try again on the book. If it stops again, cancel the order or make the book for them.`].join(" ");
     await emailAdminsOnce({
       kind: "book.stopped",
       key: book.id,

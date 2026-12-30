@@ -14,6 +14,7 @@ import { getEmailProvider } from "../providers/registry";
 import { errorMessage, log } from "../log";
 import { cardCents, formatMoney } from "./pricing";
 import { copiesIn } from "./items";
+import { isTestOrder, TEST_ORDER_LINE } from "./status";
 import { brandedHtml, type EmailLine } from "../email/layout";
 import type { ParcelTracking } from "../providers/print/types";
 
@@ -127,7 +128,8 @@ export async function notifyOrderStatus(order: Order, status: string) {
   try {
     const user = await db.user.findUnique({ where: { id: order.userId } });
     const books = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { position: "asc" }, select: { bookTitle: true, quantity: true, pageCount: true } });
-    const c = content(order, status, books, await madeOf(order.bookId));
+    const words = content(order, status, books, await madeOf(order.bookId));
+    const c = words && isTestOrder(order) ? { ...words, subject: `Test order: ${words.subject}`, lines: [TEST_ORDER_LINE, ...words.lines] } : words;
     if (!user || !c || user.deletedAt || user.email.endsWith(".local") || isSamplesEmail(user.email)) return;
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/orders/${order.id}`;
     // The number parents quote to us (the contact form asks for it when they aren't signed in).
@@ -158,7 +160,7 @@ export async function notifyOrderStatus(order: Order, status: string) {
     });
     if (status === "rejected" || status === "failed") {
       // Paid for a book that is gone (paidWithoutBook in service.ts): nobody but an admin can send the money back.
-      const reason = [`Reason: ${order.statusReason ?? "not given"}`, ...(order.prepaid && !order.bookId ? ["Please refund it on All orders: the parent has been told we will."] : [])];
+      const reason = [...(isTestOrder(order) ? [TEST_ORDER_LINE] : []), `Reason: ${order.statusReason ?? "not given"}`, ...(order.prepaid && !order.bookId ? ["Please refund it on All orders: the parent has been told we will."] : [])];
       for (const to of adminEmails()) {
         await email.send({
           to,

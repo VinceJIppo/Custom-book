@@ -2,7 +2,8 @@
  * Coupons an admin makes for friends and family: making them, reading a code, and keeping count.
  *
  * Someone opens the coupon's link (or types its code at checkout), and it is saved on their account until
- * they buy. A coupon works once for each account, for as many accounts as it was made for. A checkout holds
+ * they buy. A coupon works once for each account, for as many accounts as it was made for (one for test
+ * orders works for that many orders, whoever places them). A checkout holds
  * its place while it can still be paid, so the last use can't be sold twice, and gives it back when it expires.
  */
 import crypto from "node:crypto";
@@ -126,7 +127,7 @@ async function sameInbox(userId: string, client: Prisma.TransactionClient): Prom
 async function check(coupon: Coupon | null, userId: string | null, client: Prisma.TransactionClient = db): Promise<CouponCheck> {
   if (!coupon) return { ok: false, message: NO_COUPON };
   const uses = await client.couponUse.findMany({ where: { AND: [{ couponId: coupon.id }, counting] }, select: { userId: true, usedAt: true } });
-  const mine = userId ? await sameInbox(userId, client) : [];
+  const mine = userId && coupon.kind !== "test" ? await sameInbox(userId, client) : [];
   if (uses.some((u) => u.usedAt && u.userId && mine.includes(u.userId))) return { ok: false, message: "You have already used this coupon." };
   const state = stateOf(coupon, uses.filter((u) => u.usedAt || !userId || u.userId !== userId).length);
   return state === "on" ? { ok: true, coupon } : { ok: false, message: PROBLEMS[state] };
@@ -157,14 +158,14 @@ export async function savedCoupon(userId: string): Promise<CouponCheck | null> {
 /** The saved coupon for the box above an order form, whether or not it still works. */
 export interface CouponForBox {
   usable: Coupon | null;
-  saved: { code: string; label: string; problem: string | null } | null;
+  saved: { code: string; label: string; problem: string | null; test: boolean } | null;
 }
 export async function couponBox(userId: string): Promise<CouponForBox> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { savedCoupon: true } });
   if (!user?.savedCoupon) return { usable: null, saved: null };
   const c = user.savedCoupon;
   const found = await check(c, userId);
-  return { usable: found.ok ? c : null, saved: { code: showCode(c.code), label: couponLabel(c), problem: found.ok ? null : found.message } };
+  return { usable: found.ok ? c : null, saved: { code: showCode(c.code), label: couponLabel(c), problem: found.ok ? null : found.message, test: c.kind === "test" } };
 }
 
 /** The coupon that comes off this account's next order, or null when none is saved or it stopped working. */

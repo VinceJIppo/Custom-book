@@ -12,6 +12,7 @@ import { SharpUpscaler } from "./upscale/sharp";
 import { MockModerationProvider } from "./moderation/mock";
 import { MockVisionProvider } from "./vision/mock";
 import { MockPrintProvider } from "./print/mock";
+import { PracticePrinter } from "./print/practice";
 import { PrintRouter } from "./print/router";
 import { LuluPrintProvider } from "./lulu/print";
 import { AnthropicStoryProvider } from "./anthropic/story";
@@ -121,6 +122,15 @@ export function printProviderChoice(): "mock" | "lulu" {
   return c.LULU_CLIENT_KEY && c.LULU_CLIENT_SECRET ? "lulu" : "mock";
 }
 
+/**
+ * Lulu itself with live orders off: it prints and charges for real, so every call to it is refused,
+ * prices and cover sizes too. The refusal happens on each call, so book pages (which only read the product list) keep working.
+ */
+export function printerBlocked(): boolean {
+  const c = getConfig();
+  return printProviderChoice() === "lulu" && !c.LULU_API_BASE.includes("sandbox") && !c.ALLOW_LIVE_ORDERS;
+}
+
 export function getPrintRouter(): PrintRouter {
   if (cache.printRouter) return cache.printRouter;
   const c = getConfig();
@@ -130,12 +140,11 @@ export function getPrintRouter(): PrintRouter {
           baseUrl: c.LULU_API_BASE,
           clientKey: requireKey("PRINT_PROVIDER", c.LULU_CLIENT_KEY, "lulu"),
           clientSecret: requireKey("PRINT_PROVIDER", c.LULU_CLIENT_SECRET, "lulu"),
-          // Lulu production prints and charges for real: only with live orders switched on. The
-          // refusal happens on each call to Lulu, so book pages (which only read the product list) keep working.
-          liveBlocked: !c.LULU_API_BASE.includes("sandbox") && !c.ALLOW_LIVE_ORDERS,
+          liveBlocked: printerBlocked(),
         })
       : new MockPrintProvider(c.MOCK_PRINT_STEP_SECONDS);
-  return (cache.printRouter = new PrintRouter([provider]));
+  // A test order moves on each time the worker asks about it, so every step of it can be seen.
+  return (cache.printRouter = new PrintRouter([provider], new PracticePrinter(c.ORDER_POLL_MINUTES * 60)));
 }
 
 export function paymentProviderChoice(): "mock" | "stripe" {

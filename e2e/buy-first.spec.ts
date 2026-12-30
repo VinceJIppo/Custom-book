@@ -225,3 +225,24 @@ test("a coupon typed at checkout pays for the whole book", async ({ page }, info
   await shot(page, `${tag}-9-coupon-order`);
   await expect.poll(async () => (await db.coupon.findUniqueOrThrow({ where: { code }, include: { uses: true } })).uses.filter((u) => u.usedAt).length).toBe(1);
 });
+
+test("a test coupon runs an order that never reaches the printer", async ({ page }, info) => {
+  const code = `STAR${Array.from({ length: 8 }, () => "ABCDEFGH23456789"[Math.floor(Math.random() * 16)]).join("")}`;
+  await db.coupon.create({ data: { code, note: "Me", kind: "test", maxUses: 2 } });
+  await chooseStory(page, uniqueName("Wren"));
+  await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  const box = page.getByTestId("coupon-box");
+  await box.getByText("Have a coupon?").click();
+  await page.getByTestId("coupon-code").fill(code);
+  await page.getByTestId("coupon-use").click();
+  await expect(box).toContainText("Coupon: Test order. It pays for everything, and nothing is printed or sent.");
+  await fillAddress(page);
+  await page.getByTestId("get-prices").click();
+  await expect(page.getByTestId("nothing-to-pay")).toBeVisible();
+  await shot(page, `${info.project.name}-10-test-coupon`);
+  await page.getByTestId("checkout").click();
+  await expect(page.getByTestId("test-order-note")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("order-total")).toHaveText("$0.00");
+  await shot(page, `${info.project.name}-11-test-order`);
+  expect(await db.order.findFirstOrThrow({ where: { couponUse: { coupon: { code } } } })).toMatchObject({ provider: "test", status: "paid" });
+});

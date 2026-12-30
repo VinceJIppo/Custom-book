@@ -9,6 +9,7 @@ import { COUPON_DAYS, COUPON_LIMITS, couponUrl, listCoupons, type CouponState } 
 import { couponLabel, couponPath, showCode } from "@/lib/coupons/rules";
 import { formatMoney } from "@/lib/orders/pricing";
 import { paymentsCount, printsForReal } from "@/lib/payments/realMoney";
+import { printerBlocked } from "@/lib/providers/registry";
 import { requireOnboardedUser } from "@/lib/session";
 import { viewerTimes } from "@/lib/time";
 import { setCouponOffAction } from "./actions";
@@ -21,8 +22,9 @@ const STATES: Record<CouponState, string> = { on: "Ready to use", used: "All use
 
 /** What stands in the way of using them on the live site, until real orders are switched on. */
 function notYet(): string | null {
-  if (!printsForReal()) return "Coupons can't be used yet: the printer is in test mode, so a book would be ordered and never printed. Switch on live orders first.";
-  return paymentsCount("") ? null : "Checkout doesn't take real payments yet, so for now a coupon only works when it covers the whole order: one free book with shipping, sent the cheapest way.";
+  if (printerBlocked()) return "No coupon works right now, not even for a test order: live orders are switched off, so Lulu isn't asked for prices or cover sizes either. Switch on live orders, or use Lulu's sandbox for testing.";
+  if (!printsForReal()) return "Only test coupons can be used yet: the printer is in test mode, so any other book would be ordered and never printed. Switch on live orders first.";
+  return paymentsCount("") ? null : "Checkout doesn't take real payments yet, so for now a coupon only works when it covers the whole order: one free book with shipping, sent the cheapest way, or a test order.";
 }
 
 /** Coupons for friends and family: make one, send its link, see who used it, turn it off. */
@@ -53,9 +55,9 @@ export default async function AdminCoupons({ searchParams }: { searchParams: Pro
               For {shown.note}: {couponLabel(shown)}. The code is <span className="whitespace-nowrap font-semibold text-ink">{showCode(shown.code)}</span>.
             </p>
           </div>
-          <GiftShare key={shown.id} url={couponUrl(shown.code)} title="A StoryStar coupon" text={`Here is a coupon for a picture book starring your child. ${couponLabel(shown)}. Tap to use it:`} />
+          <GiftShare key={shown.id} url={couponUrl(shown.code)} title="A StoryStar coupon" text={shown.kind === "test" ? "Here is a coupon to test StoryStar with. You can make a whole picture book and order it, and nothing is printed or sent. Tap to use it:" : `Here is a coupon for a picture book starring your child. ${couponLabel(shown)}. Tap to use it:`} />
           <p className="body-s text-ink-muted">
-            {shown.maxUses === 1 ? "The first person to buy with it uses it up" : `The first ${shown.maxUses} people to buy with it use it up`}, so send it only to who it&apos;s for.{" "}
+            {shown.kind === "test" ? `It works for ${shown.maxUses === 1 ? "one test order" : `${shown.maxUses} test orders`}, whoever places them` : shown.maxUses === 1 ? "The first person to buy with it uses it up" : `The first ${shown.maxUses} people to buy with it use it up`}, so send it only to who it&apos;s for.{" "}
             <Link href={couponPath(shown.code)} className="ss-link">
               See what they see
             </Link>

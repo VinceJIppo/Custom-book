@@ -18,7 +18,7 @@ import { db } from "../db";
 import { enqueue } from "../jobs/queue";
 import { errorMessage, log } from "../log";
 import { closeCheckouts } from "../orders/closeCheckouts";
-import { orderLabel, printerStatus, UNPAID_ORDER_STATUSES, type OrderStatus, type StatusEvent } from "../orders/status";
+import { isTestOrder, orderLabel, printerStatus, stoppedByAdmin, UNPAID_ORDER_STATUSES, type OrderStatus, type StatusEvent } from "../orders/status";
 import { getStorage, keys } from "../storage";
 import { dropFromPiles } from "./pile";
 import { waitsForApproval } from "./paid";
@@ -30,15 +30,15 @@ const standing = (o: OrderState) => (o.status === "disputed" ? (printerStatus(o.
 
 /**
  * Orders that still need their books: the printer may yet fetch the print files, or the order page offers to
- * fix the book and send it again. Once it has shipped, the printer is done with them.
+ * fix the book and send it again. Once it has shipped, or an admin has stopped it, the printer is done with them.
  */
 const NEEDS_BOOK: OrderStatus[] = ["paid", "created", "in_production", "rejected", "failed", "cancelled"];
-const needsBook = (o: OrderState) => NEEDS_BOOK.includes(standing(o));
+const needsBook = (o: OrderState) => NEEDS_BOOK.includes(standing(o)) && !stoppedByAdmin(o);
 
 /** How long after shipping a parent can still report a damaged or lost book (the terms, "How to make a claim"). */
 const CLAIM_DAYS = 45;
-function justShipped(o: OrderState & { createdAt: Date }, now = Date.now()) {
-  if (!["shipped", "delivered"].includes(standing(o))) return false;
+function justShipped(o: OrderState & { createdAt: Date; provider: string }, now = Date.now()) {
+  if (isTestOrder(o) || !["shipped", "delivered"].includes(standing(o))) return false;
   const history = Array.isArray(o.statusHistory) ? (o.statusHistory as StatusEvent[]) : [];
   const at = history.find((e) => e.status === "shipped" || e.printer === "shipped")?.at;
   return now - new Date(at ?? o.createdAt).getTime() < CLAIM_DAYS * 86_400_000;
@@ -76,7 +76,7 @@ export async function bookDeletion(userId: string, bookId: string): Promise<Book
   const orders = await db.order.findMany({
     where: { AND: [ordersWith(userId, bookId), { status: { notIn: UNPAID_ORDER_STATUSES } }] },
     orderBy: { createdAt: "desc" },
-    select: { id: true, bookTitle: true, status: true, statusHistory: true, createdAt: true, prepaid: true, printApprovedAt: true },
+    select: { id: true, bookTitle: true, status: true, statusHistory: true, createdAt: true, prepaid: true, printApprovedAt: true, provider: true, paymentProvider: true },
   });
   return {
     blockers: orders.filter(needsBook).map((o) => ({ orderId: o.id, title: o.bookTitle || "Your book", label: orderLabel(o), waitsFor: waitsForApproval(o) ? "approval" : waitsFor(o) })),

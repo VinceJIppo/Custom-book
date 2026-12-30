@@ -6,7 +6,7 @@ import { fulfillCheckout, getOrder, isAdmin, orderBooks, quoteOf } from "@/lib/o
 import { booksPhrase, copiesIn, orderLines } from "@/lib/orders/items";
 import { SHIPPING_LABELS } from "@/lib/orders/delivery";
 import { cardCents, customerLines, formatMoney } from "@/lib/orders/pricing";
-import { bookStage, historyMessage, isReversed, STATUS_LABELS, type OrderStatus, type StatusEvent, onTheWay, showsArrival } from "@/lib/orders/status";
+import { bookStage, canCancel, cancelledForFree, historyMessage, isReversed, isTestOrder, TEST_ORDER_LINE, type StatusEvent, onTheWay, orderLabel, printerIsDone, showsArrival, stoppedByAdmin } from "@/lib/orders/status";
 import { getStorage } from "@/lib/storage";
 import { viewerTimes } from "@/lib/time";
 import { EstimatedArrival } from "@/components/EstimatedArrival";
@@ -27,6 +27,7 @@ import { db } from "@/lib/db";
 import { waitsForApproval } from "@/lib/books/paid";
 import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import { LookOverBy } from "@/components/LookOverBy";
+import { CancelOrder } from "@/app/admin/orders/CancelOrder";
 import { DeleteTestOrder } from "@/app/admin/orders/DeleteTestOrder";
 import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
 
@@ -81,10 +82,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   // Several books go behind one link, or one for each family (lib/books/pile.ts). One that is on can still be turned off after a refund.
   const piled = gifts.length > 1 || giftLinks.length > 0;
   // Not one paid for after its book was deleted: there is nothing to fix or send.
-  const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt && !(order.prepaid && !order.bookId);
+  const fixable = (order.status === "rejected" || order.status === "failed" || order.status === "cancelled") && !!order.paidAt && !(order.prepaid && !order.bookId) && !stoppedByAdmin(order);
   const disputed = order.status === "disputed";
   // Bought before it was made: the book is being made, or finished and waiting for the parent to approve it.
   const waiting = waitsForApproval(order);
+  const test = isTestOrder(order);
   // A printed copy is really on its way: not one still waiting for its book.
   const coming = onTheWay(order);
 
@@ -115,7 +117,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </p>
       )}
 
+      {test && (
+        <p className="ss-note" role="status" data-testid="test-order-note">
+          {TEST_ORDER_LINE} Everything else works as it does for a real one.
+        </p>
+      )}
+
       <section className="ss-card ss-card--piped space-y-4">
+        {cancelledForFree(order) && <p data-testid="cancelled-note">This order was cancelled, so nothing is printed or sent.</p>}
         {!waiting && <OrderSteps status={order.status} />}
         {order.status === "awaiting_payment" && <p className="animate-pulse text-delft">Waiting for the payment to be confirmed...</p>}
         {order.status === "paid" && !waiting && <p className="animate-pulse text-delft">Payment received. Sending {booksPhrase(lines)} to the printer...</p>}
@@ -135,7 +144,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             Your bank has told us this payment is disputed. If that&apos;s a mistake, please use Report a problem below.
           </p>
         )}
-        {order.statusReason && !fixable && (
+        {stoppedByAdmin(order) && <p data-testid="stopped-note">This order was cancelled, so nothing is printed or sent. {cardCents(order) > 0 ? "We're sending your money back." : ""}</p>}
+        {order.statusReason && !fixable && !stoppedByAdmin(order) && (
           <p className="text-ink-muted" data-testid="status-reason">
             {order.statusReason}
           </p>
@@ -196,11 +206,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <EstimatedArrival orderId={order.id} day={order.estimatedArrival} shipped={order.status === "shipped"} tracked={!!(order.trackingUrl || order.trackingNumber)} />
         )}
         {/* A disputed order's own status isn't the printer's, so only admins see the printer job then. */}
-        {order.providerOrderId && (admin || !disputed) && (
+        {order.providerOrderId && (admin || !disputed) && !printerIsDone(order) && (
           <form action={checkStatusAction} className="body-s flex flex-wrap items-center gap-3 text-ink-muted">
             <input type="hidden" name="orderId" value={order.id} />
             <span className="min-w-0 wrap-anywhere">
-              {admin ? `${order.provider === "mock" ? "Test printer" : "Lulu"} job ${order.providerOrderId}${order.providerStatus ? ` (${order.providerStatus})` : ""}` : `Printer status: ${STATUS_LABELS[order.status as OrderStatus] ?? order.status}`}
+              {admin ? `${test || order.provider === "mock" ? "Test printer" : "Lulu"} job ${order.providerOrderId}${order.providerStatus ? ` (${order.providerStatus})` : ""}` : `Printer status: ${orderLabel(order)}`}
               {order.lastCheckedAt && <> · checked {times.moment(order.lastCheckedAt, "dayTime")}</>}
             </span>
             {/* The one primary per view: "Send to the printer again" when the order needs a fix, otherwise this. */}
@@ -414,7 +424,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <dd>{formatMoney(Math.round(quote.margin * 100))}</dd>
               {order.couponCents > 0 && (
                 <>
-                  <dt>Coupon (yours to pay)</dt>
+                  <dt>{test ? "Coupon (a test, nothing to pay)" : "Coupon (yours to pay)"}</dt>
                   <dd>{formatMoney(-order.couponCents)}</dd>
                 </>
               )}
@@ -457,12 +467,22 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </section>
       )}
 
-      {/* Admins only: a test order (paid with a test card, no real money) can be deleted to clear the noise it leaves. */}
+      {/* Admins only: until the printer starts, an order can be stopped. */}
+      {admin && canCancel(order) && (
+        <section className="ss-card space-y-3" data-testid="cancel-order-admin">
+          <h2 className="title">Cancel this order</h2>
+          <p className="body-s text-ink-muted">
+            {test ? "Nothing would be printed either way." : order.providerOrderId ? "The printer has it already, and can stop it until printing starts." : "It hasn't gone to the printer yet."} Only admins see this.
+          </p>
+          <CancelOrder order={order} back={`/orders/${order.id}`} />
+        </section>
+      )}
+      {/* Admins only: a test order (placed with a test coupon or a test card, no real money) can be deleted to clear the noise it leaves. */}
       {admin && testPaymentOf(order) && (
         <section className="ss-card space-y-3" data-testid="test-order-admin">
           <h2 className="title">Test order</h2>
-          <p className="body-s text-ink-muted">Paid with a test card, so no real money was taken. Only admins see this.</p>
-          <DeleteTestOrder orderId={order.id} back={`/orders/${order.id}`} />
+          <p className="body-s text-ink-muted">{test ? "Placed with a test coupon, so nothing is printed." : "Paid with a test card, so no real money was taken."} Only admins see this.</p>
+          <DeleteTestOrder orderId={order.id} back={`/orders/${order.id}`} coupon={test} />
         </section>
       )}
       {/* Admins only: an order that took no live payment but can't be proven a test says why there is no Delete here. */}

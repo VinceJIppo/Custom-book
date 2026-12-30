@@ -6,7 +6,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { countedPayments } from "./realMoney";
-import { REVERSED_STATUSES } from "../orders/status";
+import { isTestOrder, REVERSED_STATUSES } from "../orders/status";
 
 const cache = new Map<string, { payer: boolean; at: number }>();
 const CACHE_MS = 60_000;
@@ -38,8 +38,9 @@ export async function paidCountsFor(userIds: string[], client: Prisma.Transactio
   const counted = new Map<string, PaidCounts>(ids.map((id) => [id, NOT_PAID]));
   if (!ids.length) return counted;
   // Orders once paid with account credits took no money.
-  const orders = await client.order.groupBy({ by: ["userId"], where: { userId: { in: ids }, paidAt: { not: null }, status: { notIn: REVERSED_STATUSES }, paymentProvider: { not: "credits" }, ...countedPayments() }, _count: { _all: true } });
-  for (const o of orders) counted.set(o.userId, { payer: true, orders: o._count._all });
+  const orders = await client.order.groupBy({ by: ["userId", "provider"], where: { userId: { in: ids }, paidAt: { not: null }, status: { notIn: REVERSED_STATUSES }, paymentProvider: { not: "credits" }, ...countedPayments() }, _count: { _all: true } });
+  // A test order is as good as paid, but nothing was printed for it.
+  for (const o of orders) counted.set(o.userId, { payer: true, orders: (counted.get(o.userId)?.orders ?? 0) + (isTestOrder(o) ? 0 : o._count._all) });
   return counted;
 }
 

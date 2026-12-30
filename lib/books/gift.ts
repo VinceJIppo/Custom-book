@@ -25,6 +25,7 @@ import { isAdminEmail } from "../admin";
 import { getConfig } from "../config";
 import { screenUrl } from "../images/screen";
 import { IN_FLIGHT_STATUSES, REVERSED_STATUSES } from "../orders/status";
+import { TEST_PRINTER } from "../providers/print/types";
 import { storyContextFor } from "./context";
 import { COMMAS } from "./cover";
 import { heroCallName } from "./familyNames";
@@ -94,9 +95,9 @@ export async function giftOrderId(userId: string, bookId: string, cameFrom?: str
   return (orders.find((o) => o.id === cameFrom) ?? orders[0])?.id ?? null;
 }
 
-/** A printed copy is paid for and hasn't arrived yet. */
+/** A printed copy is paid for and hasn't arrived yet (a test order has none). */
 export async function printedOnTheWay(userId: string, bookId: string): Promise<boolean> {
-  return !!(await db.order.findFirst({ where: { ...withBook(userId, bookId), status: { in: IN_FLIGHT_STATUSES }, NOT: { status: "paid", prepaid: true, printApprovedAt: null } }, select: { id: true } }));
+  return !!(await db.order.findFirst({ where: { ...withBook(userId, bookId), status: { in: IN_FLIGHT_STATUSES }, provider: { not: TEST_PRINTER }, NOT: { status: "paid", prepaid: true, printApprovedAt: null } }, select: { id: true } }));
 }
 
 /** The saved tag and note, or null when there is no live link. */

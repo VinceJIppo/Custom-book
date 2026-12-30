@@ -26,6 +26,7 @@ import { LOOK_OVER_HOURS, lookOverUntil, REMINDER_HOURS, WORDS_REMINDER_DAYS } f
 import { SETTLED } from "../books/paid";
 import { brandedHtml } from "../email/layout";
 import { approveForPrint } from "./service";
+import { isTestOrder, TEST_ORDER_LINE } from "./status";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -41,6 +42,8 @@ type Waiting = Prisma.OrderGetPayload<{ include: typeof WITH_USER }>;
 
 const site = () => getConfig().APP_URL.replace(/\/$/, "");
 const titleOf = (o: Waiting) => o.bookTitle || "Your book";
+/** What a test order's emails say first. */
+const testLine = (o: Waiting) => (isTestOrder(o) ? [TEST_ORDER_LINE] : []);
 const ref = (o: Waiting) => o.id.slice(-8).toUpperCase();
 
 export async function lookOverPass(opts: { now?: Date; stopping?: () => boolean } = {}): Promise<void> {
@@ -83,7 +86,7 @@ async function remindOfWords(o: Waiting, now: Date) {
   const days = (now.getTime() - o.wordsReadyAt!.getTime()) / DAY;
   const reminders = WORDS_REMINDER_DAYS.filter((d) => d <= days).length;
   if (canEmail(o.user.email)) {
-    const line = `"${titleOf(o)}" is written and waits for you to read it. Change any words you like, then approve it and we'll paint the pictures.`;
+    const line = [...testLine(o), `"${titleOf(o)}" is written and waits for you to read it. Change any words you like, then approve it and we'll paint the pictures.`].join(" ");
     const link = `${site()}/books/${o.bookId}`;
     await send({
       to: o.user.email,
@@ -104,8 +107,8 @@ async function remindOfBook(o: Waiting, now: Date, failed: boolean) {
   if (canEmail(o.user.email)) {
     const title = titleOf(o);
     const lines = failed
-      ? [`Some of the new pictures you asked for in "${title}" didn't work, so the earlier ones are still there. Open your book and choose Try again. It doesn't cost anything extra.`, `The book goes to the printer in ${REMINDER_HOURS} hours, just as it is by then. Happy with it already? Approve it and we'll print it right away.`]
-      : [`"${title}" goes to the printer in ${REMINDER_HOURS} hours, just as it is by then. Open it to read every page and change anything that isn't right.`, "Happy with it already? Approve it and we'll print it right away."];
+      ? [...testLine(o), `Some of the new pictures you asked for in "${title}" didn't work, so the earlier ones are still there. Open your book and choose Try again. It doesn't cost anything extra.`, `The book goes to the printer in ${REMINDER_HOURS} hours, just as it is by then. Happy with it already? Approve it and we'll print it right away.`]
+      : [...testLine(o), `"${title}" goes to the printer in ${REMINDER_HOURS} hours, just as it is by then. Open it to read every page and change anything that isn't right.`, "Happy with it already? Approve it and we'll print it right away."];
     const link = `${site()}/books/${o.bookId}`;
     await send({
       to: o.user.email,
@@ -143,12 +146,12 @@ async function sendAsItIs(o: Waiting, now: Date) {
   const sent = files.state === "ready" ? await approveForPrint(o.userId, o.bookId!, files.exportId, { message: `Sent to print after ${LOOK_OVER_HOURS} hours`, only: { ...asRead(o), user: WAITING.user } }) : files;
   if (!("ok" in sent && sent.ok)) {
     // Approved, refunded, changed or given more time since the list was read: nothing is wrong.
-    if (await db.order.count({ where: { id: o.id, ...WAITING, ...asRead(o), book: SETTLED } })) await tellAdmins(o, `It couldn't be sent to the printer: ${sent.message} We keep trying every few hours. If it stays stuck, fix the book or refund the order.`);
+    if (await db.order.count({ where: { id: o.id, ...WAITING, ...asRead(o), book: SETTLED } })) await tellAdmins(o, `It couldn't be sent to the printer: ${sent.message} We keep trying every few hours. If it stays stuck, fix the book or cancel the order.`);
     return;
   }
   log.info("A book went to the printer because the time to look it over was up", { orderId: o.id });
   if (!canEmail(o.user.email)) return;
-  const line = `The time to look over "${titleOf(o)}" is up, so we've sent it to the printer as it is. We'll email you again when it ships.`;
+  const line = [...testLine(o), `The time to look over "${titleOf(o)}" is up, so we've sent it to the printer as it is. We'll email you again when it ships.`].join(" ");
   const link = `${site()}/orders/${o.id}`;
   await send({
     to: o.user.email,
@@ -168,7 +171,7 @@ export async function giveMoreTime(orderId: string, now = new Date()): Promise<b
 /** A book isn't going to the printer as its parent was told it would, or not as they wanted it: somebody has to look. */
 async function tellAdmins(o: Waiting, reason: string, about = "held") {
   const link = `${site()}/orders/${o.id}`;
-  const lines = [`"${titleOf(o)}" (order ${ref(o)}) needs a look before it goes to the printer.`, reason.slice(0, 500)];
+  const lines = [`"${titleOf(o)}" (order ${ref(o)}) needs a look before it goes to the printer.`, ...testLine(o), reason.slice(0, 500)];
   await emailAdminsOnce({
     kind: "book.stopped",
     key: `overdue:${o.id}:${about}`,

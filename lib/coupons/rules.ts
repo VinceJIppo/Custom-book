@@ -6,12 +6,14 @@
  *   delivery or more copies are paid by the buyer.
  * - "amount": money off the order.
  * - "percent": a part of the books' price off, never shipping (the printer's charge, passed on at cost).
+ * - "test": the whole order, however it is sent. It becomes a test order: every step works, and nothing is
+ *   printed or sent (lib/providers/print/practice.ts). The same account can use it more than once.
  */
 
 /** The payment provider of an order that a coupon paid in full: there was no checkout, and no card. */
 export const COUPON_PAYMENT = "coupon";
 
-export const COUPON_KINDS = ["book", "amount", "percent"] as const;
+export const COUPON_KINDS = ["book", "amount", "percent", "test"] as const;
 export type CouponKind = (typeof COUPON_KINDS)[number];
 
 export interface CouponTerms {
@@ -45,6 +47,7 @@ export function couponCents(c: CouponTerms, b: CouponBasket): number {
     if (c.shipping) off += Math.min(b.shippingCents, b.cheapestShippingCents);
   } else if (c.kind === "amount") off = c.amountCents ?? 0;
   else if (c.kind === "percent") off = Math.round((books * (c.percent ?? 0)) / 100);
+  else if (c.kind === "test") off = b.totalCents;
   off = Math.min(b.totalCents, Math.max(0, Math.round(off)));
   return off > 0 && b.totalCents - off < SMALLEST_CHARGE_CENTS ? b.totalCents : off;
 }
@@ -55,6 +58,7 @@ const dollars = (cents: number) => (cents % 100 ? `$${(cents / 100).toFixed(2)}`
 export function couponLabel(c: CouponTerms): string {
   if (c.kind === "book") return c.shipping ? "One free book with shipping" : "One free book";
   if (c.kind === "amount") return `${dollars(c.amountCents ?? 0)} off`;
+  if (c.kind === "test") return "Test order";
   return `${c.percent ?? 0}% off`;
 }
 
@@ -65,6 +69,7 @@ export function couponPromise(c: CouponTerms): string {
       ? "It covers one whole book: the story, the pictures, one hardcover copy and standard shipping. You only pay if you want faster delivery or more copies."
       : "It covers one whole book: the story, the pictures and one hardcover copy. You pay for shipping, and for more copies if you want them.";
   if (c.kind === "amount") return `It takes ${dollars(c.amountCents ?? 0)} off your order.`;
+  if (c.kind === "test") return "It pays for a test order, so you can try every step: writing the story, painting the pictures, approving the book and following the order. Nothing is printed or sent.";
   return `It takes ${c.percent ?? 0}% off the price of your books. Shipping isn't included.`;
 }
 

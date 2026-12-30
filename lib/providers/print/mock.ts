@@ -58,7 +58,7 @@ function addDays(days: number) {
 }
 
 export class MockPrintProvider implements PrintProvider {
-  readonly name = "mock";
+  readonly name: string = "mock";
 
   constructor(private readonly stepSeconds = 60) {}
 
@@ -153,6 +153,12 @@ export class MockPrintProvider implements PrintProvider {
       carrier: shipped ? "Test Carrier" : undefined,
       estimatedArrival: new Date(created + 10 * 86400_000).toISOString().slice(0, 10),
     };
+  }
+
+  /** Until it starts printing. It keeps nothing, so asked again it no longer knows. */
+  async cancelOrder(id: string): Promise<PrintOrderState> {
+    const now = await this.getOrderStatus(id);
+    return now.status === "created" ? { providerOrderId: id, status: "cancelled", providerStatus: "CANCELED", reason: "The print job was cancelled." } : now;
   }
 
   async findOrderByExternalId(): Promise<PrintOrderState | null> {
