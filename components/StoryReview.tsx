@@ -1,8 +1,9 @@
 "use client";
 
-import { startTransition, useActionState, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { approveStoryAction, changeStoryAction, reviewReviseAction, reviewTextAction, undoStoryChangeAction, type EditState } from "@/app/actions";
+import { useReading } from "./feedback/reading";
 import { useReady } from "./useReady";
 
 export interface ReviewPage {
@@ -240,6 +241,17 @@ export function StoryReview({
   const ready = useReady();
   const [choice, setChoice] = useState(speed);
   const [approving, setApproving] = useState(false);
+  const cards = useRef<HTMLOListElement>(null);
+  // For the Send feedback window: the page in the middle of the screen is the one being read.
+  useReading(
+    bookId,
+    pages.map((p) => ({ number: p.storyNumber, words: p.text })),
+    () => {
+      const middle = window.innerHeight / 2;
+      const at = [...(cards.current?.children ?? [])].findIndex((el) => el.getBoundingClientRect().top <= middle && el.getBoundingClientRect().bottom >= middle);
+      return pages[at]?.storyNumber ?? null;
+    },
+  );
   return (
     <div className="space-y-6" data-testid="story-review">
       <div>
@@ -253,7 +265,7 @@ export function StoryReview({
         {dedication && <p className="mt-2 italic text-ink-muted">Dedication: {dedication}</p>}
       </div>
 
-      <ol className="space-y-3">
+      <ol ref={cards} className="space-y-3">
         {pages.map((p) => (
           <PageCard key={p.id} bookId={bookId} page={p} canRewrite={!unbought} />
         ))}

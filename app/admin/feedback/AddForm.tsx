@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { addFeedbackAction, type AddState } from "./actions";
-import { KindPicker } from "@/components/feedback/KindPicker";
+import { AboutPicker, KindPicker } from "@/components/feedback/KindPicker";
 import { ScreenshotInput } from "@/components/feedback/ScreenshotInput";
 import { useSend } from "@/components/feedback/useSend";
 import { useReady } from "@/components/useReady";
@@ -50,6 +50,7 @@ export function AddForm() {
         {note("who")}
       </label>
       <KindPicker id="add-kind" problem={problem("kind")} />
+      <AboutPicker id="add-about" problem={problem("about")} />
       <label className="block">
         <span className="label">What they said</span>
         <textarea name="message" required maxLength={MESSAGE_MAX} rows={3} className="ss-input mt-1" aria-describedby={problem("message") ? "add-message-problem" : undefined} />

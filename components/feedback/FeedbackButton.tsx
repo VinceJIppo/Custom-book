@@ -3,6 +3,8 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
+import { whatIsRead, type Reading } from "@/components/feedback/reading";
+import { followTrail, notePage } from "@/components/feedback/trail";
 import { hideGiftKey } from "@/lib/books/giftLink";
 
 /**
@@ -32,8 +34,8 @@ export function FeedbackButton() {
   // Whoever has a gift's address can open it, so it is never in ours.
   const here = hideGiftKey(path);
   const dialog = useRef<HTMLDialogElement>(null);
-  // The page it was last opened on. The form isn't drawn before that.
-  const [about, setAbout] = useState<string | null>(null);
+  // The page it was last opened on and the story there. The form isn't drawn before that.
+  const [about, setAbout] = useState<{ path: string; reading: Reading | null } | null>(null);
   const [open, setOpen] = useState(false);
   const pressedBeside = useRef(false);
   /** The address the window was opened on, while our step in the browser's history is there to take back. */
@@ -45,7 +47,7 @@ export function FeedbackButton() {
   }, [address]);
 
   const show = () => {
-    setAbout(here);
+    setAbout({ path: here, reading: whatIsRead() });
     setOpen(true);
     step.current = address;
     window.history.pushState({ feedback: true }, "");
@@ -71,6 +73,8 @@ export function FeedbackButton() {
       onStepBack = null;
     };
   }, [open]);
+  useEffect(() => followTrail(), []);
+  useEffect(() => notePage(here), [here]);
   const looked = useRef(false);
   useEffect(() => {
     // The page was loaded again with the window open: its step is taken back here instead, once.
@@ -139,7 +143,7 @@ export function FeedbackButton() {
                 Close
               </button>
             </div>
-            <FeedbackForm path={about} open={open} onClose={close} />
+            <FeedbackForm path={about.path} reading={about.reading} open={open} onClose={close} />
           </div>
         )}
       </dialog>

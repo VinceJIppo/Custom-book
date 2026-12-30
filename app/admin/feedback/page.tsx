@@ -5,14 +5,14 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { Disclosure } from "@/components/Disclosure";
 import { EmailText } from "@/components/EmailText";
 import { isAdminEmail } from "@/lib/admin";
-import { FEEDBACK_STATUSES, gist, isStatus, STATUS_LABELS, type FeedbackStatus } from "@/lib/feedback/rules";
+import { ABOUT_LABELS, FEEDBACK_ABOUT, FEEDBACK_STATUSES, gist, isAbout, isStatus, STATUS_LABELS, type FeedbackAbout, type FeedbackStatus } from "@/lib/feedback/rules";
 import { feedbackBoard, peopleWho } from "@/lib/feedback/service";
 import { listTesters } from "@/lib/feedback/testers";
 import { requireOnboardedUser } from "@/lib/session";
 import { viewerTimes } from "@/lib/time";
 import { stopTestingAction, addTesterAction } from "./actions";
 import { AddForm } from "./AddForm";
-import { KindPill, shotsOf, whereOf, Who } from "./Said";
+import { aboutOf, KindPill, shotsOf, whereOf, Who } from "./Said";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Feedback | StoryStar" };
@@ -27,12 +27,17 @@ const NOTHING: Record<FeedbackStatus | "all", string> = {
 };
 
 /** What testers told us, each thing once, and who is testing. */
-export default async function AdminFeedback({ searchParams }: { searchParams: Promise<{ status?: string; tester?: string; testerError?: string; deleted?: string }> }) {
+export default async function AdminFeedback({ searchParams }: { searchParams: Promise<{ status?: string; about?: string; tester?: string; testerError?: string; deleted?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
   const sp = await searchParams;
   const status = isStatus(sp.status) ? sp.status : sp.status === "all" ? "all" : "new";
-  const [{ rows, counts, total }, testers, times] = await Promise.all([feedbackBoard(status), listTesters(), viewerTimes()]);
+  const about = isAbout(sp.about) ? sp.about : undefined;
+  const [{ rows, counts, total }, testers, times] = await Promise.all([feedbackBoard(status, about), listTesters(), viewerTimes()]);
+  const listAt = (s: FeedbackStatus | "all", a: FeedbackAbout | undefined) => {
+    const q = new URLSearchParams({ ...(s === "new" ? {} : { status: s }), ...(a ? { about: a } : {}) }).toString();
+    return `/admin/feedback${q ? `?${q}` : ""}`;
+  };
   const tabs: Array<[FeedbackStatus | "all", string]> = [...FEEDBACK_STATUSES.map((s) => [s, `${STATUS_LABELS[s]} (${counts[s]})`] as [FeedbackStatus, string]), ["all", "All"]];
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -60,11 +65,18 @@ export default async function AdminFeedback({ searchParams }: { searchParams: Pr
           {tabs.map(([key, label]) => (
             <Link
               key={key}
-              href={key === "new" ? "/admin/feedback" : `/admin/feedback?status=${key}`}
+              href={listAt(key, about)}
               aria-current={key === status ? "page" : undefined}
               className={`ss-btn ss-btn--sm ss-btn--secondary ${key === status ? "border-2 border-delft bg-delft-wash" : ""}`}
             >
               {label}
+            </Link>
+          ))}
+        </nav>
+        <nav className="mt-2 flex flex-wrap gap-x-4" aria-label="Filter by what it is about">
+          {[undefined, ...FEEDBACK_ABOUT].map((a) => (
+            <Link key={a ?? "all"} href={listAt(status, a)} aria-current={a === about ? "page" : undefined} className={`inline-flex min-h-11 items-center ${a === about ? "font-semibold text-ink no-underline" : "ss-link"}`}>
+              {a ? ABOUT_LABELS[a] : "Everything"}
             </Link>
           ))}
         </nav>
@@ -75,7 +87,7 @@ export default async function AdminFeedback({ searchParams }: { searchParams: Pr
         )}
         {rows.length === 0 ? (
           <p className="mt-4 text-ink-muted" data-testid="feedback-none">
-            {NOTHING[status]}
+            {about ? `Nothing here about ${ABOUT_LABELS[about].toLowerCase()}.` : NOTHING[status]}
           </p>
         ) : (
           <ul className={LIST} data-testid="feedback-list">
@@ -87,6 +99,7 @@ export default async function AdminFeedback({ searchParams }: { searchParams: Pr
                   <Link href={`/admin/feedback/${f.id}`} className="block min-w-0 px-4 py-3 no-underline hover:bg-paper-sunk">
                     <span className="flex flex-wrap items-center gap-2">
                       <KindPill kind={f.kind} />
+                      <span className="body-s text-ink-muted">{aboutOf(f)}</span>
                       {people > 1 && <span className="font-semibold text-ink">{people} people</span>}
                       {status === "all" && <span className="body-s text-ink-muted">{STATUS_LABELS[f.status as FeedbackStatus] ?? f.status}</span>}
                     </span>
@@ -114,7 +127,7 @@ export default async function AdminFeedback({ searchParams }: { searchParams: Pr
         <div>
           <h2 className="title">Testers</h2>
           <p className="body-s mt-1 text-ink-muted">
-            They see a Send feedback button on every page, and three short questions: after reading their story, after ordering and once the book arrives. Saving a test coupon makes someone a tester by itself.
+            They see a Send feedback button on every page, and four short questions: after reading their story, once its pictures are done, after ordering and once the book arrives. Saving a test coupon makes someone a tester by itself.
           </p>
         </div>
         {sp.tester && (

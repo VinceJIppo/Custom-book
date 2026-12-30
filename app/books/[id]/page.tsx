@@ -25,7 +25,7 @@ import { bookDeletion, type BookDeletion } from "@/lib/books/deleteBook";
 import { DeleteBookSection } from "@/components/DeleteBookSection";
 import { Disputed } from "@/components/Disputed";
 import { ShortQuestion } from "@/components/feedback/ShortQuestion";
-import { shouldAsk } from "@/lib/feedback/service";
+import { pageChoices, shouldAsk } from "@/lib/feedback/service";
 
 export const dynamic = "force-dynamic";
 
@@ -118,7 +118,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
         {back}
         {buyNote}
         {cards(newer)}
-        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={reviewPages(book.pages)} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} question={ask && <ShortQuestion question="story" id={book.id} />} />
+        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={reviewPages(book.pages)} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} question={ask && <ShortQuestion question="story" id={book.id} pages={pageChoices(book.pages)} />} />
         {remove(deletion)}
       </div>
     );
@@ -139,7 +139,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   // A tester who approved the words without answering is asked again while they wait for the pictures, and still once
   // they are done, so what they are typing stays. Not on the finished books they had before they were a tester.
   const done = book.status === "ready" && !!user.testerAt && (!!waiting || book.createdAt >= user.testerAt);
-  const ask = !unbought && (book.status === "generating" || done) && (await shouldAsk(user, "story", book.id));
+  const [ask, askPictures] = await Promise.all([!unbought && (book.status === "generating" || done) && shouldAsk(user, "story", book.id), !unbought && done && shouldAsk(user, "pictures", book.id)]);
   return (
     <div className="space-y-4">
       {back}
@@ -152,7 +152,8 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
       {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} test={isTestOrder(waiting)} />}
       {!unbought && cards(newer)}
       <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
-      {ask && progress.phase === "pictures" && <ShortQuestion question="story" id={book.id} />}
+      {ask && progress.phase === "pictures" && <ShortQuestion question="story" id={book.id} pages={pageChoices(book.pages)} />}
+      {askPictures && <ShortQuestion question="pictures" id={book.id} pages={pageChoices(book.pages)} />}
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}
         <Link href={`/contact?topic=changes&book=${book.id}#help`} className="ss-link" data-testid="report-book-problem">

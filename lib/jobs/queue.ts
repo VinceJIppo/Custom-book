@@ -171,6 +171,8 @@ export type RecordedUsage = Partial<Usage> & {
   earlierDraws?: number;
   /** What the job had cost before its latest "Try again" (so the next round's cost is known). */
   earlierCostUsd?: number;
+  /** The version of StoryStar that did it, for finding out later why a story or a picture came out as it did. */
+  site?: string;
 };
 
 /**
@@ -180,8 +182,10 @@ export type RecordedUsage = Partial<Usage> & {
  */
 function withPriorDraws(job: GenerationJob, usage: Usage) {
   const prior = (job.usage ?? {}) as RecordedUsage;
+  const site = process.env.RENDER_GIT_COMMIT?.slice(0, 12);
   return {
     ...usage,
+    ...(site ? { site } : {}),
     imageCalls: (prior.imageCalls ?? 0) + (usage.imageCalls ?? 0),
     ...(prior.earlierDraws ? { earlierDraws: prior.earlierDraws } : {}),
     ...(prior.earlierCostUsd ? { earlierCostUsd: prior.earlierCostUsd } : {}),

@@ -2,17 +2,32 @@
 
 import { useState } from "react";
 import { sendFeedbackAction, type FeedbackState } from "@/app/feedback/actions";
-import { KindPicker } from "@/components/feedback/KindPicker";
+import { AboutPicker, KindPicker } from "@/components/feedback/KindPicker";
+import { PagePicker } from "@/components/feedback/PagePicker";
+import type { Reading } from "@/components/feedback/reading";
 import { ScreenshotInput } from "@/components/feedback/ScreenshotInput";
+import { fillIn } from "@/components/feedback/trail";
 import { useSend } from "@/components/feedback/useSend";
-import { MAX_SCREENSHOTS, MESSAGE_MAX } from "@/lib/feedback/rules";
+import { aboutPage, likelyAbout, MAX_SCREENSHOTS, MESSAGE_MAX } from "@/lib/feedback/rules";
+
+/** What is copied along with a note, by what the page is about (lib/feedback/record.ts). */
+const ALSO = {
+  book: "a copy of this book as it is now and how it was made, ",
+  order: "a copy of the books in this order and how they were made, ",
+  person: "a copy of this character and how it was drawn, ",
+  nothing: "",
+};
+
+/** What a note is about: the page they are on, and the story on it with the page of it in view. */
+type Place = { path: string; reading: Reading | null };
+const samePlace = (a: Place, b: Place) => a.path === b.path && a.reading?.ref === b.reading?.ref && a.reading?.page === b.reading?.page;
 
 /**
- * A tester's note to us. `path` is the page it is about. It is the same in the window the Send feedback
- * button opens and on /feedback, where it also sends before the page's code has loaded. `open`: whether
- * that window is showing.
+ * A tester's note to us. `path` is the page it is about and `reading` the story on it. It is the same in the
+ * window the Send feedback button opens and on /feedback, where it also sends before the page's code has
+ * loaded. `open`: whether that window is showing.
  */
-export function FeedbackForm({ path, open = true, onClose }: { path: string; open?: boolean; onClose?: () => void }) {
+export function FeedbackForm({ path, reading = null, open = true, onClose }: { path: string; reading?: Reading | null; open?: boolean; onClose?: () => void }) {
   const { state, action, pending, send } = useSend<FeedbackState>(sendFeedbackAction);
   const [preparing, setPreparing] = useState(false);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
@@ -21,11 +36,16 @@ export function FeedbackForm({ path, open = true, onClose }: { path: string; ope
   const busy = pending || preparing;
   const sent = state?.sent ?? 0;
   const thanks = sent > seen && !state?.message;
+  /** Where they were when they started writing: they may look at another page before they send it. */
+  const [place, setPlace] = useState<Place>({ path, reading });
+  const [written, setWritten] = useState(false);
+  if (thanks && written) setWritten(false);
   // A thank you that was read is put away with the window, so the next tap on the button has the form.
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
     if (!open && thanks) setSeen(sent);
+    if (open && !written) setPlace((was) => (samePlace(was, { path, reading }) ? was : { path, reading }));
   }
   if (thanks) {
     return (
@@ -35,7 +55,7 @@ export function FeedbackForm({ path, open = true, onClose }: { path: string; ope
         <div className="flex flex-wrap gap-3">
           {/* A link, so it also works when the page's code never loaded. */}
           <a
-            href={`/feedback?from=${encodeURIComponent(path)}`}
+            href={`/feedback?from=${encodeURIComponent(place.path)}`}
             onClick={(e) => {
               e.preventDefault();
               setSeen(sent);
@@ -54,11 +74,13 @@ export function FeedbackForm({ path, open = true, onClose }: { path: string; ope
       </div>
     );
   }
+  const at = aboutPage(place.path);
+  const what = place.reading || at.bookId || at.sampleOf ? "book" : at.orderId ? "order" : at.personId ? "person" : "nothing";
   const problem = (field: FeedbackState["field"]) => (!busy && state?.field === field ? state?.message : undefined);
   return (
     <form
-      // A fresh form for each note.
-      key={seen}
+      // A fresh form for each note, and for each place while nothing is written.
+      key={`${seen} ${place.path} ${place.reading?.ref} ${place.reading?.page}`}
       // The action also lets it send before the page's code loads (or if that fails).
       action={action}
       // Otherwise it is sent by hand, so it keeps what was typed when something needs fixing.
@@ -74,13 +96,17 @@ export function FeedbackForm({ path, open = true, onClose }: { path: string; ope
           setPreparing(false);
           if (wrong) return setPhotoNote(wrong);
         }
+        fillIn(fd);
         send(fd);
       }}
       className="space-y-5"
       data-testid="feedback-form"
     >
-      <input type="hidden" name="path" value={path} />
+      <input type="hidden" name="path" value={place.path} />
+      <input type="hidden" name="reading" value={place.reading?.ref ?? ""} />
       <KindPicker id="feedback-kind" problem={problem("kind")} />
+      <AboutPicker id="feedback-about" chosen={place.reading ? null : likelyAbout(place.path)} problem={problem("about")} />
+      {place.reading && <PagePicker pages={place.reading.pages} chosen={place.reading.page} />}
       <label className="block min-w-0">
         <span className="label">In your own words</span>
         <textarea
@@ -89,6 +115,7 @@ export function FeedbackForm({ path, open = true, onClose }: { path: string; ope
           maxLength={MESSAGE_MAX}
           rows={4}
           className="ss-input mt-1"
+          onChange={(e) => setWritten(!!e.currentTarget.value.trim())}
           placeholder="What did you expect, and what happened?"
           aria-describedby={problem("message") ? "feedback-message-problem" : undefined}
           data-testid="feedback-message"
@@ -108,7 +135,9 @@ export function FeedbackForm({ path, open = true, onClose }: { path: string; ope
       <button className="ss-btn ss-btn--primary w-full sm:w-auto" disabled={busy} data-testid="feedback-send">
         {preparing ? "Getting pictures ready..." : pending ? "Sending..." : "Send"}
       </button>
-      <p className="body-s text-ink-muted">We also get the page you&apos;re on and what kind of phone or computer you use, so you don&apos;t need to say.</p>
+      <p className="body-s text-ink-muted" data-testid="feedback-also">
+        We also get {ALSO[what]}the last few pages you opened, any errors on them and what kind of phone or computer you use, so you don&apos;t need to say.
+      </p>
     </form>
   );
 }

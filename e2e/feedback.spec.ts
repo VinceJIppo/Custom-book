@@ -73,6 +73,7 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
   await button.click();
   await expect(box.getByTestId("feedback-message")).toHaveValue(`The fox is lovely ${mark}`);
   await box.getByText("Loved it").click();
+  await box.getByText("The pictures").click();
   await box.getByTestId("feedback-photos").setInputFiles({ name: "screen.png", mimeType: "image/png", buffer: await page.screenshot() });
   await expect(box.getByText("screen.png")).toBeVisible();
   await shot(page, `${info.project.name}-feedback-window`, false);
@@ -109,6 +110,7 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
   const add = page.getByTestId("add-feedback");
   await add.getByLabel("Who said it?").fill("Aunt Rose");
   await add.getByText("Loved it").click();
+  await add.getByText("The pictures").click();
   await add.getByLabel("What they said").fill(`She liked the fox ${mark}`);
   await shot(page, `${info.project.name}-feedback-add`);
   await add.getByTestId("add-feedback-save").click();
@@ -180,8 +182,7 @@ test("nothing is lost when the signal drops, or when Back or a stray tap is used
     await page.getByTestId("send-feedback").click();
   } else {
     // On a phone the window is the whole screen, so its blank paper closes nothing.
-    const { width, height } = page.viewportSize()!;
-    await page.mouse.click(width / 2, height - 4);
+    await page.mouse.click(4, page.viewportSize()!.height / 2);
     await expect(box).toBeVisible();
   }
 
@@ -266,6 +267,8 @@ test("a tester can send feedback before the page's code has loaded", async ({ br
   expect((await page.getByTestId("feedback-photos").boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(page.getByText("None chosen")).toHaveCount(0);
   await shot(page, `${info.project.name}-feedback-no-code`);
+  // Before its code loads the page can't know what they mean, but it guesses from where they were.
+  await expect(page.getByLabel("The website")).toBeChecked();
   await page.getByTestId("feedback-send").click();
   await expect(page.getByTestId("feedback-thanks")).toBeVisible();
   await page.getByTestId("feedback-again").click();
@@ -360,4 +363,92 @@ test("a tester reading their story is asked about it, and the button never cover
   expect(await db.feedback.count({ where: { bookId: book.id, source: "story" } })).toBe(1);
   await db.feedback.deleteMany({ where: { bookId: book.id } });
   await db.childProfile.delete({ where: { id: child.id } });
+});
+
+test("a tester says a page is confusing, and an admin sees that page and how the whole book was made", async ({ page, context }, info) => {
+  test.setTimeout(150_000);
+  const user = await me();
+  await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
+  const words = `Where did the kite come from? ${info.project.name} ${Date.now()}`;
+  await page.goto("/children/new");
+  const name = `Fe${[...String(Date.now() % 10_000).padStart(4, "0")].map((d) => "abcdefghij"[Number(d)]).join("")}`;
+  await page.locator("input[name=firstName]").fill(name);
+  await page.locator("input[name=age]").fill("5");
+  await page.locator("input[value=she]").check();
+  await page.getByRole("button", { name: "Next: add photos" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Photos of/ })).toBeVisible();
+  await page.getByRole("link", { name: /^← / }).click();
+  await page.getByTestId("child-shelf").filter({ hasText: name }).getByRole("link", { name: "New book" }).click();
+  await codeReady(page);
+  await page.getByTestId("no-additional-characters").check();
+  await page.getByTestId("create-book").click();
+  await expect(page.getByTestId("print-files")).toBeVisible({ timeout: 90_000 });
+  const id = /\/books\/([^/?#]+)/.exec(page.url())![1];
+  const book = await db.book.findUniqueOrThrow({ where: { id }, include: { pages: { where: { kind: "story" }, orderBy: { storyNumber: "asc" } } } });
+
+  // Reading on to a page of the story, the window has that page picked already.
+  await page.reload();
+  await codeReady(page);
+  await expect(page.getByTestId("question-pictures")).toBeVisible();
+  const box = page.getByTestId("feedback-window");
+  const picked = box.getByTestId("feedback-page");
+  const open = async () => {
+    await page.getByTestId("send-feedback").click();
+    await expect(box).toBeVisible();
+  };
+  await open();
+  await expect(picked).toHaveValue("0");
+  await box.getByTestId("feedback-close").click();
+  for (let i = 0, on = "0"; i < 12 && !(Number(on) > 1); i++) {
+    await page.getByRole("button", { name: "Next page" }).click();
+    await page.waitForTimeout(900);
+    await open();
+    on = await picked.inputValue();
+    await box.getByTestId("feedback-close").click();
+    await expect(box).toBeHidden();
+  }
+  await open();
+  const n = Number(await picked.inputValue());
+  expect(n).toBeGreaterThan(1);
+  await expect(picked.locator("option:checked")).toContainText(book.pages[n - 1].text.slice(0, 20));
+  await box.getByText("Confusing").click();
+  await box.getByText("The story").click();
+  await box.getByTestId("feedback-message").fill(words);
+  await expect(box.getByTestId("feedback-also")).toContainText("a copy of this book as it is now");
+  await shot(page, `${info.project.name}-feedback-window-story`, false);
+  await box.getByTestId("feedback-send").click();
+  await expect(box.getByTestId("feedback-thanks")).toBeVisible();
+  const said = await db.feedback.findFirstOrThrow({ where: { message: words }, include: { records: true } });
+  expect(said).toMatchObject({ kind: "confusing", about: "story", storyPage: n, bookId: id });
+  expect(JSON.stringify(said.trail)).toContain("/children/new");
+
+  // The page is changed since: the admin still sees what the tester saw.
+  await db.page.update({ where: { id: book.pages[n - 1].id }, data: { text: "Something else now." } });
+  await page.goto("/admin/feedback?about=story");
+  await page.getByTestId("feedback-list").getByRole("listitem").filter({ hasText: words }).getByRole("link").click();
+  const record = page.getByTestId("feedback-record");
+  await expect(record).toContainText(book.pages[n - 1].text.slice(0, 40));
+  const drawn = (img: ReturnType<Page["getByRole"]>) => expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(50);
+  await drawn(record.getByRole("img"));
+  await page.getByText("What they did just before").click();
+  await expect(page.getByTestId("feedback-trail")).toContainText("Making a new book");
+  expect(await noSideScroll(page)).toBe(true);
+  await shot(page, `${info.project.name}-feedback-item-story`);
+  await record.getByTestId("see-made").click();
+  await expect(page).toHaveURL(new RegExp(`/made/${said.records[0].id}#page-${n}$`));
+  const meant = page.getByTestId(`made-page-${n}`);
+  await expect(meant).toContainText("They meant this one");
+  await expect(meant).toBeInViewport();
+  await drawn(meant.getByRole("img"));
+  await expect(meant).not.toContainText("Something else now.");
+  await codeReady(page);
+  expect(await noSideScroll(page)).toBe(true);
+  await shot(page, `${info.project.name}-feedback-made`);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByTestId("copy-record").click();
+  await expect(page.getByTestId("copy-said")).toContainText("Copied.");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  for (const s of [words, "## The plan", `## Page ${n}\n${book.pages[n - 1].text}`, "## Every step"]) expect(copied).toContain(s);
+  await db.feedback.deleteMany({ where: { message: words } });
+  await db.childProfile.delete({ where: { id: book.childId } });
 });

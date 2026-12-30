@@ -2,14 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { answerQuestionAction, type FeedbackState } from "@/app/feedback/actions";
+import { PagePicker } from "@/components/feedback/PagePicker";
+import { fillIn } from "@/components/feedback/trail";
 import { useSend } from "@/components/feedback/useSend";
-import { askedAbout, MESSAGE_MAX, QUESTIONS, type Question } from "@/lib/feedback/rules";
+import { askedAbout, MESSAGE_MAX, QUESTIONS, type Question, type StoryPageChoice } from "@/lib/feedback/rules";
 
 /** What was answered or skipped since this tab was loaded: the browser's Back shows the page as it was before that. */
 const answered = new Set<string>();
 
-/** One short question for a tester, with a way to skip it. `id`: the book or the order it is about. It is never asked twice (lib/feedback). */
-export function ShortQuestion({ question, id }: { question: Question; id: string }) {
+/**
+ * One short question for a tester, with a way to skip it. `id`: the book or the order it is about, and `pages`
+ * the book's story, to pick one from. It is never asked twice (lib/feedback).
+ */
+export function ShortQuestion({ question, id, pages }: { question: Question; id: string; pages?: StoryPageChoice[] }) {
   const { state, action, pending, send } = useSend<FeedbackState>(answerQuestionAction);
   const { ask, hint } = QUESTIONS[question];
   const about = askedAbout(question, id);
@@ -35,6 +40,7 @@ export function ShortQuestion({ question, id }: { question: Question; id: string
         const fd = new FormData(e.currentTarget);
         const by = (e.nativeEvent as SubmitEvent).submitter;
         if (by instanceof HTMLButtonElement && by.name) fd.set(by.name, by.value);
+        fillIn(fd);
         send(fd);
       }}
       className="ss-card space-y-3"
@@ -50,6 +56,7 @@ export function ShortQuestion({ question, id }: { question: Question; id: string
         {hint}
       </p>
       <textarea id={`question-${question}`} name="message" required maxLength={MESSAGE_MAX} rows={3} className="ss-input" aria-describedby={`question-${question}-hint`} />
+      {pages && pages.length > 0 && <PagePicker pages={pages} whole="No page in particular" />}
       {state?.message && !pending && (
         <p className="ss-note ss-note--error" role="alert">
           {state.message}

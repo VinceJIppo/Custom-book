@@ -4,7 +4,8 @@ import { fitTextIn } from "@/lib/print/fitText";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PageFlip } from "page-flip";
 import { BookPage, CoverBack, CoverFront, InsideCover } from "@/components/book/BookPage";
-import { coverWords, type BookView } from "@/lib/books/viewTypes";
+import { useReading } from "@/components/feedback/reading";
+import { coverWords, storyPagesOf, type BookView } from "@/lib/books/viewTypes";
 import { pageBuild, reportErrorOnce } from "@/components/clientReport";
 import { caughtError } from "@/components/brand/codeReport";
 import { PhoneReader, ReaderIcon } from "./PhoneReader";
@@ -58,6 +59,8 @@ function PageTurner({ book, startAt }: { book: BookView; startAt: 0 | 1 }) {
   const [landscape, setLandscape] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // The closed book is 0 and the inside of its cover 1, then the pages. Two of them show at once when it lies open.
+  useReading(book.id, storyPagesOf(book), () => (current === 0 ? 0 : (book.pages[current - 2]?.storyNumber ?? (landscape ? (book.pages[current - 1]?.storyNumber ?? null) : null))));
   // False on the server and during hydration, true in browsers with speech synthesis.
   const canSpeak = useSyncExternalStore(
     noopSubscribe,

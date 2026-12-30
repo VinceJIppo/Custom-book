@@ -43,6 +43,9 @@ export interface BookView {
   contentKey: string;
 }
 
+/** The pages of the story, each once, for the Send feedback window. */
+export const storyPagesOf = (book: Pick<BookView, "pages">) => book.pages.flatMap((p) => (p.storyNumber !== null && p.half !== "right" ? [{ number: p.storyNumber, words: p.text }] : []));
+
 /** What read-aloud says for the front cover: the title, then the line under it. */
 export function coverWords(book: Pick<BookView, "title" | "coverLine">): string {
   const line = book.coverLine.trim().replace(/[.!?]+$/, "");

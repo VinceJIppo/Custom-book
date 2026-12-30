@@ -3,7 +3,8 @@
 import { fitTextIn } from "@/lib/print/fitText";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BookPage, CoverBack, CoverFront } from "@/components/book/BookPage";
-import { coverWords, type BookView, type PageView } from "@/lib/books/viewTypes";
+import { useReading } from "@/components/feedback/reading";
+import { coverWords, storyPagesOf, type BookView, type PageView } from "@/lib/books/viewTypes";
 
 const noopSubscribe = () => () => {};
 
@@ -71,6 +72,10 @@ export function PhoneReader({ book, startAt = 0 }: { book: BookView; startAt?: 0
     () => false,
   );
   const slides = slidesFor(book);
+  useReading(book.id, storyPagesOf(book), () => {
+    const s = slides[current];
+    return s?.kind === "front" ? 0 : s?.kind === "pages" ? s.pages[0].storyNumber : null;
+  });
 
   // Same text fitting as the print files, once fonts are in.
   useEffect(() => {

@@ -239,6 +239,7 @@ model ChildProfile {
   characterSheets CharacterSheet[]
   books           Book[]
   jobs            GenerationJob[]
+  feedbackRecords FeedbackRecord[]
 
   @@index([userId])
   @@unique([familyRunId, familySlot])
@@ -453,6 +454,7 @@ model Book {
   cartItems CartItem[]
   supportRequests SupportRequest[]
   feedback        Feedback[]
+  feedbackRecords FeedbackRecord[]
   exports BookExport[]
 
   @@index([userId])
@@ -976,7 +978,7 @@ model SampleBook {
   publishedAt DateTime @default(now())
 }
 
-/// What a tester told us (lib/feedback): from the Send feedback button, from one of the three short questions,
+/// What a tester told us (lib/feedback): from the Send feedback button, from one of the short questions,
 /// or added by an admin who was told it some other way. Read and sorted on /admin/feedback.
 model Feedback {
   id         String     @id @default(cuid())
@@ -987,7 +989,11 @@ model Feedback {
   saidBy     String     @default("")
   /// problem | confusing | idea | loved
   kind       String
-  /// button | story | order | arrived | admin
+  /// story | pictures | site | print
+  about      String     @default("site")
+  /// The page of the story it is about, 0 for the cover. Null for the whole book, or no book.
+  storyPage  Int?
+  /// button | story | pictures | order | arrived | admin
   source     String     @default("button")
   message    String
   /// Private storage keys of screenshots, in the folder of the account that sent them.
@@ -998,8 +1004,10 @@ model Feedback {
   book       Book?      @relation(fields: [bookId], references: [id], onDelete: SetNull)
   orderId    String?
   order      Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  /// The kind of device and browser in short words, like "iPhone Safari".
+  /// The kind of device and browser in short words, with the size of its window, like "iPhone Safari, 390 x 844".
   device     String     @default("")
+  /// The last pages they opened and any errors there (TrailStep[] in lib/feedback/rules.ts).
+  trail      Json       @default("[]")
   appVersion String?
   /// new | planned | fixed | not_now
   status     String     @default("new")
@@ -1008,6 +1016,7 @@ model Feedback {
   sameAsId   String?
   sameAs     Feedback?  @relation("SameFeedback", fields: [sameAsId], references: [id], onDelete: SetNull)
   repeats    Feedback[] @relation("SameFeedback")
+  records    FeedbackRecord[]
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
 
@@ -1015,12 +1024,32 @@ model Feedback {
   @@index([userId])
 }
 
+/// A copy of what some feedback is about, as it was when it was sent, and how it was made (lib/feedback/record.ts):
+/// a book with its words, choices, plan, checks and steps, or a person with their drawings. It goes with the book
+/// or the person, so nothing of a child's outlives them. A sample book's copy names no book here and stays.
+model FeedbackRecord {
+  id         String        @id @default(cuid())
+  feedbackId String
+  feedback   Feedback      @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  bookId     String?
+  book       Book?         @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  childId    String?
+  child      ChildProfile? @relation(fields: [childId], references: [id], onDelete: Cascade)
+  /// BookRecord | PersonRecord
+  data       Json
+  createdAt  DateTime      @default(now())
+
+  @@index([feedbackId])
+  @@index([bookId])
+  @@index([childId])
+}
+
 /// A short question a tester has answered or skipped, so it isn't asked again (lib/feedback/rules.ts).
 model AskedQuestion {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// "story:<book id>", "order" (asked once per account) or "arrived:<order id>".
+  /// "story:<book id>", "pictures:<book id>", "order" (asked once per account) or "arrived:<order id>".
   about     String
   createdAt DateTime @default(now())
 

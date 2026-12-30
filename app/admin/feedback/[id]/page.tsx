@@ -3,26 +3,70 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/BackLink";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { Disclosure } from "@/components/Disclosure";
 import { isAdminEmail } from "@/lib/admin";
-import { FEEDBACK_KINDS, FEEDBACK_STATUSES, gist, KIND_LABELS, NOTE_MAX, pageName, sourceLabel, STATUS_LABELS, type FeedbackStatus } from "@/lib/feedback/rules";
-import { couldBeSame, getFeedback, peopleWho, screenshotUrls } from "@/lib/feedback/service";
+import { making } from "@/lib/feedback/making";
+import type { FeedbackRecordData } from "@/lib/feedback/record";
+import { ABOUT_LABELS, FEEDBACK_ABOUT, FEEDBACK_KINDS, FEEDBACK_STATUSES, gist, KIND_LABELS, NOTE_MAX, pageLabel, pageName, sourceLabel, STATUS_LABELS, type FeedbackStatus, type TrailStep } from "@/lib/feedback/rules";
+import { booksToPick, couldBeSame, getFeedback, peopleWho, recordsOf, screenshotUrls } from "@/lib/feedback/service";
+import { screenUrl } from "@/lib/images/screen";
 import { requireOnboardedUser } from "@/lib/session";
 import { viewerTimes } from "@/lib/time";
 import { deleteFeedbackAction, sortFeedbackAction } from "../actions";
-import { KindPill, Who } from "../Said";
+import { Facts } from "../Facts";
+import { RecordPicture } from "../RecordPicture";
+import { aboutOf, KindPill, Who } from "../Said";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Feedback | StoryStar" };
 
-/** One piece of feedback: all of it, who else said the same, and what is done with it. */
+/** What it was about as they saw it: the page they meant with its picture, or the cover or drawing, and the way to all of it. */
+async function seen({ id, href, data, storyPage, at }: { id: string; href: string; data: FeedbackRecordData; storyPage: number | null; at: React.ReactNode }) {
+  const book = data.kind === "book" ? making(data, String) : null;
+  const page = book?.pages.find((p) => p.number === (storyPage ?? 0));
+  const last = data.kind === "person" ? data.drawings.at(-1) : undefined;
+  const key = page ? page.picture : (last?.pictures[last.chosen ?? 0] ?? null);
+  const name = book ? book.title : data.kind === "person" ? data.person.nickname || data.person.name : "";
+  return (
+    <section key={id} className="ss-card space-y-4" data-testid="feedback-record">
+      <div>
+        <h2 className="title break-words">{name}</h2>
+        <p className="body-s text-ink-muted">
+          As it was on {at}
+          {data.kind === "book" && data.sample && ". One of our sample books"}
+        </p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+        <RecordPicture url={key && (await screenUrl(key))} alt={page ? `The picture: ${page.label}` : `The drawing of ${name}`} />
+        <div className="min-w-0 space-y-3">
+          {page && storyPage !== null && (
+            <div>
+              <p className="body-s text-ink-muted">{pageLabel(storyPage)}</p>
+              <p className="story whitespace-pre-line break-words">{page.words}</p>
+            </div>
+          )}
+          {page && storyPage === null && <p className="break-words">{book?.plan.find(([n]) => n === "In one line")?.[1]}</p>}
+          <Link href={`${href}${page && storyPage !== null ? `#page-${storyPage}` : ""}`} className="ss-btn ss-btn--secondary ss-btn--sm h-auto min-h-11 py-2" data-testid="see-made">
+            See how it was made
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** One piece of feedback: all of it, what it was about, who else said the same, and what is done with it. */
 export default async function AdminFeedbackItem({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; added?: string; error?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
   const f = await getFeedback((await params).id);
   if (!f) notFound();
-  const [sp, shots, others, times] = await Promise.all([searchParams, screenshotUrls(f), couldBeSame(f.id), viewerTimes()]);
+  const [sp, shots, others, times, records, books] = await Promise.all([searchParams, screenshotUrls(f), couldBeSame(f.id), viewerTimes(), recordsOf(f.id), booksToPick(f)]);
+  const copies = await Promise.all(records.map((r) => seen({ id: r.id, href: `/admin/feedback/${f.id}/made/${r.id}`, data: r.data as unknown as FeedbackRecordData, storyPage: f.storyPage, at: times.moment(r.createdAt) })));
   const people = peopleWho(f);
+  const trail = (f.trail as unknown as TrailStep[]) ?? [];
   const facts: Array<[string, React.ReactNode]> = [
+    ["About", aboutOf(f)],
     ["How", sourceLabel(f.source)],
     ...(f.path ? [["Page", pageName(f.path)] as [string, string]] : []),
     ...(f.book ? [["Book", f.book.title || "Not named yet"] as [string, string]] : []),
@@ -81,15 +125,21 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
             ))}
           </ul>
         )}
-        <dl className="body-s grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
-          {facts.map(([name, value]) => (
-            <div key={name} className="contents">
-              <dt className="text-ink-muted">{name}</dt>
-              <dd className="m-0 break-words">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Facts rows={facts} />
+        {trail.length > 0 && (
+          <Disclosure summary="What they did just before" summaryClassName="ss-summary" testId="feedback-trail">
+            <ol className="body-s m-0 mt-3 list-none space-y-1 p-0">
+              {trail.map((s, i) => (
+                <li key={i} className="break-words">
+                  {times.moment(new Date(s.at))}: {s.error ? <strong>Error: {s.error}</strong> : `${pageName(s.path ?? "")}${pageName(s.path ?? "") === s.path ? "" : ` (${s.path})`}`}
+                </li>
+              ))}
+            </ol>
+          </Disclosure>
+        )}
       </section>
+
+      {copies}
 
       {f.repeats.length > 0 && (
         <section className="ss-card" data-testid="feedback-repeats">
@@ -137,6 +187,32 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
                 ))}
               </select>
             </label>
+            <label className="block min-w-0">
+              <span className="label">What is it about?</span>
+              <select name="about" defaultValue={f.about} className="ss-input mt-1">
+                {FEEDBACK_ABOUT.map((a) => (
+                  <option key={a} value={a}>
+                    {ABOUT_LABELS[a]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {books.length > 0 && (
+              <label className="block min-w-0">
+                <span className="label">Which book?</span>
+                <select name="bookId" defaultValue="" className="ss-input mt-1" aria-describedby="book-hint" data-testid="give-book">
+                  <option value="">Not about one book</option>
+                  {books.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.title || "Not named yet"}
+                    </option>
+                  ))}
+                </select>
+                <span id="book-hint" className="body-s mt-1 block text-ink-muted">
+                  Pick one to keep a copy of it here and see how it was made.
+                </span>
+              </label>
+            )}
           </div>
           {others.length > 0 && (
             <label className="block min-w-0">

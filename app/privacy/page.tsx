@@ -38,8 +38,10 @@ export const metadata = {
  *
  * Change notes:
  * - December 30, 2026: people who agree to test the site (User.testerAt) have a Send feedback button and are asked
- *   three short questions (lib/feedback): their words, screenshots, page, device and version are kept until the
- *   account is deleted, and are never emailed.
+ *   a few short questions (lib/feedback): their words, screenshots, last pages, errors, device and version are kept
+ *   until the account is deleted, and are never emailed. A copy of the book or the drawings it is about, and how they
+ *   were made (FeedbackRecord), goes with the book or the person. The last pages wait in the tab's own storage
+ *   (components/feedback/trail.ts) and only reach us with some feedback.
  * - December 25, 2026: one gift link can hold several of an order's books, and an order can have several such links
  *   (lib/books/pile.ts), each kept with the order (OrderGift): the names on the presents, who they are from and a
  *   note. None of them shows that there are others. The visitor's browser remembers which
@@ -251,8 +253,9 @@ export default function PrivacyPage() {
             any sign-in link pasted into one. Each message is also emailed to our support inbox, without its photos.
           </li>
           <li>
-            <Label>Helping us test StoryStar:</Label> only if you&apos;ve agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add, the page
-            you were on and its book or order, the kind of device and browser, and which version of StoryStar you were using. We also keep the day you started and which questions you answered or skipped. A
+            <Label>Helping us test StoryStar:</Label> only if you&apos;ve agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add, the last
+            few pages you opened and any errors on them, the kind of device and browser and the size of its window, and which version of StoryStar you were using. If it&apos;s about a book or a person&apos;s characters, we keep a copy of
+            them as they were then, with your choices, the words, the pictures and how each was made, so we can find out why something came out wrong. We also keep the day you started and which questions you answered or skipped. A
             screenshot can show your child&apos;s name and picture, so only our own team sees it, and it is never emailed. If you tell us something in person or by text, we may note it with your name.
           </li>
           <li>
@@ -543,6 +546,9 @@ export default function PrivacyPage() {
             <Label>ss-code-retry</Label> and <Label>ss-style-retry</Label> (kept until you close the tab) note the time of one automatic reload when a page arrives without its code or its styles, so it never
             reloads over and over.
           </li>
+          <li>
+            <Label>ss-feedback-trail</Label> (kept until you close the tab, only if you help us test StoryStar) holds the last few pages you opened and any errors on them. It reaches us only when you send us feedback.
+          </li>
         </ul>
         <p>
           That is all: no advertising or analytics cookies. Stripe&apos;s payment page and Cloudflare&apos;s check that you aren&apos;t a robot are run by those companies, under their own cookie and privacy
@@ -566,7 +572,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <Label>Delete everything:</Label> on the page of each child, grown-up or pet, this erases all their photos, characters, books, pages and print files, and checkouts for their books you didn&apos;t pay for. Records of paid orders (title, address,
-            status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book. Messages you sent us, with their photos, and what you told us as a tester stay until you delete your account or ask us.
+            status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book. Messages you sent us, with their photos, and what you told us as a tester stay until you delete your account or ask us. Any copy of their books or characters we kept with what you told us is erased.
           </li>
           <li>
             <Label>Your account:</Label> on your{" "}
@@ -610,7 +616,7 @@ export default function PrivacyPage() {
             and otherwise 12 months after the conversation ends.
           </li>
           <li>
-            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. Deleting a book or a person doesn&apos;t delete what you told us about it. Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.
+            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. Deleting a book or a person deletes our copy of it, but not what you told us about it. Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.
           </li>
           <li>
             The scrambled codes made from network addresses: 2 days in our limit counters, about a week in the sign-up record, and for a message sent without signing in, as long as the message.

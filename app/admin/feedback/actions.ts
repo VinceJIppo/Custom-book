@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isAdminEmail } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
-import { addFeedback, deleteFeedback, sortFeedback, type FeedbackField } from "@/lib/feedback/service";
+import { addFeedback, deleteFeedback, giveBook, sortFeedback, type FeedbackField } from "@/lib/feedback/service";
 import { addTester, stopTesting } from "@/lib/feedback/testers";
 import { log } from "@/lib/log";
 
@@ -30,7 +30,7 @@ export async function addFeedbackAction(_prev: AddState | null, fd: FormData): P
   const me = await admin();
   const photos: Buffer[] = [];
   for (const f of fd.getAll("photos")) if (f instanceof File && f.size > 0) photos.push(Buffer.from(await f.arrayBuffer()));
-  const res = await addFeedback(me, { who: text(fd, "who"), kind: text(fd, "kind"), message: text(fd, "message"), photos });
+  const res = await addFeedback(me, { who: text(fd, "who"), kind: text(fd, "kind"), about: text(fd, "about"), message: text(fd, "message"), photos });
   if (!res.ok) return { message: res.message, field: res.field };
   revalidatePath(LIST);
   redirect(`${LIST}/${res.id}?added=${res.lost ? "lost" : "1"}`);
@@ -39,8 +39,11 @@ export async function addFeedbackAction(_prev: AddState | null, fd: FormData): P
 export async function sortFeedbackAction(fd: FormData) {
   await admin();
   const id = text(fd, "id");
-  const res = await sortFeedback(id, {
+  const book = text(fd, "bookId");
+  const given = book ? await giveBook(id, book) : null;
+  const res = given?.ok === false ? given : await sortFeedback(id, {
     kind: text(fd, "kind"),
+    about: text(fd, "about"),
     status: text(fd, "status"),
     adminNote: text(fd, "adminNote"),
     sameAsId: fd.has("sameAsId") ? text(fd, "sameAsId") : undefined,

@@ -1,4 +1,4 @@
-/** Feedback from the people testing the site (lib/feedback): the button, the three questions and the admin's page. */
+/** Feedback from the people testing the site (lib/feedback): the button, the short questions and the admin's page. What is kept of a book is in feedback-record.test.ts. */
 import sharp from "sharp";
 import type { Prisma, User } from "@prisma/client";
 import { createElement } from "react";
@@ -48,7 +48,7 @@ let admin: User;
 
 const fresh = (id: string) => db.user.findUniqueOrThrow({ where: { id } });
 const say = async (user: User, message: string, more: Partial<Parameters<typeof sendFeedback>[0]> = {}) => {
-  const res = await sendFeedback({ user, kind: "problem", message, ...more });
+  const res = await sendFeedback({ user, kind: "problem", about: "site", message, ...more });
   if (!res.ok) throw new Error(res.message);
   return res.id;
 };
@@ -181,9 +181,10 @@ describe("the Send feedback button", () => {
   });
 
   it("says what is missing or wrong, and saves nothing then", async () => {
-    const tried = (more: Partial<Parameters<typeof sendFeedback>[0]>) => sendFeedback({ user: tester, kind: "idea", message: "More dragons", ...more });
+    const tried = (more: Partial<Parameters<typeof sendFeedback>[0]>) => sendFeedback({ user: tester, kind: "idea", about: "story", message: "More dragons", ...more });
     expect(await tried({ user: parent })).toMatchObject({ ok: false, message: expect.stringContaining("isn't testing the site any more") });
     expect(await tried({ kind: "" })).toMatchObject({ ok: false, field: "kind" });
+    expect(await tried({ about: "" })).toMatchObject({ ok: false, field: "about" });
     expect(await tried({ message: " \n " })).toMatchObject({ ok: false, field: "message" });
     expect(await tried({ message: "x".repeat(2001) })).toMatchObject({ ok: false, field: "message" });
     expect(await tried({ message: "my card is 4242 4242 4242 4242" })).toMatchObject({ ok: false, field: "message", message: expect.stringContaining("card number") });
@@ -219,7 +220,7 @@ describe("the Send feedback button", () => {
 
   it("saves the words even when a screenshot can't be stored, and says so", async () => {
     const put = vi.spyOn(getStorage(), "put").mockRejectedValue(new Error("storage is down"));
-    const res = await sendFeedback({ user: tester, kind: "problem", message: "Look", photos: [await picture(20, 20)] });
+    const res = await sendFeedback({ user: tester, kind: "problem", about: "site", message: "Look", photos: [await picture(20, 20)] });
     put.mockRestore();
     expect(res).toMatchObject({ ok: true, lost: 1 });
     expect(await db.feedback.findFirstOrThrow()).toMatchObject({ message: "Look", photoKeys: [] });
@@ -228,17 +229,17 @@ describe("the Send feedback button", () => {
   it("stops at 40 an hour from one tester", async () => {
     await db.rateEvent.createMany({ data: Array.from({ length: 39 }, () => ({ kind: "feedback.send", key: tester.id })) });
     await say(tester, "The fortieth");
-    expect(await sendFeedback({ user: tester, kind: "idea", message: "One more" })).toMatchObject({ ok: false, message: expect.stringContaining("a lot in one hour") });
+    expect(await sendFeedback({ user: tester, kind: "idea", about: "site", message: "One more" })).toMatchObject({ ok: false, message: expect.stringContaining("a lot in one hour") });
     expect(await db.feedback.count()).toBe(1);
   });
 
   it("the form's action thanks a tester, counts each send, and tells someone signed out", async () => {
     session.headers = { "user-agent": IPHONE };
-    const first = await sendFeedbackAction(null, form({ kind: "loved", message: "The fox", path: "/examples" }));
+    const first = await sendFeedbackAction(null, form({ kind: "loved", about: "pictures", message: "The fox", path: "/examples", screen: "390x844" }));
     expect(first).toEqual({ sent: 1, lost: false });
-    expect(await sendFeedbackAction(first, form({ kind: "loved", message: "" }))).toMatchObject({ sent: 1, field: "message" });
-    expect(await sendFeedbackAction(first, form({ kind: "loved", message: "And the owl" }))).toMatchObject({ sent: 2 });
-    expect((await db.feedback.findMany({ orderBy: { createdAt: "asc" } })).map((f) => [f.device, f.path])).toEqual([["iPhone Safari", "/examples"], ["iPhone Safari", ""]]);
+    expect(await sendFeedbackAction(first, form({ kind: "loved", about: "story", message: "" }))).toMatchObject({ sent: 1, field: "message" });
+    expect(await sendFeedbackAction(first, form({ kind: "loved", about: "story", message: "And the owl", screen: "big" }))).toMatchObject({ sent: 2 });
+    expect((await db.feedback.findMany({ orderBy: { createdAt: "asc" } })).map((f) => [f.device, f.path])).toEqual([["iPhone Safari, 390 x 844", "/examples"], ["iPhone Safari", ""]]);
     session.user = null;
     // The count stays, so the send after signing in again says thank you.
     expect(await sendFeedbackAction(first, form({ kind: "idea", message: "Hm" }))).toMatchObject({ sent: 1, message: expect.stringContaining("signed out") });
@@ -264,7 +265,7 @@ describe("the Send feedback button", () => {
   });
 });
 
-describe("the three questions", () => {
+describe("the short questions", () => {
   const answer = (question: Question, id: string, more: Partial<Parameters<typeof answerQuestion>[0]> = {}) => answerQuestion({ user: tester, question, id, skip: false, message: "Page 4 was odd", ...more });
 
   it("asks a tester about each story once, whether they answer or skip", async () => {
@@ -399,7 +400,7 @@ describe("the three questions", () => {
 
 describe("sorting it", () => {
   it("adds what someone said in person, under a name or their account", async () => {
-    const add = (more: Partial<Parameters<typeof addFeedback>[1]> = {}) => addFeedback(admin, { who: "Aunt  Rose ", kind: "idea", message: "More dragons", ...more });
+    const add = (more: Partial<Parameters<typeof addFeedback>[1]> = {}) => addFeedback(admin, { who: "Aunt  Rose ", kind: "idea", about: "story", message: "More dragons", ...more });
     const rose = await add({ photos: [await picture(20, 20)] });
     expect(rose.ok).toBe(true);
     expect(await db.feedback.findFirstOrThrow()).toMatchObject({ saidBy: "Aunt Rose", userId: null, source: "admin", photoKeys: [expect.stringContaining(userPrefix(admin.id))] });
@@ -409,6 +410,7 @@ describe("sorting it", () => {
     expect(await add({ who: "rose@example.com" })).toMatchObject({ ok: false, field: "who" });
     expect(await add({ who: " " })).toMatchObject({ ok: false, field: "who" });
     expect(await add({ kind: "x" })).toMatchObject({ ok: false, field: "kind" });
+    expect(await add({ about: "x" })).toMatchObject({ ok: false, field: "about" });
     expect(await add({ message: "" })).toMatchObject({ ok: false, field: "message" });
     expect(await db.feedback.count()).toBe(2);
   });
@@ -420,8 +422,8 @@ describe("sorting it", () => {
     const lead = await say(tester, "Paying was confusing");
     const again = await say(tester, "Still confused about paying");
     const theirs = await say(await fresh(other.id), "Could not work out how to pay");
-    const said = await addFeedback(admin, { who: "Rose", kind: "confusing", message: "Paying" });
-    const saidAgain = await addFeedback(admin, { who: "rose", kind: "confusing", message: "Paying!" });
+    const said = await addFeedback(admin, { who: "Rose", kind: "confusing", about: "site", message: "Paying" });
+    const saidAgain = await addFeedback(admin, { who: "rose", kind: "confusing", about: "site", message: "Paying!" });
     const newest = await say(tester, "A typo on the home page");
     for (const id of [again, theirs, (said as { id: string }).id, (saidAgain as { id: string }).id]) expect((await sortFeedback(id, { sameAsId: lead })).ok).toBe(true);
     const { rows, counts, total } = await feedbackBoard("new");
@@ -473,7 +475,7 @@ describe("sorting it", () => {
     const about = await say(tester, "Odd", { path: `/books/${mine.id}`, photos: [await picture(20, 20)] });
     const test = await order(tester.id, { paidAt: null, status: "expired" });
     const bought = await say(tester, "Hm", { path: `/orders/${test.id}` });
-    const theirs = await addFeedback(admin, { who: "Rose", kind: "idea", message: "Same" });
+    const theirs = await addFeedback(admin, { who: "Rose", kind: "idea", about: "site", message: "Same" });
     await sortFeedback((theirs as { id: string }).id, { sameAsId: about });
     await answerQuestion({ user: tester, question: "story", id: mine.id, skip: true, message: "" });
     await db.book.delete({ where: { id: mine.id } });
@@ -514,7 +516,7 @@ describe("the admin's pages", () => {
   it("list what was said with its tabs, and say so when there is nothing or nobody", async () => {
     session.user = admin;
     const id = await say(tester, "The button did nothing", { path: "/cart", photos: [await picture(20, 20)] });
-    const same = await addFeedback(admin, { who: "Rose", kind: "problem", message: "Button" });
+    const same = await addFeedback(admin, { who: "Rose", kind: "problem", about: "site", message: "Button" });
     await sortFeedback((same as { id: string }).id, { sameAsId: id });
     const html = await list();
     expect(html).toContain("New (1)");
@@ -555,11 +557,14 @@ describe("the admin's pages", () => {
 });
 
 describe("the words for it", () => {
-  it("know which book or order a page is about, and name the page", () => {
+  it("know which book, order, person or sample a page is about, and name the page", () => {
     const id = "cmy8x03gw000pnx0dygdmiq3c";
     expect(aboutPage(`/books/${id}/order`)).toEqual({ bookId: id });
     expect(aboutPage(`/orders/${id}`)).toEqual({ orderId: id });
-    for (const p of ["/books/new", "/orders", "/", `/children/${id}`, `/books/${id}x"`]) expect(aboutPage(p), p).toEqual({});
+    expect(aboutPage(`/books/${id}/pages/${id}`)).toEqual({ bookId: id, pageId: id });
+    for (const p of ["children", "people", "pets"]) expect(aboutPage(`/${p}/${id}/edit`)).toEqual({ personId: id });
+    expect(aboutPage("/examples/before-the-tide")).toEqual({ sampleOf: "before-the-tide" });
+    for (const p of ["/books/new", "/orders", "/", "/examples", "/children/new", `/books/${id}x"`]) expect(aboutPage(p), p).toEqual({});
     expect(["/", "/books/new", `/books/${id}`, `/books/${id}/order`, `/orders/${id}`, "/family/photos", "/admin/orders", "/nowhere"].map(pageName)).toEqual([
       "Bookshelf",
       "Making a new book",
