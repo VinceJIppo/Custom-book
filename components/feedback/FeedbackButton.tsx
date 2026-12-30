@@ -1,9 +1,17 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 import { hideGiftKey } from "@/lib/books/giftLink";
+
+/**
+ * What the open window does with a step back in the browser's history. The browser tells its listeners in the
+ * order they were added, so ours is added as this file loads: that is before the page's router starts to
+ * listen, and it can keep a step of ours from it.
+ */
+let onStepBack: ((e: PopStateEvent) => void) | null = null;
+if (typeof window !== "undefined") window.addEventListener("popstate", (e) => onStepBack?.(e));
 
 /** Whether a press on the window's backdrop was beside it, and not on its own blank paper. */
 function isBeside(e: PointerEvent<HTMLDialogElement>) {
@@ -19,43 +27,57 @@ function isBeside(e: PointerEvent<HTMLDialogElement>) {
  * phone closes it instead of leaving the page; every other way of closing it takes that step back.
  */
 export function FeedbackButton() {
+  const path = usePathname();
+  const address = `${path}?${useSearchParams() ?? ""}`;
   // Whoever has a gift's address can open it, so it is never in ours.
-  const here = hideGiftKey(usePathname());
+  const here = hideGiftKey(path);
   const dialog = useRef<HTMLDialogElement>(null);
   // The page it was last opened on. The form isn't drawn before that.
   const [about, setAbout] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  /** Our step in the history while it is open: 0 once it is on its way back. */
-  const step = useRef(0);
   const pressedBeside = useRef(false);
+  /** The address the window was opened on, while our step in the browser's history is there to take back. */
+  const step = useRef<string | null>(null);
+  /** Where the router is now, for a step back that has already changed the browser's own address. */
+  const router = useRef(address);
+  useEffect(() => {
+    router.current = address;
+  }, [address]);
 
   const show = () => {
     setAbout(here);
     setOpen(true);
-    step.current = Date.now();
-    // On the way back the browser leaves the page where it is. Only for this step in the history: the new
-    // one starts as a copy of it, and so would every page after it.
-    window.history.scrollRestoration = "manual";
-    window.history.pushState({ feedback: step.current }, "");
-    window.history.scrollRestoration = "auto";
+    step.current = address;
+    window.history.pushState({ feedback: true }, "");
   };
   const close = () => {
     const ours = step.current;
-    step.current = 0;
+    step.current = null;
     // Not when the page behind has moved on meanwhile: a step back would leave the new one.
-    if (ours && (window.history.state as { feedback?: number } | null)?.feedback === ours) window.history.back();
-    else if (ours) setOpen(false);
+    if (ours === address) window.history.back();
+    else if (ours !== null) setOpen(false);
   };
   useEffect(() => {
     if (!open) return;
-    const back = () => {
-      step.current = 0;
+    const opened = step.current;
+    onStepBack = (e) => {
+      // The page behind never changed, so its router isn't told: a step back calls off whatever it is waiting
+      // for, such as the move to the payment page.
+      if (opened === router.current) e.stopImmediatePropagation();
+      step.current = null;
       setOpen(false);
-      setTimeout(() => (window.history.scrollRestoration = "auto"));
     };
-    window.addEventListener("popstate", back);
-    return () => window.removeEventListener("popstate", back);
+    return () => {
+      onStepBack = null;
+    };
   }, [open]);
+  const looked = useRef(false);
+  useEffect(() => {
+    // The page was loaded again with the window open: its step is taken back here instead, once.
+    if (looked.current) return;
+    looked.current = true;
+    if ((window.history.state as { feedback?: boolean } | null)?.feedback) window.history.back();
+  }, []);
 
   useEffect(() => {
     const el = dialog.current;

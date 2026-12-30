@@ -313,9 +313,9 @@ describe("adding your family from photos, in the privacy policy", () => {
       "December 30, 2026: some families help us test StoryStar.",
       // Neither deleting a book nor a child takes it along, and one noted under a name is on no account.
       "Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.",
-      "and what you told us as a tester stays until you delete your account or ask us.",
+      "Messages you sent us, with their photos, and what you told us as a tester stay until you delete your account or ask us.",
       "If you help us test StoryStar, we also use what you tell us, which may mention or show your child, to improve it.",
-      "erases it all, except records of paid orders and, if you help us test StoryStar, what you told us, which goes when you delete your account or ask us.",
+      "erases it all, except records of paid orders, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us.",
     ]) {
       expect(t, s).toContain(s);
     }

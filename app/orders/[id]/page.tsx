@@ -91,8 +91,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const test = isTestOrder(order);
   // A printed copy is really on its way: not one still waiting for its book.
   const coming = onTheWay(order);
-  // Something for a tester to answer, only while all is well with the order (as for the tip below): never under a problem.
-  const question = orderShowsTip(order) ? await questionForOrder(user, order) : null;
+  // Something for a tester to answer, only while all is well with the order and its book: never under a problem.
+  const question = orderShowsTip(order) && !(waiting && bookStage(order.book) === "failed") ? await questionForOrder(user, order) : null;
 
   return (
     <div className="space-y-6">

@@ -211,6 +211,8 @@ describe("the Send feedback button", () => {
     };
     expect(await sizes(1080, 9000)).toEqual([1080, 9000]);
     expect(await sizes(2400, 9600)).toEqual([1200, 4800]);
+    // A whole long page from a sharp computer screen: 55 million dots.
+    expect(await sizes(3456, 16_000)).toEqual([1200, 5556]);
     expect(await sizes(1179, 2556)).toEqual([945, 2048]);
     expect(await sizes(2880, 1800)).toEqual([2048, 1280]);
   });
@@ -338,6 +340,11 @@ describe("the three questions", () => {
     const read = (id: string) => page(BookPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
     const story = await book(tester, { status: "story_review" });
     await order(tester.id, { bookId: story.id, prepaid: true, status: "paid" });
+    const itsOrder = await db.order.findFirstOrThrow({ where: { bookId: story.id } });
+    expect(await at(itsOrder.id)).toContain(QUESTIONS.order.ask);
+    await db.book.update({ where: { id: story.id }, data: { status: "failed" } });
+    expect(await at(itsOrder.id)).not.toContain(QUESTIONS.order.ask);
+    await db.book.update({ where: { id: story.id }, data: { status: "story_review" } });
     const shown = await read(story.id);
     expect(shown).toContain(QUESTIONS.story.ask);
     // After the pages, before the bar that approves them.
@@ -347,8 +354,12 @@ describe("the three questions", () => {
       await db.book.update({ where: { id: story.id }, data: { status } });
       if (status === "ready") expect(await read(story.id), status).toContain(QUESTIONS.story.ask);
     }
+    // One started before they typed their test code at checkout is still theirs to test, until it is approved.
     await db.book.update({ where: { id: story.id }, data: { createdAt: new Date(Date.now() - 86400_000) } });
+    expect(await read(story.id)).toContain(QUESTIONS.story.ask);
+    await db.order.updateMany({ where: { bookId: story.id }, data: { printApprovedAt: new Date(), status: "created" } });
     expect(await read(story.id)).not.toContain(QUESTIONS.story.ask);
+    await db.order.updateMany({ where: { bookId: story.id }, data: { printApprovedAt: null, status: "paid" } });
     await db.book.update({ where: { id: story.id }, data: { status: "story_review" } });
     await stopTesting(tester.id);
     session.user = await fresh(tester.id);

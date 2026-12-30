@@ -566,7 +566,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <Label>Delete everything:</Label> on the page of each child, grown-up or pet, this erases all their photos, characters, books, pages and print files, and checkouts for their books you didn&apos;t pay for. Records of paid orders (title, address,
-            status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book, and what you told us as a tester stays until you delete your account or ask us.
+            status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book. Messages you sent us, with their photos, and what you told us as a tester stay until you delete your account or ask us.
           </li>
           <li>
             <Label>Your account:</Label> on your{" "}
@@ -676,7 +676,7 @@ export default function PrivacyPage() {
             A child&apos;s photos go only to Anthropic for the photo check and to Google to draw their character, as described above, and by default they are deleted as soon as you approve the character. A
             newborn baby is drawn from your description, with no photo at all.
           </li>
-          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all, except records of paid orders and, if you help us test StoryStar, what you told us, which goes when you delete your account or ask us.</li>
+          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all, except records of paid orders, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us.</li>
           <li>Please share only what the story needs, and leave out private details such as addresses and school names.</li>
           <li>If you think a child has given us information, write to us and we will delete it.</li>
         </ul>

@@ -29,6 +29,8 @@ async function shot(page: Page, name: string, full = true) {
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "daytime"));
   await page.setViewportSize(size);
 }
+/** Until the page's code runs, the button is a link to /feedback and a form sends the page away. */
+const codeReady = (page: Page) => expect(page.locator("html[data-code=ready]")).toHaveCount(1);
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
 /** The local account's first visit goes through the welcome page. */
@@ -60,6 +62,7 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
 
   // What was typed is still there after closing the window to take a screenshot.
   await page.goto("/examples");
+  await codeReady(page);
   await shot(page, `${info.project.name}-feedback-button`, false);
   await button.click();
   const box = page.getByTestId("feedback-window");
@@ -101,6 +104,7 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
   expect(last!.y + last!.height).toBeLessThanOrEqual(at!.y + 1);
 
   // Added by hand, then put with the first.
+  await codeReady(page);
   await page.getByText("Add something you were told").click();
   const add = page.getByTestId("add-feedback");
   await add.getByLabel("Who said it?").fill("Aunt Rose");
@@ -147,6 +151,7 @@ test("nothing is lost when the signal drops, or when Back or a stray tap is used
   const words = `The kite is stuck ${info.project.name} ${Date.now()}`;
   await page.goto("/orders");
   await page.goto("/children/new");
+  await codeReady(page);
   const half = page.locator('input[name="firstName"]').first();
   await half.fill("Grandma Jo");
   const box = page.getByTestId("feedback-window");
@@ -199,6 +204,53 @@ test("nothing is lost when the signal drops, or when Back or a stray tap is used
   await db.feedback.deleteMany({ where: { message: words } });
 });
 
+test("closing the window never calls off a save going on behind it, nor leaves a step in the history", async ({ page }) => {
+  const user = await me();
+  await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
+  const button = page.getByTestId("send-feedback");
+  const box = page.getByTestId("feedback-window");
+  // A name has letters only.
+  const name = `Kit${String(Date.now()).replace(/\d/g, (d) => "abcdefghij"[Number(d)])}`;
+  await page.goto("/orders");
+  await page.goto("/children/new");
+  await codeReady(page);
+  await page.locator("input[name=firstName]").fill(name);
+  await page.locator("input[name=age]").fill("5");
+  await page.locator("input[value=he]").check();
+  // The save is slow to answer, and they open and close the window meanwhile.
+  await page.route("**/children/new", async (route) => {
+    if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 2500));
+    await route.continue();
+  });
+  const sent = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/children/new"));
+  await page.getByRole("button", { name: "Next: add photos" }).click();
+  await sent;
+  await button.click();
+  await expect(box).toBeVisible();
+  await box.getByTestId("feedback-close").click();
+  await expect(box).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: /Photos of/ })).toBeVisible({ timeout: 20_000 });
+  const child = await db.childProfile.findFirstOrThrow({ where: { firstName: name } });
+
+  // Loaded again with the window open, as the form asks after an update: one Back still leaves the page.
+  await page.goto("/orders");
+  await page.goto("/examples");
+  await codeReady(page);
+  await page.evaluate(() => window.scrollTo(0, 700));
+  await button.click();
+  await box.getByTestId("feedback-close").click();
+  await expect(box).toBeHidden();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(650);
+  await button.click();
+  await page.reload();
+  await codeReady(page);
+  await expect(box).toBeHidden();
+  await page.waitForFunction(() => !(history.state as { feedback?: boolean } | null)?.feedback);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/orders$/);
+  await db.childProfile.delete({ where: { id: child.id } });
+});
+
 test("a tester can send feedback before the page's code has loaded", async ({ browser }, info) => {
   const mark = `${info.project.name} ${Date.now()}`;
   const user = await me();
@@ -231,6 +283,7 @@ test("a tester is asked how ordering went, once", async ({ page }, info) => {
   const paid = { userId: user.id, bookTitle: title, provider: "mock", status: "delivered", totalCents: 4500, paidAt: new Date(), paymentProvider: "mock" };
   const [first, second] = [await db.order.create({ data: { ...paid, paymentRef: `q-a${Date.now()}` } }), await db.order.create({ data: { ...paid, paymentRef: `q-b${Date.now()}` } })];
   await page.goto(`/orders/${first.id}`);
+  await codeReady(page);
   const arrived = page.getByTestId("question-arrived");
   await expect(arrived).toContainText("What did your child do when you read it?");
   expect(await noSideScroll(page)).toBe(true);
@@ -247,6 +300,7 @@ test("a tester is asked how ordering went, once", async ({ page }, info) => {
   await page.reload();
   const order = page.getByTestId("question-order");
   await expect(order).toBeVisible();
+  await codeReady(page);
   await order.getByTestId("question-skip").click();
   await expect(page.getByTestId("question-done")).toContainText("Skipped.");
   await page.goto(`/orders/${first.id}`);
@@ -254,6 +308,7 @@ test("a tester is asked how ordering went, once", async ({ page }, info) => {
   await expect(page.getByText("A question for our testers")).toHaveCount(0);
   // The next order asks how reading it went, but never again how ordering went.
   await page.goto(`/orders/${second.id}`);
+  await codeReady(page);
   await page.getByTestId("question-arrived").getByTestId("question-skip").click();
   await expect(page.getByTestId("question-done")).toBeVisible();
   await page.reload();
@@ -287,6 +342,7 @@ test("a tester reading their story is asked about it, and the button never cover
     },
   });
   await page.goto(`/books/${book.id}`);
+  await codeReady(page);
   const question = page.getByTestId("question-story");
   await expect(question).toContainText("Did any page not make sense?");
   // The page arrives in two parts, and the second is there a moment before it shows.

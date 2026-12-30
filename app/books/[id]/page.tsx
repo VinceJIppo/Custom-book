@@ -124,7 +124,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     );
   }
   const error = (await searchParams).error;
-  const [newer, view, progress, tips, gift, deletion, waiting, times, ask] = await Promise.all([
+  const [newer, view, progress, tips, gift, deletion, waiting, times] = await Promise.all([
     newerDrawingsToShow(user.id, book),
     book.pages.length ? buildBookView(book, { screen: true }) : null,
     getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email), book }),
@@ -135,10 +135,11 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     bookDeletion(user.id, book.id),
     waitingOrderFor(user.id, book.id),
     viewerTimes(),
-    // A tester who approved the words without answering is asked again while they wait for the pictures, and still
-    // once they are done, so what they are typing stays. Not on the books they had before they were a tester.
-    !unbought && (book.status === "generating" || (book.status === "ready" && !!user.testerAt && book.createdAt >= user.testerAt)) && shouldAsk(user, "story", book.id),
   ]);
+  // A tester who approved the words without answering is asked again while they wait for the pictures, and still once
+  // they are done, so what they are typing stays. Not on the finished books they had before they were a tester.
+  const done = book.status === "ready" && !!user.testerAt && (!!waiting || book.createdAt >= user.testerAt);
+  const ask = !unbought && (book.status === "generating" || done) && (await shouldAsk(user, "story", book.id));
   return (
     <div className="space-y-4">
       {back}

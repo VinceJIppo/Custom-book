@@ -117,7 +117,7 @@ export async function normalizePhoto(input: Buffer): Promise<ImageData> {
 const MAX_EVIDENCE_PIXELS = 50_000_000;
 
 /** A screenshot of a whole long page (more than 2.5 times as tall as it is wide) is kept this wide, so its words can be read. */
-const TALL = { ratio: 2.5, width: 1200, height: 16_000 };
+const TALL = { ratio: 2.5, width: 1200, height: 16_000, maxPixels: 120_000_000 };
 
 const EVIDENCE_HEIC = {
   tooBig: "That photo is too large to read. Please send a smaller one or a screenshot of it.",
@@ -143,7 +143,7 @@ export async function normalizeEvidencePhoto(input: Buffer, { keepTall = false }
       img = fromPixels(px);
       size = { width: px.width, height: px.height };
     } else {
-      img = sharp(input, { failOn: "error", limitInputPixels: MAX_EVIDENCE_PIXELS }).rotate();
+      img = sharp(input, { failOn: "error", limitInputPixels: keepTall ? TALL.maxPixels : MAX_EVIDENCE_PIXELS }).rotate();
       const meta = await img.metadata().catch(() => null);
       // On its side (orientation 5 to 8): what it measures once it is upright.
       const turned = (meta?.orientation ?? 1) > 4;
