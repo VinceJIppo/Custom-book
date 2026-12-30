@@ -11,7 +11,7 @@ import { brandedHtml, type EmailLine } from "../email/layout";
 import { errorMessage, log } from "../log";
 import { getEmailProvider } from "../providers/registry";
 import { supportInbox } from "../support/service";
-import { aboutOf, aboutPage, FIXED_NOTE_MAX, gist, isQuestion, sourceLabel, whereOf } from "./rules";
+import { aboutOf, FIXED_NOTE_MAX, gist, isQuestion, sourceLabel, whereOf } from "./rules";
 import type { FeedbackWithRepeats, ShownFeedback } from "./service";
 
 const site = () => getConfig().APP_URL.replace(/\/$/, "");
@@ -74,25 +74,15 @@ export function waitingToHear(f: FeedbackWithRepeats): Waiting[] {
   return [...people.values()].filter((said) => !said.some((s) => s.fixedToldAt)).map((said) => ({ email: said[0].user!.email, tester: !!said[0].user!.testerAt, said: said[0], ids: said.map((s) => s.id) }));
 }
 
-/** A book they already have can't change, so a fix to how books are made is told as that. */
-const NEW_BOOKS = "We fixed what caused it, thanks to you. It helps the books you make from now on, and any you already have stay as they are.";
 const FIXED: Record<string, { subject: string; heading: string; line: string }> = {
   problem: { subject: "We fixed what you told us about", heading: "We fixed it", line: "It's fixed now, thanks to you." },
   confusing: { subject: "We fixed what you told us about", heading: "We fixed it", line: "We've made it clearer, thanks to you." },
   idea: { subject: "We used your idea", heading: "We used your idea", line: "It's on StoryStar now, thanks to you." },
+  // Counted with something that is fixed.
+  loved: { subject: "Thank you for your feedback", heading: "Thank you for telling us", line: "We've made StoryStar better since, and what you told us helped." },
 };
-
-/** What they said was about a sample book, which is everyone's to read and can be changed. */
-const sampleOf = (f: ShownFeedback) => aboutPage(f.path).sampleOf ?? null;
-const ofSample = (f: ShownFeedback) => !!sampleOf(f) || (!!f.book && f.book.userId !== f.userId);
-
-/** Where the button goes: the sample, or their own book or order while it is still there, or else their bookshelf. */
-function lookAt(f: ShownFeedback): { label: string; href: string } {
-  if (sampleOf(f)) return { label: "Open the sample", href: `${site()}/examples/${sampleOf(f)}` };
-  if (f.book && !ofSample(f)) return { label: "Open your book", href: `${site()}/books/${f.book.id}` };
-  if (f.order) return { label: "Open your order", href: `${site()}/orders/${f.order.id}` };
-  return { label: "Open StoryStar", href: site() };
-}
+/** Nobody can change these for them, and a fix to how they are made may not show there. */
+const AS_THEY_ARE = "Books and drawings you already have stay as they are.";
 
 /**
  * Emails everyone still waiting to hear that it is fixed, with the admin's own line if there is one, which is kept
@@ -122,23 +112,20 @@ export async function tellFixed(f: FeedbackWithRepeats, note: string): Promise<{
 
 async function sendFixed(to: string, tester: boolean, said: ShownFeedback, added: string, at: Date) {
   const words = FIXED[said.kind] ?? FIXED.problem;
-  const newBooks = said.about !== "site" && words !== FIXED.idea && !ofSample(said);
-  const line = newBooks ? NEW_BOOKS : words.line;
   const replyTo = supportInbox()[0];
   const lines: EmailLine[] = [
     // What an admin wrote down for them may not be how they put it.
     { text: said.source === "admin" ? "Thank you for telling us what you thought of StoryStar." : `You told us: "${gist(said.message, 300)}"` },
-    { text: line },
+    { text: said.about === "site" ? words.line : `${words.line} ${AS_THEY_ARE}` },
     { text: added },
     { text: tester ? "If anything still isn't right, press Send feedback and tell us." : replyTo ? "If anything still isn't right, just reply to this email." : "" },
   ].filter((l) => l.text);
-  // Not to the book that stays as it is.
-  const button = newBooks ? { label: "Open StoryStar", href: site() } : lookAt(said);
+  const button = { label: "Open StoryStar", href: site() };
   await getEmailProvider().send({
     to,
     subject: words.subject,
     text: [...lines.map((l) => l.text), button.href].join("\n\n"),
-    html: brandedHtml({ preheader: line, eyebrow: "Your feedback", heading: words.heading, lines, button, signoff: true }),
+    html: brandedHtml({ preheader: words.line, eyebrow: "Your feedback", heading: words.heading, lines, button, signoff: true }),
     ...(replyTo ? { replyTo } : {}),
     idempotencyKey: `feedback-fixed-${said.id}-${at.getTime()}`,
   });

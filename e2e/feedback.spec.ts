@@ -246,6 +246,8 @@ test("the button goes back to its corner when an iPhone puts it too high, and st
   await expect.poll(y).toBe(corner + 40);
   await leftHigh(page, 0);
   await expect.poll(moved).toBe("");
+  // Still again, so the next one starts afresh.
+  await page.waitForTimeout(400);
 
   // Put 300 too high, it comes down by as much once the page is still. The page is nudged and stays where it was.
   await page.evaluate(() => {

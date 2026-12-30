@@ -18,7 +18,7 @@ import { createChild } from "@/lib/children/service";
 import { resetConfigCache } from "@/lib/config";
 import { createCoupon, saveCoupon } from "@/lib/coupons/service";
 import { db } from "@/lib/db";
-import { aboutPage, askedAbout, FEEDBACK_KINDS, gist, pageName, QUESTIONS, type Question } from "@/lib/feedback/rules";
+import { aboutPage, askedAbout, FEEDBACK_ABOUT, FEEDBACK_KINDS, gist, pageName, QUESTIONS, type Question } from "@/lib/feedback/rules";
 import { addFeedback, answerQuestion, couldBeSame, deleteFeedback, feedbackBoard, getFeedback, peopleWho, questionForOrder, sendFeedback, shouldAsk, sortFeedback } from "@/lib/feedback/service";
 import { addTester, listTesters, startTesting, stopTesting } from "@/lib/feedback/testers";
 import { hasMetadata } from "@/lib/images/process";
@@ -730,23 +730,21 @@ describe("the emails about it", () => {
     expect(await to("tester@example.com")).toHaveLength(0);
   });
 
-  it("never says a book they already have has changed, and opens a sample where they can read it", async () => {
+  it("never says that a book or a drawing they already have has changed, or that something they loved was broken", async () => {
     const b = await book(tester);
-    const pictures = await say(tester, "Her eyes are wrong", { about: "pictures", path: `/books/${b.id}` });
-    await save(pictures, { status: "fixed", tellThem: "on" });
-    const [sent] = await to("tester@example.com");
-    expect(sent.text).toContain("It helps the books you make from now on, and any you already have stay as they are.");
-    expect(sent.text).not.toContain("It's fixed now");
-    expect(sent.text).not.toContain(b.id);
-    // A sample's source belongs to the samples' account, so its book page isn't theirs to open.
-    const source = await book(parent);
-    const sample = await say(tester, "The fox has no tail", { about: "pictures", path: "/examples/pinecone-pond" });
-    await db.feedback.update({ where: { id: sample }, data: { bookId: source.id } });
-    await save(sample, { status: "fixed", tellThem: "on" });
-    const second = (await to("tester@example.com")).at(-1)!;
-    expect(second.text).toContain("It's fixed now, thanks to you.");
-    expect(second.text).toMatch(/\/examples\/pinecone-pond$/);
-    expect(second.text).not.toContain("/books/");
+    const STAY = "Books and drawings you already have stay as they are.";
+    for (const about of FEEDBACK_ABOUT) {
+      for (const kind of FEEDBACK_KINDS) {
+        cleared();
+        const id = await say(tester, "The fox", { kind, about, path: `/books/${b.id}` });
+        await save(id, { status: "fixed", tellThem: "on" });
+        const [sent] = await to("tester@example.com");
+        const name = `${kind} ${about}`;
+        expect(sent.text.includes(STAY), name).toBe(about !== "site");
+        expect(/fixed/.test(sent.subject + sent.text), name).toBe(kind === "problem" || kind === "confusing");
+        expect(sent.text, name).not.toContain("/books/");
+      }
+    }
   });
 
   it("one that turned out not to be fixed can be told about again, in the same words too", async () => {
@@ -759,11 +757,7 @@ describe("the emails about it", () => {
     expect(await to("tester@example.com")).toHaveLength(2);
   });
 
-  it("points to their book or order, and never quotes what an admin wrote down for them", async () => {
-    const b = await book(tester);
-    const about = await say(tester, "Her hat is gone", { path: `/books/${b.id}` });
-    await save(about, { status: "fixed", tellThem: "on" });
-    expect((await to("tester@example.com")).at(-1)!.text).toContain(`/books/${b.id}`);
+  it("never quotes what an admin wrote down for them, and says nothing to someone without an account", async () => {
     const told = await addFeedback(admin, { who: "tester@example.com", kind: "problem", about: "site", message: "They grumbled about the cart" });
     const id = (told as { id: string }).id;
     await save(id, { status: "fixed", tellThem: "on", fixedNote: "The cart is quicker." });

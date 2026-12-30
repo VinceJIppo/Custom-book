@@ -308,7 +308,7 @@ export async function addFeedback(admin: Pick<User, "id">, input: { who: string;
 /** Everything the admin's pages show of one, with the ones said to be the same. */
 const SHOWN = {
   user: { select: { email: true, testerAt: true } },
-  book: { select: { id: true, title: true, userId: true } },
+  book: { select: { id: true, title: true } },
   order: { select: { id: true, bookTitle: true } },
 } satisfies Prisma.FeedbackInclude;
 const WITH_REPEATS = { ...SHOWN, repeats: { include: SHOWN, orderBy: { createdAt: "asc" } } } satisfies Prisma.FeedbackInclude;

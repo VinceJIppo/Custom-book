@@ -37,7 +37,7 @@ export function StatusField({ status, people, wroteDown, tick, note }: { status:
             <textarea name="fixedNote" defaultValue={note} maxLength={FIXED_NOTE_MAX} rows={2} className="ss-input mt-1" aria-describedby="fixed-hint" />
             <span id="fixed-hint" className="body-s mt-1 block">
               {wroteDown ? "The email doesn't repeat what you wrote down for them, so say what was fixed. " : "The email repeats what they told us and says it's fixed. "}
-              About a story, its pictures or its print, it also says that books they already have stay as they are.
+              Unless it is about the website, it also says that books and drawings they already have stay as they are.
             </span>
           </label>
         </div>
