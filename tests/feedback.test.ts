@@ -1,0 +1,528 @@
+/** Feedback from the people testing the site (lib/feedback): the button, the three questions and the admin's page. */
+import sharp from "sharp";
+import type { Prisma, User } from "@prisma/client";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import AdminFeedback from "@/app/admin/feedback/page";
+import AdminFeedbackItem from "@/app/admin/feedback/[id]/page";
+import { addTesterAction, deleteFeedbackAction, sortFeedbackAction } from "@/app/admin/feedback/actions";
+import BookPage from "@/app/books/[id]/page";
+import { answerQuestionAction, sendFeedbackAction } from "@/app/feedback/actions";
+import FeedbackPage from "@/app/feedback/page";
+import RootLayout from "@/app/layout";
+import OrderPage from "@/app/orders/[id]/page";
+import { ShortQuestion } from "@/components/feedback/ShortQuestion";
+import { deleteAccount, sweepDeletedAccount, userPrefix } from "@/lib/accounts/deleteAccount";
+import { createChild } from "@/lib/children/service";
+import { resetConfigCache } from "@/lib/config";
+import { createCoupon, saveCoupon } from "@/lib/coupons/service";
+import { db } from "@/lib/db";
+import { aboutPage, askedAbout, FEEDBACK_KINDS, gist, pageName, QUESTIONS, type Question } from "@/lib/feedback/rules";
+import { addFeedback, answerQuestion, couldBeSame, deleteFeedback, feedbackBoard, getFeedback, peopleWho, questionForOrder, sendFeedback, shouldAsk, sortFeedback } from "@/lib/feedback/service";
+import { addTester, listTesters, startTesting, stopTesting } from "@/lib/feedback/testers";
+import { hasMetadata } from "@/lib/images/process";
+import { notifyOrderStatus } from "@/lib/orders/notify";
+import type { MockEmailProvider } from "@/lib/providers/email/mock";
+import { getEmailProvider, resetProviders } from "@/lib/providers/registry";
+import { getStorage } from "@/lib/storage";
+import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
+import { makeUser, resetDb, sampleChild, sampleOptions } from "./helpers";
+
+const session = vi.hoisted(() => ({ user: null as unknown, path: "/", headers: {} as Record<string, string> }));
+vi.mock("@/lib/auth", async (original) => ({ ...(await original<typeof import("@/lib/auth")>()), getCurrentUser: async () => session.user, getOptionalUser: async () => session.user }));
+vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/headers", async (original) => ({ ...(await original<typeof import("next/headers")>()), headers: async () => new Headers(session.headers) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  usePathname: () => session.path,
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+}));
+
+const ADMIN = "boss@storystar.test";
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+let tester: User;
+let parent: User;
+let admin: User;
+
+const fresh = (id: string) => db.user.findUniqueOrThrow({ where: { id } });
+const say = async (user: User, message: string, more: Partial<Parameters<typeof sendFeedback>[0]> = {}) => {
+  const res = await sendFeedback({ user, kind: "problem", message, ...more });
+  if (!res.ok) throw new Error(res.message);
+  return res.id;
+};
+const picture = (width = 390, height = 844) =>
+  sharp({ create: { width, height, channels: 3, background: "#8899aa" } })
+    .withMetadata({ exif: { IFD0: { Copyright: "Family" } } })
+    .png()
+    .toBuffer();
+const order = (userId: string, more: Partial<Prisma.OrderUncheckedCreateInput> = {}) =>
+  db.order.create({ data: { userId, provider: "mock", providerOrderId: `LULU-${Math.random()}`, bookTitle: "Theo and the Snow House", status: "created", paidAt: new Date(), totalCents: 4500, ...more } });
+let books = 0;
+const book = async (user: User, more: Partial<Prisma.BookUncheckedCreateInput> = {}) => {
+  const child = await createChild(user.id, { firstName: "Theo", age: 5, pronouns: "he", favorites: {}, friends: [] } as never);
+  const theme = (await listThemesForUser(user.id))[0];
+  if (!child.ok) throw new Error("no child");
+  return db.book.create({
+    data: { userId: user.id, childId: child.id, themeId: theme.id, themeSnapshot: theme.config, childSnapshot: sampleChild, options: sampleOptions, style: "bold-comic", trimSize: "square-8.5", title: `Theo ${++books}`, status: "ready", ...more } as never,
+  });
+};
+const page = async (el: Promise<unknown> | unknown) => renderToStaticMarkup((await el) as never);
+const form = (o: Record<string, string>) => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(o)) fd.set(k, v);
+  return fd;
+};
+/** Where an action sent the browser. */
+const sentTo = async (run: Promise<unknown>) => {
+  try {
+    await run;
+  } catch (err) {
+    return decodeURIComponent(String((err as { digest?: string }).digest).split(";")[2]);
+  }
+  throw new Error("no redirect");
+};
+
+beforeEach(async () => {
+  await resetDb();
+  await syncBuiltInThemes();
+  vi.stubEnv("ADMIN_EMAILS", ADMIN);
+  resetConfigCache();
+  resetProviders();
+  admin = await makeUser(ADMIN);
+  parent = await makeUser("parent@example.com");
+  tester = await makeUser("tester@example.com");
+  await startTesting(tester.id);
+  tester = await fresh(tester.id);
+  session.user = tester;
+  session.path = "/";
+  session.headers = {};
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  resetConfigCache();
+  resetProviders();
+});
+
+describe("who is a tester", () => {
+  it("an admin adds an account by its email, once it exists, and the day it started stays", async () => {
+    expect(await addTester("nobody@example.com")).toMatchObject({ ok: false, message: expect.stringContaining("No account uses that email yet") });
+    expect(await addTester("  ")).toMatchObject({ ok: false });
+    expect(await addTester(" Parent@Example.com ")).toEqual({ ok: true });
+    const since = (await fresh(parent.id)).testerAt!;
+    expect(since).toBeInstanceOf(Date);
+    await addTester("parent@example.com");
+    expect((await fresh(parent.id)).testerAt).toEqual(since);
+    expect((await listTesters()).map((t) => t.email).sort()).toEqual(["parent@example.com", "tester@example.com"]);
+    await stopTesting(parent.id);
+    expect((await listTesters()).map((t) => t.email)).toEqual(["tester@example.com"]);
+  });
+
+  it("saving a test coupon makes someone a tester, and no other coupon does", async () => {
+    const coupon = async (kind: string) => {
+      const r = await createCoupon({ email: ADMIN }, { note: "Aunt Rose", kind, shipping: false, uses: "5", days: "90" });
+      if (!r.ok) throw new Error(JSON.stringify(r.errors));
+      return r.coupon.code;
+    };
+    expect((await saveCoupon(parent.id, await coupon("book"))).ok).toBe(true);
+    expect((await fresh(parent.id)).testerAt).toBeNull();
+    expect((await saveCoupon(parent.id, await coupon("test"))).ok).toBe(true);
+    expect((await fresh(parent.id)).testerAt).toBeInstanceOf(Date);
+  });
+});
+
+describe("the Send feedback button", () => {
+  it("is on every page for a tester, and on none for a parent, an admin or a visitor", async () => {
+    const layout = async (user: User | null, path = "/orders") => {
+      session.user = user;
+      session.path = path;
+      return page(RootLayout({ children: createElement("p", null, "The page") }));
+    };
+    const html = await layout(tester);
+    expect(html).toMatch(/<a [^>]*href="\/feedback\?from=%2Forders"[^>]*class="ss-feedback ss-btn ss-btn--secondary ss-btn--sm"[^>]*>Send feedback<\/a>/);
+    // The form isn't drawn until the button is tapped, and the one form there is never the page's main button.
+    expect(html).not.toContain("feedback-form");
+    for (const who of [parent, admin, null]) expect(await layout(who)).not.toContain("ss-feedback");
+    // Its own page has the form already. A gift's address never goes into ours.
+    expect(await layout(tester, "/feedback")).not.toContain("ss-feedback");
+    expect(await layout(tester, "/gift/abcdefghijklmnopqrstuvwx")).toContain('href="/feedback?from=%2Fgift%2F%5Bkey%5D"');
+  });
+
+  it("saves the words with the page, their own book and the kind of phone filled in", async () => {
+    vi.stubEnv("RENDER_GIT_COMMIT", "0123456789abcdef");
+    const mine = await book(tester);
+    const id = await say(tester, "  The button did nothing.\r\nI tapped it twice.  ", { path: `/books/${mine.id}/order?coupon=1`, userAgent: IPHONE });
+    expect(await db.feedback.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      userId: tester.id,
+      kind: "problem",
+      source: "button",
+      message: "The button did nothing.\nI tapped it twice.",
+      path: `/books/${mine.id}/order`,
+      bookId: mine.id,
+      orderId: null,
+      device: "iPhone Safari",
+      appVersion: "0123456789ab",
+      status: "new",
+      photoKeys: [],
+    });
+  });
+
+  it("never links someone else's book or order, and keeps no gift's key, sign-in code or outside address", async () => {
+    const theirs = await book(parent);
+    const bought = await order(parent.id);
+    const of = async (path: string, message = "Hm") => db.feedback.findUniqueOrThrow({ where: { id: await say(tester, message, { path }) } });
+    expect((await of(`/books/${theirs.id}`)).bookId).toBeNull();
+    expect((await of(`/orders/${bought.id}`)).orderId).toBeNull();
+    expect((await of("/gift/abcdefghijklmnopqrstuvwx/0")).path).toBe("/gift/[key]/0");
+    expect((await of("https://example.com/x")).path).toBe("");
+    expect((await of("//example.com/x")).path).toBe("");
+    expect((await of("/", "I used https://storystar.example/signin/verify?email=a%40b.com&token=abc123DEF_- twice")).message).toContain("token=[removed]");
+  });
+
+  it("says what is missing or wrong, and saves nothing then", async () => {
+    const tried = (more: Partial<Parameters<typeof sendFeedback>[0]>) => sendFeedback({ user: tester, kind: "idea", message: "More dragons", ...more });
+    expect(await tried({ user: parent })).toMatchObject({ ok: false, message: expect.stringContaining("isn't testing the site any more") });
+    expect(await tried({ kind: "" })).toMatchObject({ ok: false, field: "kind" });
+    expect(await tried({ message: " \n " })).toMatchObject({ ok: false, field: "message" });
+    expect(await tried({ message: "x".repeat(2001) })).toMatchObject({ ok: false, field: "message" });
+    expect(await tried({ message: "my card is 4242 4242 4242 4242" })).toMatchObject({ ok: false, field: "message", message: expect.stringContaining("card number") });
+    const shot = await picture(20, 20);
+    expect(await tried({ photos: [shot, shot, shot, shot] })).toMatchObject({ ok: false, field: "photos", message: "Please choose up to 3 pictures." });
+    expect(await tried({ photos: [Buffer.from("not a picture")] })).toMatchObject({ ok: false, field: "photos" });
+    expect(await db.feedback.count()).toBe(0);
+  });
+
+  it("keeps screenshots with the tester's own files, with nothing hidden in them", async () => {
+    const id = await say(tester, "Look", { photos: [await picture(), await picture(200, 100)] });
+    const keys = (await db.feedback.findUniqueOrThrow({ where: { id } })).photoKeys as string[];
+    expect(keys).toEqual([1, 2].map((n) => `${userPrefix(tester.id)}feedback/${id}/${n}.jpg`));
+    const kept = await getStorage().get(keys[0]);
+    expect(kept?.meta.contentType).toBe("image/jpeg");
+    expect(await hasMetadata(kept!.data)).toBe(false);
+  });
+
+  it("saves the words even when a screenshot can't be stored, and says so", async () => {
+    const put = vi.spyOn(getStorage(), "put").mockRejectedValue(new Error("storage is down"));
+    const res = await sendFeedback({ user: tester, kind: "problem", message: "Look", photos: [await picture(20, 20)] });
+    put.mockRestore();
+    expect(res).toMatchObject({ ok: true, lost: 1 });
+    expect(await db.feedback.findFirstOrThrow()).toMatchObject({ message: "Look", photoKeys: [] });
+  });
+
+  it("stops at 40 an hour from one tester", async () => {
+    await db.rateEvent.createMany({ data: Array.from({ length: 39 }, () => ({ kind: "feedback.send", key: tester.id })) });
+    await say(tester, "The fortieth");
+    expect(await sendFeedback({ user: tester, kind: "idea", message: "One more" })).toMatchObject({ ok: false, message: expect.stringContaining("a lot in one hour") });
+    expect(await db.feedback.count()).toBe(1);
+  });
+
+  it("the form's action thanks a tester, counts each send, and tells someone signed out", async () => {
+    session.headers = { "user-agent": IPHONE };
+    const first = await sendFeedbackAction(null, form({ kind: "loved", message: "The fox", path: "/examples" }));
+    expect(first).toEqual({ sent: 1, lost: false });
+    expect(await sendFeedbackAction(first, form({ kind: "loved", message: "" }))).toMatchObject({ sent: 1, field: "message" });
+    expect(await sendFeedbackAction(first, form({ kind: "loved", message: "And the owl" }))).toMatchObject({ sent: 2 });
+    expect((await db.feedback.findMany({ orderBy: { createdAt: "asc" } })).map((f) => [f.device, f.path])).toEqual([["iPhone Safari", "/examples"], ["iPhone Safari", ""]]);
+    session.user = null;
+    expect(await sendFeedbackAction(null, form({ kind: "idea", message: "Hm" }))).toMatchObject({ message: expect.stringContaining("signed out") });
+  });
+
+  it("has a page of its own with the same form, for testers only", async () => {
+    const at = (from?: string) => page(FeedbackPage({ searchParams: Promise.resolve({ from }) }));
+    const html = await at("/orders/abc");
+    expect(html).toContain('<input type="hidden" name="path" value="/orders/abc"/>');
+    expect(html).toContain('href="/orders/abc"');
+    expect(html.match(/name="kind"/g)).toHaveLength(FEEDBACK_KINDS.length);
+    // It has to send before the page's code has loaded, so its button is never off.
+    expect(html).not.toMatch(/<button[^>]*disabled/);
+    for (const bad of ["//evil.example", "https://evil.example", "/\\evil.example", undefined]) expect(await at(bad)).toMatch(/name="path" value=""[\s\S]*|href="\/"/);
+    session.user = parent;
+    expect(await sentTo(at("/"))).toBe("/contact");
+  });
+});
+
+describe("the three questions", () => {
+  const answer = (question: Question, id: string, more: Partial<Parameters<typeof answerQuestion>[0]> = {}) => answerQuestion({ user: tester, question, id, skip: false, message: "Page 4 was odd", ...more });
+
+  it("asks a tester about each story once, whether they answer or skip", async () => {
+    const [one, two] = [await book(tester), await book(tester)];
+    expect(await shouldAsk(parent, "story", one.id)).toBe(false);
+    expect(await shouldAsk(tester, "story", one.id)).toBe(true);
+    expect((await answer("story", one.id, { userAgent: IPHONE })).ok).toBe(true);
+    expect(await db.feedback.findFirstOrThrow()).toMatchObject({ source: "story", kind: "confusing", message: "Page 4 was odd", bookId: one.id, path: `/books/${one.id}`, device: "iPhone Safari" });
+    expect(await shouldAsk(tester, "story", one.id)).toBe(false);
+    expect(await shouldAsk(tester, "story", two.id)).toBe(true);
+    expect((await answer("story", two.id, { skip: true, message: "" })).ok).toBe(true);
+    expect(await shouldAsk(tester, "story", two.id)).toBe(false);
+    expect(await db.feedback.count()).toBe(1);
+    // A second tap on the way changes nothing.
+    expect((await answer("story", two.id, { skip: true, message: "" })).ok).toBe(true);
+  });
+
+  it("asks how ordering went once, not again for the next order", async () => {
+    const [one, two] = [await order(tester.id), await order(tester.id)];
+    expect(await questionForOrder(tester, one)).toBe("order");
+    expect(await questionForOrder(parent, one)).toBeNull();
+    expect(await questionForOrder(tester, await order(parent.id))).toBeNull();
+    expect(await questionForOrder(tester, await order(tester.id, { paidAt: null, status: "awaiting_payment" }))).toBeNull();
+    await answer("order", one.id, { message: "Paying" });
+    expect(await db.feedback.findFirstOrThrow()).toMatchObject({ source: "order", orderId: one.id, path: `/orders/${one.id}` });
+    expect(await questionForOrder(tester, two)).toBeNull();
+  });
+
+  it("asks how reading it went for each order that has arrived, and never for a test order", async () => {
+    const here = await order(tester.id, { status: "delivered" });
+    // First how reading it went, then how ordering went.
+    expect(await questionForOrder(tester, here)).toBe("arrived");
+    await answer("arrived", here.id, { message: "She laughed" });
+    expect(await db.feedback.findFirstOrThrow()).toMatchObject({ source: "arrived", kind: "loved" });
+    expect(await questionForOrder(tester, here)).toBe("order");
+    await answer("order", here.id, { skip: true });
+    expect(await questionForOrder(tester, here)).toBeNull();
+    // Some carriers never say so: once its day is over it has probably arrived.
+    expect(await questionForOrder(tester, await order(tester.id, { status: "shipped", estimatedArrival: "2020-01-01" }))).toBe("arrived");
+    expect(await questionForOrder(tester, await order(tester.id, { status: "shipped", estimatedArrival: "2999-01-01" }))).toBeNull();
+    expect(await questionForOrder(tester, await order(tester.id, { status: "in_production", estimatedArrival: "2020-01-01" }))).toBeNull();
+    expect(await questionForOrder(tester, await order(tester.id, { status: "delivered", provider: "test" }))).toBeNull();
+  });
+
+  it("only takes answers about their own book or order, and needs words unless it is skipped", async () => {
+    const theirs = await book(parent);
+    expect(await answer("story", theirs.id)).toMatchObject({ ok: false });
+    expect(await answer("arrived", (await order(parent.id, { status: "delivered" })).id)).toMatchObject({ ok: false });
+    const mine = await book(tester);
+    expect(await answer("story", mine.id, { message: " " })).toMatchObject({ ok: false, field: "message" });
+    expect(await answer("story", mine.id, { user: parent })).toMatchObject({ ok: false });
+    expect(await db.askedQuestion.count()).toBe(0);
+    expect(await answerQuestionAction(null, form({ question: "toString", id: mine.id, message: "x" }))).toMatchObject({ message: expect.any(String) });
+    expect(await answerQuestionAction(null, form({ question: "story", id: mine.id, skip: "1", message: "" }))).toEqual({ sent: 1, skipped: true });
+    expect(await db.askedQuestion.findMany({ select: { userId: true, about: true } })).toEqual([{ userId: tester.id, about: askedAbout("story", mine.id) }]);
+  });
+
+  it("shows on the pages it is about, with a way to skip it, and only to a tester", async () => {
+    const at = (id: string) => page(OrderPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
+    const bought = await order(tester.id);
+    const html = await at(bought.id);
+    expect(html).toContain(QUESTIONS.order.ask);
+    expect(html).toMatch(/<button[^>]*name="skip"[^>]*>Skip<\/button>/);
+    // Never under a problem.
+    expect(await at((await order(tester.id, { status: "refunded" })).id)).not.toContain(QUESTIONS.order.ask);
+    expect(await at((await order(tester.id, { status: "rejected" })).id)).not.toContain(QUESTIONS.order.ask);
+
+    const read = (id: string) => page(BookPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
+    const story = await book(tester, { status: "story_review" });
+    await order(tester.id, { bookId: story.id, prepaid: true, status: "paid" });
+    const shown = await read(story.id);
+    expect(shown).toContain(QUESTIONS.story.ask);
+    // After the pages, before the bar that approves them.
+    expect(shown.indexOf(QUESTIONS.story.ask)).toBeLessThan(shown.indexOf('data-testid="approve-story"'));
+    await stopTesting(tester.id);
+    session.user = await fresh(tester.id);
+    expect(await at(bought.id)).not.toContain(QUESTIONS.order.ask);
+    expect(await read(story.id)).not.toContain(QUESTIONS.story.ask);
+  });
+
+  it("the Delivered email points a tester to it, and nobody else", async () => {
+    const sent = async (user: User, more: Partial<Prisma.OrderUncheckedCreateInput> = {}) => {
+      const mail = getEmailProvider() as MockEmailProvider;
+      const before = mail.sent.length;
+      await notifyOrderStatus(await order(user.id, { status: "delivered", ...more }), "delivered");
+      expect(mail.sent).toHaveLength(before + 1);
+      return mail.sent.at(-1)!;
+    };
+    const LINE = "open your order and tell us what your child did";
+    const mine = await sent(tester);
+    expect(mine.text).toContain(LINE);
+    expect(mine.html).toContain(LINE);
+    expect((await sent(parent)).text).not.toContain(LINE);
+    expect((await sent(tester, { provider: "test" })).text).not.toContain(LINE);
+  });
+
+  it("follows the house rules", () => {
+    for (const [q, { ask, hint }] of Object.entries(QUESTIONS)) {
+      expect(ask, q).toMatch(/^[A-Z][^,]*\?$/);
+      const html = renderToStaticMarkup(createElement(ShortQuestion, { question: q as Question, id: "x" }));
+      expect(`${html} ${hint}`).not.toMatch(/[\u2013\u2014]|ss-btn--primary/);
+      expect(html).toContain(`<label class="title block" for="question-${q}">`);
+    }
+  });
+});
+
+describe("sorting it", () => {
+  it("adds what someone said in person, under a name or their account", async () => {
+    const add = (more: Partial<Parameters<typeof addFeedback>[1]> = {}) => addFeedback(admin, { who: "Aunt  Rose ", kind: "idea", message: "More dragons", ...more });
+    const rose = await add({ photos: [await picture(20, 20)] });
+    expect(rose.ok).toBe(true);
+    expect(await db.feedback.findFirstOrThrow()).toMatchObject({ saidBy: "Aunt Rose", userId: null, source: "admin", photoKeys: [expect.stringContaining(userPrefix(admin.id))] });
+    const known = await add({ who: "Tester@example.com", photos: [await picture(20, 20)] });
+    // Their screenshots are with their own files, so both go when the account does.
+    expect(await db.feedback.findUniqueOrThrow({ where: { id: (known as { id: string }).id } })).toMatchObject({ saidBy: "", userId: tester.id, photoKeys: [expect.stringContaining(userPrefix(tester.id))] });
+    expect(await add({ who: "rose@example.com" })).toMatchObject({ ok: false, field: "who" });
+    expect(await add({ who: " " })).toMatchObject({ ok: false, field: "who" });
+    expect(await add({ kind: "x" })).toMatchObject({ ok: false, field: "kind" });
+    expect(await add({ message: "" })).toMatchObject({ ok: false, field: "message" });
+    expect(await db.feedback.count()).toBe(2);
+  });
+
+  it("lists each thing once, by how many different people raised it", async () => {
+    const other = await fresh((await makeUser("other@example.com")).id);
+    await startTesting(other.id);
+    const lonely = await say(tester, "I love the fox");
+    const lead = await say(tester, "Paying was confusing");
+    const again = await say(tester, "Still confused about paying");
+    const theirs = await say(await fresh(other.id), "Could not work out how to pay");
+    const said = await addFeedback(admin, { who: "Rose", kind: "confusing", message: "Paying" });
+    const saidAgain = await addFeedback(admin, { who: "rose", kind: "confusing", message: "Paying!" });
+    const newest = await say(tester, "A typo on the home page");
+    for (const id of [again, theirs, (said as { id: string }).id, (saidAgain as { id: string }).id]) expect((await sortFeedback(id, { sameAsId: lead })).ok).toBe(true);
+    const { rows, counts, total } = await feedbackBoard("new");
+    expect(rows.map((r) => [r.id, peopleWho(r)])).toEqual([
+      [lead, 3],
+      [newest, 1],
+      [lonely, 1],
+    ]);
+    expect(counts).toEqual({ new: 3, planned: 0, fixed: 0, not_now: 0 });
+    expect(total).toBe(3);
+    expect((await couldBeSame(lead)).map((o) => o.id)).toEqual([newest, lonely]);
+  });
+
+  it("one put with another takes its status, brings its own along, and can be taken out again", async () => {
+    const [a, b, c] = [await say(tester, "A"), await say(tester, "B"), await say(tester, "C")];
+    await sortFeedback(c, { sameAsId: b });
+    await sortFeedback(a, { status: "planned" });
+    await sortFeedback(b, { sameAsId: a, status: "fixed", kind: "idea", adminNote: " Ask them. " });
+    const lead = (await getFeedback(a))!;
+    expect(lead.repeats.map((r) => [r.id, r.status]).sort()).toEqual([[b, "planned"], [c, "planned"]].sort());
+    expect(await getFeedback(b)).toMatchObject({ kind: "idea", adminNote: "Ask them.", repeats: [] });
+    // The whole group moves together.
+    await sortFeedback(a, { status: "fixed", sameAsId: "" });
+    expect((await db.feedback.findMany()).map((f) => f.status)).toEqual(["fixed", "fixed", "fixed"]);
+    await sortFeedback(b, { sameAsId: "" });
+    expect(await getFeedback(b)).toMatchObject({ sameAsId: null, status: "fixed" });
+    // Never with itself, nor with one that is itself put with another.
+    expect(await sortFeedback(a, { sameAsId: a })).toMatchObject({ ok: false });
+    expect(await sortFeedback(b, { sameAsId: c })).toMatchObject({ ok: false });
+    expect(await sortFeedback("gone", { status: "new" })).toMatchObject({ ok: false });
+    // An unknown status or kind changes nothing.
+    await sortFeedback(b, { status: "done", kind: "rant" });
+    expect(await getFeedback(b)).toMatchObject({ status: "fixed", kind: "idea" });
+  });
+
+  it("deletes one with its screenshots, and the ones put with it stand on their own", async () => {
+    const lead = await say(tester, "Lead", { photos: [await picture(20, 20)] });
+    const other = await say(tester, "Same");
+    await sortFeedback(other, { sameAsId: lead });
+    const [key] = (await getFeedback(lead))!.photoKeys as string[];
+    expect(await deleteFeedback(lead)).toBe(true);
+    expect(await getStorage().exists(key)).toBe(false);
+    expect(await getFeedback(other)).toMatchObject({ sameAsId: null });
+    expect(await deleteFeedback(lead)).toBe(false);
+  });
+
+  it("outlives the book and the order it was about, and goes with the account, the tester mark too", async () => {
+    const mine = await book(tester);
+    const about = await say(tester, "Odd", { path: `/books/${mine.id}`, photos: [await picture(20, 20)] });
+    const test = await order(tester.id, { paidAt: null, status: "expired" });
+    const bought = await say(tester, "Hm", { path: `/orders/${test.id}` });
+    const theirs = await addFeedback(admin, { who: "Rose", kind: "idea", message: "Same" });
+    await sortFeedback((theirs as { id: string }).id, { sameAsId: about });
+    await answerQuestion({ user: tester, question: "story", id: mine.id, skip: true, message: "" });
+    await db.book.delete({ where: { id: mine.id } });
+    await db.order.delete({ where: { id: test.id } });
+    expect(await getFeedback(about)).toMatchObject({ bookId: null, message: "Odd" });
+    expect(await getFeedback(bought)).toMatchObject({ orderId: null });
+    const [key] = (await getFeedback(about))!.photoKeys as string[];
+    expect((await deleteAccount(tester.id)).ok).toBe(true);
+    expect((await db.feedback.findMany()).map((f) => [f.saidBy, f.sameAsId])).toEqual([["Rose", null]]);
+    expect(await db.askedQuestion.count()).toBe(0);
+    expect(await getStorage().exists(key)).toBe(false);
+    expect((await fresh(tester.id)).testerAt).toBeNull();
+    // One that was on its way while the account was being deleted is swept up later.
+    await db.feedback.create({ data: { userId: tester.id, kind: "idea", message: "Late" } });
+    await sweepDeletedAccount(tester.id, "job");
+    expect(await db.feedback.count({ where: { userId: tester.id } })).toBe(0);
+  });
+});
+
+describe("the admin's pages", () => {
+  const list = (sp: Record<string, string> = {}) => page(AdminFeedback({ searchParams: Promise.resolve(sp) }));
+  const item = (id: string, sp: Record<string, string> = {}) => page(AdminFeedbackItem({ params: Promise.resolve({ id }), searchParams: Promise.resolve(sp) }));
+
+  it("are not found for anyone else, whose sends to them change nothing", async () => {
+    const id = await say(tester, "Hm");
+    for (const who of [tester, parent]) {
+      session.user = who;
+      await expect(list()).rejects.toThrow();
+      await expect(item(id)).rejects.toThrow();
+      expect(await sentTo(addTesterAction(form({ email: "parent@example.com" })))).toBe("/");
+      expect(await sentTo(sortFeedbackAction(form({ id, status: "fixed" })))).toBe("/");
+      expect(await sentTo(deleteFeedbackAction(form({ id })))).toBe("/");
+    }
+    expect(await getFeedback(id)).toMatchObject({ status: "new" });
+    expect((await fresh(parent.id)).testerAt).toBeNull();
+  });
+
+  it("list what was said with its tabs, and say so when there is nothing or nobody", async () => {
+    session.user = admin;
+    const id = await say(tester, "The button did nothing", { path: "/cart", photos: [await picture(20, 20)] });
+    const same = await addFeedback(admin, { who: "Rose", kind: "problem", message: "Button" });
+    await sortFeedback((same as { id: string }).id, { sameAsId: id });
+    const html = await list();
+    expect(html).toContain("New (1)");
+    expect(html).toContain("2 people");
+    expect(html).toContain("The button did nothing");
+    expect(html).toContain("Cart and checkout");
+    expect(html).toContain("1 screenshot<");
+    expect(html).not.toContain('data-testid="no-testers"');
+    expect(await list({ status: "fixed" })).toContain("Nothing marked as fixed yet.");
+    expect(await list({ status: "all" })).toContain("The button did nothing");
+    await stopTesting(tester.id);
+    expect(await list()).toContain('data-testid="no-testers"');
+    for (const h of [html, await item(id), await item((same as { id: string }).id)]) {
+      expect(h).not.toMatch(/[\u2013\u2014]/);
+      expect(h.match(/ss-btn--primary/g)).toHaveLength(1);
+      for (const [, heading] of h.matchAll(/<h[1-3][^>]*>([^<]*)<\/h[1-3]>/g)) expect(heading).toMatch(/^[A-Z][^,]*$/);
+    }
+  });
+
+  it("show one in full, and sort it from there", async () => {
+    session.user = admin;
+    const bought = await order(tester.id);
+    const id = await say(tester, "Line one\nLine two", { path: `/orders/${bought.id}`, userAgent: IPHONE, photos: [await picture(20, 20)] });
+    const other = await say(tester, "Another thing altogether");
+    const html = await item(id);
+    for (const s of ["Line one\nLine two", "iPhone Safari", "An order", `href="/orders/${bought.id}"`, "Send feedback button", "Another thing altogether", "Screenshot 1, opens full size"]) expect(html, s).toContain(s);
+    expect(await sentTo(sortFeedbackAction(form({ id, status: "planned", kind: "confusing", adminNote: "Soon", sameAsId: "" })))).toBe(`/admin/feedback/${id}?saved=1`);
+    expect(await getFeedback(id)).toMatchObject({ status: "planned", kind: "confusing", adminNote: "Soon" });
+    await sortFeedbackAction(form({ id: other, kind: "problem", adminNote: "", sameAsId: id })).catch(() => undefined);
+    const repeat = await item(other);
+    expect(repeat).toContain('data-testid="counted-with"');
+    expect(repeat).not.toContain('name="status"');
+    expect(await item(id)).toContain("Said 2 times by one person");
+    expect(await sentTo(sortFeedbackAction(form({ id: other, sameAsId: "gone" })))).toContain("error=");
+    expect(await sentTo(deleteFeedbackAction(form({ id })))).toBe("/admin/feedback?deleted=1");
+    await expect(item(id)).rejects.toThrow();
+  });
+});
+
+describe("the words for it", () => {
+  it("know which book or order a page is about, and name the page", () => {
+    const id = "cmy8x03gw000pnx0dygdmiq3c";
+    expect(aboutPage(`/books/${id}/order`)).toEqual({ bookId: id });
+    expect(aboutPage(`/orders/${id}`)).toEqual({ orderId: id });
+    for (const p of ["/books/new", "/orders", "/", `/children/${id}`, `/books/${id}x"`]) expect(aboutPage(p), p).toEqual({});
+    expect(["/", "/books/new", `/books/${id}`, `/books/${id}/order`, `/orders/${id}`, "/family/photos", "/admin/orders", "/nowhere"].map(pageName)).toEqual([
+      "Bookshelf",
+      "Making a new book",
+      "A book",
+      "Checkout",
+      "An order",
+      "Adding family from photos",
+      "Admin",
+      "/nowhere",
+    ]);
+    expect(gist("One\n\ntwo   three", 40)).toBe("One two three");
+    expect(gist("x".repeat(50), 20)).toBe(`${"x".repeat(17)}...`);
+  });
+});

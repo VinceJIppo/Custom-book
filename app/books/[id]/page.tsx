@@ -24,6 +24,8 @@ import { giftAllowed, giftOf } from "@/lib/books/gift";
 import { bookDeletion, type BookDeletion } from "@/lib/books/deleteBook";
 import { DeleteBookSection } from "@/components/DeleteBookSection";
 import { Disputed } from "@/components/Disputed";
+import { ShortQuestion } from "@/components/feedback/ShortQuestion";
+import { shouldAsk } from "@/lib/feedback/service";
 
 export const dynamic = "force-dynamic";
 
@@ -104,19 +106,25 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     </p>
   );
   if (book.status === "story_review") {
-    const [newer, deletion, sp, rewrites] = await Promise.all([newerDrawingsToShow(user.id, book), bookDeletion(user.id, book.id), searchParams, changesLeft(user.email, book.id, "rewrite")]);
+    const [newer, deletion, sp, rewrites, ask] = await Promise.all([
+      newerDrawingsToShow(user.id, book),
+      bookDeletion(user.id, book.id),
+      searchParams,
+      changesLeft(user.email, book.id, "rewrite"),
+      !unbought && shouldAsk(user, "story", book.id),
+    ]);
     return (
       <div className="space-y-4">
         {back}
         {buyNote}
         {cards(newer)}
-        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={reviewPages(book.pages)} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} />
+        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={reviewPages(book.pages)} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} question={ask && <ShortQuestion question="story" id={book.id} />} />
         {remove(deletion)}
       </div>
     );
   }
   const error = (await searchParams).error;
-  const [newer, view, progress, tips, gift, deletion, waiting, times] = await Promise.all([
+  const [newer, view, progress, tips, gift, deletion, waiting, times, ask] = await Promise.all([
     newerDrawingsToShow(user.id, book),
     book.pages.length ? buildBookView(book, { screen: true }) : null,
     getBookProgress(book.id, (book.options as { length?: number }).length ?? DEFAULT_STORY_LENGTH, { withProblems: isAdminEmail(user.email), book }),
@@ -127,6 +135,8 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     bookDeletion(user.id, book.id),
     waitingOrderFor(user.id, book.id),
     viewerTimes(),
+    // A tester who approved the words without answering is asked again while they wait for the pictures.
+    !unbought && book.status === "generating" && shouldAsk(user, "story", book.id),
   ]);
   return (
     <div className="space-y-4">
@@ -140,6 +150,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
       {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} test={isTestOrder(waiting)} />}
       {!unbought && cards(newer)}
       <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
+      {ask && progress.phase === "pictures" && <ShortQuestion question="story" id={book.id} />}
       <p className="body-s text-ink-muted">
         Something not right with this book?{" "}
         <Link href={`/contact?topic=changes&book=${book.id}#help`} className="ss-link" data-testid="report-book-problem">

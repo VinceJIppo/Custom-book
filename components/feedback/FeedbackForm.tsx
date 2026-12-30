@@ -1,0 +1,96 @@
+"use client";
+
+import { startTransition, useActionState, useState } from "react";
+import { sendFeedbackAction, type FeedbackState } from "@/app/feedback/actions";
+import { KindPicker } from "@/components/feedback/KindPicker";
+import { ScreenshotInput } from "@/components/feedback/ScreenshotInput";
+import { MAX_SCREENSHOTS, MESSAGE_MAX } from "@/lib/feedback/rules";
+
+/**
+ * A tester's note to us. `path` is the page it is about. It is the same in the window the Send feedback
+ * button opens and on /feedback, where it also sends before the page's code has loaded.
+ */
+export function FeedbackForm({ path, onClose }: { path: string; onClose?: () => void }) {
+  const [state, action, pending] = useActionState<FeedbackState | null, FormData>(sendFeedbackAction, null);
+  const [preparing, setPreparing] = useState(false);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+  // The send whose thank you was put away to write another.
+  const [seen, setSeen] = useState(0);
+  const busy = pending || preparing;
+  const sent = state?.sent ?? 0;
+  if (sent > seen && !state?.message) {
+    return (
+      <div className="space-y-4" role="status" data-testid="feedback-thanks">
+        <p className="lead">Thank you. We have it.</p>
+        {state?.lost && <p>We couldn&apos;t keep a screenshot this time, but your words are saved.</p>}
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => setSeen(sent)} className="ss-btn ss-btn--secondary" data-testid="feedback-again">
+            Send another
+          </button>
+          {onClose && (
+            <button type="button" onClick={onClose} className="ss-btn ss-btn--secondary">
+              Done
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+  const problem = (field: FeedbackState["field"]) => (!busy && state?.field === field ? state?.message : undefined);
+  return (
+    <form
+      // A fresh form for each note.
+      key={seen}
+      // The action also lets it send before the page's code loads (or if that fails).
+      action={action}
+      // Otherwise it is sent by hand, so it keeps what was typed when something needs fixing.
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        const fd = new FormData(e.currentTarget);
+        setPhotoNote(null);
+        if (fd.getAll("photos").some((f) => f instanceof File && f.size > 0)) {
+          setPreparing(true);
+          // Only fetched when there is a picture to get ready: this form is on every page.
+          const wrong = await import("@/components/preparePhotos").then((m) => m.preparePhotos(fd, MAX_SCREENSHOTS)).catch(() => null);
+          setPreparing(false);
+          if (wrong) return setPhotoNote(wrong);
+        }
+        startTransition(() => action(fd));
+      }}
+      className="space-y-5"
+      data-testid="feedback-form"
+    >
+      <input type="hidden" name="path" value={path} />
+      <KindPicker id="feedback-kind" problem={problem("kind")} />
+      <label className="block min-w-0">
+        <span className="label">In your own words</span>
+        <textarea
+          name="message"
+          required
+          maxLength={MESSAGE_MAX}
+          rows={4}
+          className="ss-input mt-1"
+          placeholder="What did you expect, and what happened?"
+          aria-describedby={problem("message") ? "feedback-message-problem" : undefined}
+          data-testid="feedback-message"
+        />
+        {problem("message") && (
+          <span id="feedback-message-problem" className="body-s mt-1 block text-persimmon" role="alert">
+            {problem("message")}
+          </span>
+        )}
+      </label>
+      <ScreenshotInput id="feedback-photos" problem={photoNote ?? problem("photos")} onPick={() => setPhotoNote(null)} />
+      {state?.message && !state.field && !busy && (
+        <p className="ss-note ss-note--error" role="alert">
+          {state.message}
+        </p>
+      )}
+      <button className="ss-btn ss-btn--primary w-full sm:w-auto" disabled={busy} data-testid="feedback-send">
+        {preparing ? "Getting pictures ready..." : pending ? "Sending..." : "Send"}
+      </button>
+      <p className="body-s text-ink-muted">We also get the page you&apos;re on and what kind of phone or computer you use, so you don&apos;t need to say.</p>
+    </form>
+  );
+}

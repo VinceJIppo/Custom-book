@@ -64,6 +64,11 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
     purpose: "Requests from the contact page, most urgent and oldest first, with their status.",
   },
   {
+    href: "/admin/feedback",
+    label: "Feedback",
+    purpose: "What your testers tell you, with how many of them raised each thing. Sort it, add comments you were told, and choose who tests.",
+  },
+  {
     href: "/admin/spend",
     label: "AI spend",
     purpose: "Today's AI spend against the free accounts' daily budget, the last week, sign-ups and top spenders.",

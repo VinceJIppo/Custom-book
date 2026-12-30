@@ -23,6 +23,7 @@ import { TIME_ZONE_SCRIPT } from "@/lib/time/format";
 import { saveTimeZone, timeZoneToSave } from "@/lib/time";
 import { afterAnswer } from "@/lib/afterAnswer";
 import { CodeReady } from "@/components/brand/CodeReady";
+import { FeedbackButton } from "@/components/feedback/FeedbackButton";
 import { RememberInstalledApp } from "@/components/homeScreen/RememberInstalledApp";
 import { KeepInstalledMark } from "@/components/homeScreen/KeepInstalledMark";
 import { unstable_rethrow } from "next/navigation";
@@ -134,6 +135,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-10 sm:py-12">{children}</main>
         <SiteFooter signedIn={!!user} />
+        {/* Only for people testing the site (lib/feedback). */}
+        {user?.testerAt && <FeedbackButton />}
         <CodeReady />
         {/* Puts data-app="installed" back if React redraws <html>, so the tips stay hidden inside the app (components/brand/installedApp.ts). */}
         <KeepInstalledMark />

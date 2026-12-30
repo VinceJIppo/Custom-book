@@ -118,6 +118,9 @@ function content(order: Order, status: string, books: EmailBook[], made: Made): 
   }
 }
 
+/** For the people testing the site, once their book is there. */
+const TESTER_LINE = "Thank you for testing StoryStar. Once you've read it together, open your order and tell us what your child did.";
+
 /** A line ending in a web address (a tracking page) is a link the parent can tap. */
 const linkLine = (l: string): string | EmailLine => {
   const url = /https?:\/\/\S+$/.exec(l)?.[0];
@@ -130,6 +133,11 @@ export async function notifyOrderStatus(order: Order, status: string) {
     const books = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { position: "asc" }, select: { bookTitle: true, quantity: true, pageCount: true } });
     const words = content(order, status, books, await madeOf(order.bookId));
     const c = words && isTestOrder(order) ? { ...words, subject: `Test order: ${words.subject}`, lines: [TEST_ORDER_LINE, ...words.lines] } : words;
+    // A tester's order page asks them how reading it went (lib/feedback).
+    if (c && status === "delivered" && user?.testerAt && !isTestOrder(order)) {
+      if (c.afterList) c.afterList = [...c.afterList, TESTER_LINE];
+      else c.lines = [...c.lines, TESTER_LINE];
+    }
     if (!user || !c || user.deletedAt || user.email.endsWith(".local") || isSamplesEmail(user.email)) return;
     const link = `${getConfig().APP_URL.replace(/\/$/, "")}/orders/${order.id}`;
     // The number parents quote to us (the contact form asks for it when they aren't signed in).

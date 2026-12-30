@@ -12,6 +12,7 @@ import { z } from "zod";
 import { isAdminEmail } from "../admin";
 import { getConfig } from "../config";
 import { db } from "../db";
+import { startTesting } from "../feedback/testers";
 import { log } from "../log";
 import { HOUR, hit } from "../rateLimit";
 import { CODE_ALPHABET, CODE_LETTERS, codeFrom, COUPON_KINDS, couponLabel, couponPath, readCode, showCode } from "./rules";
@@ -139,11 +140,12 @@ export async function couponFor(raw: unknown, userId: string | null): Promise<Co
   return check(code ? await db.coupon.findUnique({ where: { code } }) : null, userId);
 }
 
-/** Saves a coupon on the account (from its link, or typed at checkout), in place of any other. */
+/** Saves a coupon on the account (from its link, or typed at checkout), in place of any other. Whoever saves a test coupon is testing the site. */
 export async function saveCoupon(userId: string, raw: unknown): Promise<CouponCheck> {
   if (!(await hit("coupon.try", userId, TRIES_PER_HOUR, HOUR))) return { ok: false, message: "That's a lot of tries. Please wait an hour and try again." };
   const found = await couponFor(raw, userId);
   if (found.ok) await db.user.update({ where: { id: userId }, data: { savedCouponId: found.coupon.id } });
+  if (found.ok && found.coupon.kind === "test") await startTesting(userId);
   return found;
 }
 

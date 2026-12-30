@@ -125,7 +125,7 @@ describe("the privacy policy page", () => {
   it("says how long we keep messages, order records, the records that stop misuse and backups, as the owner decided", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
-      "Last updated December 27, 2026.",
+      "Last updated December 30, 2026.",
       "our database backups may keep deleted records for up to 7 days before they roll off.",
       "Records of paid orders: 7 years, for our accounts and taxes.",
       "Messages you send us, with their photos: 12 months after the conversation ends.",
@@ -195,7 +195,7 @@ describe("the installed app, in the privacy policy", () => {
     }
     expect(t).not.toContain("the only cookies we set keep you signed in and show times in your own time zone.");
     // The page's date already is the day of this change.
-    expect(t).toContain("Last updated December 27, 2026.");
+    expect(t).toContain("Last updated December 30, 2026.");
   });
 });
 
@@ -298,6 +298,22 @@ describe("adding your family from photos, in the privacy policy", () => {
       expect(t, s).toContain(s);
     }
     expect(privacy()).toContain('id="digital-gifts"');
+  });
+
+  it("says what testers' feedback holds, who sees it and how long it is kept", () => {
+    const t = text(privacy()).replace(/\s+/g, " ");
+    for (const s of [
+      "Helping us test StoryStar: only if you've agreed to be a tester, what you send with the Send feedback button or in answer to our short questions, any screenshots you add",
+      "only our own team sees it, and it is never emailed.",
+      "to fix and improve StoryStar with what our testers tell us;",
+      "books, orders, messages and testers' feedback) and our server logs.",
+      "photos attached to messages and testers' screenshots.",
+      "the messages and any feedback you sent us",
+      "Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us.",
+      "December 30, 2026: some families help us test StoryStar.",
+    ]) {
+      expect(t, s).toContain(s);
+    }
   });
 
   it("and the Terms describe it, linking to the same section", () => {

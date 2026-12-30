@@ -27,7 +27,8 @@ export type RateKind =
   | "admin.alert"
   | "worker.heartbeat"
   | "family.run"
-  | "coupon.try";
+  | "coupon.try"
+  | "feedback.send";
 
 /**
  * Records one attempt and says whether it is within `limit` attempts per `windowMs` (this one

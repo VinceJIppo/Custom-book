@@ -51,6 +51,9 @@ model User {
   /// then stop in the browser too, where the app can't be seen (lib/homeScreen/tips.ts). Erased when
   /// the account is deleted.
   homeScreenAppAt  DateTime?
+  /// Since when this account has been helping to test the site (lib/feedback): its pages have a Send
+  /// feedback button and it is asked three short questions. Set by an admin, or by saving a test coupon.
+  testerAt         DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   /// Set when the parent deletes their account. The row then only holds paid order and
@@ -79,6 +82,8 @@ model User {
   savedCouponId   String?
   savedCoupon     Coupon?     @relation(fields: [savedCouponId], references: [id], onDelete: SetNull)
   couponUses      CouponUse[]
+  feedback        Feedback[]
+  askedQuestions  AskedQuestion[]
 
   @@index([deletedEmailHash])
 }
@@ -446,6 +451,7 @@ model Book {
   orderItems OrderItem[]
   cartItems CartItem[]
   supportRequests SupportRequest[]
+  feedback        Feedback[]
   exports BookExport[]
 
   @@index([userId])
@@ -643,6 +649,7 @@ model Order {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   supportRequests   SupportRequest[]
+  feedback          Feedback[]
   /// The books in the order, all printed in one print job and shipped together. Orders placed
   /// before the cart have none: their one book is the fields above (see lib/orders/items.ts).
   items             OrderItem[]
@@ -966,4 +973,55 @@ model SampleBook {
   /// The book's own contentKey when it was copied, to tell when it has changed since.
   contentKey  String
   publishedAt DateTime @default(now())
+}
+
+/// What a tester told us (lib/feedback): from the Send feedback button, from one of the three short questions,
+/// or added by an admin who was told it some other way. Read and sorted on /admin/feedback.
+model Feedback {
+  id         String     @id @default(cuid())
+  /// The tester's account. Null for one an admin added from someone without an account (see saidBy).
+  userId     String?
+  user       User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The name an admin typed for someone who said it in person or by text.
+  saidBy     String     @default("")
+  /// problem | confusing | idea | loved
+  kind       String
+  /// button | story | order | arrived | admin
+  source     String     @default("button")
+  message    String
+  /// Private storage keys of screenshots, in the folder of the account that sent them.
+  photoKeys  Json       @default("[]")
+  /// The page they were on, with what we know about it filled in for them.
+  path       String     @default("")
+  bookId     String?
+  book       Book?      @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  orderId    String?
+  order      Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  /// The kind of device and browser in short words, like "iPhone Safari".
+  device     String     @default("")
+  appVersion String?
+  /// new | planned | fixed | not_now
+  status     String     @default("new")
+  adminNote  String     @default("")
+  /// The same thing said before: it is counted with that one and leaves the list. Only one level deep.
+  sameAsId   String?
+  sameAs     Feedback?  @relation("SameFeedback", fields: [sameAsId], references: [id], onDelete: SetNull)
+  repeats    Feedback[] @relation("SameFeedback")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([sameAsId, status])
+  @@index([userId])
+}
+
+/// A short question a tester has answered or skipped, so it isn't asked again (lib/feedback/rules.ts).
+model AskedQuestion {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "story:<book id>", "order" (asked once per account) or "arrived:<order id>".
+  about     String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, about])
 }

@@ -47,6 +47,7 @@ export async function resetDb() {
   resetPayerCache();
   await db.loginToken.deleteMany();
   await db.supportRequest.deleteMany();
+  await db.feedback.deleteMany();
   await db.generationJob.deleteMany();
   await db.order.deleteMany();
   await db.sampleDraft.deleteMany();

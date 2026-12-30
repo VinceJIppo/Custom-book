@@ -6,6 +6,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { paidCountsFor } from "@/lib/payments/payer";
 import { resetDailyLimitAction } from "./actions";
 import { decideAccountAction } from "../accounts/actions";
+import { addTesterAction } from "../feedback/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { EmailText } from "@/components/EmailText";
 import { startOfToday } from "@/lib/cost/siteBudget";
@@ -130,6 +131,21 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                       >
                         Reset today&apos;s limit
                       </ConfirmButton>
+                    </form>
+                  )}
+                  {u.testerAt ? (
+                    <p className="mt-2 text-ink-muted" data-testid={`tester-${u.email}`}>
+                      Testing the site since {times.moment(u.testerAt, "date")}.{" "}
+                      <Link href="/admin/feedback#testers" className="ss-link">
+                        All testers
+                      </Link>
+                    </p>
+                  ) : (
+                    <form action={addTesterAction} className="mt-2">
+                      <input type="hidden" name="email" value={u.email} />
+                      <button className="ss-btn ss-btn--secondary ss-btn--sm" aria-label={`Make ${u.email} a tester`}>
+                        Make a tester
+                      </button>
                     </form>
                   )}
                   {!isAdminEmail(u.email) && (

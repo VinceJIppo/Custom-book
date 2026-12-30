@@ -1,0 +1,228 @@
+import fs from "node:fs";
+import path from "node:path";
+import { PrismaClient } from "@prisma/client";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Feedback from testers: the button on every page, a question on an order, and the admin's page. The rules are in
+ * tests/feedback.test.ts. The local account is a tester and the admin here, and stops testing at the end, so
+ * other specs see the site as everyone does.
+ */
+const url = process.env.DATABASE_URL ?? /^DATABASE_URL=(.*)$/m.exec(fs.existsSync(".env.local") ? fs.readFileSync(".env.local", "utf8") : "")?.[1].trim().replace(/^"(.*)"$/, "$1");
+const db = new PrismaClient({ datasourceUrl: url });
+const me = () => db.user.findFirstOrThrow({ where: { ageConfirmedAt: { not: null }, email: { not: "samples@storystar.invalid" } }, orderBy: { createdAt: "asc" } });
+test.afterAll(async () => {
+  await db.user.updateMany({ data: { testerAt: null } });
+  await db.$disconnect();
+});
+
+/** SHOTS: a folder to save screenshots in, in both themes, as the window is (`full`: the whole page). */
+async function shot(page: Page, name: string, full = true) {
+  if (!process.env.SHOTS) return;
+  const size = page.viewportSize()!;
+  if (size.width < 600) await page.setViewportSize({ width: 390, height: 844 });
+  for (const theme of ["daytime", "bedtime"] as const) {
+    await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(process.env.SHOTS, `${name}-${theme}.png`), fullPage: full });
+  }
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "daytime"));
+  await page.setViewportSize(size);
+}
+const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+
+/** The local account's first visit goes through the welcome page. */
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  if (!page.url().includes("/welcome")) return;
+  await page.getByLabel("I am 18 or older.").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/welcome"));
+});
+
+test("a tester sends feedback from any page, and an admin sorts it", async ({ page }, info) => {
+  const mark = `${info.project.name} ${Date.now()}`;
+  const button = page.getByTestId("send-feedback");
+  const user = await me();
+  await db.user.update({ where: { id: user.id }, data: { testerAt: null } });
+  await page.goto("/orders");
+  await expect(button).toHaveCount(0);
+
+  // The admin makes them a tester.
+  await page.goto("/admin/feedback");
+  await page.getByLabel("Add a tester").fill("nobody@example.com");
+  await page.getByRole("button", { name: "Add tester" }).click();
+  await expect(page.locator("#tester-problem")).toContainText("No account uses that email yet.");
+  await page.getByLabel("Add a tester").fill(user.email);
+  await page.getByRole("button", { name: "Add tester" }).click();
+  await expect(page.getByTestId("testers").getByRole("status")).toContainText("Added.");
+  await expect(button).toBeVisible();
+
+  // What was typed is still there after closing the window to take a screenshot.
+  await page.goto("/examples");
+  await shot(page, `${info.project.name}-feedback-button`, false);
+  await button.click();
+  const box = page.getByTestId("feedback-window");
+  await expect(box.getByRole("heading", { name: "Send feedback" })).toBeVisible();
+  await box.getByTestId("feedback-message").fill(`The fox is lovely ${mark}`);
+  await box.getByTestId("feedback-close").click();
+  await expect(box).toBeHidden();
+  await button.click();
+  await expect(box.getByTestId("feedback-message")).toHaveValue(`The fox is lovely ${mark}`);
+  await box.getByText("Loved it").click();
+  await box.getByTestId("feedback-photos").setInputFiles({ name: "screen.png", mimeType: "image/png", buffer: await page.screenshot() });
+  await expect(box.getByText("screen.png")).toBeVisible();
+  await shot(page, `${info.project.name}-feedback-window`, false);
+  await box.getByTestId("feedback-send").click();
+  await expect(box.getByTestId("feedback-thanks")).toContainText("Thank you. We have it.");
+  await shot(page, `${info.project.name}-feedback-thanks`, false);
+
+  // Another one, fresh.
+  await box.getByTestId("feedback-again").click();
+  await expect(box.getByTestId("feedback-message")).toHaveValue("");
+  await box.getByText("Problem").click();
+  await box.getByTestId("feedback-message").fill(`Fox page is slow ${mark}`);
+  await box.getByTestId("feedback-send").click();
+  await expect(box.getByTestId("feedback-thanks")).toBeVisible();
+  await box.getByRole("button", { name: "Done" }).click();
+  await expect(box).toBeHidden();
+
+  // The button never covers the end of a page.
+  await page.goto("/admin/feedback");
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const [last, at] = await Promise.all([page.locator(".ss-footer__legal").boundingBox(), button.boundingBox()]);
+  expect(last!.y + last!.height).toBeLessThanOrEqual(at!.y + 1);
+
+  // Added by hand, then put with the first.
+  await page.getByText("Add something you were told").click();
+  const add = page.getByTestId("add-feedback");
+  await add.getByLabel("Who said it?").fill("Aunt Rose");
+  await add.getByText("Loved it").click();
+  await add.getByLabel("What they said").fill(`She liked the fox ${mark}`);
+  await shot(page, `${info.project.name}-feedback-add`);
+  await add.getByTestId("add-feedback-save").click();
+  await expect(page.getByRole("status").filter({ hasText: "Added." })).toBeVisible();
+  const sort = page.getByTestId("sort-feedback");
+  const lead = await db.feedback.findFirstOrThrow({ where: { message: `The fox is lovely ${mark}` } });
+  await sort.getByLabel("Same as").selectOption(lead.id);
+  await sort.getByTestId("sort-save").click();
+  await expect(page.getByTestId("counted-with")).toBeVisible();
+  await page.goto("/admin/feedback");
+  const row = page.getByTestId("feedback-list").getByRole("listitem").filter({ hasText: `The fox is lovely ${mark}` });
+  await expect(row).toContainText("2 people");
+  await expect(row).toContainText("1 screenshot");
+  await expect(page.getByTestId("feedback-list")).not.toContainText(`She liked the fox ${mark}`);
+  expect(await noSideScroll(page)).toBe(true);
+  await shot(page, `${info.project.name}-feedback-list`);
+  await row.getByRole("link").click();
+  await expect(page.getByTestId("feedback-shots").getByRole("img")).toHaveJSProperty("complete", true);
+  expect(await page.getByTestId("feedback-shots").getByRole("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(100);
+  await expect(page.getByTestId("feedback-item")).toContainText("Sample books");
+  expect(await noSideScroll(page)).toBe(true);
+  await shot(page, `${info.project.name}-feedback-item`);
+  await sort.getByLabel("Status").selectOption("planned");
+  await sort.getByTestId("sort-save").click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await page.goto("/admin/feedback?status=planned");
+  await expect(page.getByTestId("feedback-list")).toContainText(`The fox is lovely ${mark}`);
+
+  // Stopped: no more button.
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: `Stop ${user.email} testing` }).click();
+  await expect(page.getByTestId("testers").getByRole("status")).toContainText("Stopped.");
+  await expect(button).toHaveCount(0);
+  await db.feedback.deleteMany({ where: { message: { contains: mark } } });
+});
+
+test("a tester can send feedback before the page's code has loaded", async ({ browser }, info) => {
+  const mark = `${info.project.name} ${Date.now()}`;
+  const user = await me();
+  await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto("/orders");
+  await page.getByTestId("send-feedback").click();
+  await expect(page).toHaveURL(/\/feedback\?from=%2Forders$/);
+  await page.getByText("Confusing").click();
+  await page.getByTestId("feedback-message").fill(`No buttons work ${mark}`);
+  await page.getByTestId("feedback-send").click();
+  await expect(page.getByTestId("feedback-thanks")).toBeVisible();
+  expect(await db.feedback.findFirstOrThrow({ where: { message: `No buttons work ${mark}` } })).toMatchObject({ path: "/orders", kind: "confusing" });
+  await db.feedback.deleteMany({ where: { message: { contains: mark } } });
+  await context.close();
+});
+
+test("a tester is asked how ordering went, once", async ({ page }, info) => {
+  const user = await me();
+  await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
+  await db.askedQuestion.deleteMany({ where: { userId: user.id } });
+  const title = `The Paper Kite ${info.project.name} ${Date.now()}`;
+  const paid = { userId: user.id, bookTitle: title, provider: "mock", status: "delivered", totalCents: 4500, paidAt: new Date(), paymentProvider: "mock" };
+  const [first, second] = [await db.order.create({ data: { ...paid, paymentRef: `q-a${Date.now()}` } }), await db.order.create({ data: { ...paid, paymentRef: `q-b${Date.now()}` } })];
+  await page.goto(`/orders/${first.id}`);
+  const arrived = page.getByTestId("question-arrived");
+  await expect(arrived).toContainText("What did your child do when you read it?");
+  expect(await noSideScroll(page)).toBe(true);
+  await shot(page, `${info.project.name}-question`);
+  await arrived.getByRole("textbox").fill("She asked for it again");
+  await arrived.getByTestId("question-send").click();
+  await expect(page.getByTestId("question-done")).toContainText("Thank you. We have it.");
+  await page.reload();
+  const order = page.getByTestId("question-order");
+  await expect(order).toBeVisible();
+  await order.getByTestId("question-skip").click();
+  await expect(page.getByTestId("question-done")).toContainText("Skipped.");
+  await page.goto(`/orders/${first.id}`);
+  await expect(page.getByTestId("order-status")).toBeVisible();
+  await expect(page.getByText("A question for our testers")).toHaveCount(0);
+  // The next order asks how reading it went, but never again how ordering went.
+  await page.goto(`/orders/${second.id}`);
+  await page.getByTestId("question-arrived").getByTestId("question-skip").click();
+  await expect(page.getByTestId("question-done")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("A question for our testers")).toHaveCount(0);
+  expect(await db.feedback.count({ where: { orderId: first.id, source: "arrived", message: "She asked for it again" } })).toBe(1);
+  await db.feedback.deleteMany({ where: { orderId: first.id } });
+  await db.order.deleteMany({ where: { bookTitle: title } });
+});
+
+test("a tester reading their story is asked about it, and the button never covers the bar that approves it", async ({ page }, info) => {
+  const user = await me();
+  await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
+  // The stories are put in the database the first time a page lists them.
+  await page.goto("/themes");
+  const theme = await db.theme.findFirstOrThrow({ where: { isBuiltIn: true } });
+  const about = { firstName: "Theo", age: 5, pronouns: "he", favorites: { colors: ["green"], animals: ["otters"], foods: ["pancakes"], activities: ["building forts"] }, friends: ["Maya"] };
+  const child = await db.childProfile.create({ data: { userId: user.id, ...about } });
+  const book = await db.book.create({
+    data: {
+      userId: user.id,
+      childId: child.id,
+      themeId: theme.id,
+      themeSnapshot: theme.config as object,
+      childSnapshot: { id: child.id, ...about },
+      style: "bold-comic",
+      trimSize: "square-8.5",
+      options: { length: 12, readingLevel: "4-6", style: "bold-comic", trimSize: "square-8.5", includePet: false, includeFriend: false },
+      title: "Theo and the Paper Kite",
+      status: "story_review",
+      pages: { create: Array.from({ length: 12 }, (_, i) => ({ index: i, kind: "story", storyNumber: i + 1, layout: "full-bleed", text: `Theo ran up the hill with the kite, and the wind ran with him. That was page ${i + 1}.` })) },
+    },
+  });
+  await page.goto(`/books/${book.id}`);
+  const question = page.getByTestId("question-story");
+  await expect(question).toContainText("Did any page not make sense?");
+  const [button, approve, note] = await Promise.all([page.getByTestId("send-feedback").boundingBox(), page.getByTestId("approve-story").boundingBox(), page.getByTestId("pictures-wait-note").boundingBox()]);
+  for (const above of [approve!, note!]) expect(above.y + above.height).toBeLessThanOrEqual(button!.y + 1);
+  await question.scrollIntoViewIfNeeded();
+  await shot(page, `${info.project.name}-question-story`, false);
+  await question.getByRole("textbox").fill("Page 4: where did the kite go?");
+  await question.getByTestId("question-send").click();
+  await expect(page.getByTestId("question-done")).toContainText("Thank you. We have it.");
+  await page.reload();
+  await expect(page.getByTestId("approve-story")).toBeVisible();
+  await expect(question).toHaveCount(0);
+  expect(await db.feedback.count({ where: { bookId: book.id, source: "story" } })).toBe(1);
+  await db.feedback.deleteMany({ where: { bookId: book.id } });
+  await db.childProfile.delete({ where: { id: child.id } });
+});

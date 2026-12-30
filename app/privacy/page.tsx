@@ -37,6 +37,9 @@ export const metadata = {
  * change.
  *
  * Change notes:
+ * - December 30, 2026: people who agree to test the site (User.testerAt) have a Send feedback button and are asked
+ *   three short questions (lib/feedback): their words, screenshots, page, device and version are kept until the
+ *   account is deleted, and are never emailed.
  * - December 25, 2026: one gift link can hold several of an order's books, and an order can have several such links
  *   (lib/books/pile.ts), each kept with the order (OrderGift): the names on the presents, who they are from and a
  *   note. None of them shows that there are others. The visitor's browser remembers which
@@ -65,7 +68,7 @@ export const metadata = {
  * - November 27, 2026: first published as the Photo privacy page.
  */
 
-const LAST_UPDATED = "December 27, 2026";
+const LAST_UPDATED = "December 30, 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -248,6 +251,11 @@ export default function PrivacyPage() {
             any sign-in link pasted into one. Each message is also emailed to our support inbox, without its photos.
           </li>
           <li>
+            <Label>Helping us test StoryStar:</Label> only if you&apos;ve agreed to be a tester, what you send with the Send feedback button or in answer to our short questions, any screenshots you add, the page
+            you were on and its book or order, the kind of device and browser, and which version of StoryStar you were using. We also keep the day you started and which questions you answered or skipped. A
+            screenshot can show your child&apos;s name and picture, so only our own team sees it, and it is never emailed. If you tell us something in person or by text, we may note it with your name.
+          </li>
+          <li>
             <Label>Your network address:</Label> we never store it as it is. To limit how many sign-in links, new accounts and messages one network can send, and how many sign-in codes it can try, we keep a scrambled one-way code made from it
             (for a message, only when you aren&apos;t signed in). When the check that you aren&apos;t a robot is turned on, we send your address to Cloudflare along with the check.
           </li>
@@ -279,6 +287,7 @@ export default function PrivacyPage() {
             to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, reminders about them, order confirmations and shipping updates, our replies, and confirmation that
             an account was deleted;
           </li>
+          <li>to fix and improve StoryStar with what our testers tell us;</li>
           <li>to answer your messages and take printing and delivery claims to Lulu for you;</li>
           <li>to keep StoryStar safe and fair: stopping bots and misuse, keeping the free drawings to one set per person, and limiting how much free AI work can be used each day;</li>
           <li>to keep the records our accounts and the law require.</li>
@@ -430,10 +439,10 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-6">
           <li>
             <Label>Render</Label> runs our website, our database and the background work that writes and draws your books, so it holds everything in our database (your account, your family&apos;s details,
-            books, orders and messages) and our server logs.
+            books, orders, messages and testers&apos; feedback) and our server logs.
           </li>
           <li>
-            <Label>Cloudflare</Label> keeps our files in its private R2 storage: photos, characters, pictures, print files and photos attached to messages. When it is turned on, Cloudflare&apos;s check that
+            <Label>Cloudflare</Label> keeps our files in its private R2 storage: photos, characters, pictures, print files, photos attached to messages and testers&apos; screenshots. When it is turned on, Cloudflare&apos;s check that
             you aren&apos;t a robot (Turnstile) runs on the sign-in page and, for visitors who aren&apos;t signed in, on the contact form, and we send Cloudflare its answer with your network address.
             Cloudflare&apos;s Email Routing also forwards the email you send to our contact address, and the copy of each Contact us message, to our support inbox.
           </li>
@@ -564,7 +573,7 @@ export default function PrivacyPage() {
             <Link className="ss-link" href="/account#delete">
               Account page
             </Link>
-            , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, checkouts you didn&apos;t pay for, the messages you sent us, your photo
+            , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, checkouts you didn&apos;t pay for, the messages and any feedback you sent us, your photo
             sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) for our accounts; and a scrambled
             one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings again; a sign-up record linked to the closed account, holding a scrambled one-way code
             made from your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
@@ -599,6 +608,9 @@ export default function PrivacyPage() {
             Messages you send us, with their photos: 12 months after the conversation ends. They are deleted from our database sooner if you delete your account, along with any you sent from the
             same email address without signing in. Each message also reaches our support inbox as an email, as do the emails you send to our contact address. We delete those copies when you ask,
             and otherwise 12 months after the conversation ends.
+          </li>
+          <li>
+            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. Deleting a book or a person doesn&apos;t delete what you told us about it.
           </li>
           <li>
             The scrambled codes made from network addresses: 2 days in our limit counters, about a week in the sign-up record, and for a message sent without signing in, as long as the message.
@@ -703,7 +715,14 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> after you order, we ask how you heard about us. Answering is up to you: you pick from a list, we keep your pick with the order, and it is erased if you delete your
+            <Label>{LAST_UPDATED}:</Label> some families help us test StoryStar. We explain what their feedback holds in{" "}
+            <a href="#what-we-collect" className="ss-link">
+              What we collect
+            </a>{" "}
+            and how long we keep it.
+          </li>
+          <li>
+            <Label>December 27, 2026:</Label> after you order, we ask how you heard about us. Answering is up to you: you pick from a list, we keep your pick with the order, and it is erased if you delete your
             account. You now buy a book before we make it, so accounts no longer hold a prepaid balance and we took that out of this policy.
           </li>
           <li>

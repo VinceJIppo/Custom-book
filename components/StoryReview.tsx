@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { approveStoryAction, changeStoryAction, reviewReviseAction, reviewTextAction, undoStoryChangeAction, type EditState } from "@/app/actions";
 import { useReady } from "./useReady";
@@ -220,6 +220,7 @@ export function StoryReview({
   error,
   rewritesLeft = null,
   unbought = false,
+  question,
 }: {
   bookId: string;
   title: string;
@@ -233,6 +234,8 @@ export function StoryReview({
   rewritesLeft?: number | null;
   /** Not bought, or its payment is disputed: the words can still be read and edited, and nothing paid for is offered. */
   unbought?: boolean | "disputed";
+  /** What we ask a tester once they have read it (components/feedback/ShortQuestion.tsx). */
+  question?: ReactNode;
 }) {
   const ready = useReady();
   const [choice, setChoice] = useState(speed);
@@ -256,6 +259,8 @@ export function StoryReview({
         ))}
       </ol>
 
+      {question}
+
       {!unbought && <ChangeStory bookId={bookId} pageCount={pages.length} left={rewritesLeft} />}
 
       {unbought === true && (
@@ -265,7 +270,7 @@ export function StoryReview({
       )}
       {/* The bar floats over the pages; a paper backdrop runs to the screen edge so no text shows under it. */}
       {!unbought && (
-      <div className="sticky bottom-0 z-10 bg-gradient-to-t from-paper from-75% to-transparent pb-3 pt-4">
+      <div className="ss-bottom-bar sticky bottom-0 z-10 bg-gradient-to-t from-paper from-75% to-transparent pb-3 pt-4">
       <form
         action={approveStoryAction}
         onSubmit={() => setApproving(true)}

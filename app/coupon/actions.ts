@@ -17,6 +17,8 @@ export async function enterCouponAction(_prev: { message: string; code: string }
   const code = String(fd.get("code") ?? "").slice(0, CODE_TEXT_MAX);
   const res = await saveCoupon(user.id, code);
   if (!res.ok) return { message: res.message, code };
+  // A test coupon makes them a tester: the button for that is in the layout.
+  revalidatePath("/", "layout");
   show(fd.get("at"));
   return null;
 }

@@ -1,0 +1,53 @@
+/* The Send feedback button and its window (components/feedback), only on the pages of people testing the
+   site. Outside the layers on purpose, so these beat the utilities of whatever they make room beside. */
+
+.ss-feedback {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 20;
+  box-shadow: inset 0 0 0 1.5px var(--delft), var(--shadow-lift);
+}
+/* Whatever else sits at the bottom of the window moves up, so the button never covers it. */
+html:has(.ss-feedback) {
+  --feedback-room: calc(56px + max(12px, env(safe-area-inset-bottom)));
+}
+html:has(.ss-feedback) .ss-footer {
+  padding-bottom: var(--feedback-room);
+}
+html:has(.ss-feedback) .ss-bottom-bar {
+  padding-bottom: var(--feedback-room);
+}
+html:has(.ss-feedback) :is(.ss-code-note, .ss-bottom-note) {
+  bottom: var(--feedback-room);
+}
+
+/* A whole screen on a phone, a card in the middle of a wider one. */
+.ss-feedback-window {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ss-feedback-window::backdrop {
+  background: color-mix(in oklab, var(--ceiling) 60%, transparent);
+}
+@media (min-width: 640px) {
+  .ss-feedback-window {
+    width: min(600px, calc(100% - 48px));
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lift);
+  }
+}
+@media print {
+  .ss-feedback {
+    display: none;
+  }
+}

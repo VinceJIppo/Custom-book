@@ -27,6 +27,8 @@ import { db } from "@/lib/db";
 import { waitsForApproval } from "@/lib/books/paid";
 import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import { LookOverBy } from "@/components/LookOverBy";
+import { ShortQuestion } from "@/components/feedback/ShortQuestion";
+import { questionForOrder } from "@/lib/feedback/service";
 import { CancelOrder } from "@/app/admin/orders/CancelOrder";
 import { DeleteTestOrder } from "@/app/admin/orders/DeleteTestOrder";
 import type { ParcelTracking, ShippingAddress, ShippingLevel } from "@/lib/providers/print/types";
@@ -89,6 +91,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const test = isTestOrder(order);
   // A printed copy is really on its way: not one still waiting for its book.
   const coming = onTheWay(order);
+  // Something for a tester to answer, never under a problem.
+  const question = fixable || disputed || isReversed(order.status) ? null : await questionForOrder(user, order);
 
   return (
     <div className="space-y-6">
@@ -228,6 +232,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </p>
         )}
       </section>
+
+      {question && <ShortQuestion key={question} question={question} id={order.id} />}
 
       {(piled || gifts.length > 0) && (
         <section className="ss-card space-y-3" data-testid="order-gift">

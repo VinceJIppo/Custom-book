@@ -4,7 +4,7 @@
  * What goes: every child, grown-up and pet with all their photos, characters, books,
  * pages and print files (in storage and in the database), overnight picture
  * batches still waiting at the image provider, custom themes,
- * unfinished checkouts, sessions and sign-in links, and the email address.
+ * feedback given as a tester, unfinished checkouts, sessions and sign-in links, and the email address.
  *
  * What stays, with no email or phone attached: records of paid print orders
  * (book title, recipient's name and shipping address, amounts, status) for our accounts; a one-way hash of the email plus counts of
@@ -197,6 +197,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
         await tx.creditPurchase.deleteMany({ where: { userId, paidAt: null } });
         // Messages sent from the contact page, signed in or with this email (their photos go with the files below).
         await tx.supportRequest.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } });
+        // What they told us as a tester, and the questions they were asked (their screenshots went with the files above).
+        await tx.feedback.deleteMany({ where: { userId } });
+        await tx.askedQuestion.deleteMany({ where: { userId } });
         // Signed out everywhere; unused sign-in links are void.
         await tx.session.deleteMany({ where: { userId } });
         await tx.loginToken.deleteMany({ where: { email: user.email } });
@@ -210,6 +213,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
             approvalReportedAt: null,
             timeZone: null,
             homeScreenAppAt: null,
+            testerAt: null,
             savedCouponId: null,
             deletedAt: claimedAt,
             deletedEmailHash: deletedEmailHash(user.email),
@@ -250,6 +254,8 @@ export async function sweepDeletedAccount(userId: string, jobId: string) {
     db.clientReport.updateMany({ where: { userId }, data: { userId: null } }),
     db.session.deleteMany({ where: { userId } }),
     db.supportRequest.deleteMany({ where: { userId } }),
+    db.feedback.deleteMany({ where: { userId } }),
+    db.askedQuestion.deleteMany({ where: { userId } }),
     db.generationJob.deleteMany({ where: { userId, id: { not: jobId }, type: { not: "account.sweep" } } }),
   ]);
   return { files };

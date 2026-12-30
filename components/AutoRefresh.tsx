@@ -193,7 +193,7 @@ export function AutoRefresh({ active, what, id = "", everyMs = REFRESH_MS, stopA
   }, [active, stopped, round, what, id, everyMs, stopAfterMs, router]);
   if (!active || !stopped) return null;
   return (
-    <p className="ss-card body-s fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md flex-wrap items-center gap-x-2 py-1 text-ink-muted shadow-lift" role="status" data-testid="auto-refresh-stopped">
+    <p className="ss-bottom-note ss-card body-s fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md flex-wrap items-center gap-x-2 py-1 text-ink-muted shadow-lift" role="status" data-testid="auto-refresh-stopped">
       This page has stopped checking for news.
       <button
         type="button"
