@@ -168,9 +168,10 @@ describe("reading a sample while starting a book", () => {
     expect([...html.matchAll(/data-testid="read-sample-([a-z]+)"/g)].map((m) => m[1])).toEqual(["second", "third"]);
     // It works as a plain link before the page's code runs, and isn't inside the label that picks the story.
     expect(html).toMatch(/<\/label><a href="\/examples\/second"[^>]*>Read a sample<span class="sr-only"> of The second story<\/span><\/a>/);
-    // The reader isn't open, and the page keeps its one persimmon button.
+    // The reader isn't open, and the button waits for who else is in the story.
     expect(html).not.toContain("sample-reader");
-    expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
+    expect(html).not.toContain("ss-btn--primary");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-testid="create-book"/);
   });
 
   it("says who the made-up star is, for each kind of story", () => {
