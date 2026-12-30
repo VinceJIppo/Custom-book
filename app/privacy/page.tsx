@@ -29,7 +29,7 @@ export const metadata = {
  *
  * [CONTACT EMAIL] is filled from the SUPPORT_EMAIL setting when the page is shown (the bracket shows while it is
  * empty). The support inbox is the Apple (iCloud Mail) mailbox that SUPPORT_EMAIL forwards to through Cloudflare
- * Email Routing (DEPLOY.md), which also receives every Contact us message (sendSupportInboxEmail). How long we keep
+ * Email Routing (DEPLOY.md), which also receives every Contact us message (sendSupportInboxEmail) and testers' problems (emailProblem). How long we keep
  * support messages (12 months after the conversation ends), paid order records (7 years), the records kept to stop
  * misuse (2 years) and backups (up to 7 days) is the owner's policy (December 16, 2026): no scheduled job deletes
  * the first three yet, so until one does they are deleted by hand (the job is in BACKLOG.md). Update this page,
@@ -257,7 +257,7 @@ export default function PrivacyPage() {
             <Label>Helping us test StoryStar:</Label> only if you&apos;ve agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add, the last
             few pages you opened and any errors on them, the kind of device and browser, the size of its window, whether you opened StoryStar from your home screen and in Daytime or Bedtime, and which version of StoryStar you were using. If it&apos;s about a book or a person&apos;s characters, we keep a copy of
             them as they were then, with your choices, the words, the pictures and how each was made, so we can find out why something came out wrong. We also keep the day you started, which questions you answered or skipped and when we told you something was fixed. A
-            screenshot can show your child&apos;s name and picture, so only our own team sees it, and it is never emailed. When you report a problem, our support inbox gets an email with your words, your email address, the page and book it was about and what you were using, but never the screenshots or our copy of the book. If you tell us something in person or by text, we may note it with your name.
+            screenshot can show your child&apos;s name and picture, so only our own team sees it, and it is never emailed. When you report a problem or answer our question about the pictures, our support inbox gets an email with your words, your email address, the page and book it was about and what you were using, but never the screenshots or our copy of the book. If you tell us something in person or by text, we may note it with your name.
           </li>
           <li>
             <Label>Your network address:</Label> we never store it as it is. To limit how many sign-in links, new accounts and messages one network can send, and how many sign-in codes it can try, we keep a scrambled one-way code made from it
@@ -288,7 +288,7 @@ export default function PrivacyPage() {
           <li>to make print files, take payment through Stripe and have your books printed and shipped by Lulu;</li>
           <li>to show a book you send as a digital gift to anyone who has its link;</li>
           <li>
-            to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, reminders about them, order confirmations and shipping updates, our replies, a note when something you told us as a tester is
+            to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, reminders about them, order confirmations and shipping updates, our replies, a note when something you told us about is
             fixed, and confirmation that an account was deleted;
           </li>
           <li>to fix and improve StoryStar with what our testers tell us;</li>
@@ -448,7 +448,7 @@ export default function PrivacyPage() {
           <li>
             <Label>Cloudflare</Label> keeps our files in its private R2 storage: photos, characters, pictures, print files, photos attached to messages and testers&apos; screenshots. When it is turned on, Cloudflare&apos;s check that
             you aren&apos;t a robot (Turnstile) runs on the sign-in page and, for visitors who aren&apos;t signed in, on the contact form, and we send Cloudflare its answer with your network address.
-            Cloudflare&apos;s Email Routing also forwards the email you send to our contact address, and the copy of each Contact us message, to our support inbox.
+            Cloudflare&apos;s Email Routing also forwards the email you send to our contact address, the copy of each Contact us message, and the problems and answers about pictures our testers send, to our support inbox.
           </li>
           <li>
             <Label>Anthropic (Claude)</Label> writes and checks the story and checks what goes into it. It receives your photos for the photo check, the details you give about your family and the story you
@@ -470,12 +470,12 @@ export default function PrivacyPage() {
           </li>
           <li>
             Our email provider, <Label>Resend</Label>, sends sign-in links and notices about your books and orders, never images. It receives your email address and the emails we send you, and delivers the
-            messages you send from our Contact us page, and the words of any problem a tester reports, to our support inbox.
+            messages you send from our Contact us page, and the problems and answers about pictures our testers send, to our support inbox.
           </li>
           <li>
             Our support inbox is hosted by <Label>Apple (iCloud Mail)</Label>. It receives the emails you send to our contact address and a copy of each message you send from our Contact us page:
             what you wrote and your answers, your email address and any name you give, the order or book you chose, the page you came from, any error reference or order number you typed, and how many
-            photos you attached. The photos themselves stay in our private storage. If you help us test StoryStar, it also receives the words of each problem you report, with your email address, the page and book it
+            photos you attached. The photos themselves stay in our private storage. If you help us test StoryStar, it also receives the words of each problem you report and of your answers about the pictures, with your email address, the page and book it
             was about and what you were using.
           </li>
           <li>If you delete your account, Stripe and Lulu keep their own records of past payments and orders under their own policies.</li>
@@ -582,7 +582,7 @@ export default function PrivacyPage() {
               Account page
             </Link>
             , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, checkouts you didn&apos;t pay for, the messages and any feedback you sent us, your photo
-            sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages, and of any problems you reported as a tester, in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) for our accounts; and a scrambled
+            sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages, and of what you told us as a tester, in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) for our accounts; and a scrambled
             one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings again; a sign-up record linked to the closed account, holding a scrambled one-way code
             made from your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
             limits; and a log of what the AI work cost (amounts, dates and the kind of work, never what was made), no longer linked to you. An account can&apos;t be deleted while a print order is unfinished
@@ -618,7 +618,7 @@ export default function PrivacyPage() {
             and otherwise 12 months after the conversation ends.
           </li>
           <li>
-            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. The words of each problem also reach our support inbox as an email, without the screenshots. We delete those emails when you ask, and otherwise 12 months after you sent the feedback. Deleting a book or a person deletes our copy of it, but not what you told us about it. Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.
+            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. The words of each problem, and of your answers about the pictures, also reach our support inbox as an email, without the screenshots. We delete those emails when you ask, and otherwise 12 months after you sent the feedback. Deleting a book or a person deletes our copy of it, but not what you told us about it. Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.
           </li>
           <li>
             The scrambled codes made from network addresses: 2 days in our limit counters, about a week in the sign-up record, and for a message sent without signing in, as long as the message.
@@ -684,7 +684,7 @@ export default function PrivacyPage() {
             A child&apos;s photos go only to Anthropic for the photo check and to Google to draw their character, as described above, and by default they are deleted as soon as you approve the character. A
             newborn baby is drawn from your description, with no photo at all.
           </li>
-          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all, except records of paid orders, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us.</li>
+          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all, except records of paid orders, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us. Their email copies in our support inbox go when you ask us, or after 12 months, as described above.</li>
           <li>Please share only what the story needs, and leave out private details such as addresses and school names.</li>
           <li>If you think a child has given us information, write to us and we will delete it.</li>
         </ul>

@@ -309,7 +309,7 @@ export const TERMS: LegalPage = {
           [
             "Cloudflare (R2 storage, Turnstile and Email Routing)",
             "Keeps photos, pictures and print files in private encrypted storage, checks that people signing in, or writing to us without signing in, aren't bots, and forwards email sent to our contact address to our support inbox",
-            "The files you upload and the files we make for you, your network address for the bot check, and the emails you send us and the copy of each Contact us message on their way to our support inbox"
+            "The files you upload and the files we make for you, your network address for the bot check, and the emails you send us, the copy of each Contact us message and any problem you report as a tester, on their way to our support inbox"
           ],
           [
             "Render",
@@ -318,13 +318,13 @@ export const TERMS: LegalPage = {
           ],
           [
             "Resend",
-            "Sends sign-in links and emails about your books and orders, and delivers Contact us messages to our support inbox",
-            "Your email address, the emails we send you and the messages you send from our Contact us page"
+            "Sends sign-in links and emails about your books and orders, and delivers Contact us messages and testers' reports to our support inbox",
+            "Your email address, the emails we send you, the messages you send from our Contact us page and any problem you report as a tester"
           ],
           [
             "Apple (iCloud Mail)",
             "Hosts our support inbox",
-            "The emails you send us and a copy of each message you send from our Contact us page, with your email address and any name you give, but not its photos"
+            "The emails you send us and a copy of each message you send from our Contact us page, with your email address and any name you give, but not its photos. Also the words of any problem you report as a tester, with your email address"
           ]
         ]
       }

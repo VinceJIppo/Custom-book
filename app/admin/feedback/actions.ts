@@ -53,7 +53,9 @@ export async function sortFeedbackAction(fd: FormData) {
   const f = fd.has("tellThem") ? await getFeedback(id) : null;
   const { told, missed } = f ? await tellFixed(f, text(fd, "fixedNote")) : { told: 0, missed: 0 };
   revalidatePath(LIST);
-  const went = [res.ok ? "saved=1" : `error=${encodeURIComponent(res.message)}`, told && `told=${told}`, missed && `missed=${missed}`].filter(Boolean).join("&");
+  // Put with another one in the same go, it has that one's status, and the people are told from there.
+  const elsewhere = !!f?.sameAsId;
+  const went = [res.ok ? "saved=1" : `error=${encodeURIComponent(res.message)}`, told && `told=${told}`, missed && `missed=${missed}`, elsewhere && "elsewhere=1"].filter(Boolean).join("&");
   redirect(`${LIST}/${encodeURIComponent(id)}?${went}`);
 }
 

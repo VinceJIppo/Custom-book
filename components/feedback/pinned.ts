@@ -33,7 +33,8 @@ export function keepPinned(button: HTMLElement): () => void {
     const box = button.getBoundingClientRect();
     if (!box.height) return 0;
     const bottom = box.bottom - drop + parseFloat(getComputedStyle(button).bottom);
-    return Math.max(0, Math.round(view.offsetTop + view.height - bottom));
+    // Never more than what was left over: a browser's bar sliding away also makes the window taller for a moment.
+    return Math.max(0, Math.round(Math.min(view.offsetTop, view.offsetTop + view.height - bottom)));
   };
   const move = (to: number) => {
     if (to === drop) return;
@@ -48,6 +49,8 @@ export function keepPinned(button: HTMLElement): () => void {
     requestAnimationFrame(() => window.scrollTo(window.scrollX, y));
   };
   const still = () => {
+    // A finger resting on the page may be halfway through a scroll or a zoom. Lifting it looks again.
+    if (touching && !loose) return;
     const off = gap();
     loose = off > SLACK;
     move(loose ? off : 0);

@@ -59,7 +59,7 @@ async function seen({ id, href, data, storyPage, at }: { id: string; href: strin
 }
 
 /** One piece of feedback: all of it, what it was about, who else said the same, and what is done with it. */
-export default async function AdminFeedbackItem({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; added?: string; error?: string; told?: string; missed?: string }> }) {
+export default async function AdminFeedbackItem({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; added?: string; error?: string; told?: string; missed?: string; elsewhere?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
   const f = await getFeedback((await params).id);
@@ -121,6 +121,7 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
             another one that says the same
           </Link>
           , and has its status.
+          {sp.elsewhere && " Nobody was emailed. Once that one is fixed, you can tell everyone from its page."}
         </p>
       )}
 
@@ -164,6 +165,7 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
                   <span className="mt-1 block break-words text-ink">{gist(r.message, 160)}</span>
                   <span className="body-s block break-words text-ink-muted">
                     <Who f={r} /> · {times.moment(r.createdAt, "date")}
+                    {r.fixedToldAt && ` · told it's fixed ${times.moment(r.fixedToldAt, "date")}`}
                   </span>
                 </Link>
               </li>
@@ -183,7 +185,7 @@ export default async function AdminFeedbackItem({ params, searchParams }: { para
               people={waiting.map((w) => w.email)}
               wroteDown={waiting.some((w) => w.said.source === "admin")}
               tick={f.status !== "fixed" && f.kind !== "loved"}
-              note={f.fixedToldAt ? "" : f.fixedNote}
+              note={waiting.map((w) => w.said.fixedNote).find(Boolean) ?? ""}
             />
           )}
           <div className="grid gap-5 sm:grid-cols-2">

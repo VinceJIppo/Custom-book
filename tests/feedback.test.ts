@@ -596,8 +596,10 @@ describe("the emails about it", () => {
     const b = await book(tester);
     await answerQuestion({ user: tester, question: "pictures", id: b.id, skip: false, message: "Her ears are gone" });
     const [sent] = await to(SHOP);
-    expect(sent.text).toContain("Her ears are gone");
-    expect(sent.text).toContain("Asked: Does anything look wrong in the pictures?");
+    // They may have answered that nothing is wrong, so it isn't called a problem.
+    expect(sent.subject).toBe("[StoryStar] A tester answered about the pictures");
+    expect(sent.text).toMatch(/^Asked: Does anything look wrong in the pictures\?\n\nHer ears are gone/);
+    expect(sent.html).toContain("A tester answered a question</h1>");
     expect(await to(ADMIN)).toHaveLength(0);
   });
 
@@ -699,13 +701,62 @@ describe("the emails about it", () => {
     expect(await to("tester@example.com")).toHaveLength(1);
   });
 
-  it("one that turned out not to be fixed can be told about again", async () => {
+  it("when only some of the emails go, the line is kept for the others, and each keeps the line they got", async () => {
     const id = await say(tester, "It is stuck");
-    await save(id, { status: "fixed", tellThem: "on" });
+    await startTesting(parent.id);
+    const other = await say(await fresh(parent.id), "Stuck here too");
+    await sortFeedback(other, { sameAsId: id });
+    await to(ADMIN);
+    const real = mail().send.bind(mail());
+    const half = vi.spyOn(mail(), "send").mockImplementation(async (m) => (m.to === "parent@example.com" ? Promise.reject(new Error("busy")) : real(m)));
+    const went = await save(id, { status: "fixed", tellThem: "on", fixedNote: "First line." });
+    expect([went.get("told"), went.get("missed")]).toEqual(["1", "1"]);
+    const html = await item(id, { saved: "1", told: "1", missed: "1" });
+    expect(html).toContain("To parent@example.com, when you save.");
+    expect(html).toContain("First line.</textarea>");
+    half.mockRestore();
+    await save(id, { status: "fixed", tellThem: "on", fixedNote: "Second line." });
+    expect((await to("parent@example.com")).map((m) => m.text.includes("Second line."))).toEqual([true]);
+    expect(await getFeedback(id)).toMatchObject({ fixedNote: "First line.", repeats: [{ fixedNote: "Second line." }] });
+    expect(await item(id)).toContain("told it&#x27;s fixed");
+  });
+
+  it("put with another one in the same go, nobody is emailed and the page says so", async () => {
+    const lead = await say(tester, "It is stuck");
+    const id = await say(tester, "Stuck again");
+    const went = await save(id, { status: "fixed", tellThem: "on", sameAsId: lead });
+    expect([went.get("saved"), went.get("told"), went.get("elsewhere")]).toEqual(["1", null, "1"]);
+    expect(await item(id, { saved: "1", elsewhere: "1" })).toContain("Nobody was emailed.");
+    expect(await to("tester@example.com")).toHaveLength(0);
+  });
+
+  it("never says a book they already have has changed, and opens a sample where they can read it", async () => {
+    const b = await book(tester);
+    const pictures = await say(tester, "Her eyes are wrong", { about: "pictures", path: `/books/${b.id}` });
+    await save(pictures, { status: "fixed", tellThem: "on" });
+    const [sent] = await to("tester@example.com");
+    expect(sent.text).toContain("It helps the books you make from now on, and any you already have stay as they are.");
+    expect(sent.text).not.toContain("It's fixed now");
+    expect(sent.text).not.toContain(b.id);
+    // A sample's source belongs to the samples' account, so its book page isn't theirs to open.
+    const source = await book(parent);
+    const sample = await say(tester, "The fox has no tail", { about: "pictures", path: "/examples/pinecone-pond" });
+    await db.feedback.update({ where: { id: sample }, data: { bookId: source.id } });
+    await save(sample, { status: "fixed", tellThem: "on" });
+    const second = (await to("tester@example.com")).at(-1)!;
+    expect(second.text).toContain("It's fixed now, thanks to you.");
+    expect(second.text).toMatch(/\/examples\/pinecone-pond$/);
+    expect(second.text).not.toContain("/books/");
+  });
+
+  it("one that turned out not to be fixed can be told about again, in the same words too", async () => {
+    const id = await say(tester, "It is stuck");
+    await save(id, { status: "fixed", tellThem: "on", fixedNote: "All done." });
     await save(id, { status: "new" });
-    expect(await getFeedback(id)).toMatchObject({ fixedToldAt: null });
-    await save(id, { status: "fixed", tellThem: "on", fixedNote: "Really this time." });
-    expect((await to("tester@example.com")).map((m) => m.text.includes("Really this time."))).toEqual([false, true]);
+    expect(await getFeedback(id)).toMatchObject({ fixedToldAt: null, fixedNote: "" });
+    await new Promise((done) => setTimeout(done, 5));
+    await save(id, { status: "fixed", tellThem: "on", fixedNote: "All done." });
+    expect(await to("tester@example.com")).toHaveLength(2);
   });
 
   it("points to their book or order, and never quotes what an admin wrote down for them", async () => {

@@ -308,7 +308,7 @@ export async function addFeedback(admin: Pick<User, "id">, input: { who: string;
 /** Everything the admin's pages show of one, with the ones said to be the same. */
 const SHOWN = {
   user: { select: { email: true, testerAt: true } },
-  book: { select: { id: true, title: true } },
+  book: { select: { id: true, title: true, userId: true } },
   order: { select: { id: true, bookTitle: true } },
 } satisfies Prisma.FeedbackInclude;
 const WITH_REPEATS = { ...SHOWN, repeats: { include: SHOWN, orderBy: { createdAt: "asc" } } } satisfies Prisma.FeedbackInclude;
@@ -379,7 +379,7 @@ export async function giveBook(id: string, bookId: string): Promise<FeedbackResu
  */
 export async function sortFeedback(id: string, input: { kind?: unknown; about?: unknown; status?: unknown; adminNote?: string; sameAsId?: string }): Promise<FeedbackResult> {
   const note = input.adminNote?.trim().slice(0, NOTE_MAX);
-  const as = (status: string) => ({ status, ...(status === "fixed" ? {} : { fixedToldAt: null }) });
+  const as = (status: string) => ({ status, ...(status === "fixed" ? {} : { fixedToldAt: null, fixedNote: "" }) });
   return db.$transaction(async (tx) => {
     const f = await tx.feedback.findUnique({ where: { id }, select: { id: true, sameAsId: true } });
     if (!f) return no("That feedback isn't here any more.");

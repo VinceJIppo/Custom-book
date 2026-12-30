@@ -143,7 +143,7 @@ describe("the privacy policy page", () => {
     for (const s of [
       // Every Contact us message is also emailed to the support inbox (sendSupportInboxEmail), through Cloudflare Email Routing.
       "Each message is also emailed to our support inbox, without its photos.",
-      "Cloudflare's Email Routing also forwards the email you send to our contact address, and the copy of each Contact us message, to our support inbox.",
+      "Cloudflare's Email Routing also forwards the email you send to our contact address, the copy of each Contact us message, and the problems and answers about pictures our testers send, to our support inbox.",
       "Our support inbox is hosted by Apple (iCloud Mail).",
       // LoginToken keeps the address typed; the worker's pruneSignInRecords deletes it.
       "even if you never use the link or make an account",
@@ -304,11 +304,11 @@ describe("adding your family from photos, in the privacy policy", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
       "Helping us test StoryStar: only if you've agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add",
-      "only our own team sees it, and it is never emailed. When you report a problem, our support inbox gets an email with your words, your email address, the page and book it was about and what you were using, but never the screenshots or our copy of the book.",
+      "only our own team sees it, and it is never emailed. When you report a problem or answer our question about the pictures, our support inbox gets an email with your words, your email address, the page and book it was about and what you were using, but never the screenshots or our copy of the book.",
       "which questions you answered or skipped and when we told you something was fixed.",
-      "our replies, a note when something you told us as a tester is fixed, and confirmation that an account was deleted;",
-      "it also receives the words of each problem you report, with your email address, the page and book it was about and what you were using.",
-      "The email copies of your messages, and of any problems you reported as a tester, in our support inbox are deleted as described below.",
+      "our replies, a note when something you told us about is fixed, and confirmation that an account was deleted;",
+      "it also receives the words of each problem you report and of your answers about the pictures, with your email address, the page and book it was about and what you were using.",
+      "The email copies of your messages, and of what you told us as a tester, in our support inbox are deleted as described below.",
       "We delete those emails when you ask, and otherwise 12 months after you sent the feedback.",
       "to fix and improve StoryStar with what our testers tell us;",
       "books, orders, messages and testers' feedback) and our server logs.",
@@ -320,7 +320,7 @@ describe("adding your family from photos, in the privacy policy", () => {
       "Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.",
       "Messages you sent us, with their photos, and what you told us as a tester stay until you delete your account or ask us.",
       "If you help us test StoryStar, we also use what you tell us, which may mention or show your child, to improve it.",
-      "erases it all, except records of paid orders, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us.",
+      "erases it all, except records of paid orders, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us. Their email copies in our support inbox go when you ask us, or after 12 months, as described above.",
     ]) {
       expect(t, s).toContain(s);
     }

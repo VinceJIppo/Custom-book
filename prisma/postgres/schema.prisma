@@ -1016,7 +1016,7 @@ model Feedback {
   adminNote  String     @default("")
   /// When we emailed them that it is fixed (lib/feedback/notify.ts). Null again once it is no longer fixed.
   fixedToldAt DateTime?
-  /// What the admin added to that email, on the one the others are counted with.
+  /// What the admin added to that email. Without a fixedToldAt: to one that didn't go.
   fixedNote  String     @default("")
   /// The same thing said before: it is counted with that one and leaves the list. Only one level deep.
   sameAsId   String?

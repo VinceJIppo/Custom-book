@@ -216,6 +216,37 @@ test("the button goes back to its corner when an iPhone puts it too high, and st
     expect(await y()).toBe(corner);
   }
 
+  // Nor while a browser's bar slides away under a finger, which makes the window taller before the page is.
+  await page.evaluate(() => {
+    const view = window.visualViewport!;
+    const height = view.height;
+    Object.defineProperty(view, "height", { configurable: true, get: () => height + 56 });
+    view.dispatchEvent(new Event("resize"));
+  });
+  await page.waitForTimeout(250);
+  expect(await moved()).toBe("");
+  await page.evaluate(() => {
+    delete (window.visualViewport as unknown as { height?: number }).height;
+  });
+  // Nor before a finger resting on the page is lifted.
+  const finger = (type: string, on: boolean) =>
+    page.evaluate(
+      ([t, down]) => {
+        const e = new Event(t as string, { bubbles: true });
+        Object.defineProperty(e, "touches", { value: down ? [{}] : [] });
+        document.body.dispatchEvent(e);
+      },
+      [type, on] as const,
+    );
+  await finger("touchstart", true);
+  await leftHigh(page, 40);
+  await page.waitForTimeout(250);
+  expect(await moved()).toBe("");
+  await finger("touchend", false);
+  await expect.poll(y).toBe(corner + 40);
+  await leftHigh(page, 0);
+  await expect.poll(moved).toBe("");
+
   // Put 300 too high, it comes down by as much once the page is still. The page is nudged and stays where it was.
   await page.evaluate(() => {
     const seen = ((window as unknown as { seen: number[] }).seen = []) as number[];
