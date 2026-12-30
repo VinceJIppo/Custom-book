@@ -16,6 +16,7 @@ import { cardCents, formatMoney } from "./pricing";
 import { copiesIn } from "./items";
 import { isTestOrder, TEST_ORDER_LINE } from "./status";
 import { brandedHtml, type EmailLine } from "../email/layout";
+import { askedAbout } from "../feedback/rules";
 import type { ParcelTracking } from "../providers/print/types";
 
 /** How to follow the parcel, or each parcel when the printer sent the books in more than one. */
@@ -133,8 +134,9 @@ export async function notifyOrderStatus(order: Order, status: string) {
     const books = await db.orderItem.findMany({ where: { orderId: order.id }, orderBy: { position: "asc" }, select: { bookTitle: true, quantity: true, pageCount: true } });
     const words = content(order, status, books, await madeOf(order.bookId));
     const c = words && isTestOrder(order) ? { ...words, subject: `Test order: ${words.subject}`, lines: [TEST_ORDER_LINE, ...words.lines] } : words;
-    // A tester's order page asks them how reading it went (lib/feedback).
-    if (c && status === "delivered" && user?.testerAt && !isTestOrder(order)) {
+    // A tester's order page asks them how reading it went (lib/feedback), unless they said already or skipped it.
+    const asks = c && status === "delivered" && user?.testerAt && !isTestOrder(order) && !(await db.askedQuestion.findUnique({ where: { userId_about: { userId: user.id, about: askedAbout("arrived", order.id) } }, select: { id: true } }));
+    if (asks) {
       if (c.afterList) c.afterList = [...c.afterList, TESTER_LINE];
       else c.lines = [...c.lines, TESTER_LINE];
     }

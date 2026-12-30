@@ -135,8 +135,9 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     bookDeletion(user.id, book.id),
     waitingOrderFor(user.id, book.id),
     viewerTimes(),
-    // A tester who approved the words without answering is asked again while they wait for the pictures.
-    !unbought && book.status === "generating" && shouldAsk(user, "story", book.id),
+    // A tester who approved the words without answering is asked again while they wait for the pictures, and still
+    // once they are done, so what they are typing stays. Not on the books they had before they were a tester.
+    !unbought && (book.status === "generating" || (book.status === "ready" && !!user.testerAt && book.createdAt >= user.testerAt)) && shouldAsk(user, "story", book.id),
   ]);
   return (
     <div className="space-y-4">

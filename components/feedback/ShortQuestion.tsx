@@ -1,13 +1,24 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { useEffect, useState } from "react";
 import { answerQuestionAction, type FeedbackState } from "@/app/feedback/actions";
-import { MESSAGE_MAX, QUESTIONS, type Question } from "@/lib/feedback/rules";
+import { useSend } from "@/components/feedback/useSend";
+import { askedAbout, MESSAGE_MAX, QUESTIONS, type Question } from "@/lib/feedback/rules";
+
+/** What was answered or skipped since this tab was loaded: the browser's Back shows the page as it was before that. */
+const answered = new Set<string>();
 
 /** One short question for a tester, with a way to skip it. `id`: the book or the order it is about. It is never asked twice (lib/feedback). */
 export function ShortQuestion({ question, id }: { question: Question; id: string }) {
-  const [state, action, pending] = useActionState<FeedbackState | null, FormData>(answerQuestionAction, null);
+  const { state, action, pending, send } = useSend<FeedbackState>(answerQuestionAction);
   const { ask, hint } = QUESTIONS[question];
+  const about = askedAbout(question, id);
+  const [before] = useState(() => answered.has(about));
+  const done = !!state?.sent;
+  useEffect(() => {
+    if (done) answered.add(about);
+  }, [done, about]);
+  if (before) return null;
   if (state?.sent) {
     return (
       <p className="ss-note" role="status" data-testid="question-done">
@@ -24,7 +35,7 @@ export function ShortQuestion({ question, id }: { question: Question; id: string
         const fd = new FormData(e.currentTarget);
         const by = (e.nativeEvent as SubmitEvent).submitter;
         if (by instanceof HTMLButtonElement && by.name) fd.set(by.name, by.value);
-        startTransition(() => action(fd));
+        send(fd);
       }}
       className="ss-card space-y-3"
       data-testid={`question-${question}`}

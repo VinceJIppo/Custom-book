@@ -79,6 +79,7 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
 
   // Another one, fresh.
   await box.getByTestId("feedback-again").click();
+  await expect(page).toHaveURL(/\/examples$/);
   await expect(box.getByTestId("feedback-message")).toHaveValue("");
   await box.getByText("Problem").click();
   await box.getByTestId("feedback-message").fill(`Fox page is slow ${mark}`);
@@ -86,6 +87,12 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
   await expect(box.getByTestId("feedback-thanks")).toBeVisible();
   await box.getByRole("button", { name: "Done" }).click();
   await expect(box).toBeHidden();
+  // The thank you went with the window: the next tap has the form.
+  await button.click();
+  await expect(box.getByTestId("feedback-message")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(box).toBeHidden();
+  await expect(page).toHaveURL(/\/examples$/);
 
   // The button never covers the end of a page.
   await page.goto("/admin/feedback");
@@ -134,6 +141,64 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
   await db.feedback.deleteMany({ where: { message: { contains: mark } } });
 });
 
+test("nothing is lost when the signal drops, or when Back or a stray tap is used on the window", async ({ page }, info) => {
+  const user = await me();
+  await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
+  const words = `The kite is stuck ${info.project.name} ${Date.now()}`;
+  await page.goto("/orders");
+  await page.goto("/children/new");
+  const half = page.locator('input[name="firstName"]').first();
+  await half.fill("Grandma Jo");
+  const box = page.getByTestId("feedback-window");
+  await page.getByTestId("send-feedback").click();
+  await box.getByText("Problem").click();
+  await box.getByTestId("feedback-message").fill(words);
+
+  // No signal: it says so, and the words, the window and the page behind are all still there.
+  await page.route("**/children/new", (route) => (route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue()));
+  await box.getByTestId("feedback-send").click();
+  await expect(box.getByRole("alert")).toContainText("We couldn't reach StoryStar, so this wasn't sent.");
+  await expect(box.getByTestId("feedback-message")).toHaveValue(words);
+  await shot(page, `${info.project.name}-feedback-offline`, false);
+  await page.unroute("**/children/new");
+
+  // Picking out words with a mouse and letting go beside the window isn't a tap beside it.
+  if (page.viewportSize()!.width > 700) {
+    const at = (await box.getByTestId("feedback-message").boundingBox())!;
+    await page.mouse.move(at.x + 60, at.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(10, at.y + 20, { steps: 4 });
+    await page.mouse.up();
+    await expect(box).toBeVisible();
+    await page.mouse.click(10, 300);
+    await expect(box).toBeHidden();
+    await page.getByTestId("send-feedback").click();
+  } else {
+    // On a phone the window is the whole screen, so its blank paper closes nothing.
+    const { width, height } = page.viewportSize()!;
+    await page.mouse.click(width / 2, height - 4);
+    await expect(box).toBeVisible();
+  }
+
+  // Back closes the window, not the page behind it.
+  await page.goBack();
+  await expect(box).toBeHidden();
+  await expect(page).toHaveURL(/\/children\/new$/);
+  await expect(half).toHaveValue("Grandma Jo");
+  await page.getByTestId("send-feedback").click();
+  await expect(box.getByTestId("feedback-message")).toHaveValue(words);
+  await box.getByTestId("feedback-send").click();
+  await expect(box.getByTestId("feedback-thanks")).toBeVisible();
+  await box.getByRole("button", { name: "Done" }).click();
+  await expect(box).toBeHidden();
+  await expect(half).toHaveValue("Grandma Jo");
+  expect(await db.feedback.count({ where: { message: words } })).toBe(1);
+  // Closing it took its step back too: one more leaves the page.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/orders$/);
+  await db.feedback.deleteMany({ where: { message: words } });
+});
+
 test("a tester can send feedback before the page's code has loaded", async ({ browser }, info) => {
   const mark = `${info.project.name} ${Date.now()}`;
   const user = await me();
@@ -145,8 +210,14 @@ test("a tester can send feedback before the page's code has loaded", async ({ br
   await expect(page).toHaveURL(/\/feedback\?from=%2Forders$/);
   await page.getByText("Confusing").click();
   await page.getByTestId("feedback-message").fill(`No buttons work ${mark}`);
+  // The browser's own picker, which says what was picked: nothing else can yet.
+  expect((await page.getByTestId("feedback-photos").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(page.getByText("None chosen")).toHaveCount(0);
+  await shot(page, `${info.project.name}-feedback-no-code`);
   await page.getByTestId("feedback-send").click();
   await expect(page.getByTestId("feedback-thanks")).toBeVisible();
+  await page.getByTestId("feedback-again").click();
+  await expect(page.getByTestId("feedback-message")).toHaveValue("");
   expect(await db.feedback.findFirstOrThrow({ where: { message: `No buttons work ${mark}` } })).toMatchObject({ path: "/orders", kind: "confusing" });
   await db.feedback.deleteMany({ where: { message: { contains: mark } } });
   await context.close();
@@ -167,6 +238,12 @@ test("a tester is asked how ordering went, once", async ({ page }, info) => {
   await arrived.getByRole("textbox").fill("She asked for it again");
   await arrived.getByTestId("question-send").click();
   await expect(page.getByTestId("question-done")).toContainText("Thank you. We have it.");
+  // Back brings the page as it was before the answer, but never the question.
+  await page.getByRole("link", { name: "All orders" }).click();
+  await expect(page).toHaveURL(/\/orders$/);
+  await page.goBack();
+  await expect(page.getByTestId("order-status")).toBeVisible();
+  await expect(arrived).toHaveCount(0);
   await page.reload();
   const order = page.getByTestId("question-order");
   await expect(order).toBeVisible();
@@ -212,6 +289,8 @@ test("a tester reading their story is asked about it, and the button never cover
   await page.goto(`/books/${book.id}`);
   const question = page.getByTestId("question-story");
   await expect(question).toContainText("Did any page not make sense?");
+  // The page arrives in two parts, and the second is there a moment before it shows.
+  await expect(page.getByTestId("approve-story")).toBeVisible();
   const [button, approve, note] = await Promise.all([page.getByTestId("send-feedback").boundingBox(), page.getByTestId("approve-story").boundingBox(), page.getByTestId("pictures-wait-note").boundingBox()]);
   for (const above of [approve!, note!]) expect(above.y + above.height).toBeLessThanOrEqual(button!.y + 1);
   await question.scrollIntoViewIfNeeded();

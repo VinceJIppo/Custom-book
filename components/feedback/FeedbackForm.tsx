@@ -1,32 +1,50 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { useState } from "react";
 import { sendFeedbackAction, type FeedbackState } from "@/app/feedback/actions";
 import { KindPicker } from "@/components/feedback/KindPicker";
 import { ScreenshotInput } from "@/components/feedback/ScreenshotInput";
+import { useSend } from "@/components/feedback/useSend";
 import { MAX_SCREENSHOTS, MESSAGE_MAX } from "@/lib/feedback/rules";
 
 /**
  * A tester's note to us. `path` is the page it is about. It is the same in the window the Send feedback
- * button opens and on /feedback, where it also sends before the page's code has loaded.
+ * button opens and on /feedback, where it also sends before the page's code has loaded. `open`: whether
+ * that window is showing.
  */
-export function FeedbackForm({ path, onClose }: { path: string; onClose?: () => void }) {
-  const [state, action, pending] = useActionState<FeedbackState | null, FormData>(sendFeedbackAction, null);
+export function FeedbackForm({ path, open = true, onClose }: { path: string; open?: boolean; onClose?: () => void }) {
+  const { state, action, pending, send } = useSend<FeedbackState>(sendFeedbackAction);
   const [preparing, setPreparing] = useState(false);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   // The send whose thank you was put away to write another.
   const [seen, setSeen] = useState(0);
   const busy = pending || preparing;
   const sent = state?.sent ?? 0;
-  if (sent > seen && !state?.message) {
+  const thanks = sent > seen && !state?.message;
+  // A thank you that was read is put away with the window, so the next tap on the button has the form.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open && thanks) setSeen(sent);
+  }
+  if (thanks) {
     return (
       <div className="space-y-4" role="status" data-testid="feedback-thanks">
         <p className="lead">Thank you. We have it.</p>
         {state?.lost && <p>We couldn&apos;t keep a screenshot this time, but your words are saved.</p>}
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => setSeen(sent)} className="ss-btn ss-btn--secondary" data-testid="feedback-again">
+          {/* A link, so it also works when the page's code never loaded. */}
+          <a
+            href={`/feedback?from=${encodeURIComponent(path)}`}
+            onClick={(e) => {
+              e.preventDefault();
+              setSeen(sent);
+            }}
+            className="ss-btn ss-btn--secondary"
+            data-testid="feedback-again"
+          >
             Send another
-          </button>
+          </a>
           {onClose && (
             <button type="button" onClick={onClose} className="ss-btn ss-btn--secondary">
               Done
@@ -52,11 +70,11 @@ export function FeedbackForm({ path, onClose }: { path: string; onClose?: () => 
         if (fd.getAll("photos").some((f) => f instanceof File && f.size > 0)) {
           setPreparing(true);
           // Only fetched when there is a picture to get ready: this form is on every page.
-          const wrong = await import("@/components/preparePhotos").then((m) => m.preparePhotos(fd, MAX_SCREENSHOTS)).catch(() => null);
+          const wrong = await import("@/components/preparePhotos").then((m) => m.preparePhotos(fd, MAX_SCREENSHOTS, { keepTall: true })).catch(() => null);
           setPreparing(false);
           if (wrong) return setPhotoNote(wrong);
         }
-        startTransition(() => action(fd));
+        send(fd);
       }}
       className="space-y-5"
       data-testid="feedback-form"

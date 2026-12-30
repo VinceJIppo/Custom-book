@@ -303,7 +303,7 @@ describe("adding your family from photos, in the privacy policy", () => {
   it("says what testers' feedback holds, who sees it and how long it is kept", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
-      "Helping us test StoryStar: only if you've agreed to be a tester, what you send with the Send feedback button or in answer to our short questions, any screenshots you add",
+      "Helping us test StoryStar: only if you've agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add",
       "only our own team sees it, and it is never emailed.",
       "to fix and improve StoryStar with what our testers tell us;",
       "books, orders, messages and testers' feedback) and our server logs.",
@@ -311,6 +311,11 @@ describe("adding your family from photos, in the privacy policy", () => {
       "the messages and any feedback you sent us",
       "Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us.",
       "December 30, 2026: some families help us test StoryStar.",
+      // Neither deleting a book nor a child takes it along, and one noted under a name is on no account.
+      "Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.",
+      "and what you told us as a tester stays until you delete your account or ask us.",
+      "If you help us test StoryStar, we also use what you tell us, which may mention or show your child, to improve it.",
+      "erases it all, except records of paid orders and, if you help us test StoryStar, what you told us, which goes when you delete your account or ask us.",
     ]) {
       expect(t, s).toContain(s);
     }

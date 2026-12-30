@@ -251,7 +251,7 @@ export default function PrivacyPage() {
             any sign-in link pasted into one. Each message is also emailed to our support inbox, without its photos.
           </li>
           <li>
-            <Label>Helping us test StoryStar:</Label> only if you&apos;ve agreed to be a tester, what you send with the Send feedback button or in answer to our short questions, any screenshots you add, the page
+            <Label>Helping us test StoryStar:</Label> only if you&apos;ve agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add, the page
             you were on and its book or order, the kind of device and browser, and which version of StoryStar you were using. We also keep the day you started and which questions you answered or skipped. A
             screenshot can show your child&apos;s name and picture, so only our own team sees it, and it is never emailed. If you tell us something in person or by text, we may note it with your name.
           </li>
@@ -566,7 +566,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <Label>Delete everything:</Label> on the page of each child, grown-up or pet, this erases all their photos, characters, books, pages and print files, and checkouts for their books you didn&apos;t pay for. Records of paid orders (title, address,
-            status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book.
+            status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book, and what you told us as a tester stays until you delete your account or ask us.
           </li>
           <li>
             <Label>Your account:</Label> on your{" "}
@@ -610,7 +610,7 @@ export default function PrivacyPage() {
             and otherwise 12 months after the conversation ends.
           </li>
           <li>
-            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. Deleting a book or a person doesn&apos;t delete what you told us about it.
+            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. Deleting a book or a person doesn&apos;t delete what you told us about it. Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.
           </li>
           <li>
             The scrambled codes made from network addresses: 2 days in our limit counters, about a week in the sign-up record, and for a message sent without signing in, as long as the message.
@@ -670,13 +670,13 @@ export default function PrivacyPage() {
             knowingly collect information from children themselves, and we never contact them.
           </li>
           <li>
-            We use a child&apos;s details and photos only to write and draw their books, to print the ones you order and, if you send a book as a digital gift, to show it to anyone who has the link. We never use them for marketing, never sell them and never use them to train anything.
+            We use a child&apos;s details and photos only to write and draw their books, to print the ones you order and, if you send a book as a digital gift, to show it to anyone who has the link. If you help us test StoryStar, we also use what you tell us, which may mention or show your child, to improve it. We never use them for marketing, never sell them and never use them to train anything.
           </li>
           <li>
             A child&apos;s photos go only to Anthropic for the photo check and to Google to draw their character, as described above, and by default they are deleted as soon as you approve the character. A
             newborn baby is drawn from your description, with no photo at all.
           </li>
-          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all.</li>
+          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all, except records of paid orders and, if you help us test StoryStar, what you told us, which goes when you delete your account or ask us.</li>
           <li>Please share only what the story needs, and leave out private details such as addresses and school names.</li>
           <li>If you think a child has given us information, write to us and we will delete it.</li>
         </ul>

@@ -160,14 +160,14 @@ export async function savedCoupon(userId: string): Promise<CouponCheck | null> {
 /** The saved coupon for the box above an order form, whether or not it still works. */
 export interface CouponForBox {
   usable: Coupon | null;
-  saved: { code: string; label: string; problem: string | null; test: boolean } | null;
+  saved: { code: string; label: string; problem: string | null; test: boolean; tester: boolean } | null;
 }
 export async function couponBox(userId: string): Promise<CouponForBox> {
-  const user = await db.user.findUnique({ where: { id: userId }, select: { savedCoupon: true } });
+  const user = await db.user.findUnique({ where: { id: userId }, select: { savedCoupon: true, testerAt: true } });
   if (!user?.savedCoupon) return { usable: null, saved: null };
   const c = user.savedCoupon;
   const found = await check(c, userId);
-  return { usable: found.ok ? c : null, saved: { code: showCode(c.code), label: couponLabel(c), problem: found.ok ? null : found.message, test: c.kind === "test" } };
+  return { usable: found.ok ? c : null, saved: { code: showCode(c.code), label: couponLabel(c), problem: found.ok ? null : found.message, test: c.kind === "test", tester: !!user.testerAt } };
 }
 
 /** The coupon that comes off this account's next order, or null when none is saved or it stopped working. */

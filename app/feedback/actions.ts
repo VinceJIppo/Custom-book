@@ -26,7 +26,7 @@ const SIGNED_OUT: FeedbackState = { message: "You're signed out, so this wasn't 
 /** From the Send feedback button (components/feedback/FeedbackForm.tsx). */
 export async function sendFeedbackAction(prev: FeedbackState | null, fd: FormData): Promise<FeedbackState> {
   const user = await getOptionalUser();
-  if (!user) return SIGNED_OUT;
+  if (!user) return { ...SIGNED_OUT, sent: prev?.sent };
   const res = await sendFeedback({ user, kind: text(fd, "kind"), message: text(fd, "message"), path: text(fd, "path"), userAgent: (await headers()).get("user-agent"), photos: await files(fd, "photos") });
   return res.ok ? { sent: (prev?.sent ?? 0) + 1, lost: !!res.lost } : { sent: prev?.sent, message: res.message, field: res.field };
 }

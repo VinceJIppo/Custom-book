@@ -202,6 +202,19 @@ describe("the Send feedback button", () => {
     expect(await hasMetadata(kept!.data)).toBe(false);
   });
 
+  it("keeps a screenshot of a whole long page wide enough to read, and an ordinary one as it was", async () => {
+    const sizes = async (width: number, height: number) => {
+      const id = await say(tester, "Look", { photos: [await picture(width, height)] });
+      const [key] = (await db.feedback.findUniqueOrThrow({ where: { id } })).photoKeys as string[];
+      const { width: w, height: h } = await sharp((await getStorage().get(key))!.data).metadata();
+      return [w, h];
+    };
+    expect(await sizes(1080, 9000)).toEqual([1080, 9000]);
+    expect(await sizes(2400, 9600)).toEqual([1200, 4800]);
+    expect(await sizes(1179, 2556)).toEqual([945, 2048]);
+    expect(await sizes(2880, 1800)).toEqual([2048, 1280]);
+  });
+
   it("saves the words even when a screenshot can't be stored, and says so", async () => {
     const put = vi.spyOn(getStorage(), "put").mockRejectedValue(new Error("storage is down"));
     const res = await sendFeedback({ user: tester, kind: "problem", message: "Look", photos: [await picture(20, 20)] });
@@ -225,7 +238,8 @@ describe("the Send feedback button", () => {
     expect(await sendFeedbackAction(first, form({ kind: "loved", message: "And the owl" }))).toMatchObject({ sent: 2 });
     expect((await db.feedback.findMany({ orderBy: { createdAt: "asc" } })).map((f) => [f.device, f.path])).toEqual([["iPhone Safari", "/examples"], ["iPhone Safari", ""]]);
     session.user = null;
-    expect(await sendFeedbackAction(null, form({ kind: "idea", message: "Hm" }))).toMatchObject({ message: expect.stringContaining("signed out") });
+    // The count stays, so the send after signing in again says thank you.
+    expect(await sendFeedbackAction(first, form({ kind: "idea", message: "Hm" }))).toMatchObject({ sent: 1, message: expect.stringContaining("signed out") });
   });
 
   it("has a page of its own with the same form, for testers only", async () => {
@@ -236,7 +250,13 @@ describe("the Send feedback button", () => {
     expect(html.match(/name="kind"/g)).toHaveLength(FEEDBACK_KINDS.length);
     // It has to send before the page's code has loaded, so its button is never off.
     expect(html).not.toMatch(/<button[^>]*disabled/);
-    for (const bad of ["//evil.example", "https://evil.example", "/\\evil.example", undefined]) expect(await at(bad)).toMatch(/name="path" value=""[\s\S]*|href="\/"/);
+    // Never a way to another site: browsers leave tabs and new lines out of an address.
+    for (const bad of ["//evil.example", "https://evil.example", "/\\evil.example", "/\t/evil.example/x", "/\n/evil.example/x", "/.//evil.example/x", undefined]) {
+      const html = await at(bad);
+      expect(html, String(bad)).toMatch(/<a [^>]*href="\/"[^>]*>[^<]*(<[^>]*>)*[^<]*Back to where you were/);
+      expect(html.match(/<a [^>]*href="([^"]*)"/g), String(bad)).toHaveLength(1);
+    }
+    expect(await at("/gift/[key]")).toContain('name="path" value="/gift/[key]"');
     session.user = parent;
     expect(await sentTo(at("/"))).toBe("/contact");
   });
@@ -280,7 +300,9 @@ describe("the three questions", () => {
     expect(await questionForOrder(tester, here)).toBe("order");
     await answer("order", here.id, { skip: true });
     expect(await questionForOrder(tester, here)).toBeNull();
-    // Some carriers never say so: once its day is over it has probably arrived.
+    // Some carriers never say so: a few days after its day it has probably arrived. Many are a little late.
+    const yesterday = new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10);
+    expect(await questionForOrder(tester, await order(tester.id, { status: "shipped", estimatedArrival: yesterday }))).toBeNull();
     expect(await questionForOrder(tester, await order(tester.id, { status: "shipped", estimatedArrival: "2020-01-01" }))).toBe("arrived");
     expect(await questionForOrder(tester, await order(tester.id, { status: "shipped", estimatedArrival: "2999-01-01" }))).toBeNull();
     expect(await questionForOrder(tester, await order(tester.id, { status: "in_production", estimatedArrival: "2020-01-01" }))).toBeNull();
@@ -309,6 +331,9 @@ describe("the three questions", () => {
     // Never under a problem.
     expect(await at((await order(tester.id, { status: "refunded" })).id)).not.toContain(QUESTIONS.order.ask);
     expect(await at((await order(tester.id, { status: "rejected" })).id)).not.toContain(QUESTIONS.order.ask);
+    // Paid for after its book was deleted, and stopped by us: their money is on its way back.
+    expect(await at((await order(tester.id, { status: "failed", prepaid: true })).id)).not.toContain(QUESTIONS.order.ask);
+    expect(await at((await order(tester.id, { status: "cancelled", prepaid: true })).id)).not.toContain(QUESTIONS.order.ask);
 
     const read = (id: string) => page(BookPage({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) }));
     const story = await book(tester, { status: "story_review" });
@@ -317,6 +342,14 @@ describe("the three questions", () => {
     expect(shown).toContain(QUESTIONS.story.ask);
     // After the pages, before the bar that approves them.
     expect(shown.indexOf(QUESTIONS.story.ask)).toBeLessThan(shown.indexOf('data-testid="approve-story"'));
+    // Still there when the pictures are done, so what they are typing stays. Not on a book from before they were a tester.
+    for (const status of ["generating", "ready"]) {
+      await db.book.update({ where: { id: story.id }, data: { status } });
+      if (status === "ready") expect(await read(story.id), status).toContain(QUESTIONS.story.ask);
+    }
+    await db.book.update({ where: { id: story.id }, data: { createdAt: new Date(Date.now() - 86400_000) } });
+    expect(await read(story.id)).not.toContain(QUESTIONS.story.ask);
+    await db.book.update({ where: { id: story.id }, data: { status: "story_review" } });
     await stopTesting(tester.id);
     session.user = await fresh(tester.id);
     expect(await at(bought.id)).not.toContain(QUESTIONS.order.ask);
@@ -324,10 +357,12 @@ describe("the three questions", () => {
   });
 
   it("the Delivered email points a tester to it, and nobody else", async () => {
-    const sent = async (user: User, more: Partial<Prisma.OrderUncheckedCreateInput> = {}) => {
+    const sent = async (user: User, more: Partial<Prisma.OrderUncheckedCreateInput> = {}, skipped = false) => {
       const mail = getEmailProvider() as MockEmailProvider;
       const before = mail.sent.length;
-      await notifyOrderStatus(await order(user.id, { status: "delivered", ...more }), "delivered");
+      const o = await order(user.id, { status: "delivered", ...more });
+      if (skipped) await answerQuestion({ user, question: "arrived", id: o.id, skip: true, message: "" });
+      await notifyOrderStatus(o, "delivered");
       expect(mail.sent).toHaveLength(before + 1);
       return mail.sent.at(-1)!;
     };
@@ -337,6 +372,8 @@ describe("the three questions", () => {
     expect(mine.html).toContain(LINE);
     expect((await sent(parent)).text).not.toContain(LINE);
     expect((await sent(tester, { provider: "test" })).text).not.toContain(LINE);
+    // Asked on the order's page already, when it was late: not a second time.
+    expect((await sent(tester, {}, true)).text).not.toContain(LINE);
   });
 
   it("follows the house rules", () => {

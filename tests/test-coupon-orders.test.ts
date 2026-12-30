@@ -202,9 +202,11 @@ describe("a test order", () => {
     const link = renderToStaticMarkup(await CouponPage({ params: Promise.resolve({ code: c.code }) }));
     expect(link).toContain("Make a test book");
     expect(link).toContain("Nothing is printed or sent.");
+    // Saving it, or signing in from its link, is what makes them a tester: said before either.
+    expect(link).toContain("It also makes you one of our testers");
     expect(link).toContain("It works for 2 test orders and has no cash value.");
     const bookId = await choose();
-    expect(renderToStaticMarkup(await BuyPage({ params: Promise.resolve({ id: bookId }), searchParams: Promise.resolve({}) }))).toMatch(/Coupon: Test order\.<\/span> It pays for everything, and nothing is printed or sent\./);
+    expect(renderToStaticMarkup(await BuyPage({ params: Promise.resolve({ id: bookId }), searchParams: Promise.resolve({}) }))).toMatch(/Coupon: Test order\.<\/span> It pays for everything, and nothing is printed or sent\. You&#x27;re one of our testers: tap Send feedback on any page/);
     const { order } = await buy();
     expect(await orderPage(order.id)).toContain("This is a test order, so nothing is printed or sent.");
     session.user = admin;

@@ -18,6 +18,9 @@ import { getStorage } from "../storage";
 import { containsCardNumber, redactSignInLinks } from "../support/service";
 import { aboutPage, askedAbout, FEEDBACK_STATUSES, isKind, isStatus, MAX_SCREENSHOTS, MESSAGE_MAX, NAME_MAX, NOTE_MAX, QUESTIONS, type FeedbackKind, type FeedbackStatus, type Question } from "./rules";
 
+/** A parcel nobody said has arrived is taken as there this long after its day, since many are a little late. */
+const LATE_MS = 3 * 24 * HOUR;
+
 /** One tester can send this many an hour: far more than anyone writes, and few enough to stop a runaway form. */
 const MAX_PER_HOUR = 40;
 
@@ -43,7 +46,7 @@ async function readScreenshots(files: Buffer[]): Promise<{ shots: Buffer[] } | {
   const shots: Buffer[] = [];
   for (const f of sent) {
     try {
-      shots.push((await normalizeEvidencePhoto(f)).data);
+      shots.push((await normalizeEvidencePhoto(f, { keepTall: true })).data);
     } catch (err) {
       return { problem: err instanceof PhotoProblem ? err.message : "One of the pictures couldn't be read. Please try a different one." };
     }
@@ -116,7 +119,7 @@ export async function shouldAsk(user: Pick<User, "id" | "testerAt">, question: Q
 export async function questionForOrder(user: Pick<User, "id" | "testerAt">, order: Pick<Order, "id" | "userId" | "provider" | "status" | "paidAt" | "estimatedArrival">): Promise<Question | null> {
   if (!user.testerAt || order.userId !== user.id || !order.paidAt) return null;
   // Some carriers never say a parcel arrived. Nothing arrives from a test order.
-  const arrived = order.status === "delivered" || (order.status === "shipped" && !!order.estimatedArrival && dayIsOver(order.estimatedArrival));
+  const arrived = order.status === "delivered" || (order.status === "shipped" && !!order.estimatedArrival && dayIsOver(order.estimatedArrival, new Date(Date.now() - LATE_MS)));
   if (arrived && !isTestOrder(order) && (await shouldAsk(user, "arrived", order.id))) return "arrived";
   return (await shouldAsk(user, "order", order.id)) ? "order" : null;
 }

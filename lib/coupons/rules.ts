@@ -69,7 +69,7 @@ export function couponPromise(c: CouponTerms): string {
       ? "It covers one whole book: the story, the pictures, one hardcover copy and standard shipping. You only pay if you want faster delivery or more copies."
       : "It covers one whole book: the story, the pictures and one hardcover copy. You pay for shipping, and for more copies if you want them.";
   if (c.kind === "amount") return `It takes ${dollars(c.amountCents ?? 0)} off your order.`;
-  if (c.kind === "test") return "It pays for a test order, so you can try every step: writing the story, painting the pictures, approving the book and following the order. Nothing is printed or sent.";
+  if (c.kind === "test") return "It pays for a test order, so you can try every step: writing the story, painting the pictures, approving the book and following the order. Nothing is printed or sent. It also makes you one of our testers: you'll see a Send feedback button on every page, and a few short questions you can skip.";
   return `It takes ${c.percent ?? 0}% off the price of your books. Shipping isn't included.`;
 }
 
