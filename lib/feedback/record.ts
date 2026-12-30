@@ -162,11 +162,11 @@ function folded(steps: RecordStep[]): RecordStep[] {
   return out;
 }
 
-/** The book as it is this moment. Null when it is gone. */
-export async function recordOfBook(bookId: string): Promise<BookRecord | null> {
+/** The book as it is this moment, with only the steps done by `until`. Null when it is gone. */
+export async function recordOfBook(bookId: string, until?: Date): Promise<BookRecord | null> {
   const book = await db.book.findUnique({
     where: { id: bookId },
-    include: { user: { select: { email: true } }, pages: { orderBy: { index: "asc" }, include: { versions: { orderBy: { version: "asc" } } } }, jobs: { where: MAKING, orderBy: { createdAt: "asc" } } },
+    include: { user: { select: { email: true } }, pages: { orderBy: { index: "asc" }, include: { versions: { orderBy: { version: "asc" } } } }, jobs: { where: { ...MAKING, ...(until ? { finishedAt: { lte: until } } : {}) }, orderBy: { createdAt: "asc" } } },
   });
   if (!book) return null;
   const options = (book.options ?? {}) as { starterId?: string };
@@ -219,7 +219,11 @@ export async function recordOfBook(bookId: string): Promise<BookRecord | null> {
   };
 }
 
-/** What a picture of a published sample is stored as. Never its public address: once the sample is published again, that leads to the new picture. */
+/**
+ * What a picture of a published sample is stored as. Its files stay for as long as a copy names them
+ * (isSampleCopied), whatever happens to the book they came from. Never its public address: once the sample is
+ * published again, that leads to the new picture.
+ */
 const storedAs = (address: string | null | undefined) => address?.replace(/^\//, "") ?? null;
 
 /** Without the plans for its pictures. */
@@ -229,17 +233,15 @@ function withoutPicturePlans(plan: unknown): unknown {
 }
 
 /**
- * A published sample as everyone reads it. That is a copy of the book it was made in (lib/samples/publish.ts),
- * which may have been changed or deleted since: then the words and pictures are the published ones, the steps
- * stop at that day, and the plan is the book's as it is now, if it is still there. Its pages are matched by
- * the words they had that day, in case they were moved since.
+ * A published sample as everyone reads it: the words and pictures are the published ones. How it was made comes
+ * from its book (lib/samples/publish.ts), if that is still there: the steps up to the day it was published, and
+ * the plan as it is now. The book's pages are matched by the words they had that day, in case they were moved since.
  */
 export async function recordOfSample(storyId: string): Promise<BookRecord | null> {
   const published = await db.sampleBook.findUnique({ where: { storyId } });
   if (!published) return null;
   const book = await db.book.findUnique({ where: { id: published.bookId }, include: { pages: { orderBy: { index: "asc" } } } });
-  const now = book && (await recordOfBook(book.id));
-  if (now && (await buildBookView(book, { resolveUrl: async () => "" })).contentKey === published.contentKey) return now;
+  const now = book && (await recordOfBook(book.id, published.publishedAt));
   const view = published.view as unknown as Partial<BookView>;
   const day = published.publishedAt.toISOString();
   const as = {
@@ -249,6 +251,7 @@ export async function recordOfSample(storyId: string): Promise<BookRecord | null
     title: published.title,
     status: "ready",
     backBlurb: view.backBlurb ?? null,
+    cover: storedAs(view.cover?.imageUrl),
   };
   const pages = (view.pages ?? []).filter((p) => p.half !== "right");
   const page = (p: PageView) => ({ kind: p.kind, number: p.storyNumber, words: p.text, layout: p.layout, picture: storedAs(p.imageUrl), status: "ready", score: null, issues: [], scene: null, changes: [] });
@@ -265,7 +268,6 @@ export async function recordOfSample(storyId: string): Promise<BookRecord | null
       others: [],
       drawings: [],
       dedication: null,
-      cover: storedAs(view.cover?.imageUrl),
       plan: null,
       pages: pages.map(page),
       pictureChanges: 0,
@@ -273,6 +275,7 @@ export async function recordOfSample(storyId: string): Promise<BookRecord | null
       steps: [],
     };
   }
+  const same = (await buildBookView(book, { resolveUrl: async () => "" })).contentKey === published.contentKey;
   const replanned = String((now.plan as { wholeRedraw?: { at?: unknown } } | null)?.wholeRedraw?.at ?? "") > day;
   const then = (x: RecordPage) => x.changes.find((c) => c.at > day) ?? x;
   const numbers = new Map<number, number>();
@@ -281,18 +284,25 @@ export async function recordOfSample(storyId: string): Promise<BookRecord | null
     if (!was || was.number === null || p.storyNumber === null) return page(p);
     numbers.set(was.number, p.storyNumber);
     const first = was.wasNumber ?? was.number;
-    // A page's earlier pictures stay in its history, so its own is there after the sample is published again.
-    return { ...page(p), ...(first === p.storyNumber ? {} : { wasNumber: first }), picture: then(was).picture ?? storedAs(p.imageUrl), scene: replanned ? null : was.scene, changes: was.changes.filter((c) => c.at <= day) };
+    const mine = page(p);
+    const { picture } = then(was);
+    return {
+      ...mine,
+      ...(first === p.storyNumber ? {} : { wasNumber: first }),
+      // What the check said of a picture that is still there.
+      ...(then(was) === was ? { status: was.status, score: was.score, issues: was.issues } : {}),
+      scene: replanned ? null : was.scene,
+      // The published picture has a file of its own: before a change of only the words it was the same one.
+      changes: was.changes.filter((c) => c.at <= day).map((c) => (c.picture === picture ? { ...c, picture: mine.picture } : c)),
+    };
   });
-  const steps = now.steps.filter((s) => s.at <= day);
   return {
     ...now,
     ...as,
-    published: replanned ? "replanned" : "changed",
-    cover: now.steps.some((s) => s.type === "book.cover" && s.at > day) ? storedAs(view.cover?.imageUrl) : now.cover,
+    ...(replanned ? { published: "replanned" as const } : same ? {} : { published: "changed" as const }),
     plan: replanned ? withoutPicturePlans(now.plan) : now.plan,
     pages: kept,
-    steps: steps.map((s) => (s.page ? { ...s, page: numbers.get(s.page) ?? s.page } : s)),
+    steps: now.steps.map((s) => (s.page ? { ...s, page: numbers.get(s.page) ?? s.page } : s)),
   };
 }
 
@@ -314,6 +324,16 @@ export async function recordOfPerson(personId: string): Promise<PersonRecord | n
 
 /** The link to a picture in a copy, for as long as someone may take to read the page. A published sample's pictures are small already. */
 export const pictureOf = async (key: string | null | undefined): Promise<string | null> => (!key ? null : key.startsWith("samples/") ? getStorage().signedUrl(key, 3600) : screenUrl(key, 3600));
+
+/** Whether a copy holds pictures of this published version of a sample (samplePicturePrefix), so they stay when it is replaced or taken down. Nobody can open them on the site any more. */
+export async function isSampleCopied(prefix: string): Promise<boolean> {
+  // Only a sample's copies belong to no book or person.
+  const rows = await db.feedbackRecord.findMany({ where: { bookId: null, childId: null }, select: { data: true } });
+  return rows.some(({ data }) => {
+    const { cover, pages } = data as unknown as BookRecord;
+    return [cover, ...pages.map((p) => p.picture)].some((key) => key?.startsWith(prefix));
+  });
+}
 
 /** Whether a tester wrote about this book: a cover that is replaced is then kept, as a page's earlier pictures always are. It goes with the book. */
 export const isWrittenAbout = async (bookId: string): Promise<boolean> => (await db.feedback.count({ where: { OR: [{ bookId }, { records: { some: { bookId } } }] } })) > 0;

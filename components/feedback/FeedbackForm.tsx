@@ -8,7 +8,7 @@ import type { Reading } from "@/components/feedback/reading";
 import { ScreenshotInput } from "@/components/feedback/ScreenshotInput";
 import { fillIn } from "@/components/feedback/trail";
 import { useSend } from "@/components/feedback/useSend";
-import { aboutPage, likelyAbout, MAX_SCREENSHOTS, MESSAGE_MAX } from "@/lib/feedback/rules";
+import { aboutPage, likelyAbout, MAX_SCREENSHOTS, MESSAGE_MAX, type FeedbackAbout, type FeedbackKind } from "@/lib/feedback/rules";
 
 /** What is copied along with a note, by what the page is about (lib/feedback/record.ts). */
 const ALSO = {
@@ -21,6 +21,9 @@ const ALSO = {
 /** What a note is about: the page they are on, and the story on it with the page of it in view. */
 type Place = { path: string; reading: Reading | null };
 const samePlace = (a: Place, b: Place) => a.path === b.path && a.reading?.ref === b.reading?.ref && String(a.reading?.page) === String(b.reading?.page);
+
+type Picks = { kind?: FeedbackKind; about?: FeedbackAbout; storyPage?: string };
+const pickedPage = (value: string | undefined) => (value === undefined || value === "all" ? value : Number(value));
 
 /**
  * A tester's note to us. `path` is the page it is about and `reading` the story on it. It is the same in the
@@ -39,13 +42,24 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
   /** Where they were when they started writing: they may look at another page before they send it. */
   const [place, setPlace] = useState<Place>({ path, reading });
   const [written, setWritten] = useState(false);
-  if (thanks && written) setWritten(false);
+  /** What they ticked and picked, to go along when nothing is written yet and they have moved on to another page. */
+  const [picks, setPicks] = useState<Picks>({});
+  /** The refused note they emptied and left: nothing of it comes back on another page's form. */
+  const [putAway, setPutAway] = useState<FeedbackState | null>(null);
+  if (thanks && (written || Object.keys(picks).length)) {
+    setWritten(false);
+    setPicks({});
+  }
   // A thank you that was read is put away with the window, so the next tap on the button has the form.
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
     if (!open && thanks) setSeen(sent);
-    if (open && !written) setPlace((was) => (samePlace(was, { path, reading }) ? was : { path, reading }));
+    if (open && !written && !samePlace(place, { path, reading })) {
+      setPlace({ path, reading });
+      setPutAway(state);
+      if (place.reading?.ref !== reading?.ref) setPicks(({ storyPage: _, ...rest }) => rest);
+    }
   }
   if (thanks) {
     return (
@@ -78,8 +92,9 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
   }
   const at = aboutPage(place.path);
   const what = place.reading || at.bookId || at.sampleOf ? "book" : at.orderId ? "order" : at.personId ? "person" : "nothing";
-  const typed = state?.message ? state.typed : undefined;
-  const problem = (field: FeedbackState["field"]) => (!busy && state?.field === field ? state?.message : undefined);
+  const refused = state?.message && state !== putAway ? state : null;
+  const typed = refused?.typed;
+  const problem = (field: FeedbackState["field"]) => (!busy && refused?.field === field ? refused?.message : undefined);
   return (
     <form
       // A fresh form for each note, and for each place while nothing is written.
@@ -102,9 +117,11 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
         fillIn(fd);
         send(fd);
       }}
-      // Words and pictures stay with the page they are about. Something only ticked goes along to the page they are on when they write.
+      // Words and pictures stay with the page they are about.
       onChange={(e) => {
         const fd = new FormData(e.currentTarget);
+        const { name, value } = e.target as unknown as HTMLInputElement;
+        if (name === "kind" || name === "about" || name === "storyPage") setPicks((was) => ({ ...was, [name]: value }));
         setWritten(!!String(fd.get("message")).trim() || fd.getAll("photos").some((f) => f instanceof File && f.size > 0));
       }}
       className="space-y-5"
@@ -112,9 +129,9 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
     >
       <input type="hidden" name="path" value={place.path} />
       <input type="hidden" name="reading" value={place.reading?.ref ?? ""} />
-      <KindPicker id="feedback-kind" chosen={typed?.kind} problem={problem("kind")} />
-      <AboutPicker id="feedback-about" chosen={typed?.about ?? (place.reading ? null : likelyAbout(place.path))} problem={problem("about")} />
-      {place.reading && <PagePicker pages={place.reading.pages} chosen={typed?.storyPage ?? place.reading.page} />}
+      <KindPicker id="feedback-kind" chosen={typed?.kind ?? picks.kind} problem={problem("kind")} />
+      <AboutPicker id="feedback-about" chosen={typed?.about ?? picks.about ?? (place.reading ? null : likelyAbout(place.path))} problem={problem("about")} />
+      {place.reading && <PagePicker pages={place.reading.pages} chosen={typed?.storyPage ?? pickedPage(picks.storyPage) ?? place.reading.page} />}
       <label className="block min-w-0">
         <span className="label">In your own words</span>
         <textarea
@@ -135,9 +152,9 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
         )}
       </label>
       <ScreenshotInput id="feedback-photos" problem={photoNote ?? problem("photos")} onPick={() => setPhotoNote(null)} />
-      {state?.message && !state.field && !busy && (
+      {refused && !refused.field && !busy && (
         <p className="ss-note ss-note--error" role="alert">
-          {state.message}
+          {refused.message}
         </p>
       )}
       <button className="ss-btn ss-btn--primary w-full sm:w-auto" disabled={busy} data-testid="feedback-send">

@@ -119,7 +119,7 @@ export async function publishedPictureKey(storyId: string, version: string, file
   return `${samplePicturePrefix(storyId, version)}${file}`;
 }
 
-/** Where an earlier version's picture is now that the sample was published again (its files are gone), or null. */
+/** Where an earlier version's picture is now that the sample was published again, or null. */
 export async function newerPictureUrl(storyId: string, version: string, file: string): Promise<string | null> {
   if (!STORY_ID.test(storyId) || !VERSION.test(version) || !PICTURE.test(file)) return null;
   const row = await db.sampleBook.findUnique({ where: { storyId }, select: { version: true } });

@@ -205,6 +205,29 @@ test("nothing is lost when the signal drops, or when Back or a stray tap is used
   await db.feedback.deleteMany({ where: { message: words } });
 });
 
+test("a refused note that was emptied doesn't come back on another page", async ({ page }) => {
+  const user = await me();
+  await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
+  const box = page.getByTestId("feedback-window");
+  await page.goto("/orders");
+  await codeReady(page);
+  await page.getByTestId("send-feedback").click();
+  await box.getByText("Problem").click();
+  await box.getByText("The website").click();
+  await box.getByTestId("feedback-message").fill("My card is 4242 4242 4242 4242");
+  await box.getByTestId("feedback-send").click();
+  await expect(box.getByRole("alert")).toContainText("That looks like a card number.");
+  await box.getByTestId("feedback-message").fill("");
+  await box.getByTestId("feedback-close").click();
+  await page.evaluate(() => (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push("/account"));
+  await expect(page).toHaveURL(/\/account$/);
+  await page.getByTestId("send-feedback").click();
+  await expect(box.locator("input[name=path]")).toHaveValue("/account");
+  await expect(box.getByTestId("feedback-message")).toHaveValue("");
+  await expect(box.getByRole("alert")).toHaveCount(0);
+  await expect(box.getByRole("radio", { name: "Problem" })).toBeChecked();
+});
+
 test("closing the window never calls off a save going on behind it, nor leaves a step in the history", async ({ page }) => {
   const user = await me();
   await db.user.update({ where: { id: user.id }, data: { testerAt: null } });
@@ -243,6 +266,16 @@ test("closing the window never calls off a save going on behind it, nor leaves a
   await expect(box).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: /Photos of/ })).toBeVisible({ timeout: 20_000 });
   const child = await db.childProfile.findFirstOrThrow({ where: { firstName: name } });
+
+  // A page that wasn't found is put together in the browser, where the same goes: it closes, and opens again.
+  await page.goto("/orders/not-an-order");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await button.click();
+    await expect(box).toBeVisible();
+    await box.getByTestId("feedback-close").click();
+    await expect(box).toBeHidden();
+  }
 
   // Loaded again with the window open, as the form asks after an update: one Back still leaves the page.
   await page.goto("/orders");
@@ -409,6 +442,8 @@ test("a tester says a page is confusing, and an admin sees that page and how the
   };
   await open();
   await expect(picked).toHaveValue("0");
+  // What is only ticked goes along to the page they turn to, and the page picked for them is the new one.
+  await box.getByText("Confusing").click();
   await box.getByTestId("feedback-close").click();
   let on = "0";
   for (let i = 0; i < 12 && !(Number(on) > 1); i++) {
@@ -419,6 +454,7 @@ test("a tester says a page is confusing, and an admin sees that page and how the
     const two = /^Page (\d+) or page \d+\?$/.exec(((await picked.locator("option:checked").textContent()) ?? "").trim());
     if (info.project.name === "phone") expect(two).toBeNull();
     if (two) await expect(picked).toHaveJSProperty("required", true);
+    await expect(box.getByRole("radio", { name: "Confusing" })).toBeChecked();
     on = two ? two[1] : await picked.inputValue();
     await box.getByTestId("feedback-close").click();
     await expect(box).toBeHidden();

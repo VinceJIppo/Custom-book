@@ -112,7 +112,7 @@ describe("the copy kept with feedback about a book", () => {
     await db.sampleBook.create({ data: { storyId: "teddys-kite", bookId: sample.id, title: "Sample", cover: "cover.webp", view: view as unknown as Prisma.InputJsonValue, version: "v1", contentKey: view.contentKey, publishedAt: new Date(Date.now() + 1000) } });
     for (const where of [{ path: "/examples/teddys-kite" }, { path: "/books/new", reading: "sample-teddys-kite" }]) {
       const f = await send({ ...where, storyPage: "2" });
-      expect(f).toMatchObject({ bookId: sample.id, storyPage: 2, records: [{ bookId: null, data: { sample: true, title: sample.title } }] });
+      expect(f).toMatchObject({ bookId: sample.id, storyPage: 2, records: [{ bookId: null, data: { sample: true, title: "Sample", status: "ready", plan: expect.any(Object), cover: `samples/teddys-kite/v1/${sample.coverImageKey!.split("/").at(-1)}` } }] });
       expect(f.records[0].data).not.toHaveProperty("published");
     }
     // Its book is changed after it was published: everyone still reads the published words, with that book's plan.
@@ -120,7 +120,7 @@ describe("the copy kept with feedback about a book", () => {
     await db.page.update({ where: { id: sample.pages[1].id }, data: { text: "New words nobody has read.", version: { increment: 1 } } });
     const changed = (await send({ path: "/examples/teddys-kite", storyPage: "2" })).records[0].data as unknown as BookRecord;
     expect(changed).toMatchObject({ published: "changed", title: "Sample", sample: true, plan: expect.any(Object) });
-    expect(changed.pages.find((p) => p.number === 2)).toMatchObject({ words, picture: sample.pages[1].imageKey, scene: expect.any(Object) });
+    expect(changed.pages.find((p) => p.number === 2)).toMatchObject({ words, picture: `samples/teddys-kite/v1/${sample.pages[1].imageKey!.split("/").at(-1)}`, scene: expect.any(Object) });
     expect(JSON.stringify(changed.pages)).not.toContain("New words nobody has read.");
     // The sample is made again from the start: what was said about the old one still shows it.
     await db.book.delete({ where: { id: sample.id } });
@@ -159,12 +159,17 @@ describe("the copy kept with feedback about a book", () => {
     await db.sampleBook.create({ data: { storyId: "teddys-kite", bookId: book.id, title: "Sample", cover: "cover.webp", view: view as unknown as Prisma.InputJsonValue, version: "v1", contentKey: view.contentKey, publishedAt: new Date() } });
     await new Promise((r) => setTimeout(r, 5));
     expect((await movePage(owner, one.id, "down")).ok).toBe(true);
-    await db.generationJob.create({ data: { type: "page.illustrate", status: "succeeded", payload: { note: "since then" }, userId: owner, bookId: book.id, pageId: one.id } });
+    await db.generationJob.create({ data: { type: "page.illustrate", status: "succeeded", finishedAt: new Date(), payload: { note: "since then" }, userId: owner, bookId: book.id, pageId: one.id } });
+    // A cover that is painted by trying an old step again isn't the one they saw.
+    await db.generationJob.updateMany({ where: { bookId: book.id, type: "book.cover" }, data: { finishedAt: new Date() } });
+    await db.book.update({ where: { id: book.id }, data: { coverImageKey: "users/x/another-cover.png" } });
     const r = (await recordOfSample("teddys-kite"))!;
-    expect(r).toMatchObject({ published: "changed", status: "ready", cover: book.coverImageKey });
+    const own = (key: string | null) => `samples/teddys-kite/v1/${key!.split("/").at(-1)}`;
+    expect(r).toMatchObject({ published: "changed", status: "ready", cover: own(book.coverImageKey) });
+    expect(r.steps.map((s) => s.type)).not.toContain("book.cover");
     const m = making(r, () => "noon");
-    expect(m.pages[1]).toMatchObject({ words: "The first page has new words.", picture: one.imageKey, firstWords: one.text, earlier: [] });
-    expect(m.pages[2]).toMatchObject({ words: two.text, picture: two.imageKey });
+    expect(m.pages[1]).toMatchObject({ words: "The first page has new words.", picture: own(one.imageKey), firstWords: one.text, earlier: [] });
+    expect(m.pages[2]).toMatchObject({ words: two.text, picture: own(two.imageKey) });
     expect(m.pages.flatMap((p) => p.plan.filter(([n]) => n === "Moved"))).toEqual([]);
     // Each keeps its own steps, up to that day.
     expect(m.pages[1].history.filter((h) => h.includes("Painted the picture"))).toHaveLength(1);

@@ -58,6 +58,8 @@ import { publishSample, takeSampleDown } from "@/lib/samples/publish";
 import { sampleProgress, sampleStages, sampleState } from "@/lib/samples/state";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import { freeAllowanceLeft, spendProblem } from "@/lib/spending";
+import { recordOfSample, type BookRecord } from "@/lib/feedback/record";
+import { sendFeedback } from "@/lib/feedback/service";
 import { getStorage } from "@/lib/storage";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { watchStamp } from "@/lib/watch/stamps";
@@ -486,6 +488,32 @@ describe("publishing a sample", () => {
     expect([moved.status, moved.headers.get("location"), moved.headers.get("cache-control")]).toEqual([307, second.cover.imageUrl, "no-store"]);
     expect(await getStorage().exists(first.cover.imageUrl!.slice(1))).toBe(false);
     expect(await adminPage(SOLO)).not.toContain("publish-sample");
+  });
+
+  it("a version a tester wrote about keeps its pictures for their feedback, but not for the public", async () => {
+    await made();
+    await publishSample(SOLO);
+    const first = (await sampleBook(SOLO))!;
+    const tester = { ...(await makeUser("tester@example.com")), testerAt: new Date() };
+    expect((await sendFeedback({ user: tester, kind: "problem", about: "pictures", message: "Her lamp is gone", path: `/examples/${SOLO}`, storyPage: "3" } as never)).ok).toBe(true);
+    const { cover: kept, pages } = (await db.feedbackRecord.findFirstOrThrow()).data as unknown as BookRecord;
+    const pictures = [kept, ...pages.map((p) => p.picture)].filter((k): k is string => !!k);
+    expect(pictures.length).toBeGreaterThan(5);
+    const allThere = async () => (await Promise.all(pictures.map((k) => getStorage().exists(k)))).every(Boolean);
+    // Made again from the start, then published over it, then taken down.
+    expect(await startSampleOver(SOLO)).toEqual({ ok: true });
+    await finish();
+    expect(await allThere()).toBe(true);
+    expect((await recordOfSample(SOLO))!.published).toBe("gone");
+    expect(await publishSample(SOLO)).toEqual({ ok: true });
+    const second = (await sampleBook(SOLO))!;
+    expect(await allThere()).toBe(true);
+    expect((await cover(first.cover.imageUrl!)).status).toBe(307);
+    expect(await takeSampleDown(SOLO)).toEqual({ ok: true });
+    expect(await allThere()).toBe(true);
+    expect((await cover(first.cover.imageUrl!)).status).toBe(404);
+    // Nobody wrote about the second one.
+    expect(await getStorage().exists(second.cover.imageUrl!.slice(1))).toBe(false);
   });
 
   it("two presses at once publish one whole version", async () => {

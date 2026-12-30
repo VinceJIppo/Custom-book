@@ -9,6 +9,7 @@ import { buildBookView } from "../books/view";
 import type { BookView } from "../books/viewTypes";
 import { db } from "../db";
 import { screenKeyFor } from "../images/screen";
+import { isSampleCopied } from "../feedback/record";
 import { errorMessage, log } from "../log";
 import { getStorage } from "../storage";
 import { forgetSamples, samplePicturePrefix, samplePictureUrl } from "./index";
@@ -49,6 +50,13 @@ const dropFiles = (prefix: string) =>
   getStorage()
     .deletePrefix(prefix)
     .catch((err) => log.warn("Couldn't delete the pictures of an earlier sample", { prefix, err: errorMessage(err) }));
+
+/** Deletes the pictures of a version that isn't public any more, unless a tester wrote about it: their feedback still shows them. */
+async function dropVersion(storyId: string, version: string) {
+  const prefix = samplePicturePrefix(storyId, version);
+  // When that can't be told now, a few small pictures of made-up people stay behind.
+  if (!(await isSampleCopied(prefix).catch(() => true))) await dropFiles(prefix);
+}
 
 export async function publishSample(storyId: string): Promise<SampleResult> {
   const state = await sampleState(storyId);
@@ -102,7 +110,7 @@ export async function publishSample(storyId: string): Promise<SampleResult> {
     return { ok: false, message: "We couldn't publish this sample just now, so nothing changed. Please try again." };
   }
   forgetSamples();
-  if (before) await dropFiles(samplePicturePrefix(storyId, before.version));
+  if (before) await dropVersion(storyId, before.version);
   return { ok: true };
 }
 
@@ -113,6 +121,6 @@ export async function takeSampleDown(storyId: string): Promise<SampleResult> {
   const gone = await db.sampleBook.deleteMany({ where: { storyId, version: row.version } });
   if (!gone.count) return { ok: false, message: "This sample was published again at the same moment. Look at the page, then try again." };
   forgetSamples();
-  await dropFiles(samplePicturePrefix(storyId, row.version));
+  await dropVersion(storyId, row.version);
   return { ok: true };
 }
