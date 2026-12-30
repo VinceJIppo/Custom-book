@@ -29,6 +29,7 @@ import {
   type Usage,
 } from "../../providers/types";
 import { toReference } from "../../images/process";
+import { isWrittenAbout } from "../../feedback/record";
 import { deleteWithScreenCopy, storeScreenCopy } from "../../images/screen";
 import { checkCeilingUsd, withCostCeiling } from "../../cost/ceiling";
 import { VISION_CHECK_USD } from "../../cost/prices";
@@ -1112,7 +1113,7 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
       await removeStored([key]);
       return { usage: r.usage, result: { gone: true } };
     }
-    if (fresh.coverImageKey && fresh.coverImageKey !== key) await deleteWithScreenCopy(fresh.coverImageKey);
+    if (fresh.coverImageKey && fresh.coverImageKey !== key && !(await isWrittenAbout(book.id))) await deleteWithScreenCopy(fresh.coverImageKey);
     // This job is still "running" here: it tells the book not to wait for itself.
     await maybeFinalizeBook(book.id, { coverJobId: job.id });
     return { usage: r.usage, result: { key, qaScore: r.qaScore } };

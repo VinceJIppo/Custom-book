@@ -24,6 +24,7 @@ import { saveTimeZone, timeZoneToSave } from "@/lib/time";
 import { afterAnswer } from "@/lib/afterAnswer";
 import { CodeReady } from "@/components/brand/CodeReady";
 import { FeedbackButton } from "@/components/feedback/FeedbackButton";
+import { STEP_BACK_SCRIPT } from "@/components/feedback/stepBack";
 import { RememberInstalledApp } from "@/components/homeScreen/RememberInstalledApp";
 import { KeepInstalledMark } from "@/components/homeScreen/KeepInstalledMark";
 import { unstable_rethrow } from "next/navigation";
@@ -104,6 +105,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: CODE_GUARD_SCRIPT }} />
         {/* The browser's time zone, for the server to show times in it (lib/time). */}
         <script dangerouslySetInnerHTML={{ __html: TIME_ZONE_SCRIPT }} />
+        {/* Hears of a step back before the page's router, for the testers' feedback window. */}
+        <script dangerouslySetInnerHTML={{ __html: STEP_BACK_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
         <StarSymbol />

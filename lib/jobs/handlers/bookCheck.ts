@@ -169,6 +169,7 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
   return afterPaid(res.usage, async () => {
     const n = book.pages.filter((p) => p.storyNumber != null).length;
     const plan = pagesToFix(res.value.breaks, n, mode);
+    const moved = book.pages.flatMap((p) => (p.storyNumber != null && p.firstNumber != null && p.firstNumber !== p.storyNumber ? [[p.storyNumber, p.firstNumber]] : []));
     const outcome = await db.$transaction(async (tx) => {
       const fresh = await tx.book.findUnique({ where: { id: book.id }, select: { status: true, outline: true } });
       const outline = (fresh?.outline ?? null) as { bookCheck?: unknown } | null;
@@ -207,7 +208,8 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
         data: {
           outline: {
             ...(fresh.outline as object),
-            bookCheck: { key, at: new Date().toISOString(), mode, breaks: res.value.breaks, planGaps: res.value.planGaps, redrawn, flagged },
+            // moved: the numbers here are the ones the pages have now. A page moved before has another in the story's own plan.
+            bookCheck: { key, at: new Date().toISOString(), mode, breaks: res.value.breaks, planGaps: res.value.planGaps, redrawn, flagged, ...(moved.length ? { moved: Object.fromEntries(moved) } : {}) },
           } as unknown as Prisma.InputJsonValue,
         },
       });

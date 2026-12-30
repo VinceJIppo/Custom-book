@@ -29,7 +29,7 @@ import { accountBlockOf, giveBackCheck, PHOTO_CHECKS_PAUSED } from "../ai/accoun
 import type { FaceBox, PhotoCheck, PhotoSubject } from "../providers/vision/types";
 import type { ImageData } from "../providers/types";
 import { isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../schemas/child";
-import { forgetDrawing } from "../feedback/record";
+import { forgetDrawing, writtenAboutDrawings } from "../feedback/record";
 import { SHEET_NOTE_MAX } from "./limits";
 import { chosenDrawingKey, sayWhatChanges } from "./fromDrawing";
 
@@ -444,8 +444,9 @@ export async function approveSheetOption(userId: string, sheetId: string, index:
   if (!c) return { ok: true, deletedPhotos: 0 };
   // The clean-up is slow storage work with no money decision in it, so it runs after the lock is released.
   // Unchosen options and the earlier tries' drawings are no longer needed (they still count as tries).
-  for (const key of c.unchosenKeys) await deleteWithScreenCopy(key);
-  for (const key of c.passedOverKeys) await deleteWithScreenCopy(key);
+  // What a tester wrote about stays with their feedback.
+  const writtenAbout = await writtenAboutDrawings(c.childId);
+  for (const key of [...c.unchosenKeys, ...c.passedOverKeys]) if (!writtenAbout.has(key)) await deleteWithScreenCopy(key);
   // Only the photos this drawing was made from: one added while it was being drawn stays.
   return { ok: true, deletedPhotos: c.deleteOriginals ? await deletePhotosUpTo(c.childId, c.photosAt) : 0 };
 }

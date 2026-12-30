@@ -26,7 +26,7 @@ html:has(.ss-feedback) :is(.ss-code-note, .ss-bottom-note) {
 html:has(.gift-stage) .ss-feedback {
   z-index: 41;
 }
-html:has(.ss-feedback) .gift-stage__inner {
+html:has(.ss-feedback) :is(.gift-go, .gift-stage--pile .gift-stage__inner) {
   padding-bottom: var(--feedback-room);
 }
 

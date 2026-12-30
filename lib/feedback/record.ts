@@ -10,12 +10,13 @@
  */
 import type { GenerationJob, Prisma } from "@prisma/client";
 import { buildBookView } from "../books/view";
-import type { BookView } from "../books/viewTypes";
+import type { BookView, PageView } from "../books/viewTypes";
 import { db } from "../db";
 import type { RecordedUsage } from "../jobs/queue";
 import { SAMPLES_EMAIL } from "../samples/account";
 import { storyOf } from "../samples";
 import { screenUrl } from "../images/screen";
+import { getStorage } from "../storage";
 import { errorMessage, log } from "../log";
 
 /** The jobs that make a book or a character, in plain words. The rest (looking after an order, cleaning up) say nothing about how it came out. */
@@ -98,10 +99,11 @@ export interface BookRecord {
   sample: boolean;
   /** An admin picked the book later, so it is as it was then and not when it was said. */
   picked?: boolean;
-  /** For a published sample: the book it was made in has been changed or deleted since, so only the words and pictures are what they read. */
-  published?: "changed" | "gone";
+  /** For a published sample: what happened since to the book it was made in, so only the words and pictures are what they read. "replanned": all its pictures were planned and drawn again. */
+  published?: "changed" | "replanned" | "gone";
   title: string;
   status: string;
+  /** "" when that isn't known any more. */
   startedAt: string;
   style: string;
   size: string;
@@ -190,7 +192,7 @@ export async function recordOfBook(bookId: string): Promise<BookRecord | null> {
     star,
     others,
     drawings: drawn.flatMap(({ name, sheetId }) => {
-      const s = sheets.find((x) => x.id === sheetId);
+      const s = sheets.find((x) => x.id === sheetId && x.status !== "deleted");
       const keys = (s?.imageKeys ?? []) as string[];
       return s ? [{ name, picture: keys[s.selectedIndex ?? 0] ?? null, style: s.style, round: s.round }] : [];
     }),
@@ -217,10 +219,20 @@ export async function recordOfBook(bookId: string): Promise<BookRecord | null> {
   };
 }
 
+/** What a picture of a published sample is stored as. Never its public address: once the sample is published again, that leads to the new picture. */
+const storedAs = (address: string | null | undefined) => address?.replace(/^\//, "") ?? null;
+
+/** Without the plans for its pictures. */
+function withoutPicturePlans(plan: unknown): unknown {
+  const { set: _set, coverScene: _cover, bookCheck: _check, ...rest } = (plan ?? {}) as Record<string, unknown>;
+  return rest;
+}
+
 /**
  * A published sample as everyone reads it. That is a copy of the book it was made in (lib/samples/publish.ts),
- * which may have been changed or deleted since: then the words and pictures come from the published copy, and
- * the plan and the steps up to that day from the book if it is still there.
+ * which may have been changed or deleted since: then the words and pictures are the published ones, the steps
+ * stop at that day, and the plan is the book's as it is now, if it is still there. Its pages are matched by
+ * the words they had that day, in case they were moved since.
  */
 export async function recordOfSample(storyId: string): Promise<BookRecord | null> {
   const published = await db.sampleBook.findUnique({ where: { storyId } });
@@ -230,45 +242,57 @@ export async function recordOfSample(storyId: string): Promise<BookRecord | null
   if (now && (await buildBookView(book, { resolveUrl: async () => "" })).contentKey === published.contentKey) return now;
   const view = published.view as unknown as Partial<BookView>;
   const day = published.publishedAt.toISOString();
-  const starter = storyOf(storyId)?.starter ?? null;
-  const base: BookRecord = now ?? {
-    kind: "book",
+  const as = {
+    kind: "book" as const,
     at: new Date().toISOString(),
     sample: true,
-    title: "",
-    status: "ready",
-    startedAt: day,
-    style: view.style ?? "",
-    size: view.trim?.id ?? "",
-    options: { readingLevel: view.readingLevel },
-    theme: { id: "", name: view.themeName ?? "", starter },
-    star: { firstName: view.childName },
-    others: [],
-    drawings: [],
-    dedication: null,
-    backBlurb: null,
-    cover: null,
-    plan: null,
-    pages: [],
-    pictureChanges: 0,
-    storyRewrites: 0,
-    steps: [],
-  };
-  return {
-    ...base,
-    published: now ? "changed" : "gone",
     title: published.title,
+    status: "ready",
     backBlurb: view.backBlurb ?? null,
-    cover: view.cover?.imageUrl ?? null,
-    pages: (view.pages ?? [])
-      .filter((p) => p.half !== "right")
-      .map((p) => {
-        // The same words, in case the pages were moved since.
-        const was = p.storyNumber === null ? undefined : (base.pages.find((x) => x.number !== null && x.words === p.text) ?? base.pages.find((x) => x.number === p.storyNumber));
-        const changes = (was?.changes ?? []).filter((c) => c.at <= day);
-        return { kind: p.kind, number: p.storyNumber, ...(was?.wasNumber ? { wasNumber: was.wasNumber } : {}), words: p.text, layout: p.layout, picture: p.imageUrl, status: "ready", score: null, issues: [], scene: was?.scene ?? null, changes };
-      }),
-    steps: base.steps.filter((s) => s.at <= day),
+  };
+  const pages = (view.pages ?? []).filter((p) => p.half !== "right");
+  const page = (p: PageView) => ({ kind: p.kind, number: p.storyNumber, words: p.text, layout: p.layout, picture: storedAs(p.imageUrl), status: "ready", score: null, issues: [], scene: null, changes: [] });
+  if (!now) {
+    return {
+      ...as,
+      published: "gone",
+      startedAt: "",
+      style: view.style ?? "",
+      size: view.trim?.id ?? "",
+      options: { readingLevel: view.readingLevel },
+      theme: { id: "", name: view.themeName ?? "", starter: storyOf(storyId)?.starter ?? null },
+      star: { firstName: view.childName },
+      others: [],
+      drawings: [],
+      dedication: null,
+      cover: storedAs(view.cover?.imageUrl),
+      plan: null,
+      pages: pages.map(page),
+      pictureChanges: 0,
+      storyRewrites: 0,
+      steps: [],
+    };
+  }
+  const replanned = String((now.plan as { wholeRedraw?: { at?: unknown } } | null)?.wholeRedraw?.at ?? "") > day;
+  const then = (x: RecordPage) => x.changes.find((c) => c.at > day) ?? x;
+  const numbers = new Map<number, number>();
+  const kept = pages.map((p): RecordPage => {
+    const was = p.storyNumber === null ? undefined : (now.pages.find((x) => x.number !== null && !numbers.has(x.number) && then(x).words === p.text) ?? now.pages.find((x) => x.number === p.storyNumber));
+    if (!was || was.number === null || p.storyNumber === null) return page(p);
+    numbers.set(was.number, p.storyNumber);
+    const first = was.wasNumber ?? was.number;
+    // A page's earlier pictures stay in its history, so its own is there after the sample is published again.
+    return { ...page(p), ...(first === p.storyNumber ? {} : { wasNumber: first }), picture: then(was).picture ?? storedAs(p.imageUrl), scene: replanned ? null : was.scene, changes: was.changes.filter((c) => c.at <= day) };
+  });
+  const steps = now.steps.filter((s) => s.at <= day);
+  return {
+    ...now,
+    ...as,
+    published: replanned ? "replanned" : "changed",
+    cover: now.steps.some((s) => s.type === "book.cover" && s.at > day) ? storedAs(view.cover?.imageUrl) : now.cover,
+    plan: replanned ? withoutPicturePlans(now.plan) : now.plan,
+    pages: kept,
+    steps: steps.map((s) => (s.page ? { ...s, page: numbers.get(s.page) ?? s.page } : s)),
   };
 }
 
@@ -288,8 +312,17 @@ export async function recordOfPerson(personId: string): Promise<PersonRecord | n
   };
 }
 
-/** The link to a picture in a copy, for as long as someone may take to read the page. A published sample's pictures are everyone's, at an address of their own. */
-export const pictureOf = async (key: string | null | undefined): Promise<string | null> => (!key ? null : key.startsWith("/") ? key : screenUrl(key, 3600));
+/** The link to a picture in a copy, for as long as someone may take to read the page. A published sample's pictures are small already. */
+export const pictureOf = async (key: string | null | undefined): Promise<string | null> => (!key ? null : key.startsWith("samples/") ? getStorage().signedUrl(key, 3600) : screenUrl(key, 3600));
+
+/** Whether a tester wrote about this book: a cover that is replaced is then kept, as a page's earlier pictures always are. It goes with the book. */
+export const isWrittenAbout = async (bookId: string): Promise<boolean> => (await db.feedback.count({ where: { OR: [{ bookId }, { records: { some: { bookId } } }] } })) > 0;
+
+/** The drawings of someone that a tester wrote about, chosen or not. They go with the drawing or the person. */
+export async function writtenAboutDrawings(personId: string): Promise<Set<string>> {
+  const rows = await db.feedbackRecord.findMany({ where: { childId: personId }, select: { data: true } });
+  return new Set(rows.flatMap((r) => ((r.data as unknown as PersonRecord).drawings ?? []).flatMap((d) => d.pictures)));
+}
 
 /** Takes one set of drawings that is being deleted out of the copies about that person, and a copy with none left goes too. */
 export async function forgetDrawing(tx: Prisma.TransactionClient, personId: string, sheetId: string): Promise<void> {

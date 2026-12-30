@@ -145,15 +145,15 @@ export function making(r: BookRecord, when: (iso: string) => string): Making {
   const check = obj(p.bookCheck);
   const scenes = obj(p);
   const ROUND: Record<string, string> = { draft: "First draft", rewrite: "Second draft", verse: "In rhyme" };
-  // What the checks say goes by the numbers of that time. A redraw of the whole book checks it with the numbers it has then.
+  // The story's checks go by the numbers the pages were written as, and the check of the pictures by the ones they had that day.
   const now = new Map(r.pages.flatMap((x) => (x.wasNumber && x.number ? [[x.wasNumber, x.number] as const] : [])));
   const pageOf = (n: unknown) => (typeof n === "number" ? (now.get(n) ?? n) : 0);
-  const checkedPage = (n: unknown) => (p.wholeRedraw ? Number(n) || 0 : pageOf(n));
+  const checkedPage = (n: unknown) => pageOf(obj(check.moved)[String(n)] ?? n);
   const at = (n: number) => (n > 0 ? `Page ${n}: ` : "");
   const set = obj(p.set);
   const wordsBefore = (page: RecordPage, i: number) => {
     const { words } = page.changes[i];
-    return i > 0 && words !== page.changes[i - 1].words && words !== (page.changes[i + 1]?.words ?? page.words) ? `. The words before: "${words}"` : "";
+    return i > 0 && words !== page.changes[0].words && words !== (page.changes[i + 1]?.words ?? page.words) ? `. The words before: "${words}"` : "";
   };
   const historyOf = (n: number, page?: RecordPage) =>
     [...(page?.changes ?? []).map((c, i) => ({ at: c.at, line: `${when(c.at)}: ${c.note || "Changed"} (version ${c.version} until then)${wordsBefore(page!, i)}` })), ...r.steps.filter((s) => s.page === n).map((s) => ({ at: s.at, line: stepLine({ ...s, page: null }, when) }))]
@@ -286,7 +286,8 @@ const row = ([name, says]: Fact) => `${name}: ${says}`;
 export const copyNote = (r: BookRecord): string =>
   [
     r.picked && "An admin picked the book later, so it may have changed after they said this.",
-    r.published && `This is the sample as everyone read it. The book it was made in has been ${r.published === "gone" ? "deleted since, so how it was made isn't here" : "changed since, so the plan and the steps are from the day it was published"}.`,
+    r.published && `This is the sample as everyone read it. The book it was made in has been ${r.published === "gone" ? "deleted since, so how it was made isn't here" : "changed since: the steps stop at the day it was published, and the plan is the book's as it is now"}.`,
+    r.published === "replanned" && "Its pictures were all planned again after that day, so those plans are left out.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -298,7 +299,7 @@ export function asText(f: { kind: string; about: string; message: string; storyP
     `# ${m.title}`,
     "",
     ...block("What the tester said", [`${KIND_LABELS[f.kind as FeedbackKind] ?? f.kind}, about: ${ABOUT_LABELS[f.about as FeedbackAbout] ?? f.about}${f.storyPage === null ? "" : ` (${pageLabel(f.storyPage)})`}`, f.message, ...(f.device ? [`Using: ${f.device}`] : [])]),
-    ...block("The book then", [`${m.state}, copied ${when(r.at)}, started ${when(r.startedAt)}${r.sample ? ". One of our sample books" : ""}`, copyNote(r)].filter(Boolean)),
+    ...block("The book then", [`${m.state}, copied ${when(r.at)}${r.startedAt && `, started ${when(r.startedAt)}`}${r.sample ? ". One of our sample books" : ""}`, copyNote(r)].filter(Boolean)),
     ...block("What was chosen", m.chosen.map(row)),
     ...block("Who is in it", m.people.map(row)),
     ...block("The plan", m.plan.map(row)),

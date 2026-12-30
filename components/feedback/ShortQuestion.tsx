@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { answerQuestionAction, type FeedbackState } from "@/app/feedback/actions";
 import { PagePicker } from "@/components/feedback/PagePicker";
-import { fillIn } from "@/components/feedback/trail";
+import { fillIn, whenSignedOut } from "@/components/feedback/trail";
 import { useSend } from "@/components/feedback/useSend";
 import { askedAbout, MESSAGE_MAX, QUESTIONS, type Question, type StoryPageChoice } from "@/lib/feedback/rules";
 
@@ -11,6 +11,10 @@ import { askedAbout, MESSAGE_MAX, QUESTIONS, type Question, type StoryPageChoice
 const answered = new Set<string>();
 /** What was half written: the page around the question may change under it, such as when the words are approved. */
 const drafts = new Map<string, { message: string; page?: number | "all" }>();
+whenSignedOut(() => {
+  answered.clear();
+  drafts.clear();
+});
 
 /**
  * One short question for a tester, with a way to skip it. `id`: the book or the order it is about, and `pages`

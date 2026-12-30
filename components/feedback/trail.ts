@@ -8,6 +8,7 @@ import { keptPath, TRAIL_MAX, type TrailStep } from "@/lib/feedback/rules";
 
 const KEY = "ss-feedback-trail";
 let following = false;
+const atSignOut = new Set<() => void>();
 
 const read = (): TrailStep[] => {
   try {
@@ -34,6 +35,9 @@ export function noteError(err: unknown) {
   if (error && read().at(-1)?.error !== error) add({ error });
 }
 
+/** Something else this tab remembers of a tester, to forget with the rest when they sign out. */
+export const whenSignedOut = (forget: () => void) => atSignOut.add(forget);
+
 /** Starts noting errors on every page of this tab. Returns how to stop, which is when they sign out: whoever is next in this tab doesn't send what they did. */
 export function followTrail() {
   following = true;
@@ -47,8 +51,10 @@ export function followTrail() {
     following = false;
     // React may take the button away and put it straight back.
     setTimeout(() => {
+      if (following) return;
+      atSignOut.forEach((forget) => forget());
       try {
-        if (!following) sessionStorage.removeItem(KEY);
+        sessionStorage.removeItem(KEY);
       } catch {
         // Storage is off: nothing was kept.
       }

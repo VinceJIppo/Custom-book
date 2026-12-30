@@ -18,6 +18,7 @@ import { getStorage } from "../storage";
 import { containsCardNumber, redactSignInLinks } from "../support/service";
 import { storyPagesOf } from "../books/viewTypes";
 import { sampleBook } from "../samples";
+import { bookEditor } from "../samples/editor";
 import { keepRecords } from "./record";
 import {
   aboutPage,
@@ -108,10 +109,14 @@ interface Theirs {
   personId: string | null;
   sampleOf: string | null;
 }
-/** Their own book, order or person, or a sample book, which is everyone's to read. Nothing otherwise: an address can name anybody's. */
-async function theirs(userId: string, about: PageAbout): Promise<Theirs> {
+/**
+ * Their own book, order or person, or a sample book, which is everyone's to read. For an admin also a sample
+ * that isn't published yet. Nothing otherwise: an address can name anybody's.
+ */
+async function theirs(user: Pick<User, "id" | "email">, about: PageAbout): Promise<Theirs> {
+  const userId = user.id;
   const [book, sample, order, person] = await Promise.all([
-    about.bookId ? db.book.findFirst({ where: { id: about.bookId, userId }, select: { id: true } }) : null,
+    about.bookId ? db.book.findFirst({ where: { id: about.bookId, userId: (await bookEditor(user, about.bookId)).id }, select: { id: true } }) : null,
     about.sampleOf ? db.sampleBook.findUnique({ where: { storyId: about.sampleOf }, select: { bookId: true } }) : null,
     about.orderId ? db.order.findFirst({ where: { id: about.orderId, userId }, select: { id: true } }) : null,
     about.personId ? db.childProfile.findFirst({ where: { id: about.personId, userId }, select: { id: true } }) : null,
@@ -128,6 +133,7 @@ const readerAbout = (ref: string | undefined): PageAbout => (!ref ? {} : ref.sta
 async function storyPage({ bookId, sampleOf }: Pick<Theirs, "bookId" | "sampleOf">, picked: string | undefined, pageId: string | undefined): Promise<number | null> {
   if (!bookId && !sampleOf) return null;
   if (picked === "0") return 0;
+  if (picked === "all") return null;
   const n = /^\d{1,3}$/.test(picked ?? "") ? Number(picked) : null;
   if (sampleOf) return storyPagesOf({ pages: (await sampleBook(sampleOf))?.pages ?? [] }).find((p) => p.number === n)?.number ?? null;
   if (n === null && !pageId) return null;
@@ -136,10 +142,12 @@ async function storyPage({ bookId, sampleOf }: Pick<Theirs, "bookId" | "sampleOf
 }
 
 /** The story's pages for a form to offer, for a book page of theirs whose words are written. */
-export async function pagesToPick(userId: string, path: string): Promise<{ ref: string; pages: StoryPageChoice[] } | null> {
-  const { bookId } = aboutPage(path);
-  const pages = bookId ? await db.page.findMany({ where: { bookId, kind: "story", book: { userId } }, orderBy: { index: "asc" }, select: { storyNumber: true, text: true } }) : [];
-  return bookId && pages.length ? { ref: bookId, pages: pageChoices(pages) } : null;
+export async function pagesToPick(user: Pick<User, "id" | "email">, path: string): Promise<{ ref: string; pages: StoryPageChoice[]; page: number | null } | null> {
+  const { bookId, pageId } = aboutPage(path);
+  if (!bookId) return null;
+  const pages = await db.page.findMany({ where: { bookId, kind: "story", book: { userId: (await bookEditor(user, bookId)).id } }, orderBy: { index: "asc" }, select: { id: true, storyNumber: true, text: true } });
+  // Where one page is changed, that is the one.
+  return pages.length ? { ref: bookId, pages: pageChoices(pages), page: pages.find((p) => p.id === pageId)?.storyNumber ?? null } : null;
 }
 export const pageChoices = (pages: Array<{ storyNumber: number | null; text: string }>): StoryPageChoice[] => pages.flatMap((p) => (p.storyNumber === null ? [] : [{ number: p.storyNumber, words: p.text }]));
 
@@ -178,7 +186,7 @@ export interface SentWith {
 }
 
 export interface SentFeedback extends SentWith {
-  user: Pick<User, "id" | "testerAt">;
+  user: Pick<User, "id" | "email" | "testerAt">;
   kind: unknown;
   about: unknown;
   message: string;
@@ -204,7 +212,7 @@ export async function sendFeedback(input: SentFeedback): Promise<FeedbackResult>
   if ("problem" in read) return no(read.problem, "photos");
   const path = keptPath(input.path);
   const page = aboutPage(path);
-  const about = await theirs(input.user.id, { ...readerAbout(input.reading), ...page });
+  const about = await theirs(input.user, { ...readerAbout(input.reading), ...page });
   return save(
     {
       userId: input.user.id,
@@ -241,11 +249,11 @@ export async function questionForOrder(user: Pick<User, "id" | "testerAt">, orde
 }
 
 /** An answer to one of the questions, or `skip`. Either way it isn't asked again. `id`: the book or the order it is about. */
-export async function answerQuestion(input: SentWith & { user: Pick<User, "id" | "testerAt">; question: Question; id: string; skip: boolean; message: string; storyPage?: string }): Promise<FeedbackResult> {
+export async function answerQuestion(input: SentWith & { user: Pick<User, "id" | "email" | "testerAt">; question: Question; id: string; skip: boolean; message: string; storyPage?: string }): Promise<FeedbackResult> {
   const { user, question, id } = input;
   const { kind, about, of } = QUESTIONS[question];
   if (!user.testerAt) return no(NOT_A_TESTER);
-  const its = await theirs(user.id, of === "book" ? { bookId: id } : { orderId: id });
+  const its = await theirs(user, of === "book" ? { bookId: id } : { orderId: id });
   const { bookId, orderId } = its;
   const found = bookId ?? orderId;
   if (!found) return no(`That ${of} isn't here any more.`);
@@ -373,7 +381,9 @@ export async function sortFeedback(id: string, input: { kind?: unknown; about?: 
     if (leadId) {
       const lead = leadId === id ? null : await tx.feedback.findUnique({ where: { id: leadId }, select: { status: true, sameAsId: true } });
       if (!lead || lead.sameAsId) {
-        await tx.feedback.update({ where: { id }, data: own });
+        const status = !f.sameAsId && isStatus(input.status) ? { status: input.status } : {};
+        await tx.feedback.update({ where: { id }, data: { ...own, ...status } });
+        await tx.feedback.updateMany({ where: { sameAsId: id }, data: status });
         return no("The rest is saved, but the one you picked under Same as isn't in the list any more. Pick another.");
       }
       await tx.feedback.updateMany({ where: { sameAsId: id }, data: { sameAsId: leadId, status: lead.status } });

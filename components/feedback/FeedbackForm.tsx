@@ -102,8 +102,11 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
         fillIn(fd);
         send(fd);
       }}
-      // Anything filled in stays with the page it is about.
-      onChange={() => setWritten(true)}
+      // Words and pictures stay with the page they are about. Something only ticked goes along to the page they are on when they write.
+      onChange={(e) => {
+        const fd = new FormData(e.currentTarget);
+        setWritten(!!String(fd.get("message")).trim() || fd.getAll("photos").some((f) => f instanceof File && f.size > 0));
+      }}
       className="space-y-5"
       data-testid="feedback-form"
     >

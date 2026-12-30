@@ -207,14 +207,25 @@ test("nothing is lost when the signal drops, or when Back or a stray tap is used
 
 test("closing the window never calls off a save going on behind it, nor leaves a step in the history", async ({ page }) => {
   const user = await me();
-  await db.user.update({ where: { id: user.id }, data: { testerAt: new Date() } });
+  await db.user.update({ where: { id: user.id }, data: { testerAt: null } });
   const button = page.getByTestId("send-feedback");
   const box = page.getByTestId("feedback-window");
   // A name has letters only.
   const name = `Kit${String(Date.now()).replace(/\d/g, (d) => "abcdefghij"[Number(d)])}`;
-  await page.goto("/orders");
-  await page.goto("/children/new");
+  // They become a tester with the site already open, as when a test coupon is saved, and go on from there.
+  await page.goto("/admin/feedback");
   await codeReady(page);
+  await expect(button).toHaveCount(0);
+  await page.getByLabel("Add a tester").fill(user.email);
+  await page.getByRole("button", { name: "Add tester" }).click();
+  await expect(button).toBeVisible();
+  await page.evaluate(() => {
+    const w = window as unknown as { sameLoad: boolean; next: { router: { push(to: string): void } } };
+    w.sameLoad = true;
+    w.next.router.push("/children/new");
+  });
+  await expect(page.locator("input[name=firstName]")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { sameLoad?: boolean }).sameLoad)).toBe(true);
   await page.locator("input[name=firstName]").fill(name);
   await page.locator("input[name=age]").fill("5");
   await page.locator("input[value=he]").check();
@@ -520,7 +531,7 @@ test("a tester says a page is confusing, and an admin sees that page and how the
 
   // On a gift the button is over the parcel, clear of the one that opens it, and knows whose book it is.
   const key = `e2e${info.project.name}${Date.now()}`.padEnd(24, "x").slice(0, 24);
-  await db.book.update({ where: { id }, data: { shareEnabled: true, shareToken: key, gift: { to: name, from: "Nana", message: "", printed: false } } });
+  await db.book.update({ where: { id }, data: { shareEnabled: true, shareToken: key, gift: { to: name, from: "Nana", message: "We read this one under the blankets every night last winter. ".repeat(4).trim(), printed: true } } });
   await page.goto(`/gift/${key}`);
   const [go, ours] = [page.getByTestId("gift-open"), page.getByTestId("send-feedback")];
   await expect(go).toBeEnabled();
@@ -533,6 +544,14 @@ test("a tester says a page is confusing, and an admin sees that page and how the
   await box.getByTestId("feedback-close").click();
   await go.click();
   await expect(page.getByTestId("gift")).toHaveAttribute("data-step", "unwrapped", { timeout: 10_000 });
+  // With a long note on a short screen the button stays at the bottom of the window, above ours.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: 600 });
+  await page.waitForTimeout(1_500);
+  const [c, d] = [(await go.boundingBox())!, (await ours.boundingBox())!];
+  expect(c.y + c.height <= 600 && (c.y + c.height <= d.y || c.x + c.width <= d.x), JSON.stringify([c, d])).toBe(true);
+  if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${info.project.name}-feedback-gift-note.png`) });
+  await page.setViewportSize(size);
   await go.click();
   await expect(page.getByTestId("gift")).toHaveAttribute("data-step", "reading", { timeout: 10_000 });
   await open();

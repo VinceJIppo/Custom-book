@@ -4,16 +4,9 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 import { offerFeedback, whatIsRead, type Reading } from "@/components/feedback/reading";
+import { onStepBack } from "@/components/feedback/stepBack";
 import { followTrail, notePage } from "@/components/feedback/trail";
 import { hideGiftKey } from "@/lib/books/giftLink";
-
-/**
- * What the open window does with a step back in the browser's history. The browser tells its listeners in the
- * order they were added, so ours is added as this file loads: that is before the page's router starts to
- * listen, and it can keep a step of ours from it.
- */
-let onStepBack: ((e: PopStateEvent) => void) | null = null;
-if (typeof window !== "undefined") window.addEventListener("popstate", (e) => onStepBack?.(e));
 
 /** Whether a press on the window's backdrop was beside it, and not on its own blank paper. */
 function isBeside(e: PointerEvent<HTMLDialogElement>) {
@@ -62,16 +55,14 @@ export function FeedbackButton() {
   useEffect(() => {
     if (!open) return;
     const opened = step.current;
-    onStepBack = (e) => {
+    onStepBack((e) => {
       // The page behind never changed, so its router isn't told: a step back calls off whatever it is waiting
       // for, such as the move to the payment page.
       if (opened === router.current) e.stopImmediatePropagation();
       step.current = null;
       setOpen(false);
-    };
-    return () => {
-      onStepBack = null;
-    };
+    });
+    return () => onStepBack(null);
   }, [open]);
   const latest = useRef(show);
   useEffect(() => {
