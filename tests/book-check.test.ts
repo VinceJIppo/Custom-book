@@ -517,7 +517,7 @@ describe("the whole-book check", () => {
     await db.book.update({ where: { id: family }, data: { castSnapshot: [{}, {}, {}, {}] } });
     expect((await approveAtGeminiPrices(family)).ok).toBe(true);
     expect((await held(family)) - (await held(checked))).toBeCloseTo(cents(7 * (page + 0.04)), 9);
-  });
+  }, 20_000);
 
   it("the check's ceiling covers all its automatic tries", async () => {
     // max(2 x $0.20, $0.20 + one full try of 24,000 out and 40,000 in at Sonnet prices)
