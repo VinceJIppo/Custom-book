@@ -132,7 +132,7 @@ describe("pets and newborns in books", () => {
     // Switched on, the same page offers the family page and comes back here afterwards.
     features.live = true;
     const live = await page(oliverId);
-    expect(live).toMatch(/<a [^>]*href="\/people\/new\?returnTo=%2Fbooks%2Fnew%3FchildId%3Dhero"[^>]*>Add family members<\/a>/);
+    expect(live).toMatch(/<a [^>]*href="\/people\/new\?returnTo=%2Fbooks%2Fnew%3FchildId%3Dhero%26story%3D[\w-]+"[^>]*>Add family members<\/a>/);
     expect(live).toContain("No one else yet. Add a grown-up (like Mom or Grandpa) or a pet to make a story about them and Oliver together.");
   });
 
@@ -409,8 +409,8 @@ describe("parts, labels and kinds for pets and newborns", () => {
     expect(baby).toContain("First let&#x27;s draw Rosie from your description. It takes about a minute, and you only do it once.");
     expect(baby).toMatch(/<a [^>]*href="\/children\/c1\/character"[^>]*>Draw Rosie<\/a>/);
     expect(baby).not.toContain("Add photos of Rosie");
-    // The one persimmon button waits until the drawing is done.
-    expect(baby.match(/ss-btn--primary/g)).toHaveLength(1);
+    // Greyed out until the drawing is done and the question of who else is in the story has its answer.
+    expect(baby).not.toContain("ss-btn--primary");
     expect(baby).toMatch(/<button[^>]*disabled=""[^>]*data-testid="create-book"/);
     expect(form(false)).toContain("Add photos of Rosie");
   });
@@ -467,15 +467,18 @@ describe("parts, labels and kinds for pets and newborns", () => {
     expect(examplePart(biscuit, 3, "Oliver")).toBe("Biscuit gets into a little mischief, and Oliver has to help.");
     // The picker for a newborn hero renders with the baby's parts in the hint.
     const html = renderToStaticMarkup(
-      createElement(CastPicker, { heroId: "h", heroName: "Rosie", heroAge: 0, heroNewborn: true, people: [biscuit, mom], style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, storyParts: { grownUp: "Holds the baby.", youngerChild: "Snuggles close.", olderChild: "Fetches the blanket." } }),
+      createElement(CastPicker, { onAnswered: () => {}, heroId: "h", heroName: "Rosie", heroAge: 0, heroNewborn: true, people: [biscuit, mom], style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, storyParts: { grownUp: "Holds the baby.", youngerChild: "Snuggles close.", olderChild: "Fetches the blanket." } }),
     );
-    expect(html).toContain("Choose one or more below. This story has a part for a grown-up and an older child if you add them. Stories work better with at least one adult");
-    // An answer is needed: someone, or "No additional characters", also when nobody has been added yet.
+    expect(html).toContain("Choose one or more below. This story has a part for a grown-up and an older child if you add them. We never make up family members.");
+    expect(html).toContain("We recommend adding a grown-up.</strong> Stories turn out best with at least one adult in them, like a parent or a grandparent.");
     expect(html).not.toContain("Optional");
-    const needed = /<input(?=[^>]*data-testid="no-additional-characters")[^>]*required/;
-    expect(html).toMatch(needed);
-    const picker = (over: object) => renderToStaticMarkup(createElement(CastPicker, { heroId: "h", heroName: "Theo", heroAge: 5, people: [], style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, ...over }));
-    expect(picker({})).toMatch(needed);
+    // A grown-up on the list is marked; with none yet, the advice brings its own button.
+    expect(html.match(/Recommended/g)).toHaveLength(1);
+    expect(html).toMatch(new RegExp(`data-testid="cast-${mom.name}".*Recommended`));
+    expect(html).not.toContain("add-grown-up");
+    const picker = (over: object) => renderToStaticMarkup(createElement(CastPicker, { onAnswered: () => {}, heroId: "h", heroName: "Theo", heroAge: 5, people: [], style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, ...over }));
+    expect(picker({})).toMatch(/data-testid="no-additional-characters"/);
+    expect(picker({ people: [biscuit], storyId: "snow-house" })).toMatch(/href="\/people\/new\?returnTo=[^"]*story%3Dsnow-house"[^>]*data-testid="add-grown-up"|data-testid="add-grown-up"[^>]*href="\/people\/new\?returnTo=[^"]*story%3Dsnow-house"/);
     expect(picker({})).not.toContain("Choose one or more below");
     // The pet and best friend typed on the profile are choices too, once each when they have a profile of their own.
     const typed = picker({ petName: "Biscuit", petType: "dog", friend: "Nico" });

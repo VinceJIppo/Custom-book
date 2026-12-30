@@ -8,7 +8,7 @@ import { DEFAULT_STORY_LENGTH, READING_LEVELS, READING_LEVEL_RULES, STORY_LENGTH
 import { DEFAULT_VOICE, VOICES, VOICE_IDS, type VoiceId } from "@/lib/schemas/voices";
 import type { CostEstimate } from "@/lib/cost/estimate";
 import { Star } from "@/components/brand/Star";
-import { CastPicker, type CastOption } from "./CastPicker";
+import { CastNeeded, CastPicker, type CastOption } from "./CastPicker";
 import { SampleButton, useSampleReader } from "./SampleReader";
 import { ThemeSamples } from "./ThemeSamples";
 import { useReady } from "./useReady";
@@ -46,6 +46,7 @@ const input = "ss-input mt-1";
 
 export function BookWizard({ child, themes, defaultReadingLevel, estimates, storyProvider, approvedStyles, needsCharacter, people }: WizardProps) {
   const ready = useReady();
+  const [answered, setAnswered] = useState(false);
   const [state, action, pending] = useActionState(createBookAction, null);
   const [themeId, setThemeId] = useState<string | null>(null);
   const theme = themes.find((t) => t.id === themeId) ?? null;
@@ -144,7 +145,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
           </fieldset>
         ) : null}
 
-        <CastPicker heroId={child.id} heroName={child.name} people={people} petName={child.petName} petType={child.petType} friend={child.friend} style={style ?? theme?.defaultStyle ?? null} needsCharacter={needsCharacter} />
+        <CastPicker heroId={child.id} heroName={child.name} people={people} petName={child.petName} petType={child.petType} friend={child.friend} style={style ?? theme?.defaultStyle ?? null} needsCharacter={needsCharacter} onAnswered={setAnswered} />
 
         <fieldset disabled={!theme} className={`min-w-0 ${theme ? "" : "opacity-40"}`}>
           <legend className="title">2. Book options</legend>
@@ -302,10 +303,13 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
               {storyProvider === "mock" && " Stories are written by the offline mock until an Anthropic key is added."}
             </p>
           </div>
-          <button disabled={!ready || !theme || pending} data-testid="create-book" className="ss-btn ss-btn--primary w-full shrink-0 sm:w-auto">
-            {!pending && <Star />}
-            {pending ? "Starting..." : "Make my book"}
-          </button>
+          <div className="flex min-w-0 flex-col gap-2 sm:max-w-64">
+            {!answered && <CastNeeded id="create-needs" />}
+            <button disabled={!ready || !theme || pending || !answered} aria-describedby={answered ? undefined : "create-needs"} data-testid="create-book" className={`ss-btn ${answered ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`}>
+              {!pending && <Star />}
+              {pending ? "Starting..." : "Make my book"}
+            </button>
+          </div>
         </section>
       </form>
       {sample.reader}

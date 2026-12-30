@@ -5,7 +5,7 @@ import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { Star } from "@/components/brand/Star";
-import { CastPicker, type CastOption } from "./CastPicker";
+import { CastNeeded, CastPicker, type CastOption } from "./CastPicker";
 import { SampleButton, useSampleReader } from "./SampleReader";
 import { useReady } from "./useReady";
 import { WhimsyMeter } from "./WhimsyMeter";
@@ -64,6 +64,7 @@ export function SimpleBookForm({
   needsCharacter,
   heroReady,
   payFirst = false,
+  startWith,
 }: {
   /**
    * newborn: a newborn baby, drawn from the parent's description (the page offers only the newborn stories).
@@ -80,12 +81,15 @@ export function SimpleBookForm({
   heroReady: boolean;
   /** The book is bought before it is written (lib/books/paid.ts). */
   payFirst?: boolean;
+  /** The story picked before going to add someone to it. */
+  startWith?: string;
 }) {
   const ready = useReady();
   const [state, action, pending] = useActionState(createBookAction, null);
-  const [storyId, setStoryId] = useState<string>(stories[0]?.id ?? "");
+  const [storyId, setStoryId] = useState<string>((stories.find((s) => s.id === startWith) ?? stories[0])?.id ?? "");
   const story = stories.find((s) => s.id === storyId);
   const blocked = needsCharacter && !heroReady;
+  const [answered, setAnswered] = useState(false);
   const sample = useSampleReader({ heroName: child.name, busy: pending });
 
   return (
@@ -158,7 +162,7 @@ export function SimpleBookForm({
                 >
                   {/* The whole card picks the story (the label reaches its edges); only the sample's button doesn't. */}
                   <label className="flex flex-1 cursor-pointer flex-col gap-2 after:absolute after:inset-0 sm:gap-3">
-                    <input type="radio" name="starterId" value={s.id} checked={selected} onChange={() => setStoryId(s.id)} className="sr-only" />
+                    <input type="radio" autoComplete="off" name="starterId" value={s.id} checked={selected} onChange={() => setStoryId(s.id)} className="sr-only" />
                     <span className="relative block">
                       {s.picture ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -214,6 +218,8 @@ export function SimpleBookForm({
           step={2}
           storyParts={story?.familyParts ?? null}
           familyDog={story?.familyDog}
+          storyId={storyId}
+          onAnswered={setAnswered}
         />
 
         <details className="ss-card">
@@ -239,7 +245,8 @@ export function SimpleBookForm({
         )}
 
         <div className="flex flex-col items-start gap-2">
-          <button disabled={!ready || !story || pending || blocked} data-testid="create-book" className="ss-btn ss-btn--primary w-full sm:w-auto">
+          {!answered && <CastNeeded id="create-needs" />}
+          <button disabled={!ready || !story || pending || blocked || !answered} aria-describedby={answered ? undefined : "create-needs"} data-testid="create-book" className={`ss-btn ${answered ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`}>
             {!pending && <Star />}
             {pending ? (payFirst ? "Saving..." : "Starting...") : payFirst ? "Buy this book" : "Write my story"}
           </button>

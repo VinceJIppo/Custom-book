@@ -24,9 +24,9 @@ import { summaryFor } from "@/lib/books/summary";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewBook({ searchParams }: { searchParams: Promise<{ childId?: string; advanced?: string }> }) {
+export default async function NewBook({ searchParams }: { searchParams: Promise<{ childId?: string; advanced?: string; story?: string }> }) {
   const user = await requireOnboardedUser();
-  const { childId, advanced } = await searchParams;
+  const { childId, advanced, story: startWith } = await searchParams;
   if (!childId) {
     // Children star in books; a pet stars only in the stories made for pets, and a grandparent only in
     // the stories made for grandparents, so each is offered when there are some.
@@ -198,6 +198,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           people={people}
           needsCharacter={activeProviderNames().image !== "mock"}
           payFirst={mustPayFirst(user.email)}
+          startWith={startWith}
           heroReady={(await approvedStyles(child.id)).includes(HOUSE_STYLE)}
         />
       </div>

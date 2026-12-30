@@ -75,20 +75,28 @@ test("a book needs an answer: someone, or no additional characters", async ({ pa
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 390, height: 850 });
   await newBook(page);
-  const problem = page.locator("#cast-missing");
+  const create = page.getByTestId("create-book");
+  const needed = page.getByTestId("cast-needed");
   const posts: string[] = [];
   page.on("request", (r) => r.method() === "POST" && r.url().includes("/books/new") && posts.push(r.url()));
 
-  await expect(page.getByText("Stories work better with at least one adult")).toBeVisible();
-  await expect(problem).toHaveCount(0);
+  await expect(page.getByTestId("grown-up-advice")).toContainText("We recommend adding a grown-up.");
+  await expect(page.locator("label", { has: mom(page) })).toContainText("Recommended");
+  await expect(page.locator("label", { has: pet(page) })).not.toContainText("Recommended");
 
-  // Without an answer nothing is sent: the question comes back into view and says what is missing.
-  await page.getByTestId("create-book").click();
-  await expect(problem).toHaveText('Please choose who else is in the story, or "No additional characters".');
-  await expect(problem).toBeInViewport();
-  await expect(page.getByRole("heading", { name: "Who else is in the story?" })).toBeFocused();
+  // Without an answer the button is greyed out, and the words by it say why and lead back to the question.
+  await expect(create).toBeDisabled();
+  await expect(create).toHaveAccessibleDescription(/choose who else is in the story or tick "No additional characters"/);
+  await create.click({ force: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await shoot(page, "who-else-missing");
+  await create.scrollIntoViewIfNeeded();
+  await shoot(page, "who-else-greyed");
+  await needed.getByRole("button").click();
+  await expect(page.getByRole("heading", { name: "Who else is in the story?" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Who else is in the story?" })).toBeFocused();
+  // No extra step for the Back button.
+  expect(new URL(page.url()).hash).toBe("");
+  await shoot(page, "who-else-asked");
   expect(posts).toEqual([]);
 
   // One or the other, never both.
@@ -96,7 +104,8 @@ test("a book needs an answer: someone, or no additional characters", async ({ pa
   await page.locator(`textarea[name="part_${momId}"]`).fill("Sings all the way home.");
   await page.getByLabel(MOM, { exact: true }).check();
   await pet(page).check();
-  await expect(problem).toHaveCount(0);
+  await expect(needed).toHaveCount(0);
+  await expect(create).toBeEnabled();
   await shoot(page, "who-else-picked");
   await nobody(page).check();
   await expect(mom(page)).not.toBeChecked();
@@ -114,7 +123,8 @@ test("a book needs an answer: someone, or no additional characters", async ({ pa
   await expect(mom(page)).not.toBeChecked();
   await expect(pet(page)).not.toBeChecked();
   await friend(page).uncheck();
-  await expect(problem).toBeVisible();
+  await expect(create).toBeDisabled();
+  await expect(needed).toBeVisible();
   await nobody(page).check();
   await nobody(page).scrollIntoViewIfNeeded();
   await shoot(page, "who-else-nobody");
@@ -127,4 +137,28 @@ test("the pet on the child's profile is answer enough, and only who was picked i
   await newBook(page);
   await pet(page).check();
   expect(await made(page)).toMatchObject({ includePet: true, includeFriend: false, cast: [] });
+});
+
+test("going to add a grown-up keeps the story that was picked", async ({ page }) => {
+  await newBook(page);
+  const story = page.locator('input[name="starterId"]').nth(2);
+  await story.check({ force: true });
+  const id = await story.getAttribute("value");
+  const back = new URL((await page.getByTestId("simple-book-form").getByRole("link", { name: "Add family members" }).getAttribute("href"))!, page.url()).searchParams.get("returnTo")!;
+  await page.goto(back);
+  await expect(page.locator(`input[name="starterId"][value="${id}"]`)).toBeChecked();
+  await expect(page.getByTestId("create-book")).toBeDisabled();
+
+  // Left and opened again by the browser: what is ticked is always what counts.
+  await nobody(page).check();
+  await page.locator('input[name="starterId"]').nth(1).check({ force: true });
+  await expect(page.getByTestId("create-book")).toBeEnabled();
+  await page.goto("/privacy");
+  await page.goBack();
+  await expect(page.getByTestId("simple-book-form")).toBeVisible();
+  await expect(page.locator(`input[name="starterId"][value="${id}"]`)).toBeChecked();
+  await expect(nobody(page)).not.toBeChecked();
+  await expect(page.getByTestId("create-book")).toBeDisabled();
+  await nobody(page).check();
+  await expect(page.getByTestId("create-book")).toBeEnabled();
 });

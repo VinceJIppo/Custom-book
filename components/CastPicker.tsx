@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { DEFAULT_MAX_CAST, familyPartFor, familyPartLabels, type FamilyParts } from "@/lib/schemas/theme";
@@ -8,6 +8,27 @@ import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 /** The heading's id: where a story picked from its sample goes on to (SampleReader.tsx). */
 export const CAST_HEADING = "who-else";
+
+/** By a form's button while the question isn't answered (CastPicker's onAnswered): why it is greyed out. */
+export function CastNeeded({ id }: { id: string }) {
+  return (
+    <p id={id} className="body-s text-ink-muted" data-testid="cast-needed">
+      To go on,{" "}
+      <button
+        type="button"
+        className="ss-link"
+        onClick={() => {
+          const question = document.getElementById(CAST_HEADING);
+          question?.scrollIntoView({ block: "start", behavior: "instant" });
+          question?.focus({ preventScroll: true });
+        }}
+      >
+        choose who else is in the story
+      </button>{" "}
+      or tick &quot;No additional characters&quot;.
+    </p>
+  );
+}
 
 export interface CastOption {
   id: string;
@@ -97,7 +118,9 @@ function listWords(items: string[]) {
 /**
  * Pick other real people for the book, their part, who the story centers on, and what it's about.
  * The pet and best friend typed on the child's profile (a name, no profile of their own) are on the
- * list too. An answer is required: at least one of them all, or "No additional characters".
+ * list too. An answer is required: at least one of them all, or "No additional characters". The form's
+ * button stays greyed out until there is one (onAnswered). A browser that opens the page again keeps no old
+ * ticks (autoComplete off): they would show without being counted.
  */
 export function CastPicker({
   heroId,
@@ -117,6 +140,8 @@ export function CastPicker({
   step,
   storyParts,
   familyDog = false,
+  storyId,
+  onAnswered,
 }: {
   heroId: string;
   heroName: string;
@@ -142,6 +167,10 @@ export function CastPicker({
   storyParts?: FamilyParts | null;
   /** The family's own dog leads the story (ThemeConfig.familyDog), so the words ask for it. */
   familyDog?: boolean;
+  /** The story picked so far: still picked after going to add someone and coming back. */
+  storyId?: string;
+  /** Told whether the question has its answer, now and at every change. */
+  onAnswered: (answered: boolean) => void;
 }) {
   const [pickedAll, setPicked] = useState<string[]>([]);
   const [nobody, setNobody] = useState(false);
@@ -157,9 +186,7 @@ export function CastPicker({
   const [typedAll, setTyped] = useState<string[]>([]);
   const typedPicked = nobody ? [] : typedAll;
   const answered = nobody || picked.length + typedPicked.length > 0;
-  // The form was sent without an answer: says so here until there is one.
-  const [asked, setAsked] = useState(false);
-  const missing = asked && !answered;
+  useEffect(() => onAnswered(answered), [answered, onAnswered]);
   // Kept while a pick is set aside, so it comes back whole.
   const [parts, setParts] = useState<Record<string, string>>({});
   const [spotlight, setSpotlight] = useState(heroId);
@@ -175,7 +202,9 @@ export function CastPicker({
   // "Add family members" comes back to this book page afterwards. Until that page is live
   // (lib/features.ts), the link stays "Add a grown-up" and the copy names no pets.
   const path = usePathname();
-  const query = useSearchParams().toString();
+  const params = new URLSearchParams(useSearchParams());
+  if (storyId) params.set("story", storyId);
+  const query = params.toString();
   const addPeople = FAMILY_EXTRAS_LIVE ? `/people/new?returnTo=${encodeURIComponent(query ? `${path}?${query}` : path)}` : "/people/new";
   // Grown-ups first, then other children, then pets; long lists collapse.
   const ORDER = { grownup: 0, child: 1, pet: 2 } as const;
@@ -197,13 +226,23 @@ export function CastPicker({
     pick([...picked, ...rest].slice(0, max));
     requestAnimationFrame(() => countRef.current?.focus());
   };
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  // A grandparent star is the adult in their own story.
-  const better = heroGrandparent ? "" : "Stories work better with at least one adult";
   return (
     <section className="space-y-4">
       <div>
-        <h2 ref={headingRef} id={CAST_HEADING} tabIndex={-1} className="title scroll-mt-6">{step ? `${step}. ` : ""}Who else is in the story?</h2>
+        <h2 id={CAST_HEADING} tabIndex={-1} className="title scroll-mt-6">{step ? `${step}. ` : ""}Who else is in the story?</h2>
+        {/* A grandparent star is the adult in their own story. */}
+        {!heroGrandparent && (
+          <div className="ss-note my-3 flex flex-wrap items-center justify-between gap-3" data-testid="grown-up-advice">
+            <p className="min-w-0 flex-1 basis-60">
+              <strong>We recommend adding a grown-up.</strong> Stories turn out best with at least one adult in them, like a parent or a grandparent.
+            </p>
+            {!people.some((p) => p.kind === "grownup") && (
+              <Link href={addPeople} className="ss-btn ss-btn--secondary ss-btn--sm" data-testid="add-grown-up">
+                Add a grown-up
+              </Link>
+            )}
+          </div>
+        )}
         <p className="body-s text-ink-muted">
           {step ? `${heroName} is the star. ` : ""}
           {people.length + typed.length > 0 && !heroGrandparent ? "Choose one or more below. " : ""}
@@ -211,21 +250,16 @@ export function CastPicker({
           {heroGrandparent
             ? `Add the grandkids, their parents and the other grandparent: up to ${max} people. We plan every grandkid you pick into the pictures, even on pages whose words don't name them, and we never make up family members.`
             : partLabels.length
-            ? `This story has a part for ${listWords(partLabels)} if you add them. ${better}, and we never make up family members.`
+            ? `This story has a part for ${listWords(partLabels)} if you add them. We never make up family members.`
             : heroPet
-              ? `Add the family ${heroName} comes home to: a child, a grown-up or another pet. ${better}.`
+              ? `Add the family ${heroName} comes home to: a child, a grown-up or another pet.`
               : FAMILY_EXTRAS_LIVE
-              ? `Add a parent, grandparent, sibling or pet. ${better}.`
-              : `Add a parent, grandparent or sibling. ${better}.`}{" "}
+              ? "Add a parent, grandparent, sibling or pet."
+              : "Add a parent, grandparent or sibling."}{" "}
           <Link href={addPeople} className="ss-link">
             {FAMILY_EXTRAS_LIVE ? "Add family members" : "Add a grown-up"}
           </Link>
         </p>
-        {missing && (
-          <p id="cast-missing" className="ss-note ss-note--error mt-3" role="alert">
-            Please choose who else is in the story, or &quot;No additional characters&quot;.
-          </p>
-        )}
       </div>
       {people.length === 0 ? typed.length === 0 && (
         <p className="ss-card ss-card--sunk text-sm">
@@ -265,6 +299,7 @@ export function CastPicker({
                 <label className="flex min-h-11 cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"
+                    autoComplete="off"
                     name="cast"
                     value={p.id}
                     checked={on}
@@ -285,6 +320,7 @@ export function CastPicker({
                       {p.label}
                     </span>
                   </span>
+                  {p.kind === "grownup" && !heroGrandparent && <span className="ss-pill ml-auto shrink-0">Recommended</span>}
                 </label>
                 {on && (() => {
                   const box = (
@@ -347,6 +383,7 @@ export function CastPicker({
             <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
+                autoComplete="off"
                 name={t.field}
                 checked={typedPicked.includes(t.field)}
                 onChange={(e) => pick(picked, e.target.checked ? [...typedPicked, t.field] : typedPicked.filter((x) => x !== t.field))}
@@ -361,19 +398,11 @@ export function CastPicker({
         ))}
         <div className="ss-option min-w-0 cursor-default">
           <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
-            {/* Required while nobody is picked, so the browser holds the form back, and the words here say why. */}
             <input
               type="checkbox"
+              autoComplete="off"
               checked={nobody}
-              required={!answered}
-              onInvalid={(e) => {
-                e.preventDefault();
-                setAsked(true);
-                headingRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
-                headingRef.current?.focus({ preventScroll: true });
-              }}
               onChange={(e) => setNobody(e.target.checked)}
-              aria-describedby={missing ? "cast-missing" : undefined}
               className="ss-check shrink-0"
               data-testid="no-additional-characters"
             />
