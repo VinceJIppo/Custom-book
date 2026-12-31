@@ -3,7 +3,7 @@ import { db } from "../db";
 import { CharacterBibleSchema, petBibleText, type CharacterBible, type CharacterGuide, type Outline } from "../schemas/story";
 import type { StoryContext } from "../providers/story/types";
 import { hairLengthText, heroIsGrownUp, heroIsPet, heroSpecies, isGrandparent } from "../schemas/child";
-import { babyGrows } from "../schemas/theme";
+import { babyGrows, babyRides } from "../schemas/theme";
 import { coStarCall, heroCallName } from "./familyNames";
 
 /** A character sheet's fixed traits in one plain line, saying "no glasses" when there are none. */
@@ -80,6 +80,8 @@ export function guideFor(outline: Pick<Outline, "characters"> | null, names: str
 
 /** A newborn's kind in the character guide, whatever the story plan wrote. */
 export const NEWBORN_SPECIES = "a newborn baby (always held or lying down)";
+/** The same, in a story with a drive in it (lib/schemas/theme.ts babyRides). */
+export const RIDING_NEWBORN_SPECIES = "a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat)";
 /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows). */
 export const GROWING_BABY_SPECIES = "a baby in the first year (held while tiny; sits up or crawls only as the story says; never walks)";
 
@@ -132,7 +134,8 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
     if (i >= 0) out[i] = { ...out[i], species };
     else out.push({ name: known[0], species, look: clip(look, 300) });
   };
-  if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], babyGrows(ctx) ? GROWING_BABY_SPECIES : NEWBORN_SPECIES, ctx.appearance?.hero ?? "as on the character sheet");
+  const tiny = babyRides(ctx) ? RIDING_NEWBORN_SPECIES : NEWBORN_SPECIES;
+  if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], babyGrows(ctx) ? GROWING_BABY_SPECIES : tiny, ctx.appearance?.hero ?? "as on the character sheet");
   // A pet star is locked to its kind of animal on every page, as a pet in the cast is.
   else if (heroIsPet(ctx.child)) lock([ctx.child.nickname, ctx.child.firstName], `a ${heroSpecies(ctx.child)} (always this same kind of animal)`.slice(0, 120), ctx.appearance?.hero ?? "the same colors, size and markings on every page");
   // A grandparent star (and each grandparent who stars with them) is a grown-up on every page.
@@ -141,7 +144,7 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
     const look = ctx.appearance?.people?.[m.nickname || m.name] ?? m.look;
     // A cast pet comes before the child's typed pet below, so the same animal is never listed twice.
     if (m.kind === "pet") lock([m.nickname, m.name], `a ${m.species || "pet"} (always this same kind of animal)`.slice(0, 120), look ?? "the same colors, size and markings on every page");
-    else if (m.kind === "child" && m.newborn) lock([m.nickname, m.name], NEWBORN_SPECIES, look ?? "a tiny newborn baby in a soft sleepsuit");
+    else if (m.kind === "child" && m.newborn) lock([m.nickname, m.name], tiny, look ?? "a tiny newborn baby in a soft sleepsuit");
     else if (grand && m.kind === "grownup" && isGrandparent(m)) lock([coStarCall(m, ctx.cast ?? []), m.nickname, m.name], grownUpKind(m.pronouns), look ?? "as on the character sheet", true);
     // Every grandkid keeps their own look and age on every page they are drawn, named in the words or not.
     // The plan may list them by nickname or name; a grown-up's entry ("Grandma Rose") is never theirs.

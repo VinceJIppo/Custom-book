@@ -107,6 +107,15 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await page.getByTestId("dream-2").fill("An astronaut");
     await expect(page.getByTestId("dream-count")).toHaveText("2 of up to 4 added");
     await expect(dreams.getByRole("button", { name: "A firefighter" })).toHaveAttribute("aria-pressed", "true");
+    // Return goes on to the next box and never starts the book, and looking at another story keeps what was typed.
+    await page.getByTestId("dream-2").press("Enter");
+    await expect(page.getByTestId("dream-3")).toBeFocused();
+    await page.getByTestId("dream-4").press("Enter");
+    await expect(page).toHaveURL(/\/books\/new/);
+    await page.getByTestId("story-welcome-little-one").locator("label").click();
+    await expect(dreams).toHaveCount(0);
+    await card.locator("label").click();
+    await expect(page.getByTestId("dream-2")).toHaveValue("An astronaut");
     await expectNoSideScroll(page);
     await shot(page, `${theme}-3-dreams`, "dreams");
 

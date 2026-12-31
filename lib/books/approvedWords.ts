@@ -5,7 +5,7 @@
  * Pure: the writer (lib/providers/anthropic/story.ts) and the offline one (lib/providers/story/mock.ts) share it.
  */
 import type { StoryContext } from "../providers/story/types";
-import { canStarInPetStory, type CastMemberSnapshot } from "../schemas/child";
+import { canStarInPetStory, isGrandparent, type CastMemberSnapshot } from "../schemas/child";
 import type { ApprovedWords, StoryStarter } from "../schemas/theme";
 import { familyWord, grownUpCall, heroCallName } from "./familyNames";
 
@@ -42,6 +42,7 @@ const PRONOUNS: Record<string, Record<string, string>> = {
   they: { he: "they", his: "their", theirs: "theirs", was: "were" },
 };
 
+const count = (text: string) => text.split(/\s+/).filter(Boolean).length;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** "Oliver", "Oliver and June", "Oliver, June and Max". */
 const listed = (names: string[]) => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
@@ -65,22 +66,29 @@ function wordsOf(ctx: StoryContext): { starter: StoryStarter; words: ApprovedWor
 /** True when the story's narrator talks to the star as "you", for a page rewritten on its own. */
 export const talksToTheStar = (ctx: StoryContext): boolean => !!wordsOf(ctx);
 
-const isMom = (m: CastMemberSnapshot) => /^(?:step[\s-]?)?(?:mom|mum|mam|mother|ma\b)/i.test((m.relationship ?? "").trim());
+const isMom = (m: CastMemberSnapshot) => !isGrandparent(m) && /^(?:mom|mum|mam|mother|ma\b)/i.test((m.relationship ?? "").trim().normalize("NFD").replace(/\p{M}/gu, ""));
 
 /**
  * Who rides beside the baby and who drives, from the grown-ups in the book: the parents before anyone else.
  * A mom rides beside the baby, because she may have just given birth; otherwise it goes by the order they were picked.
  */
 export function whoIsInTheCar(cast: CastMemberSnapshot[]): { beside: CastMemberSnapshot | null; driver: CastMemberSnapshot | null; others: CastMemberSnapshot[] } {
-  const parent = (m: CastMemberSnapshot) => familyWord(m.relationship ?? "")?.kind === "parent";
-  const grownUps = cast.filter((m) => m.kind === "grownup");
-  const [first = null, second = null, ...others] = [...grownUps.filter(parent), ...grownUps.filter((m) => !parent(m))];
+  // Parents, then step, foster and adoptive parents, then everyone else. In a tie, the order they were picked.
+  const rank = (m: CastMemberSnapshot) => {
+    if (isGrandparent(m)) return 2;
+    const said = (m.relationship ?? "").trim().normalize("NFD").replace(/\p{M}/gu, "");
+    const isParent = (word: string) => familyWord(word)?.kind === "parent";
+    return isParent(said) ? 0 : isParent(said.replace(/^(?:step|foster|adoptive|bonus)[\s-]*/i, "")) ? 1 : 2;
+  };
+  const [first = null, second = null, ...others] = cast.filter((m) => m.kind === "grownup").sort((a, b) => rank(a) - rank(b));
   return second && !isMom(first!) && isMom(second) ? { beside: second, driver: first, others } : { beside: first, driver: second, others };
 }
 
 /** Which page each dream goes on: a page that already tells it, else the page closest to it, else the first one free. */
 function placeDreams(dreams: string[], places: ApprovedWords["dreams"]): Array<{ page: number; dream: string; told: boolean }> {
   if (!places) return [];
+  // Nothing more than the story's own guess ("A baker", "to be an astronaut"). "A doctor who loves baking" is a dream of its own.
+  const only = (dream: string, words: string[]) => words.some((w) => new RegExp(`^(?:(?:an?|the|to|be|being|become|becoming|go|going|fly|flying)\\s+)*${w}[.!]*$`, "iu").test(dream));
   const says = (dream: string, words: string[]) => words.some((w) => new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])`, "iu").test(dream));
   const wanted = dreams.map((d) => d.trim()).filter(Boolean).filter((d, i, all) => all.findIndex((x) => x.toLowerCase() === d.toLowerCase()) === i).slice(0, places.pages.length);
   const taken = new Map<number, { dream: string; told: boolean }>();
@@ -90,8 +98,8 @@ function placeDreams(dreams: string[], places: ApprovedWords["dreams"]): Array<{
     return !!free;
   };
   // Three rounds, so a dream the story already tells always keeps its own page.
-  const second = wanted.filter((d) => !put(d, places.pages.filter((p) => says(d, p.same)), true));
-  const third = second.filter((d) => !put(d, places.pages.filter((p) => says(d, p.near)), false));
+  const second = wanted.filter((d) => !put(d, places.pages.filter((p) => only(d, p.same)), true));
+  const third = second.filter((d) => !put(d, places.pages.filter((p) => says(d, [...p.same, ...p.near])), false));
   for (const d of third) put(d, places.pages, false);
   return [...taken].map(([page, d]) => ({ page, ...d })).sort((a, b) => a.page - b.page);
 }
@@ -162,8 +170,8 @@ export function withWritten(w: BookWords, written: Array<{ pageNumber: number; t
   return w.pages.map((p) => {
     const text = fresh.get(p.pageNumber);
     if (!text) return p;
-    // A child's or a pet's own line goes back on the end of a dream's page, unless it is there already.
-    const line = dreamPages.has(p.pageNumber) ? (w.added[p.pageNumber] ?? "") : "";
+    // A child's or a pet's own line goes back on the end of a dream's page, unless it is there already, or the family asked for something the writer may have changed it for.
+    const line = open !== "any" && dreamPages.has(p.pageNumber) ? (w.added[p.pageNumber] ?? "") : "";
     return { pageNumber: p.pageNumber, text: line && !text.includes(line.trim()) ? `${text}${line}` : text };
   });
 }
@@ -190,7 +198,8 @@ export function writtenProblems(w: BookWords, written: Array<{ pageNumber: numbe
       // Left as they are whatever comes back (withWritten); said so the time goes into the pages that were asked for.
       ...(extra.length ? [`You changed page ${extra.join(" and page ")}, which is approved as it is. Return only the pages you were asked for.`] : []),
       ...w.dreams.filter((d) => got.get(d.page) && !/\bmaybe\b/i.test(got.get(d.page)!)).map((d) => `Page ${d.page} is a guess, so it needs its "Maybe".`),
-      ...written.filter((p) => p.text.split(/\s+/).filter(Boolean).length > w.maxWords).map((p) => `Page ${p.pageNumber} is too long: at most ${w.maxWords} words.`),
+      // The page that names the dreams has a fixed ending, and an approved page may already run longer.
+      ...written.filter((p) => p.pageNumber !== w.list?.page && count(p.text) > Math.max(w.maxWords, count(w.pages[p.pageNumber - 1]?.text ?? ""))).map((p) => `Page ${p.pageNumber} is too long: at most ${w.maxWords} words.`),
     ],
   };
 }

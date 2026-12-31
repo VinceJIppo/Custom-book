@@ -130,6 +130,8 @@ for (const { name, theme, size } of [
     await page.getByTestId("make-test-book").click();
     await expect(page.getByRole("heading", { level: 1, name: "Whose book is it?" })).toBeVisible();
     await page.getByRole("link", { name: child, exact: true }).click();
+    // The button waits for "Who else is in the story?".
+    await page.getByTestId("no-additional-characters").check();
     await expectScreen(page, `A test book for ${child}`, theme);
     await expect(page.getByRole("radiogroup", { name: "Story" }).getByRole("radio")).toHaveCount(1);
     await expect(page.getByTestId("simple-book-form")).toContainText(title);

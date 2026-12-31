@@ -121,6 +121,7 @@ test("custom theme: a copy keeps every character and color, and picking a story 
   await expect(page.locator("select[name=length]")).toHaveValue("20");
   // A protected name is refused with a theme to try instead: trying it picks that theme's story too.
   await page.locator("textarea[name=instructions], input[name=instructions]").fill("Make it all about Spider-Man");
+  await page.getByTestId("no-additional-characters").check();
   await page.getByTestId("create-book").click();
   await page.getByTestId("try-superhero-squad").click();
   await expect(page.getByTestId("theme-superhero-squad")).toBeChecked();

@@ -147,7 +147,7 @@ function castLines(req: IllustrationRequest): string[] {
     const species = c.species || "pet";
     // Babies stay babies and pets stay real animals, whatever the scene says they do.
     const rule = c.newborn
-      ? ` ${newbornRule(c.name)}`
+      ? ` ${newbornRule(c.name, req.heroRides)}`
       : c.kind === "pet"
         ? ` ${c.name} is always a real ${species} with natural animal anatomy, the same size next to ${req.childName}, no clothes unless the scene says so.`
         : "";
@@ -498,7 +498,7 @@ export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; ch
       const at = `The ${ordinal(first + i)} attached image is the approved character drawing of ${c.name}, ${c.label}. Wherever the requested change adds ${c.name} or changes how ${c.name} looks, draw ${c.name} exactly like that drawing`;
       // Pets stay real animals and babies stay babies, as in a new picture (castLines).
       if (c.kind === "pet") return `${at}: the same coat colors, markings, size and eyes, as a real ${c.species || "animal"} with natural animal anatomy, never standing upright like a person or dressed unless asked.`;
-      return `${at}: the same face, hair color and style, skin tone, eye color, glasses and age, in this picture's art style.${c.newborn ? ` ${newbornRule(c.name)}` : ""}`;
+      return `${at}: the same face, hair color and style, skin tone, eye color, glasses and age, in this picture's art style.${c.newborn ? ` ${newbornRule(c.name, opts.heroRides)}` : ""}`;
     }),
     cast.length ? `${cast.length === 1 ? "That drawing is" : "Those drawings are"} for likeness only: never copy ${cast.length === 1 ? "its" : "their"} white background or standing pose.` : "",
     `Requested change: ${opts.instruction}`,

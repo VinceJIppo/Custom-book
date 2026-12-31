@@ -251,7 +251,8 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
               dreams: { question: summaryFor(s.starter.words.dreams.question, child.nickname || child.firstName), ideas: s.starter.words.dreams.ideas, max: s.starter.words.dreams.pages.length },
             }),
             picture: pictureOf(s),
-            sampleHref: wholeSamples[s.starter.id] ?? null,
+            // A test book is of the admin's own version: the published sample is the original story's.
+            sampleHref: testBook ? null : (wholeSamples[s.starter.id] ?? null),
             palette: s.theme.config.artDirection.palette,
             maxCast: maxCastFor(s.theme.config),
           }))}
@@ -285,8 +286,10 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           defaultStyle: t.config.artDirection.defaultStyle,
           ageRange: t.config.ageRange,
           cast: t.config.supportingCast.map((c) => c.name),
+          needsGrownUp: t.config.needsGrownUp,
+          maxCast: maxCastFor(t.config),
           samples: samples[t.id],
-          starters: t.config.starters?.map((s) => ({ ...s, sampleHref: wholeSamples[s.id] ?? null })),
+          starters: t.config.starters?.map(({ words, ...s }) => ({ ...s, dreams: words?.dreams ? { question: words.dreams.question, ideas: words.dreams.ideas, max: words.dreams.pages.length } : null, wordsKept: !!words, sampleHref: wholeSamples[s.id] ?? null })),
         }))}
         defaultReadingLevel={readingLevelForAge(child.age)}
         estimates={estimates}

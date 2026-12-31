@@ -185,9 +185,10 @@ export function CastPicker({
   const [pickedAll, setPicked] = useState<string[]>([]);
   const [nobodyElse, setNobody] = useState(false);
   const nobody = nobodyElse && !needsGrownUp;
-  // Picks past the story's room are dropped (the form only ever offers stories with the same room today).
+  // Picks past the story's room are set aside, and said so below: going back to a story with more room brings them back.
   // "No additional characters" sets every pick aside; unticking it brings them back.
   const picked = nobody ? [] : pickedAll.slice(0, max);
+  const setAside = nobody ? [] : people.filter((p) => pickedAll.slice(max).includes(p.id)).map((p) => p.name);
   // A pet or a child with that name on the list is the same one, with a profile of their own.
   const same = (a: string | undefined, b: string) => a?.trim().toLowerCase() === b.trim().toLowerCase();
   const typed = [
@@ -303,6 +304,11 @@ export function CastPicker({
               </button>
             )}
           </div>
+        )}
+        {setAside.length > 0 && (
+          <p className="ss-note ss-note--warn" role="status" data-testid="set-aside">
+            This story has room for {max} other people, so {listWords(setAside)} {setAside.length === 1 ? "is" : "are"} left out. Untick someone to choose differently.
+          </p>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           {visible.map((p) => {

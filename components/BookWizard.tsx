@@ -8,6 +8,7 @@ import { DEFAULT_STORY_LENGTH, READING_LEVELS, READING_LEVEL_RULES, STORY_LENGTH
 import { DEFAULT_VOICE, VOICES, VOICE_IDS, type VoiceId } from "@/lib/schemas/voices";
 import type { CostEstimate } from "@/lib/cost/estimate";
 import { Star } from "@/components/brand/Star";
+import { DreamBoxes } from "./DreamBoxes";
 import { CastNeeded, CastPicker, type CastOption } from "./CastPicker";
 import type { Portrait } from "@/lib/books/thumbs";
 import { SampleButton, useSampleReader } from "./SampleReader";
@@ -26,7 +27,10 @@ export interface WizardTheme {
   /** Sample page pictures for the card. */
   samples?: string[];
   /** Ready-made story ideas for this theme, and where each one's whole sample book is read, when it has one (lib/samples). */
-  starters?: Array<{ id: string; title: string; idea: string; voice?: VoiceId; length?: number; sampleHref?: string | null }>;
+  starters?: Array<{ id: string; title: string; idea: string; voice?: VoiceId; length?: number; dreams?: { question: string; ideas: string[]; max: number } | null; wordsKept?: boolean; sampleHref?: string | null }>;
+  /** The story needs a grown-up from the family, and how many people it has room for. */
+  needsGrownUp?: boolean;
+  maxCast?: number;
 }
 
 export interface WizardProps {
@@ -72,6 +76,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
     if (t.id !== themeId) pickStory(t, t.starters?.[0]?.id ?? "");
     setThemeId(t.id);
   };
+  const [dreams, setDreams] = useState<string[]>([]);
   const [level, setLevel] = useState<ReadingLevel>(defaultReadingLevel);
   const [speed, setSpeed] = useState<"now" | "overnight">("now");
   const est = estimates[length];
@@ -136,7 +141,9 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
           <fieldset key={theme.id} data-testid="starters" className="min-w-0">
             <legend className="title">Pick a story</legend>
             <p className="mt-1 text-sm text-ink-muted">
-              A ready-made story is written faster and has been tried and tested. Either way it&apos;s written fresh around {child.name} and everyone you add.
+              {starter?.wordsKept
+              ? <>This story keeps its approved words, with your family&apos;s names in them.</>
+              : <>A ready-made story is written faster and has been tried and tested. Either way it&apos;s written fresh around {child.name} and everyone you add.</>}
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {theme.starters.map((st) => (
@@ -164,7 +171,9 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
           </fieldset>
         ) : null}
 
-        <CastPicker heroId={child.id} heroName={child.name} heroPicture={child.picture} people={people} petName={child.petName} petType={child.petType} friend={child.friend} style={style ?? theme?.defaultStyle ?? null} needsCharacter={needsCharacter} onAnswered={setAnswered} />
+        <CastPicker heroId={child.id} heroName={child.name} heroPicture={child.picture} people={people} petName={child.petName} petType={child.petType} friend={child.friend} style={style ?? theme?.defaultStyle ?? null} needsCharacter={needsCharacter} needsGrownUp={theme?.needsGrownUp} max={theme?.maxCast} onAnswered={setAnswered} />
+
+        {starter?.dreams && <DreamBoxes {...starter.dreams} dreams={dreams} onChange={setDreams} />}
 
         <fieldset disabled={!theme} className={`min-w-0 ${theme ? "" : "opacity-40"}`}>
           <legend className="title">2. Book options</legend>
@@ -197,7 +206,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
             <label className="block">
               <span className="font-semibold">Story length</span>
               <select name="length" value={length} onChange={(e) => setPickedLength(Number(e.target.value))} className={input}>
-                {STORY_LENGTHS.map((n) => (
+                {(starter?.wordsKept && starter.length ? [starter.length] : STORY_LENGTHS).map((n) => (
                   <option key={n} value={n}>
                     {n} story pages
                   </option>
@@ -323,7 +332,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
             </p>
           </div>
           <div className="flex min-w-0 flex-col gap-2 sm:max-w-64">
-            {!answered && <CastNeeded id="create-needs" />}
+            {!answered && <CastNeeded id="create-needs" grownUp={theme?.needsGrownUp} />}
             <button disabled={!ready || !theme || pending || !answered} aria-describedby={answered ? undefined : "create-needs"} data-testid="create-book" className={`ss-btn ${answered ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`}>
               {!pending && <Star />}
               {pending ? "Starting..." : "Make my book"}

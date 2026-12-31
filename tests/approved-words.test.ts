@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { approvedWords, nothingToWrite, whoIsInTheCar, withWritten, writtenProblems } from "@/lib/books/approvedWords";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
-import { approvedPlan, approvedWordsPrompt, describeContext, revisePrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { completeGuide, RIDING_NEWBORN_SPECIES } from "@/lib/books/appearance";
+import { approvedPlan, approvedWordsPrompt, artDirectionPrompt, describeContext, revisePrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import type { StoryContext } from "@/lib/providers/story/types";
@@ -79,6 +80,13 @@ describe("a story whose words are approved as they are", () => {
     expect(whoIsInTheCar([grandma, daddy, mama])).toMatchObject({ beside: mama, driver: daddy, others: [grandma] });
     expect(whoIsInTheCar([grandma, daddy])).toMatchObject({ beside: daddy, driver: grandma });
     expect(whoIsInTheCar([daddy])).toMatchObject({ beside: daddy, driver: null });
+    // Step parents and parents in other languages are parents too, and a grandpa called Papa is not one.
+    const other = (relationship: string, id: string): CastMemberSnapshot => ({ id, kind: "grownup", name: id, relationship, pronouns: "he" });
+    const [stepdad, papa, pop] = [other("Stepdad", "Jake"), other("Pap\u00e1", "Luis"), other("Papa (Mom's dad)", "Al")];
+    expect(whoIsInTheCar([grandma, mama, stepdad])).toMatchObject({ beside: mama, driver: stepdad, others: [grandma] });
+    expect(whoIsInTheCar([grandma, mama, papa])).toMatchObject({ beside: mama, driver: papa, others: [grandma] });
+    expect(whoIsInTheCar([pop, mama, daddy])).toMatchObject({ beside: mama, driver: daddy, others: [pop] });
+    expect(whoIsInTheCar([stepdad, mama, daddy])).toMatchObject({ beside: mama, driver: daddy, others: [stepdad] });
     // Nana waits on the step with the duck.
     expect(page(ctxFor([mama, daddy, grandma]), 13)).toMatch(/The duck was already there, sitting on the step\. So was Nana\.$/);
   });
@@ -130,13 +138,18 @@ describe("the family's dreams", () => {
   });
 
   it("a dream the story already tells keeps its approved page, and nothing is written for it", () => {
-    for (const list of [["A baker"], ["an astronaut", "singer"], ["Sea captain"]]) {
+    for (const list of [["A baker"], ["an astronaut", "singer"], ["Sea captain"], ["To be a baker!"], ["Going to the moon"]]) {
       const w = dreams(list);
       expect(w.pages.map((p) => p.text)).toEqual(APPROVED);
       expect(nothingToWrite(w)).toBe(true);
     }
     // The page it keeps is never given to another dream.
     expect(placed(["a chef", "a baker"])).toEqual([[5, "a chef"]]);
+    // A fuller dream is never dropped for the word inside it: it takes that page over, so nothing is guessed twice.
+    expect(placed(["A doctor who loves baking"])).toEqual([[6, "A doctor who loves baking"]]);
+    expect(placed(["A singer and a doctor"])).toEqual([[5, "A singer and a doctor"]]);
+    expect(placed(["Loved to the moon and back"])).toEqual([[8, "Loved to the moon and back"]]);
+    expect(placed(["Owning a bakery", "A captain"])).toEqual([[6, "Owning a bakery"], [7, "A captain"]]);
     // A word inside another word is not that dream.
     expect(placed(["Overseas adventures"])).toEqual([[5, "Overseas adventures"]]);
   });
@@ -159,6 +172,23 @@ describe("the family's dreams", () => {
     expect(pages[14]).toBe(written[3].text);
     expect(pages.filter((t, i) => t !== w.pages[i].text)).toHaveLength(3);
     expect(writtenProblems(w, written)).toEqual({ must: [], should: ["You changed page 9, which is approved as it is. Return only the pages you were asked for."] });
+  });
+
+  it("never put a brother's dinosaur back when the family asked for something else, and say so to the writer", () => {
+    const ctx = ctxFor([mama, daddy, { ...oliver, part: "Guesses a fire truck every time, never a dinosaur" }], { dreams: ["A vet"] });
+    const w = approvedWords(ctx)!;
+    const text = `At the first red light, you squeaked. "Maybe you'll be a vet," whispered Mama. "A fire truck," said Oliver.`;
+    expect(withWritten(w, [{ pageNumber: 5, text }])[4].text).toBe(text);
+    const prompt = approvedWordsPrompt(ctx, w);
+    expect(prompt).toContain("Keep the line another child or a pet has at the end of that page, unless what the family asked for below changes it.");
+    expect(prompt).toContain("except where what the family asked for below changes them");
+  });
+
+  it("let the page that names them run as long as its fixed ending needs", () => {
+    const w = dreams(["A vet"], [mama, daddy, oliver, june]);
+    const list = `There was no vet under it, and no baker, and no captain, and nobody back from the moon. ${w.list!.rest}`;
+    expect(list.split(" ").length).toBeGreaterThan(w.maxWords);
+    expect(writtenProblems(w, [{ pageNumber: 5, text: `You squeaked. "Maybe you'll be a vet," whispered Mama.` }, { pageNumber: 15, text: list }])).toEqual({ must: [], should: [] });
   });
 
   it("send back a page that is missing, too long, no guess, or that changes the ending", () => {
@@ -258,6 +288,23 @@ describe("the pictures", () => {
     expect(babyRides({ child: { newborn: true }, theme: loadBuiltInThemeFiles().find((t) => t.id === "welcome-little-one")! })).toBe(false);
     expect(buildIllustrationPrompt(request(true))).toContain("rear-facing baby car seat");
     expect(buildIllustrationPrompt(request(false))).not.toContain("car seat");
+  });
+
+  it("buckle a baby twin in too, everywhere the pictures are told where the babies are", async () => {
+    const ned: CastMemberSnapshot = { id: "n", kind: "child", name: "Ned", newborn: true, pronouns: "he" };
+    const ctx = ctxFor([mama, daddy, ned]);
+    const outline = (await new MockStoryProvider().generateOutline(ctx)).value;
+    const art = artDirectionPrompt(ctx, outline, [{ pageNumber: 1, text: "A line." }]);
+    expect(art).toContain("each baby is buckled in a baby car seat of their own");
+    expect(artDirectionPrompt(ctxFor([mama]), outline, [{ pageNumber: 1, text: "A line." }])).toContain("Rosie is buckled in a baby car seat on the back seat");
+    const picture = (rides: boolean) => buildIllustrationPrompt({ ...request(rides), cast: [{ name: "Ned", kind: "child", newborn: true, label: "a baby" }] } as unknown as Parameters<typeof buildIllustrationPrompt>[0]);
+    expect(picture(true).match(/rear-facing baby car seat/g)).toHaveLength(2);
+    expect(picture(false)).not.toContain("car seat");
+    expect(JSON.parse(describeContext(ctx)).otherPeopleInTheStory[2].theirPartInThisStory).toMatch(/buckled in a baby car seat of their own\.$/);
+    // The character guide no longer says "always held or lying down" beside it.
+    const guide = completeGuide([], ctx);
+    for (const name of ["Rosie", "Ned"]) expect(guide.find((c) => c.name === name)!.species).toBe(RIDING_NEWBORN_SPECIES);
+    expect(RIDING_NEWBORN_SPECIES.length).toBeLessThanOrEqual(120);
   });
 
   it("keep the baby safe and small in every daydream", () => {

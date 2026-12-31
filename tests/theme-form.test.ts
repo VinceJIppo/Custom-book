@@ -192,7 +192,15 @@ describe("leaving the editor with changes that aren't saved", () => {
     expect(send("click", link("#top"))).toBe(true);
     expect(send("click", link("mailto:hello@storystar.test"))).toBe(true);
     expect(send("click", { closest: () => null })).toBe(true);
+    // The testers' feedback window: its button (a link), its form, and the step back that closes it.
+    const feedback = link("/feedback");
+    const over = { closest: (what: string) => (what.includes(".ss-feedback") ? {} : feedback.closest(what)) };
+    expect(send("click", over)).toBe(true);
+    expect(send("submit", over)).toBe(true);
+    expect(send("navigate", null, { navigationType: "traverse", destination: { sameDocument: true, url: win.location.href } }, win.navigation)).toBe(true);
     expect(win.confirm).not.toHaveBeenCalled();
+    // The same address loaded again is another matter: the words would be lost.
+    expect(send("navigate", null, { navigationType: "traverse", destination: { sameDocument: false, url: win.location.href } }, win.navigation)).toBe(false);
   });
 
   it("has the browser ask when the page is closed or loaded again, but never twice for one yes", () => {

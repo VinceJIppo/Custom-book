@@ -37,11 +37,13 @@ export function askBeforeLeaving(win: LeaveWindow, own: () => EventTarget | null
     e.preventDefault();
     e.stopPropagation();
   };
+  // The testers' feedback button and its window open over the page and leave everything on it as it was.
+  const overThePage = (e: Event) => !!(e.target as Element | null)?.closest?.(".ss-feedback, .ss-feedback-window");
   const onClick = (e: Event) => {
-    if (opensHere(e as MouseEvent, win.location)) ask(e);
+    if (!overThePage(e) && opensHere(e as MouseEvent, win.location)) ask(e);
   };
   const onSubmit = (e: Event) => {
-    if (e.target !== own()) ask(e);
+    if (e.target !== own() && !overThePage(e)) ask(e);
   };
   const onUnload = (e: Event) => {
     if (Date.now() - agreedAt <= AGREED_MS) return;
@@ -50,7 +52,10 @@ export function askBeforeLeaving(win: LeaveWindow, own: () => EventTarget | null
     (e as BeforeUnloadEvent).returnValue = LEAVE_WITHOUT_SAVING;
   };
   const onNavigate = (e: Event) => {
-    if ((e as NavigateEvent).navigationType === "traverse" && e.cancelable) ask(e);
+    const { navigationType, destination } = e as NavigateEvent;
+    // Closing that window is a step back that stays on this very page.
+    if (destination?.sameDocument && destination.url === win.location.href) return;
+    if (navigationType === "traverse" && e.cancelable) ask(e);
   };
   // On the window and on the way down, so before React and the links hear of it.
   win.addEventListener("click", onClick, { capture: true });

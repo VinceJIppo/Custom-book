@@ -99,6 +99,7 @@ export function SimpleBookForm({
   const story = stories.find((s) => s.id === storyId);
   const blocked = needsCharacter && !heroReady;
   const [answered, setAnswered] = useState(false);
+  const [dreams, setDreams] = useState<string[]>([]);
   const sample = useSampleReader({ heroName: child.name, busy: pending });
 
   return (
@@ -233,7 +234,7 @@ export function SimpleBookForm({
           onAnswered={setAnswered}
         />
 
-        {story?.dreams && <DreamBoxes key={story.id} {...story.dreams} step={3} />}
+        {story?.dreams && <DreamBoxes {...story.dreams} step={3} dreams={dreams} onChange={setDreams} />}
 
         <details className="ss-card">
           <summary className="ss-summary title">
@@ -253,7 +254,8 @@ export function SimpleBookForm({
 
         {state && !state.ok && (
           <div className="ss-note ss-note--error" role="alert">
-            {state.message}
+            {/* A dream says itself what is wrong with it. Never which box: empty ones are left out before the check. */}
+            {Object.entries(state.errors ?? {}).find(([field]) => field.startsWith("dreams."))?.[1] ?? state.message}
           </div>
         )}
 

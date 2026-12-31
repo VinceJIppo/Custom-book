@@ -217,6 +217,8 @@
                 "baking"
               ],
               "near": [
+                "bakery",
+                "bakeries",
                 "chef",
                 "cook",
                 "cooking",
@@ -232,6 +234,7 @@
                 "ship'?s captain"
               ],
               "near": [
+                "captain",
                 "ocean",
                 "sea",
                 "sailor",

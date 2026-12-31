@@ -363,10 +363,13 @@ copy (`lib/storyFile.ts`). When nothing is left, add it like this:
      a story without one..." expects no built-in story to have a plan. Skip the ones that do, by
      putting `if (s.plan) continue;` in place of its `toBeUndefined()` line.
    - `e2e/book.spec.ts`: the number of story cards (`toHaveCount(16)`) and the comment above it.
-5. **Paint its sample pictures:** `npm run theme-samples -- <id>` paints three (two of its world and one
+5. **Choose the people in its sample book:** add the story's id to `SAMPLE_PEOPLE` in
+   `lib/samples/people.ts`, with a made-up star, the family its parts are for, and a dedication. Use names
+   no other sample and no character in the story has. `tests/samples.test.ts` fails until it is there.
+6. **Paint its sample pictures:** `npm run theme-samples -- <id>` paints three (two of its world and one
    for its story card) into `public/theme-samples/<id>/`, for about $0.03 each. It needs
    `GEMINI_API_KEY` in `.env.local`. Look at them, then commit them with the story.
-6. **Run the tests:** `npm test`, `npm run typecheck`, `npm run lint` and `npm run test:e2e`.
+7. **Run the tests:** `npm test`, `npm run typecheck`, `npm run lint` and `npm run test:e2e`.
    `tests/base-stories.test.ts` holds the story to the same rules as its page did
    (`lib/schemas/storyRules.ts`). Then have it reviewed and deploy it.
 

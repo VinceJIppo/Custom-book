@@ -369,6 +369,12 @@ function grandparentSceneRule(ctx: StoryContext): string {
     .join(" ");
 }
 
+/** Where newborns are in a car, in a story with a drive (babyRides): each buckled in a seat of their own. */
+function inTheCar(names: string[]): string {
+  const one = names.length === 1;
+  return `. In the car (and only there), ${one ? names[0] : "each baby"} is buckled in a baby car seat${one ? "" : " of their own"} on the back seat, leaning back, facing the back of the car, with flat snug straps and no coat, blanket or toy around ${one ? names[0] : "them"}: write that in ${one ? `${names[0]}'s` : "each baby's"} where on those pages`;
+}
+
 /** The picture-plan rule for every newborn baby in the book (the hero and any baby in the cast), or "". */
 function newbornSceneRule(ctx: StoryContext): string {
   const hero = heroCallName(ctx.child);
@@ -378,7 +384,7 @@ function newbornSceneRule(ctx: StoryContext): string {
   const names = [ctx.child.newborn && !growing ? hero : "", ...(ctx.cast ?? []).filter((m) => m.kind === "child" && m.newborn).map((m) => m.nickname || m.name)].filter(Boolean);
   if (!names.length) return growing;
   const who = names.length === 1 ? `${names[0]} is a newborn baby` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are newborn babies`;
-  return [growing, `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket${babyRides(ctx) ? `. In the car (and only there), ${hero} is buckled in a baby car seat on the back seat, leaning back, facing the back of the car, with flat snug straps and no coat, blanket or toy around ${hero}: write that in ${hero}'s where on those pages` : ""}. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`].filter(Boolean).join(" ");
+  return [growing, `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket${babyRides(ctx) ? inTheCar(names) : ""}. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`].filter(Boolean).join(" ");
 }
 
 export function describeContext(ctx: StoryContext, rule = readingRule(ctx)): string {
@@ -448,7 +454,7 @@ export function describeContext(ctx: StoryContext, rule = readingRule(ctx)): str
           appearance: ctx.appearance?.people?.[m.nickname || m.name] ?? m.look ?? null,
           // The parent's own words win; otherwise the base story's part for a grown-up, a younger or an older child,
           // a newborn's part, and none for a pet (it is simply a real animal).
-          theirPartInThisStory: m.part || familyPartFor(theme.familyParts, m, child.age, { heroGrandparent: !!grand }) || null,
+          theirPartInThisStory: [m.part || familyPartFor(theme.familyParts, m, child.age, { heroGrandparent: !!grand }), m.newborn && babyRides(ctx) ? "In the car, buckled in a baby car seat of their own." : ""].filter(Boolean).join(" ") || null,
         }))
       : null,
     family: {
@@ -654,7 +660,7 @@ export function approvedWordsPrompt(ctx: StoryContext, words: BookWords, problem
           "- Where they are, kept from the page it replaces (\"At the second red light\", \"On the bridge\"), then one small thing a newborn really does: a yawn, a sneeze, a squeak, a hiccup, a stretch, a kick, a sigh, a frown, a long look, a loud squawk, a tiny hand that opens or waves. It is what sets off the guess, so choose one that fits the dream, and never one another page already uses.",
           "- The guess, said by the same person as on the page it replaces, always with \"Maybe\": \"Maybe you'll be ...\" for a job, \"Maybe you'll be the one who ...\" or \"Maybe you'll ...\" for a quality, a place or a thing to love.",
           "- One funny or tender detail that belongs to that dream and nothing else, that a child can picture. The page ends on it: explain nothing after it.",
-          `- One to three sentences, about 20 to 35 words. It is a guess, never a promise or a plan. Nothing about money, fame, winning, looks, or what a girl or a boy can be. Real people, brands and teams are never named.${Object.keys(words.added).length ? " Leave out the line another child or a pet has on that page: it is added afterwards." : ""}`,
+          `- One to three sentences, about 20 to 35 words. It is a guess, never a promise or a plan. Nothing about money, fame, winning, looks, or what a girl or a boy can be. Real people, brands and teams are never named.${!Object.keys(words.added).length ? "" : words.requests.length ? " Keep the line another child or a pet has at the end of that page, unless what the family asked for below changes it." : " Leave out the line another child or a pet has on that page: it is added afterwards."}`,
           "These show the size and sound (from other books, so use none of their details):",
           "\"At the stop sign, you made a noise like a very small goat. 'Maybe you'll be a vet,' said Daddy, 'and know what every animal is trying to say.'\"",
           "\"The light turned green, and you let out one loud squawk. 'Maybe you'll be a firefighter,' said Daddy. 'You already have the siren.'\"",
@@ -663,7 +669,7 @@ export function approvedWordsPrompt(ctx: StoryContext, words: BookWords, problem
         ].join("\n")
       : "",
     list
-      ? `Page ${list.page}: rewrite only its first sentence, so it names every guess in this book in page order, as the approved one does ("There was no singer under it, and no baker, ..."). A dream that is not a job is named in the same playful way ("and nobody saving a seat"). After that sentence, the page ends with exactly these words: ${list.rest}`
+      ? `Page ${list.page}: rewrite only its first sentence, so it names every guess in this book in page order, as the approved one does ("There was no singer under it, and no baker, ..."). A dream that is not a job is named in the same playful way ("and nobody saving a seat"). After that sentence, the page ends with exactly these words${words.requests.length ? ", except where what the family asked for below changes them" : ""}: ${list.rest}`
       : "",
     words.requests.length
       ? [
@@ -672,7 +678,7 @@ export function approvedWordsPrompt(ctx: StoryContext, words: BookWords, problem
           "Change as little as that takes, on as few pages as it takes, and keep every other word exactly as it is. A change never makes the drive, the crying or the baby less safe: the baby stays buckled in the car, the car is parked while anyone comforts the baby, and the hat comes off indoors.",
         ].join("\n")
       : "",
-    `At most ${words.maxWords} words on a page. No long dashes.`,
+    `At most ${words.maxWords} words on a page${list ? ` (page ${list.page} may run a little over, for its list)` : ""}. No long dashes.`,
     "Return only the pages you write or change, each with its complete text. Leave dedication and backCoverBlurb empty unless the family's request is about them.",
     retryNote(problems),
   ]
