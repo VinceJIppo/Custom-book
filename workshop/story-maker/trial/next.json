@@ -1,0 +1,32 @@
+{
+  "number": 8,
+  "step": "family",
+  "story": "littlest-hat",
+  "families": [
+    {
+      "hero": {
+        "name": "Eli",
+        "pronouns": "he"
+      },
+      "cast": [
+        {
+          "kind": "grownup",
+          "name": "Jo",
+          "nickname": "Mama",
+          "relationship": "Mom",
+          "pronouns": "she"
+        },
+        {
+          "kind": "child",
+          "name": "Theo",
+          "age": 5,
+          "pronouns": "he"
+        }
+      ],
+      "dreams": [
+        "A teacher",
+        "Seeing the whole world"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+[
+  {
+    "theme": "Telling the Moon",
+    "starter": "Telling the Moon",
+    "title": "Theo Tells the Moon",
+    "voice": "Big-hearted adventures",
+    "readingLevel": "4-6",
+    "length": 20,
+    "hero": {
+      "name": "Theo",
+      "age": 5,
+      "pronouns": "he"
+    },
+    "cast": [
+      {
+        "name": "Oliver",
+        "kind": "child",
+        "relationship": "sibling",
+        "age": 3,
+        "species": null
+      },
+      {
+        "name": "Mom",
+        "kind": "grownup",
+        "relationship": "parent",
+        "age": null,
+        "species": null
+      }
+    ],
+    "seconds": {
+      "plan": 183,
+      "write": 148
+    },
+    "costUsd": 0.71,
+    "stages": [
+      "writing",
+      "editing",
+      "polishing"
+    ],
+    "editor": {
+      "reviews": 2,
+      "major": 6,
+      "minor": 10
+    },
+    "opening": 6,
+    "pages": [
+      {
+        "n": 1,
+        "text": "Every night after supper, Theo and Mama sat on the window seat and told the moon their favorite parts of the day. The lamp glowed warm, and a round pale moon hung over the rooftops, listening.",
+        "words": 36
+      },
+      {
+        "n": 2,
+        "text": "Theo's favorite parts were loud ones, like splashing in puddles and racing down the hill. He told them with his arms stretched wide. Mama's favorites were small, like the first sip of warm tea.",
+        "words": 34
+      },
+      {
+        "n": 3,
+        "text": "Theo's little brother Oliver heard all the loud telling and squeezed onto the window seat too. Every single night, his favorite part of the day was the same. \"Snack,\" said Oliver.",
+        "words": 31
+      },
+      {
+        "n": 4,
+        "text": "After the telling, Theo went to his room and drew the moon just as it looked, every night. Dark blue crayon for the sky, pale yellow for the moon. He taped it next to the one before, in a row.",
+        "words": 40
+      },
+      {
+        "n": 5,
+        "text": "The next night was clear, with every star showing. Theo climbed onto the window seat with his favorite part ready, and Mama and Oliver squeezed in beside him. But over the rooftops there was no moon.",
+        "words": 36
+      },
+      {
+        "n": 6,
+        "text": "Theo pressed his nose to the glass and saw only stars. He told the moon every night, so he wanted to find it himself. \"Maybe it's on the other side of the house,\" he said. Mama came too.",
+        "words": 38
+      },
+      {
+        "n": 7,
+        "text": "\"The kitchen window looks the other way,\" said Theo, and climbed onto a stool. He saw a fence and a lot of dark. Below, the back step had the biggest sky, and a washing line held two socks.",
+        "words": 38
+      },
+      {
+        "n": 8,
+        "text": "Oliver padded in after them. He decided the moon might be in the fridge, because that was where he found good things. He opened the door, and inside there was a snack. \"Snack,\" said Oliver, happily. There was no moon.",
+        "words": 40
+      },
+      {
+        "n": 9,
+        "text": "\"Socks hide under beds. Toys hide there too. Maybe a moon does,\" Theo thought. In his room he looked, and found one sock and one toy truck. No moon. A small yellow flashlight sat on the shelf above.",
+        "words": 38
+      },
+      {
+        "n": 10,
+        "text": "\"A flashlight makes things bright,\" Theo thought. \"Maybe it can light up the moon.\" Mama took it down for him, and hand in hand they went out and sat on the back step, where the sky was biggest.",
+        "words": 38
+      },
+      {
+        "n": 11,
+        "text": "Mama swept the beam across the fence, the rooftops and the sky. But a small beam only lights what is close. It found two socks on the washing line, and no moon.",
+        "words": 32
+      },
+      {
+        "n": 12,
+        "text": "Theo felt a little sad. The flashlight could not find the moon. \"Let's go in,\" said Mama softly. Theo carried the flashlight back to his room to put it on the shelf.",
+        "words": 32
+      },
+      {
+        "n": 13,
+        "text": "In his bedroom, Theo reached up to put the flashlight on the shelf. The beam swung across the wall and landed on his row of moon drawings. Theo stopped.",
+        "words": 29
+      },
+      {
+        "n": 14,
+        "text": "Theo moved the beam to the start of the row. The first moons were big and round and pale yellow, just like the moon that used to hang over the rooftops.",
+        "words": 31
+      },
+      {
+        "n": 15,
+        "text": "He slid the beam along the row, one drawing at a time. Each moon was a little thinner than the one before it, and each sat a little lower, closer to the rooftops.",
+        "words": 33
+      },
+      {
+        "n": 16,
+        "text": "The last drawing was a thin sliver, low over the rooftops. \"Thinner and thinner, until too thin to see,\" Theo said slowly. Mama stood in the doorway and said nothing. She let him work it out.",
+        "words": 36
+      },
+      {
+        "n": 17,
+        "text": "Theo went back to the window seat. There was still no moon, but he told the dark sky his favorite part anyway: looking for the moon with Mama and Oliver. Mama told her small favorite, and Oliver said, \"Snack.\"",
+        "words": 39
+      },
+      {
+        "n": 18,
+        "text": "Then Theo drew tonight's sky just as it looked. It was all dark blue, with no moon at all, so the pale yellow crayon stayed in the box. He taped the page at the end of the row.",
+        "words": 38
+      },
+      {
+        "n": 19,
+        "text": "The next evening, Theo sat on the window seat early, with Mama and Oliver. His last drawing had sat low, so he looked low over the rooftops. \"Maybe it's coming back,\" he whispered.",
+        "words": 33
+      },
+      {
+        "n": 20,
+        "text": "And there, low over the rooftops, was a thin silver smile of a moon. \"There you are,\" said Theo. He told it his favorite part of the day, and his favorite part was the moon.",
+        "words": 35
+      }
+    ],
+    "totalWords": 707,
+    "dedication": "For Theo, who tells the moon the best parts of every day.",
+    "blurb": "Every night, Theo tells the moon his favorite part of the day and draws it for his wall. But one clear night, the moon is not there! With Mama, a flashlight, and a very hungry Oliver, Theo searches the kitchen, under the bed, and the back step. A cozy, gentle story about looking closely, saying thank you, and the moon coming back.",
+    "writer": "anthropic"
+  }
+]

@@ -35,6 +35,7 @@ export type JobType =
   | "order.submit"
   | "order.status"
   | "account.sweep"
+  | "story.draft"
   | "book.sweep";
 
 /**

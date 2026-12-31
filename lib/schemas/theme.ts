@@ -50,8 +50,68 @@ export const CastMemberSchema = z.object({
   look: z.string().min(1).max(240),
 });
 
+/** The most supporting characters and palette colors a theme may have. The theme editor has a box for each. */
+export const THEME_CAST_MAX = 6;
+export const THEME_PALETTE_MIN = 2;
+export const THEME_PALETTE_MAX = 6;
+
 /** The most characters one story beat may have. */
 export const STORY_BEAT_MAX = 80;
+
+/**
+ * An approved page plan for a story: one line for each page, a few sample pages that set the tone, and
+ * short notes (what must not be told early, which failed try can go for little ones, any line to keep
+ * word for word). The writer follows it page by page (approvedPlan in storyPrompts.ts). Lines say "the
+ * child" and "a grown-up", and samples use {child} and {grownup}, filled in with the real family.
+ * Optional: a story without one is planned from its idea alone, and books made before it still open.
+ */
+export const StoryPlanSchema = z.object({
+  pages: z.array(z.string().min(2).max(200)).min(12).max(24),
+  samples: z.array(z.object({ page: z.number().int().min(1).max(24), text: z.string().min(2).max(400) })).max(3).default([]),
+  notes: z.array(z.string().min(2).max(160)).max(4).default([]),
+});
+export type StoryPlan = z.infer<typeof StoryPlanSchema>;
+
+const approvedPages = z.array(z.string().min(2).max(400)).min(12).max(24);
+/** Lines added to the end of a page, for people who may or may not be in the book. */
+const addedLines = z.array(z.object({ page: z.number().int().min(1).max(24), text: z.string().min(2).max(120) })).max(6);
+
+/**
+ * The finished words of a story its maker approved as they are: every book keeps them, with the family's names
+ * filled in (lib/books/approvedWords.ts), instead of being written fresh from an idea or a plan. The story talks
+ * to its star as "you", so {child} is needed only where the name is said. {beside} is the grown-up beside the
+ * star and {driver} the other one; with one grown-up, everything is {grownup}. {driver.he}, {driver.his},
+ * {driver.theirs} and {driver.was} follow that person's pronouns (the same for the others).
+ */
+export const ApprovedWordsSchema = z
+  .object({
+    title: z.string().min(2).max(60),
+    dedication: z.string().min(2).max(200),
+    blurb: z.string().min(10).max(400),
+    /** Most words on a page the writer writes new. */
+    maxWords: z.number().int().min(10).max(80),
+    /** With two grown-ups or more, and with one: each with the lines {kids} add. */
+    two: z.object({ pages: approvedPages, child: addedLines }),
+    one: z.object({ pages: approvedPages, child: addedLines }),
+    /** What {pets} add: a pet that sniffs (a dog, a cat), and any other. */
+    pet: z.object({ sniffs: addedLines, watches: addedLines }),
+    /** What {others} add: the grown-ups who are not in the car, one or several. */
+    others: z.object({ one: addedLines, many: addedLines }),
+    /**
+     * The pages a parent can fill with dreams of their own, and the page that names them all. A dream one of the
+     * `same` words tells is already that page's; one of the `near` words takes that page over first.
+     */
+    dreams: z
+      .object({
+        question: z.string().min(10).max(120),
+        ideas: z.array(z.string().min(2).max(40)).min(3).max(12),
+        pages: z.array(z.object({ page: z.number().int().min(1).max(24), same: z.array(z.string().min(2)), near: z.array(z.string().min(2)) })).min(1).max(6),
+        listPage: z.number().int().min(1).max(24),
+      })
+      .optional(),
+  })
+  .refine((w) => w.two.pages.length === w.one.pages.length, { message: "Both versions need the same number of pages", path: ["one", "pages"] });
+export type ApprovedWords = z.infer<typeof ApprovedWordsSchema>;
 
 export const ThemeConfigSchema = z
   .object({
@@ -61,12 +121,12 @@ export const ThemeConfigSchema = z
     pitch: z.string().min(10).max(400),
     setting: z.string().min(10).max(400),
     /** Characters this world brings; a real-world story may have none. */
-    supportingCast: z.array(CastMemberSchema).max(6),
+    supportingCast: z.array(CastMemberSchema).max(THEME_CAST_MAX),
     storyBeats: z.array(z.string().min(2).max(STORY_BEAT_MAX)).min(4).max(12),
     powerIdeas: z.string().max(300).optional(),
     artDirection: z.object({
       defaultStyle: ArtStyleSchema,
-      palette: z.array(hexColor).min(2).max(6),
+      palette: z.array(hexColor).min(THEME_PALETTE_MIN).max(THEME_PALETTE_MAX),
       mood: z.string().min(2).max(200),
     }),
     contentRules: z.array(z.string().min(2).max(160)).max(12),
@@ -101,6 +161,10 @@ export const ThemeConfigSchema = z
            * the book). For stories that bring in one new thing per page before anything goes wrong.
            */
           openingPages: z.number().int().min(2).max(8).optional(),
+          /** The approved page plan the book follows, when the story has one. */
+          plan: StoryPlanSchema.optional(),
+          /** The finished words every book keeps, when the maker approved the story as it is written. */
+          words: ApprovedWordsSchema.optional(),
         }),
       )
       .max(8)
@@ -137,6 +201,10 @@ export const ThemeConfigSchema = z
     newbornGrows: z.boolean().optional(),
     /** The family's own dog leads the story, by name when the parent adds it to the book. */
     familyDog: z.boolean().optional(),
+    /** The story happens between the star and whoever looks after them, so a book needs at least one grown-up from the family. */
+    needsGrownUp: z.boolean().optional(),
+    /** A newborn's story with a drive in it: the baby may also be buckled in a car seat, beside being held or lying down. */
+    carRide: z.boolean().optional(),
     /**
      * A base story made for the family's pet as its star (a dog, or another pet the parent picks):
      * offered only when the book stars a pet, and a pet stars only in these. The family's people can
@@ -162,6 +230,7 @@ export const ThemeConfigSchema = z
 export type ThemeConfig = z.infer<typeof ThemeConfigSchema>;
 
 export type FamilyParts = NonNullable<ThemeConfig["familyParts"]>;
+export type StoryStarter = NonNullable<ThemeConfig["starters"]>[number];
 
 /** What each place on a story card's real life to make-believe line means (1 to 5), for screen readers (components/WhimsyMeter.tsx). */
 export const WHIMSY_LABELS: Record<number, string> = {
@@ -255,6 +324,11 @@ export function houseStories<T extends ThemeConfig | { config: ThemeConfig; isBu
 /** A newborn hero in a story that follows the first year: they grow over the book instead of staying a newborn. */
 export function babyGrows(ctx: { child: { newborn?: boolean | null }; theme: Pick<ThemeConfig, "newbornGrows"> }): boolean {
   return !!ctx.child.newborn && !!ctx.theme.newbornGrows;
+}
+
+/** True when the hero is a newborn whose story has a drive in it (carRide): the baby may be buckled in a car seat too. */
+export function babyRides(ctx: { child: { newborn?: boolean | null }; theme: Pick<ThemeConfig, "carRide"> }): boolean {
+  return !!ctx.child.newborn && !!ctx.theme.carRide;
 }
 
 export function scriptHeroProblem(t: Pick<ThemeConfig, "id" | "forNewborns" | "forPets"> & Partial<Pick<ThemeConfig, "forGrandparents">>): string | null {

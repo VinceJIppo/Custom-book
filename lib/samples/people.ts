@@ -40,6 +40,7 @@ export const peopleIn = (p: SamplePeople): SamplePerson[] => [p.star, ...(p.fami
 
 const IVY: BabyLook = { hairAmount: "some", hairColor: "dark-brown", hairTexture: "straight", eyeColor: "dark-brown", skinTone: "light-olive", details: "round cheeks and a tiny button nose" };
 const POPPY: BabyLook = { hairAmount: "fuzz", hairColor: "red", eyeColor: "blue", skinTone: "very-fair", details: "chubby pink cheeks" };
+const ROSIE: BabyLook = { hairAmount: "some", hairColor: "black", hairTexture: "curly", eyeColor: "dark-brown", skinTone: "brown", details: "round cheeks and a tiny dimple in the chin" };
 
 export const SAMPLE_PEOPLE: Record<string, SamplePeople> = {
   "lumas-glow": {
@@ -275,6 +276,37 @@ export const SAMPLE_PEOPLE: Record<string, SamplePeople> = {
       },
     ],
     dedication: "For Ivy who was loved long before her first evening home",
+  },
+  "littlest-hat": {
+    star: {
+      kind: "child",
+      name: "Rosie",
+      age: 0,
+      pronouns: "she",
+      baby: ROSIE,
+      look: babyLookText(ROSIE),
+    },
+    family: [
+      {
+        kind: "grownup",
+        name: "Hannah",
+        nickname: "Mama",
+        relationship: "Mom",
+        pronouns: "she",
+        look: "a grown-up woman with warm brown skin, dark brown eyes and shoulder-length black curls, wearing a soft plum coat over a cream sweater, dark trousers and brown ankle boots",
+        about: "Rosie's mama. She laughs easily and hardly takes her eyes off Rosie.",
+      },
+      {
+        kind: "grownup",
+        name: "Desmond",
+        nickname: "Daddy",
+        relationship: "Dad",
+        pronouns: "he",
+        look: "a tall grown-up man with deep brown skin, dark brown eyes, short black hair and a neat beard, wearing a mustard yellow jacket over a gray shirt, dark jeans and tan boots",
+        about: "Rosie's daddy. A very careful driver.",
+      },
+    ],
+    dedication: "For Rosie who is already somebody",
   },
   "best-seat-in-the-house": {
     star: {

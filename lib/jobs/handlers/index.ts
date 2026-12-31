@@ -9,6 +9,7 @@ import { artDirectHandler } from "../../books/review";
 import { bibleHandler, sheetHandler } from "./characters";
 import { bookletHandler, exportHandler, validateHandler } from "./export";
 import { orderStatusHandler, orderSubmitHandler } from "./orders";
+import { storyDraftHandler } from "./storyDraft";
 import { sweepDeletedAccount } from "../../accounts/deleteAccount";
 import { sweepDeletedBook } from "../../books/deleteBook";
 import { sampleMakeHandler } from "../../samples/make";
@@ -42,6 +43,8 @@ export const handlers: Record<JobType, JobHandler> = {
   "order.status": orderStatusHandler,
   // After an account is deleted: removes anything a job already running at the time wrote afterwards.
   "account.sweep": async (job) => ({ result: await sweepDeletedAccount((job.payload as { userId: string }).userId, job.id) }),
+  // The admin story maker: three ideas, an outline, or a round of changes (lib/storyMaker.ts).
+  "story.draft": storyDraftHandler,
   // After a book is deleted: the same, for its files and its presents in gift links.
   "book.sweep": async (job) => ({ result: await sweepDeletedBook(job.userId, job.payload as { childId: string; bookId: string }) }),
   "book.finalize": async (job) => {

@@ -97,6 +97,12 @@ function buildMatch(entry: Entry, matched: string): ProtectedMatch {
   };
 }
 
+/** For an admin's own story: the very words that matched, and whose name they are, so they can be said another way. */
+export function matchedWordsMessage(match: Pick<ProtectedMatch, "name" | "matched">): string {
+  const words = match.matched.trim();
+  return `The words "${words}" are also a trademarked name${words.toLowerCase() === match.name.toLowerCase() ? "" : ` (${match.name})`}, so no book can use them. Say it another way.`;
+}
+
 /** Check several fields; returns the first problem in plain English, or null. */
 export function checkFieldsForProtectedNames(
   fields: Record<string, string | string[] | undefined | null>,

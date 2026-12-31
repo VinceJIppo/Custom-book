@@ -34,6 +34,8 @@ export interface IllustrationRequest {
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
   heroGrows?: boolean;
+  /** A newborn hero in a story with a drive in it (babyRides): may be buckled in a car seat too. */
+  heroRides?: boolean;
   /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */
   heroSpecies?: string;
   /** The hero is a grandparent (a story made for grandparents): always drawn as the grown-up on their sheet. */
@@ -187,6 +189,8 @@ export interface EditRequest {
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
   heroGrows?: boolean;
+  /** A newborn hero in a story with a drive in it (babyRides): may be buckled in a car seat too. */
+  heroRides?: boolean;
   /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */
   heroSpecies?: string;
   /** The hero is a grandparent (a story made for grandparents): always drawn as the grown-up on their sheet. */

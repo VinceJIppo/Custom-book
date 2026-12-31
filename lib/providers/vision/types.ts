@@ -46,6 +46,8 @@ export interface PageCheckInput {
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year: sitting up and crawling are fine where the scene calls for them. */
   heroGrows?: boolean;
+  /** A newborn hero in a story with a drive in it (babyRides): may be buckled in a car seat too. */
+  heroRides?: boolean;
   /** The hero is the family's pet: its kind of animal. Drawn upright, with hands or in clothes the scene doesn't give is drift. */
   heroSpecies?: string;
   /** The hero is a grandparent: drawn as a child or a teenager is drift. */

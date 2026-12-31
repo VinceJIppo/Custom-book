@@ -18,6 +18,8 @@ import { StoryReview } from "@/components/StoryReview";
 import { pictureSpeedOf } from "@/lib/books/pictures";
 import { canEmail, emailsWhenPicturesDone } from "@/lib/books/notify";
 import { newerDrawingsToShow } from "@/lib/books/currentDrawing";
+import { plannedLines, storyHrefOf } from "@/lib/books/testBook";
+import { getOwnTheme } from "@/lib/customThemes";
 import { NewerDrawing } from "@/components/NewerDrawing";
 import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
 import { giftAllowed, giftOf } from "@/lib/books/gift";
@@ -113,12 +115,19 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
       changesLeft(user.email, book.id, "rewrite"),
       !unbought && shouldAsk(user, "story", book.id),
     ]);
+    // Admins see the outline's line under each page, and the way back to the story when it is one of their own.
+    // Everything passed to StoryReview reaches the browser, so for anyone else both stay here.
+    const admin = isAdminEmail(user.email);
+    const story = reviewPages(book.pages);
+    const planned = admin ? plannedLines(book, story.length) : null;
+    const storyHref = admin ? storyHrefOf(book, await getOwnTheme(user.id, book.themeId)) : null;
+    const pages = planned ? story.map((p) => ({ ...p, planned: planned[p.storyNumber - 1] })) : story;
     return (
       <div className="space-y-4">
         {back}
         {buyNote}
         {cards(newer)}
-        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={reviewPages(book.pages)} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} question={ask && <ShortQuestion question="story" id={book.id} pages={pageChoices(book.pages)} />} />
+        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={pages} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} question={ask && <ShortQuestion question="story" id={book.id} pages={pageChoices(book.pages)} />} {...(storyHref && { storyHref })} />
         {remove(deletion)}
       </div>
     );

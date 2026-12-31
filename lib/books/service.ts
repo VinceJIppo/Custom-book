@@ -93,6 +93,14 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   if (child.kind === "grownup" && !theme.config.forGrandparents) {
     return { ok: false, message: `${heroName} is a grown-up, so ${heroName}'s book needs a story made for grandparents. Please pick one of those.` };
   }
+  // The story picked is one of this theme's own (none is fine: a brand-new story in its world). Without this
+  // the writer never finds the story, and quietly writes a different one.
+  if (options.starterId && !theme.config.starters?.some((s) => s.id === options.starterId)) {
+    return { ok: false, message: "We can't find that story any more. Refresh the page and pick a story again." };
+  }
+  // Dreams go only to a story with pages for them, and never more than it has.
+  const dreamPages = theme.config.starters?.find((s) => s.id === options.starterId)?.words?.dreams?.pages.length ?? 0;
+  options.dreams = options.dreams?.length && dreamPages ? options.dreams.slice(0, dreamPages) : undefined;
 
   const character = await approvedSheetFor(child.id, options.style);
   if (!character && imageProviderChoice() !== "mock") {
@@ -111,6 +119,9 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   const maxCast = maxCastFor(theme.config);
   if (castInput.length > maxCast) {
     return { ok: false, message: `This story has room for up to ${maxCast} other ${maxCast === 1 ? "person" : "people"}. Please pick fewer.`, errors: { cast: `Choose up to ${maxCast}` } };
+  }
+  if (theme.config.needsGrownUp && !castProfiles.some((p) => p.kind === "grownup")) {
+    return { ok: false, message: `This story needs a grown-up from the family. Please add whoever looks after ${heroName}.`, errors: { cast: "Add a grown-up" } };
   }
   const cast: CastMemberSnapshot[] = [];
   const undrawn: Array<{ name: string; pet: boolean }> = [];
@@ -195,6 +206,7 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     lesson: options.lesson,
     dedication: options.dedication,
     storyAbout: options.storyAbout,
+    dreams: options.dreams,
     cast: cast.map((c) => c.part).filter((x): x is string => !!x),
   });
   if (hit) {
@@ -220,7 +232,7 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     }
   }
   // The (paid) word check only after the free checks above.
-  const freeText = [options.instructions, options.lesson, options.dedication, options.storyAbout, ...cast.map((c) => c.part)].filter(Boolean).join(". ");
+  const freeText = [options.instructions, options.lesson, options.dedication, options.storyAbout, ...(options.dreams ?? []), ...cast.map((c) => c.part)].filter(Boolean).join(". ");
   if (freeText) {
     const mod = await moderate(freeText, { userId });
     if (!mod.ok) return { ok: false, message: mod.message ?? "Please rephrase." };

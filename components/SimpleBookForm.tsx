@@ -5,6 +5,7 @@ import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { Star } from "@/components/brand/Star";
+import { DreamBoxes } from "./DreamBoxes";
 import { CastNeeded, CastPicker, type CastOption } from "./CastPicker";
 import type { Portrait } from "@/lib/books/thumbs";
 import { SampleButton, useSampleReader } from "./SampleReader";
@@ -32,6 +33,10 @@ export interface StoryCard {
   familyParts: FamilyParts | null;
   /** The family's own dog leads the story. */
   familyDog?: boolean;
+  /** The story can't be told without a grown-up from the family. */
+  needsGrownUp?: boolean;
+  /** The question about the family's dreams for the baby, in a story with pages for them. */
+  dreams?: { question: string; ideas: string[]; max: number } | null;
   picture: string | null;
   /** Where the story's whole sample book is read, when it has one (lib/samples): it opens over the form. */
   sampleHref?: string | null;
@@ -66,6 +71,7 @@ export function SimpleBookForm({
   heroReady,
   payFirst = false,
   startWith,
+  testStory,
 }: {
   /**
    * newborn: a newborn baby, drawn from the parent's description (the page offers only the newborn stories).
@@ -84,6 +90,8 @@ export function SimpleBookForm({
   payFirst?: boolean;
   /** The story picked before going to add someone to it. */
   startWith?: string;
+  /** An admin's test book: its story's theme id, which ?story= carries instead (app/books/new/page.tsx). */
+  testStory?: string;
 }) {
   const ready = useReady();
   const [state, action, pending] = useActionState(createBookAction, null);
@@ -91,6 +99,7 @@ export function SimpleBookForm({
   const story = stories.find((s) => s.id === storyId);
   const blocked = needsCharacter && !heroReady;
   const [answered, setAnswered] = useState(false);
+  const [dreams, setDreams] = useState<string[]>([]);
   const sample = useSampleReader({ heroName: child.name, busy: pending });
 
   return (
@@ -220,9 +229,12 @@ export function SimpleBookForm({
           step={2}
           storyParts={story?.familyParts ?? null}
           familyDog={story?.familyDog}
-          storyId={storyId}
+          needsGrownUp={story?.needsGrownUp}
+          storyId={testStory ?? storyId}
           onAnswered={setAnswered}
         />
+
+        {story?.dreams && <DreamBoxes {...story.dreams} step={3} dreams={dreams} onChange={setDreams} />}
 
         <details className="ss-card">
           <summary className="ss-summary title">
@@ -242,12 +254,13 @@ export function SimpleBookForm({
 
         {state && !state.ok && (
           <div className="ss-note ss-note--error" role="alert">
-            {state.message}
+            {/* A dream says itself what is wrong with it. Never which box: empty ones are left out before the check. */}
+            {Object.entries(state.errors ?? {}).find(([field]) => field.startsWith("dreams."))?.[1] ?? state.message}
           </div>
         )}
 
         <div className="flex flex-col items-start gap-2">
-          {!answered && <CastNeeded id="create-needs" />}
+          {!answered && <CastNeeded id="create-needs" grownUp={story?.needsGrownUp} />}
           <button disabled={!ready || !story || pending || blocked || !answered} aria-describedby={answered ? undefined : "create-needs"} data-testid="create-book" className={`ss-btn ${answered ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`}>
             {!pending && <Star />}
             {pending ? (payFirst ? "Saving..." : "Starting...") : payFirst ? "Buy this book" : "Write my story"}
