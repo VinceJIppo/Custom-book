@@ -166,6 +166,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await expect(fourth.getByTestId("skin-tone-name")).toHaveText("Light olive");
       const samples = await fourth.locator("input[name^=babySkinTone_]").evaluateAll((all) => all.map((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, color: getComputedStyle(el, "::before").backgroundColor })));
       expect(samples).toHaveLength(11);
+      // Not by a percentage height, which Safari counts from the ring's outside (an oval, not a circle).
+      expect(await fourth.locator("input[name^=babySkinTone_]").first().evaluate((el) => getComputedStyle(el, "::before").position)).toBe("absolute");
       expect(new Set(samples.map((s) => s.color)).size).toBe(11);
       const light = samples.map((s) => s.color.match(/\d+/g)!.slice(0, 3).reduce((n, c, i) => n + Number(c) * [0.2126, 0.7152, 0.0722][i], 0));
       expect(light).toEqual([...light].sort((a, b) => b - a));

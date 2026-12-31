@@ -238,9 +238,9 @@
   .ss-check[type="checkbox"]:checked { background: var(--delft); }
   .ss-check:checked::before { transform: scale(1); }
   .ss-check:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--focus-ring); }
-  /* A color to choose by (components/BabyLookFields.tsx): the radio button is the color itself, with a ring once chosen. --sample is set by the page. Its height is said too: an iPhone gives every radio button 16px of it. */
-  .ss-sample { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: auto; aspect-ratio: 1; margin: 0; padding: 3px; border: 2.5px solid transparent; border-radius: 50%; cursor: pointer; transition: border-color .12s ease-out; }
-  .ss-sample::before { content: ""; display: block; width: 100%; height: 100%; border: 1.5px solid var(--ink-muted); border-radius: 50%; background: var(--sample); forced-color-adjust: none; }
+  /* A color to choose by (components/BabyLookFields.tsx): the radio button is the color itself, with a ring once chosen. --sample is set by the page. Its height is said too, as an iPhone gives every radio button 16px of it, and the color is placed by its edges: Safari measures a percentage height against the whole button, ring included, which made it an oval. */
+  .ss-sample { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: auto; aspect-ratio: 1; position: relative; margin: 0; border: 2.5px solid transparent; border-radius: 50%; cursor: pointer; transition: border-color .12s ease-out; }
+  .ss-sample::before { content: ""; position: absolute; inset: 3px; border: 1.5px solid var(--ink-muted); border-radius: 50%; background: var(--sample); forced-color-adjust: none; }
   .ss-sample:hover { border-color: var(--line); }
   .ss-sample:checked { border-color: var(--delft); }
   .ss-sample:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--focus-ring); }
