@@ -34,10 +34,13 @@ import { accountBlockOf } from "../ai/accountBlocked";
  * payment was refunded or disputed meanwhile) neither; accounts that haven't paid not once today's free budget is spent. Admins and paying
  * customers always may (apart from being blocked).
  */
-async function paidJobProblem(userId: string, bookId: string | null): Promise<"blocked" | "unpaid" | "budget" | null> {
+async function paidJobProblem(userId: string, { type, bookId }: Pick<GenerationJob, "type" | "bookId">): Promise<"blocked" | "unpaid" | "budget" | null> {
   const u = await db.user.findUnique({ where: { id: userId }, select: { approval: true, email: true } });
   if (!u) return null;
   if (u.approval === "rejected" && !isAdminEmail(u.email)) return "blocked";
+  // The first pages shown before buying: their cost was set aside when they started, so they never wait
+  // for tomorrow half painted, and they are finished when the book is bought meanwhile.
+  if (type.startsWith("preview.")) return null;
   // A bought book's own work is paid for by its order: it never waits for the free accounts' budget.
   if (bookId && mustPayFirst(u.email)) return (await isBookPaid(bookId)) ? null : "unpaid";
   if (isHouseAccount(u.email) || (await isPayer(userId))) return null;
@@ -62,7 +65,7 @@ export async function runJob(job: GenerationJob) {
     return;
   }
   if (job.userId && AI_JOB_SET.has(job.type)) {
-    const holdUp = await paidJobProblem(job.userId, job.bookId);
+    const holdUp = await paidJobProblem(job.userId, job);
     if (holdUp === "blocked") {
       // A blocked account's AI work doesn't run (blocking stops its queued jobs; this catches the rest).
       await fail(job, new Error("This account was blocked."), { permanent: true });
@@ -322,7 +325,7 @@ const isPrintRender = (job: Pick<GenerationJob, "type">) => PRINT_RENDER_JOBS.in
  * the whole-book check and collecting overnight pictures (all image work) wait until it is done.
  * PRINT_RENDER_SIDE_JOBS "all" lifts this (anything but a second render).
  */
-export const LIGHT_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep", "book.sweep"];
+export const LIGHT_JOBS: JobType[] = ["preview.words", "book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep", "book.sweep"];
 
 /** What a slot may claim now: beside a print render, while print renders wait for memory, or anything. */
 export function claimFilter(printing: boolean, holdPrints: boolean): { only?: JobType[]; skip?: JobType[] } {

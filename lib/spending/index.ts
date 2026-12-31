@@ -41,9 +41,10 @@ export async function freeAllowanceLeft(user: { id: string; email: string }): Pr
   const cfg = getConfig();
   if (!cfg.PAY_FIRST || isHouseAccount(user.email) || (await isPayer(user.id))) return null;
   const [spent, held, again] = await Promise.all([
-    // A book's own work is paid for by its order, or was made before books were bought first.
-    db.spendLog.aggregate({ where: { userId: user.id, NOT: [{ kind: { startsWith: "book." } }, { kind: { startsWith: "page." } }] }, _sum: { costUsd: true } }),
-    heldUsd(user.id),
+    // A book's own work is paid for by its order, or was made before books were bought first, and the
+    // first pages of a book have a limit of their own (lib/books/preview.ts).
+    db.spendLog.aggregate({ where: { userId: user.id, NOT: [{ kind: { startsWith: "book." } }, { kind: { startsWith: "page." } }, { kind: { startsWith: "preview." } }] }, _sum: { costUsd: true } }),
+    heldUsd(user.id, { previews: false }),
     wasDeletedBefore(user.email).then((d) => d || inboxHadEarlierAccount(user.id, user.email)),
   ]);
   return Math.max(0, cfg.FREE_ACCOUNT_USD * (again ? 0.5 : 1) - (spent._sum.costUsd ?? 0) - held);

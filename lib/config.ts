@@ -265,6 +265,13 @@ const EnvSchema = z.object({
    * account can make a book first and order it afterwards (tests of the book itself run this way).
    */
   PAY_FIRST: bool.default(true),
+  /**
+   * A parent may see a book's cover and its first two pages before buying it (lib/books/preview.ts): "on",
+   * "testers" (only accounts that help test the site) or "off". Only while books are bought first.
+   */
+  FREE_PREVIEW: z.enum(["off", "testers", "on"]).default("on"),
+  /** How many books an account may see the first pages of for free. Each book it buys adds one. */
+  FREE_PREVIEWS_PER_ACCOUNT: z.coerce.number().int().min(0).max(100).default(1),
   /** What one account may cost in drawings and checks before it buys anything, ever (USD). */
   FREE_ACCOUNT_USD: z.coerce.number().min(0).default(2),
   /** Picture changes and story rewrites that come with every book. */

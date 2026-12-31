@@ -11,10 +11,14 @@ import { bookletHandler, exportHandler, validateHandler } from "./export";
 import { orderStatusHandler, orderSubmitHandler } from "./orders";
 import { sweepDeletedAccount } from "../../accounts/deleteAccount";
 import { sweepDeletedBook } from "../../books/deleteBook";
+import { previewPictureHandler, previewWordsHandler } from "./preview";
 import { sampleMakeHandler } from "../../samples/make";
 import { sampleVoiceHandler } from "../../samples/reading";
 
 export const handlers: Record<JobType, JobHandler> = {
+  // The cover and first pages of a book that isn't bought yet: the words, then each picture.
+  "preview.words": previewWordsHandler,
+  "preview.picture": previewPictureHandler,
   "book.outline": outlineHandler,
   "book.pages": pagesHandler,
   "page.illustrate": illustrateHandler,

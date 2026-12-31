@@ -70,6 +70,8 @@ export interface SceneSet {
    * where the way, the prop and its gap go (lib/books/sketch.ts), attached after every other image.
    */
   sketch?: { image: ImageData; prop: string; gap: boolean };
+  /** The set picture only: a page already painted in its place (a book's first pages, lib/books/preview.ts), for it to match. */
+  painted?: ImageData;
 }
 
 export interface CastRef {
@@ -126,7 +128,7 @@ export interface CastLineup {
  * the family lineup, then the set picture last.
  */
 export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "cast" | "set" | "lineup">): ImageData[] {
-  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.lineup?.image, req.set?.plate?.image, req.set?.sketch?.image].filter((x): x is ImageData => !!x);
+  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.lineup?.image, req.set?.plate?.image, req.set?.sketch?.image, req.set?.painted].filter((x): x is ImageData => !!x);
 }
 
 export interface StoryContextForArt {

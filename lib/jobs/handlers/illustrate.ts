@@ -35,6 +35,8 @@ import { checkCeilingUsd, withCostCeiling } from "../../cost/ceiling";
 import { VISION_CHECK_USD } from "../../cost/prices";
 import { maybeFinalizeBook } from "./finalize";
 import { loadImage } from "./characters";
+import { pagesFromPreview } from "../../books/preview";
+import { OPENING_PAGES } from "../../schemas/opening";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
@@ -51,7 +53,7 @@ import { hasName, heroCallName } from "../../books/familyNames";
 import { bookLooks } from "../../books/realLooks";
 import { CONSISTENCY_THRESHOLD, STORY_MATCH_THRESHOLD } from "../../providers/anthropic/vision";
 
-function extFor(mime: string) {
+export function extFor(mime: string) {
   return mime === "image/svg+xml"
     ? "svg"
     : mime === "image/jpeg"
@@ -462,6 +464,8 @@ export interface ArtArgs {
   fix?: string;
   /** Draw once: no automatic second draw after a failed check (a continuity fix keeps the old picture instead). */
   oneDraw?: boolean;
+  /** False: the picture isn't checked (a book's first pages, before it is bought), unless it is a crowded one, where people go missing. */
+  check?: boolean;
 }
 
 /**
@@ -513,7 +517,7 @@ export async function prepareIllustration(args: ArtArgs) {
   }
   const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
   // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go.
-  const sketch = args.kind === "set" && !found.sketch ? await blockedWaySketch(found, aspect) : null;
+  const sketch = args.kind === "set" && !found.sketch && !found.painted ? await blockedWaySketch(found, aspect) : null;
   const set = sketch ? { ...found, sketch: { image: sketch.image, ...sketch.info } } : found;
   const request = (note?: string): IllustrationRequest => ({
     characterRef: character?.image ?? null,
@@ -616,7 +620,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
 
     const heroInScene = heroInPicture(ctx, args.scene, childName);
     const canCheck =
-      getConfig().CONSISTENCY_QA && working.mimeType !== "image/svg+xml";
+      getConfig().CONSISTENCY_QA && working.mimeType !== "image/svg+xml" && (args.check !== false || !!lineup);
     // This page's plan (lib/books/state.ts): each line, and each "not in this picture" line, is answered yes, no or hidden.
     const plan = args.scene.plan;
     const planCheck = plan?.lines.length ? [...plan.lines, ...plan.away.map((a) => `${a.charAt(0).toUpperCase()}${a.slice(1)} is not in this picture.`)] : [];
@@ -889,7 +893,7 @@ async function storyFor(
 }
 
 /** Pictures drawn by earlier tries of this job (recorded when a try fails). */
-function priorDraws(job: GenerationJob) {
+export function priorDraws(job: GenerationJob) {
   return Number((job.usage as { imageCalls?: number } | null)?.imageCalls ?? 0);
 }
 
@@ -1148,6 +1152,7 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
   // A place people move through is drawn side-on with its spots open, in the light of its first page.
   const spots = (place.spots ?? []).map((sp) => sp.at);
   const sky = set.states.length ? skyOn(set, await firstPageIn(book.id, place.id)) : "";
+  const seen = await paintedIn(book.id, place.id);
   const r = await renderArt({
     book,
     kind: "set",
@@ -1171,6 +1176,7 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
       place: { name: place.name, layout: place.layout, ...(spots.length ? { spots } : {}) },
       props: props.map((p) => ({ name: p.name, look: p.look, here: true })),
       ...(sky ? { sky } : {}),
+      ...(seen ? { painted: seen } : {}),
     },
     priorDraws: priorDraws(job),
   });
@@ -1209,6 +1215,15 @@ async function firstPageIn(bookId: string, placeId: string): Promise<number> {
   const pages = await db.page.findMany({ where: { bookId, kind: "story", storyNumber: { not: null } }, orderBy: { index: "asc" }, select: { storyNumber: true, scene: true } });
   const first = pages.find((p) => (p.scene as { place?: unknown } | null)?.place === placeId);
   return first?.storyNumber ?? 1;
+}
+
+/** A page painted before the book was bought (lib/books/preview.ts) that happens in a place, as a reference picture. */
+async function paintedIn(bookId: string, placeId: string): Promise<ImageData | null> {
+  const pages = await db.page.findMany({ where: { bookId, kind: "story", imageStatus: "ready", imageKey: { not: null } }, orderBy: { index: "asc" }, take: OPENING_PAGES, select: { storyNumber: true, scene: true, imageKey: true, workingImageKey: true } });
+  const seen = pages.length ? await pagesFromPreview(bookId, pages) : new Set<number>();
+  const page = pages.find((p) => p.storyNumber != null && seen.has(p.storyNumber) && (p.scene as { place?: unknown } | null)?.place === placeId);
+  // Worth having, not worth stopping for.
+  return page ? loadImage(page.workingImageKey ?? page.imageKey!).then(toReference).catch(() => null) : null;
 }
 
 /** No set picture after every try: the pages are drawn as before, with the set's words but nothing to copy. */

@@ -4,6 +4,7 @@ import { heroIsGrownUp, heroIsPet, heroSpecies, type ProfileSubject } from "../.
 import { heroCallName } from "../../books/familyNames";
 import type { CharacterBible, Outline, Scene, SetSheet, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import { openingPageCount } from "../../books/setup";
+import { OPENING_LAYOUTS, OPENING_PAGES, type Opening } from "../../schemas/opening";
 import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
 import type { ImageData, WithUsage } from "../types";
@@ -523,6 +524,33 @@ export class MockStoryProvider implements StoryProvider {
         openingPages,
       },
       usage: { provider: "mock", costUsd: 0 },
+    };
+  }
+
+  /** The template's title, cover and first pages, with their picture plans. */
+  async writeOpening(ctx: StoryContext): Promise<WithUsage<Opening>> {
+    const outline = (await this.generateOutline(ctx)).value;
+    const story = (await this.generatePages(outline, ctx)).value;
+    const set = mockSet(ctx);
+    return {
+      value: {
+        title: outline.title,
+        plan: story.storySummary,
+        promises: [],
+        characters: outline.characters,
+        world: set.world,
+        places: set.places,
+        coverScene: { ...story.coverScene, place: story.coverScene.place ?? "" },
+        pages: story.pages.slice(0, OPENING_PAGES).map((p, i) => ({
+          pageNumber: p.pageNumber,
+          text: p.text,
+          summary: outline.pages[i].summary,
+          scene: { ...p.scene, place: p.scene.place ?? "" },
+          layout: OPENING_LAYOUTS.find((l) => l === p.layout) ?? "fullBleed",
+          textZone: p.textZone,
+        })),
+      },
+      usage: mockUsage(),
     };
   }
 

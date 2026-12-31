@@ -5,6 +5,8 @@
  * cut-off answer still happens.
  */
 export const MAX_TOKENS = {
+  /** The title, cover and first pages of a book that isn't bought yet: short, and quick on purpose. */
+  opening: 16_000,
   outline: 48_000,
   setup: 16_000,
   manuscript: 48_000,
@@ -36,6 +38,7 @@ export const LARGEST_PAGES_CALL = Math.max(MAX_TOKENS.manuscript, MAX_TOKENS.ful
  * story so far, and any pictures. With MAX_TOKENS it prices one full try (lib/cost/ceiling.ts).
  */
 export const INPUT_TOKENS = {
+  opening: 12_000,
   outline: 6_000,
   /** The largest book.pages call: the plan, up to 32 pages and the editor's notes. */
   pages: 20_000,

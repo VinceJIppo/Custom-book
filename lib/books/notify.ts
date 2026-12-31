@@ -3,7 +3,8 @@ import type { Book } from "@prisma/client";
 import { db } from "../db";
 import { changesFailedAt, picturesMissing } from "./missing";
 import { LOOK_OVER_HOURS, timeLeft } from "./lookOver";
-import { titleBeforeWriting, unpaidProblem, waitingOrderFor } from "./paid";
+import { readOpening } from "./opening";
+import { titleBeforeWriting, UNPAID, unpaidProblem, waitingOrderFor } from "./paid";
 import { isTestOrder, TEST_ORDER_LINE } from "../orders/status";
 import { isHouseAccount, isSamplesEmail } from "../samples/account";
 import { getConfig } from "../config";
@@ -129,6 +130,27 @@ export async function notifyStoryReady(bookId: string) {
     });
   } catch (err) {
     log.warn("Story ready email failed", { bookId, err: errorMessage(err) });
+  }
+}
+
+/** "Your first pages are ready": the cover and first pages of a book that isn't bought yet (lib/books/preview.ts). */
+export async function notifyPreviewReady(bookId: string) {
+  try {
+    const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true, preview: true } });
+    const opening = readOpening(book?.preview?.opening);
+    // Bought meanwhile: the whole book is on its way, with its own emails.
+    if (!book || !opening || book.status !== UNPAID || !canEmail(book.user.email)) return;
+    const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
+    const line = `The cover and first two pages of "${opening.title}" are painted. Have a look, and buy the book when you want the rest of the story.`;
+    await getEmailProvider().send({
+      to: book.user.email,
+      subject: `Your first pages are ready: ${opening.title}`,
+      text: `${line}\n\n${link}`,
+      html: brandedHtml({ preheader: line, eyebrow: "First pages", heading: "Your first pages are ready", lines: [line], button: { label: "See your pages", href: link }, signoff: true }),
+      idempotencyKey: `preview-ready-${book.id}`,
+    });
+  } catch (err) {
+    log.warn("First pages email failed", { bookId, err: errorMessage(err) });
   }
 }
 

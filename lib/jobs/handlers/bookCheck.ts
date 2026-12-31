@@ -24,6 +24,7 @@ import { loadImage } from "./characters";
 import { bookGuide } from "./illustrate";
 import { bookCheckKeyOf, maybeFinalizeBook, recordBookCheck } from "./finalize";
 import { heroCallName } from "../../books/familyNames";
+import { pagesFromPreview } from "../../books/preview";
 
 /** Which pages get one continuity redraw, which are flagged, and what each is told. */
 export interface FixPlan {
@@ -179,6 +180,8 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
       const busy = new Set(
         (await tx.generationJob.findMany({ where: { bookId: book.id, type: { in: ["page.illustrate", "page.edit"] }, status: { in: ["queued", "running"] } }, select: { pageId: true } })).map((j) => j.pageId),
       );
+      // The pictures the parent chose the book for: a break there is pointed out, never painted over.
+      const chosen = await pagesFromPreview(book.id, story, tx);
       const redrawn: number[] = [];
       const flagged: number[] = [];
       const withNotes = (raw: unknown, notes: string[]) => [...new Set([...issuesOf(raw), ...notes])] as unknown as Prisma.InputJsonValue;
@@ -189,8 +192,8 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
       for (const r of plan.redraw) {
         const page = story.find((p) => p.storyNumber === r.page);
         if (!page) continue;
-        // A page with a picture job already waiting or running is flagged instead of redrawn twice.
-        if (busy.has(page.id) || !page.imageKey) {
+        // A page with a picture job already waiting or running is flagged instead of redrawn twice, and so is one the parent chose.
+        if (busy.has(page.id) || !page.imageKey || chosen.has(r.page)) {
           await flag(page, r.notes);
           continue;
         }

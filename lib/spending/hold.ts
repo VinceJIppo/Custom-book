@@ -20,6 +20,9 @@ import type { VoiceId } from "../schemas/voices";
 export function jobEstimate(type: string): number {
   if (type === "book.outline" || type === "book.pages") return 1;
   if (type === "book.artdirect") return 0.25;
+  // The first pages shown before buying: starting them sets all of it aside, the words and three pictures.
+  if (type === "preview.words") return openingUsd() + 3 * jobEstimate("preview.picture");
+  if (type === "preview.picture") return picturePrices(imageProviderChoice()).perIllustration;
   // The whole-book check: one careful look at every story page.
   if (type === "book.check") return BOOK_CHECK_USD.anthropic ?? 0.2;
   const price = picturePrices(imageProviderChoice());
@@ -34,6 +37,12 @@ export function jobEstimate(type: string): number {
   // Clearing up after a deleted account or book never costs anything.
   if (type === "account.sweep" || type === "book.sweep") return 0;
   return 0.05;
+}
+
+/** A high-side figure for writing a book's title, cover and first pages before it is bought (preview.words), with one more try. */
+function openingUsd(): number {
+  const b = STORY_TOKEN_BUDGET.opening;
+  return tokenCostUsd(getConfig().STORY_MODEL, { inputTokens: b.input, outputTokens: b.output });
 }
 
 /** A high-side figure for drawing this many of a finished book's pictures again. `castSize` is how many people are in the book beside the hero. */
@@ -70,6 +79,7 @@ export function artDirectionUsd(pages: number, castSize = 0): number {
 export async function jobCeilingUsd(job: Pick<GenerationJob, "type" | "bookId">): Promise<number | null> {
   try {
     if (job.type === "book.outline") return ceilingFor(jobEstimate(job.type), storyTryUsd(MAX_TOKENS.outline, INPUT_TOKENS.outline));
+    if (job.type === "preview.words") return ceilingFor(openingUsd(), storyTryUsd(MAX_TOKENS.opening, INPUT_TOKENS.opening));
     if (job.type === "character.bible") return ceilingFor(jobEstimate(job.type), storyTryUsd(MAX_TOKENS.describeCharacter, INPUT_TOKENS.describeCharacter));
     // The whole-book check, for all its automatic tries together (about $0.52 at Sonnet prices).
     if (job.type === "book.check") return ceilingFor(jobEstimate(job.type), oneTryUsd(getConfig().VISION_MODEL, MAX_TOKENS.bookCheck, INPUT_TOKENS.bookCheck));
@@ -96,15 +106,16 @@ export async function jobCeilingUsd(job: Pick<GenerationJob, "type" | "bookId">)
  *   of its estimate, and at least the price of its queued and running jobs;
  * - a finished book sent back for a redraw, and work outside a book being made (a character
  *   drawing, a redraw), hold a high-side figure per queued or running job.
+ * `previews: false` leaves out the first pages of books that aren't bought yet: they have their own limit.
  */
-export async function heldByUser(userIds?: string[]): Promise<Map<string, number>> {
+export async function heldByUser(userIds?: string[], { previews = true }: { previews?: boolean } = {}): Promise<Map<string, number>> {
   const scope = userIds ? { userId: { in: userIds } } : {};
   const [books, jobs] = await Promise.all([
     db.book.findMany({
       where: { ...scope, status: "generating" },
       select: { id: true, userId: true, estimatedCostUsd: true, coverImageKey: true, pages: { where: { kind: "story", imageStatus: { in: ["pending", "failed"] } }, select: { id: true }, take: 1 } },
     }),
-    db.generationJob.findMany({ where: { ...scope, status: { in: ["queued", "running"] } }, select: { type: true, bookId: true, userId: true } }),
+    db.generationJob.findMany({ where: { ...scope, status: { in: ["queued", "running"] }, ...(previews ? {} : { NOT: { type: { startsWith: "preview." } } }) }, select: { type: true, bookId: true, userId: true } }),
   ]);
   const held = new Map<string, number>();
   const add = (userId: string | null, usd: number) => {
@@ -129,8 +140,8 @@ export async function heldByUser(userIds?: string[]): Promise<Map<string, number
 }
 
 /** What this account's unfinished work may still cost. */
-export async function heldUsd(userId: string): Promise<number> {
-  return (await heldByUser([userId])).get(userId) ?? 0;
+export async function heldUsd(userId: string, opts?: { previews?: boolean }): Promise<number> {
+  return (await heldByUser([userId], opts)).get(userId) ?? 0;
 }
 
 /** What a book has cost so far (all its jobs, finished or not). */

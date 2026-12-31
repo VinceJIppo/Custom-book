@@ -21,6 +21,8 @@ import { errorMessage, log } from "../log";
 
 /** The jobs that make a book or a character, in plain words. The rest (looking after an order, cleaning up) say nothing about how it came out. */
 export const STEP_NAMES: Record<string, string> = {
+  "preview.words": "Wrote the title and first pages, before it was bought",
+  "preview.picture": "Painted a picture of the first pages, before it was bought",
   "book.outline": "Planned the story",
   "book.pages": "Wrote the words and edited them",
   "page.revise": "Rewrote words when asked",

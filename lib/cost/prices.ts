@@ -35,6 +35,8 @@ export function tokenCostUsd(
  * 12-page runs, which cost about $0.80 to $0.90 (thinking makes up much of the output).
  */
 export const STORY_TOKEN_BUDGET = {
+  // The title, cover and first two pages of a book that isn't bought yet, in one call (a high side: it hasn't been measured).
+  opening: { input: 10_000, output: 8_000 },
   outline: { input: 2_500, output: 10_000 },
   manuscript: { base: { input: 4_000, output: 6_000 }, perPage: { input: 300, output: 700 } },
   editor: { base: { input: 4_000, output: 6_000 }, perPage: { input: 150, output: 0 } },
