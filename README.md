@@ -93,6 +93,8 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
   safety caps stay: `DAILY_COST_CAP_USD` and `DAILY_BOOK_CAP` per account per day,
   `FREE_DAILY_BUDGET_USD` across accounts that have never paid, and the hourly photo and word check
   limits. Admins (`ADMIN_EMAILS`) never have to buy first and have no allowance or change limits.
+  **/admin/stories** (Story counts) says how many stories each account has had written
+  (`lib/books/storyCounts.ts`), deleted books' included.
   **/admin/users** has **Reset today's limit** for any account that spent today: its spend and books
   started count from zero for the rest of the day (UTC), with nothing deleted from the spend log.
 

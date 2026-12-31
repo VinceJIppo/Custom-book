@@ -29,6 +29,11 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
     purpose: "Every customer with what they've paid and spent on AI. Reset a daily limit, or block an account.",
   },
   {
+    href: "/admin/stories",
+    label: "Story counts",
+    purpose: "How many stories each customer has had written, the most first. Open one to see which stories.",
+  },
+  {
     href: "/admin/accounts",
     label: "New accounts",
     purpose: "Sign-ups waiting for approval, with why each was held. Approve or decline them.",

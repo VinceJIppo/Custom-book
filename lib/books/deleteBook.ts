@@ -22,6 +22,7 @@ import { isTestOrder, orderLabel, printerStatus, stoppedByAdmin, UNPAID_ORDER_ST
 import { getStorage, keys } from "../storage";
 import { dropFromPiles } from "./pile";
 import { waitsForApproval } from "./paid";
+import { countDeletedStories } from "./storyCounts";
 
 type OrderState = { status: string; statusHistory: unknown };
 
@@ -143,6 +144,7 @@ export async function deleteBook(userId: string, bookId: string): Promise<Delete
       await tx.order.updateMany({ where: { userId, bookId }, data: noFiles });
       await tx.orderItem.updateMany({ where: { bookId, order: { userId } }, data: noFiles });
       const polls = await takeBatchPolls({ bookId }, tx);
+      await countDeletedStories(userId, { id: bookId }, tx);
       // Its pages, versions, print files, place in the cart and jobs go with it. Work already running
       // finishes, is still charged, and removes what it stored when it finds no book to save it on.
       if ((await tx.book.deleteMany({ where: { id: bookId, userId } })).count !== 1) throw new Stopped("not_found");

@@ -12,6 +12,7 @@ import { EmailText } from "@/components/EmailText";
 import { startOfToday } from "@/lib/cost/siteBudget";
 import { getConfig } from "@/lib/config";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { storyTotals } from "@/lib/books/storyCounts";
 import { viewerTimes } from "@/lib/time";
 import { SAMPLES_EMAIL } from "@/lib/samples/account";
 
@@ -40,10 +41,11 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const times = await viewerTimes();
   // A few grouped queries for every account listed (never a query or more per account, which for 200
   // accounts would hold up every visitor's page behind them).
-  const [total, paid, sinceReset] = await Promise.all([
+  const [total, paid, stories, sinceReset] = await Promise.all([
     // All-time spend only for the accounts shown (the whole log grows forever).
     db.spendLog.groupBy({ by: ["userId"], where: { userId: { in: ids } }, _sum: { costUsd: true } }),
     paidCountsFor(ids),
+    storyTotals(ids),
     resets.length ? db.spendLog.groupBy({ by: ["userId"], where: { OR: resets.map((r) => ({ userId: r.userId, createdAt: { gte: r.from } })) }, _sum: { costUsd: true } }) : Promise.resolve([]),
   ]);
   const spentTotal = new Map(total.map((r) => [r.userId, r._sum.costUsd ?? 0]));
@@ -114,6 +116,9 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                   <div className="text-ink-muted tabular-nums" data-testid={`spend-${u.email}`}>
                     AI spend ${(spentToday.get(u.id) ?? 0).toFixed(2)} today, ${(spentTotal.get(u.id) ?? 0).toFixed(2)} in all
                   </div>
+                  <Link href={`/admin/stories/${u.id}`} className="ss-link inline-flex min-h-11 items-center" data-testid={`stories-${u.email}`}>
+                    {(stories.get(u.id) ?? 0) === 1 ? "1 story" : `${stories.get(u.id) ?? 0} stories`} written
+                  </Link>
                   {reset && (
                     <div className="text-ink-muted tabular-nums" data-testid={`limit-reset-${u.email}`}>
                       Daily limit reset at {reset.at}: ${reset.usd.toFixed(2)} of ${cap.toFixed(2)} used since

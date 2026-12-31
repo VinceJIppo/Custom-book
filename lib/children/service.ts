@@ -18,6 +18,7 @@ import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
 import { closeCheckouts } from "../orders/closeCheckouts";
 import { isChipWord, PET_CHIPS, RELATIONSHIP_SUGGESTIONS } from "../family";
+import { WRITTEN } from "../books/storyCounts";
 
 export type FieldErrors = Record<string, string>;
 export type SaveResult = { ok: true; id: string } | { ok: false; errors: FieldErrors; message?: string; suggestedThemeIds?: string[] };
@@ -335,6 +336,7 @@ export async function deleteChildEverything(userId: string, childId: string) {
   // Links to several of an order's books (lib/books/pile.ts) lose this child's presents and the names on them.
   const { dropFromPiles } = await import("../books/pile");
   const piles = await dropFromPiles(userId, bookIds);
+  const written = await db.book.count({ where: { childId, ...WRITTEN } });
   await db.$transaction([
     ...piles,
     // Unpaid orders with any of these books go (a cart order may hold other books too: it's
@@ -342,6 +344,8 @@ export async function deleteChildEverything(userId: string, childId: string) {
     // are removed). The books leave the cart with them.
     db.order.deleteMany({ where: unpaidWhere }),
     db.childProfile.delete({ where: { id: childId } }),
+    // An admin's count of the stories written for this account keeps the deleted books' (lib/books/storyCounts.ts).
+    db.user.updateMany({ where: { id: userId }, data: { storiesDeleted: { increment: written } } }),
   ]);
   // And once more for a gift link saved on another device while this was going on.
   await Promise.all(await dropFromPiles(userId, bookIds));
