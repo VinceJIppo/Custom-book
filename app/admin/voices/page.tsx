@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BackToAdmin } from "@/app/admin/BackToAdmin";
+import { VoiceSamples, VoiceStory } from "@/components/VoiceSamples";
+import { isAdminEmail } from "@/lib/admin";
+import { getSpeechProvider } from "@/lib/providers/registry";
+import { sampleStories } from "@/lib/samples";
+import { voiceSamples } from "@/lib/samples/voices";
+import { requireOnboardedUser } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Reading voices | StoryStar" };
+
+/** AI voices reading the start of a published sample book, for admins to compare with the voice customers get today (lib/samples/voices.ts). */
+export default async function AdminVoices({ searchParams }: { searchParams: Promise<{ story?: string }> }) {
+  const me = await requireOnboardedUser();
+  if (!isAdminEmail(me.email)) notFound();
+  const asked = (await searchParams).story;
+  const stories = (await sampleStories()).map(({ id, title }) => ({ id, title }));
+  const story = stories.find((s) => s.id === asked) ?? stories[0];
+  const sample = story ? await voiceSamples(story.id) : null;
+  return (
+    <div className="space-y-6">
+      <BackToAdmin />
+      <div className="max-w-2xl">
+        <h1 className="heading">Reading voices</h1>
+        <p className="mt-2 text-ink-muted">Hear AI voices read the start of a sample book, next to the voice Read uses today. Only admins can open this page. Nothing changes for customers.</p>
+      </div>
+      {story && sample ? (
+        <>
+          <VoiceStory stories={stories} story={story.id} />
+          {getSpeechProvider().name === "mock" && <p className="ss-note max-w-2xl">This copy of the site has no Google key, so each voice is only a short tone.</p>}
+          <VoiceSamples key={story.id} story={story.id} voices={sample.voices} passage={sample.passage} usd={sample.eachUsd} />
+          <section className="ss-card max-w-2xl space-y-3" data-testid="voice-words">
+            <h2 className="title">What they read</h2>
+            {sample.passage.map((p, i) => (
+              <p key={i} className="whitespace-pre-line">
+                {p}
+              </p>
+            ))}
+          </section>
+        </>
+      ) : (
+        <p>
+          The voices read a published sample book, and there isn&apos;t one yet.{" "}
+          <Link href="/admin/samples" className="ss-link">
+            Open sample books
+          </Link>
+          .
+        </p>
+      )}
+    </div>
+  );
+}

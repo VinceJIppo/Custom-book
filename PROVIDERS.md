@@ -9,6 +9,7 @@ imports outside each vendor's folder (`lib/providers/anthropic`, `gemini`, `open
 |---|---|---|
 | StoryProvider | Mock, Anthropic (Claude) | Story spine, setup agent (the opening), manuscript, editor review and rewrite, art direction, text rewrites, Character Bible, Custom Theme drafts |
 | ImageProvider | Mock, **Gemini** (default), OpenAI | Character sheets, page art, picture edits |
+| SpeechProvider | Mock (a tone), **Gemini** | AI voices reading a sample book, on `/admin/voices` only |
 | Upscaler | Mock, Sharp (local) | Exact print pixels at 300 ppi |
 | VisionProvider | Mock, Anthropic (Claude) | One-face photo check; page check (likeness to the character, and words versus picture) |
 | ModerationProvider | Mock (word list), Anthropic | Parent free text: favorites, notes, themes, instructions |
@@ -62,6 +63,23 @@ Adapter: `lib/providers/gemini/image.ts` (raw HTTP, no SDK).
   every page in the house style. Estimates and the money set aside for a book follow this
   setting (`auto` is priced as 4K, the most it can choose) and `GEMINI_IMAGE_MODEL`
   (`lib/cost/pictures.ts`).
+
+## Google Gemini: AI voices (admins only)
+
+Adapter: `lib/providers/gemini/speech.ts` (raw HTTP). Docs read, and one short real answer checked, on **2026-12-31**.
+
+- **Not for customers yet.** Google's Gemini API terms (effective March 23, 2026) say the services may not be used in a
+  site "directed towards or is likely to be accessed by individuals under the age of 18". A button children press to
+  hear a story may well count, so ask Google or a lawyer before any customer can hear these voices. The same line covers
+  the pictures.
+- **Request:** the same Interactions endpoint (v1beta only), model `gemini-3.8-flash-tts`. The words, the style
+  ("warm and gentle, speaking slowly") and the voice go in separate fields, and `store: false` is always sent.
+- **What is sent:** only published sample books' words, whose people are made up.
+- **Answer:** a WAV file (24 kHz, mono, 16-bit: about 2.9 MB a minute), with Google's "made with AI" note after the sound.
+- **Price:** $18 per 1M audio tokens and $1 per 1M text tokens from January 1, 2027 (half that before), at 25 tokens a
+  second: $0.0045 for ten seconds. Each voice is made once for the words it reads and kept in private storage.
+- **Copying a real person's voice** (Google's voice replication) is not built. It needs a 10 to 30 second recording and
+  the same adult reading Google's consent sentence, with at most 200 saved voices in a project.
 
 ## OpenAI GPT Image: images (comparison / alternative)
 

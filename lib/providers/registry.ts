@@ -20,6 +20,9 @@ import { AnthropicVisionProvider } from "./anthropic/vision";
 import { AnthropicModerationProvider } from "./anthropic/moderation";
 import { GeminiImageProvider } from "./gemini/image";
 import { OpenAIImageProvider } from "./openai/image";
+import type { SpeechProvider } from "./speech/types";
+import { MockSpeechProvider } from "./speech/mock";
+import { GeminiSpeechProvider } from "./gemini/speech";
 import type { PaymentProvider } from "./payment/types";
 import type { EmailProvider } from "./email/types";
 import { MockEmailProvider } from "./email/mock";
@@ -35,6 +38,7 @@ import { StripePaymentProvider } from "./stripe/payment";
 interface Providers {
   story?: StoryProvider;
   image?: ImageProvider;
+  speech?: SpeechProvider;
   upscaler?: Upscaler;
   moderation?: ModerationProvider;
   vision?: VisionProvider;
@@ -83,6 +87,12 @@ export function buildImageProvider(which: "mock" | "gemini" | "openai"): ImagePr
 
 export function getImageProvider(): ImageProvider {
   return (cache.image ??= buildImageProvider(imageProviderChoice()));
+}
+
+/** AI voices, which only admins can hear (lib/samples/voices.ts). They use the pictures' Google key, unless pictures are set to the Mock. */
+export function getSpeechProvider(): SpeechProvider {
+  const c = getConfig();
+  return (cache.speech ??= c.GEMINI_API_KEY && c.IMAGE_PROVIDER !== "mock" ? new GeminiSpeechProvider({ apiKey: c.GEMINI_API_KEY }) : new MockSpeechProvider());
 }
 
 export function getUpscaler(): Upscaler {
