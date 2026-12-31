@@ -216,7 +216,8 @@ describe("the Send feedback button", () => {
     expect(await sizes(3456, 16_000)).toEqual([1200, 5556]);
     expect(await sizes(1179, 2556)).toEqual([945, 2048]);
     expect(await sizes(2880, 1800)).toEqual([2048, 1280]);
-  });
+    // Five pictures, the biggest 55 million dots: slow on a busy machine.
+  }, 20_000);
 
   it("saves the words even when a screenshot can't be stored, and says so", async () => {
     const put = vi.spyOn(getStorage(), "put").mockRejectedValue(new Error("storage is down"));
