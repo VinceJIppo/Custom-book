@@ -640,6 +640,13 @@
       "seconds": 283,
       "costUsd": 0.7928,
       "problem": null
+    },
+    {
+      "number": 7,
+      "step": "family",
+      "seconds": 78,
+      "costUsd": 0.1508,
+      "problem": null
     }
   ]
 }
