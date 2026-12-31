@@ -58,8 +58,9 @@ const loadedWith = (story: { path: string; text: string }, houseOrder: number) =
 
 describe("the finished story file", () => {
   it("is laid out like the files in themes/, whatever order the database gave the fields back in", () => {
-    // Two older files have an order of their own: the same fields and words, checked without their order.
-    const own = ["wishing-garden", "kettle-lane"];
+    // Two older files have an order of their own, and so do approved words (no story made here has any): the
+    // same fields and words, checked without their order.
+    const own = ["wishing-garden", "kettle-lane", "littlest-hat"];
     for (const t of parentsPick) {
       const story = finish(shuffled(t));
       const id = /^themes\/([a-z0-9-]+)\.json$/.exec(story.path)![1];

@@ -135,6 +135,8 @@ export async function createBookAction(_prev: CreateBookResult | null, fd: FormD
     cast: fd.getAll("cast").map((v) => String(v)).filter(Boolean).map((id) => ({ profileId: id, part: opt(fd.get(`part_${id}`)) })),
     spotlightId: opt(fd.get("spotlightId")),
     storyAbout: opt(fd.get("storyAbout")),
+    // The boxes left empty are simply not asked for.
+    dreams: fd.has("dream") ? fd.getAll("dream").map((v) => String(v).trim()).filter(Boolean) : undefined,
     pictureSpeed: opt(fd.get("pictureSpeed")),
     starterId: opt(fd.get("starterId")),
   };

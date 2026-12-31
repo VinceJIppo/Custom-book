@@ -162,7 +162,7 @@ export function allowedAges(notes: string[], parts: string[] = []): AgeAllowance
  */
 export function ageAllowance(ctx: Pick<StoryContext, "options"> & Partial<Pick<StoryContext, "cast">>, opts: { extra?: string; growingBaby?: boolean } = {}): AgeAllowance {
   const o = ctx.options;
-  const notes = [o.instructions, o.storyAbout, o.storyFeedback?.note, opts.extra].filter((x): x is string => !!x?.trim());
+  const notes = [o.instructions, o.storyAbout, ...(o.dreams ?? []), o.storyFeedback?.note, opts.extra].filter((x): x is string => !!x?.trim());
   const parts = (ctx.cast ?? []).map((m) => m.part).filter((x): x is string => !!x?.trim());
   const allow = allowedAges(notes, parts);
   if (opts.growingBaby) (allow.ages ??= new Set()).add(1);

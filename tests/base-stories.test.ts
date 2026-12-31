@@ -20,7 +20,7 @@ const themes = stories.map((s) => s.theme);
 
 describe("base stories", () => {
   it("for a newborn hero are the newborn stories and First Year at Home; nobody else sees the newborn ones", () => {
-    expect(forNewborns.map((s) => s.starter.id)).toEqual(["welcome-little-one", "best-seat-in-the-house"]);
+    expect(forNewborns.map((s) => s.starter.id)).toEqual(["welcome-little-one", "best-seat-in-the-house", "littlest-hat"]);
     // First Year at Home follows the first year, so it is offered to newborns and to older children alike.
     expect(forNewborns[1].theme.name).toBe("First Year at Home");
     expect(forNewborns[1].theme.newbornGrows).toBe(true);
@@ -32,7 +32,7 @@ describe("base stories", () => {
     expect(forChildren.some((s) => s.theme.forNewborns)).toBe(false);
     // The same filter works on DB listings (anything with a config), as the new book page uses it.
     const listed = loadBuiltInThemeFiles().map((config) => ({ id: config.id, config }));
-    expect(houseStories(listed, { newborn: true }).map((s) => s.theme.id)).toEqual(["welcome-little-one", "best-seat-in-the-house"]);
+    expect(houseStories(listed, { newborn: true }).map((s) => s.theme.id)).toEqual(["welcome-little-one", "best-seat-in-the-house", "littlest-hat"]);
     expect(houseStories(listed).map((s) => s.theme.id)).not.toContain("welcome-little-one");
   });
 
@@ -64,7 +64,7 @@ describe("base stories", () => {
   });
 
   it("are told in the quiet wisdom or big-hearted voice, each with a main trait of its own", () => {
-    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree", "long-way-home", "superpower-called-helping"];
+    const bigHearted = ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup", "monster-of-pinecone-pond", "princess-in-the-plum-tree", "long-way-home", "superpower-called-helping", "littlest-hat"];
     for (const { starter } of stories) {
       expect(starter.voice, starter.id).toBe(bigHearted.includes(starter.id) ? "big-hearted" : "quiet-wisdom");
     }
@@ -201,8 +201,10 @@ describe("big-hearted base stories", () => {
     // The pony story is the last of the quiet wisdom stories.
     expect(ids[ids.length - 11]).toBe("puddle-full-of-sky");
     // No base story sets its own length, except the long pet saga and the grandparents' story (room for
-    // every grandkid): every other book is DEFAULT_STORY_LENGTH pages.
-    for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBe(s.id === "long-way-home" || s.id === "superpower-called-helping" ? 24 : undefined);
+    // every grandkid), and The Littlest Hat, whose 16 pages were approved word for word (its book ends with a
+    // few extra designed pages): every other book is DEFAULT_STORY_LENGTH pages.
+    const own: Record<string, number> = { "long-way-home": 24, "superpower-called-helping": 24, "littlest-hat": 16 };
+    for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBe(own[s.id]);
   });
 
   it("open slowly where the approved story does", () => {

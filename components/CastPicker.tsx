@@ -12,7 +12,7 @@ import { PersonPicture } from "./PersonPicture";
 export const CAST_HEADING = "who-else";
 
 /** By a form's button while the question isn't answered (CastPicker's onAnswered): why it is greyed out. */
-export function CastNeeded({ id }: { id: string }) {
+export function CastNeeded({ id, grownUp = false }: { id: string; grownUp?: boolean }) {
   return (
     <p id={id} className="body-s text-ink-muted" data-testid="cast-needed">
       To go on,{" "}
@@ -25,9 +25,9 @@ export function CastNeeded({ id }: { id: string }) {
           question?.focus({ preventScroll: true });
         }}
       >
-        choose who else is in the story
-      </button>{" "}
-      or tick &quot;No additional characters&quot;.
+        {grownUp ? "choose a grown-up for the story" : "choose who else is in the story"}
+      </button>
+      {grownUp ? "." : <> or tick &quot;No additional characters&quot;.</>}
     </p>
   );
 }
@@ -145,6 +145,7 @@ export function CastPicker({
   step,
   storyParts,
   familyDog = false,
+  needsGrownUp = false,
   storyId,
   onAnswered,
 }: {
@@ -174,13 +175,16 @@ export function CastPicker({
   storyParts?: FamilyParts | null;
   /** The family's own dog leads the story (ThemeConfig.familyDog), so the words ask for it. */
   familyDog?: boolean;
+  /** The story happens between the star and a grown-up (ThemeConfig.needsGrownUp): one must be picked, and it is always about the star. */
+  needsGrownUp?: boolean;
   /** The story picked so far: still picked after going to add someone and coming back. */
   storyId?: string;
   /** Told whether the question has its answer, now and at every change. */
   onAnswered: (answered: boolean) => void;
 }) {
   const [pickedAll, setPicked] = useState<string[]>([]);
-  const [nobody, setNobody] = useState(false);
+  const [nobodyElse, setNobody] = useState(false);
+  const nobody = nobodyElse && !needsGrownUp;
   // Picks past the story's room are dropped (the form only ever offers stories with the same room today).
   // "No additional characters" sets every pick aside; unticking it brings them back.
   const picked = nobody ? [] : pickedAll.slice(0, max);
@@ -192,7 +196,7 @@ export function CastPicker({
   ].filter((t) => t.name && !people.some((p) => p.kind === t.kind && (same(p.name, t.name!) || same(p.firstName, t.name!))));
   const [typedAll, setTyped] = useState<string[]>([]);
   const typedPicked = nobody ? [] : typedAll;
-  const answered = nobody || picked.length + typedPicked.length > 0;
+  const answered = needsGrownUp ? people.some((p) => p.kind === "grownup" && picked.includes(p.id)) : nobody || picked.length + typedPicked.length > 0;
   useEffect(() => onAnswered(answered), [answered, onAnswered]);
   // Kept while a pick is set aside, so it comes back whole.
   const [parts, setParts] = useState<Record<string, string>>({});
@@ -243,7 +247,15 @@ export function CastPicker({
         {!heroGrandparent && (
           <div className="ss-note my-3 flex flex-wrap items-center justify-between gap-3" data-testid="grown-up-advice">
             <p className="min-w-0 flex-1 basis-60">
-              <strong>We recommend adding a grown-up.</strong> Stories turn out best with at least one adult in them, like a parent or a grandparent.
+              {needsGrownUp ? (
+                <>
+                  <strong>This story needs a grown-up.</strong> Add whoever looks after {heroName}: one is enough, and there is room for the whole family.
+                </>
+              ) : (
+                <>
+                  <strong>We recommend adding a grown-up.</strong> Stories turn out best with at least one adult in them, like a parent or a grandparent.
+                </>
+              )}
             </p>
             {!people.some((p) => p.kind === "grownup") && (
               <Link href={addPeople} className="ss-btn ss-btn--secondary ss-btn--sm" data-testid="add-grown-up">
@@ -410,22 +422,24 @@ export function CastPicker({
             </label>
           </div>
         ))}
-        <div className="ss-option min-w-0 cursor-default">
-          <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              autoComplete="off"
-              checked={nobody}
-              onChange={(e) => setNobody(e.target.checked)}
-              className="ss-check shrink-0"
-              data-testid="no-additional-characters"
-            />
-            <span className="min-w-0 font-semibold">No additional characters</span>
-          </label>
-        </div>
+        {!needsGrownUp && (
+          <div className="ss-option min-w-0 cursor-default">
+            <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                autoComplete="off"
+                checked={nobody}
+                onChange={(e) => setNobody(e.target.checked)}
+                className="ss-check shrink-0"
+                data-testid="no-additional-characters"
+              />
+              <span className="min-w-0 font-semibold">No additional characters</span>
+            </label>
+          </div>
+        )}
       </div>
-      {/* A pet's own book is always about the pet, and a grandparent's about the grandparents. */}
-      {chosen.length > 0 && !heroPet && !heroGrandparent && (
+      {/* A pet's own book is always about the pet, a grandparent's about the grandparents, and a story that needs a grown-up about its star. */}
+      {chosen.length > 0 && !heroPet && !heroGrandparent && !needsGrownUp && (
         <fieldset className="min-w-0 space-y-2">
           <legend className="font-semibold">
             Who is the story mostly about?

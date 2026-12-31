@@ -206,7 +206,8 @@ describe("pets and newborns in books", () => {
     expect(html).toContain('data-testid="story-welcome-little-one"');
     // First Year at Home follows the first year, so a newborn can pick it too.
     expect(html).toContain('data-testid="story-best-seat-in-the-house"');
-    expect(html.match(/data-testid="story-/g)).toHaveLength(2);
+    expect(html).toContain('data-testid="story-littlest-hat"');
+    expect(html.match(/data-testid="story-/g)).toHaveLength(3);
     expect(html).toContain("Welcome Little One");
     expect(html).toContain('data-testid="cast-Pepper"');
     expect(html).toContain("/people/new?returnTo=%2Fbooks%2Fnew%3FchildId%3Dhero");

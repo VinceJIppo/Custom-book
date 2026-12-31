@@ -86,6 +86,8 @@ describe("the words of a story that are checked", () => {
   it("are all of them, whole, for the longest story the schema allows, in pieces that each fit in one check", () => {
     // Limits and fields read from the schema itself, so a new text field that isn't checked fails here.
     const p = (z.toJSONSchema(ThemeConfigSchema, { io: "input", unrepresentable: "any" }) as Shape).properties!;
+    // Approved words belong to the app's own stories: a copy never has them (asCustomTheme), so nobody types them here.
+    delete p.starters.items!.properties!.words;
     const all: string[] = [];
     const starters = fill(p.starters, "S", all) as Array<object>;
     const familyParts = fill(p.familyParts, "Part", all);

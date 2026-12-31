@@ -3,6 +3,7 @@ import { mockPlanStory, mockStoryCards } from "./mockStories";
 import type { StoryCard } from "../../schemas/storyMaker";
 import type { ThemeConfig } from "../../schemas/theme";
 import { heroIsGrownUp, heroIsPet, heroSpecies, type ProfileSubject } from "../../schemas/child";
+import { approvedWords, withWritten } from "../../books/approvedWords";
 import { heroCallName } from "../../books/familyNames";
 import type { CharacterBible, Outline, Scene, SetSheet, StoryLayout, StoryPage, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import { openingPageCount } from "../../books/setup";
@@ -611,11 +612,20 @@ export class MockStoryProvider implements StoryProvider {
       };
       return { pageNumber: op.pageNumber, text, scene, layout, textZone };
     });
+    // A story whose words are approved as they are: the real words, and a stand-in line for each dream still to be written.
+    const words = approvedWords(ctx);
+    if (words) {
+      const kept = withWritten(words, [
+        ...words.dreams.map((d) => ({ pageNumber: d.page, text: `${d.model.split(/[.!?]/)[0]}. "Maybe you'll love this one," said the family: ${d.dream}.` })),
+        ...(words.list ? [{ pageNumber: words.list.page, text: `There was no ${words.dreams.map((d) => d.dream).join(", and no ")} under it. ${words.list.rest}` }] : []),
+      ]);
+      pages.forEach((p, i) => (p.text = kept[i].text));
+    }
     return {
       value: {
         pages,
-        dedication: ctx.options.dedication || `For ${v.name}, who makes every day an adventure. With love.`,
-        backCoverBlurb: `Join ${v.name} on a big adventure in ${v.setting} with ${v.leader}, ${v.helper} and ${v.sidekick}. A story about courage, kindness, and the magic of ${v.activity}.`,
+        dedication: ctx.options.dedication || (words?.dedication ?? `For ${v.name}, who makes every day an adventure. With love.`),
+        backCoverBlurb: words?.backCoverBlurb ?? `Join ${v.name} on a big adventure in ${v.setting} with ${v.leader}, ${v.helper} and ${v.sidekick}. A story about courage, kindness, and the magic of ${v.activity}.`,
         coverScene: {
           action: `${v.name} stands proudly in the center, smiling, with ${v.leader} and ${v.sidekick} beside`,
           characters: [v.name, v.leader, v.sidekick],

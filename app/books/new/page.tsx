@@ -245,6 +245,11 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
             length: s.starter.length ?? DEFAULT_STORY_LENGTH,
             familyParts: s.theme.config.familyParts ?? null,
             familyDog: s.theme.config.familyDog,
+            // Only a story that has them says so: every other card is as it was.
+            ...(s.theme.config.needsGrownUp && { needsGrownUp: true }),
+            ...(s.starter.words?.dreams && {
+              dreams: { question: summaryFor(s.starter.words.dreams.question, child.nickname || child.firstName), ideas: s.starter.words.dreams.ideas, max: s.starter.words.dreams.pages.length },
+            }),
             picture: pictureOf(s),
             sampleHref: wholeSamples[s.starter.id] ?? null,
             palette: s.theme.config.artDirection.palette,

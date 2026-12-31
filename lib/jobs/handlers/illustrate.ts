@@ -37,7 +37,7 @@ import { maybeFinalizeBook } from "./finalize";
 import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
-import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
+import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
 import type { CastLineup, CastRef, EditCastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { PersonProblem } from "../../providers/vision/types";
 import { buildLineup, MAX_LINEUP } from "../../images/lineup";
@@ -534,6 +534,7 @@ export async function prepareIllustration(args: ArtArgs) {
     ...(lineup ? { lineup } : {}),
     heroNewborn: ctx.child.newborn || undefined,
     heroGrows: babyGrows(ctx) || undefined,
+    heroRides: babyRides(ctx) || undefined,
     heroSpecies: heroSpecies(ctx.child),
     heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
     ...(lineup && !heroCounted(ctx, args.scene, childName) ? { heroInPicture: false } : {}),
@@ -584,6 +585,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       targetPx: target,
       heroNewborn: ctx.child.newborn || undefined,
       heroGrows: babyGrows(ctx) || undefined,
+      heroRides: babyRides(ctx) || undefined,
       heroSpecies: heroSpecies(ctx.child),
       heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
       // Edits send no set picture: the picture being edited already shows the place.
@@ -656,6 +658,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           // A newborn hero drawn older (standing, walking, sitting up alone) is drift.
           heroNewborn: ctx.child.newborn || undefined,
           heroGrows: babyGrows(ctx) || undefined,
+          heroRides: babyRides(ctx) || undefined,
           heroSpecies: heroSpecies(ctx.child),
           heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
           // What the parent asked for on this picture is never counted as a mistake.

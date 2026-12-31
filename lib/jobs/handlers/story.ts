@@ -6,6 +6,7 @@ import { queuePictures } from "../../books/pictures";
 import { getStoryProvider } from "../../providers/registry";
 import { outlineFor, storyContextFor } from "../../books/context";
 import { completeGuide, storyContextWithLooks } from "../../books/appearance";
+import { approvedWords } from "../../books/approvedWords";
 import { callThemFor, heroCallName, realPeopleInGuide, starsOf } from "../../books/familyNames";
 import { heroIsGrownUp, heroIsPet } from "../../schemas/child";
 import type { JobOutcome } from "../types";
@@ -40,6 +41,9 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
       // Every theme character and the pet get a stated kind of animal, even if the plan left them out,
       // and a real grown-up's entry is named by what the words call them ("Mom", never "Mom Jess").
       outline = { ...res.value, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx) };
+      // Approved words come with their title, unless the parent asked for changes to an earlier version.
+      const title = ctx.options.storyFeedback ? null : approvedWords(ctx)?.title;
+      if (title) outline.title = title;
       // Saved before the setup step, so a retry doesn't plan the spine again.
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue, title: outline.title } });
       await nameWaitingOrder(db, book.id, outline.title);

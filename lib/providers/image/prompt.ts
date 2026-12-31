@@ -84,8 +84,8 @@ export function describeBible(name: string, b: CharacterBible, who = "the hero, 
 }
 
 /** How a newborn baby (the hero or someone in the cast) is drawn on every page. */
-const newbornRule = (name: string) =>
-  `${name} is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.`;
+const newbornRule = (name: string, rides = false) =>
+  `${name} is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket${rides ? `, or, only in a car, lying back in a rear-facing baby car seat on the back seat with the straps flat and snug over the shoulders, no coat, blanket, cushion or toy around ${name}` : ""}; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.`;
 
 /** A newborn hero in a story that follows the first year: the same baby, growing only as this page's scene says. */
 const growingBabyRule = (name: string) =>
@@ -100,9 +100,9 @@ const heroGrownUpRule = (name: string) =>
   `${name} is a grown-up grandparent on every page: adult height and build, taller than every child, with the same age, face and hair as on the sheet; never drawn as a child or a teenager.`;
 
 /** The hero's baby rule (or a pet star's real-animal rule, or a grandparent star's grown-up rule), or "". */
-const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; heroGrownUp?: boolean }) =>
+const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean }) =>
   req.heroNewborn
-    ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName))
+    ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName, req.heroRides))
     : req.heroSpecies
       ? heroPetRule(req.childName, req.heroSpecies)
       : req.heroGrownUp
@@ -487,7 +487,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string }> }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string }> }): string {
   // Other people's drawings come after the picture and the hero's sheet.
   const first = opts.hasCharacterRef ? 2 : 1;
   const cast = opts.cast ?? [];

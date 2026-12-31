@@ -6,11 +6,12 @@ import { budgetText, storyBudget } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
-import { heroIsGrownUp, heroIsPet, heroSpecies, isGrandparent, type CastMemberSnapshot } from "../../schemas/child";
-import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, familyPartFor } from "../../schemas/theme";
+import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
+import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
-import { callThemFor, coStarCall, coStarNames, coStarsOf, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide, starsOf } from "../../books/familyNames";
+import { approvedWords, talksToTheStar, type BookWords } from "../../books/approvedWords";
+import { callThemFor, coStarCall, coStarNames, coStarsOf, grownUpCall, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide, starsOf } from "../../books/familyNames";
 
 /**
  * Prompt text for the Claude story adapter. Stories are made in steps, like a
@@ -377,7 +378,7 @@ function newbornSceneRule(ctx: StoryContext): string {
   const names = [ctx.child.newborn && !growing ? hero : "", ...(ctx.cast ?? []).filter((m) => m.kind === "child" && m.newborn).map((m) => m.nickname || m.name)].filter(Boolean);
   if (!names.length) return growing;
   const who = names.length === 1 ? `${names[0]} is a newborn baby` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are newborn babies`;
-  return [growing, `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`].filter(Boolean).join(" ");
+  return [growing, `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket${babyRides(ctx) ? `. In the car (and only there), ${hero} is buckled in a baby car seat on the back seat, leaning back, facing the back of the car, with flat snug straps and no coat, blanket or toy around ${hero}: write that in ${hero}'s where on those pages` : ""}. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`].filter(Boolean).join(" ");
 }
 
 export function describeContext(ctx: StoryContext, rule = readingRule(ctx)): string {
@@ -463,6 +464,8 @@ export function describeContext(ctx: StoryContext, rule = readingRule(ctx)): str
     },
     storyCentersOn: spotlightName(ctx),
     whatThisStoryIsAbout: options.storyAbout || null,
+    // Only a story with pages for them has any (ApprovedWordsSchema), so every other book's details are unchanged.
+    dreamsTheFamilyAskedFor: options.dreams?.length ? options.dreams : undefined,
     // A rewrite: the parent read a previous draft and asked for these changes. Follow them closely.
     parentFeedbackOnPreviousDraft: options.storyFeedback
       ? { whatToChange: options.storyFeedback.note, previousTitle: options.storyFeedback.previousTitle ?? null, previousDraftSummary: options.storyFeedback.previousSummary ?? null }
@@ -501,10 +504,7 @@ function startsSentence(before: string, after: string): boolean {
 export function fillPlanNames(text: string, ctx: StoryContext): string {
   const cast = ctx.cast ?? [];
   const grownup = cast.find((m) => m.kind === "grownup");
-  // A grandparent goes by what the grandkids call them ("Pop"). Anyone we have no family word for ("Godmother")
-  // goes by first name: they are still a real person in the book.
-  const callGrownUp = (m: CastMemberSnapshot) => (isGrandparent(m) ? coStarCall(m, cast) : (callThemFor(m, cast) ?? m.name.trim().split(/\s+/)[0]));
-  const names: Record<string, string> = { child: heroCallName(ctx.child), grownup: grownup ? callGrownUp(grownup) : "a grown-up" };
+  const names: Record<string, string> = { child: heroCallName(ctx.child), grownup: grownup ? grownUpCall(grownup, cast) : "a grown-up" };
   return text.replace(/\{(child|grownup)\}/g, (tag: string, who: string, at: number) => {
     const name = names[who];
     return startsSentence(text.slice(0, at), text.slice(at + tag.length)) ? name.charAt(0).toUpperCase() + name.slice(1) : name;
@@ -573,6 +573,8 @@ function parentAsked(ctx: StoryContext): string[] {
  * listener never sees it (blindReadPrompt): that reader must not know the plan.
  */
 export function approvedPlan(ctx: StoryContext, step: keyof typeof PLAN_STEP): string {
+  const words = approvedWords(ctx);
+  if (words) return approvedWordsBlock(ctx, words, step);
   const plan = chosenStarter(ctx)?.plan;
   if (!plan || plan.pages.length !== ctx.options.length) return "";
   const { attempts } = storyBudget(ctx.options.length, ctx.options.readingLevel);
@@ -594,6 +596,88 @@ export function approvedPlan(ctx: StoryContext, step: keyof typeof PLAN_STEP): s
     ...(step === "edit" ? parentAsked(ctx) : []),
     PLAN_STEP[step],
   ].join("\n");
+}
+
+/** Each page of a story whose words are approved, with the dreams still to be written marked. */
+function approvedPagesText(words: BookWords): string {
+  const dream = new Map(words.dreams.map((d) => [d.page, d.dream]));
+  return words.pages
+    .map((p) =>
+      dream.has(p.pageNumber)
+        ? `Page ${p.pageNumber} (this family's own dream, ${JSON.stringify(dream.get(p.pageNumber))}, takes the place of the guess on this page): ${p.text}`
+        : `Page ${p.pageNumber}: ${p.text}`,
+    )
+    .join("\n");
+}
+
+/** What each step does with approved words: the plan is made from them, and a parent's change is the only thing that alters them. */
+const WORDS_STEP: Record<keyof typeof PLAN_STEP, string> = {
+  plan: "These words are the book. Plan the spine from them: each page's event is what its words already say, in this order. Add no event, reason, object or person. The one small problem is the crying, and the family trying one thing that does not work is the try that fails.",
+  setup: "These words are the book: the opening pages keep exactly these events.",
+  write: "These words are the book: write them exactly as they are.",
+  edit: "These words are approved: flag nothing about how they are told, only a name, a fact or a person that is wrong for this family.",
+  rewrite: "These words are approved: keep every one that has nothing to do with the problems you were given.",
+  parent: "The parent's change wins on the pages they asked about. Every other page keeps these words.",
+};
+
+/** What every step is told of a story whose words are approved as they are (lib/books/approvedWords.ts). */
+function approvedWordsBlock(ctx: StoryContext, words: BookWords, step: keyof typeof PLAN_STEP): string {
+  const name = heroCallName(ctx.child);
+  return [
+    "APPROVED WORDS (the story's maker approved these words as they are, and this book keeps them):",
+    approvedPagesText(words),
+    `The narrator talks straight to ${name} as "you" on every page, and says the name ${name} only once, near the end. The title is exactly ${JSON.stringify(words.title)}.`,
+    "Where the story budget, the story idea or any other rule here disagrees with these words, the words win.",
+    WORDS_STEP[step],
+  ].join("\n");
+}
+
+/** The pages of an approved story that must be written new for this family, and nothing else (withWritten puts them in). */
+export function approvedWordsPrompt(ctx: StoryContext, words: BookWords, problems?: string[]): string {
+  const name = heroCallName(ctx.child);
+  const { list } = words;
+  return [
+    "Here are the details for this book:",
+    describeContext(ctx),
+    "",
+    voiceBlock(ctx),
+    "",
+    "This story's words were approved by its maker, line by line, and every book keeps them. This is the whole book for this family:",
+    approvedPagesText(words),
+    "",
+    `The narrator talks straight to ${name} as "you", and says the name only where the approved words do.`,
+    words.dreams.length
+      ? [
+          `The family asked for dreams of their own for ${name}. Write these pages new:`,
+          ...words.dreams.map((d) => `- Page ${d.page}: ${JSON.stringify(d.dream)}. In place of: ${d.model}`),
+          "How a dream's page goes, in this order:",
+          "- Where they are, kept from the page it replaces (\"At the second red light\", \"On the bridge\"), then one small thing a newborn really does: a yawn, a sneeze, a squeak, a hiccup, a stretch, a kick, a sigh, a frown, a long look, a loud squawk, a tiny hand that opens or waves. It is what sets off the guess, so choose one that fits the dream, and never one another page already uses.",
+          "- The guess, said by the same person as on the page it replaces, always with \"Maybe\": \"Maybe you'll be ...\" for a job, \"Maybe you'll be the one who ...\" or \"Maybe you'll ...\" for a quality, a place or a thing to love.",
+          "- One funny or tender detail that belongs to that dream and nothing else, that a child can picture. The page ends on it: explain nothing after it.",
+          `- One to three sentences, about 20 to 35 words. It is a guess, never a promise or a plan. Nothing about money, fame, winning, looks, or what a girl or a boy can be. Real people, brands and teams are never named.${Object.keys(words.added).length ? " Leave out the line another child or a pet has on that page: it is added afterwards." : ""}`,
+          "These show the size and sound (from other books, so use none of their details):",
+          "\"At the stop sign, you made a noise like a very small goat. 'Maybe you'll be a vet,' said Daddy, 'and know what every animal is trying to say.'\"",
+          "\"The light turned green, and you let out one loud squawk. 'Maybe you'll be a firefighter,' said Daddy. 'You already have the siren.'\"",
+          "\"You held on to the end of Mama's sleeve. 'Maybe you'll be the one who saves a seat for the new kid,' said Mama.\"",
+          "Write speech in double quotation marks.",
+        ].join("\n")
+      : "",
+    list
+      ? `Page ${list.page}: rewrite only its first sentence, so it names every guess in this book in page order, as the approved one does ("There was no singer under it, and no baker, ..."). A dream that is not a job is named in the same playful way ("and nobody saving a seat"). After that sentence, the page ends with exactly these words: ${list.rest}`
+      : "",
+    words.requests.length
+      ? [
+          "This family needs something the approved words don't have:",
+          ...words.requests.map((r) => `- ${r}`),
+          "Change as little as that takes, on as few pages as it takes, and keep every other word exactly as it is. A change never makes the drive, the crying or the baby less safe: the baby stays buckled in the car, the car is parked while anyone comforts the baby, and the hat comes off indoors.",
+        ].join("\n")
+      : "",
+    `At most ${words.maxWords} words on a page. No long dashes.`,
+    "Return only the pages you write or change, each with its complete text. Leave dedication and backCoverBlurb empty unless the family's request is about them.",
+    retryNote(problems),
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
@@ -1081,7 +1165,7 @@ export function revisePrompt(text: string, sceneAction: string | null, instructi
     babyGrows(ctx)
       ? `${hero} is a baby in the first year who grows over this book: keep ${hero} at the age this page's words and the pages around it give (held or lying down early on; sitting up or crawling only once the story has ${hero} grow), never walking or talking in words${justTheName(hero)}.`
       : ctx.child.newborn
-      ? `${hero} is a newborn baby: keep ${hero} held, carried or lying down, never walking, crawling, talking, sitting up alone or holding things${justTheName(hero)}.`
+      ? `${hero} is a newborn baby: keep ${hero} held, carried${babyRides(ctx) ? ", buckled in a car seat" : ""} or lying down, never walking, crawling, talking, sitting up alone or holding things${justTheName(hero)}.`
       : heroIsPet(ctx.child)
         ? `${hero} is the family's ${heroSpecies(ctx.child)}: ${hero} never talks in words or uses paws like hands. Meet the parent's request in the spirit of it within that rule.`
         : heroIsGrownUp(ctx.child)
@@ -1090,6 +1174,7 @@ export function revisePrompt(text: string, sceneAction: string | null, instructi
     `Reading level: ${editedPageRule(ctx)}`,
     voiceBlock(ctx),
     "Keep the page in this voice unless the parent's request asks for something different.",
+    talksToTheStar(ctx) ? `The narrator of this book talks straight to ${hero} as "you": keep it that way.` : "",
     characters.length ? `Characters (keep each one's kind and the same names): ${characters.map((c) => `${c.name}: ${c.species}`).join("; ")}` : "",
     namingRule(ctx) ?? "",
     sceneAction ? `The picture on this page shows: ${sceneAction}` : "",

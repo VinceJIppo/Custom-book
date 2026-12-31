@@ -1,0 +1,279 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { approvedWords, nothingToWrite, whoIsInTheCar, withWritten, writtenProblems } from "@/lib/books/approvedWords";
+import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
+import { approvedPlan, approvedWordsPrompt, describeContext, revisePrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { MockStoryProvider } from "@/lib/providers/story/mock";
+import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
+import type { StoryContext } from "@/lib/providers/story/types";
+import type { CastMemberSnapshot } from "@/lib/schemas/child";
+import { ApprovedWordsSchema, babyRides, ThemeConfigSchema } from "@/lib/schemas/theme";
+import { loadBuiltInThemeFiles } from "@/lib/themes";
+
+const theme = loadBuiltInThemeFiles().find((t) => t.id === "littlest-hat")!;
+const words = theme.starters![0].words!;
+const mama: CastMemberSnapshot = { id: "m", kind: "grownup", name: "Jess", nickname: "Mama", relationship: "Mom", pronouns: "she" };
+const daddy: CastMemberSnapshot = { id: "d", kind: "grownup", name: "Sam", nickname: "Daddy", relationship: "Dad", pronouns: "he" };
+const oliver: CastMemberSnapshot = { id: "o", kind: "child", name: "Oliver", age: 4, pronouns: "he" };
+const june: CastMemberSnapshot = { id: "j", kind: "child", name: "June", age: 6, pronouns: "she" };
+const biscuit: CastMemberSnapshot = { id: "b", kind: "pet", name: "Biscuit", species: "dog", pronouns: "he" };
+const grandma: CastMemberSnapshot = { id: "g", kind: "grownup", name: "Ann", nickname: "Nana", relationship: "Grandma", pronouns: "she" };
+
+const ctxFor = (cast: CastMemberSnapshot[], options: Partial<StoryContext["options"]> = {}): StoryContext => ({
+  child: { id: "r", firstName: "Rosie", age: 0, newborn: true, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] },
+  theme,
+  cast,
+  options: { length: 16, readingLevel: "2-4", style: "painted-whimsy", trimSize: "square-8.5", includePet: false, includeFriend: false, voice: "big-hearted", starterId: "littlest-hat", ...options },
+});
+const page = (ctx: StoryContext, n: number) => approvedWords(ctx)!.pages[n - 1].text;
+
+/** The story exactly as its owner approved it, with the stand-in family it was written with. */
+const APPROVED = [
+  `Before you came home, Daddy put up a long row of hooks by the front door. He hung up Mama's hat, and then his own. "That's a lot of hooks," said Mama.`,
+  `Then came the day to bring you home. It was a chilly one, and Mama pulled a little green hat down over your ears. It was no bigger than a teacup.`,
+  `Daddy buckled you into your car seat. He checked the buckles, and then he checked them again. Mama climbed in the back, right beside you.`,
+  `Daddy drove you home very, very slowly. A bus went past you. A bicycle went past you. Then a duck went past you, and the duck was walking.`,
+  `At the first red light, you gave a great big yawn with a tiny squeak at the end. "Did you hear that?" whispered Mama. "Maybe you'll be a singer, in a hat that sparkles."`,
+  `At the second red light, you sneezed. "Maybe you'll be a baker," said Daddy, "in a big puffy hat, with flour all over the kitchen."`,
+  `On the bridge, one tiny hand popped out and waved at the river. "Maybe you'll be a sea captain," said Mama, "and say good morning to the whales."`,
+  `On the way up the hill, you opened one eye and looked at the sky. "Maybe you'll go all the way to the moon," said Mama. "You'll call us when you get there," said Daddy.`,
+  `From the top of the hill, they could see the river and the train tracks and about a hundred things they wanted to show you. You had gone back to sleep.`,
+  `At the bottom of the hill, you woke up and cried. It was a small cry at first. Then it was not small at all, and Daddy pulled over.`,
+  `Daddy sang the only song he could think of, which was about a bus. Mama helped with the parts he forgot. You cried right through it. You were brand new at this, and so were they.`,
+  `Mama held out one finger. Your whole hand went around it and held on tight. And then it was quiet.`,
+  `Mama left her finger right where it was, over the train tracks and down your own street and all the way home. The duck was already there, sitting on the step.`,
+  `Daddy carried you through the front door for the very first time, right past the long row of hooks. Inside it was warm, and Mama lifted off your little green hat.`,
+  `There was no singer under it, and no baker, and no captain, and nobody back from the moon. "So who is this?" whispered Mama. Daddy knew that one. "This is Rosie," he said.`,
+  `Daddy hung your little green hat on the hook next to his. There was still a whole row of empty hooks, and no hurry at all.`,
+];
+
+describe("a story whose words are approved as they are", () => {
+  it("gives them back word for word, in whatever order the grown-ups were picked", () => {
+    for (const cast of [[mama, daddy], [daddy, mama]]) {
+      const w = approvedWords(ctxFor(cast))!;
+      expect(w.pages.map((p) => p.text)).toEqual(APPROVED);
+      expect(w.pages.map((p) => p.pageNumber)).toEqual(APPROVED.map((_, i) => i + 1));
+      expect(nothingToWrite(w)).toBe(true);
+      expect(w.title).toBe("Rosie and the Littlest Hat");
+    }
+  });
+
+  it("leaves no name, brace or pronoun unfilled for any family", () => {
+    const wren: CastMemberSnapshot = { id: "w", kind: "grownup", name: "Wren", nickname: "Baba", relationship: "Dad", pronouns: "they" };
+    const families = [[mama], [daddy], [wren], [mama, daddy], [mama, { ...mama, id: "m2", nickname: "Mommy" }], [daddy, wren], [grandma], [mama, grandma], [mama, daddy, grandma, oliver, biscuit], [mama, oliver, june, biscuit]];
+    for (const cast of families) {
+      const w = approvedWords(ctxFor(cast))!;
+      const all = [...w.pages.map((p) => p.text), w.title, w.dedication, w.backCoverBlurb].join("\n");
+      expect(all).not.toMatch(/[{}\u2013\u2014]/);
+      // Every sentence starts with a capital, a filled-in pronoun included.
+      expect(all).not.toMatch(/(^|\.["\u201d]? |[!?] )[a-z]/m);
+      // The child's name is said once, near the end.
+      expect(w.pages.filter((p) => p.text.includes("Rosie")).map((p) => p.pageNumber)).toEqual([15]);
+      for (const p of w.pages) expect(p.text.split(/\s+/).length, p.text).toBeLessThanOrEqual(45);
+    }
+    expect(approvedWords(ctxFor([wren]))!.pages[10].text).toContain("You were brand new at this, and so were they.");
+    expect(approvedWords(ctxFor([mama]))!.pages[10].text).toContain("You were brand new at this, and so was she.");
+  });
+
+  it("puts a mom beside the baby and never behind the wheel when someone else can drive, and parents in the car before anyone else", () => {
+    expect(whoIsInTheCar([daddy, mama])).toMatchObject({ beside: mama, driver: daddy, others: [] });
+    expect(whoIsInTheCar([grandma, daddy, mama])).toMatchObject({ beside: mama, driver: daddy, others: [grandma] });
+    expect(whoIsInTheCar([grandma, daddy])).toMatchObject({ beside: daddy, driver: grandma });
+    expect(whoIsInTheCar([daddy])).toMatchObject({ beside: daddy, driver: null });
+    // Nana waits on the step with the duck.
+    expect(page(ctxFor([mama, daddy, grandma]), 13)).toMatch(/The duck was already there, sitting on the step\. So was Nana\.$/);
+  });
+
+  it("with one grown-up, stops the car before anyone climbs in beside the baby, and nobody else is there", () => {
+    const text = approvedWords(ctxFor([mama]))!.pages.map((p) => p.text);
+    expect(text[9]).toContain("Mama pulled over.");
+    expect(text[10]).toMatch(/^Mama climbed in the back, right beside you\./);
+    expect(text[12]).toBe("You held on to that finger until you were fast asleep. Mama drove the rest of the way even slower. The duck was already there, sitting on the step.");
+    expect(text.join(" ")).not.toMatch(/\bthey\b|call us|Daddy/);
+  });
+
+  it("gives a brother or sister the same guess every time, and a dog two sniffs of the hat", () => {
+    const ctx = ctxFor([mama, daddy, oliver, biscuit]);
+    expect(page(ctx, 3)).toBe(`${APPROVED[2]} Oliver sat on your other side.`);
+    for (const n of [5, 6, 7]) expect(page(ctx, n)).toBe(`${APPROVED[n - 1]} "A dinosaur," said Oliver.`);
+    expect(page(ctx, 14)).toBe(`${APPROVED[13]} Biscuit sniffed it twice.`);
+    expect(page(ctx, 15)).toBe(`${APPROVED[14]} "Could still be a dinosaur," said Oliver.`);
+    expect(page(ctxFor([mama, oliver, june]), 5)).toMatch(/"A dinosaur," said Oliver and June\.$/);
+    expect(page(ctxFor([mama, { ...biscuit, name: "Bubbles", species: "fish" }]), 14)).toMatch(/Bubbles saw it first\.$/);
+    // Everything else is as it was approved, and nothing has to be written.
+    expect(nothingToWrite(approvedWords(ctx)!)).toBe(true);
+    expect(page(ctx, 8)).toBe(APPROVED[7]);
+  });
+
+  it("asks for new words only when the approved ones don't fit: the parent's own request, or a baby twin", () => {
+    expect(approvedWords(ctxFor([mama], { instructions: "Our car is a red pickup." }))!.requests).toEqual(['The parent asked: "Our car is a red pickup."']);
+    expect(approvedWords(ctxFor([{ ...mama, part: "Sings all the way" }]))!.requests).toEqual(['The part the parent gave Mama: "Sings all the way"']);
+    expect(approvedWords(ctxFor([mama, { id: "t", kind: "child", name: "Ned", newborn: true, pronouns: "he" }]))!.requests[0]).toMatch(/^Ned is a newborn too/);
+    expect(approvedWords(ctxFor([mama, { id: "t", kind: "child", name: "Bo", age: 1, pronouns: "he" }]))!.requests[0]).toMatch(/^Bo is too little to say a line/);
+  });
+
+  it("is only for its own story at its own length", () => {
+    expect(approvedWords(ctxFor([mama], { length: 20 }))).toBeNull();
+    expect(approvedWords(ctxFor([mama], { starterId: undefined }))).toBeNull();
+  });
+});
+
+describe("the family's dreams", () => {
+  const dreams = (list: string[], cast = [mama, daddy]) => approvedWords(ctxFor(cast, { dreams: list }))!;
+  const placed = (list: string[]) => dreams(list).dreams.map((d) => [d.page, d.dream]);
+
+  it("get a page each, the closest guess first, then the first one free", () => {
+    expect(placed(["A vet"])).toEqual([[5, "A vet"]]);
+    expect(placed(["A vet", "A chef"])).toEqual([[5, "A vet"], [6, "A chef"]]);
+    expect(placed(["Saving the ocean", "Playing the piano", "kind", "a pilot"])).toEqual([[5, "Playing the piano"], [6, "kind"], [7, "Saving the ocean"], [8, "a pilot"]]);
+    // The same thing twice is one dream, and there are only four pages for them.
+    expect(placed(["a vet", "A Vet", "kind", "brave", "funny", "tall"])).toEqual([[5, "a vet"], [6, "kind"], [7, "brave"], [8, "funny"]]);
+  });
+
+  it("a dream the story already tells keeps its approved page, and nothing is written for it", () => {
+    for (const list of [["A baker"], ["an astronaut", "singer"], ["Sea captain"]]) {
+      const w = dreams(list);
+      expect(w.pages.map((p) => p.text)).toEqual(APPROVED);
+      expect(nothingToWrite(w)).toBe(true);
+    }
+    // The page it keeps is never given to another dream.
+    expect(placed(["a chef", "a baker"])).toEqual([[5, "a chef"]]);
+    // A word inside another word is not that dream.
+    expect(placed(["Overseas adventures"])).toEqual([[5, "Overseas adventures"]]);
+  });
+
+  it("change only their own pages and the page that names them, whatever the writer sends back", () => {
+    const w = dreams(["A vet", "A teacher"], [mama, daddy, oliver]);
+    expect(w.list).toEqual({ page: 15, rest: `"So who is this?" whispered Mama. Daddy knew that one. "This is Rosie," he said. "Could still be a dinosaur," said Oliver.` });
+    const vet = `At the first red light, you made a noise like a very small goat. "Maybe you'll be a vet," whispered Mama, "and know what every animal is trying to say."`;
+    const written = [
+      { pageNumber: 5, text: vet },
+      { pageNumber: 6, text: `At the second red light, you frowned. "Maybe you'll be a teacher," said Daddy, and he sat up straighter. "A dinosaur," said Oliver.` },
+      { pageNumber: 9, text: "A page nobody asked for." },
+      { pageNumber: 15, text: `There was no vet under it, and no teacher, and no captain, and nobody back from the moon. ${w.list!.rest}` },
+    ];
+    const pages = withWritten(w, written).map((p) => p.text);
+    // The brother's line goes back on, once.
+    expect(pages[4]).toBe(`${vet} "A dinosaur," said Oliver.`);
+    expect(pages[5]).toBe(written[1].text);
+    expect(pages[8]).toBe(APPROVED[8]);
+    expect(pages[14]).toBe(written[3].text);
+    expect(pages.filter((t, i) => t !== w.pages[i].text)).toHaveLength(3);
+    expect(writtenProblems(w, written)).toEqual({ must: [], should: ["You changed page 9, which is approved as it is. Return only the pages you were asked for."] });
+  });
+
+  it("send back a page that is missing, too long, no guess, or that changes the ending", () => {
+    const w = dreams(["A vet"]);
+    expect(writtenProblems(w, []).must).toEqual(["Page 5 and page 15 is missing: write every page you were asked for."]);
+    const bad = writtenProblems(w, [
+      { pageNumber: 5, text: `You will be a vet. ${"Very ".repeat(45)}` },
+      { pageNumber: 15, text: "There was no vet under it. It was Rosie, and she was perfect." },
+    ]);
+    expect(bad.must[0]).toMatch(/^Page 15 must end with exactly these words: "So who is this\?"/);
+    expect(bad.should).toEqual(['Page 5 is a guess, so it needs its "Maybe".', "Page 5 is too long: at most 40 words."]);
+  });
+});
+
+describe("what the writer is asked", () => {
+  const usage = { provider: "anthropic", costUsd: 0.05 };
+  const provider = () => {
+    const p = new AnthropicStoryProvider({ apiKey: "test", model: "test" } as never);
+    const generate = vi.fn();
+    (p as unknown as { claude: { generate: typeof generate } }).claude = { generate };
+    return { p, generate };
+  };
+  afterEach(() => vi.restoreAllMocks());
+  let outline: Parameters<AnthropicStoryProvider["writeManuscript"]>[0];
+  beforeEach(async () => void (outline = (await new MockStoryProvider().generateOutline(ctxFor([mama, daddy]))).value));
+
+  it("nothing at all when the words are ready: no writing, no reading, no editing, no cost", async () => {
+    const { p, generate } = provider();
+    const save = vi.fn();
+    const r = await p.writeManuscript(outline, ctxFor([mama, daddy]), { save });
+    expect(generate).not.toHaveBeenCalled();
+    expect(r.value.pages.map((x) => x.text)).toEqual(APPROVED);
+    expect(r.value.dedication).toBe("For Rosie, who can be anything at all, and is already somebody.");
+    expect(r.usage.costUsd).toBe(0);
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ stage: "done" }));
+    // The parent's own dedication always wins.
+    expect((await p.writeManuscript(outline, ctxFor([mama], { dedication: "For our girl" }))).value.dedication).toBe("For our girl");
+  });
+
+  it("one short request for a family's own dreams, and a retry picks up the finished words without paying again", async () => {
+    const { p, generate } = provider();
+    const ctx = ctxFor([mama, daddy], { dreams: ["A vet"] });
+    const rest = approvedWords(ctx)!.list!.rest;
+    generate.mockResolvedValue({ value: { pages: [{ pageNumber: 5, text: `At the first red light, you squeaked. "Maybe you'll be a vet," whispered Mama.` }, { pageNumber: 15, text: `There was no vet under it. ${rest}` }], dedication: "", backCoverBlurb: "" }, usage });
+    const r = await p.writeManuscript(outline, ctx);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(r.usage.costUsd).toBeCloseTo(0.05);
+    expect(r.value.pages[4].text).toContain("a vet");
+    expect(r.value.pages.filter((x, i) => x.text !== APPROVED[i])).toHaveLength(2);
+    const again = await p.writeManuscript(outline, ctx, { resume: { stage: "done", pages: r.value.pages, dedication: r.value.dedication, backCoverBlurb: r.value.backCoverBlurb, editorNotes: [] } });
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(again.value.pages).toEqual(r.value.pages);
+  });
+
+  it("says which pages to write, what to keep, and how a dream goes", () => {
+    const ctx = ctxFor([mama, daddy, oliver], { dreams: ["A vet", "kind"] });
+    const text = approvedWordsPrompt(ctx, approvedWords(ctx)!);
+    expect(text).toContain('- Page 5: "A vet". In place of: At the first red light,');
+    expect(text).toContain('- Page 6: "kind". In place of: At the second red light,');
+    expect(text).toContain("It is a guess, never a promise or a plan.");
+    expect(text).toContain("Page 15: rewrite only its first sentence");
+    expect(text).toContain("it is added afterwards");
+    expect(text).not.toMatch(/[\u2013\u2014]/);
+    expect(text).not.toContain("This family needs something");
+    const asked = ctxFor([mama], { instructions: "Our car is red" });
+    expect(approvedWordsPrompt(asked, approvedWords(asked)!)).toContain('- The parent asked: "Our car is red"');
+    expect(JSON.parse(describeContext(ctx)).dreamsTheFamilyAskedFor).toEqual(["A vet", "kind"]);
+    expect(describeContext(ctxFor([mama]))).not.toContain("dreamsTheFamilyAskedFor");
+  });
+
+  it("plans the book from the words, keeps them in every step, and talks to the baby on a page changed later", () => {
+    const ctx = ctxFor([mama, daddy], { dreams: ["A vet"] });
+    for (const step of ["plan", "write", "edit", "rewrite", "parent"] as const) {
+      const block = approvedPlan(ctx, step);
+      expect(block, step).toContain("APPROVED WORDS");
+      expect(block, step).toContain(APPROVED[11]);
+      expect(block, step).toContain(`Page 5 (this family's own dream, "A vet"`);
+    }
+    expect(approvedPlan(ctx, "plan")).toContain('The title is exactly "Rosie and the Littlest Hat".');
+    expect(revisePrompt("Old words", null, "Make it funnier", ctx)).toContain('talks straight to Rosie as "you"');
+  });
+
+  it("uses the same words offline", async () => {
+    const mock = new MockStoryProvider();
+    expect((await mock.writeManuscript(outline, ctxFor([mama, daddy]))).value.pages.map((p) => p.text)).toEqual(APPROVED);
+    const own = (await mock.writeManuscript(outline, ctxFor([mama, daddy], { dreams: ["A vet"] }))).value.pages.map((p) => p.text);
+    expect(own[4]).toContain("A vet");
+    expect(own[14]).toMatch(/"This is Rosie," he said\.$/);
+  });
+});
+
+describe("the pictures", () => {
+  const request = (rides: boolean) => ({ childName: "Rosie", heroNewborn: true, heroRides: rides || undefined, style: "painted-whimsy", scene: { action: "Rosie yawns", characters: ["Rosie"], setting: "", mood: "", framing: "", mustShow: [], continuity: "", place: "" }, text: "", layout: "fullBleed", textZone: "top", palette: [], cast: [], supportingCast: [], refs: [] }) as unknown as Parameters<typeof buildIllustrationPrompt>[0];
+
+  it("may buckle the baby into a car seat in this story, and never in another", () => {
+    expect(babyRides(ctxFor([mama]))).toBe(true);
+    expect(babyRides({ child: { newborn: true }, theme: loadBuiltInThemeFiles().find((t) => t.id === "welcome-little-one")! })).toBe(false);
+    expect(buildIllustrationPrompt(request(true))).toContain("rear-facing baby car seat");
+    expect(buildIllustrationPrompt(request(false))).not.toContain("car seat");
+  });
+
+  it("keep the baby safe and small in every daydream", () => {
+    const rules = theme.contentRules.join(" ");
+    expect(rules).toMatch(/facing backward/);
+    expect(rules).toMatch(/never a helmet, a mask, a feather or loose parts/);
+    expect(rules).toMatch(/stays a tiny newborn in every daydream/);
+    expect(rules).toMatch(/car is parked at the curb/);
+    expect(rules).toMatch(/nothing about a hospital, a birth, illness/);
+  });
+});
+
+describe("a story file with approved words", () => {
+  it("needs as many pages with one grown-up as with two, and as many as the story is long", () => {
+    expect(words.two.pages).toHaveLength(theme.starters![0].length!);
+    expect(ApprovedWordsSchema.safeParse({ ...words, one: { ...words.one, pages: words.one.pages.slice(0, 15) } }).success).toBe(false);
+    expect(ThemeConfigSchema.safeParse(theme).success).toBe(true);
+  });
+});

@@ -295,7 +295,7 @@ describe("the theme builder's pages for an admin", () => {
 });
 
 describe("a copy of a theme", () => {
-  const kept = ["ageRange", "pitch", "setting", "supportingCast", "storyBeats", "powerIdeas", "artDirection", "contentRules", "genre", "starters", "familyParts", "forNewborns", "newbornGrows", "familyDog", "forPets", "forGrandparents", "journey", "maxCast"] as const;
+  const kept = ["ageRange", "pitch", "setting", "supportingCast", "storyBeats", "powerIdeas", "artDirection", "contentRules", "genre", "starters", "familyParts", "forNewborns", "newbornGrows", "familyDog", "needsGrownUp", "carRide", "forPets", "forGrandparents", "journey", "maxCast"] as const;
 
   it("keeps the story and drops its place in the parents' list, for every built-in theme", async () => {
     const builtIns = (await listThemesForUser(admin.id)).filter((t) => t.isBuiltIn);
@@ -308,7 +308,9 @@ describe("a copy of a theme", () => {
       const dup = await duplicateTheme(admin.id, source.id);
       if (!dup.ok) throw new Error(dup.message);
       const copy = (await getOwnTheme(admin.id, dup.themeId))!;
-      for (const k of kept) expect(copy.config[k], `${source.slug} ${k}`).toEqual(source.config[k]);
+      // All but approved words, which belong to their own story: a copy is written from its idea.
+      const story = { ...source.config, starters: source.config.starters?.map(({ words: _words, ...s }) => s) };
+      for (const k of kept) expect(copy.config[k], `${source.slug} ${k}`).toEqual(story[k]);
       expect(copy.config.houseOrder, source.slug).toBeUndefined();
       expect(copy.config.hidden, source.slug).toBeUndefined();
       expect(copy.config.licensed).toBe(false);

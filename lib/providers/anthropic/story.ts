@@ -71,6 +71,7 @@ import {
   editorPrompt,
   manuscriptPrompt,
   outlinePrompt,
+  approvedWordsPrompt,
   revisePrompt,
   rewritePrompt,
   themePrompt, chosenStarter, openingPagesFor } from "./storyPrompts";
@@ -81,6 +82,7 @@ import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { placeId, planNames, stateProblems } from "../../books/state";
+import { approvedWords, nothingToWrite, withWritten, writtenProblems, type BookWords } from "../../books/approvedWords";
 import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
 import { ageAllowance, ageIssues, ageNote, newStatedAge, removesAge } from "../../books/ages";
 
@@ -576,6 +578,9 @@ export class AnthropicStoryProvider implements StoryProvider {
       ...(c.forVerse ? [] : proseProblems(pages, c.options.voice, c.options.readingLevel)),
     ];
     const resume = opts.resume && opts.resume.pages.length === n ? opts.resume : null;
+    // A story whose words are approved as they are is never written, read blind or edited: only a family's own dreams and requests are.
+    const approved = approvedWords(ctx);
+    if (approved) return this.keepApprovedWords(approved, ctx, resume, opts, usages, fix, (m) => agesIn(m).map((i) => `${i.problem} ${i.fix}`));
     let manuscript: Manuscript = resume ? { pages: resume.pages, dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : (null as unknown as Manuscript);
     const editorNotes: EditorReport[] = resume ? [...resume.editorNotes] : [];
     const save = async (stage: DraftCheckpoint["stage"]) => opts.save?.({ stage, ...manuscript, editorNotes });
@@ -740,6 +745,38 @@ export class AnthropicStoryProvider implements StoryProvider {
       await save("done");
     }
     return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
+  }
+
+  /**
+   * A book of approved words (lib/books/approvedWords.ts): the words with the family's names in. The writer is
+   * asked only for the pages that must be new, and only those pages change, whatever it sends back.
+   */
+  private async keepApprovedWords(words: BookWords, ctx: StoryContext, resume: DraftCheckpoint | null, opts: ManuscriptOptions, usages: Usage[], fix: (text: string) => string, ageNotes: (m: Manuscript) => string[]): Promise<WithUsage<ManuscriptResult>> {
+    const base: Manuscript = { pages: words.pages, dedication: words.dedication, backCoverBlurb: words.backCoverBlurb };
+    let manuscript: Manuscript = resume?.stage === "done" ? { pages: resume.pages, dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : base;
+    if (resume?.stage !== "done" && !nothingToWrite(words)) {
+      await opts.onStage?.("writing");
+      const tidy = (p: Patch) => p.pages.map((x) => ({ ...x, text: cleanStoryText(x.text) }));
+      const withPatch = (p: Patch): Manuscript => cleanManuscript({ ...applyPatch(base, { ...p, pages: [] }), pages: withWritten(words, tidy(p)) }, fix);
+      const out = await this.claude.generate({
+        label: "approved words",
+        system: STORY_SYSTEM_PROMPT,
+        build: (problems) => approvedWordsPrompt(ctx, words, problems),
+        wire: WirePatch,
+        schema: PatchSchema,
+        extraCheck: (p) => writtenProblems(words, tidy(p)).must,
+        softCheck: (p) => {
+          const m = withPatch(p);
+          return [...writtenProblems(words, tidy(p)).should, ...familyNameNotes(m.pages, ctx, parentNotes(ctx)), ...ageNotes(m)];
+        },
+        maxTokens: MAX_TOKENS.patch,
+        effort: this.effortFor("manuscript"),
+      });
+      usages.push(out.usage);
+      manuscript = withPatch(out.value);
+    }
+    await opts.save?.({ stage: "done", ...manuscript, editorNotes: [] });
+    return this.finishManuscript(ctx, manuscript, [], usages, fix);
   }
 
   /**
