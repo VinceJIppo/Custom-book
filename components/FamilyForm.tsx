@@ -442,7 +442,7 @@ function FamilyFormRound({ firstKind, returnTo, pets, saved = false }: FamilyFor
       </datalist>
 
       {/* While saving, nothing here changes: the save sends the rows and photos as they were. */}
-      <fieldset disabled={busy} className="contents">
+      <fieldset disabled={busy} className="min-w-0 space-y-5">
       {rows.map((r, i) => {
         const w = r.who ? WHO[r.who] : null;
         const pet = r.kind === "pet";

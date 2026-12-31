@@ -1269,7 +1269,7 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
       )}
 
       {/* While making, nothing here changes: the photos and answers go as they were. */}
-      <fieldset disabled={busy} className="contents">
+      <fieldset disabled={busy} className="flex min-w-0 flex-col gap-6">
         {/* After a round that stopped, or a Make that held someone back for the hourly check limit, the people saved so far stay reachable, each saying what happened. */}
         {saved.length > 0 && (
           <section className="ss-card ss-card--piped space-y-3" aria-labelledby="saved-so-far" data-testid="saved-cards">

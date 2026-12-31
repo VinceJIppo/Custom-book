@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { BABY_EYE_COLORS, BABY_HAIR, BABY_HAIR_COLORS, BABY_HAIR_TEXTURES, BABY_SKIN_TONES } from "@/lib/schemas/child";
 
 /** The baby fields' form names, before any row suffix. */
@@ -31,7 +31,8 @@ function Err({ text }: { text?: string }) {
 
 /**
  * How a newborn looks, for a baby drawn from words instead of photos: hair (none, a little, a lot),
- * hair color and texture (hidden with no hair), eye color, skin tone and, optionally, anything else.
+ * hair color and texture (hidden with no hair), eye color, skin tone (picked from color samples, with
+ * the chosen one's name beside the label) and, optionally, anything else.
  * Shared by the child form and the family screen; `name` turns a field into its form name there
  * (the family screen adds the row's key) and `label` names the group for screen readers.
  * errors are keyed like the server's checks ("babyLook.hairAmount").
@@ -50,6 +51,7 @@ export function BabyLookFields({
   details?: boolean;
 }) {
   const [hair, setHair] = useState(defaults.babyHair ?? "");
+  const [tone, setTone] = useState(defaults.babySkinTone ?? "");
   const group = (what: string) => (label ? `${label}: ${what.toLowerCase()}` : what);
   return (
     <>
@@ -94,14 +96,31 @@ export function BabyLookFields({
         </select>
         <Err text={errors["babyLook.eyeColor"]} />
       </label>
-      <label className="block min-w-0">
+      <div className="min-w-0">
         <span className="label">Skin tone</span>
-        <select name={name("babySkinTone")} required defaultValue={defaults.babySkinTone ?? ""} aria-label={label ? group("Skin tone") : undefined} className={input}>
-          <option value="">Choose a skin tone</option>
-          {options(BABY_SKIN_TONES)}
-        </select>
+        {/* Each sample says its own name to a screen reader. */}
+        <span className="body-s ml-2 text-ink-muted" aria-hidden="true" data-testid="skin-tone-name">
+          {tone in BABY_SKIN_TONES ? BABY_SKIN_TONES[tone as keyof typeof BABY_SKIN_TONES].label : "Pick the closest"}
+        </span>
+        <div className="-ml-1 mt-1 grid max-w-[19rem] grid-cols-6 gap-1" role="radiogroup" aria-label={group("Skin tone")}>
+          {Object.entries(BABY_SKIN_TONES).map(([v, s]) => (
+            <input
+              key={v}
+              type="radio"
+              name={name("babySkinTone")}
+              value={v}
+              defaultChecked={defaults.babySkinTone === v}
+              onChange={() => setTone(v)}
+              required
+              aria-label={s.label}
+              title={s.label}
+              className="ss-sample"
+              style={{ "--sample": s.sample } as CSSProperties}
+            />
+          ))}
+        </div>
         <Err text={errors["babyLook.skinTone"]} />
-      </label>
+      </div>
       {details ? (
         <label className="block min-w-0 sm:col-span-2">
           <span className="label">Anything else</span>

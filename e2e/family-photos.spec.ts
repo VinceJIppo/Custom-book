@@ -455,12 +455,13 @@ test("a baby is drawn from words and her photo is never sent", async ({ page }, 
   await second.getByLabel("A little fuzz").check();
   await second.getByLabel(`${bea}: hair color`).selectOption("dark-brown");
   await second.getByLabel(`${bea}: eye color`).selectOption("brown");
-  await second.getByLabel(`${bea}: skin tone`).selectOption("light-olive");
+  await second.getByRole("radiogroup", { name: `${bea}: skin tone` }).getByRole("radio", { name: "Light olive" }).check();
   const makeButton = page.getByTestId("make-characters");
   await expect(makeButton).toHaveText("Make 2 characters");
   await expect(primaries(page)).toHaveCount(1);
   await expectCleanHeadings(page);
   await expectNoSideScroll(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sorter-baby.png`, fullPage: true });
 
   await makeButton.click();
   await page.waitForURL(READY_URL_2, { timeout: 90_000 });

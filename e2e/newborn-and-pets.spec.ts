@@ -56,7 +56,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await page.getByLabel("A little fuzz").check();
       await page.getByLabel("Hair color").selectOption("light-brown");
       await page.getByLabel("Eye color").selectOption("blue-gray");
-      await page.getByLabel("Skin tone").selectOption("light-olive");
+      await page.getByRole("radiogroup", { name: "Skin tone" }).getByRole("radio", { name: "Light olive" }).check();
       await page.locator("input[name=babyDetails]").fill("Chubby cheeks and a dimple");
       await page.locator("input[value=she]").check();
       await expectNoSideScroll(page);
@@ -155,7 +155,32 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await fourth.getByLabel("A little fuzz", { exact: true }).check();
       await fourth.getByLabel("Family member 4: hair color").selectOption("dark-brown");
       await fourth.getByLabel("Family member 4: eye color").selectOption("brown");
-      await fourth.getByLabel("Family member 4: skin tone").selectOption("light-olive");
+      await fourth.getByRole("radiogroup", { name: "Family member 4: skin tone" }).getByRole("radio", { name: "Light olive" }).check();
+      // Color samples from light to deep, big enough to tap, with the chosen one's name beside the label.
+      await expect(fourth.getByTestId("skin-tone-name")).toHaveText("Light olive");
+      const samples = await fourth.locator("input[name^=babySkinTone_]").evaluateAll((all) => all.map((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, color: getComputedStyle(el, "::before").backgroundColor })));
+      expect(samples).toHaveLength(11);
+      expect(new Set(samples.map((s) => s.color)).size).toBe(11);
+      const light = samples.map((s) => s.color.match(/\d+/g)!.slice(0, 3).reduce((n, c, i) => n + Number(c) * [0.2126, 0.7152, 0.0722][i], 0));
+      expect(light).toEqual([...light].sort((a, b) => b - a));
+      for (const s of samples) expect(Math.min(s.w, s.h)).toBeGreaterThanOrEqual(44);
+      // The rows and the buttons under them keep their space.
+      const box = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
+      const [row, add] = [await box(fourth), await box(page.getByTestId("add-someone"))];
+      expect(add.y - (row.y + row.height)).toBeGreaterThanOrEqual(16);
+      expect((await box(rows.nth(1))).y - ((await box(rows.nth(0))).y + (await box(rows.nth(0))).height)).toBeGreaterThanOrEqual(16);
+      if (process.env.SHOTS) {
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 850 });
+          await expectNoSideScroll(page);
+          await fourth.getByLabel("Family member 4: eye color").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 60));
+          await page.screenshot({ path: `${process.env.SHOTS}/skin-tone-${theme}-${width}.png` });
+        }
+        await page.setViewportSize({ width: 1100, height: 850 });
+        await fourth.getByText("Newborn baby").first().evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 60));
+        await page.screenshot({ path: `${process.env.SHOTS}/skin-tone-${theme}-1100.png` });
+        await page.setViewportSize({ width: 390, height: 844 });
+      }
 
       // With a child's photo too, the box asks again in words for both: the earlier tick doesn't count for them.
       const both = page.getByLabel("I am this child\u2019s parent or legal guardian, or I have permission from their parent or legal guardian to upload their photos. The grown-ups in these photos are me or have given me permission to upload them.");
