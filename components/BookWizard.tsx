@@ -9,6 +9,7 @@ import { DEFAULT_VOICE, VOICES, VOICE_IDS, type VoiceId } from "@/lib/schemas/vo
 import type { CostEstimate } from "@/lib/cost/estimate";
 import { Star } from "@/components/brand/Star";
 import { CastNeeded, CastPicker, type CastOption } from "./CastPicker";
+import type { Portrait } from "@/lib/books/thumbs";
 import { SampleButton, useSampleReader } from "./SampleReader";
 import { ThemeSamples } from "./ThemeSamples";
 import { useReady } from "./useReady";
@@ -29,7 +30,7 @@ export interface WizardTheme {
 }
 
 export interface WizardProps {
-  child: { id: string; name: string; age: number; petName: string | null; petType: string | null; friend: string | null; lesson: string | null };
+  child: { id: string; name: string; age: number; petName: string | null; petType: string | null; friend: string | null; lesson: string | null; picture?: Portrait | null };
   themes: WizardTheme[];
   defaultReadingLevel: ReadingLevel;
   estimates: Record<number, CostEstimate>;
@@ -145,7 +146,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
           </fieldset>
         ) : null}
 
-        <CastPicker heroId={child.id} heroName={child.name} people={people} petName={child.petName} petType={child.petType} friend={child.friend} style={style ?? theme?.defaultStyle ?? null} needsCharacter={needsCharacter} onAnswered={setAnswered} />
+        <CastPicker heroId={child.id} heroName={child.name} heroPicture={child.picture} people={people} petName={child.petName} petType={child.petType} friend={child.friend} style={style ?? theme?.defaultStyle ?? null} needsCharacter={needsCharacter} onAnswered={setAnswered} />
 
         <fieldset disabled={!theme} className={`min-w-0 ${theme ? "" : "opacity-40"}`}>
           <legend className="title">2. Book options</legend>

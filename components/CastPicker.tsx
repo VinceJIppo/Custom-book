@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { DEFAULT_MAX_CAST, familyPartFor, familyPartLabels, type FamilyParts } from "@/lib/schemas/theme";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
+import type { Portrait } from "@/lib/books/thumbs";
+import { PersonPicture } from "./PersonPicture";
 
 /** The heading's id: where a story picked from its sample goes on to (SampleReader.tsx). */
 export const CAST_HEADING = "who-else";
@@ -35,6 +37,8 @@ export interface CastOption {
   /** What they are called in books: the nickname when there is one. */
   name: string;
   firstName?: string;
+  /** Their character's face, beside the name (two people can have the same one). None: their initial. */
+  picture?: Portrait | null;
   /** "Mom", "Grandpa", "child, 7", "newborn", or a pet's kind of animal ("dog") */
   label: string;
   kind: "child" | "grownup" | "pet";
@@ -125,6 +129,7 @@ function listWords(items: string[]) {
 export function CastPicker({
   heroId,
   heroName,
+  heroPicture,
   heroAge,
   heroNewborn = false,
   heroPet = false,
@@ -145,6 +150,8 @@ export function CastPicker({
 }: {
   heroId: string;
   heroName: string;
+  /** The hero's own character, beside their name in "Who is the story mostly about?". */
+  heroPicture?: Portrait | null;
   heroAge?: number;
   /** The hero is a newborn baby (nobody can be younger). */
   heroNewborn?: boolean;
@@ -314,7 +321,8 @@ export function CastPicker({
                     className="ss-check shrink-0"
                     data-testid={`cast-${p.name}`}
                   />
-                  <span className="min-w-0">
+                  <PersonPicture name={p.name} picture={p.picture} index={sorted.indexOf(p)} className="size-11 text-lg ring-1 ring-line" />
+                  <span className="min-w-0 break-words">
                     <span className="font-semibold">{p.name}</span>{" "}
                     <span className="text-sm text-ink-muted">
                       {p.label}
@@ -378,7 +386,7 @@ export function CastPicker({
         </button>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        {typed.map((t) => (
+        {typed.map((t, i) => (
           <div key={t.field} className="ss-option min-w-0 cursor-default">
             <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
               <input
@@ -390,7 +398,8 @@ export function CastPicker({
                 className="ss-check shrink-0"
                 data-testid={t.field}
               />
-              <span className="min-w-0">
+              <PersonPicture name={t.name!} index={sorted.length + i} className="size-11 text-lg ring-1 ring-line" />
+              <span className="min-w-0 break-words">
                 <span className="font-semibold">{t.name}</span> <span className="text-sm text-ink-muted">{t.label}</span>
               </span>
             </label>
@@ -417,7 +426,7 @@ export function CastPicker({
             Who is the story mostly about?
           </legend>
           <div className="flex flex-wrap gap-3">
-            {[{ id: heroId, name: heroName }, ...chosen].map((p) => (
+            {[{ id: heroId, name: heroName, picture: heroPicture }, ...chosen].map((p) => (
               <label
                 key={p.id}
                 className="ss-option min-h-11 items-center gap-2 rounded-full py-1.5 font-semibold"
@@ -430,6 +439,7 @@ export function CastPicker({
                   onChange={() => setSpotlight(p.id)}
                   className="ss-check"
                 />
+                <PersonPicture name={p.name} picture={p.picture} index={people.findIndex((x) => x.id === p.id) + 1} className="size-8 text-sm ring-1 ring-line" />
                 {p.name}
               </label>
             ))}

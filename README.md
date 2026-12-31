@@ -280,7 +280,7 @@ the newborn box shows only on a profile that is already a newborn, and the end-t
 and pets are skipped in favor of one that checks the children-and-grown-ups screens. Profiles already made keep
 working.
 
-In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups, siblings or pets),
+In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups, siblings or pets; each name has the person's face from their character beside it, or their initial until they have one, so two people with the same name can be told apart),
 each with a note about their part ("Mama is secretly a superhero, and Oliver doesn't know it").
 An answer is required: at least one of them, or "No additional characters".
 Choose who the story is mostly about, and what it's about (a parent's job, a family secret, a big

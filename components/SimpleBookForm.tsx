@@ -6,6 +6,7 @@ import Link from "next/link";
 import { createBookAction } from "@/app/actions";
 import { Star } from "@/components/brand/Star";
 import { CastNeeded, CastPicker, type CastOption } from "./CastPicker";
+import type { Portrait } from "@/lib/books/thumbs";
 import { SampleButton, useSampleReader } from "./SampleReader";
 import { useReady } from "./useReady";
 import { WhimsyMeter } from "./WhimsyMeter";
@@ -23,7 +24,7 @@ export interface StoryCard {
   voiceLabel: string;
   /** The one main trait the story builds, shown on the card. */
   trait: string | null;
-  /** How much make-believe the story holds, 1 (real life) to 5, shown as a meter at the bottom of the card. */
+  /** How much make-believe the story holds, 1 (real life) to 5, shown as a marker on a line at the bottom of the card. */
   whimsy: number | null;
   /** Story pages for this story (most base stories are 16). */
   length: number;
@@ -71,7 +72,7 @@ export function SimpleBookForm({
    * pet: the family's pet stars (the page offers only the stories made for pets), with its kind of animal.
    * grandparent: a grandparent stars (the page offers only the stories made for grandparents).
    */
-  child: { id: string; name: string; age: number; newborn?: boolean; pet?: boolean; grandparent?: boolean; species?: string; petName: string | null; petType?: string | null; friend: string | null };
+  child: { id: string; name: string; age: number; newborn?: boolean; pet?: boolean; grandparent?: boolean; species?: string; petName: string | null; petType?: string | null; friend: string | null; picture?: Portrait | null };
   style: string;
   readingLevel: string;
   stories: StoryCard[];
@@ -203,6 +204,7 @@ export function SimpleBookForm({
         <CastPicker
           heroId={child.id}
           heroName={child.name}
+          heroPicture={child.picture}
           heroAge={child.age}
           heroNewborn={child.newborn}
           heroPet={child.pet}

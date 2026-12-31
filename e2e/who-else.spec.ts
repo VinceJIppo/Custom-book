@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 /**
  * "Who else is in the story?" needs an answer before a book is made: someone, or "No additional characters"
@@ -10,6 +11,8 @@ import { expect, test, type Page } from "@playwright/test";
 const setting = (name: string) =>
   process.env[name] ?? (new RegExp(`^${name}=(.*)$`, "m").exec(fs.existsSync(".env.local") ? fs.readFileSync(".env.local", "utf8") : "")?.[1].trim().replace(/^"(.*)"$/, "$1") || undefined);
 const db = new PrismaClient({ datasourceUrl: setting("DATABASE_URL") });
+// The files the server reads: the same folder.
+process.env.STORAGE_LOCAL_DIR ??= setting("STORAGE_LOCAL_DIR") ?? ".data/storage";
 const EMAIL = setting("SINGLE_USER_EMAIL") ?? "parent@storystar.local";
 const SHOTS = process.env.SHOTS;
 let MOM = "";
@@ -102,7 +105,7 @@ test("a book needs an answer: someone, or no additional characters", async ({ pa
   // One or the other, never both.
   await mom(page).check();
   await page.locator(`textarea[name="part_${momId}"]`).fill("Sings all the way home.");
-  await page.getByLabel(MOM, { exact: true }).check();
+  await page.getByRole("radio", { name: MOM, exact: true }).check();
   await pet(page).check();
   await expect(needed).toHaveCount(0);
   await expect(create).toBeEnabled();
@@ -115,7 +118,7 @@ test("a book needs an answer: someone, or no additional characters", async ({ pa
   await nobody(page).uncheck();
   await expect(mom(page)).toBeChecked();
   await expect(page.locator(`textarea[name="part_${momId}"]`)).toHaveValue("Sings all the way home.");
-  await expect(page.getByLabel(MOM, { exact: true })).toBeChecked();
+  await expect(page.getByRole("radio", { name: MOM, exact: true })).toBeChecked();
   await expect(pet(page)).toBeChecked();
   await nobody(page).check();
   await friend(page).check();
@@ -130,6 +133,61 @@ test("a book needs an answer: someone, or no additional characters", async ({ pa
   await shoot(page, "who-else-nobody");
 
   expect(await made(page)).toMatchObject({ includePet: false, includeFriend: false, cast: [] });
+});
+
+test("two people with the same name are told apart by their pictures", async ({ page }) => {
+  const { getStorage, keys } = await import("../lib/storage");
+  const { faceKeyFor } = await import("../lib/images/screen");
+  const name = `Cody${MOM.slice(-3)}`;
+  const { userId } = await db.childProfile.findUniqueOrThrow({ where: { id: childId } });
+  const ids: string[] = [];
+  try {
+    for (const hair of ["#6b4429", "#d9a441", null]) {
+      const dad = await db.childProfile.create({ data: { userId, kind: "grownup", firstName: name, relationship: "Dad", look: "glasses", age: 0, pronouns: "he", favorites: {}, friends: [] } });
+      ids.push(dad.id);
+      if (!hair) continue;
+      const sheet = await db.characterSheet.create({ data: { childId: dad.id, style: "painted-whimsy", status: "approved", imageKeys: [], selectedIndex: 0 } });
+      const key = keys.sheetImage(userId, dad.id, sheet.id, 0, "png");
+      const face = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#fdfcf8"/><circle cx="128" cy="120" r="86" fill="${hair}"/><ellipse cx="128" cy="136" rx="68" ry="70" fill="#e8b48f"/><circle cx="104" cy="130" r="7" fill="#221"/><circle cx="152" cy="130" r="7" fill="#221"/><path d="M106 162q22 18 44 0" stroke="#221" stroke-width="5" fill="none"/></svg>`)).jpeg().toBuffer();
+      await getStorage().put(key, face, "image/jpeg");
+      await getStorage().put(faceKeyFor(key), face, "image/jpeg");
+      await db.characterSheet.update({ where: { id: sheet.id }, data: { imageKeys: [key] } });
+      await db.childProfile.update({ where: { id: dad.id }, data: { activeCharacterSheetId: sheet.id } });
+    }
+    await page.setViewportSize({ width: 390, height: 850 });
+    await newBook(page);
+    const row = (i: number) => page.locator("label", { has: page.locator(`input[name="cast"][value="${ids[i]}"]`) });
+    const shown = async (i: number) => {
+      const img = row(i).getByTestId("person-picture").locator("img");
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+      return img.getAttribute("src");
+    };
+    expect(await shown(0)).not.toBe(await shown(1));
+    await expect(row(2).getByTestId("person-initial")).toHaveText("C");
+    // Choosing by the picture picks that one, and the question under the list shows it too.
+    await row(1).getByTestId("person-picture").click();
+    await expect(page.locator(`input[name="cast"][value="${ids[1]}"]`)).toBeChecked();
+    await expect(page.locator(`input[name="cast"][value="${ids[0]}"]`)).not.toBeChecked();
+    await expect(page.locator("label", { has: page.locator(`input[name="spotlightId"][value="${ids[1]}"]`) }).getByTestId("person-picture")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole("heading", { name: "Who else is in the story?" }).evaluate((h) => h.scrollIntoView());
+    await shoot(page, "same-name");
+    await page.getByText("Who is the story mostly about?").scrollIntoViewIfNeeded();
+    await shoot(page, "same-name-about");
+
+    // How much of a story is pretend is a place on a line, never stars.
+    const scale = page.getByTestId("whimsy-meter").first();
+    await expect(scale).toContainText(/Real life or make-believe: \w+/);
+    await expect(scale.locator("svg")).toHaveCount(0);
+    await page.getByRole("heading", { level: 1 }).evaluate((h) => h.scrollIntoView());
+    await shoot(page, "story-cards");
+    await page.goto("/books/new");
+    await expect(page.getByRole("heading", { name: "Whose book is it?" })).toBeVisible();
+    await shoot(page, "whose-book");
+  } finally {
+    await db.childProfile.deleteMany({ where: { id: { in: ids } } });
+  }
 });
 
 test("the pet on the child's profile is answer enough, and only who was picked is in the book", async ({ page }) => {

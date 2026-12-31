@@ -16,6 +16,7 @@ import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 import { drawingsWaiting } from "@/lib/characters/ready";
 import { couponLabel } from "@/lib/coupons/rules";
 import { savedCoupon } from "@/lib/coupons/service";
+import { PersonPicture } from "@/components/PersonPicture";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import { homeScreenTipsWanted } from "@/lib/homeScreen/tips";
@@ -25,9 +26,6 @@ export const dynamic = "force-dynamic";
 
 export const generateMetadata = () =>
   publicMetadata("/", "StoryStar | Picture books where your child is the star", "Upload one photo and your child becomes the hero of a hardcover picture book. Pick a story, add a dedication and see every page before it is printed.");
-
-/** Monogram fills for children without a character picture (text on them is on-accent). */
-const MONO = ["bg-ballet", "bg-buttercup", "bg-sage"];
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   // Visitors who aren't signed in see the home page with example books.
@@ -136,23 +134,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               <div className="flex flex-wrap items-center justify-between gap-4">
                 {/* The name link stretches over the portrait and details, so the whole block is clickable. */}
                 <div className="group relative flex min-w-0 items-center gap-4">
-                  <span
-                    aria-hidden="true"
-                    className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full ring-[1.5px] ring-ballet ring-offset-[3px] ring-offset-paper-raised"
-                  >
-                    {faces[c.id] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={faces[c.id].src}
-                        alt=""
-                        // Until the face picture is made (offline stand-in drawings never get one): the
-                        // drawing's close-up, which is in its right-hand third.
-                        className={faces[c.id].face ? "h-full w-full object-cover" : "absolute right-0 top-1/2 h-[185%] w-auto max-w-none -translate-y-[42%]"}
-                      />
-                    ) : (
-                      <span className={`flex h-full w-full items-center justify-center font-display text-2xl text-on-accent ${MONO[ci % MONO.length]}`}>{(c.nickname || c.firstName).slice(0, 1)}</span>
-                    )}
-                  </span>
+                  <PersonPicture name={c.nickname || c.firstName} picture={faces[c.id]} index={ci} className="h-16 w-16 text-2xl ring-[1.5px] ring-ballet ring-offset-[3px] ring-offset-paper-raised" />
                   <div className="min-w-0">
                     <h2 className="title break-words">
                       <Link href={`/children/${c.id}/character`} className="after:absolute after:inset-0 group-hover:text-delft">
