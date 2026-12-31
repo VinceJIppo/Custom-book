@@ -9,6 +9,9 @@
  *            { "number": 2, "step": "outline", "set": 0, "card": 1 }
  *            { "number": 3, "step": "change", "version": 0, "note": "..." }
  *            { "number": 4, "step": "book", "version": 1, "hero": { "name": "Theo", "age": 5, "pronouns": "he" } }
+ *            { "number": 5, "step": "family", "story": "littlest-hat", "families": [{ "hero": { "name": "Rosie", "pronouns": "she" }, "cast": [...], "dreams": ["A vet"] }] }
+ * "family" is a newborn's book from a built-in story: the first family goes the whole way through the app, as a
+ * parent's book does up to reading the words, and any others only have their words written.
  * A number already done is not run again. Needs a fresh local database (npm run db:push).
  */
 import nextEnv from "@next/env";
@@ -26,6 +29,21 @@ const NextSchema = z.discriminatedUnion("step", [
   z.object({ number, step: z.literal("outline"), set: number, card: number }),
   z.object({ number, step: z.literal("change"), version: number, note: z.string() }),
   z.object({ number, step: z.literal("book"), version: number, hero: z.object({ name: z.string(), age: number, pronouns: z.enum(["he", "she", "they"]) }) }),
+  z.object({
+    number,
+    step: z.literal("family"),
+    story: z.string(),
+    families: z
+      .array(
+        z.object({
+          hero: z.object({ name: z.string(), pronouns: z.enum(["he", "she", "they"]) }),
+          cast: z.array(z.object({ kind: z.enum(["grownup", "child", "pet"]), name: z.string(), nickname: z.string().optional(), relationship: z.string().optional(), species: z.string().optional(), age: number.optional(), pronouns: z.enum(["he", "she", "they"]) })),
+          dreams: z.array(z.string()).default([]),
+          instructions: z.string().optional(),
+        }),
+      )
+      .min(1),
+  }),
 ]);
 
 interface State {
@@ -56,9 +74,9 @@ async function main() {
 
   await syncBuiltInThemes(true);
   const user = await db.user.create({ data: { email: ADMIN, ageConfirmedAt: new Date() } });
-  if (state.theme) await db.theme.create({ data: { ...state.theme, ownerId: user.id } });
-  if (state.project) await db.storyProject.create({ data: { ...state.project, userId: user.id, jobId: null, savedJobId: null } });
-  let id = state.project?.id as string | undefined;
+  if (state.theme && next.step !== "family") await db.theme.create({ data: { ...state.theme, ownerId: user.id } });
+  if (state.project && next.step !== "family") await db.storyProject.create({ data: { ...state.project, userId: user.id, jobId: null, savedJobId: null } });
+  let id = next.step === "family" ? undefined : (state.project?.id as string | undefined);
 
   /** Runs what was queued, its automatic tries after a short wait included. */
   const work = async () => {
@@ -75,9 +93,53 @@ async function main() {
 
   const start = Date.now();
   let problem: string | null = null;
+  /** What was paid for outside a job. */
+  let extra = 0;
   const out: string[] = [];
   try {
-    if (next.step === "ideas") {
+    if (next.step === "family") {
+      const theme = (await db.theme.findMany({ where: { isBuiltIn: true } })).find((t) => t.slug === next.story);
+      if (!theme) throw new Error(`No built-in story called ${next.story}.`);
+      const [story] = (theme.config as unknown as { starters: Array<{ id: string; voice: string; length?: number }> }).starters;
+      const { approvedWords } = await import("../lib/books/approvedWords");
+      const { storyContextFor, outlineFor } = await import("../lib/books/context");
+      const { getStoryProvider } = await import("../lib/providers/registry");
+      const favorites = { colors: [], animals: [], foods: [], activities: [] };
+      const babyLook = { hairAmount: "fuzz", hairColor: "brown", eyeColor: "blue-gray", skinTone: "light-olive" } as const;
+      let outline: ReturnType<typeof outlineFor> = null;
+      for (const [i, family] of next.families.entries()) {
+        const child = need(await createChild(user.id, { firstName: family.hero.name, age: 0, newborn: true, babyLook, pronouns: family.hero.pronouns, favorites, friends: [] }));
+        const cast = [];
+        for (const c of family.cast) {
+          const p = await db.childProfile.create({ data: { userId: user.id, kind: c.kind, firstName: c.name, nickname: c.nickname, relationship: c.relationship, species: c.species, pronouns: c.pronouns, age: c.age ?? 0, favorites, friends: [] } });
+          cast.push({ profileId: p.id });
+        }
+        const options = { length: story.length ?? 20, readingLevel: "2-4", style: "painted-whimsy", trimSize: "square-8.5", includePet: false, includeFriend: false, voice: story.voice, starterId: story.id, dreams: family.dreams, instructions: family.instructions, cast };
+        const { bookId } = need(await createAndStartBook(user.id, { childId: child.id, themeId: theme.id, options } as Parameters<typeof createAndStartBook>[1]));
+        const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+        const ctx = storyContextFor(book);
+        const kept = approvedWords(ctx);
+        let words: string[];
+        let title = kept?.title;
+        if (i === 0) {
+          await work();
+          const made = await db.book.findUniqueOrThrow({ where: { id: bookId }, include: { pages: { orderBy: { index: "asc" } } } });
+          outline = outlineFor(made);
+          words = made.pages.filter((p) => p.kind === "story").map((p) => p.text);
+          title = made.title ?? title;
+          if (made.status !== "story_review") problem = `The book stopped as "${made.status}".`;
+          out.push("The plan it was given, as a child would tell it:", "", ...(outline?.kidSummary ?? []).map((l) => `- ${l}`), "");
+        } else {
+          // The plan is the same for every family, so only the words are paid for.
+          await db.generationJob.deleteMany({ where: { bookId } });
+          const written = await getStoryProvider().writeManuscript(outline!, ctx);
+          words = written.value.pages.map((p) => p.text);
+          extra += written.usage.costUsd;
+        }
+        out.push(`# ${title}`, "", `*${family.cast.map((c) => c.nickname ?? c.name).join(", ")}. Dreams: ${family.dreams.join(", ") || "none"}.${family.instructions ? ` Notes: ${family.instructions}` : ""}*`, "");
+        words.forEach((w, n) => out.push(`${kept?.pages[n]?.text === w ? "" : "(New) "}**${n + 1}.** ${w}`, ""));
+      }
+    } else if (next.step === "ideas") {
       id = need(await maker.startStory(user.id, next)).projectId;
     } else if (!id) {
       throw new Error("There is no story yet: start with the ideas step.");
@@ -116,7 +178,7 @@ async function main() {
   const view = id ? await maker.storyView(user.id, id) : null;
   problem ??= view?.state === "failed" ? view.problem : null;
   const jobs = await db.generationJob.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } });
-  const costUsd = jobs.reduce((sum, j) => sum + j.costUsd, 0);
+  const costUsd = jobs.reduce((sum, j) => sum + j.costUsd, extra);
 
   if (view && (next.step === "ideas" || next.step === "more")) {
     (view.ideaSets.at(-1)?.cards ?? []).forEach((c, i) =>
@@ -140,8 +202,8 @@ async function main() {
   }
 
   const row = id ? await db.storyProject.findUnique({ where: { id } }) : null;
-  state.project = row as unknown as State["project"];
-  state.theme = (row?.themeId ? await db.theme.findUnique({ where: { id: row.themeId } }) : null) as unknown as State["theme"];
+  if (next.step !== "family") state.project = row as unknown as State["project"];
+  if (next.step !== "family") state.theme = (row?.themeId ? await db.theme.findUnique({ where: { id: row.themeId } }) : null) as unknown as State["theme"];
   state.done.push({ number: next.number, step: next.step, seconds, costUsd: Number(costUsd.toFixed(4)), problem });
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
