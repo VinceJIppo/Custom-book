@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
+import { photosAsText } from "./photosAsText";
 
 /**
  * Feedback from testers: the button on every page, a question on an order, and the admin's page. The rules are in
@@ -44,6 +45,7 @@ test.beforeEach(async ({ page }) => {
 
 test("a tester sends feedback from any page, and an admin sorts it", async ({ page }, info) => {
   const mark = `${info.project.name} ${Date.now()}`;
+  const allAsText = await photosAsText(page);
   const button = page.getByTestId("send-feedback");
   const user = await me();
   await db.user.update({ where: { id: user.id }, data: { testerAt: null } });
@@ -80,6 +82,7 @@ test("a tester sends feedback from any page, and an admin sorts it", async ({ pa
   await box.getByTestId("feedback-send").click();
   await expect(box.getByTestId("feedback-thanks")).toContainText("Thank you. We have it.");
   await shot(page, `${info.project.name}-feedback-thanks`, false);
+  allAsText();
 
   // Another one, fresh.
   await box.getByTestId("feedback-again").click();

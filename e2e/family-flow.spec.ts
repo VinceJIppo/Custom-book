@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { photosAsText } from "./photosAsText";
 
 // A phone-sized window in both themes. The desktop project runs it once at 390 by 844.
 test.use({ viewport: { width: 390, height: 844 } });
@@ -31,6 +32,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
   test(`${theme}: family members go from photos to characters on one page`, async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "the viewport is set here, so one project is enough");
     test.setTimeout(240_000);
+    const allAsText = await photosAsText(page);
     await onboard(page, theme);
 
     // The menu goes to the family page.
@@ -84,6 +86,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await page.screenshot({ path: info.outputPath(`family-flow-${theme}.png`), fullPage: true });
     await page.getByTestId("use-all").click();
     await expect(page.getByRole("heading", { level: 2, name: "Your family is ready" })).toBeVisible({ timeout: 30_000 });
+    // Papa's three with the family, and Nana's on her own.
+    allAsText(4);
     await expect(page.getByTestId("family-portraits").getByRole("listitem")).toHaveCount(2);
     await expect(page).toHaveURL(/\/people\/new\?/);
     await expect(page.locator(".ss-btn--primary")).toHaveCount(1);

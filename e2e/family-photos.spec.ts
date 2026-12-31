@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { photosAsText } from "./photosAsText";
 
 // The family photo sorter on a phone-sized window. The desktop project runs it once at 390 by 844.
 // It is open to every signed-in parent: the local single-user account is an admin while ADMIN_EMAILS
@@ -169,6 +170,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     page.on("websocket", (ws) => record(ws.url()));
 
     await watchPrimaries(page);
+    const allAsText = await photosAsText(page);
     await onboard(page, theme);
     await startFresh(page);
     const kid = unique("Robin");
@@ -305,6 +307,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     expect(seen.making, "the making state was seen").toBeGreaterThan(0);
     expect(seen.makingMax, "primary buttons while making").toBe(0);
     expect(offSite, "requests to other sites").toEqual([]);
+    allAsText(2);
     await expect(screen).toHaveCount(0);
   });
 }

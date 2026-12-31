@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { getOptionalUser } from "@/lib/auth";
 import { answerQuestion, sendFeedback, type FeedbackField } from "@/lib/feedback/service";
 import { isAbout, isKind, isQuestion, type FeedbackAbout, type FeedbackKind } from "@/lib/feedback/rules";
+import { sentPhotoBytes } from "@/lib/images/sentPhoto";
 
 /** What a form shows after a send. `sent` counts up, so a second send says thank you again. */
 export interface FeedbackState {
@@ -21,7 +22,7 @@ const text = (fd: FormData, k: string) => {
   const v = fd.get(k);
   return typeof v === "string" ? v : "";
 };
-const files = async (fd: FormData, k: string) => Promise.all(fd.getAll(k).flatMap((f) => (f instanceof File && f.size > 0 ? [f.arrayBuffer().then((b) => Buffer.from(b))] : [])));
+const files = async (fd: FormData, k: string) => Promise.all(fd.getAll(k).flatMap((f) => (f instanceof File && f.size > 0 ? [sentPhotoBytes(f)] : [])));
 
 function typedIn(fd: FormData): FeedbackState["typed"] {
   const [kind, about, page] = [text(fd, "kind"), text(fd, "about"), text(fd, "storyPage")];

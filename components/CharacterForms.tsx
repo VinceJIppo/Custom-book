@@ -8,6 +8,7 @@ import type { CharacterBible } from "@/lib/schemas/story";
 import { bibleFieldsFor } from "@/lib/characters/bibleFields";
 import { photoPermissionText } from "@/lib/family";
 import { SHEET_NOTE_MAX } from "@/lib/characters/limits";
+import { MAX_SEND_BYTES, photoAsText } from "@/lib/images/photoText";
 import { PhotoDropZone } from "./PhotoDrop";
 import { cropToJpeg, headAndShoulders, openPhoto, padBox, PhotoCropper, type Box } from "./PhotoCropper";
 
@@ -57,8 +58,8 @@ export async function photoToSend(p: Pick<ChosenPhoto, "file" | "bitmap"> & { bo
   return p.bitmap ? cropToJpeg(p.bitmap, p.box ?? WHOLE, name) : p.file;
 }
 
-/** The most one upload may carry. The server takes up to 25 MB per request, and a bigger one fails before it can explain why. */
-export const MAX_UPLOAD_BYTES = 24 * 1024 * 1024;
+/** The most one upload may carry: a bigger one fails before the server can explain why. */
+export const MAX_UPLOAD_BYTES = MAX_SEND_BYTES;
 
 /** "12 MB" for the too-big notes. */
 export const megabytes = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
@@ -107,7 +108,7 @@ export async function uploadOneByOne(
     const fd = new FormData();
     fd.set("childId", form.childId);
     if (form.consent) fd.set("consent", "on");
-    fd.append("photos", form.files[i], form.files[i].name);
+    fd.append("photos", await photoAsText(form.files[i]));
     // The last request draws them, unless a photo was refused and the page asked to hold the drawing then.
     if (i < form.files.length - 1 || (form.holdIfRefused && refused)) fd.set("more", "on");
     if (form.holdIfRefused) fd.set("holdIfRefused", "on");

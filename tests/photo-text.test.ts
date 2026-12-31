@@ -1,0 +1,45 @@
+/** Photos travel as text (lib/images/photoText.ts), so the live site's firewall never takes one for an attack. */
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { MAX_SEND_BYTES, PHOTO_TEXT_MARK, photoAsText } from "@/lib/images/photoText";
+import { sentPhotoBytes } from "@/lib/images/sentPhoto";
+
+const every = (size: number) => Uint8Array.from({ length: size }, (_, i) => (i * 31 + (i >> 8)) & 255);
+
+describe("a photo sent as text", () => {
+  it("arrives as it was, whatever its size, with nothing in it but letters, digits, + / and =", async () => {
+    for (const size of [1, 2, 3, 256, 24 * 1024 - 1, 24 * 1024, 24 * 1024 + 1, 200_003]) {
+      const photo = new File([every(size)], "IMG_5664.jpeg", { type: "image/jpeg" });
+      const sent = await photoAsText(photo);
+      expect(sent.name).toBe("IMG_5664.jpeg");
+      const text = await sent.text();
+      expect(text.startsWith(PHOTO_TEXT_MARK)).toBe(true);
+      expect(text.slice(PHOTO_TEXT_MARK.length)).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
+      expect((await sentPhotoBytes(sent)).equals(Buffer.from(every(size))), String(size)).toBe(true);
+    }
+  });
+
+  it("is taken as it is from a form sent before the page's code loaded", async () => {
+    expect((await sentPhotoBytes(new File([every(5000)], "a.jpg"))).equals(Buffer.from(every(5000)))).toBe(true);
+    expect(await sentPhotoBytes(new File(["story"], "a.jpg"))).toEqual(Buffer.from("story"));
+  });
+
+  it("goes as it is when the phone can't read it for us", async () => {
+    const photo = new File([every(10)], "a.jpg");
+    vi.spyOn(photo, "arrayBuffer").mockRejectedValue(new Error("gone"));
+    expect(await photoAsText(photo)).toBe(photo);
+  });
+
+  it("fits in one request at its biggest", () => {
+    const limit = /bodySizeLimit: "(\d+)mb"/.exec(readFileSync("next.config.ts", "utf8"))![1];
+    expect(Math.ceil(MAX_SEND_BYTES / 3) * 4 + 64 * 1024).toBeLessThan(Number(limit) * 1024 * 1024);
+  });
+
+  it("is unpacked by everything on the server that reads one", () => {
+    const files = ["app", "lib"].flatMap((d) => readdirSync(d, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f)).map((f) => path.join(d, f)));
+    const own = files.filter((f) => /\bBuffer\.from\((?:await )?\w+\.arrayBuffer\(\)\)|instanceof File/.test(readFileSync(f, "utf8")) && !f.endsWith("sentPhoto.ts"));
+    const reads = own.filter((f) => /\w+\.arrayBuffer\(\)/.test(readFileSync(f, "utf8")));
+    expect(reads.filter((f) => /instanceof File/.test(readFileSync(f, "utf8")))).toEqual([]);
+  });
+});

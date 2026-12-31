@@ -1,0 +1,26 @@
+/**
+ * Photos travel as text (base64). Cloudflare stands in front of the live site and reads every upload for signs
+ * of an attack, and the bytes of a perfectly good JPEG look like one now and then: in December 2026 it
+ * refused 5 of 36 test pictures, always the same ones, so trying again never helped, and nothing reached our log.
+ * Letters and digits have nothing in them to mistake. The browser packs each photo here just before it is sent,
+ * and the server unpacks it with sentPhotoBytes (lib/images/sentPhoto.ts).
+ */
+export const PHOTO_TEXT_MARK = "storystar-photo:";
+
+/** The server takes 25 MB per request (next.config.ts), and as text a photo is a third bigger. Checked before packing. */
+export const MAX_SEND_BYTES = 18 * 1024 * 1024;
+
+// A multiple of 3, so the pieces join up, and few enough bytes for one call on every phone.
+const PIECE = 24 * 1024;
+
+/** The same photo as text, under the same name. One that can't be read here goes as it is. */
+export async function photoAsText(photo: File): Promise<File> {
+  try {
+    const bytes = new Uint8Array(await photo.arrayBuffer());
+    const text: string[] = [PHOTO_TEXT_MARK];
+    for (let i = 0; i < bytes.length; i += PIECE) text.push(btoa(String.fromCharCode(...bytes.subarray(i, i + PIECE))));
+    return new File(text, photo.name, { type: "text/plain" });
+  } catch {
+    return photo;
+  }
+}

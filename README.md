@@ -253,7 +253,8 @@ or `?add=pet` starts with that row): for each a name, then who they are to the c
 female (grown-ups), age and male or female (children) or what kind of animal (pets), plus one optional
 photo. A child row can be ticked as a newborn baby: the age and photo give way to the baby's look, and
 the baby's drawing starts on save. Photos are shrunk in the
-browser and the whole save stays under the 25 MB request limit. Every row is checked before anything
+browser and the whole save stays under the 25 MB request limit. Every photo is sent as text (`lib/images/photoText.ts`),
+because Cloudflare's firewall now and then takes a JPEG's bytes for an attack and refuses the upload. Every row is checked before anything
 is saved (a wrong row saves nothing and shows its errors); then each profile is created and each photo
 goes through the usual photo check (one at a time, with the usual limits). A photo that passes starts
 that person's drawing straight away; one that fails keeps the profile and says what to fix. The screen

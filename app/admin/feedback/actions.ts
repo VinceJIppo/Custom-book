@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { tellFixed } from "@/lib/feedback/notify";
 import { addFeedback, deleteFeedback, getFeedback, giveBook, sortFeedback, type FeedbackField } from "@/lib/feedback/service";
 import { addTester, stopTesting } from "@/lib/feedback/testers";
+import { sentPhotoBytes } from "@/lib/images/sentPhoto";
 import { log } from "@/lib/log";
 
 const LIST = "/admin/feedback";
@@ -30,7 +31,7 @@ export interface AddState {
 export async function addFeedbackAction(_prev: AddState | null, fd: FormData): Promise<AddState> {
   const me = await admin();
   const photos: Buffer[] = [];
-  for (const f of fd.getAll("photos")) if (f instanceof File && f.size > 0) photos.push(Buffer.from(await f.arrayBuffer()));
+  for (const f of fd.getAll("photos")) if (f instanceof File && f.size > 0) photos.push(await sentPhotoBytes(f));
   const res = await addFeedback(me, { who: text(fd, "who"), kind: text(fd, "kind"), about: text(fd, "about"), message: text(fd, "message"), photos });
   if (!res.ok) return { message: res.message, field: res.field };
   revalidatePath(LIST);

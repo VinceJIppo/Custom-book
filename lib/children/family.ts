@@ -6,6 +6,7 @@ import { FAMILY_MAX_ROWS, type FamilyKind, type FamilyRowProblem, type FamilySav
 import { insertChild, insertGrownUp, insertPet, validateChildInput, validateGrownUpInput, validatePetInput } from "./service";
 import { isDogSpecies, type ChildProfileInput, type GrownUpInput, type PetInput } from "../schemas/child";
 import { dogLookFromForm } from "./dogLook";
+import { sentPhotoBytes } from "../images/sentPhoto";
 import { answerWithin } from "../visitorWait";
 
 /** A family photo whose check outlasted the wait (lib/visitorWait.ts): said after "the photo wasn't used:". */
@@ -235,7 +236,7 @@ export async function startFamilyDrawings(userId: string, people: Array<{ id: st
 /** One person's photo through the photo upload's check: "added" when it was kept, else "fix" with why. Never throws. */
 async function keepPhoto(userId: string, id: string, photo: File, consent: boolean): Promise<Pick<FamilySaved, "photo" | "note">> {
   try {
-    const r = await addPhoto(userId, id, Buffer.from(await photo.arrayBuffer()), consent);
+    const r = await addPhoto(userId, id, await sentPhotoBytes(photo), consent);
     return r.ok ? { photo: "added" } : { photo: "fix", note: r.problems[0] ?? r.message };
   } catch (err) {
     log.error("Family photo upload failed", { childId: id, err: String(err) });

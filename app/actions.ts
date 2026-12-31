@@ -21,6 +21,7 @@ import { HOUSE_STYLE } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
 import { bookEditor, drawNext } from "@/lib/samples/editor";
+import { sentPhotoBytes } from "@/lib/images/sentPhoto";
 import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 
 // Paid actions that wait on AI (a page rewrite, a photo check, a theme draft) answer within
@@ -290,7 +291,7 @@ export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: For
       continue;
     }
     try {
-      const bytes = Buffer.from(await f.arrayBuffer());
+      const bytes = await sentPhotoBytes(f);
       const r = await answerWithin("A photo check", () => addPhoto(user.id, childId, bytes, consent), { ...LATE, problems: [] } as PhotoResult, deadline - Date.now());
       const problems = [...(r.ok ? [] : r.problems), ...(!r.ok && admin && r.detail ? [`(Admin only) ${r.detail}`] : [])];
       results.push(r.ok ? { name: f.name, ok: true, ...(r.note ? { message: r.note } : {}) } : { name: f.name, ok: false, message: r.message, problems, crop: r.crop, ...(r.unavailable ? { unavailable: true as const } : {}) });

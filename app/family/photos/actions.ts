@@ -12,6 +12,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { MAX_PHOTO_BYTES } from "@/lib/images/process";
+import { sentPhotoBytes } from "@/lib/images/sentPhoto";
 import type { FamilyState } from "@/lib/family";
 import { answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 import { RUN_ID, type CheckCropResult, type CheckPlan, type FamilyDraft, type MakeInput, type SaveDraftResult, type StartRunResult } from "@/lib/familyPhotos/contract";
@@ -63,9 +64,10 @@ export async function checkCropAction(fd: FormData): Promise<CheckCropResult> {
   const subject = fd.get("subject");
   const photo = fd.get("photo");
   if (subject !== "child" && subject !== "grownup" && subject !== "pet") return { ok: false, reason: "failed", message: BAD_INPUT, problems: [], plan: null };
-  if (!(photo instanceof File) || photo.size <= 0 || photo.size > MAX_PHOTO_BYTES) return { ok: false, reason: "unreadable", message: UNREADABLE, problems: [], plan: null };
+  if (!(photo instanceof File) || photo.size <= 0) return { ok: false, reason: "unreadable", message: UNREADABLE, problems: [], plan: null };
   if (!runIdOk(runId)) return { ok: false, reason: "run", message: RUN_GONE, problems: [], plan: null };
-  const bytes = Buffer.from(await photo.arrayBuffer());
+  const bytes = await sentPhotoBytes(photo);
+  if (bytes.length > MAX_PHOTO_BYTES) return { ok: false, reason: "unreadable", message: UNREADABLE, problems: [], plan: null };
   // "failed", not "busy": the page's check queue sends a busy one again by itself, which would start a second paid check.
   return answerWithin("A family photo crop check", () => checkFamilyCrop(user.id, runId, subject, bytes), { ok: false, reason: "failed", message: TAKING_LONGER, problems: [], plan: null });
 }

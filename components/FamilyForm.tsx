@@ -5,6 +5,7 @@ import Link from "next/link";
 import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { familyDrawingsAction, familyPhotoAction, saveFamilyAction } from "@/app/people/actions";
 import { FAMILY_MAX_ROWS, photoPermissionText, RELATIONSHIP_SUGGESTIONS, WHO, whoGroups, type FamilyKind, type FamilySaved, type FamilyState, type Who } from "@/lib/family";
+import { photoAsText } from "@/lib/images/photoText";
 import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type ChosenPhoto } from "./CharacterForms";
 import { PhotoCropper, type Box } from "./PhotoCropper";
 import { PhotoDropZone, usePhotoDrop } from "./PhotoDrop";
@@ -108,7 +109,7 @@ export async function saveFamilyInSteps(fd: FormData, steps: FamilySteps, onStep
       const one = new FormData();
       one.set("childId", s.id);
       if (fd.get("consent") === "on") one.set("consent", "on");
-      one.set("photo", file, file.name);
+      one.set("photo", await photoAsText(file));
       try {
         const r = await steps.photo(one);
         if (r.photo === "added") added = true;
