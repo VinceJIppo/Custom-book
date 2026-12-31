@@ -81,4 +81,15 @@ Recommendation: keep it in prose. Every family brings a different name and diffe
 
 - **Hospital, birth and looks are never mentioned,** so it also fits adoption and a baby who came home late.
 - **The baby's name is said once in the story,** on page 15.
-- **To build it, the app needs:** the dreams question, a story that talks to "you", a one-grown-up version, and a word limit of its own (these pages run to up to 36 words, and the app keeps newborn books to 20 in this voice). It would follow its outline best through the story maker, which is not live yet.
+
+## In the App
+
+Built on the workshop branch on 2026-12-31. Not on the live site yet.
+
+- **The words are kept, not rewritten.** Every book has the approved words with the family's own names in (`themes/littlest-hat.json`, `lib/books/approvedWords.ts`). The other stories are written fresh for each family. This one is not.
+- **New words only where they are needed:** a family's own dreams, the sentence on page 15 that names them, and anything the parent types in the notes.
+- **A dream the story already has** ("a baker") keeps its approved page. A fuller one ("a doctor who loves baking") gets a page of its own.
+- **Pages for one grown-up** are Claude's words, not yet read by the owner: pages 1, 3, 5, 7, 8, 9, 11, 13, 14 and 15 differ.
+- **It needs a grown-up.** The form asks for one, and has room for five people besides the baby.
+- **16 pages, as approved.** The other books have 20, which fills a hardcover exactly. This one ends with three extra designed pages: one to draw on and two with a pattern.
+- **Still to do, with the owner's OK:** the pictures for its card (about $0.09), one real run of the dreams (about $0.30), and going live.

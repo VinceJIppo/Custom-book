@@ -373,6 +373,15 @@ copy (`lib/storyFile.ts`). When nothing is left, add it like this:
    `tests/base-stories.test.ts` holds the story to the same rules as its page did
    (`lib/schemas/storyRules.ts`). Then have it reviewed and deploy it.
 
+## Stories that keep their approved words
+
+`themes/littlest-hat.json` (The Littlest Hat, for newborns) has `words` instead of a plan: the finished
+words, once for a family with two grown-ups and once for one (`ApprovedWordsSchema` in
+`lib/schemas/theme.ts`). `lib/books/approvedWords.ts` fills in the names and pronouns and adds the lines
+of a brother, sister, pet or grandparent. The writer is asked only for the dreams a parent typed, the page
+that names them, and a request in the parent's own words. Nothing else it sends back is used. A change to
+the approved words is a change to the test that holds them word for word (`tests/approved-words.test.ts`).
+
 ## Scripts
 
 | Command | What it does |
