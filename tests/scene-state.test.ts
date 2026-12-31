@@ -504,6 +504,11 @@ describe("people stay in the picture", () => {
     expect(stateProblems(porch(), pages, words, who)).toContain(
       'Page 3 happens in the same place as page 2 but leaves out Dad, Mom and Rex, and no where step sends them away: list them in characters, or give a where "away" step on the page whose words make them leave (a thought or feeling is not leaving).',
     );
+    // Not when the page they vanish from is painted already.
+    expect(stateProblems(porch(), pages, words, who, new Set([3])).join(" ")).not.toMatch(/leaves out/);
+    const choice = [{ pageNumber: 1, scene: { ...scene(family), action: "Theo waves or claps" } }];
+    expect(stateProblems(porch(), choice, words, who).join(" ")).toMatch(/offers a choice/);
+    expect(stateProblems(porch(), choice, words, who, new Set([1])).join(" ")).not.toMatch(/offers a choice/);
   });
 
   it("lets someone go when a where step on that page sends them away", () => {

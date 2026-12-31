@@ -17,6 +17,7 @@ import { HOUR, hit } from "../rateLimit";
 import { deviceSummary } from "../siteHealth/describe";
 import { getStorage } from "../storage";
 import { containsCardNumber, redactSignInLinks } from "../support/service";
+import { readOpening } from "../books/opening";
 import { storyPagesOf } from "../books/viewTypes";
 import { sampleBook } from "../samples";
 import { bookEditor } from "../samples/editor";
@@ -140,14 +141,22 @@ async function storyPage({ bookId, sampleOf }: Pick<Theirs, "bookId" | "sampleOf
   if (sampleOf) return storyPagesOf({ pages: (await sampleBook(sampleOf))?.pages ?? [] }).find((p) => p.number === n)?.number ?? null;
   if (n === null && !pageId) return null;
   const page = await db.page.findFirst({ where: { bookId: bookId!, kind: "story", ...(n === null ? { id: pageId } : { storyNumber: n }) }, select: { storyNumber: true } });
-  return page?.storyNumber ?? null;
+  return page?.storyNumber ?? (n !== null && (await firstPages(bookId!)).some((p) => p.storyNumber === n) ? n : null);
+}
+
+/** The pages of a book that has only those painted before it was bought (lib/books/preview.ts). */
+async function firstPages(bookId: string): Promise<Array<{ id: string; storyNumber: number; text: string }>> {
+  const row = await db.bookPreview.findFirst({ where: { bookId, book: { pages: { none: {} } } }, select: { opening: true } });
+  return (readOpening(row?.opening)?.pages ?? []).map((p) => ({ id: "", storyNumber: p.pageNumber, text: p.text }));
 }
 
 /** The story's pages for a form to offer, for a book page of theirs whose words are written. */
 export async function pagesToPick(user: Pick<User, "id" | "email">, path: string): Promise<{ ref: string; pages: StoryPageChoice[]; page: number | null } | null> {
   const { bookId, pageId } = aboutPage(path);
   if (!bookId) return null;
-  const pages = await db.page.findMany({ where: { bookId, kind: "story", book: { userId: (await bookEditor(user, bookId)).id } }, orderBy: { index: "asc" }, select: { id: true, storyNumber: true, text: true } });
+  const owner = (await bookEditor(user, bookId)).id;
+  const own = await db.page.findMany({ where: { bookId, kind: "story", book: { userId: owner } }, orderBy: { index: "asc" }, select: { id: true, storyNumber: true, text: true } });
+  const pages = own.length || !(await db.book.count({ where: { id: bookId, userId: owner } })) ? own : await firstPages(bookId);
   // Where one page is changed, that is the one.
   return pages.length ? { ref: bookId, pages: pageChoices(pages), page: pages.find((p) => p.id === pageId)?.storyNumber ?? null } : null;
 }

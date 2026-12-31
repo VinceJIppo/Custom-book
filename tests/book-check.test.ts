@@ -118,6 +118,13 @@ describe("pagesToFix: which pages a whole-book check redraws and which it flags"
     expect(pagesToFix(breaks, 4, "redraw").redraw).toHaveLength(2);
     expect(pagesToFix(breaks, 12, "flag").redraw).toEqual([]);
     expect(pagesToFix(breaks, 12, "flag").flag).toHaveLength(5);
+    // A page to keep takes no redraw from the others.
+    const [first, second] = pagesToFix(breaks, 4, "redraw").redraw.map((r) => r.page);
+    const kept = pagesToFix(breaks, 4, "redraw", new Set([first]));
+    expect(kept.redraw).toHaveLength(2);
+    expect(kept.redraw.map((r) => r.page)).toContain(second);
+    expect(kept.redraw.map((r) => r.page)).not.toContain(first);
+    expect(kept.flag.map((f) => f.page)).toContain(first);
     expect(out.flag[0].notes).toEqual(["Continuity: Mama: right of the round rock; should be: left of the round rock"]);
   });
 

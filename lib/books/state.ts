@@ -247,6 +247,8 @@ export function stateProblems(
   pages: Array<{ pageNumber: number; scene: Scene }>,
   manuscript: Array<{ pageNumber: number; text: string }>,
   names: PlanNames,
+  /** Pages whose picture is painted already: their scenes can't change, only where the plan puts them. */
+  kept: ReadonlySet<number> = new Set(),
 ): string[] {
   if (!set) return [];
   const out: string[] = [];
@@ -257,6 +259,7 @@ export function stateProblems(
   // 1. Choices.
   for (const t of tracks) for (const s of t.steps) if (offersChoice(s.value)) out.push(`Page ${s.page}: "${quote(`${t.subject} ${s.value}`)}" offers a choice: pick one.`);
   for (const pg of pages) {
+    if (kept.has(pg.pageNumber)) continue;
     for (const text of [pg.scene.action, ...(pg.scene.mustShow ?? [])]) if (offersChoice(text)) out.push(`Page ${pg.pageNumber}: "${quote(text)}" offers a choice: pick one.`);
   }
 
@@ -319,7 +322,7 @@ export function stateProblems(
     const before = sorted[i - 1];
     const now = sorted[i];
     const place = placeId(now.scene.place ?? "");
-    if (!place || placeId(before.scene.place ?? "") !== place || now.pageNumber !== before.pageNumber + 1) continue;
+    if (!place || kept.has(now.pageNumber) || placeId(before.scene.place ?? "") !== place || now.pageNumber !== before.pageNumber + 1) continue;
     const thenChars = before.scene.characters.join(" ");
     const nowChars = now.scene.characters.join(" ");
     const gone = people.filter((person) => {

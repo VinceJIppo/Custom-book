@@ -43,7 +43,7 @@ function stateOf(jobs: Array<{ status: string }>): StepState {
 }
 
 /** What progress needs of a book its caller has already read: then only the jobs are read here. */
-export type KnownBook = { status: string; outline: unknown; coverImageKey?: string | null; pages: Array<{ kind: string; imageStatus: string }> };
+export type KnownBook = { status: string; outline: unknown; coverImageKey: string | null; pages: Array<{ kind: string; imageStatus: string }> };
 
 /**
  * Plain-English progress for the live progress panel. Pass `book` when the caller has just read it
@@ -95,7 +95,8 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const done = pages.filter((p) => p.imageStatus === "ready" || p.imageStatus === "flagged").length;
   const failed = pages.filter((p) => p.imageStatus === "failed").length;
   const art: StepState = total === 0 ? "waiting" : done + failed === total ? (failed ? "failed" : "done") : "working";
-  const retrying = jobs.find((j) => j.status === "queued" && j.error);
+  // One that only waits for something else (putBack in lib/jobs/queue.ts) has used none of its tries.
+  const retrying = jobs.find((j) => j.status === "queued" && j.error && j.attempts > 0);
   const steps = [
     { id: "outline", label: "Planning the story", state: outline },
     { id: "pages", label: "Writing every page", state: text },

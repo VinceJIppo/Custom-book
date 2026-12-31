@@ -170,7 +170,7 @@ function ChangeStory({ bookId, pageCount, left, seen }: { bookId: string; pageCo
         </div>
         {seen && scope === "all" && (
           <p className="text-sm text-ink-muted" data-testid="seen-replaced">
-            A fresh version gets its own title, cover and first pages, so the ones you saw before you bought the book won&apos;t be in it.
+            A fresh version gets its own title, cover and first pages, so the ones painted already won&apos;t be in it.
           </p>
         )}
         <label className="block">
@@ -215,13 +215,13 @@ function ChangeStory({ bookId, pageCount, left, seen }: { bookId: string; pageCo
   );
 }
 
-/** "The cover and pages 1 and 2 are painted already ...": what a parent saw before buying the book, and what changing it does. */
+/** "The cover and pages 1 and 2 are painted already ...": what was made before the book was bought, whether they saw it finished or not, and what changing it does. */
 export function seenText(seen: { cover: boolean; pages: number[] }): string {
   const pages = seen.pages.length ? `${seen.pages.length === 1 ? "page" : "pages"} ${seen.pages.join(" and ")}` : "";
   const what = [seen.cover ? "the cover" : "", pages].filter(Boolean).join(" and ");
   const one = !(seen.cover && pages) && seen.pages.length < 2;
   const change = seen.pages.length ? ` If you change the words on ${seen.pages.length === 1 ? "that page" : "one of those pages"}, we paint that page again to match.` : "";
-  return `${what.charAt(0).toUpperCase()}${what.slice(1)} ${one ? "is" : "are"} painted already, and ${one ? "goes" : "go"} into your book as you saw ${one ? "it" : "them"}.${change}`;
+  return `${what.charAt(0).toUpperCase()}${what.slice(1)} ${one ? "is" : "are"} painted already, and ${one ? "goes" : "go"} into your book as ${one ? "it is" : "they are"}.${change}`;
 }
 
 /** The parent reads the whole story and fixes any words before the rest of its pictures are drawn. */

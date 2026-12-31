@@ -309,6 +309,8 @@ export function propArrival(name: string, planned: number, manuscript: Array<{ p
 export function setProblems(
   a: { pages: Array<{ pageNumber: number; scene: Scene }>; set?: SetSheet },
   manuscript: Array<{ pageNumber: number; text: string }>,
+  /** Pages whose picture is painted already: their scenes can't change. */
+  kept: ReadonlySet<number> = new Set(),
 ): string[] {
   if (!a.set) return [];
   const ids = new Set(a.set.places.map((p) => placeId(p.id)).filter(Boolean));
@@ -319,7 +321,7 @@ export function setProblems(
     .map((pg) => `Page ${pg.pageNumber}'s place "${pg.scene.place}" is not one of your places (${listed}).`)
     .slice(0, 10);
   if (unknown(a.set.platePlace)) problems.push(`The platePlace "${a.set.platePlace}" is not one of your places (${listed}).`);
-  return [...problems, ...earlyPropProblems(a.pages, manuscript, a.set.props.map((p) => ({ name: bareName(p.name) })))];
+  return [...problems, ...earlyPropProblems(a.pages.filter((p) => !kept.has(p.pageNumber)), manuscript, a.set.props.map((p) => ({ name: bareName(p.name) })))];
 }
 
 /**
@@ -857,6 +859,10 @@ export class AnthropicStoryProvider implements StoryProvider {
     const fixedLayouts = pages.flatMap((p) => (p.fixedLayout && p.layout && p.textZone ? [{ pageNumber: p.pageNumber, layout: p.layout, textZone: p.textZone }] : []));
     // The vignette looks print every page the same way (words above one small picture), so layouts are set below, not checked.
     const vignette = VIGNETTE_STYLES.has(ctx.options.style);
+    // Pages painted before the book was bought are kept as they are, whatever comes back for them (keepPainted
+    // in lib/books/preview.ts): nothing is asked again because of their scenes.
+    const kept = new Set(ctx.painted?.pages ?? []);
+    const open = <P extends { pageNumber: number }>(all: P[]) => all.filter((p) => !kept.has(p.pageNumber));
     // A misplaced spread is worth one more try, but never a failed book: settleLayouts below makes it one page.
     const spreadNotes = (pages: Array<{ pageNumber: number; layout: string }>) =>
       vignette
@@ -875,13 +881,13 @@ export class AnthropicStoryProvider implements StoryProvider {
           const spreads = a.pages.filter((pg) => pg.layout === "spread").length;
           if (spreads > 2) problems.push(`Use at most 2 spreads (you used ${spreads}).`);
         }
-        const empty = a.pages.filter((pg) => pg.scene.mustShow.length === 0).map((pg) => pg.pageNumber);
+        const empty = open(a.pages).filter((pg) => pg.scene.mustShow.length === 0).map((pg) => pg.pageNumber);
         if (empty.length) problems.push(`List mustShow details for pages ${empty.join(", ")}.`);
         return problems;
       },
       // The plan's problems share this one extra try; code settles everything else (lib/books/state.ts).
       softCheck: (a) =>
-        [...new Set([...earlyPropProblems(a.pages, manuscriptPages, a.props), ...setProblems(a, manuscriptPages), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set))])].concat(spreadNotes(a.pages)),
+        [...new Set([...earlyPropProblems(open(a.pages), manuscriptPages, a.props), ...setProblems(a, manuscriptPages, kept), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set), kept)])].concat(spreadNotes(a.pages)),
       maxTokens: MAX_TOKENS.artDirection,
     });
     // Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives).

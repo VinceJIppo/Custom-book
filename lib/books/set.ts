@@ -73,7 +73,7 @@ async function plateImage(key: string): Promise<ImageData | undefined> {
  * gets the land and the set picture but no place or props, so it never gives the problem away).
  * An indoor page gets neither the land line nor the set picture. In a story that travels far from home
  * (theme.journey), only pages at the set picture's own place get them: the faraway places and the cover
- * are drawn from their own descriptions, never from the home picture.
+ * (one painted before the book was bought too) are drawn from their own descriptions, never from the home picture.
  */
 export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryContext, "theme">, scene: Scene, pageNumber: number | null): Promise<SceneSet> {
   const set = setOf(book);
@@ -84,7 +84,7 @@ export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryConte
   // Home is the set picture's place (or, with no picture drawn, the place the plan chose for it). With no
   // home known at all, every outdoor page keeps the land as before.
   const homeId = plate && "placeId" in plate && plate.placeId ? plate.placeId : (set?.platePlace ?? "");
-  const away = !!ctx.theme.journey && !indoor && !!homeId && (pageNumber == null || placeId !== homeId);
+  const away = !!ctx.theme.journey && !indoor && (pageNumber == null ? !!set : !!homeId && placeId !== homeId);
   const out: SceneSet = { world: indoor || away ? "" : worldOf(book, ctx), indoor, props: [] };
   // A place people move through lists its spots, left to right (older places have none).
   if (place) out.place = { name: place.name, layout: place.layout, ...(place.spots?.length ? { spots: place.spots.map((sp) => sp.at) } : {}) };

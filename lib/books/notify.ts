@@ -154,6 +154,28 @@ export async function notifyPreviewReady(bookId: string) {
   }
 }
 
+/** Something of a book's first pages failed on every try. They were told we'd email when they're ready, so they hear about this too. */
+export async function notifyPreviewStopped(bookId: string) {
+  try {
+    const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true, preview: true } });
+    if (!book?.preview || book.status !== UNPAID || !canEmail(book.user.email)) return;
+    const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
+    const title = titleBeforeWriting(book);
+    const lines = [`Something went wrong on our side while we were making the first pages of "${title}". Nothing you chose is lost.`, "Open your book and choose Try again. It's free, and we only make what is missing."];
+    // Two steps that stop together send one email, and one that stops again after "Try again" sends another.
+    const tries = await db.rateEvent.count({ where: { kind: "preview.retry", key: book.id } });
+    await getEmailProvider().send({
+      to: book.user.email,
+      subject: `Your first pages need another try: ${title}`,
+      text: `${lines.join("\n\n")}\n\n${link}`,
+      html: brandedHtml({ preheader: lines[0], eyebrow: "First pages", heading: "Your first pages need another try", lines, button: { label: "Open your book", href: link }, signoff: true }),
+      idempotencyKey: `preview-stopped-${book.id}-${tries}`,
+    });
+  } catch (err) {
+    log.warn("Email about first pages that stopped failed", { bookId, err: errorMessage(err) });
+  }
+}
+
 /**
  * A parent's book couldn't be made into print files twice in a row, so its page stops trying for a while
  * (ensurePrintFiles in lib/books/export.ts): the admins hear about it, since the parent can't fix this.

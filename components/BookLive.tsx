@@ -159,7 +159,7 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
         const changed = "view" in next || seen !== last;
         last = seen;
         stamp = next.stamp ?? "";
-        setState((s) => ({ status: next.status, title: next.title, progress: next.progress, view: "view" in next ? (next.view ?? null) : s.view }));
+        setState((s) => ({ status: next.status, title: next.title ?? s.title, progress: next.progress, view: "view" in next ? (next.view ?? null) : s.view }));
         return changed;
       },
       (why) => reportAsksFailing("progress", why),

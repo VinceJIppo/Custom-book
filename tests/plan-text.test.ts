@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { earlyPropProblems, propArrival } from "@/lib/providers/anthropic/story";
+import { earlyPropProblems, setProblems, propArrival } from "@/lib/providers/anthropic/story";
 import { realProblems } from "@/lib/providers/anthropic/vision";
 import { SetSpotSchema, StateStepSchema } from "@/lib/schemas/story";
 
@@ -45,6 +45,10 @@ describe("a picture that says something is not there", () => {
     expect(earlyPropProblems(ok, words, [{ name: "helmet" }])).toEqual([]);
     const shown = [{ pageNumber: 1, scene: scene("Theo walks the wall in his green helmet") }];
     expect(earlyPropProblems(shown, words, [{ name: "helmet" }])).toHaveLength(1);
+    // A page that is painted already can't be asked to change.
+    const set = { world: "", platePlace: "", places: [], states: [], props: [{ name: "helmet", look: "green", fromPage: 2 }] } as unknown as Parameters<typeof setProblems>[0]["set"];
+    expect(setProblems({ pages: shown, set }, words)).toHaveLength(1);
+    expect(setProblems({ pages: shown, set }, words, new Set([1]))).toEqual([]);
   });
 });
 

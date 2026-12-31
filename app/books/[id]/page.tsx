@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { changesLeft, mustPayFirst, needsBuying, reversedPayment, switchIncluded, titleBeforeWriting, UNPAID, waitingOrderFor } from "@/lib/books/paid";
 import { LookOverBy } from "@/components/LookOverBy";
 import { isTestOrder } from "@/lib/orders/status";
@@ -107,6 +108,8 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
       )}
     </p>
   );
+  // Until the plan is saved, the name on its first pages, if it had some (lib/books/preview.ts).
+  const title = book.title ?? (await db.bookPreview.findUnique({ where: { bookId: book.id }, select: { title: true } }))?.title ?? null;
   if (book.status === "story_review") {
     const [newer, deletion, sp, rewrites, ask, preview] = await Promise.all([
       newerDrawingsToShow(user.id, book),
@@ -156,7 +159,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
       )}
       {waiting && book.status === "ready" && <LookOverBy approveBy={waiting.approveBy} times={times} test={isTestOrder(waiting)} />}
       {!unbought && cards(newer)}
-      <BookLive bookId={book.id} initial={{ status: book.status, title: book.title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
+      <BookLive bookId={book.id} initial={{ status: book.status, title, progress, view }} admin={isAdminEmail(user.email)} emailsWhenDone={emailsWhenPicturesDone(book, user.email)} homeScreenTips={tips} gift={gift} approve={!!waiting} unbought={reversed === "disputed" ? "disputed" : unbought} />
       {ask && progress.phase === "pictures" && <ShortQuestion question="story" id={book.id} pages={pageChoices(book.pages)} />}
       {askPictures && <ShortQuestion question="pictures" id={book.id} pages={pageChoices(book.pages)} />}
       <p className="body-s text-ink-muted">

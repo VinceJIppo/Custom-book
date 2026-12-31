@@ -9,6 +9,8 @@
  * the book or the person (FeedbackRecord in the schema).
  */
 import type { GenerationJob, Prisma } from "@prisma/client";
+import { openingBook, openingPage, readOpening } from "../books/opening";
+import { pageOf, type PreviewPicture } from "../books/preview";
 import { buildBookView } from "../books/view";
 import type { BookView, PageView } from "../books/viewTypes";
 import { db } from "../db";
@@ -168,7 +170,7 @@ function folded(steps: RecordStep[]): RecordStep[] {
 export async function recordOfBook(bookId: string, until?: Date): Promise<BookRecord | null> {
   const book = await db.book.findUnique({
     where: { id: bookId },
-    include: { user: { select: { email: true } }, pages: { orderBy: { index: "asc" }, include: { versions: { orderBy: { version: "asc" } } } }, jobs: { where: { ...MAKING, ...(until ? { finishedAt: { lte: until } } : {}) }, orderBy: { createdAt: "asc" } } },
+    include: { user: { select: { email: true } }, preview: true, pages: { orderBy: { index: "asc" }, include: { versions: { orderBy: { version: "asc" } } } }, jobs: { where: { ...MAKING, ...(until ? { finishedAt: { lte: until } } : {}) }, orderBy: { createdAt: "asc" } } },
   });
   if (!book) return null;
   const options = (book.options ?? {}) as { starterId?: string };
@@ -177,14 +179,19 @@ export async function recordOfBook(bookId: string, until?: Date): Promise<BookRe
   const others = (book.castSnapshot ?? []) as Array<{ name?: string; characterSheetId?: string | null }>;
   const drawn = [{ name: star.nickname || star.firstName || "", sheetId: book.characterSheetId }, ...others.map((o) => ({ name: o.name ?? "", sheetId: o.characterSheetId ?? null }))];
   const sheets = await db.characterSheet.findMany({ where: { id: { in: drawn.flatMap((d) => (d.sheetId ? [d.sheetId] : [])) } } });
+  // With no pages of its own yet, what there is to see is what was painted before it was bought (lib/books/preview.ts).
+  const row = book.pages.length ? null : book.preview;
+  const opening = readOpening(row?.opening);
+  const drawnAs = (key: string | null) => ({ imageKey: key, imageStatus: key ? "ready" : "pending" });
+  const pages = opening ? opening.pages.map((p) => ({ ...openingPage(book, p, drawnAs(p.pageNumber === 1 ? row!.page1Key : row!.page2Key)), versions: [] })) : book.pages;
   // `draft` is the words half way through being written; what they became is on the pages.
-  const { draft: _draft, ...plan } = (book.outline ?? {}) as Record<string, unknown>;
+  const { draft: _draft, ...plan } = (book.outline ?? (opening ? openingBook(book, opening).outline : {})) as Record<string, unknown>;
   const numbers = new Map(book.pages.map((p) => [p.id, p.storyNumber]));
   return {
     kind: "book",
     at: new Date().toISOString(),
     sample: book.user.email === SAMPLES_EMAIL,
-    title: book.title ?? "",
+    title: book.title ?? opening?.title ?? "",
     status: book.status,
     startedAt: book.createdAt.toISOString(),
     style: book.style,
@@ -200,9 +207,9 @@ export async function recordOfBook(bookId: string, until?: Date): Promise<BookRe
     }),
     dedication: book.dedication,
     backBlurb: book.backBlurb,
-    cover: book.coverImageKey,
+    cover: book.coverImageKey ?? row?.coverKey ?? null,
     plan: Object.keys(plan).length ? plan : null,
-    pages: book.pages.map((p) => ({
+    pages: pages.map((p) => ({
       kind: p.kind,
       number: p.storyNumber,
       ...(p.firstNumber !== null && p.firstNumber !== p.storyNumber ? { wasNumber: p.firstNumber } : {}),
@@ -217,7 +224,7 @@ export async function recordOfBook(bookId: string, until?: Date): Promise<BookRe
     })),
     pictureChanges: book.pictureChanges,
     storyRewrites: book.storyRewrites,
-    steps: folded(book.jobs.map((j) => step(j, j.type === "book.cover" ? 0 : j.pageId ? (numbers.get(j.pageId) ?? null) : null))),
+    steps: folded(book.jobs.map((j) => step(j, j.type === "book.cover" ? 0 : j.type === "preview.picture" ? (pageOf((j.payload as { which: PreviewPicture }).which) ?? 0) : j.pageId ? (numbers.get(j.pageId) ?? null) : null))),
   };
 }
 

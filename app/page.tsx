@@ -172,7 +172,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                           {/* Spine and resting shadow, drawn over the picture. */}
                           <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[var(--radius-book)] shadow-book" />
                         </span>
-                        <span className="mt-3 block font-display text-[17px] leading-[22px] break-words group-hover:text-delft">{b.status === "unpaid" ? titleBeforeWriting(b) : (b.title ?? "New story")}</span>
+                        <span className="mt-3 block font-display text-[17px] leading-[22px] break-words group-hover:text-delft">{b.status === "unpaid" ? titleBeforeWriting(b) : (b.title ?? b.preview?.title ?? "New story")}</span>
                         {b.status === "unpaid" && b.preview?.readyAt ? <span className="ss-pill ss-pill--ready mt-1.5">First pages ready</span> : <span className={`mt-1.5 ${bookStatusPill(b.status)}`}>{bookStatusLabel(b.status)}</span>}
                       </Link>
                     </li>

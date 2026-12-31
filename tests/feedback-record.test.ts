@@ -2,7 +2,7 @@
 import type { Prisma, User } from "@prisma/client";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AdminFeedbackItem from "@/app/admin/feedback/[id]/page";
 import HowItWasMade from "@/app/admin/feedback/[id]/made/[record]/page";
 import { sortFeedbackAction } from "@/app/admin/feedback/actions";
@@ -13,6 +13,8 @@ import { createAndStartBook } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { approveSheetOption, deleteCharacterSheet } from "@/lib/characters/service";
 import { createChild, deleteChildEverything } from "@/lib/children/service";
+import { readOpening } from "@/lib/books/opening";
+import { startPreview } from "@/lib/books/preview";
 import { resetConfigCache } from "@/lib/config";
 import { db } from "@/lib/db";
 import { asText, copyNote, drawingFacts, making } from "@/lib/feedback/making";
@@ -469,6 +471,53 @@ describe("how it was made in plain words", () => {
     expect(await feedbackBoard("planned", "site")).toMatchObject({ rows: [], total: 0, counts: { planned: 0 } });
     const rose = await addFeedback(admin, { who: "Rose", kind: "idea", about: "site", message: "Hm" });
     expect(await booksToPick(await db.feedback.findUniqueOrThrow({ where: { id: (rose as { id: string }).id } }))).toEqual([]);
+  });
+});
+
+describe("a book that isn't bought yet, with its first pages painted", () => {
+  const opened = async () => {
+    vi.stubEnv("PAY_FIRST", "true");
+    vi.stubEnv("FREE_PREVIEW", "on");
+    resetConfigCache();
+    const child = await createChild(tester.id, { firstName: "Theodore", nickname: "Teddy", age: 5, pronouns: "he", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] } as never);
+    if (!child.ok) throw new Error("no child");
+    const theme = (await listThemesForUser(tester.id)).find((t) => t.slug === "superhero-squad")!;
+    const res = await createAndStartBook(tester.id, { childId: child.id, themeId: theme.id, options: { length: 12, readingLevel: "4-6", style: "bold-comic", trimSize: "square-8.5", includePet: false, includeFriend: false } });
+    if (!res.ok) throw new Error(res.message);
+    expect(await startPreview(tester.id, res.bookId)).toEqual({ ok: true });
+    await drainQueue();
+    return db.book.findUniqueOrThrow({ where: { id: res.bookId }, include: { preview: true } });
+  };
+
+  it("keeps their words, pictures and plans, and how they were made", async () => {
+    const book = await opened();
+    const opening = readOpening(book.preview!.opening)!;
+    const r = (await recordOfBook(book.id))!;
+    expect(r).toMatchObject({ title: opening.title, status: "unpaid", cover: book.preview!.coverKey });
+    expect(r.pages.map((p) => [p.number, p.words, p.picture, p.status])).toEqual([
+      [1, opening.pages[0].text, book.preview!.page1Key, "ready"],
+      [2, opening.pages[1].text, book.preview!.page2Key, "ready"],
+    ]);
+    expect(r.pages[0].scene).toMatchObject({ action: opening.pages[0].scene.action });
+    const m = making(r, () => "noon");
+    expect(m.pages.map((p) => p.number)).toEqual([0, 1, 2]);
+    expect(m.steps.join(" ")).toContain(STEP_NAMES["preview.words"]);
+    // The book itself is as it was.
+    expect(await db.page.count({ where: { bookId: book.id } })).toBe(0);
+  });
+
+  it("lets them say which of the two pages it is about", async () => {
+    const book = await opened();
+    const opening = readOpening(book.preview!.opening)!;
+    expect(await pagesToPick(tester, `/books/${book.id}`)).toEqual({ ref: book.id, pages: opening.pages.map((p) => ({ number: p.pageNumber, words: p.text })), page: null });
+    expect(await pagesToPick(await makeUser("someone@example.com"), `/books/${book.id}`)).toBeNull();
+    expect((await send({ path: `/books/${book.id}`, storyPage: "2" })).storyPage).toBe(2);
+    expect((await send({ path: `/books/${book.id}`, storyPage: "7" })).storyPage).toBeNull();
+  });
+  afterEach(() => {
+    vi.stubEnv("PAY_FIRST", "false");
+    vi.stubEnv("FREE_PREVIEW", "off");
+    resetConfigCache();
   });
 });
 

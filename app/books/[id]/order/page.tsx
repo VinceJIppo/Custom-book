@@ -128,8 +128,8 @@ const NEXT_STEPS: Record<string, string[]> = {
   story_review: ["You read the story and change any words you like.", "You approve the words and we paint every page."],
   ready: [],
 };
-/** The same for a book whose first pages the parent has seen (lib/books/preview.ts). */
-const REST_STEPS = ["We write the rest of the story around the pages you've seen. You read it and change any words you like.", "You approve the words and we paint the other pages."];
+/** The same for a book whose first pages are written already (lib/books/preview.ts). */
+const REST_STEPS = ["We write the rest of the story around its first pages. You read it and change any words you like.", "You approve the words and we paint the other pages."];
 const CARRY_ON = ["We carry on with the book from where it stopped."];
 
 type BookToBuy = Book & { preview?: { title: string | null } | null };

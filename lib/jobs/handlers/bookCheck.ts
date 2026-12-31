@@ -50,10 +50,11 @@ function clip(s: string, max: number) {
  * - A break that runs through more pages than that (one subject and kind) is systematic: it usually comes
  *   from the sheet or the guide, so redraws would repeat it, and fixing some pages would leave a mix. All
  *   its pages are flagged and none is redrawn.
+ * - A page in `keep` (one the parent chose the book for) is only ever flagged, and takes no redraw from the others.
  * - The rest are ranked by their worst kind (where first, sky last), then by how sure: the first pages
  *   with no systematic break are redrawn, the others flagged.
  */
-export function pagesToFix(breaks: BookBreak[], n: number, mode: "flag" | "redraw"): FixPlan {
+export function pagesToFix(breaks: BookBreak[], n: number, mode: "flag" | "redraw", keep: ReadonlySet<number> = new Set()): FixPlan {
   const kept = breaks.filter((b) => Number.isInteger(b.page) && b.page >= 1 && b.page <= n && b.sure >= (b.basis === "plan" ? 0.7 : 0.8));
   const budget = mode === "redraw" ? Math.max(2, Math.ceil(n / 4)) : 0;
   const groupOf = (b: BookBreak) => `${b.subject.toLowerCase().trim()}|${b.kind}`;
@@ -71,7 +72,7 @@ export function pagesToFix(breaks: BookBreak[], n: number, mode: "flag" | "redra
   const out: FixPlan = { redraw: [], flag: [] };
   for (const pg of pages) {
     const notes = [...new Set(pg.bs.map(continuityNote))];
-    if (!pg.systematic && out.redraw.length < budget) {
+    if (!pg.systematic && !keep.has(pg.page) && out.redraw.length < budget) {
       const fixes = [...new Set(pg.bs.filter((b) => !systematic.has(groupOf(b))).map((b) => b.fix.trim()).filter(Boolean))];
       out.redraw.push({ page: pg.page, fix: clip(fixes.join(" "), 500), notes });
     } else {
@@ -169,7 +170,6 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
   // From here a failure still carries the check's cost, so it is charged.
   return afterPaid(res.usage, async () => {
     const n = book.pages.filter((p) => p.storyNumber != null).length;
-    const plan = pagesToFix(res.value.breaks, n, mode);
     const moved = book.pages.flatMap((p) => (p.storyNumber != null && p.firstNumber != null && p.firstNumber !== p.storyNumber ? [[p.storyNumber, p.firstNumber]] : []));
     const outcome = await db.$transaction(async (tx) => {
       const fresh = await tx.book.findUnique({ where: { id: book.id }, select: { status: true, outline: true } });
@@ -181,7 +181,7 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
         (await tx.generationJob.findMany({ where: { bookId: book.id, type: { in: ["page.illustrate", "page.edit"] }, status: { in: ["queued", "running"] } }, select: { pageId: true } })).map((j) => j.pageId),
       );
       // The pictures the parent chose the book for: a break there is pointed out, never painted over.
-      const chosen = await pagesFromPreview(book.id, story, tx);
+      const plan = pagesToFix(res.value.breaks, n, mode, await pagesFromPreview(book.id, story, tx));
       const redrawn: number[] = [];
       const flagged: number[] = [];
       const withNotes = (raw: unknown, notes: string[]) => [...new Set([...issuesOf(raw), ...notes])] as unknown as Prisma.InputJsonValue;
@@ -192,8 +192,8 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
       for (const r of plan.redraw) {
         const page = story.find((p) => p.storyNumber === r.page);
         if (!page) continue;
-        // A page with a picture job already waiting or running is flagged instead of redrawn twice, and so is one the parent chose.
-        if (busy.has(page.id) || !page.imageKey || chosen.has(r.page)) {
+        // A page with a picture job already waiting or running is flagged instead of redrawn twice.
+        if (busy.has(page.id) || !page.imageKey) {
           await flag(page, r.notes);
           continue;
         }

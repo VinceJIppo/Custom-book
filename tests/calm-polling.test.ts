@@ -449,6 +449,15 @@ describe("the book status route", () => {
     expect((await status("something-old")).body.view).toBeTruthy();
   });
 
+  it("a cover painted before the book was bought is done in the quiet answers too", async () => {
+    await db.generationJob.deleteMany({ where: { bookId, type: "book.cover" } });
+    const cover = (b: Record<string, unknown>) => (b.progress as { steps: Array<{ id: string; state: string }> }).steps.find((s) => s.id === "cover")?.state;
+    const first = await status();
+    const quiet = await status(first.body.stamp as string);
+    expect(quiet.body).not.toHaveProperty("view");
+    expect([cover(first.body), cover(quiet.body)]).toEqual(["done", "done"]);
+  });
+
   it("sends fresh picture links again before the old ones can expire", async () => {
     const t0 = Date.now();
     vi.useFakeTimers({ toFake: ["Date"], now: t0 });

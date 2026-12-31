@@ -48,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     budget.check();
     const lean = await db.book.findFirst({
       where: { id, userId: user.id },
-      select: { id: true, status: true, title: true, updatedAt: true, options: true, outline: true, child: { select: { updatedAt: true } }, pages: { orderBy: { index: "asc" }, select: { id: true, kind: true, updatedAt: true, imageStatus: true } } },
+      select: { id: true, status: true, title: true, updatedAt: true, options: true, outline: true, coverImageKey: true, child: { select: { updatedAt: true } }, pages: { orderBy: { index: "asc" }, select: { id: true, kind: true, updatedAt: true, imageStatus: true } } },
     });
     if (!lean) return NextResponse.json({ error: "Not found" }, { status: 404 });
     budget.check();

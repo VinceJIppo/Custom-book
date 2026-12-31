@@ -567,10 +567,16 @@ export function openingPrompt(ctx: StoryContext, problems?: string[]): string {
     `- plan: first, the whole story in four to six short, plain sentences: how it opens, what goes wrong and why, the try that fails and why, the clever idea that works, and how the end echoes the start. Keep it simple enough for this listener. Nobody but the next writer reads it.`,
     `- title: ${titleRule(ctx)}`,
     `- pages: exactly ${OPENING_PAGES}, numbered 1 to ${OPENING_PAGES}. For each: text, summary, scene, layout and textZone.`,
-    `  - Page 1 opens on ${heroCallName(ctx.child)}'s everyday world and what ${heroCallName(ctx.child)} loves or wants, with a first line worth reading aloud. Nothing has gone wrong yet.`,
-    slow
-      ? "  - Page 2 follows because of page 1 and brings the first small sign of what is coming, so a child wants the page turned. It doesn't explain the problem, solve anything or set off yet: that belongs to the pages after it."
-      : "  - Page 2 follows because of page 1 and brings the moment that changes the day, so a child wants the page turned. It doesn't solve anything.",
+    ...(chosenStarter(ctx)?.openingPages
+      ? [
+          "  - This story opens slowly on purpose. Pages 1 and 2 bring in the first two things its idea and rules open with, in their order, one new thing per page (a person, a habit, a place), led by whoever the rules say leads the start. Page 1 has a first line worth reading aloud, and page 2 follows because of page 1. Nothing has gone wrong yet, and nothing the rules keep for later is said, shown or hinted at.",
+        ]
+      : [
+          `  - Page 1 opens on ${heroCallName(ctx.child)}'s everyday world and what ${heroCallName(ctx.child)} loves or wants, with a first line worth reading aloud. Nothing has gone wrong yet.`,
+          slow
+            ? "  - Page 2 follows because of page 1 and brings the first small sign of what is coming, so a child wants the page turned. It doesn't explain the problem, solve anything or set off yet: that belongs to the pages after it."
+            : "  - Page 2 follows because of page 1 and brings the moment that changes the day, so a child wants the page turned. It doesn't solve anything.",
+        ]),
     `  - text is only the words read aloud, finished and in the story's voice. Respect the reading level exactly: ${readingRule(ctx)}`,
     "  - Say who someone is the first time they appear. Not everyone has to be on these pages: bring in only the people this start needs, and leave the others for later pages.",
     "  - summary: what happens on the page, in one sentence.",

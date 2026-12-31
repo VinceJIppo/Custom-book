@@ -209,7 +209,7 @@ export default function PrivacyPage() {
             <Label>Your account:</Label> your email address, which is how you sign in; the date you confirmed you are 18 or older; whether your account is approved and, if a new account is held for
             review, the automatic reasons why (such as a throwaway email service or several accounts from one network); a record of each browser you are signed in on, with roughly when you last used it;
             and, if you open StoryStar from its icon on your phone&apos;s home screen while signed in, the date you first did, so we stop showing you tips about adding it there. If you delete books, we
-            keep how many of them had a story, only the number, until you delete your account.
+            keep how many of them had a story, only the number, until you delete your account. We also keep how many books you&apos;ve seen the first pages of before buying, only the number.
           </li>
           <li>
             <Label>Sign-in emails:</Label> when you ask for one, we keep the email address you typed and when the email was sent, even if you never use the link or make an account, so the link and its
@@ -588,7 +588,7 @@ export default function PrivacyPage() {
             , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, checkouts you didn&apos;t pay for, the messages and any feedback you sent us, your photo
             sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages, and of what you told us as a tester, in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) for our accounts; and a scrambled
             one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings and first pages again; a sign-up record linked to the closed account, holding a scrambled one-way code
-            made from your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
+            made from your email address, whether the account was approved, how many books you saw the first pages of before buying and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
             limits; and a log of what the AI work cost (amounts, dates and the kind of work, never what was made), no longer linked to you. An account can&apos;t be deleted while a print order is unfinished
             or a payment is still clearing. We email you to confirm when we can.
           </li>

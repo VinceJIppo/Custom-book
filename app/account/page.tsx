@@ -134,7 +134,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               )}
               {paidOrders === 0 && <li>Records of any payments you make, for our accounts, with no email attached</li>}
               <li>
-                A scrambled, one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings again
+                A scrambled, one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings and first pages again
               </li>
             </ul>
           </div>

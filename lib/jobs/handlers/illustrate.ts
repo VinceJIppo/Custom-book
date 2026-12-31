@@ -516,9 +516,10 @@ export async function prepareIllustration(args: ArtArgs) {
     editCast.push({ name, label: c.label, image: await toReference(d), ...(c.kind ? { kind: c.kind } : {}), ...(c.newborn ? { newborn: true } : {}), ...(c.species ? { species: c.species } : {}) });
   }
   const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
-  // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go.
-  const sketch = args.kind === "set" && !found.sketch && !found.painted ? await blockedWaySketch(found, aspect) : null;
-  const set = sketch ? { ...found, sketch: { image: sketch.image, ...sketch.info } } : found;
+  // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go. It
+  // goes alone: a page painted before the thing arrived shows the way clear.
+  const sketch = args.kind === "set" && !found.sketch ? await blockedWaySketch(found, aspect) : null;
+  const set = sketch ? { ...found, painted: undefined, sketch: { image: sketch.image, ...sketch.info } } : found;
   const request = (note?: string): IllustrationRequest => ({
     characterRef: character?.image ?? null,
     bible: character?.bible ?? null,

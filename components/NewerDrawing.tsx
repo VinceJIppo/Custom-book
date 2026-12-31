@@ -61,7 +61,7 @@ export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" 
   // A person the book had no drawing of was drawn from the family's description.
   const words = p.old === "words";
   if (!p.finished)
-    return `${words ? `This story describes ${p.name} in words.` : `This story still uses ${p.name}'s earlier drawing.`} Switch now and every picture will show ${p.name} as drawn now. ${p.seen ? "The cover and first pages you saw are painted again to match, at no extra cost." : "Nothing is painted yet, so nothing is lost."}`;
+    return `${words ? `This story describes ${p.name} in words.` : `This story still uses ${p.name}'s earlier drawing.`} Switch now and every picture will show ${p.name} as drawn now. ${p.seen ? "The cover and first pages are painted again to match, at no extra cost." : "Nothing is painted yet, so nothing is lost."}`;
   const cost = changesText(p);
   const now = words ? `This book draws ${p.name} from your description.` : `This book still shows ${p.name}'s earlier drawing.`;
   const drawing = words ? `${p.name}'s drawing` : "the current drawing";

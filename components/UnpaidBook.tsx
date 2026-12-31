@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { Reads } from "@/components/feedback/Reads";
 import { PreviewButton } from "@/components/PreviewButton";
 import { PreviewPages } from "@/components/PreviewPages";
 import { ProgressSteps } from "@/components/ProgressSteps";
 import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import type { Preview, PreviewOffer, PreviewPicture } from "@/lib/books/preview";
 import type { StepState } from "@/lib/books/progress";
-import type { BookView } from "@/lib/books/viewTypes";
+import { storyPagesOf, type BookView } from "@/lib/books/viewTypes";
 
 /** Making the first pages, step by step: the words, then each picture as it comes. */
 export function previewSteps({ state, opening, painted }: Pick<Preview, "state" | "opening" | "painted">) {
@@ -33,6 +34,12 @@ export function UnpaidBook({ bookId, childId, title, star, preview, view, offer,
     </Link>
   );
   const rest = `When you buy it, we write the rest of the story around these pages. You read it and change any words you like, then we paint the other pages. ${LOOK_OVER_LINE}`;
+  const pages = view && (
+    <>
+      <Reads book={bookId} pages={storyPagesOf(view)} />
+      <PreviewPages book={view} />
+    </>
+  );
   let body: ReactNode;
   if (!preview) {
     body = (
@@ -41,9 +48,10 @@ export function UnpaidBook({ bookId, childId, title, star, preview, view, offer,
           A hardcover starring {star}. Your choices are saved. Once you&apos;ve bought it we write the story, you read it and change any words you like, and then we paint the pictures. {LOOK_OVER_LINE}
         </p>
         {offer?.ok && <p className="max-w-2xl">Want to see it first? We&apos;ll paint the cover and the first two pages for free.</p>}
-        {notNow && (
+        {/* Refused with a reason: the reason is below. */}
+        {notNow && (offer?.ok || !offer?.why) && (
           <p className="ss-note" role="status" data-testid="preview-not-now">
-            We couldn&apos;t start your first pages just now. Your choices are saved, so you can ask for them again here or buy the book.
+            {offer?.ok ? "We couldn't start your first pages just now. Your choices are saved, so you can ask for them again here or buy the book." : "We couldn't start your first pages. Your choices are saved, so you can still buy the book."}
           </p>
         )}
         <div className="flex flex-col items-start gap-3 sm:flex-row">
@@ -61,7 +69,7 @@ export function UnpaidBook({ bookId, childId, title, star, preview, view, offer,
     body = (
       <>
         <p className="max-w-2xl text-ink-muted">Here are the cover and first two pages of {star}&apos;s book. The rest is still to come.</p>
-        {view && <PreviewPages book={view} />}
+        {pages}
         <p className="max-w-2xl text-ink-muted">{rest}</p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {buy("ss-btn--primary")}
@@ -77,7 +85,7 @@ export function UnpaidBook({ bookId, childId, title, star, preview, view, offer,
         <AutoRefresh active what="preview" id={bookId} />
         <p className="max-w-2xl text-ink-muted">We&apos;re making the cover and first two pages of {star}&apos;s book. {emails ? "You can leave this page. We'll email you when they're ready." : "You can leave this page and come back."}</p>
         <ProgressSteps steps={previewSteps(preview)} />
-        {view && <PreviewPages book={view} />}
+        {pages}
         <div className="flex flex-col items-start gap-2">
           {buy("ss-btn--secondary")}
           <p className="body-s max-w-2xl text-ink-muted">Sure already? If you buy it now, we carry on with the whole book from here.</p>
@@ -90,7 +98,7 @@ export function UnpaidBook({ bookId, childId, title, star, preview, view, offer,
         <p className="ss-note ss-note--warn" role="status" data-testid="preview-failed">
           {preview.opening ? "Some of these pictures didn't work." : "We couldn't write your first pages."} It wasn&apos;t anything you did, and trying again is free. You can also buy the book now, and we make the whole of it from here.
         </p>
-        {view && <PreviewPages book={view} />}
+        {pages}
         <div className="flex flex-col items-start gap-3 sm:flex-row">
           {buy("ss-btn--primary")}
           <PreviewButton bookId={bookId} again />

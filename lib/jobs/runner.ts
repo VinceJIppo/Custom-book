@@ -56,10 +56,28 @@ function optionalExtra(job: Pick<GenerationJob, "type" | "payload">) {
   return job.type === "book.check" || (job.type === "page.illustrate" && !!(job.payload as { fix?: unknown } | null)?.fix);
 }
 
+const NO_HANDLER = "No handler for job type";
+
+/**
+ * Around a deploy the copy of the site that is being replaced may take a job of a kind it doesn't know, and
+ * fails it. This copy does know it: the job goes back in the queue, unless someone asked for it again since.
+ */
+async function takeBackUnknown(now: Date) {
+  const { db } = await import("../db");
+  const lost = await db.generationJob.findMany({
+    where: { status: "failed", runAfter: { gte: new Date(now.getTime() - 3600_000) }, error: { startsWith: NO_HANDLER }, type: { in: Object.keys(handlers) } },
+    select: { id: true, type: true, bookId: true, userId: true, finishedAt: true },
+  });
+  for (const { id, type, bookId, userId, finishedAt } of lost) {
+    const again = await db.generationJob.count({ where: { type, bookId, userId, createdAt: { gt: finishedAt ?? now } } });
+    if (!again) await db.generationJob.updateMany({ where: { id, status: "failed" }, data: { status: "queued", error: null, finishedAt: null, attempts: { decrement: 1 } } });
+  }
+}
+
 export async function runJob(job: GenerationJob) {
   const handler = handlers[job.type as JobType];
   if (!handler) {
-    await fail(job, new Error(`No handler for job type ${job.type}`), {
+    await fail(job, new Error(`${NO_HANDLER} ${job.type}`), {
       permanent: true,
     });
     return;
@@ -214,6 +232,7 @@ export async function reclaimAbandonedJobs(now = new Date()) {
     log.warn(`Job ${job.type} ${job.id} failed: its worker stopped on every try`, { attempts: job.attempts });
     await onJobGaveUp(job, new Error(reason)).catch((err) => log.error("Clean-up after an abandoned job failed", { jobId: job.id, err: errorMessage(err) }));
   }
+  await takeBackUnknown(now);
   return { requeued: await reclaimExpired(now), failed: exhausted.length };
 }
 
@@ -290,6 +309,9 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
     // The overnight batch couldn't be sent or checked: draw the pictures the normal way.
     const { batchGaveUp } = await import("./handlers/batch");
     await batchGaveUp(job);
+  } else if (job.type === "preview.words" || job.type === "preview.picture") {
+    const { previewGaveUp } = await import("../books/preview");
+    await previewGaveUp(job);
   } else if (job.type === "book.cover" && job.bookId) {
     const { maybeFinalizeBook } = await import("./handlers/finalize");
     await maybeFinalizeBook(job.bookId);

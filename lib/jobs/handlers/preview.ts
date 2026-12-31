@@ -8,7 +8,7 @@ import { storyContextFor } from "../../books/context";
 import { notifyPreviewReady } from "../../books/notify";
 import { settleLayouts } from "../../books/paginate";
 import { openingBook, openingPage, readOpening } from "../../books/opening";
-import { pageOf, PREVIEW_PICTURES, queuePreviewPictures, type PreviewPicture } from "../../books/preview";
+import { pageOf, PREVIEW_PICTURES, queuePreviewPictures, tellIfStopped, type PreviewPicture } from "../../books/preview";
 import { getStoryProvider } from "../../providers/registry";
 import { afterPaid, PermanentProviderError } from "../../providers/types";
 import { getStorage, keys } from "../../storage";
@@ -47,7 +47,11 @@ export async function previewPictureHandler(job: GenerationJob): Promise<JobOutc
   const which = (job.payload as { which?: PreviewPicture } | null)?.which;
   const opening = readOpening(preview.opening);
   if (!which || !PREVIEW_PICTURES.includes(which) || !opening) throw new PermanentProviderError("No first pages to paint");
-  if (preview[`${which}Key`]) return { result: { skipped: "painted already" } };
+  if (preview[`${which}Key`]) {
+    // The worker stopped right after saving it: what follows the last picture is still to do.
+    await sayHowItWent(book.id, job.id);
+    return { result: { skipped: "painted already" } };
+  }
   const made = openingBook(book, opening);
   const number = pageOf(which);
   const page = opening.pages.find((p) => p.pageNumber === number);
@@ -73,9 +77,14 @@ export async function previewPictureHandler(job: GenerationJob): Promise<JobOutc
       for (const k of new Set([key, working])) await deleteWithScreenCopy(k);
       return { usage: r.usage, result: { gone: true } };
     }
-    // The last picture says so, once, even when two finish together.
-    const done = await db.bookPreview.updateMany({ where: { bookId: book.id, readyAt: null, coverKey: { not: null }, page1Key: { not: null }, page2Key: { not: null } }, data: { readyAt: new Date() } });
-    if (done.count) await notifyPreviewReady(book.id);
+    await sayHowItWent(book.id, job.id);
     return { usage: r.usage, result: { key } };
   });
+}
+
+/** The last picture says the pages are ready, once, even when two finish together. One that failed before it is told about too. */
+async function sayHowItWent(bookId: string, jobId: string) {
+  const done = await db.bookPreview.updateMany({ where: { bookId, readyAt: null, coverKey: { not: null }, page1Key: { not: null }, page2Key: { not: null } }, data: { readyAt: new Date() } });
+  if (done.count) await notifyPreviewReady(bookId);
+  else await tellIfStopped(bookId, jobId);
 }

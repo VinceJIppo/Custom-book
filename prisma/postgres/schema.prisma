@@ -58,8 +58,8 @@ model User {
   /// How many of its deleted books had a written story (lib/books/storyCounts.ts), so an admin's count
   /// of the stories an account had written never goes down. Only the number: the books are gone.
   storiesDeleted   Int       @default(0)
-  /// How many books it has seen the first pages of before buying (lib/books/preview.ts). Never goes down,
-  /// so deleting a book or the account doesn't bring a free one back.
+  /// How many books it has seen the first pages of before buying (lib/books/preview.ts). Goes down only when
+  /// none could be written: deleting a book or the account doesn't bring a free one back.
   previewsUsed     Int       @default(0)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt

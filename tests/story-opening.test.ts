@@ -8,6 +8,7 @@ import { MockStoryProvider } from "@/lib/providers/story/mock";
 import type { StoryContext } from "@/lib/providers/story/types";
 import { OpeningSchema, type Opening } from "@/lib/schemas/opening";
 import { HOUSE_STYLE } from "@/lib/schemas/theme";
+import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { sampleChild, sampleOptions, superhero } from "./helpers";
 
 const ctx: StoryContext = { child: sampleChild, theme: superhero(), options: { ...sampleOptions, length: 12 as const } };
@@ -79,6 +80,19 @@ describe("the start of a book, written before it is bought", () => {
     expect(openingPrompt({ ...ctx, options: { ...ctx.options, style: HOUSE_STYLE } })).toContain('use "fullBleed" and textZone "top" on both pages');
     expect(openingPrompt(ctx, ["Page 2 is too long."])).toContain("Page 2 is too long.");
     expect(prompt).not.toMatch(/[\u2013\u2014]/);
+  });
+
+  it("a story that opens slowly on purpose keeps its own first two things, and hints at nothing", () => {
+    const slow = loadBuiltInThemeFiles().flatMap((theme) => (theme.starters ?? []).filter((s) => s.openingPages).map((s) => ({ theme, starterId: s.id })));
+    expect(slow.length).toBeGreaterThan(3);
+    for (const { theme, starterId } of slow) {
+      const prompt = openingPrompt({ ...ctx, theme, options: { ...ctx.options, starterId } });
+      expect(prompt).toContain("This story opens slowly on purpose.");
+      expect(prompt).not.toContain("Page 2 follows because of page 1 and brings");
+      expect(prompt).not.toMatch(/[\u2013\u2014]/);
+    }
+    expect(openingPrompt(ctx)).not.toContain("opens slowly on purpose");
+    expect(openingPrompt(ctx)).toContain("Page 2 follows because of page 1 and brings");
   });
 });
 

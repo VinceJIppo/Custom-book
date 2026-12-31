@@ -1,4 +1,6 @@
 /** A book's cover and first two pages, painted before it is bought (lib/books/preview.ts), and what becomes of them once it is. */
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
@@ -15,7 +17,8 @@ import { rewriteWholeStory } from "@/lib/books/review";
 import { createAndStartBook } from "@/lib/books/service";
 import { bookThumbs } from "@/lib/books/thumbs";
 import { createChild } from "@/lib/children/service";
-import { drainQueue } from "@/lib/jobs/runner";
+import { handlers } from "@/lib/jobs/handlers";
+import { drainQueue, reclaimAbandonedJobs } from "@/lib/jobs/runner";
 import { fulfillCheckout, refundOrder, startCheckout } from "@/lib/orders/service";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { MockImageProvider } from "@/lib/providers/image/mock";
@@ -37,7 +40,7 @@ import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { watchStamp } from "@/lib/watch/stamps";
 import { newerDrawingText } from "@/components/NewerDrawing";
 import { seenText } from "@/components/StoryReview";
-import { previewSteps } from "@/components/UnpaidBook";
+import { previewSteps, UnpaidBook } from "@/components/UnpaidBook";
 import { makeUser, resetDb } from "./helpers";
 
 // Whole books are made here, which takes longer than usual when the machine is busy.
@@ -46,6 +49,7 @@ vi.setConfig({ testTimeout: 60_000 });
 const address = { name: "Grandma Rose", street1: "12 Elm Street", city: "Springfield", stateCode: "IL", postcode: "62704", countryCode: "US", phone: "217-555-0100" };
 const PARENT = "parent@example.com";
 const ADMIN = "boss@storystar.test";
+const STOPPED = "Your first pages need another try: Oliver and the Lost Comet";
 const KEYS = { PAY_FIRST: "true", STORY_REVIEW: "true", FREE_PREVIEW: "on", ADMIN_EMAILS: ADMIN };
 
 function setEnv(vars: Record<string, string | undefined>) {
@@ -227,7 +231,8 @@ describe("a book's first pages, before it is bought", () => {
       await drainQueue();
       const broken = (await previewOf(bookId))!;
       expect(broken).toMatchObject({ state: "failed", painted: ["cover", "page1"] });
-      expect(subjects()).toEqual([]);
+      expect(subjects()).toEqual([STOPPED]);
+      expect(emails.lastTo(PARENT)!.text).toContain(`/books/${bookId}`);
       const view = (await previewView(await bookOf(bookId), broken))!;
       expect(view.pages.filter((p) => p.kind === "story").map((p) => p.imageStatus)).toEqual(["ready", "failed"]);
       expect(previewSteps(broken).map((s) => s.state)).toEqual(["done", "done", "done", "failed"]);
@@ -245,26 +250,108 @@ describe("a book's first pages, before it is bought", () => {
       expect((await previewOf(bookId))?.state).toBe("ready");
       expect(writer.openings).toBe(1);
       expect(await used()).toBe(1);
-      expect(subjects()).toEqual(["Your first pages are ready: Oliver and the Lost Comet"]);
+      // Each try that stopped said so once.
+      expect(subjects()).toEqual([STOPPED, STOPPED, STOPPED, "Your first pages are ready: Oliver and the Lost Comet"]);
       // Nothing left to try.
       expect(await retryPreview(userId, bookId)).toEqual({ ok: true });
       expect((await previewOf(bookId))?.state).toBe("ready");
     });
 
-    it("words that fail are written again", async () => {
+    it("two that fail send one email, whichever of the three finishes last", async () => {
+      quiet();
+      for (const missing of [/cover|page 1/i, /page 1|page 2/i]) {
+        await db.user.update({ where: { id: userId }, data: { previewsUsed: 0 } });
+        const from = subjects().length;
+        const bookId = await choose();
+        painter.fails = (r) => missing.test(r.label);
+        await startPreview(userId, bookId);
+        await drainQueue();
+        expect((await previewOf(bookId))?.state).toBe("failed");
+        expect(subjects().slice(from)).toEqual([STOPPED]);
+      }
+    });
+
+    it("bought meanwhile, a picture that fails is no news: the book paints it", async () => {
+      quiet();
+      const bookId = await choose();
+      painter.fails = (r) => /page 2/i.test(r.label);
+      await startPreview(userId, bookId);
+      await drainQueue({ maxJobs: 1 });
+      await buy(bookId);
+      await drainQueue();
+      expect(subjects().filter((s) => /first pages/i.test(s))).toEqual([]);
+    });
+
+    it("a last picture saved just before the worker stopped still says they are ready", async () => {
+      const bookId = await seen();
+      const [last] = (await jobs(bookId, "preview.picture")).slice(-1);
+      await db.bookPreview.update({ where: { bookId }, data: { readyAt: null } });
+      (globalThis as { __mockOutbox?: unknown[] }).__mockOutbox!.length = 0;
+      await db.generationJob.update({ where: { id: last.id }, data: { status: "queued", finishedAt: null } });
+      const from = painter.asked.length;
+      await drainQueue();
+      expect(painter.asked).toHaveLength(from);
+      expect((await bookOf(bookId)).preview?.readyAt).toBeInstanceOf(Date);
+      expect(subjects()).toEqual(["Your first pages are ready: Oliver and the Lost Comet"]);
+    });
+
+    it("a copy of the site that doesn't know these jobs yet fails them, and the next one takes them back", async () => {
+      quiet();
+      const bookId = await choose();
+      await startPreview(userId, bookId);
+      const [job] = await jobs(bookId, "preview.words");
+      const known = handlers["preview.words"];
+      delete (handlers as Record<string, unknown>)["preview.words"];
+      try {
+        await drainQueue();
+        expect((await jobs(bookId, "preview.words"))[0].status).toBe("failed");
+        await reclaimAbandonedJobs();
+        expect((await jobs(bookId, "preview.words"))[0].status).toBe("failed");
+      } finally {
+        handlers["preview.words"] = known;
+      }
+      expect(await used()).toBe(1);
+      await reclaimAbandonedJobs();
+      expect((await jobs(bookId, "preview.words"))[0]).toMatchObject({ id: job.id, status: "queued", attempts: 0, error: null });
+      await drainQueue();
+      expect((await previewOf(bookId))?.state).toBe("ready");
+    });
+
+    it("words that fail are written again, and until then the free one is still theirs", async () => {
       quiet();
       writer.fails = true;
       const bookId = await choose();
       await startPreview(userId, bookId);
       await drainQueue();
+      expect(await used()).toBe(0);
+      expect(subjects()).toHaveLength(1);
+      expect(subjects()[0]).toMatch(/^Your first pages need another try: /);
       const broken = (await previewOf(bookId))!;
       expect(broken).toMatchObject({ state: "failed", opening: null, painted: [] });
       expect(previewSteps(broken).map((s) => s.state)).toEqual(["failed", "waiting", "waiting", "waiting"]);
       expect(painter.asked).toHaveLength(0);
       writer.fails = false;
       expect(await retryPreview(userId, bookId)).toEqual({ ok: true });
+      expect(await used()).toBe(1);
       await drainQueue();
       expect((await previewOf(bookId))?.state).toBe("ready");
+      expect(await used()).toBe(1);
+    });
+
+    it("words that failed can't be written again once the free one went to another book", async () => {
+      quiet();
+      writer.fails = true;
+      const broken = await choose();
+      await startPreview(userId, broken);
+      await drainQueue();
+      writer.fails = false;
+      await seen();
+      expect(await retryPreview(userId, broken)).toEqual({ ok: false, message: PREVIEWS_USED });
+      expect(await used()).toBe(1);
+      expect(await jobs(broken, "preview.words")).toHaveLength(1);
+      // Deleting it now gives nothing back.
+      expect((await deleteBook(userId, broken)).ok).toBe(true);
+      expect(await used()).toBe(1);
     });
 
     it("a book deleted while its first pages are painted leaves no files behind", async () => {
@@ -313,6 +400,27 @@ describe("a book's first pages, before it is bought", () => {
       expect(await previewsLeft(user)).toBe(1);
       await db.signupEvent.create({ data: { emailKeyHash: emailKeyHash(PARENT), userId: old.id, decision: "auto" } });
       expect(await previewsLeft(user)).toBe(0);
+      // What that one bought counts as well.
+      await buy(await choose());
+      expect(await previewsLeft(user)).toBe(1);
+      await db.order.updateMany({ data: { userId: old.id } });
+      expect(await previewsLeft(user)).toBe(1);
+    });
+
+    it("an account of the same inbox that asks at the same moment gets none of its own", async () => {
+      const bookId = await choose();
+      const old = await makeUser("p.arent+old@example.com");
+      await db.signupEvent.create({ data: { emailKeyHash: emailKeyHash(PARENT), userId: old.id, decision: "auto" } });
+      // The other one is counted between this one's first look and its save.
+      const lock = await import("@/lib/spending/lock");
+      const real = lock.withSiteLock;
+      vi.spyOn(lock, "withSiteLock").mockImplementationOnce((async (...args: Parameters<typeof real>) => {
+        await db.user.update({ where: { id: old.id }, data: { previewsUsed: 1 } });
+        return real(...args);
+      }) as typeof real);
+      expect(await startPreview(userId, bookId)).toEqual({ ok: false, message: PREVIEWS_USED });
+      expect(await db.bookPreview.count()).toBe(0);
+      expect(await used()).toBe(0);
     });
 
     it("two books asked for at the same moment get one between them", async () => {
@@ -347,7 +455,10 @@ describe("a book's first pages, before it is bought", () => {
       expect((await startPreview(userId, bookId)).ok).toBe(false);
       await db.user.update({ where: { id: userId }, data: { testerAt: new Date() } });
       expect(await previewOffer(userId)).toEqual({ ok: true });
-      setEnv({ FREE_PREVIEW: "on" });
+      setEnv({ FREE_PREVIEW: "on", FREE_PREVIEWS_PER_ACCOUNT: "0" });
+      // Nobody is told they used up what was never offered.
+      expect(await previewOffer(userId)).toEqual({ ok: false, why: null });
+      setEnv({ FREE_PREVIEWS_PER_ACCOUNT: undefined });
       expect(await previewOffer((await makeUser(ADMIN)).id)).toEqual({ ok: false, why: null });
       setEnv({ PAY_FIRST: "false" });
       expect(await previewOffer(userId)).toEqual({ ok: false, why: null });
@@ -489,8 +600,10 @@ describe("a book's first pages, before it is bought", () => {
       expect(order.bookTitle).not.toBe("Oliver and the Lost Comet");
       await drainQueue({ maxJobs: 1 });
       const [waiting] = await jobs(bookId, "book.outline");
-      expect(waiting).toMatchObject({ status: "queued", attempts: 0 });
+      expect(waiting).toMatchObject({ status: "queued", attempts: 0, error: expect.any(String) });
       expect(writer.contexts).toHaveLength(0);
+      // Waiting isn't a snag.
+      expect(JSON.stringify((await getBookProgress(bookId, 12)).steps)).not.toContain("snag");
       // Both go on: the words first, and the story around them.
       await db.generationJob.updateMany({ where: { bookId, type: "preview.words" }, data: { runAfter: new Date(0) } });
       await drainQueue({ maxJobs: 1 });
@@ -577,17 +690,49 @@ describe("a book's first pages, before it is bought", () => {
     });
   });
 
+  describe("the place they happen in", () => {
+    it("a prop that blocks the way still gets its layout sketch, on its own", async () => {
+      setEnv({ SET_PICTURE: "true" });
+      const bookId = await seen();
+      await buy(bookId);
+      await drainQueue();
+      await approveStory(userId, bookId);
+      while (!(await jobs(bookId, "book.set")).length) await drainQueue({ maxJobs: 1 });
+      const outline = (await bookOf(bookId)).outline as { set: { places: Array<{ id: string; spots?: unknown }>; platePlace: string; props: unknown[] } };
+      const place = outline.set.places.find((p) => p.id === outline.set.platePlace)!;
+      place.spots = [{ id: "left", at: "on the trail left of the rock" }, { id: "right", at: "on the trail right of the rock" }];
+      outline.set.props = [{ name: "round rock", look: "a smooth round boulder that fills the narrowest bend from the steep bank behind, leaving only a strip of smooth dirt on the near side", place: place.id, fromPage: 1 }];
+      await db.book.update({ where: { id: bookId }, data: { outline: outline as object } });
+      await drainQueue({ maxJobs: 1 });
+      const plate = painter.asked.find((r) => r.kind === "set")!;
+      expect(plate.set?.sketch).toBeTruthy();
+      expect(plate.set?.painted).toBeUndefined();
+      expect(referenceImages(plate)).toHaveLength(1);
+    });
+  });
+
   describe("what the screens say", () => {
     it("names what is painted already", () => {
-      expect(seenText({ cover: true, pages: [1, 2] })).toBe("The cover and pages 1 and 2 are painted already, and go into your book as you saw them. If you change the words on one of those pages, we paint that page again to match.");
-      expect(seenText({ cover: true, pages: [2] })).toBe("The cover and page 2 are painted already, and go into your book as you saw them. If you change the words on that page, we paint that page again to match.");
-      expect(seenText({ cover: true, pages: [] })).toBe("The cover is painted already, and goes into your book as you saw it.");
-      expect(seenText({ cover: false, pages: [1] })).toBe("Page 1 is painted already, and goes into your book as you saw it. If you change the words on that page, we paint that page again to match.");
+      expect(seenText({ cover: true, pages: [1, 2] })).toBe("The cover and pages 1 and 2 are painted already, and go into your book as they are. If you change the words on one of those pages, we paint that page again to match.");
+      expect(seenText({ cover: true, pages: [2] })).toBe("The cover and page 2 are painted already, and go into your book as they are. If you change the words on that page, we paint that page again to match.");
+      expect(seenText({ cover: true, pages: [] })).toBe("The cover is painted already, and goes into your book as it is.");
+      expect(seenText({ cover: false, pages: [1] })).toBe("Page 1 is painted already, and goes into your book as it is. If you change the words on that page, we paint that page again to match.");
+    });
+
+    it("says why its first pages didn't start, once", () => {
+      const show = (offer: Parameters<typeof UnpaidBook>[0]["offer"], notNow = true) => renderToStaticMarkup(createElement(UnpaidBook, { bookId: "b1", childId: "c1", title: "Oliver and the Space Story", star: "Oliver", preview: null, view: null, offer, notNow, emails: true }));
+      expect(show({ ok: true })).toContain("so you can ask for them again here or buy the book.");
+      expect(show({ ok: false, why: null })).toContain("so you can still buy the book.");
+      // Refused for a reason: the reason, and nothing about asking again.
+      const why = show({ ok: false, why: PREVIEWS_USED });
+      expect(why).toContain("used your free first pages");
+      expect(why).not.toContain("preview-not-now");
+      expect(show({ ok: false, why: null }, false)).not.toContain("preview-not-now");
     });
 
     it("a switch to a newer drawing says those pictures are painted again", () => {
       const card = { name: "Oliver", finished: false, ready: true, pages: [], cover: true, retired: undefined };
-      expect(newerDrawingText({ ...card, seen: true })).toContain("The cover and first pages you saw are painted again to match, at no extra cost.");
+      expect(newerDrawingText({ ...card, seen: true })).toContain("The cover and first pages are painted again to match, at no extra cost.");
       expect(newerDrawingText(card)).toContain("Nothing is painted yet, so nothing is lost.");
     });
   });
