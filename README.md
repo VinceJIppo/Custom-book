@@ -85,8 +85,8 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
 - **Email:** Resend (`RESEND_API_KEY`, `EMAIL_FROM` on a domain you verified in Resend).
 - **Buying first:** a parent can have their child drawn for free, may see the cover and first two pages
   of a book (below), then buys it before the rest is written (`PAY_FIRST`, `lib/books/paid.ts`). Payment
-  starts the story; the parent approves the words, the pictures are drawn, and the finished book goes to the printer when they approve it, or as it is
-  after 72 hours (`lib/orders/lookOver.ts`, with a reminder a day before; the hours are in
+  starts the story; the parent approves the words, the pictures are drawn, and the finished book goes to
+  the printer when they approve it, or as it is after 72 hours (`lib/orders/lookOver.ts`, with a reminder a day before; the hours are in
   `lib/books/lookOver.ts`). Each book comes with `PICTURE_CHANGES_PER_BOOK` picture changes,
   `STORY_REWRITES_PER_BOOK` rewrites and one switch to someone's newer drawing.
   Before buying, an account may cost at most `FREE_ACCOUNT_USD` in all (`lib/spending`). The other

@@ -10,7 +10,7 @@ export function PreviewButton({ bookId, again = false }: { bookId: string; again
   const [state, act, pending] = useActionState(previewAction, null);
   return (
     <form
-      className="flex flex-col items-start gap-3"
+      className="flex w-full flex-col items-start gap-3 sm:w-auto"
       onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);

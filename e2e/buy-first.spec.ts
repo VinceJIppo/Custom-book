@@ -18,7 +18,8 @@ test.setTimeout(420_000);
 // The coupon is written straight into the database the server uses, as in gift.spec.ts.
 const url = process.env.DATABASE_URL ?? /^DATABASE_URL=(.*)$/m.exec(fs.existsSync(".env.local") ? fs.readFileSync(".env.local", "utf8") : "")?.[1].trim().replace(/^"(.*)"$/, "$1");
 const db = new PrismaClient({ datasourceUrl: url });
-test.beforeEach(async () => void (await db.user.updateMany({ data: { savedCouponId: null } })));
+// Straight to buying: the free first pages have a spec of their own (first-pages.spec.ts).
+test.beforeEach(async () => void (await db.user.updateMany({ data: { savedCouponId: null, previewsUsed: 1000 } })));
 test.afterAll(() => db.$disconnect());
 
 /** SHOTS: a folder to save 390px screenshots of each step in, in both themes. */
