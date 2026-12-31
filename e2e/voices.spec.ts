@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 const url = process.env.DATABASE_URL ?? /^DATABASE_URL=(.*)$/m.exec(fs.existsSync(".env.local") ? fs.readFileSync(".env.local", "utf8") : "")?.[1].trim().replace(/^"(.*)"$/, "$1");
 const db = new PrismaClient({ datasourceUrl: url });
 /** A story of its own for each project. No other spec publishes these. */
-const STORIES: Record<string, string> = { desktop: "lumas-glow", phone: "before-the-tide" };
+const STORIES: Record<string, string> = { desktop: "rescue-at-the-red-door", phone: "puddle-full-of-sky" };
 let before: Awaited<ReturnType<typeof db.sampleBook.findUnique>> = null;
 let STORY = "";
 const title = "Juno and the Glow at the Bottom of the Garden";
@@ -59,12 +59,22 @@ test("an admin makes the voices, plays one at a time, and finds them there later
   await page.getByTestId("make-voices").click();
   await expect(page.getByTestId("voice-gacrux")).toContainText("HTTP 429", { timeout: 30_000 });
   await expect(page.getByTestId("voices").getByRole("button", { name: /^Play: (Warm|Gentle|Friendly)$/ })).toHaveCount(3, { timeout: 30_000 });
-  await expect(page.getByTestId("voices-cost")).toContainText("this voice");
+  await expect(page.getByTestId("voices-said")).toHaveText("");
   await shot("voices-failed");
   await page.unroute("**/api/voice-samples");
   await page.getByTestId("make-voices").click();
   await expect(page.getByTestId("make-voices")).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByTestId("voice-gacrux")).not.toContainText("HTTP 429");
+  // The button has gone, so what it was for is said, and the keyboard's place is kept there.
+  await expect(page.getByTestId("voices-said")).toHaveText("The voices are ready to play.");
+  await expect(page.getByTestId("voices-said")).toBeFocused();
+
+  // Leaving and coming Back still has them.
+  await page.getByTestId("back-to-admin").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId("voices").getByRole("button", { name: /^Play: (Warm|Gentle|Friendly|Mature)$/ })).toHaveCount(4);
+  await expect(page.getByTestId("make-voices")).toHaveCount(0);
 
   // Playing one stops the other, and it goes back to Play when it ends.
   const warm = page.getByTestId("play-sulafat");
@@ -77,6 +87,33 @@ test("an admin makes the voices, plays one at a time, and finds them there later
   await expect.poll(() => page.locator("audio").evaluate((a: HTMLAudioElement) => a.ended)).toBe(true);
   await expect(gentle).toHaveText("Play");
   expect(await page.locator("audio").evaluate((a: HTMLAudioElement) => a.duration)).toBeCloseTo(1, 1);
+  // The phone itself can pause it and start it again (a call, or headphones), and the button follows.
+  const audio = page.locator("audio");
+  await audio.evaluate((a: HTMLAudioElement) => (a.loop = true));
+  await warm.click();
+  await expect(warm).toHaveText("Stop");
+  await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime > 0)).toBe(true);
+  await audio.evaluate((a: HTMLAudioElement) => a.pause());
+  await expect(warm).toHaveText("Play");
+  await audio.evaluate((a: HTMLAudioElement) => a.play());
+  await expect(warm).toHaveText("Stop");
+  await warm.click();
+  await expect(warm).toHaveText("Play");
+  await audio.evaluate((a: HTMLAudioElement) => (a.loop = false));
+
+  // A link that has run out says so, with a button, as the Home Screen app has no way to reload.
+  await page.route("**/api/files/voice-samples/**", (r) => r.fulfill({ status: 403, body: "Link expired" }));
+  await gentle.click();
+  await expect(page.getByTestId("voice-vindemiatrix")).toContainText("This voice didn't play.");
+  await expect(gentle).toHaveText("Play");
+  await page.unroute("**/api/files/voice-samples/**");
+  await page.getByTestId("voice-vindemiatrix").getByRole("button", { name: "Refresh" }).click();
+  await expect(page.getByTestId("voice-vindemiatrix")).not.toContainText("didn't play");
+  await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  await gentle.click();
+  await expect(gentle).toHaveText("Stop");
+  await expect(gentle).toHaveText("Play");
+
   for (const b of await page.getByTestId("voices").getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   await page.reload();

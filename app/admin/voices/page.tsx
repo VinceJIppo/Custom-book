@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
-import { VoiceSamples, VoiceStory } from "@/components/VoiceSamples";
+import { ReadingVoices } from "@/components/ReadingVoices";
 import { isAdminEmail } from "@/lib/admin";
 import { getSpeechProvider } from "@/lib/providers/registry";
 import { sampleStories } from "@/lib/samples";
@@ -28,9 +28,8 @@ export default async function AdminVoices({ searchParams }: { searchParams: Prom
       </div>
       {story && sample ? (
         <>
-          <VoiceStory stories={stories} story={story.id} />
-          {getSpeechProvider().name === "mock" && <p className="ss-note max-w-2xl">This copy of the site has no Google key, so each voice is only a short tone.</p>}
-          <VoiceSamples key={story.id} story={story.id} voices={sample.voices} passage={sample.passage} usd={sample.eachUsd} />
+          {getSpeechProvider().name === "mock" && <p className="ss-note max-w-2xl">This copy of the site isn&apos;t using Google&apos;s voices, so each one is only a short tone and costs nothing.</p>}
+          <ReadingVoices stories={stories} story={story.id} voices={sample.voices} passage={sample.passage} usd={sample.eachUsd} />
           <section className="ss-card max-w-2xl space-y-3" data-testid="voice-words">
             <h2 className="title">What they read</h2>
             {sample.passage.map((p, i) => (

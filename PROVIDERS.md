@@ -66,7 +66,8 @@ Adapter: `lib/providers/gemini/image.ts` (raw HTTP, no SDK).
 
 ## Google Gemini: AI voices (admins only)
 
-Adapter: `lib/providers/gemini/speech.ts` (raw HTTP). Docs read, and one short real answer checked, on **2026-12-31**.
+Adapter: `lib/providers/gemini/speech.ts` (raw HTTP). Docs read, and four real voices made with it, on **2026-12-31**:
+each read 117 words in 50 to 59 seconds of sound and took 12 to 15 seconds to make.
 
 - **Not for customers yet.** Google's Gemini API terms (effective March 23, 2026) say the services may not be used in a
   site "directed towards or is likely to be accessed by individuals under the age of 18". A button children press to

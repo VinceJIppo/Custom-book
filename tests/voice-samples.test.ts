@@ -10,12 +10,12 @@ vi.mock("next/navigation", async (importOriginal) => ({
   notFound: () => {
     throw new Error("not found");
   },
-  useRouter: () => ({ push: () => {} }),
+  useRouter: () => ({ push: () => {}, refresh: () => {} }),
 }));
 
 import AdminVoices from "@/app/admin/voices/page";
 import { POST } from "@/app/api/voice-samples/route";
-import type { BookView, PageView } from "@/lib/books/viewTypes";
+import type { PageView } from "@/lib/books/viewTypes";
 import { resetConfigCache } from "@/lib/config";
 import { db } from "@/lib/db";
 import { GEMINI_ENDPOINT } from "@/lib/providers/gemini/image";
@@ -124,7 +124,9 @@ describe("what the voices read", () => {
     expect(scriptOf(["A <b> title.", "He |shouted| hello."])).toBe("A  b  title.\n<long pause>\nHe  shouted  hello.");
   });
 
-  it("is estimated on the high side", () => {
+  it("is estimated on the high side, and is free with no Google voices", () => {
+    expect(voiceEstimateUsd([words(100, "word")])).toBe(0);
+    speaker();
     // 100 words are taken to last a minute.
     expect(voiceEstimateUsd([words(100, "word")])).toBeCloseTo(0.0271, 3);
   });
@@ -165,6 +167,27 @@ describe("making the voices", () => {
     expect((await makeVoice("lumas-glow", "sulafat", admin.id)).ok).toBe(true);
   });
 
+  it("keeps a voice that was paid for when its cost can't be written down, so it is never paid for again", async () => {
+    await publish("lumas-glow", "Luma");
+    const speak = speaker();
+    const lost = vi.spyOn(db.spendLog, "create").mockRejectedValueOnce(new Error("the database is restarting"));
+    expect((await makeVoice("lumas-glow", "sulafat", admin.id)).ok).toBe(true);
+    expect(lost).toHaveBeenCalledTimes(1);
+    lost.mockRestore();
+    expect((await makeVoice("lumas-glow", "sulafat", admin.id)).ok).toBe(true);
+    expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it("still opens the page when storage can't say what is there, and pays for nothing until it can", async () => {
+    await publish("lumas-glow", "Luma");
+    const speak = speaker();
+    const down = vi.spyOn(getStorage(), "exists").mockRejectedValue(new Error("storage is down"));
+    expect((await voiceSamples("lumas-glow"))!.voices.map((v) => v.url)).toEqual([null, null, null, null]);
+    expect((await makeVoice("lumas-glow", "sulafat", admin.id)).ok).toBe(false);
+    expect(speak).not.toHaveBeenCalled();
+    down.mockRestore();
+  });
+
   it("is for admins on the site itself, and only for a published sample and a voice on the list", async () => {
     await publish("lumas-glow", "Luma");
     const speak = speaker();
@@ -203,7 +226,7 @@ describe("/admin/voices", () => {
     const page = await html("lumas-glow");
     for (const v of READING_VOICES) expect(page).toContain(`Google&#x27;s ${v.voice}`);
     expect(page).toContain(words(40, "one"));
-    expect(page).toMatch(/About \$0\.\d\d for these 4,/);
+    expect(page).toMatch(/About \$0\.\d\d for these 4\./);
     expect(page.match(/ss-btn--primary/g)).toHaveLength(1);
     expect(page).not.toMatch(/[\u2013\u2014]/);
     for (const v of READING_VOICES) await makeVoice("lumas-glow", v.id, admin.id);
@@ -212,5 +235,10 @@ describe("/admin/voices", () => {
     expect(done.match(/data-testid="play-/g)).toHaveLength(4);
     // A story that isn't there opens the first one instead.
     expect(await html("nope")).toContain("What they read");
+    // With tones instead of Google's voices, the page says so and names no price.
+    resetProviders();
+    const tones = await html("lumas-glow");
+    expect(tones).toContain("costs nothing");
+    expect(tones).not.toContain("$");
   });
 });

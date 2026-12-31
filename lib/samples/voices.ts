@@ -5,12 +5,12 @@
  * once for the words it reads, kept in private storage and played from there for free.
  */
 import { createHash } from "node:crypto";
-import { logSpend } from "../cost/siteBudget";
 import { storyPagesOf, type BookView } from "../books/viewTypes";
 import { errorMessage, log } from "../log";
 import { geminiSpeechUsd } from "../providers/gemini/speech";
 import { getSpeechProvider } from "../providers/registry";
-import { getStorage } from "../storage";
+import { recordCost } from "../spending";
+import { existsWithin, getStorage } from "../storage";
 import { sampleBook } from "./index";
 
 /** Google's own one-word description of each voice, and its name for it. */
@@ -47,8 +47,9 @@ export function passageOf(book: Pick<BookView, "title" | "pages">): string[] {
 /** What the voice is given: a pause where each page turns. Marks that mean something to Google's voices are taken out of the words. */
 export const scriptOf = (passage: string[]) => passage.map((p) => p.replace(/[<>|]/g, " ")).join("\n<long pause>\n");
 
-/** About what one voice costs, read slowly (100 words a minute, on the high side). */
+/** About what one voice costs, read slowly (100 words a minute, on the high side). Nothing for the Mock's tones. */
 export function voiceEstimateUsd(passage: string[]): number {
+  if (getSpeechProvider().name === "mock") return 0;
   const text = passage.join(" ");
   return geminiSpeechUsd((countWords(text) / 100) * 60, text.length);
 }
@@ -61,7 +62,7 @@ function keyFor(storyId: string, voice: string, script: string): string {
 
 const linkTo = (key: string) => getStorage().signedUrl(key, LINK_SECONDS);
 
-/** What is read for a story and each voice, with a link to play the ones already made. Null when the story has no published sample. */
+/** What is read for a story and each voice, with a link to play the ones already made (as far as storage can say in time). Null when the story has no published sample. */
 export async function voiceSamples(storyId: string) {
   const book = await sampleBook(storyId);
   if (!book) return null;
@@ -70,7 +71,7 @@ export async function voiceSamples(storyId: string) {
   const voices = await Promise.all(
     READING_VOICES.map(async ({ id, about, voice }) => {
       const key = keyFor(storyId, voice, script);
-      return { id, about, voice, url: (await getStorage().exists(key)) ? await linkTo(key) : null };
+      return { id, about, voice, url: (await existsWithin(key)) ? await linkTo(key) : null };
     }),
   );
   return { title: book.title, passage, voices, eachUsd: voiceEstimateUsd(passage) };
@@ -83,7 +84,7 @@ const making = new Map<string, Promise<void>>();
 
 async function make(key: string, voice: string, script: string, adminId: string) {
   const { value, usage } = await getSpeechProvider().speak({ text: script, voice, style: STYLE });
-  await logSpend(adminId, usage.costUsd, "voice.sample");
+  await recordCost(adminId, usage.costUsd, { note: "voice.sample" });
   await getStorage().put(key, value, "audio/wav");
 }
 
