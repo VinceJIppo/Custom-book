@@ -322,7 +322,7 @@ export function stateProblems(
     const before = sorted[i - 1];
     const now = sorted[i];
     const place = placeId(now.scene.place ?? "");
-    if (!place || kept.has(now.pageNumber) || placeId(before.scene.place ?? "") !== place || now.pageNumber !== before.pageNumber + 1) continue;
+    if (!place || placeId(before.scene.place ?? "") !== place || now.pageNumber !== before.pageNumber + 1) continue;
     const thenChars = before.scene.characters.join(" ");
     const nowChars = now.scene.characters.join(" ");
     const gone = people.filter((person) => {
@@ -330,12 +330,18 @@ export function stateProblems(
       // A where step on this page (away, or somewhere else) says they left; so does being carried by someone who left.
       const w = whereTracks.find((t) => sameName(t.subject, person, all));
       const step = w && stepAt(w, now.pageNumber);
+      // Painted already: with no where in force, nothing in the plan says they are there.
+      if (kept.has(now.pageNumber) && !step) return false;
       if (step && step.page === now.pageNumber) return false;
       if (step && (step.spot.trim().toLowerCase() === AWAY || placeOfSpot(step.spot)?.id !== placeSlugs.get(place)?.id)) return false;
       return !carried(person);
     });
     if (gone.length) {
       const who = gone.length === 1 ? gone[0] : `${gone.slice(0, -1).join(", ")} and ${gone[gone.length - 1]}`;
+      if (kept.has(now.pageNumber)) {
+        out.push(`Page ${now.pageNumber} is painted already without ${who}, but their where still puts them there: give a where step on page ${now.pageNumber} with the spot "away", or the spot they went to.`);
+        continue;
+      }
       out.push(`Page ${now.pageNumber} happens in the same place as page ${before.pageNumber} but leaves out ${who}, and no where step sends them away: list them in characters, or give a where "away" step on the page whose words make them leave (a thought or feeling is not leaving).`);
     }
   }

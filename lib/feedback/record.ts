@@ -166,6 +166,12 @@ function folded(steps: RecordStep[]): RecordStep[] {
   return out;
 }
 
+/** The page a picture of the first pages is for (0: the cover), while its job still says: old jobs are emptied (lib/jobs/housekeeping.ts). */
+const firstPage = (payload: unknown) => {
+  const which = (payload as { which?: PreviewPicture } | null)?.which;
+  return which ? (pageOf(which) ?? 0) : null;
+};
+
 /** The book as it is this moment, with only the steps done by `until`. Null when it is gone. */
 export async function recordOfBook(bookId: string, until?: Date): Promise<BookRecord | null> {
   const book = await db.book.findUnique({
@@ -224,7 +230,7 @@ export async function recordOfBook(bookId: string, until?: Date): Promise<BookRe
     })),
     pictureChanges: book.pictureChanges,
     storyRewrites: book.storyRewrites,
-    steps: folded(book.jobs.map((j) => step(j, j.type === "book.cover" ? 0 : j.type === "preview.picture" ? (pageOf((j.payload as { which: PreviewPicture }).which) ?? 0) : j.pageId ? (numbers.get(j.pageId) ?? null) : null))),
+    steps: folded(book.jobs.map((j) => step(j, j.type === "book.cover" ? 0 : j.type === "preview.picture" ? firstPage(j.payload) : j.pageId ? (numbers.get(j.pageId) ?? null) : null))),
   };
 }
 

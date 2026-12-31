@@ -504,8 +504,13 @@ describe("people stay in the picture", () => {
     expect(stateProblems(porch(), pages, words, who)).toContain(
       'Page 3 happens in the same place as page 2 but leaves out Dad, Mom and Rex, and no where step sends them away: list them in characters, or give a where "away" step on the page whose words make them leave (a thought or feeling is not leaving).',
     );
-    // Not when the page they vanish from is painted already.
-    expect(stateProblems(porch(), pages, words, who, new Set([3])).join(" ")).not.toMatch(/leaves out/);
+    // When the page they vanish from is painted already, only a where that keeps them there is worth asking about.
+    expect(stateProblems(porch(), pages, words, who, new Set([3])).join(" ")).not.toMatch(/leaves out|painted already/);
+    const seated = porch([{ id: "left-chair", at: "left chair at the round table" }]);
+    seated.states = [{ subject: "Dad", aspect: "where", steps: [{ page: 1, spot: "left-chair", facing: "", value: "at the table", because: "porch" }] }] as StateTrack[];
+    expect(stateProblems(seated, pages, words, who, new Set([3]))).toContain(
+      'Page 3 is painted already without Dad, but their where still puts them there: give a where step on page 3 with the spot "away", or the spot they went to.',
+    );
     const choice = [{ pageNumber: 1, scene: { ...scene(family), action: "Theo waves or claps" } }];
     expect(stateProblems(porch(), choice, words, who).join(" ")).toMatch(/offers a choice/);
     expect(stateProblems(porch(), choice, words, who, new Set([1])).join(" ")).not.toMatch(/offers a choice/);

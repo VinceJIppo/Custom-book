@@ -11,7 +11,7 @@ import { getBookForUser } from "@/lib/books/service";
 import { bookEditor, type BookEditor } from "@/lib/samples/editor";
 import { buildBookView } from "@/lib/books/view";
 import { getBookProgress } from "@/lib/books/progress";
-import { previewOf, previewOffer, previewView, whatFits } from "@/lib/books/preview";
+import { canRetry, previewOf, previewOffer, previewView, whatFits } from "@/lib/books/preview";
 import { UnpaidBook } from "@/components/UnpaidBook";
 import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 import { BookLive } from "@/components/BookLive";
@@ -84,6 +84,7 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
           preview={preview}
           view={preview && (await previewView(book, preview))}
           offer={preview ? null : await previewOffer(user.id)}
+          retry={preview?.state !== "failed" || (await canRetry(user.id, preview))}
           notNow={!preview && (await searchParams).pages === "later"}
           emails={canEmail(user.email)}
         />

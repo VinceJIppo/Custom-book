@@ -18,7 +18,7 @@ import { db } from "../db";
 import { isAdminEmail } from "../admin";
 import { isHouseAccount } from "../samples/account";
 import { isPayer } from "../payments/payer";
-import { BUY_FIRST, giveChangeBack, givesChangeBack, isBookPaid, mustPayFirst, stopUnpaidBook } from "../books/paid";
+import { BUY_FIRST, giveChangeBack, givesChangeBack, isBookPaid, mustPayFirst, stopUnpaidBook, UNPAID } from "../books/paid";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
 import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { NotYetError } from "./types";
@@ -60,7 +60,8 @@ const NO_HANDLER = "No handler for job type";
 
 /**
  * Around a deploy the copy of the site that is being replaced may take a job of a kind it doesn't know, and
- * fails it. This copy does know it: the job goes back in the queue, unless someone asked for it again since.
+ * fails it. This copy does know it: the job goes back in the queue, unless someone asked for it again since, or
+ * it is for the first pages of a book that was bought meanwhile (its story was planned without them).
  */
 async function takeBackUnknown(now: Date) {
   const { db } = await import("../db");
@@ -69,6 +70,7 @@ async function takeBackUnknown(now: Date) {
     select: { id: true, type: true, bookId: true, userId: true, finishedAt: true },
   });
   for (const { id, type, bookId, userId, finishedAt } of lost) {
+    if (type.startsWith("preview.") && !(bookId && (await db.book.count({ where: { id: bookId, status: UNPAID } })))) continue;
     const again = await db.generationJob.count({ where: { type, bookId, userId, createdAt: { gt: finishedAt ?? now } } });
     if (!again) await db.generationJob.updateMany({ where: { id, status: "failed" }, data: { status: "queued", error: null, finishedAt: null, attempts: { decrement: 1 } } });
   }
@@ -309,9 +311,9 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
     // The overnight batch couldn't be sent or checked: draw the pictures the normal way.
     const { batchGaveUp } = await import("./handlers/batch");
     await batchGaveUp(job);
-  } else if (job.type === "preview.words" || job.type === "preview.picture") {
-    const { previewGaveUp } = await import("../books/preview");
-    await previewGaveUp(job);
+  } else if ((job.type === "preview.words" || job.type === "preview.picture") && job.bookId) {
+    const { tellIfStopped } = await import("../books/preview");
+    await tellIfStopped(job.bookId);
   } else if (job.type === "book.cover" && job.bookId) {
     const { maybeFinalizeBook } = await import("./handlers/finalize");
     await maybeFinalizeBook(job.bookId);

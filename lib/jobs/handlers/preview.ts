@@ -36,6 +36,8 @@ export async function previewWordsHandler(job: GenerationJob): Promise<JobOutcom
     await db.$transaction(async (tx) => {
       const saved = await tx.bookPreview.updateMany({ where: { bookId: book.id, opening: { equals: Prisma.AnyNull } }, data: { title: opening.title, opening: opening as unknown as Prisma.InputJsonValue } });
       if (saved.count) await queuePreviewPictures(tx, { userId: book.userId, bookId: book.id });
+      // Now it counts as one of theirs (previewsLeft), and so does one whose book was deleted while it was written.
+      if (saved.count || !(await tx.bookPreview.count({ where: { bookId: book.id } }))) await tx.user.updateMany({ where: { id: book.userId }, data: { previewsUsed: { increment: 1 } } });
     });
     return { usage: res.usage, result: { title: opening.title } };
   });

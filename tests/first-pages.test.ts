@@ -7,7 +7,7 @@ import { resetConfigCache } from "@/lib/config";
 import { emailKeyHash } from "@/lib/accounts/emailKey";
 import { blockAccount } from "@/lib/accounts/approval";
 import { deleteBook } from "@/lib/books/deleteBook";
-import { whatFits, previewOf, previewOffer, previewsLeft, previewsForAll, PREVIEWS_USED, previewView, retryPreview, startPreview } from "@/lib/books/preview";
+import { canRetry, whatFits, previewOf, previewOffer, previewsLeft, previewsForAll, PREVIEWS_USED, previewView, retryPreview, startPreview } from "@/lib/books/preview";
 import { drawnFrom, readOpening } from "@/lib/books/opening";
 import { titleBeforeWriting, UNPAID } from "@/lib/books/paid";
 import { updatePageText } from "@/lib/books/pages";
@@ -310,11 +310,30 @@ describe("a book's first pages, before it is bought", () => {
       } finally {
         handlers["preview.words"] = known;
       }
-      expect(await used()).toBe(1);
+      expect(await used()).toBe(0);
+      // Not for a book bought meanwhile: its story is written without them.
+      await db.book.update({ where: { id: bookId }, data: { status: "generating" } });
+      await reclaimAbandonedJobs();
+      expect((await jobs(bookId, "preview.words"))[0].status).toBe("failed");
+      await db.book.update({ where: { id: bookId }, data: { status: UNPAID } });
       await reclaimAbandonedJobs();
       expect((await jobs(bookId, "preview.words"))[0]).toMatchObject({ id: job.id, status: "queued", attempts: 0, error: null });
       await drainQueue();
       expect((await previewOf(bookId))?.state).toBe("ready");
+    });
+
+    it("one stopped by a block, or lost to an older copy of the site, is still theirs once that is over", async () => {
+      quiet();
+      const bookId = await choose();
+      await startPreview(userId, bookId);
+      expect(await previewOffer(userId)).toEqual({ ok: false, why: PREVIEWS_USED });
+      expect((await blockAccount({ email: ADMIN }, userId)).ok).toBe(true);
+      expect((await jobs(bookId, "preview.words"))[0].status).toBe("failed");
+      await db.user.update({ where: { id: userId }, data: { approval: "approved" } });
+      expect(await retryPreview(userId, bookId)).toEqual({ ok: true });
+      await drainQueue();
+      expect((await previewOf(bookId))?.state).toBe("ready");
+      expect(await used()).toBe(1);
     });
 
     it("words that fail are written again, and until then the free one is still theirs", async () => {
@@ -332,7 +351,8 @@ describe("a book's first pages, before it is bought", () => {
       expect(painter.asked).toHaveLength(0);
       writer.fails = false;
       expect(await retryPreview(userId, bookId)).toEqual({ ok: true });
-      expect(await used()).toBe(1);
+      // Nor for another book while these are being written.
+      expect(await previewOffer(userId)).toEqual({ ok: false, why: PREVIEWS_USED });
       await drainQueue();
       expect((await previewOf(bookId))?.state).toBe("ready");
       expect(await used()).toBe(1);
@@ -346,6 +366,7 @@ describe("a book's first pages, before it is bought", () => {
       await drainQueue();
       writer.fails = false;
       await seen();
+      expect(await canRetry(userId, (await previewOf(broken))!)).toBe(false);
       expect(await retryPreview(userId, broken)).toEqual({ ok: false, message: PREVIEWS_USED });
       expect(await used()).toBe(1);
       expect(await jobs(broken, "preview.words")).toHaveLength(1);
@@ -428,6 +449,28 @@ describe("a book's first pages, before it is bought", () => {
       const res = await Promise.all([startPreview(userId, a), startPreview(userId, b)]);
       expect(res.filter((r) => r.ok)).toHaveLength(1);
       expect(await db.bookPreview.count()).toBe(1);
+      await drainQueue();
+      expect(await used()).toBe(1);
+    });
+
+    it("a book deleted before its first pages are written uses nothing up, and one deleted while they are written does", async () => {
+      const early = await choose();
+      await startPreview(userId, early);
+      expect((await deleteBook(userId, early)).ok).toBe(true);
+      await drainQueue();
+      expect(writer.openings).toBe(0);
+      expect(await previewOffer(userId)).toEqual({ ok: true });
+      const late = await choose();
+      await startPreview(userId, late);
+      const write = writer.writeOpening.bind(writer);
+      vi.spyOn(writer, "writeOpening").mockImplementation(async (ctx) => {
+        const res = await write(ctx);
+        expect((await deleteBook(userId, late)).ok).toBe(true);
+        return res;
+      });
+      await drainQueue();
+      expect(await db.bookPreview.count()).toBe(0);
+      expect(await previewOffer(userId)).toEqual({ ok: false, why: PREVIEWS_USED });
       expect(await used()).toBe(1);
     });
 
@@ -728,6 +771,16 @@ describe("a book's first pages, before it is bought", () => {
       expect(why).toContain("used your free first pages");
       expect(why).not.toContain("preview-not-now");
       expect(show({ ok: false, why: null }, false)).not.toContain("preview-not-now");
+    });
+
+    it("offers another try only when there is one", () => {
+      const preview = { state: "failed", opening: null, painted: [], row: {} } as unknown as Parameters<typeof UnpaidBook>[0]["preview"];
+      const show = (retry: boolean) => renderToStaticMarkup(createElement(UnpaidBook, { bookId: "b1", childId: "c1", title: "Oliver and the Space Story", star: "Oliver", preview, view: null, offer: null, retry, notNow: false, emails: true }));
+      expect(show(true)).toContain("trying again is free.");
+      expect(show(true)).toContain("preview-again");
+      expect(show(false)).toContain("used your free first pages");
+      expect(show(false)).not.toMatch(/trying again|preview-again/);
+      expect(show(false)).toContain("buy-book");
     });
 
     it("a switch to a newer drawing says those pictures are painted again", () => {

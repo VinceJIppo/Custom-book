@@ -502,6 +502,11 @@ describe("a book that isn't bought yet, with its first pages painted", () => {
     const m = making(r, () => "noon");
     expect(m.pages.map((p) => p.number)).toEqual([0, 1, 2]);
     expect(m.steps.join(" ")).toContain(STEP_NAMES["preview.words"]);
+    const painted = (record: BookRecord) => record.steps.filter((s) => s.type === "preview.picture").map((s) => s.page);
+    expect(painted(r).sort()).toEqual([0, 1, 2]);
+    // Old jobs are emptied: then nobody can tell which picture it was.
+    await db.generationJob.updateMany({ where: { type: "preview.picture" }, data: { payload: {} } });
+    expect(painted((await recordOfBook(book.id))!).every((p) => p === null)).toBe(true);
     // The book itself is as it was.
     expect(await db.page.count({ where: { bookId: book.id } })).toBe(0);
   });

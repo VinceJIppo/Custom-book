@@ -6,7 +6,7 @@ import { PreviewButton } from "@/components/PreviewButton";
 import { PreviewPages } from "@/components/PreviewPages";
 import { ProgressSteps } from "@/components/ProgressSteps";
 import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
-import type { Preview, PreviewOffer, PreviewPicture } from "@/lib/books/preview";
+import { PREVIEWS_USED, type Preview, type PreviewOffer, type PreviewPicture } from "@/lib/books/preview";
 import type { StepState } from "@/lib/books/progress";
 import { storyPagesOf, type BookView } from "@/lib/books/viewTypes";
 
@@ -26,7 +26,7 @@ export function previewSteps({ state, opening, painted }: Pick<Preview, "state" 
  * A book that isn't bought yet (lib/books/paid.ts): its cover and first pages when they were asked for
  * (lib/books/preview.ts), and buying it, which is always possible whatever became of them.
  */
-export function UnpaidBook({ bookId, childId, title, star, preview, view, offer, notNow, emails }: { bookId: string; childId: string; title: string; star: string; preview: Preview | null; view: BookView | null; offer: PreviewOffer | null; notNow: boolean; emails: boolean }) {
+export function UnpaidBook({ bookId, childId, title, star, preview, view, offer, retry = true, notNow, emails }: { bookId: string; childId: string; title: string; star: string; preview: Preview | null; view: BookView | null; offer: PreviewOffer | null; /** First pages that didn't work may be tried again. */ retry?: boolean; notNow: boolean; emails: boolean }) {
   const state = preview?.state;
   const buy = (look: "ss-btn--primary" | "ss-btn--secondary") => (
     <Link href={`/books/${bookId}/order`} className={`ss-btn ${look} w-full sm:w-auto`} data-testid="buy-book">
@@ -96,13 +96,18 @@ export function UnpaidBook({ bookId, childId, title, star, preview, view, offer,
     body = (
       <>
         <p className="ss-note ss-note--warn" role="status" data-testid="preview-failed">
-          {preview.opening ? "Some of these pictures didn't work." : "We couldn't write your first pages."} It wasn&apos;t anything you did, and trying again is free. You can also buy the book now, and we make the whole of it from here.
+          {preview.opening ? "Some of these pictures didn't work." : "We couldn't write your first pages."} It wasn&apos;t anything you did{retry ? ", and trying again is free" : ""}. You can also buy the book now, and we make the whole of it from here.
         </p>
         {pages}
         <div className="flex flex-col items-start gap-3 sm:flex-row">
           {buy("ss-btn--primary")}
-          <PreviewButton bookId={bookId} again />
+          {retry && <PreviewButton bookId={bookId} again />}
         </div>
+        {!retry && (
+          <p className="body-s max-w-2xl text-ink-muted" data-testid="previews-used">
+            {PREVIEWS_USED}
+          </p>
+        )}
       </>
     );
   }

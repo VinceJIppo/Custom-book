@@ -10,7 +10,7 @@
  * What a parent is told about it is worked out from the row and its jobs, so nothing can be left "being
  * made" for good: with no job on its way and something missing, it didn't work, and can be tried again.
  */
-import { Prisma, type Book, type BookPreview, type GenerationJob } from "@prisma/client";
+import { Prisma, type Book, type BookPreview } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { isApproved } from "../accounts/mode";
@@ -79,15 +79,18 @@ const switchedOn = (user: Pick<Account, "email" | "testerAt">) => {
 
 /**
  * How many more books this account may see the first pages of: the free ones, and one for each book it
- * bought and kept. The accounts of one inbox share them, what they used and what they bought.
+ * bought and kept. One counts as used once its words are written (User.previewsUsed), or while they are being
+ * written, so one that never gets that far takes nothing away. The accounts of one inbox share all of it.
  */
 export async function previewsLeft(user: Pick<Account, "id" | "email" | "previewsUsed">): Promise<number> {
   const others = (await db.signupEvent.findMany({ where: { emailKeyHash: emailKeyHash(user.email), userId: { not: user.id } }, select: { userId: true } })).map((e) => e.userId);
-  const [earlier, bought] = await Promise.all([
+  const userId = { in: [user.id, ...others] };
+  const [earlier, bought, underway] = await Promise.all([
     others.length ? db.user.aggregate({ where: { id: { in: others } }, _sum: { previewsUsed: true } }) : null,
-    db.order.count({ where: { userId: { in: [user.id, ...others] }, prepaid: true, paidAt: { not: null }, status: { notIn: REVERSED_STATUSES }, ...countedPayments() } }),
+    db.order.count({ where: { userId, prepaid: true, paidAt: { not: null }, status: { notIn: REVERSED_STATUSES }, ...countedPayments() } }),
+    db.bookPreview.count({ where: { opening: { equals: Prisma.AnyNull }, book: { userId, jobs: { some: { type: "preview.words", status: { in: LIVE } } } } } }),
   ]);
-  return Math.max(0, getConfig().FREE_PREVIEWS_PER_ACCOUNT + bought - user.previewsUsed - (earlier?._sum.previewsUsed ?? 0));
+  return Math.max(0, getConfig().FREE_PREVIEWS_PER_ACCOUNT + bought - user.previewsUsed - (earlier?._sum.previewsUsed ?? 0) - underway);
 }
 
 /** Whether the site tells every visitor they can see first pages before buying: they can, and could then buy the book. */
@@ -145,7 +148,6 @@ export async function startPreview(userId: string, bookId: string): Promise<Prev
           // Bought or deleted at this very moment: nothing to show before buying.
           if (!(await tx.book.count({ where: { id: bookId, userId, status: UNPAID } }))) return no(ALREADY_BOUGHT);
           await tx.bookPreview.create({ data: { bookId, drawnFrom: drawnFrom(book) } });
-          await tx.user.update({ where: { id: userId }, data: { previewsUsed: { increment: 1 } } });
           await enqueue("preview.words", {}, { userId, bookId, maxAttempts: 2 }, tx);
           return { ok: true as const };
         });
@@ -158,9 +160,12 @@ export async function startPreview(userId: string, bookId: string): Promise<Prev
 /** How often a preview that didn't work can be tried again in a day. */
 export const PREVIEW_RETRIES_PER_DAY = 2;
 
+/** Whether these first pages may be tried again: their pictures always, their words while there is one left. */
+export const canRetry = async (userId: string, preview: Pick<Preview, "opening">) => !!preview.opening || (await previewsLeft(await db.user.findUniqueOrThrow({ where: { id: userId }, select: ACCOUNT }))) > 0;
+
 /**
  * "Try again" on first pages that didn't work: only what is missing is made, and it uses up nothing more. One
- * whose words were never written was given back when it stopped (previewGaveUp), so it counts again here.
+ * whose words were never written hasn't been counted, so there must still be one left for it.
  */
 export async function retryPreview(userId: string, bookId: string): Promise<PreviewResult> {
   return withMoneyLock(userId, no(LOCK_BUSY), async () => {
@@ -178,29 +183,17 @@ export async function retryPreview(userId: string, bookId: string): Promise<Prev
     return withSiteLock(
       async () => {
         if (await freeBudgetProblem(account, usd)) return no(BUSY_TODAY);
-        if (!preview.opening && (await previewsLeft(await db.user.findUniqueOrThrow({ where: { id: userId }, select: ACCOUNT }))) < 1) return no(PREVIEWS_USED);
+        if (!(await canRetry(userId, preview))) return no(PREVIEWS_USED);
         await db.$transaction(async (tx) => {
           await tx.rateEvent.create({ data: { kind: "preview.retry", key: bookId } });
-          if (preview.opening) return queuePreviewPictures(tx, { userId, bookId }, missing);
-          await tx.user.update({ where: { id: userId }, data: { previewsUsed: { increment: 1 } } });
-          await enqueue("preview.words", {}, { userId, bookId, maxAttempts: 2 }, tx);
+          if (preview.opening) await queuePreviewPictures(tx, { userId, bookId }, missing);
+          else await enqueue("preview.words", {}, { userId, bookId, maxAttempts: 2 }, tx);
         });
         return { ok: true as const };
       },
       { busy: no(SITE_BUSY) },
     );
   });
-}
-
-/**
- * A step of a preview failed on every try. With no words there was nothing to see, so it isn't counted: their
- * free one is still theirs, for this book or another. (A book deleted meanwhile gives nothing back.)
- */
-export async function previewGaveUp(job: Pick<GenerationJob, "type" | "userId" | "bookId">) {
-  if (!job.bookId) return;
-  if (job.type === "preview.words" && job.userId && (await db.bookPreview.count({ where: { bookId: job.bookId, opening: { equals: Prisma.AnyNull } } })))
-    await db.user.updateMany({ where: { id: job.userId, previewsUsed: { gt: 0 } }, data: { previewsUsed: { decrement: 1 } } });
-  await tellIfStopped(job.bookId);
 }
 
 /** Emails the parent when this was the last step on its way and something is still missing. `but` is a job that is just finishing. */
