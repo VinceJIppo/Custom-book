@@ -1,6 +1,6 @@
 # Example: The Littlest Hat
 
-**Status:** hand-written by Claude from the owner's idea on 2026-12-31. Waiting for the owner's approval.
+**Status:** approved by the owner on 2026-12-31, as is. Hand-written by Claude from the owner's idea.
 
 - **The owner's idea:** parents bring their baby home for the first time, excited about everything the baby might grow up to be. Parents can ask for a few professions or themes. Inspired by the spirit of Oh, the Places You'll Go!
 - **For:** newborns and babies, read aloud by the people who brought them home
