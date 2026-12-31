@@ -21,7 +21,7 @@ import { GeminiSpeechProvider } from "@/lib/providers/gemini/speech";
 import { resetProviders } from "@/lib/providers/registry";
 import { wavSeconds, type SpeechProvider } from "@/lib/providers/speech/types";
 import { PermanentProviderError } from "@/lib/providers/types";
-import { copyOwnVoice, deleteOwnVoice, ownVoice } from "@/lib/samples/ownVoice";
+import { copyOwnVoice, deleteOwnVoice, ownVoice, ownVoiceFiles } from "@/lib/samples/ownVoice";
 import { CONSENT_SENTENCE, OWN_VOICE, talkText } from "@/lib/samples/ownVoiceRules";
 import { makeVoice, voiceSamples } from "@/lib/samples/voices";
 import { getStorage } from "@/lib/storage";
@@ -154,7 +154,21 @@ describe("an admin's own voice", () => {
     });
     const put = vi.spyOn(getStorage(), "put");
     expect(await makeVoice(STORY, OWN_VOICE, admin.id)).toMatchObject({ ok: false });
-    expect(put).not.toHaveBeenCalled();
+    expect(await getStorage().exists(put.mock.calls[0][0])).toBe(false);
+  });
+
+  it("keeps nothing that was saved while the files were being deleted either", async () => {
+    google();
+    await copyOwnVoice(admin.id, TALK, CONSENT);
+    const late = `${ownVoiceFiles(admin.id)}${STORY}/late`;
+    const real = getStorage().deletePrefix.bind(getStorage());
+    vi.spyOn(getStorage(), "deletePrefix").mockImplementationOnce(async (prefix) => {
+      const n = await real(prefix);
+      await getStorage().put(late, Buffer.from("x"), "audio/mpeg");
+      return n;
+    });
+    await deleteOwnVoice(admin.id);
+    expect(await getStorage().exists(late)).toBe(false);
   });
 
   it("goes with the account, also one that was finished only after", async () => {
@@ -166,6 +180,19 @@ describe("an admin's own voice", () => {
     await copyOwnVoice(admin.id, TALK, CONSENT);
     await sweepDeletedAccount(admin.id, "none");
     expect([deleteVoice.mock.calls.at(-1), await kept()]).toEqual([["voice_2"], []]);
+  });
+
+  it("never keeps an account from being deleted, and is tried again by the sweep", async () => {
+    const { deleteVoice } = google();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await copyOwnVoice(admin.id, TALK, CONSENT);
+    deleteVoice.mockRejectedValue(new Error("Google answered (HTTP 403): this key was revoked"));
+    expect(await deleteAccount(admin.id)).toMatchObject({ ok: true });
+    expect(await kept()).toHaveLength(1);
+    await expect(sweepDeletedAccount(admin.id, "none")).rejects.toThrow("403");
+    deleteVoice.mockResolvedValue();
+    await sweepDeletedAccount(admin.id, "none");
+    expect([deleteVoice.mock.calls.at(-1), await kept()]).toEqual([["voice_1"], []]);
   });
 
   it("made with the Mock's tones isn't used once Google's voices are, and doesn't stand in the way", async () => {

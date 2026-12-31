@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { bytesAsText } from "@/lib/images/photoText";
 import type { OwnVoiceResult } from "@/lib/samples/ownVoice";
 import { CONSENT_SECONDS, CONSENT_SENTENCE, talkText, TALK_SECONDS } from "@/lib/samples/ownVoiceRules";
+import { asksForReload, RefreshButton } from "./RefreshButton";
 import { readRecording, RecordingProblem, startRecording, type Recording, type Running } from "./recordVoice";
 import { useReady } from "./useReady";
 
@@ -45,7 +46,8 @@ export function YourVoice({
   /** Whether its button is the main one on the page. */
   primary: boolean;
   playButton: (id: string, what: string, url: string) => ReactNode;
-  quiet: () => void;
+  /** Stops what is playing. `take`: that recording is being made again, so what was said about playing it goes. */
+  quiet: (take?: string) => void;
   /** Has the new voice read the story. Whether that worked. */
   onMade: () => Promise<boolean>;
   onDeleted: () => void;
@@ -61,6 +63,11 @@ export function YourVoice({
   // The recordings live in this page only, until they are sent.
   const urls = useRef<string[]>([]);
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+
+  // The two steps go, or come back, above this message: an iPhone doesn't keep the reader's place by itself.
+  useEffect(() => {
+    if (made ? busy === "reading" : finished) said.current?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [made, busy, finished]);
 
   const keep = (take: Take, r: Recording) => {
     const url = URL.createObjectURL(new Blob([r.wav], { type: "audio/wav" }));
@@ -78,7 +85,7 @@ export function YourVoice({
     const r = await ask("POST", { talk: bytesAsText(taken.talk.wav), consent: bytesAsText(taken.consent.wav) });
     if (r.ok) {
       setBusy("reading");
-      if (await onMade()) setFinished("Your voice is ready. Press Play beside it in the list.");
+      setFinished((await onMade()) ? "Your voice is ready. Press Play beside it in the list." : "Your voice was copied, but it couldn't read the story yet. The list above says why.");
       setTaken({});
     } else setProblem(r.message);
     setBusy("");
@@ -143,6 +150,7 @@ export function YourVoice({
           {busy === "copying" ? "Google is copying your voice." : busy === "reading" ? "Your voice is ready and is reading the story. This usually takes less than a minute." : finished}
         </p>
         <div role="alert" className="empty:-mt-3">{problem && <p className="ss-note ss-note--error break-words">{problem}</p>}</div>
+        {asksForReload(problem) && <RefreshButton how="page" />}
       </div>
     </section>
   );
@@ -172,14 +180,15 @@ function TakeStep({
   recording: Take | null;
   setRecording: (take: Take | null) => void;
   keep: (take: Take, r: Recording) => void;
-  quiet: () => void;
+  quiet: (take?: string) => void;
   playButton: (id: string, what: string, url: string) => ReactNode;
   disabled: boolean;
 }) {
   const { least, most } = SECONDS[take];
   const running = useRef<Running | null>(null);
   const gone = useRef(false);
-  const [seconds, setSeconds] = useState(0);
+  /** Null until the microphone is on: what is said before that is lost. */
+  const [seconds, setSeconds] = useState<number | null>(null);
   const [problem, setProblem] = useState("");
   const mine = recording === take;
 
@@ -193,9 +202,9 @@ function TakeStep({
   }, []);
 
   const record = async () => {
-    quiet();
+    quiet(take);
     setProblem("");
-    setSeconds(0);
+    setSeconds(null);
     setRecording(take);
     let clock: ReturnType<typeof setInterval> | undefined;
     try {
@@ -203,6 +212,7 @@ function TakeStep({
       // Left while the browser was still asking.
       if (gone.current) return now.stop();
       running.current = now;
+      setSeconds(0);
       const from = performance.now();
       clock = setInterval(() => {
         const s = (performance.now() - from) / 1000;
@@ -233,7 +243,7 @@ function TakeStep({
       <p className="body-s text-ink-muted">{hint}</p>
       <div className="flex flex-wrap items-center gap-3">
         {mine ? (
-          <button type="button" onClick={() => running.current?.stop()} className="ss-btn ss-btn--secondary" data-testid={`stop-${take}`}>
+          <button type="button" disabled={seconds === null} onClick={() => running.current?.stop()} className="ss-btn ss-btn--secondary" data-testid={`stop-${take}`}>
             Stop
           </button>
         ) : (
@@ -243,10 +253,11 @@ function TakeStep({
         )}
         {taken && !recording && playButton(take, n === 1 ? "First recording" : "Second recording", taken.url)}
         <span className="body-s tabular-nums text-ink-muted" data-testid={`seconds-${take}`}>
-          {mine ? `Recording, ${seconds} of ${most} seconds` : taken ? `${Math.round(taken.seconds)} seconds` : ""}
+          {mine ? (seconds === null ? "Starting the microphone..." : `Recording, ${seconds} of ${most} seconds`) : taken ? `${Math.round(taken.seconds)} seconds` : ""}
         </span>
       </div>
       <div role="alert" className="empty:-mt-3">{problem && !mine && <p className="ss-note ss-note--error break-words">{problem}</p>}</div>
+      {!mine && asksForReload(problem) && <RefreshButton how="page" />}
     </li>
   );
 }

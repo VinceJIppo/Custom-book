@@ -81,7 +81,8 @@ function Voices({ story, voices: theirs, own, passage, usd, opening }: Sample & 
   const [problems, setProblems] = useState<Record<string, { text: string; play: boolean }>>({});
   const [playing, setPlaying] = useState<string | null>(null);
   // Known here first, right after it is made or deleted; the page follows.
-  const [mine, setMine] = useState(!!own);
+  const [mineHere, setMine] = useState<boolean | null>(null);
+  const mine = mineHere ?? !!own;
   const yours: Voice = { id: OWN_VOICE, about: "Your voice", voice: "", url: own?.url ?? null, reads: false };
   const voices = mine ? [...theirs, yours] : theirs;
   const urlOf = (v: Voice) => made[v.id] ?? v.url;
@@ -147,6 +148,8 @@ function Voices({ story, voices: theirs, own, passage, usd, opening }: Sample & 
   const readInMine = async () => {
     setMine(true);
     setBusy((b) => [...b, OWN_VOICE]);
+    // Another story may have been opened meanwhile: that page learns of the voice too.
+    router.refresh();
     const ok = await makeOne(yours);
     if (ok) router.refresh();
     return ok;
@@ -174,6 +177,10 @@ function Voices({ story, voices: theirs, own, passage, usd, opening }: Sample & 
       {playing === id ? "Stop" : "Play"}
     </button>
   );
+  const quiet = (take?: string) => {
+    stop();
+    if (take) say(take, "");
+  };
   /** For a recording just made in YourVoice. */
   const playRecording = (id: string, what: string, url: string) => (
     <>
@@ -253,7 +260,7 @@ function Voices({ story, voices: theirs, own, passage, usd, opening }: Sample & 
           {busy.length > 0 ? `Making ${busy.length === 1 ? "1 voice" : `${busy.length} voices`}. This usually takes less than a minute.` : finished ? "The voices are ready to play." : ""}
         </p>
       </div>
-      <YourVoice made={mine} pages={passage.slice(1)} usd={usd} primary={toMake.length === 0} playButton={playRecording} quiet={stop} onMade={readInMine} onDeleted={forgetMine} />
+      <YourVoice made={mine} pages={passage.slice(1)} usd={usd} primary={toMake.length === 0} playButton={playRecording} quiet={quiet} onMade={readInMine} onDeleted={forgetMine} />
     </div>
   );
 }

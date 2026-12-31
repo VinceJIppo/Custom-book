@@ -65,19 +65,28 @@ test("an admin records their voice, hears it read the story, and deletes it", as
   await expect(card).toBeInViewport();
   await expect(page.getByTestId("make-my-voice")).toBeDisabled();
 
-  // The microphone is refused, then allowed.
+  // The microphone is refused, then slow to start, then as usual.
   await page.evaluate(() => {
     const devices = navigator.mediaDevices;
     const real = devices.getUserMedia.bind(devices);
     devices.getUserMedia = async () => {
-      devices.getUserMedia = real;
+      devices.getUserMedia = async (c) => {
+        devices.getUserMedia = real;
+        await new Promise((r) => setTimeout(r, 1500));
+        return real(c);
+      };
       throw new DOMException("", "NotAllowedError");
     };
   });
   await page.getByTestId("record-talk").click();
   await expect(page.getByTestId("take-talk")).toContainText("The microphone is off for this site.");
+  // Nobody is told it records before it does.
+  await page.getByTestId("record-talk").click();
+  await expect(page.getByTestId("seconds-talk")).toHaveText("Starting the microphone...");
+  await expect(page.getByTestId("stop-talk")).toBeDisabled();
+  await expect(page.getByTestId("seconds-talk")).toContainText("Recording, 2 of", { timeout: 15_000 });
   // Too short says how short.
-  await record(page, "talk", 2);
+  await page.getByTestId("stop-talk").click();
   await expect(page.getByTestId("take-talk")).toContainText("Record at least 10.");
   await expect(page.getByTestId("take-talk")).not.toContainText("microphone is off");
 
@@ -110,11 +119,16 @@ test("an admin records their voice, hears it read the story, and deletes it", as
   expect([talk.toString("latin1", 0, 4), talk.readUInt16LE(22), talk.readUInt32LE(24), talk.readUInt16LE(34)]).toEqual(["RIFF", 1, 24_000, 16]);
   expect((talk.length - 44) / 48_000).toBeGreaterThan(10);
   await shot("own-voice-refused");
+  // One that may still finish comes with a way to reload, which the Home Screen app has none of.
+  await page.route("**/api/own-voice", (r) => r.fulfill({ json: { ok: false, message: "This is taking longer than usual. It may still finish, so reload the page in a minute to check before you try again." } }), { times: 1 });
+  await page.getByTestId("make-my-voice").click();
+  await expect(card.getByRole("button", { name: "Refresh" })).toBeVisible();
 
   await page.getByTestId("make-my-voice").click();
   const play = page.getByTestId("play-yours");
   await expect(play).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("your-voice-said")).toHaveText("Your voice is ready. Press Play beside it in the list.");
+  await expect(page.getByTestId("your-voice-said")).toBeInViewport();
   await expect(page.getByTestId("make-my-voice")).toHaveCount(0);
   await expect(page.getByTestId("voice-yours")).toContainText("Copied from your recordings");
   await play.click();
@@ -133,6 +147,7 @@ test("an admin records their voice, hears it read the story, and deletes it", as
   page.once("dialog", (d) => d.accept());
   await page.getByTestId("delete-my-voice").click();
   await expect(page.getByTestId("your-voice-said")).toHaveText("Your voice was deleted.");
+  await expect(page.getByTestId("your-voice-said")).toBeInViewport();
   await expect(page.getByTestId("voice-yours-none")).toBeVisible();
   await expect(play).toHaveCount(0);
   await page.reload();

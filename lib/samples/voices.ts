@@ -76,9 +76,12 @@ const making = new Map<string, Promise<void>>();
 async function make(key: string, voice: string, script: string, adminId: string) {
   const { value, usage } = await getSpeechProvider().speak({ text: script, voice, style: STYLE });
   await recordCost(adminId, usage.costUsd, { note: "voice.sample" });
-  // Deleted meanwhile: nothing it says is kept.
-  if (key.startsWith(ownVoiceFiles(adminId)) && (await ownVoice(adminId)) !== voice) throw new Error("Your voice was deleted meanwhile.");
   await getStorage().put(key, value.data, value.mimeType);
+  // Deleted meanwhile: nothing it says is kept.
+  if (key.startsWith(ownVoiceFiles(adminId)) && (await ownVoice(adminId)) !== voice) {
+    await getStorage().delete(key);
+    throw new Error("Your voice was deleted meanwhile.");
+  }
 }
 
 /** Makes one voice for a story, unless it is there already. */

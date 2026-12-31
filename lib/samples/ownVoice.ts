@@ -75,4 +75,6 @@ export async function deleteOwnVoice(userId: string) {
   else log.warn("A copy of an admin's voice belongs to a provider that isn't used any more, so it couldn't be deleted there", { provider: own.provider, id: own.id });
   await getStorage().deletePrefix(ownVoiceFiles(userId));
   await db.siteState.deleteMany({ where: { key: stateKey(userId) } });
+  // A reading saved in between; one saved after this is removed where it is made (voices.ts).
+  await getStorage().deletePrefix(ownVoiceFiles(userId));
 }
