@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./brand/tokens.css";
 @import "./brand/storystar.css";
+@import "../components/brand/pinned.css";
 @import "../components/book/book.css";
 @import "../components/gift/gift.css";
 @import "../components/feedback/feedback.css";

@@ -27,7 +27,8 @@ body:has(.gift-page) .ss-header__logo {
 @layer components {
   .gift-stage {
     position: fixed;
-    inset: 0;
+    /* Moved with its edges: "ss-pinned" would hold the parcel below to the stage and not to the screen. */
+    inset: var(--pin-drop, 0px) 0 calc(-1 * var(--pin-drop, 0px));
     z-index: 40;
     overflow: hidden auto;
     overscroll-behavior: contain;
@@ -499,7 +500,7 @@ body:has(.gift-page) .ss-header__logo {
     .gift-stage:not(.gift-stage--pile) .gift-parcel {
       position: fixed;
       left: 23vw;
-      top: 50%;
+      top: calc(50% + var(--pin-drop, 0px));
       translate: -50% -50%;
       width: min(32vw, calc(66svh * var(--tw) / var(--th)));
       margin: 0;

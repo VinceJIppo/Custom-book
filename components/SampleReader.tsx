@@ -141,7 +141,7 @@ function SampleReader({ story, heroName, onPick, onClose }: { story: Story; hero
       }}
       // A browser that closes it by itself (a second Escape can't be held back).
       onClose={onClose}
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-paper text-ink"
+      className="ss-pinned m-0 h-dvh max-h-none w-full max-w-none bg-paper text-ink"
       data-testid="sample-reader"
     >
       {/* The title and the button stay in view beside the book. On a phone held sideways (or zoomed far in) there is no room for that, so all of it scrolls. */}

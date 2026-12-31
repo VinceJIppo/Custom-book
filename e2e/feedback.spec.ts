@@ -193,7 +193,7 @@ test("an admin marks something as fixed, and the people who raised it are told",
   }
 });
 
-/** An iPhone whose keyboard went away but left the page's own window this much too high (components/feedback/pinned.ts). */
+/** An iPhone whose keyboard went away but left the page's own window this much too high (components/brand/pinned.ts; e2e/pinned.spec.ts has the bar parents see). */
 const leftHigh = (page: Page, by: number) =>
   page.evaluate((n) => {
     const view = window.visualViewport!;
@@ -209,7 +209,7 @@ test("the button goes back to its corner when an iPhone puts it too high, and st
   const button = page.getByTestId("send-feedback");
   const y = async () => Math.round((await button.boundingBox())!.y);
   const corner = await y();
-  const moved = () => page.evaluate(() => document.documentElement.style.getPropertyValue("--feedback-drop"));
+  const moved = () => page.evaluate(() => document.documentElement.style.getPropertyValue("--pin-drop"));
 
   // Nothing is moved on a page that is as it should be, wherever it is scrolled to.
   for (const to of [400, 0, 900]) {

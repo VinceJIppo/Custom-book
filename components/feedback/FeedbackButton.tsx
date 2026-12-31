@@ -3,7 +3,6 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
-import { keepPinned } from "@/components/feedback/pinned";
 import { offerFeedback, whatIsRead, type Reading } from "@/components/feedback/reading";
 import { onStepBack } from "@/components/feedback/stepBack";
 import { followTrail, notePage } from "@/components/feedback/trail";
@@ -27,7 +26,6 @@ export function FeedbackButton() {
   const address = `${path}?${useSearchParams() ?? ""}`;
   // Whoever has a gift's address can open it, so it is never in ours.
   const here = hideGiftKey(path);
-  const button = useRef<HTMLAnchorElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   // The page it was last opened on and the story there. The form isn't drawn before that.
   const [about, setAbout] = useState<{ path: string; reading: Reading | null } | null>(null);
@@ -73,7 +71,6 @@ export function FeedbackButton() {
   useEffect(() => offerFeedback(() => latest.current()), []);
   useEffect(() => followTrail(), []);
   const shown = here !== "/feedback";
-  useEffect(() => (shown && button.current ? keepPinned(button.current) : undefined), [shown]);
   useEffect(() => notePage(here), [here]);
   const looked = useRef(false);
   useEffect(() => {
@@ -103,7 +100,6 @@ export function FeedbackButton() {
   return (
     <>
       <a
-        ref={button}
         href={`/feedback?from=${encodeURIComponent(here)}`}
         aria-haspopup="dialog"
         onClick={(e) => {
@@ -111,7 +107,7 @@ export function FeedbackButton() {
           e.preventDefault();
           show();
         }}
-        className="ss-feedback ss-btn ss-btn--secondary ss-btn--sm"
+        className="ss-feedback ss-pinned ss-btn ss-btn--secondary ss-btn--sm"
         data-testid="send-feedback"
       >
         Send feedback
@@ -133,7 +129,7 @@ export function FeedbackButton() {
         onClick={(e) => {
           if (e.target === e.currentTarget && pressedBeside.current) close();
         }}
-        className="ss-feedback-window bg-paper text-ink"
+        className="ss-feedback-window ss-pinned bg-paper text-ink"
         data-testid="feedback-window"
       >
         {about !== null && (

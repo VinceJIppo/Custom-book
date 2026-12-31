@@ -1,0 +1,13 @@
+/* What is pinned to the edges of the screen, and how far too high an iPhone puts it after its keyboard was used
+   (--pin-drop, set by components/brand/pinned.ts). Outside the layers on purpose, so these beat the utilities.
+   Anything new that is fixed to the screen gets "ss-pinned"; anything sticky gets a line of its own here. */
+.ss-pinned,
+.ss-pinned::backdrop {
+  translate: 0 var(--pin-drop, 0px);
+}
+.ss-bottom-bar {
+  bottom: calc(-1 * var(--pin-drop, 0px));
+}
+.ss-top-bar {
+  top: var(--pin-drop, 0px);
+}
