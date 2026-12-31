@@ -142,7 +142,7 @@ test("two people with the same name are told apart by their pictures", async ({ 
   const { userId } = await db.childProfile.findUniqueOrThrow({ where: { id: childId } });
   const ids: string[] = [];
   try {
-    for (const hair of ["#6b4429", "#d9a441", null]) {
+    for (const hair of ["#6b4429", "#d9a441", null, null]) {
       const dad = await db.childProfile.create({ data: { userId, kind: "grownup", firstName: name, relationship: "Dad", look: "glasses", age: 0, pronouns: "he", favorites: {}, friends: [] } });
       ids.push(dad.id);
       if (!hair) continue;
@@ -165,11 +165,29 @@ test("two people with the same name are told apart by their pictures", async ({ 
     };
     expect(await shown(0)).not.toBe(await shown(1));
     await expect(row(2).getByTestId("person-initial")).toHaveText("C");
+    // Without a drawing, the color behind the initial is the same in the question under the list.
+    const color = (l: ReturnType<typeof row>) => l.getByTestId("person-initial").locator("span").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const about = (i: number) => page.locator("label", { has: page.locator(`input[name="spotlightId"][value="${ids[i]}"]`) });
+    for (const i of [2, 3]) {
+      await row(i).getByRole("checkbox").check();
+      expect(await color(about(i))).toBe(await color(row(i)));
+    }
+    expect(await color(row(2))).not.toBe(await color(row(3)));
+    for (const i of [2, 3]) await row(i).getByRole("checkbox").uncheck();
+    // On narrow phones the name stays whole: "Recommended" goes under it when they don't fit side by side.
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 850 });
+      expect(await row(0).getByText(name, { exact: true }).evaluate((el) => el.getClientRects().length)).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.getByRole("heading", { name: "Who else is in the story?" }).evaluate((h) => h.scrollIntoView());
+      await shoot(page, `same-name-${width}`);
+    }
+    await page.setViewportSize({ width: 390, height: 850 });
     // Choosing by the picture picks that one, and the question under the list shows it too.
     await row(1).getByTestId("person-picture").click();
     await expect(page.locator(`input[name="cast"][value="${ids[1]}"]`)).toBeChecked();
     await expect(page.locator(`input[name="cast"][value="${ids[0]}"]`)).not.toBeChecked();
-    await expect(page.locator("label", { has: page.locator(`input[name="spotlightId"][value="${ids[1]}"]`) }).getByTestId("person-picture")).toBeVisible();
+    await expect(about(1).getByTestId("person-picture")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole("heading", { name: "Who else is in the story?" }).evaluate((h) => h.scrollIntoView());
     await shoot(page, "same-name");

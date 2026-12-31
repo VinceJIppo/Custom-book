@@ -1,5 +1,5 @@
 import { cropToJpeg, openPhoto } from "@/components/PhotoCropper";
-import { MAX_SEND_BYTES, photoAsText } from "@/lib/images/photoText";
+import { MAX_SEND_BYTES, photoAsText, tooMuchAtOnce } from "@/lib/images/photoText";
 
 const MB = 1024 * 1024;
 /** Taller than this many times its width is a screenshot of a whole page, not a photo. */
@@ -27,7 +27,8 @@ export async function preparePhotos(fd: FormData, maxPhotos: number, { keepTall 
     bytes += out.size;
     ready.push(out);
   }
-  if (bytes > MAX_SEND_BYTES) return `These photos add up to ${Math.round(bytes / MB)} MB, more than we can take at once (${MAX_SEND_BYTES / MB} MB). Please send fewer or smaller photos.`;
+  const tooMuch = tooMuchAtOnce(bytes);
+  if (tooMuch) return tooMuch;
   fd.delete("photos");
   for (const photo of ready) fd.append("photos", await photoAsText(photo));
   return null;

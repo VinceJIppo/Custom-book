@@ -216,6 +216,8 @@ export function CastPicker({
   // Grown-ups first, then other children, then pets; long lists collapse.
   const ORDER = { grownup: 0, child: 1, pet: 2 } as const;
   const sorted = [...people].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
+  // The color behind the initial of someone not drawn yet: the same wherever they are shown here.
+  const colorOf = (id: string) => (id === heroId ? sorted.length + typed.length : sorted.findIndex((p) => p.id === id));
   const LIMIT = 6;
   const visible = showAll
     ? sorted
@@ -321,14 +323,17 @@ export function CastPicker({
                     className="ss-check shrink-0"
                     data-testid={`cast-${p.name}`}
                   />
-                  <PersonPicture name={p.name} picture={p.picture} index={sorted.indexOf(p)} className="size-11 text-lg ring-1 ring-line" />
-                  <span className="min-w-0 break-words">
-                    <span className="font-semibold">{p.name}</span>{" "}
-                    <span className="text-sm text-ink-muted">
-                      {p.label}
+                  <PersonPicture name={p.name} picture={p.picture} index={colorOf(p.id)} className="size-11 text-lg ring-1 ring-line" />
+                  {/* With no room for both on one line, the pill goes under the name instead of squeezing it. */}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <span className="max-w-full break-words">
+                      <span className="font-semibold">{p.name}</span>{" "}
+                      <span className="text-sm text-ink-muted">
+                        {p.label}
+                      </span>
                     </span>
+                    {p.kind === "grownup" && !heroGrandparent && <span className="ss-pill shrink-0">Recommended</span>}
                   </span>
-                  {p.kind === "grownup" && !heroGrandparent && <span className="ss-pill ml-auto shrink-0">Recommended</span>}
                 </label>
                 {on && (() => {
                   const box = (
@@ -439,7 +444,7 @@ export function CastPicker({
                   onChange={() => setSpotlight(p.id)}
                   className="ss-check"
                 />
-                <PersonPicture name={p.name} picture={p.picture} index={people.findIndex((x) => x.id === p.id) + 1} className="size-8 text-sm ring-1 ring-line" />
+                <PersonPicture name={p.name} picture={p.picture} index={colorOf(p.id)} className="size-8 text-sm ring-1 ring-line" />
                 {p.name}
               </label>
             ))}

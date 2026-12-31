@@ -41,6 +41,10 @@ describe("a photo sent as text", () => {
     expect(sent.map((f) => f.name)).toEqual(["a.jpg", "b.jpg"]);
     for (const f of sent) expect((await f.text()).startsWith(PHOTO_TEXT_MARK)).toBe(true);
     expect(fd.get("message")).toBe("Hello");
+    // Too much for one request: said, and nothing is changed.
+    fd.set("photos", new File([new Uint8Array(MAX_SEND_BYTES + 1024 * 1024)], "big.jpg"));
+    expect(await photosAsText(fd)).toBe("These photos add up to 19 MB, more than we can take at once (18 MB). Please send fewer or smaller photos.");
+    expect((fd.get("photos") as File).size).toBe(MAX_SEND_BYTES + 1024 * 1024);
   });
 
   it("fits in one request at its biggest", () => {

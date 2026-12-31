@@ -10,6 +10,10 @@ export const PHOTO_TEXT_MARK = "storystar-photo:";
 /** The server takes 25 MB per request (next.config.ts), and as text a photo is a third bigger. Checked before packing. */
 export const MAX_SEND_BYTES = 18 * 1024 * 1024;
 
+/** What to say about photos that are too much for one request together, or null. */
+export const tooMuchAtOnce = (bytes: number) =>
+  bytes > MAX_SEND_BYTES ? `These photos add up to ${Math.round(bytes / 1024 / 1024)} MB, more than we can take at once (${MAX_SEND_BYTES / 1024 / 1024} MB). Please send fewer or smaller photos.` : null;
+
 // A multiple of 3, so the pieces join up, and few enough bytes for one call on every phone.
 const PIECE = 24 * 1024;
 
@@ -25,9 +29,14 @@ export async function photoAsText(photo: File): Promise<File> {
   }
 }
 
-/** Every photo in a form's `field`, as text: for a form whose photos couldn't be shrunk and checked first (components/preparePhotos.ts). */
-export async function photosAsText(fd: FormData, field = "photos"): Promise<null> {
+/**
+ * Every photo in a form's `field`, as text: for a form whose photos couldn't be shrunk and checked first
+ * (components/preparePhotos.ts). Like it, says what is wrong when they are too much to send.
+ */
+export async function photosAsText(fd: FormData, field = "photos"): Promise<string | null> {
   const files = fd.getAll(field).filter((f): f is File => f instanceof File && f.size > 0);
+  const tooMuch = tooMuchAtOnce(files.reduce((n, f) => n + f.size, 0));
+  if (tooMuch) return tooMuch;
   fd.delete(field);
   for (const f of files) fd.append(field, await photoAsText(f));
   return null;
