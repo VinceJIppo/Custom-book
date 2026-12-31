@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { MAX_SEND_BYTES, PHOTO_TEXT_MARK, photoAsText } from "@/lib/images/photoText";
+import { MAX_SEND_BYTES, PHOTO_TEXT_MARK, photoAsText, photosAsText } from "@/lib/images/photoText";
 import { sentPhotoBytes } from "@/lib/images/sentPhoto";
 
 const every = (size: number) => Uint8Array.from({ length: size }, (_, i) => (i * 31 + (i >> 8)) & 255);
@@ -31,6 +31,18 @@ describe("a photo sent as text", () => {
     expect(await photoAsText(photo)).toBe(photo);
   });
 
+  it("goes as text too when a form's photos couldn't be shrunk first", async () => {
+    const fd = new FormData();
+    fd.set("message", "Hello");
+    for (const n of ["a.jpg", "b.jpg"]) fd.append("photos", new File([every(5000)], n));
+    fd.append("photos", new File([], ""));
+    expect(await photosAsText(fd)).toBeNull();
+    const sent = fd.getAll("photos") as File[];
+    expect(sent.map((f) => f.name)).toEqual(["a.jpg", "b.jpg"]);
+    for (const f of sent) expect((await f.text()).startsWith(PHOTO_TEXT_MARK)).toBe(true);
+    expect(fd.get("message")).toBe("Hello");
+  });
+
   it("fits in one request at its biggest", () => {
     const limit = /bodySizeLimit: "(\d+)mb"/.exec(readFileSync("next.config.ts", "utf8"))![1];
     expect(Math.ceil(MAX_SEND_BYTES / 3) * 4 + 64 * 1024).toBeLessThan(Number(limit) * 1024 * 1024);
@@ -38,7 +50,7 @@ describe("a photo sent as text", () => {
 
   it("is unpacked by everything on the server that reads one", () => {
     const files = ["app", "lib"].flatMap((d) => readdirSync(d, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f)).map((f) => path.join(d, f)));
-    const own = files.filter((f) => /\bBuffer\.from\((?:await )?\w+\.arrayBuffer\(\)\)|instanceof File/.test(readFileSync(f, "utf8")) && !f.endsWith("sentPhoto.ts"));
+    const own = files.filter((f) => /\bBuffer\.from\((?:await )?\w+\.arrayBuffer\(\)\)|instanceof File/.test(readFileSync(f, "utf8")) && !/(sentPhoto|photoText)\.ts$/.test(f));
     const reads = own.filter((f) => /\w+\.arrayBuffer\(\)/.test(readFileSync(f, "utf8")));
     expect(reads.filter((f) => /instanceof File/.test(readFileSync(f, "utf8")))).toEqual([]);
   });

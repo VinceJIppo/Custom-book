@@ -15,7 +15,6 @@ const TALL = 2.5;
  */
 export async function preparePhotos(fd: FormData, maxPhotos: number, { keepTall = false } = {}): Promise<string | null> {
   const files = fd.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
-  fd.delete("photos");
   if (files.length > maxPhotos) return `Please choose up to ${maxPhotos} photos.`;
   const ready: File[] = [];
   let bytes = 0;
@@ -29,6 +28,7 @@ export async function preparePhotos(fd: FormData, maxPhotos: number, { keepTall 
     ready.push(out);
   }
   if (bytes > MAX_SEND_BYTES) return `These photos add up to ${Math.round(bytes / MB)} MB, more than we can take at once (${MAX_SEND_BYTES / MB} MB). Please send fewer or smaller photos.`;
+  fd.delete("photos");
   for (const photo of ready) fd.append("photos", await photoAsText(photo));
   return null;
 }

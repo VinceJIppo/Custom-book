@@ -8,6 +8,7 @@ import type { Reading } from "@/components/feedback/reading";
 import { ScreenshotInput } from "@/components/feedback/ScreenshotInput";
 import { fillIn } from "@/components/feedback/trail";
 import { useSend } from "@/components/feedback/useSend";
+import { photosAsText } from "@/lib/images/photoText";
 import { aboutPage, likelyAbout, MAX_SCREENSHOTS, MESSAGE_MAX, type FeedbackAbout, type FeedbackKind } from "@/lib/feedback/rules";
 
 /** What is copied along with a note, by what the page is about (lib/feedback/record.ts). */
@@ -108,7 +109,7 @@ export function FeedbackForm({ path, reading = null, open = true, onClose }: { p
         if (fd.getAll("photos").some((f) => f instanceof File && f.size > 0)) {
           setPreparing(true);
           // Only fetched when there is a picture to get ready: this form is on every page.
-          const wrong = await import("@/components/preparePhotos").then((m) => m.preparePhotos(fd, MAX_SCREENSHOTS, { keepTall: true })).catch(() => null);
+          const wrong = await import("@/components/preparePhotos").then((m) => m.preparePhotos(fd, MAX_SCREENSHOTS, { keepTall: true })).catch(() => photosAsText(fd));
           setPreparing(false);
           if (wrong) return setPhotoNote(wrong);
         }

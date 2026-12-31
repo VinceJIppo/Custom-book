@@ -5,6 +5,7 @@ import { addFeedbackAction, type AddState } from "./actions";
 import { AboutPicker, KindPicker } from "@/components/feedback/KindPicker";
 import { ScreenshotInput } from "@/components/feedback/ScreenshotInput";
 import { useSend } from "@/components/feedback/useSend";
+import { photosAsText } from "@/lib/images/photoText";
 import { useReady } from "@/components/useReady";
 import { MAX_SCREENSHOTS, MESSAGE_MAX, NAME_MAX } from "@/lib/feedback/rules";
 
@@ -32,7 +33,7 @@ export function AddForm() {
         setPhotoNote(null);
         if (fd.getAll("photos").some((f) => f instanceof File && f.size > 0)) {
           setPreparing(true);
-          const wrong = await import("@/components/preparePhotos").then((m) => m.preparePhotos(fd, MAX_SCREENSHOTS, { keepTall: true })).catch(() => null);
+          const wrong = await import("@/components/preparePhotos").then((m) => m.preparePhotos(fd, MAX_SCREENSHOTS, { keepTall: true })).catch(() => photosAsText(fd));
           setPreparing(false);
           if (wrong) return setPhotoNote(wrong);
         }

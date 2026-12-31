@@ -24,3 +24,11 @@ export async function photoAsText(photo: File): Promise<File> {
     return photo;
   }
 }
+
+/** Every photo in a form's `field`, as text: for a form whose photos couldn't be shrunk and checked first (components/preparePhotos.ts). */
+export async function photosAsText(fd: FormData, field = "photos"): Promise<null> {
+  const files = fd.getAll(field).filter((f): f is File => f instanceof File && f.size > 0);
+  fd.delete(field);
+  for (const f of files) fd.append(field, await photoAsText(f));
+  return null;
+}

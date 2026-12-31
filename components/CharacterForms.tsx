@@ -243,18 +243,17 @@ export function PhotoUpload({
     const fd = new FormData();
     fd.set("childId", childId);
     if (consent) fd.set("consent", "on");
-    let bytes = 0;
     const added: Record<string, Picked> = {};
     for (const it of items) {
       // Shrink (and crop) in the browser when we can; a photo it couldn't read at all goes as is.
       const f = await photoToSend(it, `${it.id}-${it.file.name}`);
-      bytes += f.size;
+      // Each goes in a request of its own (uploadOneByOne).
+      if (f.size > MAX_UPLOAD_BYTES) {
+        setNote(`${it.file.name} is ${megabytes(f.size)}, more than we can take (${megabytes(MAX_UPLOAD_BYTES)}). Please choose a smaller photo.`);
+        return;
+      }
       added[f.name] = it;
       fd.append("photos", f, f.name);
-    }
-    if (bytes > MAX_UPLOAD_BYTES) {
-      setNote(`These photos add up to ${megabytes(bytes)}, more than we can take at once (${megabytes(MAX_UPLOAD_BYTES)}). Upload them one at a time.`);
-      return;
     }
     setNote(null);
     setSent((m) => ({ ...m, ...added }));

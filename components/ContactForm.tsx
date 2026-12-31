@@ -6,6 +6,7 @@ import { startTransition, useActionState, useCallback, useEffect, useRef, useSta
 import { sendContactAction, type ContactFormState } from "@/app/contact/actions";
 import { preparePhotos } from "@/components/preparePhotos";
 import { useReady } from "@/components/useReady";
+import { photosAsText } from "@/lib/images/photoText";
 import type { CategoryInfo, SupportCategory } from "@/lib/support/categories";
 
 const input = "ss-input mt-1";
@@ -90,7 +91,7 @@ export function ContactForm({
         setPhotoNote(null);
         if (takesPhotos) {
           setPreparing(true);
-          const problem = await preparePhotos(fd, maxPhotos).catch(() => null);
+          const problem = await preparePhotos(fd, maxPhotos).catch(() => photosAsText(fd));
           setPreparing(false);
           if (problem) {
             setPhotoNote(problem);

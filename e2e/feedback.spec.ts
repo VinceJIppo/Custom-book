@@ -449,9 +449,9 @@ test("a tester can send feedback before the page's code has loaded", async ({ br
   await expect(page).toHaveURL(/\/feedback\?from=%2Forders$/);
   await page.getByText("Confusing").click();
   await page.getByTestId("feedback-message").fill(`No buttons work ${mark}`);
-  // The browser's own picker, which says what was picked: nothing else can yet.
-  expect((await page.getByTestId("feedback-photos").boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expect(page.getByText("None chosen")).toHaveCount(0);
+  // Screenshots wait for the page's code, which packs them so that they arrive. The words never wait.
+  await expect(page.getByTestId("feedback-photos")).toBeDisabled();
+  await expect(page.getByText("You can add screenshots once this page has finished loading.")).toBeVisible();
   await shot(page, `${info.project.name}-feedback-no-code`);
   // Before its code loads the page can't know what they mean, but it guesses from where they were.
   await expect(page.getByLabel("The website")).toBeChecked();
