@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { ReaderIcon } from "@/components/flipbook/PhoneReader";
 import type { VoiceResult } from "@/lib/samples/voices";
+import { OWN_VOICE } from "@/lib/samples/ownVoiceRules";
 import { asksForReload, RefreshButton } from "./RefreshButton";
 import { useReady } from "./useReady";
+import { YourVoice } from "./YourVoice";
 
 interface Voice {
   id: string;
@@ -22,6 +24,8 @@ interface Voice {
 interface Sample {
   story: string;
   voices: Voice[];
+  /** The admin's own voice (YourVoice), once it was copied. */
+  own: { url: string | null } | null;
   passage: string[];
   /** About what one voice costs. 0 when they are free. */
   usd: number;
@@ -63,7 +67,7 @@ export function ReadingVoices({ stories, ...sample }: Sample & { stories: Array<
 }
 
 /** Each AI voice with a button to play it, after the device's own voice. One plays at a time. */
-function Voices({ story, voices, passage, usd, opening }: Sample & { opening: boolean }) {
+function Voices({ story, voices: theirs, own, passage, usd, opening }: Sample & { opening: boolean }) {
   const router = useRouter();
   const ready = useReady();
   const canSpeak = useSyncExternalStore(noSubscribe, () => "speechSynthesis" in window, () => false);
@@ -76,6 +80,10 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
   /** `play`: it was made and didn't play. One about making it is over once its link is there. */
   const [problems, setProblems] = useState<Record<string, { text: string; play: boolean }>>({});
   const [playing, setPlaying] = useState<string | null>(null);
+  // Known here first, right after it is made or deleted; the page follows.
+  const [mine, setMine] = useState(!!own);
+  const yours: Voice = { id: OWN_VOICE, about: "Your voice", voice: "", url: own?.url ?? null, reads: false };
+  const voices = mine ? [...theirs, yours] : theirs;
   const urlOf = (v: Voice) => made[v.id] ?? v.url;
   const toMake = voices.filter((v) => !urlOf(v));
   const finished = Object.keys(made).length > 0 && toMake.length === 0;
@@ -124,17 +132,30 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
     over(id);
     say(id, "This voice didn't play. Reload the page and try again.", true);
   };
-  const play = (v: Voice) => {
+  const play = (id: string, url: string | null) => {
     const el = player.current;
-    const url = urlOf(v);
     if (!el || !url) return;
     stop();
-    say(v.id, "");
-    loaded.current = v.id;
+    say(id, "");
+    loaded.current = id;
     el.src = url;
-    setPlaying(v.id);
+    setPlaying(id);
     // Stopped, or another one started, before this one began: not a problem.
-    el.play().catch((err: Error) => err.name !== "AbortError" && failed(v.id));
+    el.play().catch((err: Error) => err.name !== "AbortError" && failed(id));
+  };
+
+  const readInMine = async () => {
+    setMine(true);
+    setBusy((b) => [...b, OWN_VOICE]);
+    const ok = await makeOne(yours);
+    if (ok) router.refresh();
+    return ok;
+  };
+  const forgetMine = () => {
+    setMine(false);
+    setMade((m) => Object.fromEntries(Object.entries(m).filter(([id]) => id !== OWN_VOICE)));
+    say(OWN_VOICE, "");
+    router.refresh();
   };
 
   /** Just as the Read button does it for a book with no recording (components/flipbook/readAloud.ts). */
@@ -152,6 +173,13 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
       <ReaderIcon name={playing === id ? "stop" : "speaker"} />
       {playing === id ? "Stop" : "Play"}
     </button>
+  );
+  /** For a recording just made in YourVoice. */
+  const playRecording = (id: string, what: string, url: string) => (
+    <>
+      {button(id, what, () => play(id, url))}
+      {problems[id]?.text && <span className="body-s">It didn&apos;t play. Record it again.</span>}
+    </>
   );
   const ROW = "flex min-h-11 items-center justify-between gap-4 px-4 py-3";
 
@@ -186,16 +214,27 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
               <span className="min-w-0">
                 <span className="block font-semibold">{v.about}</span>
                 <span className="body-s block text-ink-muted">
-                  Google&apos;s {v.voice}
+                  {v.id === OWN_VOICE ? "Copied from your recordings" : `Google's ${v.voice}`}
                   {v.reads && ". Chosen for the sample books"}
                 </span>
               </span>
-              {urlOf(v) ? button(v.id, v.about, () => play(v)) : <span className="body-s shrink-0 text-ink-muted">{busy.includes(v.id) ? "Being made..." : "Not made yet"}</span>}
+              {urlOf(v) ? button(v.id, v.about, () => play(v.id, urlOf(v))) : <span className="body-s shrink-0 text-ink-muted">{busy.includes(v.id) ? "Being made..." : "Not made yet"}</span>}
             </div>
             <div role="status">{problemOf(v) && <p className="ss-note ss-note--error mx-4 mb-3 break-words">{problemOf(v)}</p>}</div>
             {asksForReload(problemOf(v)) && <RefreshButton how="page" className="mx-4 mb-3" />}
           </li>
         ))}
+        {!mine && (
+          <li className={ROW} data-testid="voice-yours-none">
+            <span className="min-w-0">
+              <span className="block font-semibold">Your voice</span>
+              <span className="body-s block text-ink-muted">A copy made from two short recordings</span>
+            </span>
+            <a href="#your-voice" className="ss-btn ss-btn--secondary shrink-0">
+              Add it
+            </a>
+          </li>
+        )}
       </ul>
       <div className="max-w-2xl space-y-3">
         {toMake.length > 0 && (
@@ -214,6 +253,7 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
           {busy.length > 0 ? `Making ${busy.length === 1 ? "1 voice" : `${busy.length} voices`}. This usually takes less than a minute.` : finished ? "The voices are ready to play." : ""}
         </p>
       </div>
+      <YourVoice made={mine} pages={passage.slice(1)} usd={usd} primary={toMake.length === 0} playButton={playRecording} quiet={stop} onMade={readInMine} onDeleted={forgetMine} />
     </div>
   );
 }

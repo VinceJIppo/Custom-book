@@ -27,7 +27,7 @@ import { PermanentProviderError } from "@/lib/providers/types";
 import { voiceEstimateUsd } from "@/lib/samples/reading";
 import { makeVoice, passageOf, READING_VOICES, scriptOf, voiceSamples } from "@/lib/samples/voices";
 import { getStorage } from "@/lib/storage";
-import { resetDb } from "./helpers";
+import { fakeSpeech, resetDb } from "./helpers";
 
 const ADMIN = "owner@storystar.test";
 const words = (n: number, w: string) => Array.from({ length: n }, () => w).join(" ");
@@ -43,7 +43,7 @@ const ask = (body: unknown, headers: Record<string, string> = {}) => POST(new Re
 
 /** Stands in for Google, at 2 cents a voice. */
 const speaker = (speak = vi.fn<SpeechProvider["speak"]>(async () => ({ value: { data: await wav(), mimeType: "audio/wav", seconds: 1 }, usage: { provider: "fake", costUsd: 0.02 } }))) => {
-  resetProviders({ speech: { name: "fake", model: "m1", speak } });
+  resetProviders({ speech: fakeSpeech(speak) });
   return speak;
 };
 
@@ -171,7 +171,7 @@ describe("making the voices", () => {
   it("makes each voice once, keeps it, and counts what it cost as the admin's own use", async () => {
     await publish("lumas-glow", "Luma");
     const speak = speaker();
-    expect((await voiceSamples("lumas-glow"))!.voices.map((v) => v.url)).toEqual([null, null, null, null]);
+    expect((await voiceSamples("lumas-glow", admin.id))!.voices.map((v) => v.url)).toEqual([null, null, null, null]);
     // Pressed twice at once, then again later: paid once.
     const [a, b] = await Promise.all([makeVoice("lumas-glow", "sulafat", admin.id), makeVoice("lumas-glow", "sulafat", admin.id)]);
     const again = await makeVoice("lumas-glow", "sulafat", admin.id);
@@ -179,7 +179,7 @@ describe("making the voices", () => {
     expect(speak).toHaveBeenCalledTimes(1);
     expect(speak.mock.calls[0][0]).toMatchObject({ voice: "Sulafat", text: scriptOf(passageOf({ title: "Luma", pages })) });
     expect(await db.spendLog.findMany({ select: { userId: true, admin: true, costUsd: true, kind: true } })).toEqual([{ userId: admin.id, admin: true, costUsd: 0.02, kind: "voice.sample" }]);
-    const { voices } = (await voiceSamples("lumas-glow"))!;
+    const { voices } = (await voiceSamples("lumas-glow", admin.id))!;
     expect(voices.map((v) => !!v.url)).toEqual([true, false, false, false]);
   });
 
@@ -188,7 +188,7 @@ describe("making the voices", () => {
     const speak = speaker();
     await makeVoice("lumas-glow", "sulafat", admin.id);
     await db.sampleBook.update({ where: { storyId: "lumas-glow" }, data: { view: { title: "Luma", pages: [page(1, { storyNumber: 1, text: "New words." })] } as unknown as object } });
-    expect((await voiceSamples("lumas-glow"))!.voices[0].url).toBeNull();
+    expect((await voiceSamples("lumas-glow", admin.id))!.voices[0].url).toBeNull();
     await makeVoice("lumas-glow", "sulafat", admin.id);
     expect(speak).toHaveBeenCalledTimes(2);
   });
@@ -217,7 +217,7 @@ describe("making the voices", () => {
     await publish("lumas-glow", "Luma");
     const speak = speaker();
     const down = vi.spyOn(getStorage(), "exists").mockRejectedValue(new Error("storage is down"));
-    expect((await voiceSamples("lumas-glow"))!.voices.map((v) => v.url)).toEqual([null, null, null, null]);
+    expect((await voiceSamples("lumas-glow", admin.id))!.voices.map((v) => v.url)).toEqual([null, null, null, null]);
     expect((await makeVoice("lumas-glow", "sulafat", admin.id)).ok).toBe(false);
     expect(speak).not.toHaveBeenCalled();
     down.mockRestore();

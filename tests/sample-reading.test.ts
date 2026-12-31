@@ -29,7 +29,7 @@ import { forgetSamples, sampleBook } from "@/lib/samples";
 import { SAMPLES_EMAIL } from "@/lib/samples/account";
 import { clipsOf, readSample, readSamples, SAMPLE_VOICE, sampleReadings } from "@/lib/samples/reading";
 import { getStorage } from "@/lib/storage";
-import { resetDb } from "./helpers";
+import { fakeSpeech, resetDb } from "./helpers";
 
 const ADMIN = "owner@storystar.test";
 const page = (number: number, over: Partial<PageView>) => ({ number, kind: "story", text: "", storyNumber: null, ...over }) as PageView;
@@ -54,7 +54,7 @@ const publish = async (storyId: string, over: Partial<BookView> = {}, version = 
 };
 /** Stands in for Google, at a cent a page. */
 const speaker = (speak = vi.fn<SpeechProvider["speak"]>(async ({ text }) => ({ value: { data: Buffer.from(`sound of ${text}`), mimeType: "audio/mpeg", seconds: 2 }, usage: { provider: "fake", costUsd: 0.01 } }))) => {
-  resetProviders({ speech: { name: "fake", model: "m1", speak } });
+  resetProviders({ speech: fakeSpeech(speak) });
   return speak;
 };
 /** Runs what is queued, whenever a try is due. */

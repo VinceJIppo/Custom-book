@@ -25,6 +25,7 @@ import { db } from "../db";
 import { waitsForApproval } from "../books/paid";
 import { getStorage } from "../storage";
 import { getEmailProvider } from "../providers/registry";
+import { deleteOwnVoice } from "../samples/ownVoice";
 import { errorMessage, log } from "../log";
 import { enqueue } from "../jobs/queue";
 import { closeCheckouts } from "../orders/closeCheckouts";
@@ -152,6 +153,8 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     const { cancelProviderBatches } = await import("../jobs/handlers/batch");
     await cancelProviderBatches({ userId });
     await db.generationJob.updateMany({ where: { userId, status: { in: ["queued", "running"] } }, data: { status: "cancelled" } });
+    // An admin's copied voice, also at Google (nobody else has one).
+    await deleteOwnVoice(userId);
     // Files before rows: if storage fails, the parent can simply try again.
     files = await getStorage().deletePrefix(userPrefix(userId));
 
@@ -240,6 +243,7 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
 export async function sweepDeletedAccount(userId: string, jobId: string) {
   const user = await db.user.findUnique({ where: { id: userId }, select: { deletedAt: true, email: true } });
   if (!user?.deletedAt || !user.email.endsWith(".invalid")) return { skipped: true };
+  await deleteOwnVoice(userId);
   const files = await getStorage().deletePrefix(userPrefix(userId));
   await db.$transaction([
     db.childProfile.deleteMany({ where: { userId } }),

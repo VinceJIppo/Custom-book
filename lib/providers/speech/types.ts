@@ -24,6 +24,10 @@ export interface SpeechProvider {
   readonly name: string;
   readonly model: string;
   speak(req: SpeechRequest): Promise<WithUsage<Sound>>;
+  /** Copies the voice of an adult who talks in one WAV file and gives permission in the other. Its answer is a name to use as `voice`. */
+  copyVoice(recordings: { talk: Buffer; consent: Buffer }): Promise<string>;
+  /** Deletes such a copy. One that is gone already is fine. */
+  deleteVoice(id: string): Promise<void>;
 }
 
 /** Google's speech and the Mock's: 24,000 samples a second, one channel, two bytes each. */
