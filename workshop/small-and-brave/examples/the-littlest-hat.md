@@ -92,4 +92,6 @@ Built on the workshop branch on 2026-12-31. Not on the live site yet.
 - **Pages for one grown-up** are Claude's words, not yet read by the owner: pages 1, 3, 5, 7, 8, 9, 11, 13, 14 and 15 differ.
 - **It needs a grown-up.** The form asks for one, and has room for five people besides the baby.
 - **16 pages, as approved.** The other books have 20, which fills a hardcover exactly. This one ends with three extra designed pages: one to draw on and two with a pattern.
-- **Still to do, with the owner's OK:** the pictures for its card (about $0.09), one real run of the dreams (about $0.30), and going live.
+- **Tried with the real writer** on 2026-12-31, for two families: `../littlest-hat-real-run.md`. Its card pictures are painted too ($0.10).
+- **Its sample book** is ready to make: Rosie with Mama and Daddy, in the approved words. The button is on the Sample books page once the story is live, for about $3.70 by the app's own estimate.
+- **Still to do, with the owner's OK:** going live, then making and publishing the sample.

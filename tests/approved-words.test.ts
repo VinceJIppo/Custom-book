@@ -8,6 +8,7 @@ import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { CastMemberSnapshot } from "@/lib/schemas/child";
 import { ApprovedWordsSchema, babyRides, ThemeConfigSchema } from "@/lib/schemas/theme";
+import { SAMPLE_SCENES } from "@/lib/themeSamples";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 
 const theme = loadBuiltInThemeFiles().find((t) => t.id === "littlest-hat")!;
@@ -253,6 +254,10 @@ describe("what the writer is asked", () => {
     expect(text).toContain("it is added afterwards");
     expect(text).not.toMatch(/[\u2013\u2014]/);
     expect(text).not.toContain("This family needs something");
+    // A parent alone is driving: only what can be heard sets off a guess.
+    const solo = ctxFor([mama, oliver], { dreams: ["A vet"] });
+    expect(approvedWordsPrompt(solo, approvedWords(solo)!)).toContain("one that can be heard from the front seat");
+    expect(text).not.toContain("heard from the front seat");
     const asked = ctxFor([mama], { instructions: "Our car is red" });
     expect(approvedWordsPrompt(asked, approvedWords(asked)!)).toContain('- The parent asked: "Our car is red"');
     expect(JSON.parse(describeContext(ctx)).dreamsTheFamilyAskedFor).toEqual(["A vet", "kind"]);
@@ -305,6 +310,14 @@ describe("the pictures", () => {
     const guide = completeGuide([], ctx);
     for (const name of ["Rosie", "Ned"]) expect(guide.find((c) => c.name === name)!.species).toBe(RIDING_NEWBORN_SPECIES);
     expect(RIDING_NEWBORN_SPECIES.length).toBeLessThanOrEqual(120);
+  });
+
+  it("on its card and in its world are painted out of the car, where a sample's baby is always in someone's arms", () => {
+    const { world, card } = SAMPLE_SCENES["littlest-hat"];
+    for (const scene of [...world, card]) {
+      expect(scene).toMatch(/holds h(is|er) (tiny|sleeping) newborn/);
+      expect(scene).not.toMatch(/\b(car|drive|driving|seat)\b/);
+    }
   });
 
   it("keep the baby safe and small in every daydream", () => {

@@ -32,6 +32,8 @@ export interface BookWords {
   dedication: string;
   backCoverBlurb: string;
   maxWords: number;
+  /** One grown-up, who drives: what the baby does on the way can only be heard. */
+  alone: boolean;
 }
 
 type Named = { name: string; pronouns: string };
@@ -156,7 +158,7 @@ export function approvedWords(ctx: StoryContext): BookWords | null {
     ...tooLittle.map((m) => `${m.nickname || m.name} is ${m.newborn ? "a newborn too, coming home the same day" : "too little to say a line"}: give ${m.nickname || m.name} a small moment of their own on one or two pages.`),
     options.includeFriend && ctx.child.friends[0] && `${ctx.child.friends[0]} is in the story too: give them a small moment on one page.`,
   ].filter((x): x is string => !!x);
-  return { pages, dreams, list, requests, added, title: fill(words.title), dedication: fill(words.dedication), backCoverBlurb: fill(words.blurb), maxWords: words.maxWords };
+  return { pages, dreams, list, requests, added, title: fill(words.title), dedication: fill(words.dedication), backCoverBlurb: fill(words.blurb), maxWords: words.maxWords, alone: !driver };
 }
 
 /** True when these words are ready to print: nothing in them has to be written new. */

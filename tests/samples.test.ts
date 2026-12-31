@@ -232,9 +232,7 @@ describe("the placeholders for samples still to be made", () => {
     for (const s of stories) {
       const b = placeholderBook(s);
       expect(b.warnings, b.title).toEqual([]);
-      // Still waiting for its picture (npm run theme-samples): until then its card is a wash of its own colors.
-      if (s.starter.id === "littlest-hat") expect(b.cover.imageUrl).toBeNull();
-      else expect(fs.existsSync(path.join(process.cwd(), "public", b.cover.imageUrl!)), b.title).toBe(true);
+      expect(fs.existsSync(path.join(process.cwd(), "public", b.cover.imageUrl!)), b.title).toBe(true);
       const pages = b.pages.filter((p) => p.kind === "story");
       expect(pages.map((p) => p.storyNumber)).toEqual(Array.from({ length: s.starter.length ?? DEFAULT_STORY_LENGTH }, (_, i) => i + 1));
       expect(pages.every((p) => p.imageUrl?.startsWith("data:image/svg+xml,"))).toBe(true);
