@@ -65,6 +65,7 @@ export function SimpleBookForm({
   needsCharacter,
   heroReady,
   payFirst = false,
+  firstPages = false,
   startWith,
 }: {
   /**
@@ -82,6 +83,8 @@ export function SimpleBookForm({
   heroReady: boolean;
   /** The book is bought before it is written (lib/books/paid.ts). */
   payFirst?: boolean;
+  /** Its cover and first pages come first, before it is bought (lib/books/preview.ts). */
+  firstPages?: boolean;
   /** The story picked before going to add someone to it. */
   startWith?: string;
 }) {
@@ -250,15 +253,20 @@ export function SimpleBookForm({
           {!answered && <CastNeeded id="create-needs" />}
           <button disabled={!ready || !story || pending || blocked || !answered} aria-describedby={answered ? undefined : "create-needs"} data-testid="create-book" className={`ss-btn ${answered ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`}>
             {!pending && <Star />}
-            {pending ? (payFirst ? "Saving..." : "Starting...") : payFirst ? "Buy this book" : "Write my story"}
+            {pending ? (payFirst && !firstPages ? "Saving..." : "Starting...") : firstPages ? "See first pages" : payFirst ? "Buy this book" : "Write my story"}
           </button>
-          <p className="text-sm text-ink-muted">
+          {firstPages && <input type="hidden" name="firstPages" value="1" />}
+          <p className="text-sm text-ink-muted" data-testid="create-next">
+            {firstPages && "We write and paint the cover and first two pages for free, so you can see them before you decide to buy the book. "}
             {payFirst &&
+              !firstPages &&
               `Next you choose shipping and pay. Then we write the story, you read it and change what you like, and we paint the pictures. ${LOOK_OVER_LINE} `}
             {/* A longer story (the 24-page saga) took about ten minutes to write in a real run. */}
             {(story?.length ?? DEFAULT_STORY_LENGTH) > DEFAULT_STORY_LENGTH
               ? payFirst
-                ? "This is a longer story, so writing it can take ten minutes or more."
+                ? firstPages
+                  ? ""
+                  : "This is a longer story, so writing it can take ten minutes or more."
                 : "We write the story first. This is a longer story, so it can take ten minutes or more. You read it before any pictures are drawn."
               : payFirst
                 ? ""

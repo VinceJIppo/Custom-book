@@ -10,6 +10,7 @@ import { createChild, deleteChildEverything, getChild, updateChild, type SaveRes
 import { createAndStartBook, retryBook, type CreateBookResult } from "@/lib/books/service";
 import { deleteBook } from "@/lib/books/deleteBook";
 import { approveStory } from "@/lib/books/pictures";
+import { retryPreview, startPreview } from "@/lib/books/preview";
 import { ADMIN_ONLY, redrawWholeBook } from "@/lib/books/redraw";
 import { switchToCurrentDrawing } from "@/lib/books/currentDrawing";
 import { updateTitleAndCover } from "@/lib/books/cover";
@@ -138,8 +139,28 @@ export async function createBookAction(_prev: CreateBookResult | null, fd: FormD
   };
   const res = await createAndStartBook(user.id, { childId: String(fd.get("childId") ?? ""), themeId: String(fd.get("themeId") ?? ""), options });
   if (!res.ok) return res;
+  // Its cover and first pages before it is bought, when the form offered them (lib/books/preview.ts). The book
+  // is saved whatever becomes of them, and its page says when they couldn't start.
+  if (res.unpaid && fd.get("firstPages") === "1") {
+    const started = await startPreview(user.id, res.bookId).catch((err) => {
+      log.error("Couldn't start a book's first pages", { bookId: res.bookId, err: errorMessage(err) });
+      return { ok: false as const };
+    });
+    redirect(`/books/${res.bookId}${started.ok ? "" : "?pages=later"}`);
+  }
   // Bought before it is written: address, shipping and payment come next.
   redirect(res.unpaid ? `/books/${res.bookId}/order` : `/books/${res.bookId}`);
+}
+
+export type PreviewButtonState = { ok: boolean; message?: string };
+
+/** "See first pages" and "Try again" on a book that isn't bought yet (lib/books/preview.ts). */
+export async function previewAction(_prev: PreviewButtonState | null, fd: FormData): Promise<PreviewButtonState> {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const res = await (fd.get("again") === "1" ? retryPreview : startPreview)(user.id, bookId);
+  if (res.ok) revalidatePath(`/books/${bookId}`);
+  return res;
 }
 
 export async function retryBookAction(fd: FormData) {

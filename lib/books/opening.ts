@@ -3,8 +3,8 @@
  * (lib/books/preview.ts). The rest is written afterwards, and whatever the writer returns, code puts the
  * opening's title, characters, first pages and words back as the parent saw them.
  */
-import type { Book } from "@prisma/client";
-import { OpeningSchema, type Opening } from "../schemas/opening";
+import type { Book, Page, Prisma } from "@prisma/client";
+import { OpeningSchema, type Opening, type OpeningPage } from "../schemas/opening";
 import type { CharacterGuide, Outline, StorySetup } from "../schemas/story";
 
 /** The opening saved with a preview, or null (not written yet, or it can't be read). */
@@ -92,5 +92,28 @@ export function openingBook<B extends Book>(book: B, opening: Opening): B {
       coverFit: "below-title",
       set: { world: opening.world, places: opening.places, props: [], platePlace: "", states: [] },
     } as unknown as Book["outline"],
+  };
+}
+
+/** A page of the opening in the shape of a story page, to paint it or show it. It is never saved. */
+export function openingPage(book: Pick<Book, "id" | "createdAt" | "updatedAt">, p: OpeningPage, picture: { imageKey: string | null; imageStatus: string } = { imageKey: null, imageStatus: "pending" }): Page {
+  return {
+    id: `preview-${p.pageNumber}`,
+    bookId: book.id,
+    index: p.pageNumber,
+    kind: "story",
+    storyNumber: p.pageNumber,
+    firstNumber: null,
+    text: p.text,
+    scene: p.scene as unknown as Prisma.JsonValue,
+    layout: p.layout,
+    textZone: p.textZone,
+    ...picture,
+    workingImageKey: null,
+    qaScore: null,
+    qaIssues: null,
+    version: 1,
+    createdAt: book.createdAt,
+    updatedAt: book.updatedAt,
   };
 }

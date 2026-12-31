@@ -260,6 +260,21 @@ describe("the whole-book check", () => {
     expect(vision.state.bookInputs).toHaveLength(1);
   });
 
+  it("a page painted before the book was bought is flagged, never painted over", async () => {
+    vision.state.breaks = [brk(2), brk(3)];
+    const bookId = await newBook();
+    await runUntil(checkQueued(bookId));
+    const before = (await story(bookId))[1].imageKey!;
+    await db.bookPreview.create({ data: { bookId, page2Key: before } });
+    await runUntil(checkDone(bookId));
+    expect((await outline(bookId)).bookCheck).toMatchObject({ redrawn: [3], flagged: [2] });
+    await drainQueue();
+    const page = (await story(bookId))[1];
+    expect(page).toMatchObject({ imageKey: before, imageStatus: "flagged" });
+    expect(page.qaIssues).toContain("Continuity: Teddy: right of the round rock; should be: left of the round rock");
+    expect((await bookOf(bookId)).status).toBe("ready");
+  });
+
   it("a continuity redraw whose own check can't run keeps the old picture, flagged: an unchecked redraw never replaces a page", async () => {
     vision.state.breaks = [brk(4)];
     const bookId = await newBook();

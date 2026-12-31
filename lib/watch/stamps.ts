@@ -9,6 +9,7 @@
 import crypto from "node:crypto";
 import { db } from "../db";
 import { waitsForApproval } from "../books/paid";
+import { previewOf } from "../books/preview";
 import { READY_MAX_PEOPLE } from "../family";
 import { SAMPLES_EMAIL } from "../samples/account";
 import { sampleReadings } from "../samples/reading";
@@ -18,14 +19,15 @@ import { HOUSE_STYLE } from "../schemas/theme";
 /** An order still waiting for its payment stops asking after this (components/AutoRefresh.tsx): the parent may have left checkout. */
 export const AWAITING_PAYMENT_MS = 5 * 60_000;
 
-export const WATCH_KINDS = ["book", "page", "print", "drawing", "family", "cart", "order", "sample"] as const;
+export const WATCH_KINDS = ["book", "page", "print", "drawing", "family", "cart", "order", "sample", "preview"] as const;
 export type WatchKind = (typeof WATCH_KINDS)[number];
 
 /**
  * What a page watches: a book's pictures (book: its edit page), one page's picture (page), a book's
  * print files (print), a person's drawings (drawing: their character page), several people's drawings
  * (family: `id` lists them, or is empty for everyone waiting), the cart's print files (cart, no id) or
- * an order (order), or a story's sample book being made (sample: `id` is the story's; admins only).
+ * an order (order), a story's sample book being made (sample: `id` is the story's; admins only), or the
+ * first pages of a book that isn't bought yet (preview: `id` is the book's).
  */
 export type Watch = { kind: WatchKind; id?: string };
 export type WatchAnswer = { busy: boolean; stamp: string };
@@ -146,6 +148,13 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
       const order = await db.order.findFirst({ where: { id, ...(opts.admin ? {} : { userId }) }, select: { status: true, prepaid: true, printApprovedAt: true, updatedAt: true } });
       if (!order) return null;
       return { busy: order.status === "awaiting_payment" || (order.status === "paid" && !waitsForApproval(order)), stamp: stampOf([order.status, ms(order.updatedAt)]) };
+    }
+    case "preview": {
+      // The first pages of a book that isn't bought yet: what is written and painted, and whether anything is on its way.
+      const book = await db.book.findFirst({ where: { id, userId }, select: { status: true } });
+      const preview = book && (await previewOf(id));
+      if (!book || !preview) return null;
+      return { busy: preview.state === "making", stamp: stampOf([book.status, preview.state, String(!!preview.opening), ...preview.painted]) };
     }
     case "sample": {
       // The admin's page of one story's sample: the steps that make it, its book and every picture.

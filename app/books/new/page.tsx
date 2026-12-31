@@ -12,6 +12,7 @@ import { VOICES } from "@/lib/schemas/voices";
 import { SimpleBookForm } from "@/components/SimpleBookForm";
 import { estimateFor } from "@/lib/books/service";
 import { mustPayFirst } from "@/lib/books/paid";
+import { previewOffer } from "@/lib/books/preview";
 import { DEFAULT_STORY_LENGTH, GRANDPARENT_STAR_READING_LEVEL, PET_STAR_READING_LEVEL, readingLevelForAge, STORY_LENGTHS } from "@/lib/schemas/book";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { approvedStyles } from "@/lib/characters/service";
@@ -208,6 +209,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           people={people}
           needsCharacter={activeProviderNames().image !== "mock"}
           payFirst={mustPayFirst(user.email)}
+          firstPages={(await previewOffer(user.id)).ok}
           startWith={startWith}
           heroReady={(await approvedStyles(child.id)).includes(HOUSE_STYLE)}
         />

@@ -83,9 +83,9 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
   cookies (30 days). On your own computer the default is `single` (no sign-in). To try sign-in
   locally, set `AUTH_MODE=email`; without `RESEND_API_KEY` the link appears on the page.
 - **Email:** Resend (`RESEND_API_KEY`, `EMAIL_FROM` on a domain you verified in Resend).
-- **Buying first:** a parent can have their child drawn for free, then buys a book before it is
-  written (`PAY_FIRST`, `lib/books/paid.ts`). Payment starts the story; the parent approves the words,
-  the pictures are drawn, and the finished book goes to the printer when they approve it, or as it is
+- **Buying first:** a parent can have their child drawn for free, may see the cover and first two pages
+  of a book (below), then buys it before the rest is written (`PAY_FIRST`, `lib/books/paid.ts`). Payment
+  starts the story; the parent approves the words, the pictures are drawn, and the finished book goes to the printer when they approve it, or as it is
   after 72 hours (`lib/orders/lookOver.ts`, with a reminder a day before; the hours are in
   `lib/books/lookOver.ts`). Each book comes with `PICTURE_CHANGES_PER_BOOK` picture changes,
   `STORY_REWRITES_PER_BOOK` rewrites and one switch to someone's newer drawing.
@@ -102,6 +102,14 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
   (`lib/samples/ownVoice.ts`), which only they hear. Google's age rule for them is in `PROVIDERS.md`.
   **/admin/users** has **Reset today's limit** for any account that spent today: its spend and books
   started count from zero for the rest of the day (UTC), with nothing deleted from the spend log.
+- **First pages before buying:** one short piece of writing makes a book's title, cover scene and first two
+  pages, and three pictures are painted from it at full size (`lib/books/preview.ts`, jobs `preview.words` and
+  `preview.picture`). They are kept beside the book in `BookPreview`. Once the book is bought, the rest is
+  written around them and the pictures go into it, unless their words, the drawings or the whole story change.
+  `FREE_PREVIEW` is `on`, `testers` or `off`; `FREE_PREVIEWS_PER_ACCOUNT` is how many an account gets for free,
+  and each book it buys adds one. They count toward `FREE_DAILY_BUDGET_USD`, not `FREE_ACCOUNT_USD`, and are
+  offered only to people who could buy the book. Admins start whole books straight away, so use another
+  account to see them.
 
 ## Ordering (Phase 4)
 
@@ -110,7 +118,8 @@ How a test order flows:
 ```
 Order form -> shipping options (printer price + your margin + card fee = one total per speed)
   -> checkout (Stripe test mode, or the offline test checkout) -> payment confirmed
-  -> a book bought before it is made is written and drawn first, then approved by the parent (or 72 hours pass)
+  -> a book bought before it is made is written and drawn first (around the cover and first pages, if
+     the parent saw them), then approved by the parent (or 72 hours pass)
   -> order "paid": exact PDFs frozen, print job queued (exactly once, even if the webhook and
      the return page both confirm the payment)
   -> worker creates the Lulu print job -> status by webhook (or polling every ORDER_POLL_MINUTES)

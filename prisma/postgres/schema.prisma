@@ -480,6 +480,8 @@ model BookPreview {
   book            Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
   /// The title, words and picture plans (OpeningSchema in lib/schemas/opening.ts). Null until written.
   opening         Json?
+  /// The book's title, once written, for lists of books.
+  title           String?
   /// The drawings of its people the pictures were made from (drawnFrom in lib/books/opening.ts).
   drawnFrom       String    @default("")
   /// One column per picture: they are painted at the same time.

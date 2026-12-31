@@ -6,6 +6,7 @@ CREATE TABLE "BookPreview" (
     "id" TEXT NOT NULL,
     "bookId" TEXT NOT NULL,
     "opening" JSONB,
+    "title" TEXT,
     "drawnFrom" TEXT NOT NULL DEFAULT '',
     "coverKey" TEXT,
     "page1Key" TEXT,

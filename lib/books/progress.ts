@@ -43,7 +43,7 @@ function stateOf(jobs: Array<{ status: string }>): StepState {
 }
 
 /** What progress needs of a book its caller has already read: then only the jobs are read here. */
-export type KnownBook = { status: string; outline: unknown; pages: Array<{ kind: string; imageStatus: string }> };
+export type KnownBook = { status: string; outline: unknown; coverImageKey?: string | null; pages: Array<{ kind: string; imageStatus: string }> };
 
 /**
  * Plain-English progress for the live progress panel. Pass `book` when the caller has just read it
@@ -52,7 +52,7 @@ export type KnownBook = { status: string; outline: unknown; pages: Array<{ kind:
 export async function getBookProgress(bookId: string, expectedStoryPages: number, opts: { withProblems?: boolean; book?: KnownBook } = {}): Promise<BookProgress> {
   const known = opts.book;
   const [book, jobs, pages] = await Promise.all([
-    known ?? db.book.findUnique({ where: { id: bookId }, select: { status: true, outline: true } }),
+    known ?? db.book.findUnique({ where: { id: bookId }, select: { status: true, outline: true, coverImageKey: true } }),
     db.generationJob.findMany({ where: { bookId, type: { notIn: NOT_BOOK_JOBS } }, orderBy: { createdAt: "asc" }, select: { type: true, status: true, costUsd: true, error: true, attempts: true, maxAttempts: true, createdAt: true } }),
     known ? known.pages.filter((p) => p.kind === "story") : db.page.findMany({ where: { bookId, kind: "story" }, select: { imageStatus: true } }),
   ]);
@@ -61,7 +61,8 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const latest = (t: string) => of(t).slice(-1);
   const outline = stateOf(latest("book.outline"));
   const text = stateOf(latest("book.pages"));
-  const cover = stateOf(latest("book.cover"));
+  // One painted before the book was bought (lib/books/preview.ts) has no job of the book's own.
+  const cover = !of("book.cover").length && book?.coverImageKey ? "done" : stateOf(latest("book.cover"));
   const draft = (book?.outline ?? null) as { premise?: string; drafting?: string } | null;
   const premise = draft?.premise || undefined;
   const pictureJobs = jobs.some((j) => ["page.illustrate", "book.cover", "book.batch", "book.artdirect", "book.set", "book.check"].includes(j.type));

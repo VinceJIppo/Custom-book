@@ -95,7 +95,7 @@ export interface OrderLineInput {
 }
 
 interface LoadedLine {
-  book: Book;
+  book: Book & { preview?: { title: string | null } | null };
   /** Null for a book bought before it's made. */
   exp: BookExport | null;
   pageCount: number;
@@ -110,7 +110,7 @@ export const notOpen = (coupon: object | null) => (coupon ? `${NOT_OPEN} So is y
 const ALREADY_BOUGHT = "This book has been bought already. You'll find it on your Orders page.";
 
 /** A book bought before it is written: always one hardcover copy, with the pages it will have. */
-async function prepaidLine(book: Book): Promise<{ error: string } | { line: LoadedLine }> {
+async function prepaidLine(book: LoadedLine["book"]): Promise<{ error: string } | { line: LoadedLine }> {
   const product = (await getPrintRouter().allProducts()).find((p) => p.trimSize === book.trimSize && p.binding === "hardcover");
   if (!product) return { error: "This book's size can't be printed as a hardcover." };
   return { line: { book, exp: null, pageCount: plannedPages(storyPagesOf(book), product.pageRules), product, quantity: 1 } };
@@ -120,7 +120,7 @@ async function prepaidLine(book: Book): Promise<{ error: string } | { line: Load
 async function loadLines(userId: string, input: OrderLineInput[], email: string): Promise<{ error: string } | { lines: LoadedLine[] }> {
   if (!input.length) return { error: "Add a book to order first." };
   if (input.length === 1 && !input[0].exportId) {
-    const book = await db.book.findFirst({ where: { id: input[0].bookId, userId } });
+    const book = await db.book.findFirst({ where: { id: input[0].bookId, userId }, include: { preview: { select: { title: true } } } });
     if (!book) return { error: "Book not found." };
     if (!(await needsBuying(book, email))) return { error: ALREADY_BOUGHT };
     if ((await reversedPayment(book.id)) === "disputed") return { error: DISPUTED };

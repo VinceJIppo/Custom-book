@@ -1,5 +1,4 @@
 import { changesLeft, mustPayFirst, needsBuying, reversedPayment, switchIncluded, titleBeforeWriting, UNPAID, waitingOrderFor } from "@/lib/books/paid";
-import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import { LookOverBy } from "@/components/LookOverBy";
 import { isTestOrder } from "@/lib/orders/status";
 import { viewerTimes } from "@/lib/time";
@@ -11,6 +10,8 @@ import { getBookForUser } from "@/lib/books/service";
 import { bookEditor, type BookEditor } from "@/lib/samples/editor";
 import { buildBookView } from "@/lib/books/view";
 import { getBookProgress } from "@/lib/books/progress";
+import { previewOf, previewOffer, previewView, whatFits } from "@/lib/books/preview";
+import { UnpaidBook } from "@/components/UnpaidBook";
 import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 import { BookLive } from "@/components/BookLive";
 import { isAdminEmail } from "@/lib/admin";
@@ -45,7 +46,7 @@ async function SampleStory({ editor, bookId, emailsWhenDone, error }: { editor: 
 
 const reviewPages = (pages: Page[]) => pages.filter((p) => p.kind === "story").map((p) => ({ id: p.id, storyNumber: p.storyNumber ?? p.index, text: p.text }));
 
-export default async function BookPageRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function BookPageRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; pages?: string }> }) {
   const user = await requireOnboardedUser();
   const { id } = await params;
   const editor = await bookEditor(user, id);
@@ -58,9 +59,9 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
   // More pictures than the changes this book has left: the card says so, and offers no button that can only refuse.
   const included = switchIncluded(user.email, book);
   const tooMany = (d: { changes: number }) => !included && pictures !== null && book.status === "ready" && d.changes > pictures;
-  const cards = (newer: Awaited<ReturnType<typeof newerDrawingsToShow>>) =>
+  const cards = (newer: Awaited<ReturnType<typeof newerDrawingsToShow>>, seen = false) =>
     newer.filter((d) => d.kind !== "refresh" || !tooMany(d)).map((d) => (
-      <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} ready={d.ready} pages={d.pages} cover={d.cover} changes={d.changes} counted={mustPayFirst(user.email)} included={included} left={tooMany(d) ? pictures : null} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
+      <NewerDrawing key={d.personId} bookId={book.id} personId={d.personId} name={d.name} finished={book.status === "ready"} seen={seen} ready={d.ready} pages={d.pages} cover={d.cover} changes={d.changes} counted={mustPayFirst(user.email)} included={included} left={tooMany(d) ? pictures : null} old={d.old} kind={d.kind} retired={d.retired} oldUrl={d.oldUrl} newUrl={d.newUrl} />
     ));
   const remove = (deletion: BookDeletion) => <DeleteBookSection bookId={book.id} title={book.title} making={book.status === "generating"} deletion={deletion} />;
   const back = (
@@ -68,22 +69,23 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
       ← {book.child.nickname || book.child.firstName}
     </Link>
   );
-  // Chosen, not bought yet (lib/books/paid.ts): nothing has been made.
+  // Chosen, not bought yet (lib/books/paid.ts): nothing has been made but its first pages, if they were asked for.
   if (book.status === UNPAID) {
+    const preview = await previewOf(book.id);
     return (
       <div className="space-y-4">
         {back}
-        <section className="ss-card ss-card--piped space-y-4" data-testid="unpaid-book">
-          <h1 className="heading break-words">{titleBeforeWriting(book)}</h1>
-          <p className="max-w-2xl text-ink-muted">
-            A hardcover starring {book.child.nickname || book.child.firstName}. Your choices are saved. Once you&apos;ve bought it we write the story, you read it and change any words you like, and then we paint the pictures.
-            {" "}
-            {LOOK_OVER_LINE}
-          </p>
-          <Link href={`/books/${book.id}/order`} className="ss-btn ss-btn--primary" data-testid="buy-book">
-            Buy this book
-          </Link>
-        </section>
+        <UnpaidBook
+          bookId={book.id}
+          childId={book.childId}
+          title={titleBeforeWriting({ ...book, preview: preview?.row })}
+          star={book.child.nickname || book.child.firstName}
+          preview={preview}
+          view={preview && (await previewView(book, preview))}
+          offer={preview ? null : await previewOffer(user.id)}
+          notNow={!preview && (await searchParams).pages === "later"}
+          emails={canEmail(user.email)}
+        />
         {remove(await bookDeletion(user.id, book.id))}
       </div>
     );
@@ -106,19 +108,22 @@ export default async function BookPageRoute({ params, searchParams }: { params: 
     </p>
   );
   if (book.status === "story_review") {
-    const [newer, deletion, sp, rewrites, ask] = await Promise.all([
+    const [newer, deletion, sp, rewrites, ask, preview] = await Promise.all([
       newerDrawingsToShow(user.id, book),
       bookDeletion(user.id, book.id),
       searchParams,
       changesLeft(user.email, book.id, "rewrite"),
       !unbought && shouldAsk(user, "story", book.id),
+      previewOf(book.id),
     ]);
+    // What was painted before the book was bought and still goes into it.
+    const seen = preview && whatFits(book, preview.row, reviewPages(book.pages).map((p) => ({ pageNumber: p.storyNumber, text: p.text })));
     return (
       <div className="space-y-4">
         {back}
         {buyNote}
-        {cards(newer)}
-        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={reviewPages(book.pages)} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} question={ask && <ShortQuestion question="story" id={book.id} pages={pageChoices(book.pages)} />} />
+        {cards(newer, !!seen)}
+        <StoryReview bookId={book.id} title={book.title ?? "Your story"} dedication={book.dedication} pages={reviewPages(book.pages)} speed={pictureSpeedOf(book)} emailsWhenDone={canEmail(user.email)} error={sp.error} rewritesLeft={rewrites} unbought={reversed === "disputed" ? "disputed" : unbought} seen={seen && { cover: !!seen.cover, pages: [...seen.pages.keys()] }} question={ask && <ShortQuestion question="story" id={book.id} pages={pageChoices(book.pages)} />} />
         {remove(deletion)}
       </div>
     );

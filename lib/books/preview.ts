@@ -17,7 +17,6 @@ import { isApproved } from "../accounts/mode";
 import { emailKeyHash } from "../accounts/emailKey";
 import { couponBox } from "../coupons/service";
 import { freeBudgetProblem } from "../cost/siteBudget";
-import { screenUrl } from "../images/screen";
 import { enqueue, enqueueMany } from "../jobs/queue";
 import { NotYetError } from "../jobs/types";
 import { REVERSED_STATUSES } from "../orders/status";
@@ -28,8 +27,10 @@ import type { Opening } from "../schemas/opening";
 import { approvalProblem } from "../spending";
 import { jobEstimate } from "../spending/hold";
 import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
-import { drawnFrom, readOpening } from "./opening";
+import { drawnFrom, openingBook, openingPage, readOpening } from "./opening";
 import { mustPayFirst, UNPAID } from "./paid";
+import { buildBookView } from "./view";
+import type { BookView } from "./viewTypes";
 
 export type PreviewPicture = "cover" | "page1" | "page2";
 export const PREVIEW_PICTURES: PreviewPicture[] = ["cover", "page1", "page2"];
@@ -87,6 +88,9 @@ export async function previewsLeft(user: Pick<Account, "id" | "email" | "preview
   ]);
   return Math.max(0, getConfig().FREE_PREVIEWS_PER_ACCOUNT + bought - user.previewsUsed - (earlier?._sum.previewsUsed ?? 0));
 }
+
+/** Whether the site tells every visitor they can see first pages before buying: they can, and could then buy the book. */
+export const previewsForAll = () => getConfig().PAY_FIRST && getConfig().FREE_PREVIEW === "on" && getConfig().FREE_PREVIEWS_PER_ACCOUNT > 0 && orderingOpen("", null);
 
 /** What the whole preview may cost, set aside as it starts. */
 export const previewUsd = () => jobEstimate("preview.words");
@@ -215,9 +219,18 @@ export interface PaintedOpening {
  */
 export async function paintedOpening(book: Book, words: Array<{ pageNumber: number; text: string }>): Promise<PaintedOpening | null> {
   const row = await db.bookPreview.findUnique({ where: { bookId: book.id } });
-  const opening = readOpening(row?.opening);
-  if (!row || !opening || row.drawnFrom !== drawnFrom(book)) return null;
+  if (!row || !stillDrawn(book, row)) return null;
   if (missingPictures(row).length && (await db.generationJob.count({ where: liveJobs(book.id) }))) throw new NotYetError(WAIT_MS, {}, "its first pages are still being painted");
+  return whatFits(book, row, words);
+}
+
+/** Whether the people in the book are still drawn from the drawings its first pages were painted from. */
+const stillDrawn = (book: Book, row: BookPreview) => row.drawnFrom === drawnFrom(book);
+
+/** The painted pictures that still fit the book as it is now, or null for none. */
+export function whatFits(book: Book, row: BookPreview, words: Array<{ pageNumber: number; text: string }>): PaintedOpening | null {
+  const opening = readOpening(row.opening);
+  if (!opening || !stillDrawn(book, row)) return null;
   const pages: PaintedOpening["pages"] = new Map();
   for (const p of opening.pages) {
     const [imageKey, working] = p.pageNumber === 1 ? [row.page1Key, row.page1WorkingKey] : [row.page2Key, row.page2WorkingKey];
@@ -251,8 +264,12 @@ export async function pagesFromPreview(bookId: string, pages: Array<{ storyNumbe
   return new Set(pages.flatMap((p) => (p.storyNumber != null && p.imageKey && keys.includes(p.imageKey) ? [p.storyNumber] : [])));
 }
 
-/** The cover of each book whose first pages are painted, for the shelf. */
-export async function previewCovers(bookIds: string[], ttl?: number): Promise<Record<string, string>> {
-  const rows = bookIds.length ? await db.bookPreview.findMany({ where: { bookId: { in: bookIds }, coverKey: { not: null } }, select: { bookId: true, coverKey: true } }) : [];
-  return Object.fromEntries(await Promise.all(rows.map(async (r) => [r.bookId, await screenUrl(r.coverKey!, ttl)] as const)));
+/** The book's cover and first pages as they are so far, for the screen, or null before they are written. */
+export async function previewView(book: Book, preview: Preview): Promise<BookView | null> {
+  const { opening, row, state } = preview;
+  if (!opening) return null;
+  const picture = (key: string | null) => ({ imageKey: key, imageStatus: key ? "ready" : state === "failed" ? "failed" : "pending" });
+  // "ready" says no cover is on its way (buildBookView).
+  const made = { ...openingBook(book, opening), coverImageKey: row.coverKey, status: state === "making" ? "generating" : "ready" };
+  return buildBookView({ ...made, pages: opening.pages.map((p) => openingPage(book, p, picture(p.pageNumber === 1 ? row.page1Key : row.page2Key))) }, { screen: true });
 }

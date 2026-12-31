@@ -120,7 +120,8 @@ No tunnel is needed any more: Lulu downloads the PDFs straight from R2 with sign
 3. The order page shows "With the printer". In the Lulu sandbox the job stays UNPAID unless a card
    is on file in your Lulu developer account (it's never charged in the sandbox).
 4. Sign in from another browser with a different email: that account sees only its own data, can
-   have a child drawn for free and buys a book before it is written.
+   have a child drawn for free, sees the cover and first two pages of a book, and buys it before the
+   rest is written.
 
 ## Going live (later)
 
@@ -177,7 +178,9 @@ many accounts could spend your money. Before you stop approving every account by
    `/admin/accounts`. Watch `/admin/spend` for a week; block an account from `/admin/users` if it
    spends oddly.
 
-Parents buy a book before it is written (`PAY_FIRST`). Until `ALLOW_LIVE_ORDERS=true` with a live
+Parents buy a book before it is written (`PAY_FIRST`). They may see its cover and first two pages first:
+set `FREE_PREVIEW` to `testers` or `off` in Render to change who can (nothing needs undoing: books started
+meanwhile carry on). Until `ALLOW_LIVE_ORDERS=true` with a live
 Stripe key, only admins can buy one: a test card would otherwise pay for real writing and drawing,
 so everyone else is told ordering isn't open yet. On the live site only payments Stripe marks as
 live count as paid: test-card orders made before the switch never make an account a paying customer,

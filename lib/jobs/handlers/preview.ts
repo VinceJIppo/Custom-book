@@ -1,16 +1,16 @@
 /** Making a book's cover and first pages before it is bought (lib/books/preview.ts): the words, then each picture. */
-import { Prisma, type Book, type GenerationJob, type Page } from "@prisma/client";
+import { Prisma, type Book, type GenerationJob } from "@prisma/client";
 import { db } from "../../db";
 import { deleteWithScreenCopy, storeScreenCopy } from "../../images/screen";
 import { completeGuide, storyContextWithLooks } from "../../books/appearance";
 import { realPeopleInGuide } from "../../books/familyNames";
 import { storyContextFor } from "../../books/context";
 import { notifyPreviewReady } from "../../books/notify";
-import { openingBook, readOpening } from "../../books/opening";
+import { settleLayouts } from "../../books/paginate";
+import { openingBook, openingPage, readOpening } from "../../books/opening";
 import { pageOf, PREVIEW_PICTURES, queuePreviewPictures, type PreviewPicture } from "../../books/preview";
 import { getStoryProvider } from "../../providers/registry";
 import { afterPaid, PermanentProviderError } from "../../providers/types";
-import type { OpeningPage } from "../../schemas/opening";
 import { getStorage, keys } from "../../storage";
 import type { JobOutcome } from "../types";
 import { coverArtArgs, extFor, pageArtArgs, priorDraws, renderArt } from "./illustrate";
@@ -31,37 +31,14 @@ export async function previewWordsHandler(job: GenerationJob): Promise<JobOutcom
   const res = await getStoryProvider().writeOpening(ctx);
   return afterPaid(res.usage, async () => {
     // Every theme character and pet gets a stated kind of animal, and real people the names the words use.
-    const opening = { ...res.value, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx) };
+    // Its pages are painted in the layout they will be printed in, whichever writer planned them.
+    const opening = { ...res.value, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx), pages: settleLayouts(res.value.pages, book.style) };
     await db.$transaction(async (tx) => {
-      const saved = await tx.bookPreview.updateMany({ where: { bookId: book.id, opening: { equals: Prisma.AnyNull } }, data: { opening: opening as unknown as Prisma.InputJsonValue } });
+      const saved = await tx.bookPreview.updateMany({ where: { bookId: book.id, opening: { equals: Prisma.AnyNull } }, data: { title: opening.title, opening: opening as unknown as Prisma.InputJsonValue } });
       if (saved.count) await queuePreviewPictures(tx, { userId: book.userId, bookId: book.id });
     });
     return { usage: res.usage, result: { title: opening.title } };
   });
-}
-
-/** A page of the opening as the painter reads a page. It is never saved. */
-function pageLike(book: Book, p: OpeningPage): Page {
-  return {
-    id: `preview-${p.pageNumber}`,
-    bookId: book.id,
-    index: p.pageNumber,
-    kind: "story",
-    storyNumber: p.pageNumber,
-    firstNumber: null,
-    text: p.text,
-    scene: p.scene as unknown as Prisma.JsonValue,
-    layout: p.layout,
-    textZone: p.textZone,
-    imageKey: null,
-    workingImageKey: null,
-    imageStatus: "pending",
-    qaScore: null,
-    qaIssues: null,
-    version: 1,
-    createdAt: book.createdAt,
-    updatedAt: book.updatedAt,
-  };
 }
 
 /** Paints one picture of a preview at full size, for the book it may become part of. */
@@ -74,7 +51,7 @@ export async function previewPictureHandler(job: GenerationJob): Promise<JobOutc
   const made = openingBook(book, opening);
   const number = pageOf(which);
   const page = opening.pages.find((p) => p.pageNumber === number);
-  const args = page ? await pageArtArgs({ ...pageLike(book, page), book: made }) : await coverArtArgs(made);
+  const args = page ? await pageArtArgs({ ...openingPage(book, page), book: made }) : await coverArtArgs(made);
   // What the other page shows, which a bought book reads from its pages.
   const other = opening.pages.find((p) => p.pageNumber !== number)?.scene.action;
   const story = page && args.story ? { ...args.story, ...(number === 1 ? { nextMoment: other } : { previousMoment: other }) } : args.story;

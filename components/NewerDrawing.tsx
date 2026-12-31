@@ -11,6 +11,8 @@ export interface NewerDrawingProps {
   name: string;
   /** The book's pictures are drawn (else the story is still being read and nothing is redrawn). */
   finished: boolean;
+  /** Its cover and first pages were painted before it was bought (lib/books/preview.ts): a switch paints those again. */
+  seen?: boolean;
   /** The current drawing can be used (its details are written). */
   ready: boolean;
   pages: number[];
@@ -49,7 +51,7 @@ function changesText(p: Pick<NewerDrawingProps, "pages" | "cover" | "changes" | 
 }
 
 /** What switching does in this book, in plain words. */
-export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" | "ready" | "pages" | "cover" | "changes" | "counted" | "included" | "old" | "kind" | "retired">): string {
+export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" | "seen" | "ready" | "pages" | "cover" | "changes" | "counted" | "included" | "old" | "kind" | "retired">): string {
   if (!p.ready) return `${p.name}'s new drawing is still being finished. Refresh this page in a minute to use it in this book.`;
   if (p.kind === "refresh") {
     const cost = changesText(p);
@@ -59,7 +61,7 @@ export function newerDrawingText(p: Pick<NewerDrawingProps, "name" | "finished" 
   // A person the book had no drawing of was drawn from the family's description.
   const words = p.old === "words";
   if (!p.finished)
-    return `${words ? `This story describes ${p.name} in words.` : `This story still uses ${p.name}'s earlier drawing.`} Switch now and every picture will show ${p.name} as drawn now. Nothing is painted yet, so nothing is lost.`;
+    return `${words ? `This story describes ${p.name} in words.` : `This story still uses ${p.name}'s earlier drawing.`} Switch now and every picture will show ${p.name} as drawn now. ${p.seen ? "The cover and first pages you saw are painted again to match, at no extra cost." : "Nothing is painted yet, so nothing is lost."}`;
   const cost = changesText(p);
   const now = words ? `This book draws ${p.name} from your description.` : `This book still shows ${p.name}'s earlier drawing.`;
   const drawing = words ? `${p.name}'s drawing` : "the current drawing";

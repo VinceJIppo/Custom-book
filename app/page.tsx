@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
@@ -10,6 +11,7 @@ import { nextGiftDate } from "@/lib/orders/giftDates";
 import { getConfig } from "@/lib/config";
 import { Star } from "@/components/brand/Star";
 import { titleBeforeWriting } from "@/lib/books/paid";
+import { previewsForAll } from "@/lib/books/preview";
 import { bookThumbs, portraits } from "@/lib/books/thumbs";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
@@ -24,12 +26,15 @@ import { sampleHrefs } from "@/lib/samples";
 
 export const dynamic = "force-dynamic";
 
+/** What the shelf shows of a book. */
+const SHELF_BOOK = { id: true, title: true, status: true, createdAt: true, coverImageKey: true, options: true, themeSnapshot: true, preview: { select: { title: true, readyAt: true } } } satisfies Prisma.BookSelect;
+
 export const generateMetadata = () =>
   publicMetadata("/", "StoryStar | Picture books where your child is the star", "Upload one photo and your child becomes the hero of a hardcover picture book. Pick a story, add a dedication and see every page before it is printed.");
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   // Visitors who aren't signed in see the home page with example books.
-  if (!(await getOptionalUser())) return <Landing signedIn={false} startHref="/signin" giftDate={nextGiftDate(new Date(), getConfig().GIFT_LEAD_DAYS)} samples={await sampleHrefs()} />;
+  if (!(await getOptionalUser())) return <Landing signedIn={false} startHref="/signin" firstPages={previewsForAll()} giftDate={nextGiftDate(new Date(), getConfig().GIFT_LEAD_DAYS)} samples={await sampleHrefs()} />;
   const user = await requireOnboardedUser();
   const { deleted } = await searchParams;
   const grownUps = await db.childProfile.findMany({ where: { userId: user.id, kind: "grownup" }, orderBy: { createdAt: "asc" } });
@@ -37,13 +42,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const kids = await db.childProfile.findMany({
     where: { userId: user.id, kind: "child" },
     orderBy: { createdAt: "asc" },
-    include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true, options: true, themeSnapshot: true } } },
+    include: { books: { orderBy: { createdAt: "desc" }, select: SHELF_BOOK } },
   });
   // A pet or a grandparent who stars in their own book gets a shelf too, after the children.
   const starPets = await db.childProfile.findMany({
     where: { userId: user.id, kind: { in: ["pet", "grownup"] }, books: { some: {} } },
     orderBy: { createdAt: "asc" },
-    include: { books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, createdAt: true, coverImageKey: true, options: true, themeSnapshot: true } } },
+    include: { books: { orderBy: { createdAt: "desc" }, select: SHELF_BOOK } },
   });
   const children = [...kids, ...starPets];
   // A book needs someone to star in it; the new-book page picks who (and explains when nobody can yet).
@@ -168,7 +173,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
                           <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[var(--radius-book)] shadow-book" />
                         </span>
                         <span className="mt-3 block font-display text-[17px] leading-[22px] break-words group-hover:text-delft">{b.status === "unpaid" ? titleBeforeWriting(b) : (b.title ?? "New story")}</span>
-                        <span className={`mt-1.5 ${bookStatusPill(b.status)}`}>{bookStatusLabel(b.status)}</span>
+                        {b.status === "unpaid" && b.preview?.readyAt ? <span className="ss-pill ss-pill--ready mt-1.5">First pages ready</span> : <span className={`mt-1.5 ${bookStatusPill(b.status)}`}>{bookStatusLabel(b.status)}</span>}
                       </Link>
                     </li>
                   ))}

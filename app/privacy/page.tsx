@@ -297,7 +297,7 @@ export default function PrivacyPage() {
           </li>
           <li>to fix and improve StoryStar with what our testers tell us;</li>
           <li>to answer your messages and take printing and delivery claims to Lulu for you;</li>
-          <li>to keep StoryStar safe and fair: stopping bots and misuse, keeping the free drawings to one set per person, and limiting how much free AI work can be used each day;</li>
+          <li>to keep StoryStar safe and fair: stopping bots and misuse, keeping the free drawings and first pages to one set per person, and limiting how much free AI work can be used each day;</li>
           <li>to keep the records our accounts and the law require.</li>
         </ul>
         <p>We never use your photos, characters or books for marketing, for the examples on this site, or to train anything.</p>
@@ -587,7 +587,7 @@ export default function PrivacyPage() {
             </Link>
             , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, checkouts you didn&apos;t pay for, the messages and any feedback you sent us, your photo
             sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages, and of what you told us as a tester, in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) for our accounts; and a scrambled
-            one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings again; a sign-up record linked to the closed account, holding a scrambled one-way code
+            one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings and first pages again; a sign-up record linked to the closed account, holding a scrambled one-way code
             made from your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
             limits; and a log of what the AI work cost (amounts, dates and the kind of work, never what was made), no longer linked to you. An account can&apos;t be deleted while a print order is unfinished
             or a payment is still clearing. We email you to confirm when we can.
@@ -727,7 +727,8 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> when you delete a book, your account keeps how many of your deleted books had a story, only the number.
+            <Label>{LAST_UPDATED}:</Label> you may see the cover and first pages of a book before you buy it. We make them from the same drawings and details as the rest of the book, keep them with the book and
+            delete them with it, and your account keeps how many books you have seen the first pages of, only the number. When you delete a book, your account keeps how many of your deleted books had a story, only the number.
           </li>
           <li>
             <Label>December 30, 2026:</Label> some families help us test StoryStar. We explain what their feedback holds in{" "}

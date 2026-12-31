@@ -6,21 +6,21 @@ import { PRINT_TIME } from "./printTime";
 export const SHIPPING: LegalPage = {
   "title": "Shipping and delivery",
   "description": "How StoryStar books are printed to order by our print partner Lulu, the delivery options you can choose, how shipping is priced and what to do if a book is late or damaged.",
-  "lede": "Every StoryStar book is written and printed just for your star after you buy it. Our print partner Lulu prints it, binds it and sends it to your door. Here is how long that takes, the ways it can travel, what it costs and what to do if anything goes wrong.",
+  "lede": "Every StoryStar book is written and printed just for your star. Our print partner Lulu prints it, binds it and sends it to your door. Here is how long that takes, the ways it can travel, what it costs and what to do if anything goes wrong.",
   "short": [
     `Every book is printed to order by our print partner Lulu. Printing can be ${PRINT_TIME}.`,
     "You choose how it travels. Checkout lists the options for your address from cheapest to most expensive, each with its total price.",
     "The Shipping line at checkout is exactly what the printer charges us to send your book. We don't mark it up.",
     "We email you when your order is confirmed, when your story and your finished book are ready, when it ships and when the carrier reports it delivered.",
     "If your book arrives damaged or misprinted, send us photos within 21 days of the date it shipped and we will ask the printer to replace it.",
-    `You buy the book first, then we make it. ${LOOK_OVER_LINE} Please check the address and every page, because once you approve it or the time is up it goes straight to the printer.`
+    `We make the whole book once you've bought it. ${LOOK_OVER_LINE} Please check the address and every page, because once you approve it or the time is up it goes straight to the printer.`
   ],
   "sections": [
     {
       "id": "printed-to-order",
       "heading": "Printed to order",
       "paragraphs": [
-        `Each StoryStar book is made only after you buy it. We write the story, you read it, and we paint the pictures. When you approve the finished book, or ${LOOK_OVER_HOURS} hours after it is finished if you haven't, we send its print files to our print partner Lulu. If you order another copy of a finished book, it goes to Lulu as soon as you pay. Lulu prints and binds it at its print site closest to the delivery address, then hands it to the carrier. Neither the print site nor the carrier can be chosen.`,
+        `We make the whole of each StoryStar book after you buy it. We write the story, you read it, and we paint the pictures. When you approve the finished book, or ${LOOK_OVER_HOURS} hours after it is finished if you haven't, we send its print files to our print partner Lulu. If you order another copy of a finished book, it goes to Lulu as soon as you pay. Lulu prints and binds it at its print site closest to the delivery address, then hands it to the carrier. Neither the print site nor the carrier can be chosen.`,
         `Printing can be ${PRINT_TIME}. A hardcover's binding needs time to cure, and printing can't be sped up, even with a faster delivery option.`,
         "Busy seasons like the holidays and back to school can be slower. If the book is a gift for a special day, buy early, approve the book as soon as you can and choose a faster option. The days in the table below count from when printing is done. Arrival dates are the printer's estimates, not a promise."
       ],
