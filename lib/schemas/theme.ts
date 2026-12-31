@@ -163,7 +163,7 @@ export type ThemeConfig = z.infer<typeof ThemeConfigSchema>;
 
 export type FamilyParts = NonNullable<ThemeConfig["familyParts"]>;
 
-/** The words beside the make-believe meter, for each level (1 to 5). */
+/** What each place on a story card's real life to make-believe line means (1 to 5), for screen readers (components/WhimsyMeter.tsx). */
 export const WHIMSY_LABELS: Record<number, string> = {
   1: "Real life",
   2: "A touch of wonder",
