@@ -29,6 +29,8 @@ export function jobEstimate(type: string): number {
   if (type === "book.set") return (price.perSet + check) * 2;
   // A character drawing, of a customer's people or of a sample book's made-up ones.
   if (type === "character.sheet" || type === "sample.make") return price.perSheetOption * 2;
+  // One sample book read aloud, at 24 pages (lib/samples/reading.ts).
+  if (type === "sample.voice") return 0.4;
   // Clearing up after a deleted account or book never costs anything.
   if (type === "account.sweep" || type === "book.sweep") return 0;
   return 0.05;

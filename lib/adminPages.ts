@@ -66,7 +66,7 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   {
     href: "/admin/voices",
     label: "Reading voices",
-    purpose: "Hear AI voices read the start of a sample book, next to the voice customers get today.",
+    purpose: "Compare AI voices reading the start of a sample book.",
   },
   {
     href: "/admin/support",

@@ -1,17 +1,17 @@
 /**
- * AI voices reading the start of a published sample book, for admins to listen to (/admin/voices).
- * Nothing here reaches customers: the Read button still uses the voice in the reader's own phone or
- * computer. Only the sample books' words are sent, and their people are made up. Each voice is made
- * once for the words it reads, kept in private storage and played from there for free.
+ * AI voices reading the start of a published sample book, for admins to compare (/admin/voices). What is
+ * made here is only for them: the recordings everyone hears are in reading.ts. Only the sample books'
+ * words are sent, and their people are made up. Each voice is made once for the words it reads, kept in
+ * private storage and played from there for free.
  */
 import { createHash } from "node:crypto";
 import { storyPagesOf, type BookView } from "../books/viewTypes";
 import { errorMessage, log } from "../log";
-import { geminiSpeechUsd } from "../providers/gemini/speech";
 import { getSpeechProvider } from "../providers/registry";
 import { recordCost } from "../spending";
 import { existsWithin, getStorage } from "../storage";
 import { sampleBook } from "./index";
+import { sayable, SAMPLE_VOICE, STYLE, voiceEstimateUsd } from "./reading";
 
 /** Google's own one-word description of each voice, and its name for it. */
 export const READING_VOICES = [
@@ -23,7 +23,6 @@ export const READING_VOICES = [
 export type ReadingVoiceId = (typeof READING_VOICES)[number]["id"];
 export const READING_VOICE_IDS = READING_VOICES.map((v) => v.id) as [ReadingVoiceId, ...ReadingVoiceId[]];
 
-const STYLE = "warm and gentle, speaking slowly";
 /** Enough words to judge a voice by (about 40 seconds): whole pages from the first one until there are this many. */
 const ENOUGH_WORDS = 70;
 /** A link outlasts an afternoon with the page open. */
@@ -44,20 +43,13 @@ export function passageOf(book: Pick<BookView, "title" | "pages">): string[] {
   return said;
 }
 
-/** What the voice is given: a pause where each page turns. Marks that mean something to Google's voices are taken out of the words. */
-export const scriptOf = (passage: string[]) => passage.map((p) => p.replace(/[<>|]/g, " ")).join("\n<long pause>\n");
-
-/** About what one voice costs, read slowly (100 words a minute, on the high side). Nothing for the Mock's tones. */
-export function voiceEstimateUsd(passage: string[]): number {
-  if (getSpeechProvider().name === "mock") return 0;
-  const text = passage.join(" ");
-  return geminiSpeechUsd((countWords(text) / 100) * 60, text.length);
-}
+/** What the voice is given: a pause where each page turns. */
+export const scriptOf = (passage: string[]) => passage.map(sayable).join("\n<long pause>\n");
 
 /** The words, the voice, how it is read and the model all make the name, so a change to any of them is a new sound. */
 function keyFor(storyId: string, voice: string, script: string): string {
   const { name, model } = getSpeechProvider();
-  return `voice-samples/${storyId}/${createHash("sha256").update(JSON.stringify([name, model, voice, STYLE, script])).digest("hex").slice(0, 32)}.wav`;
+  return `voice-samples/${storyId}/${createHash("sha256").update(JSON.stringify([name, model, voice, STYLE, script])).digest("hex").slice(0, 32)}`;
 }
 
 const linkTo = (key: string) => getStorage().signedUrl(key, LINK_SECONDS);
@@ -71,7 +63,7 @@ export async function voiceSamples(storyId: string) {
   const voices = await Promise.all(
     READING_VOICES.map(async ({ id, about, voice }) => {
       const key = keyFor(storyId, voice, script);
-      return { id, about, voice, url: (await existsWithin(key)) ? await linkTo(key) : null };
+      return { id, about, voice, reads: voice === SAMPLE_VOICE, url: (await existsWithin(key)) ? await linkTo(key) : null };
     }),
   );
   return { title: book.title, passage, voices, eachUsd: voiceEstimateUsd(passage) };
@@ -85,7 +77,7 @@ const making = new Map<string, Promise<void>>();
 async function make(key: string, voice: string, script: string, adminId: string) {
   const { value, usage } = await getSpeechProvider().speak({ text: script, voice, style: STYLE });
   await recordCost(adminId, usage.costUsd, { note: "voice.sample" });
-  await getStorage().put(key, value, "audio/wav");
+  await getStorage().put(key, value.data, value.mimeType);
 }
 
 /** Makes one voice for a story, unless it is there already. */

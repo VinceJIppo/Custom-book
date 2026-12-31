@@ -22,9 +22,10 @@ import { GEMINI_ENDPOINT } from "@/lib/providers/gemini/image";
 import { GeminiSpeechProvider, geminiSpeechUsd } from "@/lib/providers/gemini/speech";
 import { getSpeechProvider, resetProviders } from "@/lib/providers/registry";
 import { MockSpeechProvider } from "@/lib/providers/speech/mock";
-import { wavSeconds, type SpeechProvider } from "@/lib/providers/speech/types";
+import { mp3Seconds, wavSeconds, type SpeechProvider } from "@/lib/providers/speech/types";
 import { PermanentProviderError } from "@/lib/providers/types";
-import { makeVoice, passageOf, READING_VOICES, scriptOf, voiceEstimateUsd, voiceSamples } from "@/lib/samples/voices";
+import { voiceEstimateUsd } from "@/lib/samples/reading";
+import { makeVoice, passageOf, READING_VOICES, scriptOf, voiceSamples } from "@/lib/samples/voices";
 import { getStorage } from "@/lib/storage";
 import { resetDb } from "./helpers";
 
@@ -35,11 +36,13 @@ const page = (number: number, over: Partial<PageView>) => ({ number, kind: "stor
 const pages = [page(1, { kind: "title", text: "Title page" }), page(2, { half: "left", storyNumber: 1, text: words(40, "one") }), page(3, { half: "right", storyNumber: 1, text: words(40, "one") }), page(4, { storyNumber: 2, text: words(40, "two") }), page(5, { storyNumber: 3, text: words(40, "three") })];
 const publish = (storyId: string, title: string, list = pages) =>
   db.sampleBook.create({ data: { storyId, bookId: "b", title, cover: "cover.webp", view: { title, pages: list } as unknown as object, version: "mabc123def456", contentKey: "k" } });
-const wav = async () => (await new MockSpeechProvider().speak({ text: "", voice: "x", style: "" })).value;
+const wav = async () => (await new MockSpeechProvider().speak({ text: "", voice: "x", style: "" })).value.data;
+/** One second at 64 kbps as Google and phones know it: MPEG 2, layer 3, 24 kHz. */
+const mp3 = Buffer.concat([Buffer.from([0xff, 0xf3, 0x84, 0xc4]), Buffer.alloc(7996)]);
 const ask = (body: unknown, headers: Record<string, string> = {}) => POST(new Request("http://localhost/api/voice-samples", { method: "POST", body: JSON.stringify(body), headers }) as never);
 
 /** Stands in for Google, at 2 cents a voice. */
-const speaker = (speak = vi.fn<SpeechProvider["speak"]>(async () => ({ value: await wav(), usage: { provider: "fake", costUsd: 0.02 } }))) => {
+const speaker = (speak = vi.fn<SpeechProvider["speak"]>(async () => ({ value: { data: await wav(), mimeType: "audio/wav", seconds: 1 }, usage: { provider: "fake", costUsd: 0.02 } }))) => {
   resetProviders({ speech: { name: "fake", model: "m1", speak } });
   return speak;
 };
@@ -79,13 +82,43 @@ describe("Google's voices", () => {
     expect(JSON.parse(String(calls[0].init.body))).toEqual({
       model: "gemini-3.8-flash-tts",
       input: [{ type: "user_input", content: [{ type: "text", text: "Once.", annotations: [{ type: "speech_metadata", style: "warm" }] }] }],
-      response_format: { type: "audio" },
+      response_format: { type: "audio", mime_type: "audio/mp3", bit_rate: 64_000 },
       generation_config: { speech_config: [{ voice: "Sulafat" }] },
       store: false,
     });
-    expect(r.value.equals(sound)).toBe(true);
+    expect(r.value).toMatchObject({ mimeType: "audio/wav", seconds: 1 });
+    expect(r.value.data.equals(sound)).toBe(true);
     expect(wavSeconds(sound)).toBe(1);
     expect(r.usage).toMatchObject({ inputTokens: 4, outputTokens: 25, costUsd: geminiSpeechUsd(1, 5) });
+  });
+
+  it("are asked for as a small MP3, and as the larger file only when Google refuses that", async () => {
+    const answer = (data: Buffer) => Response.json({ steps: [{ type: "model_output", content: [{ type: "audio", data: data.toString("base64") }] }] });
+    const small = google(() => answer(mp3));
+    expect((await small.speak()).value).toMatchObject({ mimeType: "audio/mpeg", seconds: 1 });
+    expect(small.calls).toHaveLength(1);
+
+    const sound = await wav();
+    const formats: unknown[] = [];
+    const speech = new GeminiSpeechProvider({
+      apiKey: "k",
+      fetchImpl: (async (_url: string, init: RequestInit) => {
+        const { response_format: f } = JSON.parse(String(init.body));
+        formats.push(f.mime_type ?? "default");
+        return f.mime_type ? new Response("no such format", { status: 400 }) : answer(sound);
+      }) as typeof fetch,
+    });
+    for (const text of ["Once.", "Twice."]) expect((await speech.speak({ text, voice: "Achird", style: "warm" })).value.mimeType).toBe("audio/wav");
+    // Refused once, it isn't asked for again.
+    expect(formats).toEqual(["audio/mp3", "default", "default"]);
+  });
+
+  it("know how long an MP3 plays from its first frame, also after a title block", () => {
+    expect(mp3Seconds(mp3)).toBe(1);
+    expect(mp3Seconds(Buffer.concat([Buffer.from("ID3"), Buffer.from([4, 0, 0, 0, 0, 1, 2]), Buffer.alloc(130), mp3]))).toBe(1);
+    // MPEG 1 at 128 kbps.
+    expect(mp3Seconds(Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x64]), Buffer.alloc(15_996)]))).toBe(1);
+    for (const no of [Buffer.alloc(0), Buffer.from("not a sound at all"), Buffer.from([0xff, 0xf3, 0xf4, 0xc4])]) expect(mp3Seconds(no)).toBeNull();
   });
 
   it("costs what Google's price list says from January 2027: $0.0045 for ten seconds", () => {
@@ -127,8 +160,8 @@ describe("what the voices read", () => {
   it("is estimated on the high side, and is free with no Google voices", () => {
     expect(voiceEstimateUsd([words(100, "word")])).toBe(0);
     speaker();
-    // 100 words are taken to last a minute.
-    expect(voiceEstimateUsd([words(100, "word")])).toBeCloseTo(0.0271, 3);
+    // 120 words are taken to last a minute.
+    expect(voiceEstimateUsd([words(120, "word")])).toBeCloseTo(0.0271, 3);
   });
 });
 
@@ -226,6 +259,7 @@ describe("/admin/voices", () => {
     const page = await html("lumas-glow");
     for (const v of READING_VOICES) expect(page).toContain(`Google&#x27;s ${v.voice}`);
     expect(page).toContain(words(40, "one"));
+    expect(page.match(/Reads the sample books/g)).toHaveLength(1);
     expect(page).toMatch(/About \$0\.\d\d for these 4\./);
     expect(page.match(/ss-btn--primary/g)).toHaveLength(1);
     expect(page).not.toMatch(/[\u2013\u2014]/);

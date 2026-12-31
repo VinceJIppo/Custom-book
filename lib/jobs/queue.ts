@@ -27,6 +27,7 @@ export type JobType =
   | "character.sheet"
   | "character.bible"
   | "sample.make"
+  | "sample.voice"
   | "book.export"
   | "export.validate"
   | "export.booklet"

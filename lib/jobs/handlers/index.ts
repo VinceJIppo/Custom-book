@@ -12,6 +12,7 @@ import { orderStatusHandler, orderSubmitHandler } from "./orders";
 import { sweepDeletedAccount } from "../../accounts/deleteAccount";
 import { sweepDeletedBook } from "../../books/deleteBook";
 import { sampleMakeHandler } from "../../samples/make";
+import { sampleVoiceHandler } from "../../samples/reading";
 
 export const handlers: Record<JobType, JobHandler> = {
   "book.outline": outlineHandler,
@@ -35,6 +36,8 @@ export const handlers: Record<JobType, JobHandler> = {
   "character.bible": bibleHandler,
   // One step of making a story's sample book: its made-up people, then its book.
   "sample.make": sampleMakeHandler,
+  // The recordings of a published sample book, for its Read button.
+  "sample.voice": sampleVoiceHandler,
   "order.submit": orderSubmitHandler,
   "order.status": orderStatusHandler,
   // After an account is deleted: removes anything a job already running at the time wrote afterwards.

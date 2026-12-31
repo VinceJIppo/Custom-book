@@ -1,12 +1,11 @@
 "use client";
 
 import { fitTextIn } from "@/lib/print/fitText";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BookPage, CoverBack, CoverFront } from "@/components/book/BookPage";
 import { useReading } from "@/components/feedback/reading";
-import { coverWords, storyPagesOf, type BookView, type PageView } from "@/lib/books/viewTypes";
-
-const noopSubscribe = () => () => {};
+import { storyPagesOf, type BookView, type PageView, type Spot } from "@/lib/books/viewTypes";
+import { useReadAloud } from "./readAloud";
 
 const ICON_PATHS = {
   prev: ["M15 5l-7 7 7 7"],
@@ -47,14 +46,7 @@ function slidesFor(book: BookView): Slide[] {
   return out;
 }
 
-function textOf(book: BookView, s: Slide) {
-  if (s.kind === "front") return coverWords(book);
-  if (s.kind === "back") return book.backBlurb;
-  return s.pages
-    .map((p) => (p.kind === "story" && p.half !== "right" ? p.text : p.kind === "belongsTo" ? (p.text ? `This book belongs to ${p.text}` : "This book belongs to") : p.kind === "title" ? book.title : p.kind === "theEnd" ? "The End" : p.kind === "dedication" ? p.text : ""))
-    .filter(Boolean)
-    .join(" ");
-}
+const spotsOn = (s: Slide): Spot[] => (s.kind === "pages" ? s.pages.map((p) => p.number) : [s.kind]);
 
 /**
  * Phone reader: pages fill the screen width and you swipe (or tap Back/Next)
@@ -65,13 +57,8 @@ function textOf(book: BookView, s: Slide) {
 export function PhoneReader({ book, startAt = 0 }: { book: BookView; startAt?: 0 | 1 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
-  const [speaking, setSpeaking] = useState(false);
-  const canSpeak = useSyncExternalStore(
-    noopSubscribe,
-    () => "speechSynthesis" in window,
-    () => false,
-  );
   const slides = slidesFor(book);
+  const { canRead, reading, toggle } = useReadAloud(book, () => (slides[current] ? spotsOn(slides[current]) : []));
   useReading(book.id, storyPagesOf(book), () => {
     const s = slides[current];
     return s?.kind === "front" ? 0 : s?.kind === "pages" ? s.pages[0].storyNumber : null;
@@ -100,8 +87,6 @@ export function PhoneReader({ book, startAt = 0 }: { book: BookView; startAt?: 0
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
-
   // Already open: at the first page before anyone sees it, with no slide past the cover.
   useEffect(() => {
     const el = trackRef.current;
@@ -114,23 +99,6 @@ export function PhoneReader({ book, startAt = 0 }: { book: BookView; startAt?: 0
     const n = Math.min(Math.max(i, 0), el.children.length - 1);
     el.scrollTo({ left: n * el.clientWidth, behavior: "smooth" });
   }, []);
-
-  const readAloud = () => {
-    const synth = window.speechSynthesis;
-    if (speaking) {
-      synth.cancel();
-      setSpeaking(false);
-      return;
-    }
-    const text = textOf(book, slides[current]);
-    if (!text) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.9;
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    synth.speak(u);
-  };
 
   return (
     <div className="-mx-5 sm:mx-0" data-testid="phone-reader">
@@ -164,14 +132,14 @@ export function PhoneReader({ book, startAt = 0 }: { book: BookView; startAt?: 0
         <button onClick={() => go(current + 1)} disabled={current >= slides.length - 1} className="ss-btn ss-btn--secondary ss-btn--sm w-11 px-0" aria-label="Next page">
           <ReaderIcon name="next" />
         </button>
-        {canSpeak && (
-          <button onClick={readAloud} className="ss-btn ss-btn--secondary ss-btn--sm">
-            <ReaderIcon name={speaking ? "stop" : "speaker"} />
-            {speaking ? "Stop" : "Read"}
+        {canRead && (
+          <button onClick={toggle} className="ss-btn ss-btn--secondary ss-btn--sm">
+            <ReaderIcon name={reading ? "stop" : "speaker"} />
+            {reading ? "Stop" : "Read"}
           </button>
         )}
       </div>
-      <p className="mt-2 text-center text-xs text-ink-muted">Swipe to turn the page.</p>
+      <p className="mt-2 text-center text-xs text-ink-muted">Swipe to turn the page.{book.voice && " The reading voice is AI."}</p>
     </div>
   );
 }

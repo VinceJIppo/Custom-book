@@ -15,6 +15,8 @@ interface Voice {
   voice: string;
   /** Where to play it, once it is made. */
   url: string | null;
+  /** The one that reads the sample books to everyone. */
+  reads: boolean;
 }
 
 interface Sample {
@@ -25,7 +27,7 @@ interface Sample {
   usd: number;
 }
 
-const TODAY = "today";
+const DEVICE = "device";
 const noSubscribe = () => () => {};
 
 /** Which sample book is read (choosing one opens it), then its voices. */
@@ -60,7 +62,7 @@ export function ReadingVoices({ stories, ...sample }: Sample & { stories: Array<
   );
 }
 
-/** Each AI voice with a button to play it, after the voice the Read button uses today. One plays at a time. */
+/** Each AI voice with a button to play it, after the device's own voice. One plays at a time. */
 function Voices({ story, voices, passage, usd, opening }: Sample & { opening: boolean }) {
   const router = useRouter();
   const ready = useReady();
@@ -71,7 +73,8 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
   const said = useRef<HTMLParagraphElement>(null);
   const [made, setMade] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string[]>([]);
-  const [problems, setProblems] = useState<Record<string, string>>({});
+  /** `play`: it was made and didn't play. One about making it is over once its link is there. */
+  const [problems, setProblems] = useState<Record<string, { text: string; play: boolean }>>({});
   const [playing, setPlaying] = useState<string | null>(null);
   const urlOf = (v: Voice) => made[v.id] ?? v.url;
   const toMake = voices.filter((v) => !urlOf(v));
@@ -84,7 +87,8 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
     if (finished && (!document.activeElement || document.activeElement === document.body)) said.current?.focus({ preventScroll: true });
   }, [finished]);
 
-  const say = (id: string, message: string) => setProblems((p) => ({ ...p, [id]: message }));
+  const say = (id: string, text: string, play = false) => setProblems((p) => ({ ...p, [id]: { text, play } }));
+  const problemOf = (v: Voice) => (problems[v.id]?.play === !!urlOf(v) ? problems[v.id].text : "");
   const over = (id: string | null) => setPlaying((p) => (p === id ? null : p));
   const stop = () => {
     window.speechSynthesis?.cancel();
@@ -92,29 +96,33 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
     setPlaying(null);
   };
 
-  const makeOne = async (v: Voice) => {
+  /** Whether it was made. */
+  const makeOne = async (v: Voice): Promise<boolean> => {
     say(v.id, "");
     try {
       const res = await fetch("/api/voice-samples", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ story, voice: v.id }) });
       const r = (await res.json()) as VoiceResult;
       if (r.ok) setMade((m) => ({ ...m, [v.id]: r.url }));
       else say(v.id, r.message);
+      return r.ok;
     } catch {
       say(v.id, "We didn't get an answer in time. It may still finish, so reload the page in a minute.");
+      return false;
     } finally {
       setBusy((b) => b.filter((id) => id !== v.id));
     }
   };
   const makeAll = async () => {
     setBusy(toMake.map((v) => v.id));
-    await Promise.all(toMake.map(makeOne));
-    // The browser keeps a copy of the page for its Back button: it should have the voices too.
-    router.refresh();
+    const ok = await Promise.all(toMake.map(makeOne));
+    // The browser keeps a copy of the page for its Back button: it should have the voices too. Never with
+    // nothing made: with the connection down, asking for the page again loses it, and what the rows say.
+    if (ok.some(Boolean)) router.refresh();
   };
 
   const failed = (id: string) => {
     over(id);
-    say(id, "This voice didn't play. Reload the page and try again.");
+    say(id, "This voice didn't play. Reload the page and try again.", true);
   };
   const play = (v: Voice) => {
     const el = player.current;
@@ -129,13 +137,13 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
     el.play().catch((err: Error) => err.name !== "AbortError" && failed(v.id));
   };
 
-  /** Just as the Read button does it (components/flipbook). */
-  const playToday = () => {
+  /** Just as the Read button does it for a book with no recording (components/flipbook/readAloud.ts). */
+  const playDevice = () => {
     stop();
     const u = new SpeechSynthesisUtterance(passage.join(" "));
     u.rate = 0.9;
-    u.onend = u.onerror = () => over(TODAY);
-    setPlaying(TODAY);
+    u.onend = u.onerror = () => over(DEVICE);
+    setPlaying(DEVICE);
     window.speechSynthesis.speak(u);
   };
 
@@ -166,10 +174,10 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
         {canSpeak && (
           <li className={ROW}>
             <span className="min-w-0">
-              <span className="block font-semibold">Today&apos;s voice</span>
-              <span className="body-s block text-ink-muted">What Read uses now, on this device</span>
+              <span className="block font-semibold">This device</span>
+              <span className="body-s block text-ink-muted">What Read uses in customers&apos; own books</span>
             </span>
-            {button(TODAY, "Today's voice", playToday)}
+            {button(DEVICE, "This device", playDevice)}
           </li>
         )}
         {voices.map((v) => (
@@ -177,12 +185,15 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
             <div className={ROW}>
               <span className="min-w-0">
                 <span className="block font-semibold">{v.about}</span>
-                <span className="body-s block text-ink-muted">Google&apos;s {v.voice}</span>
+                <span className="body-s block text-ink-muted">
+                  Google&apos;s {v.voice}
+                  {v.reads && ". Reads the sample books"}
+                </span>
               </span>
               {urlOf(v) ? button(v.id, v.about, () => play(v)) : <span className="body-s shrink-0 text-ink-muted">{busy.includes(v.id) ? "Being made..." : "Not made yet"}</span>}
             </div>
-            <div role="status">{problems[v.id] && <p className="ss-note ss-note--error mx-4 mb-3 break-words">{problems[v.id]}</p>}</div>
-            {asksForReload(problems[v.id]) && <RefreshButton how="page" className="mx-4 mb-3" />}
+            <div role="status">{problemOf(v) && <p className="ss-note ss-note--error mx-4 mb-3 break-words">{problemOf(v)}</p>}</div>
+            {asksForReload(problemOf(v)) && <RefreshButton how="page" className="mx-4 mb-3" />}
           </li>
         ))}
       </ul>

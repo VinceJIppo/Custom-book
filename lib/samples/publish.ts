@@ -14,6 +14,7 @@ import { errorMessage, log } from "../log";
 import { getStorage } from "../storage";
 import { forgetSamples, samplePicturePrefix, samplePictureUrl } from "./index";
 import type { SampleResult } from "./make";
+import { readSample } from "./reading";
 import { redrawing, sampleState } from "./state";
 
 /** A picture in a published sample: as tall as a page shows on a sharp screen, a spread's twice as wide. */
@@ -111,10 +112,12 @@ export async function publishSample(storyId: string): Promise<SampleResult> {
   }
   forgetSamples();
   if (before) await dropVersion(storyId, before.version);
+  // Its pages that didn't change keep their recordings. Until the others are made, Read uses the phone's own voice.
+  await readSample(storyId).catch((err) => log.warn("Couldn't start reading a sample aloud", { storyId, err: errorMessage(err) }));
   return { ok: true };
 }
 
-/** Takes a sample off the site: its page, its links and its pictures. The book itself stays with the admins. */
+/** Takes a sample off the site: its page, its links and its pictures. The book itself stays with the admins, and so do its recordings, which cost money and are only given out while it is public (reading.ts). */
 export async function takeSampleDown(storyId: string): Promise<SampleResult> {
   const row = await db.sampleBook.findUnique({ where: { storyId }, select: { version: true } });
   if (!row) return { ok: true };

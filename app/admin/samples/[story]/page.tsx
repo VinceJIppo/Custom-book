@@ -18,10 +18,11 @@ import { placeholderBook } from "@/lib/samplePlaceholders";
 import { storyOf } from "@/lib/samples";
 import { sampleEstimateUsd } from "@/lib/samples/make";
 import { peopleIn, SAMPLE_PEOPLE } from "@/lib/samples/people";
+import { sampleReadings } from "@/lib/samples/reading";
 import { redrawing, sampleProgress, sampleState, type SampleState } from "@/lib/samples/state";
 import { requireOnboardedUser } from "@/lib/session";
 import { viewerTimes } from "@/lib/time";
-import { makeSampleAction, publishSampleAction, startSampleOverAction, takeSampleDownAction, trySampleAgainAction } from "../actions";
+import { makeSampleAction, publishSampleAction, readSamplesAction, startSampleOverAction, takeSampleDownAction, trySampleAgainAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sample book | StoryStar" };
@@ -114,7 +115,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
   const { story: id } = await params;
   const story = storyOf(id);
   if (!story) notFound();
-  const [state, published, times] = await Promise.all([sampleState(id), db.sampleBook.findUnique({ where: { storyId: id }, select: { bookId: true, contentKey: true, publishedAt: true } }), viewerTimes()]);
+  const [state, published, times, [reading]] = await Promise.all([sampleState(id), db.sampleBook.findUnique({ where: { storyId: id }, select: { bookId: true, contentKey: true, publishedAt: true } }), viewerTimes(), sampleReadings(id)]);
   const { at, book } = state;
   // Finished, or finished but for a picture that couldn't be drawn: it can be looked through and changed.
   const view = book && (at === "finished" || book.status === "ready") ? await buildBookView(book, { screen: true }) : null;
@@ -132,7 +133,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
   }[at];
   return (
     <div className="space-y-6">
-      <AutoRefresh active={at === "making" || drawing} what="sample" id={id} />
+      <AutoRefresh active={at === "making" || drawing || reading?.at === "making"} what="sample" id={id} />
       <Link href="/admin/samples" className="ss-link body-s inline-flex min-h-11 items-center">
         ← Sample books
       </Link>
@@ -149,6 +150,22 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
             </Link>
             . {changed ? "This book has changed since. Customers get the changes when you publish again." : finished ? "Changes you make here reach customers only when you publish again." : "It stays up until you publish the new one."}
           </p>
+        )}
+        {reading && (
+          <div className="mt-2 space-y-2 text-ink-muted" data-testid="sample-reading">
+            <p>
+              {
+                {
+                  read: "Google's Friendly voice reads it aloud.",
+                  making: "It is being recorded in Google's Friendly voice. Until that is done, Read uses the reader's own phone or computer.",
+                  stopped: "Recording it stopped. Try again carries on from where it was.",
+                  none: `Read uses the voice in the reader's own phone or computer. Recording it in Google's Friendly voice costs about $${reading.usd.toFixed(2)}, once.`,
+                }[reading.at]
+              }
+            </p>
+            {reading.problem && <p className="ss-note ss-note--warn break-words">{reading.problem}</p>}
+            {(reading.at === "none" || reading.at === "stopped") && <SampleButton story={id} action={readSamplesAction} label={reading.at === "none" ? "Record it" : "Try again"} busyLabel="Starting..." testId="read-sample-aloud" />}
+          </div>
         )}
       </div>
 

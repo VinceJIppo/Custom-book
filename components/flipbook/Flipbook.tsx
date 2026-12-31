@@ -5,10 +5,11 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import type { PageFlip } from "page-flip";
 import { BookPage, CoverBack, CoverFront, InsideCover } from "@/components/book/BookPage";
 import { useReading } from "@/components/feedback/reading";
-import { coverWords, storyPagesOf, type BookView } from "@/lib/books/viewTypes";
+import { storyPagesOf, type BookView, type Spot } from "@/lib/books/viewTypes";
 import { pageBuild, reportErrorOnce } from "@/components/clientReport";
 import { caughtError } from "@/components/brand/codeReport";
 import { PhoneReader, ReaderIcon } from "./PhoneReader";
+import { useReadAloud } from "./readAloud";
 
 /**
  * Animated flipbook. React renders every page once into a hidden "source"
@@ -16,8 +17,6 @@ import { PhoneReader, ReaderIcon } from "./PhoneReader";
  * React never touches, so the two never fight over the DOM. The book is rebuilt
  * only when its content changes (contentKey), not when image URLs rotate.
  */
-const noopSubscribe = () => () => {};
-
 const PHONE = "(max-width: 767px)";
 function subscribePhone(cb: () => void) {
   const m = window.matchMedia(PHONE);
@@ -57,7 +56,6 @@ function PageTurner({ book, startAt }: { book: BookView; startAt: 0 | 1 }) {
   const [current, setCurrent] = useState(0);
   const [total, setTotal] = useState(0);
   const [landscape, setLandscape] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   // The closed book is 0 and the inside of its cover 1, then the pages. Two of them show at once when it lies open.
   useReading(book.id, storyPagesOf(book), () => {
@@ -65,21 +63,12 @@ function PageTurner({ book, startAt }: { book: BookView; startAt: 0 | 1 }) {
     const [one, other] = new Set([book.pages[current - 2], landscape ? book.pages[current - 1] : undefined].flatMap((p) => p?.storyNumber ?? []));
     return one === undefined ? null : other === undefined ? one : [one, other];
   });
-  // False on the server and during hydration, true in browsers with speech synthesis.
-  const canSpeak = useSyncExternalStore(
-    noopSubscribe,
-    () => "speechSynthesis" in window,
-    () => false,
-  );
-
-  // Text for read-aloud, indexed like the flipbook: front cover, inside cover, interior pages, inside cover, back cover.
-  const texts = [
-    coverWords(book),
-    "",
-    ...book.pages.map((p) => (p.kind === "story" && p.half !== "right" ? p.text : p.kind === "belongsTo" ? (p.text ? `This book belongs to ${p.text}` : "This book belongs to") : p.kind === "title" ? book.title : p.kind === "theEnd" ? "The End" : p.kind === "dedication" ? p.text : "")),
-    "",
-    book.backBlurb,
-  ];
+  const { canRead, reading, toggle } = useReadAloud(book, () => {
+    // Indexed like the flipbook: front cover, inside cover, interior pages, inside cover, back cover.
+    const spots: Array<Spot | null> = ["front", null, ...book.pages.map((p) => p.number), null, "back"];
+    const alone = current === 0 || flipRef.current?.getOrientation() === "portrait";
+    return spots.slice(current, current + (alone ? 1 : 2)).filter((s) => s !== null);
+  });
 
   useEffect(() => {
     const source = sourceRef.current;
@@ -169,32 +158,11 @@ function PageTurner({ book, startAt }: { book: BookView; startAt: 0 | 1 }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [next, prev]);
 
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
-
   const fullscreen = () => {
     const el = stageRef.current;
     if (!el) return;
     if (document.fullscreenElement) document.exitFullscreen();
     else el.requestFullscreen?.();
-  };
-
-  const readAloud = () => {
-    const synth = window.speechSynthesis;
-    if (speaking) {
-      synth.cancel();
-      setSpeaking(false);
-      return;
-    }
-    const portrait = flipRef.current?.getOrientation() === "portrait";
-    const idx = [current, ...(portrait || current === 0 ? [] : [current + 1])];
-    const text = idx.map((i) => texts[i] ?? "").filter(Boolean).join(" ");
-    if (!text) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.9;
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    synth.speak(u);
   };
 
   return (
@@ -225,10 +193,10 @@ function PageTurner({ book, startAt }: { book: BookView; startAt: 0 | 1 }) {
           <button onClick={next} className="ss-btn ss-btn--secondary ss-btn--sm gap-1 pr-3" aria-label="Next page">
             Next <ReaderIcon name="next" />
           </button>
-          {canSpeak && (
-            <button onClick={readAloud} className="ss-btn ss-btn--secondary ss-btn--sm">
-              <ReaderIcon name={speaking ? "stop" : "speaker"} />
-              {speaking ? "Stop" : "Read aloud"}
+          {canRead && (
+            <button onClick={toggle} className="ss-btn ss-btn--secondary ss-btn--sm">
+              <ReaderIcon name={reading ? "stop" : "speaker"} />
+              {reading ? "Stop" : "Read aloud"}
             </button>
           )}
           <button onClick={fullscreen} className="ss-btn ss-btn--secondary ss-btn--sm">
@@ -236,6 +204,7 @@ function PageTurner({ book, startAt }: { book: BookView; startAt: 0 | 1 }) {
             Fullscreen
           </button>
         </div>
+        {book.voice && <p className="mt-2 text-center text-xs text-ink-muted">The reading voice is AI.</p>}
       </div>
 
       {/* Hidden source pages that page-flip clones. */}

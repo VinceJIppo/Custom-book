@@ -49,6 +49,7 @@ import { drainQueue } from "@/lib/jobs/runner";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { faceKeyFor, screenKeyFor } from "@/lib/images/screen";
 import { getImageProvider, getStoryProvider, resetProviders } from "@/lib/providers/registry";
+import type { SpeechProvider } from "@/lib/providers/speech/types";
 import { sampleBook, sampleHref } from "@/lib/samples";
 import { isHouseAccount, SAMPLES_EMAIL, samplesUser } from "@/lib/samples/account";
 import { bookEditor } from "@/lib/samples/editor";
@@ -456,6 +457,27 @@ describe("publishing a sample", () => {
     await expect(SamplePage({ params: Promise.resolve({ story: SOLO }) })).rejects.toThrow("not found");
   });
 
+  it("publishing has it read aloud by itself, and what goes wrong there never holds it back", async () => {
+    await made();
+    const speak = vi.fn<SpeechProvider["speak"]>(async ({ text }) => ({ value: { data: Buffer.from("sound"), mimeType: "audio/mpeg", seconds: text.split(" ").length / 2 }, usage: { provider: "fake", costUsd: 0.01 } }));
+    resetProviders({ speech: { name: "fake", model: "m1", speak } });
+    try {
+      expect(await publishSample(SOLO)).toEqual({ ok: true });
+      expect((await sampleBook(SOLO))!.voice).toBeUndefined();
+      expect(await adminPage(SOLO)).toContain("It is being recorded");
+      await finish();
+      expect(Object.keys((await sampleBook(SOLO))!.voice!).length).toBeGreaterThan(10);
+      expect(await adminPage(SOLO)).toContain("Friendly voice reads it aloud");
+
+      quiet();
+      vi.spyOn(db.generationJob, "create").mockRejectedValueOnce(new Error("the database is restarting"));
+      expect(await publishSample(SOLO)).toEqual({ ok: true });
+      expect(await adminPage(SOLO)).toContain("Record it");
+    } finally {
+      resetProviders();
+    }
+  });
+
   it("changes reach the public only when it is published again, and the earlier pictures go", async () => {
     const book = await made();
     await publishSample(SOLO);
@@ -565,7 +587,7 @@ describe("who can do it", () => {
     await publishSample(SOLO);
     const page = book.pages.find((p) => p.storyNumber === 1)!;
     const before = JSON.stringify([await bookOf(SOLO), await draftOf(SOLO), await db.sampleBook.findMany(), await db.generationJob.count()]);
-    expect(all.length).toBe(6);
+    expect(all.length).toBe(7);
     // (The samples account can't sign in at all: below.)
     for (const who of [await makeUser("parent@example.com")]) {
       session.user = who;

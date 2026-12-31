@@ -11,7 +11,7 @@ import { requireOnboardedUser } from "@/lib/session";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Reading voices | StoryStar" };
 
-/** AI voices reading the start of a published sample book, for admins to compare with the voice customers get today (lib/samples/voices.ts). */
+/** AI voices reading the start of a published sample book, for admins to compare (lib/samples/voices.ts). */
 export default async function AdminVoices({ searchParams }: { searchParams: Promise<{ story?: string }> }) {
   const me = await requireOnboardedUser();
   if (!isAdminEmail(me.email)) notFound();
@@ -24,7 +24,13 @@ export default async function AdminVoices({ searchParams }: { searchParams: Prom
       <BackToAdmin />
       <div className="max-w-2xl">
         <h1 className="heading">Reading voices</h1>
-        <p className="mt-2 text-ink-muted">Hear AI voices read the start of a sample book, next to the voice Read uses today. Only admins can open this page. Nothing changes for customers.</p>
+        <p className="mt-2 text-ink-muted">
+          Hear AI voices read the start of a sample book. Only admins can open this page, and what you make here is only for listening. The recordings customers hear are made on{" "}
+          <Link href="/admin/samples" className="ss-link">
+            Sample books
+          </Link>
+          .
+        </p>
       </div>
       {story && sample ? (
         <>

@@ -41,7 +41,12 @@ export interface BookView {
   warnings: string[];
   /** Changes only when visible content changes (not when signed URLs rotate). */
   contentKey: string;
+  /** Where the recording of each place with words is played from. Only a published sample has them (lib/samples/reading.ts). */
+  voice?: Record<string, string>;
 }
+
+/** Somewhere in the book that can be read aloud: a cover, or a page by its number. */
+export type Spot = "front" | "back" | number;
 
 /** The pages of the story, each once, for the Send feedback window. */
 export const storyPagesOf = (book: Pick<BookView, "pages">) => book.pages.flatMap((p) => (p.storyNumber !== null && p.half !== "right" ? [{ number: p.storyNumber, words: p.text }] : []));
@@ -50,4 +55,25 @@ export const storyPagesOf = (book: Pick<BookView, "pages">) => book.pages.flatMa
 export function coverWords(book: Pick<BookView, "title" | "coverLine">): string {
   const line = book.coverLine.trim().replace(/[.!?]+$/, "");
   return line ? `${book.title}. ${line}.` : `${book.title}.`;
+}
+
+/** What read-aloud says in one place. Nothing on a page with no words, or on the right half of a spread, whose words are read with the left. */
+export function wordsAt(book: Pick<BookView, "title" | "coverLine" | "backBlurb" | "pages">, spot: Spot): string {
+  if (spot === "front") return coverWords(book);
+  if (spot === "back") return book.backBlurb;
+  const p = book.pages.find((x) => x.number === spot);
+  switch (p?.kind) {
+    case "story":
+      return p.half === "right" ? "" : p.text;
+    case "belongsTo":
+      return p.text ? `This book belongs to ${p.text}` : "This book belongs to";
+    case "title":
+      return book.title;
+    case "theEnd":
+      return "The End";
+    case "dedication":
+      return p.text;
+    default:
+      return "";
+  }
 }
