@@ -5,6 +5,7 @@ import { getChild, listPeople } from "@/lib/children/service";
 import { listThemesForUser, type ThemeListing } from "@/lib/themes";
 import { getOwnTheme } from "@/lib/customThemes";
 import { testStoryOf } from "@/lib/books/testBook";
+import { sampleHrefs } from "@/lib/samples";
 import { storyPictures, themeSamples } from "@/lib/themeSamples";
 import { isAdminEmail } from "@/lib/admin";
 import { ALL_OPTIONS_LABEL } from "@/lib/adminPages";
@@ -12,11 +13,14 @@ import { HOUSE_STYLE, houseStories, maxCastFor, type HouseStory } from "@/lib/sc
 import { VOICES } from "@/lib/schemas/voices";
 import { SimpleBookForm } from "@/components/SimpleBookForm";
 import { estimateFor } from "@/lib/books/service";
+import { mustPayFirst } from "@/lib/books/paid";
 import { DEFAULT_STORY_LENGTH, GRANDPARENT_STAR_READING_LEVEL, PET_STAR_READING_LEVEL, readingLevelForAge, STORY_LENGTHS } from "@/lib/schemas/book";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { approvedStyles } from "@/lib/characters/service";
 import { BookWizard } from "@/components/BookWizard";
 import type { CastOption } from "@/components/CastPicker";
+import { PersonPicture } from "@/components/PersonPicture";
+import { portraits } from "@/lib/books/thumbs";
 import { canStarInGrandparentStory, canStarInPetStory, profileSubject } from "@/lib/schemas/child";
 import { heroCallName } from "@/lib/books/familyNames";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
@@ -52,6 +56,8 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
   const user = await requireOnboardedUser();
   const { childId, advanced, story } = await searchParams;
   const test = await testStoryFor(user, story);
+  // For anyone else it is the base story they were reading a sample of, already picked in the form.
+  const startWith = typeof story === "string" ? story : undefined;
   if (!childId) {
     // Children star in books; a pet stars only in the stories made for pets, and a grandparent only in
     // the stories made for grandparents, so each is offered when there are some.
@@ -66,6 +72,8 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
     const grands = grandStories ? everyone.filter((p) => canStarInGrandparentStory(p)) : [];
     // The story stays with a test book on the way to the next step, and on the way back from adding someone.
     const backHere = encodeURIComponent(test ? `/books/new?story=${test.theme.id}` : "/books/new");
+    const faces = await portraits([...kids, ...pets, ...grands]);
+    const face = (p: (typeof everyone)[number], i: number) => <PersonPicture name={p.nickname || p.firstName} picture={faces[p.id]} index={i} className="-ml-2 size-8 text-sm ring-1 ring-line" />;
     return (
       <div className="space-y-4">
         <h1 className="heading">Whose book is it?</h1>
@@ -110,9 +118,10 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
         ) : (
           kids.length > 0 && (
             <ul className="flex flex-wrap gap-3">
-              {kids.map((k) => (
+              {kids.map((k, i) => (
                 <li key={k.id}>
                   <Link href={`/books/new?childId=${k.id}${test ? `&story=${test.theme.id}` : ""}`} className="ss-btn ss-btn--secondary">
+                    {face(k, i)}
                     {k.nickname || k.firstName}
                   </Link>
                 </li>
@@ -124,9 +133,10 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           <section className="space-y-3 pt-2" data-testid="pet-stars">
             <h2 className="title">Or a pet in its own adventure</h2>
             <ul className="flex flex-wrap gap-3">
-              {pets.map((k) => (
+              {pets.map((k, i) => (
                 <li key={k.id}>
                   <Link href={`/books/new?childId=${k.id}`} className="ss-btn ss-btn--secondary">
+                    {face(k, i)}
                     {k.nickname || k.firstName}
                   </Link>
                 </li>
@@ -138,9 +148,10 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           <section className="space-y-3 pt-2" data-testid="grandparent-stars">
             <h2 className="title">Or a grandparent in their own story</h2>
             <ul className="flex flex-wrap gap-3">
-              {grands.map((k) => (
+              {grands.map((k, i) => (
                 <li key={k.id}>
                   <Link href={`/books/new?childId=${k.id}`} className="ss-btn ss-btn--secondary">
+                    {face(k, i)}
                     {heroCallName({ ...k, nickname: k.nickname ?? undefined })}
                   </Link>
                 </li>
@@ -171,14 +182,18 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
       </p>
     );
   }
+  const everyone = await listPeople(user.id);
+  const faces = await portraits(everyone);
   const people: CastOption[] = await Promise.all(
-    (await listPeople(user.id))
+    everyone
       .filter((p) => p.id !== child.id)
       .map(async (p) => {
         const subject = profileSubject(p);
         return {
           id: p.id,
           name: p.nickname || p.firstName,
+          firstName: p.firstName,
+          picture: faces[p.id] ?? null,
           label: subject === "grownup" ? (p.relationship ?? "grown-up") : subject === "pet" ? (p.species ?? "pet") : subject === "newborn" ? "newborn" : `child, ${p.age}`,
           kind: subject === "grownup" || subject === "pet" ? subject : "child",
           newborn: subject === "newborn" || undefined,
@@ -191,6 +206,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
       }),
   );
   const friendList = child.friends as string[];
+  const wholeSamples = await sampleHrefs();
 
   // Parents pick one of the base stories (each brings its own world); admins can open the full options
   // (not for a pet's book, which only ever takes the stories made for pets). A test book is made in the
@@ -213,7 +229,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
         </div>
         {testBook && <TestStoryLine story={testBook} />}
         <SimpleBookForm
-          child={{ id: child.id, name: heroName, age: child.age, newborn: child.newborn, pet, grandparent: grand, species: pet ? (child.species ?? "pet") : undefined, petName: pet || grand ? null : child.petName, friend: pet || grand ? null : (friendList[0] ?? null) }}
+          child={{ id: child.id, name: heroName, age: child.age, newborn: child.newborn, pet, grandparent: grand, species: pet ? (child.species ?? "pet") : undefined, petName: pet || grand ? null : child.petName, petType: child.petType, friend: pet || grand ? null : (friendList[0] ?? null), picture: faces[child.id] ?? null }}
           style={HOUSE_STYLE}
           // A pet's or a grandparent's book is read to the family's children: pitched at the oldest reading level.
           readingLevel={grand ? GRANDPARENT_STAR_READING_LEVEL : pet ? PET_STAR_READING_LEVEL : readingLevelForAge(child.age)}
@@ -228,12 +244,17 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
             whimsy: s.starter.whimsy ?? null,
             length: s.starter.length ?? DEFAULT_STORY_LENGTH,
             familyParts: s.theme.config.familyParts ?? null,
+            familyDog: s.theme.config.familyDog,
             picture: pictureOf(s),
+            sampleHref: wholeSamples[s.starter.id] ?? null,
             palette: s.theme.config.artDirection.palette,
             maxCast: maxCastFor(s.theme.config),
           }))}
           people={people}
           needsCharacter={activeProviderNames().image !== "mock"}
+          payFirst={mustPayFirst(user.email)}
+          startWith={startWith}
+          {...(testBook && { testStory: testBook.theme.id })}
           heroReady={(await approvedStyles(child.id)).includes(HOUSE_STYLE)}
         />
       </div>
@@ -249,7 +270,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
     <div className="space-y-6">
       <h1 className="heading">A new book for {child.nickname || child.firstName}</h1>
       <BookWizard
-        child={{ id: child.id, name: child.nickname || child.firstName, age: child.age, petName: child.petName, friend: friends[0] ?? null, lesson: child.lesson }}
+        child={{ id: child.id, name: child.nickname || child.firstName, age: child.age, petName: child.petName, petType: child.petType, friend: friends[0] ?? null, lesson: child.lesson, picture: faces[child.id] ?? null }}
         themes={themes.map((t) => ({
           id: t.id,
           slug: t.slug,
@@ -260,7 +281,7 @@ export default async function NewBook({ searchParams }: { searchParams: Promise<
           ageRange: t.config.ageRange,
           cast: t.config.supportingCast.map((c) => c.name),
           samples: samples[t.id],
-          starters: t.config.starters,
+          starters: t.config.starters?.map((s) => ({ ...s, sampleHref: wholeSamples[s.id] ?? null })),
         }))}
         defaultReadingLevel={readingLevelForAge(child.age)}
         estimates={estimates}

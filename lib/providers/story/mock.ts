@@ -581,7 +581,8 @@ export class MockStoryProvider implements StoryProvider {
       const stage = stageFor(i, n);
       const k = i - firstIndexOfStage(stage, n);
       const tpl = TEMPLATES[stage][k % TEMPLATES[stage].length];
-      const count = ctx.options.readingLevel === "4-6" ? (i % 2 === 0 ? minS : maxS) : maxS;
+      // One of these lines can hold up to three sentences: a page for the youngest.
+      const count = ctx.options.readingLevel === "2-4" ? 1 : ctx.options.readingLevel === "4-6" ? (i % 2 === 0 ? minS : maxS) : maxS;
       const sentences = tpl.s.slice(0, Math.max(1, Math.min(count, 4))).map((s) => fill(s, v));
       let text = sentences.join(" ");
       if (voiceFor(ctx.options).id === "rhyming-mischief") {

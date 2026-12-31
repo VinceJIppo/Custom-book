@@ -47,20 +47,6 @@ export const STORY_TOKEN_BUDGET = {
 };
 
 /**
- * Per-image high-side prices used for estimates (actual cost is recorded from
- * each response). Gemini: Nano Banana 2.1 is $0.0504 at 2K and $0.113 at 4K;
- * the estimate assumes 4K for every page. OpenAI: token-priced; this is a
- * planning figure for high quality near 4K. Upscaling is local (free).
- */
-export const IMAGE_PRICES: Record<string, { perIllustration: number; perUpscale: number; perSheetOption: number }> = {
-  mock: { perIllustration: 0, perUpscale: 0, perSheetOption: 0 },
-  gemini: { perIllustration: 0.115, perUpscale: 0, perSheetOption: 0.06 },
-  openai: { perIllustration: 0.3, perUpscale: 0, perSheetOption: 0.25 },
-};
-/** Planning figure when the image provider is not configured yet. */
-export const PLANNING_IMAGE_PRICE = { perIllustration: 0.115, perUpscale: 0, perSheetOption: 0.06 };
-
-/**
  * High-side usual cost of one vision check (page check: likeness plus words-vs-picture; or photo
  * check) at Sonnet prices: about 4,000 tokens in (two pictures and the prompt) and up to about 2,000
  * out (thinking and the answer). A check that runs long is cut off and tried again, which can cost
@@ -71,6 +57,6 @@ export const VISION_CHECK_USD: Record<string, number> = { mock: 0, anthropic: 0.
 /**
  * High-side usual cost of the whole-book check (every story page at 640 pixels, its words and plan,
  * then a careful answer): about 15,000 tokens in and up to about 12,000 out at Sonnet prices. Its
- * cost ceiling (lib/credits/hold.ts jobCeilingUsd) bounds a long or retried check.
+ * cost ceiling (lib/spending/hold.ts jobCeilingUsd) bounds a long or retried check.
  */
 export const BOOK_CHECK_USD: Record<string, number> = { mock: 0, anthropic: 0.2 };

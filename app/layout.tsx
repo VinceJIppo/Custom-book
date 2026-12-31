@@ -1,4 +1,3 @@
-import { getCredits } from "@/lib/credits";
 import type { Metadata, Viewport } from "next";
 import "@fontsource/andika/400.css";
 import "@fontsource/andika/400-italic.css";
@@ -24,6 +23,8 @@ import { TIME_ZONE_SCRIPT } from "@/lib/time/format";
 import { saveTimeZone, timeZoneToSave } from "@/lib/time";
 import { afterAnswer } from "@/lib/afterAnswer";
 import { CodeReady } from "@/components/brand/CodeReady";
+import { FeedbackButton } from "@/components/feedback/FeedbackButton";
+import { STEP_BACK_SCRIPT } from "@/components/feedback/stepBack";
 import { RememberInstalledApp } from "@/components/homeScreen/RememberInstalledApp";
 import { KeepInstalledMark } from "@/components/homeScreen/KeepInstalledMark";
 import { unstable_rethrow } from "next/navigation";
@@ -73,19 +74,17 @@ async function headerUser() {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await headerUser();
-  // The header's lookups all at once: the credit balance (getCredits is shared with the page for
-  // this request, lib/credits), the books waiting in the cart (the header links to it while there
+  // The header's lookups all at once: the books waiting in the cart (the header links to it while there
   // are some), and whether the account's time zone needs saving.
-  const [credits, inCart, zone] = user
+  const [inCart, zone] = user
     ? await Promise.all([
-        getCredits(user.id).catch(() => null),
         cartCount(user.id).catch(() => 0),
         timeZoneToSave(user).catch((err) => {
           log.warn("Couldn't read the account's time zone", { err: errorMessage(err) });
           return undefined;
         }),
       ])
-    : [null, 0, undefined];
+    : [0, undefined];
   // An admin's account keeps the browser's time zone for the admin emails that show a clock time
   // (written only when it changed). A customer's account never keeps one (lib/time). The write
   // waits until the page has gone out, so no page waits for it.
@@ -106,6 +105,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: CODE_GUARD_SCRIPT }} />
         {/* The browser's time zone, for the server to show times in it (lib/time). */}
         <script dangerouslySetInnerHTML={{ __html: TIME_ZONE_SCRIPT }} />
+        {/* Hears of a step back before the page's router, for the testers' feedback window. */}
+        <script dangerouslySetInnerHTML={{ __html: STEP_BACK_SCRIPT }} />
       </head>
       <body className="flex min-h-screen flex-col bg-paper font-sans text-ink antialiased">
         <StarSymbol />
@@ -127,7 +128,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 ]
           }
           adminLinks={admin ? ADMIN_MENU_LINKS : undefined}
-          credits={credits?.enabled ? credits.balanceUsd : null}
           signOut={user && signIn ? signOutAction : undefined}
           signInHref={!user && signIn ? "/signin" : undefined}
           email={user?.email}
@@ -138,6 +138,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-10 sm:py-12">{children}</main>
         <SiteFooter signedIn={!!user} />
+        {/* Only for people testing the site (lib/feedback). */}
+        {user?.testerAt && <FeedbackButton />}
         <CodeReady />
         {/* Puts data-app="installed" back if React redraws <html>, so the tips stay hidden inside the app (components/brand/installedApp.ts). */}
         <KeepInstalledMark />

@@ -13,7 +13,7 @@ import { buildBookView } from "@/lib/books/view";
 import { plateOf } from "@/lib/books/set";
 import { drainQueue } from "@/lib/jobs/runner";
 import { maybeFinalizeBook } from "@/lib/jobs/handlers/finalize";
-import { artDirectionUsd, bookSpentSoFar, heldUsd } from "@/lib/credits/hold";
+import { artDirectionUsd, bookSpentSoFar, heldUsd } from "@/lib/spending/hold";
 import { resetProviders } from "@/lib/providers/registry";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
@@ -27,7 +27,7 @@ import type { ArtInputPage, StoryContext } from "@/lib/providers/story/types";
 import type { BookCheckInput, VisionProvider } from "@/lib/providers/vision/types";
 import type { Outline, Scene } from "@/lib/schemas/story";
 import { PermanentProviderError, type ImageData } from "@/lib/providers/types";
-import { LOCK_BUSY, SITE_BUSY } from "@/lib/credits/lock";
+import { LOCK_BUSY, SITE_BUSY } from "@/lib/spending/lock";
 import { holdSiteLock, makeUser, resetDb } from "./helpers";
 
 const ADMIN = "owner@storystar.test";
@@ -413,15 +413,15 @@ describe("an admin redraws the whole book", () => {
     };
     const estimate = await atGeminiPrices(async () => wholeRedrawEstimate(12));
     // The new plans, 13 pictures, their checks and usual redraws, the set picture, and the look at the whole book.
-    expect(estimate.lines.map((l) => l.usd)).toEqual([
-      Math.round(artDirectionUsd(12) * 100) / 100,
-      1.5,
-      0,
-      Math.round((17 * 0.02 + 4 * 0.115) * 100) / 100,
-      Math.round((0.115 + 0.02) * 100) / 100,
-      Math.round((0.2 + 2 * (0.115 + 0.02)) * 100) / 100,
-    ]);
-    expect(estimate.totalUsd).toBeGreaterThan(3);
+    // At the site's 2K: $0.0504 a picture and up to 5 reference pictures at $0.0017. The set picture is 1K.
+    const page = 0.0504 + 5 * 0.0017;
+    const cents = (n: number) => Math.round(n * 100) / 100;
+    expect(estimate.lines.map((l) => l.usd)).toEqual([cents(artDirectionUsd(12)), cents(13 * page), 0, cents(17 * 0.02 + 4 * page), cents(0.0336 + 0.0017 + 0.02), cents(0.2 + 2 * (page + 0.02))]);
+    expect(estimate.totalUsd).toBeGreaterThan(2);
+    // A big family's book also has crowded pages to mend and longer picture plans.
+    const family = await atGeminiPrices(async () => wholeRedrawEstimate(12, 9));
+    expect(family.lines.some((l) => /^Family fix passes/.test(l.label))).toBe(true);
+    expect(family.totalUsd).toBeGreaterThan(estimate.totalUsd + 0.5);
 
     // Over today's budget (admins are held to it here): refused with a plain message, and nothing changes.
     setEnv({ DAILY_COST_CAP_USD: "2" });
@@ -441,6 +441,22 @@ describe("an admin redraws the whole book", () => {
     await drainQueue();
     expect((await bookOf(bookId)).status).toBe("ready");
     expect(await heldUsd(adminId)).toBe(0);
+  });
+
+  it("holds a big family's whole redraw with its crowded pages", async () => {
+    const bookId = await finishedBook();
+    await db.book.update({ where: { id: bookId }, data: { castSnapshot: [{}, {}, {}, {}, {}] } });
+    setEnv({ DAILY_COST_CAP_USD: "50", IMAGE_PROVIDER: "gemini" });
+    try {
+      const family = wholeRedrawEstimate(12, 5).totalUsd;
+      expect(family).toBeGreaterThan(wholeRedrawEstimate(12).totalUsd + 0.5);
+      const spent = await bookSpentSoFar(bookId);
+      expect(await redrawWholeBook(adminId, bookId, 0)).toEqual({ ok: true, pictures: 13, estimateUsd: family });
+      expect((await bookOf(bookId)).estimatedCostUsd).toBeCloseTo(spent + family, 9);
+    } finally {
+      delete process.env.IMAGE_PROVIDER;
+      resetConfigCache();
+    }
   });
 
   it("starts at most one whole redraw for a double click or a retried request", async () => {

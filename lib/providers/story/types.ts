@@ -1,6 +1,7 @@
 import type { CastMemberSnapshot, ChildSnapshot, ProfileSubject } from "../../schemas/child";
 import type { BookOptions } from "../../schemas/book";
 import type { ThemeConfig } from "../../schemas/theme";
+import type { VoiceId } from "../../schemas/voices";
 import type { CharacterBible, EditorReport, Outline, Scene, SetSheet, StoryLayout, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
 import type { StoryCard, StoryFeel, StoryVoice } from "../../schemas/storyMaker";
 import type { ImageData, WithUsage } from "../types";
@@ -12,6 +13,8 @@ export interface StoryContext {
   cast?: CastMemberSnapshot[];
   theme: ThemeConfig;
   options: BookOptions;
+  /** Prose that is put into this voice's verse once it is right: it stays short enough to fit (verseShape). */
+  forVerse?: VoiceId;
   /** How the real people look, from their approved character sheets (name -> description). */
   appearance?: { hero?: string; people?: Record<string, string> };
 }

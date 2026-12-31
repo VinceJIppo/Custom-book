@@ -1,14 +1,44 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { DEFAULT_MAX_CAST, familyPartFor, familyPartLabels, type FamilyParts } from "@/lib/schemas/theme";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
+import type { Portrait } from "@/lib/books/thumbs";
+import { PersonPicture } from "./PersonPicture";
+
+/** The heading's id: where a story picked from its sample goes on to (SampleReader.tsx). */
+export const CAST_HEADING = "who-else";
+
+/** By a form's button while the question isn't answered (CastPicker's onAnswered): why it is greyed out. */
+export function CastNeeded({ id }: { id: string }) {
+  return (
+    <p id={id} className="body-s text-ink-muted" data-testid="cast-needed">
+      To go on,{" "}
+      <button
+        type="button"
+        className="ss-link"
+        onClick={() => {
+          const question = document.getElementById(CAST_HEADING);
+          question?.scrollIntoView({ block: "start", behavior: "instant" });
+          question?.focus({ preventScroll: true });
+        }}
+      >
+        choose who else is in the story
+      </button>{" "}
+      or tick &quot;No additional characters&quot;.
+    </p>
+  );
+}
 
 export interface CastOption {
   id: string;
+  /** What they are called in books: the nickname when there is one. */
   name: string;
+  firstName?: string;
+  /** Their character's face, beside the name (two people can have the same one). None: their initial. */
+  picture?: Portrait | null;
   /** "Mom", "Grandpa", "child, 7", "newborn", or a pet's kind of animal ("dog") */
   label: string;
   kind: "child" | "grownup" | "pet";
@@ -89,24 +119,39 @@ function listWords(items: string[]) {
   return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-/** Pick other real people for the book, their part, who the story centers on, and what it's about. */
+/**
+ * Pick other real people for the book, their part, who the story centers on, and what it's about.
+ * The pet and best friend typed on the child's profile (a name, no profile of their own) are on the
+ * list too. An answer is required: at least one of them all, or "No additional characters". The form's
+ * button stays greyed out until there is one (onAnswered). A browser that opens the page again keeps no old
+ * ticks (autoComplete off): they would show without being counted.
+ */
 export function CastPicker({
   heroId,
   heroName,
+  heroPicture,
   heroAge,
   heroNewborn = false,
   heroPet = false,
   heroGrandparent = false,
   max = DEFAULT_MAX_CAST,
   people,
+  petName,
+  petType,
+  friend,
   style,
   needsCharacter,
   showAbout = true,
   step,
   storyParts,
+  familyDog = false,
+  storyId,
+  onAnswered,
 }: {
   heroId: string;
   heroName: string;
+  /** The hero's own character, beside their name in "Who is the story mostly about?". */
+  heroPicture?: Portrait | null;
   heroAge?: number;
   /** The hero is a newborn baby (nobody can be younger). */
   heroNewborn?: boolean;
@@ -117,16 +162,46 @@ export function CastPicker({
   /** How many other people the chosen story has room for (most have 3; a story for grandparents has more). */
   max?: number;
   people: CastOption[];
+  /** The pet and best friend typed on the child's profile. */
+  petName?: string | null;
+  petType?: string | null;
+  friend?: string | null;
   style: string | null;
   needsCharacter: boolean;
   /** The simple book form picks a ready-made story, so it leaves this out. */ showAbout?: boolean;
   /** A step number to put before the heading, when the picker is one numbered step of a form. */ step?: number;
   /** The base story's parts for family members: shown as the hint and as each person's default part. */
   storyParts?: FamilyParts | null;
+  /** The family's own dog leads the story (ThemeConfig.familyDog), so the words ask for it. */
+  familyDog?: boolean;
+  /** The story picked so far: still picked after going to add someone and coming back. */
+  storyId?: string;
+  /** Told whether the question has its answer, now and at every change. */
+  onAnswered: (answered: boolean) => void;
 }) {
   const [pickedAll, setPicked] = useState<string[]>([]);
+  const [nobody, setNobody] = useState(false);
   // Picks past the story's room are dropped (the form only ever offers stories with the same room today).
-  const picked = pickedAll.slice(0, max);
+  // "No additional characters" sets every pick aside; unticking it brings them back.
+  const picked = nobody ? [] : pickedAll.slice(0, max);
+  // A pet or a child with that name on the list is the same one, with a profile of their own.
+  const same = (a: string | undefined, b: string) => a?.trim().toLowerCase() === b.trim().toLowerCase();
+  const typed = [
+    { field: "includePet", kind: "pet", name: petName, label: petType || "pet" },
+    { field: "includeFriend", kind: "child", name: friend, label: "best friend" },
+  ].filter((t) => t.name && !people.some((p) => p.kind === t.kind && (same(p.name, t.name!) || same(p.firstName, t.name!))));
+  const [typedAll, setTyped] = useState<string[]>([]);
+  const typedPicked = nobody ? [] : typedAll;
+  const answered = nobody || picked.length + typedPicked.length > 0;
+  useEffect(() => onAnswered(answered), [answered, onAnswered]);
+  // Kept while a pick is set aside, so it comes back whole.
+  const [parts, setParts] = useState<Record<string, string>>({});
+  const [spotlight, setSpotlight] = useState(heroId);
+  const pick = (ids: string[], typedFields = typedPicked) => {
+    setPicked(ids);
+    setTyped(typedFields);
+    setNobody(false);
+  };
   const big = max > DEFAULT_MAX_CAST;
   const [about, setAbout] = useState("");
   // A story with room for the whole family shows everyone at once.
@@ -134,11 +209,15 @@ export function CastPicker({
   // "Add family members" comes back to this book page afterwards. Until that page is live
   // (lib/features.ts), the link stays "Add a grown-up" and the copy names no pets.
   const path = usePathname();
-  const query = useSearchParams().toString();
+  const params = new URLSearchParams(useSearchParams());
+  if (storyId) params.set("story", storyId);
+  const query = params.toString();
   const addPeople = FAMILY_EXTRAS_LIVE ? `/people/new?returnTo=${encodeURIComponent(query ? `${path}?${query}` : path)}` : "/people/new";
   // Grown-ups first, then other children, then pets; long lists collapse.
   const ORDER = { grownup: 0, child: 1, pet: 2 } as const;
   const sorted = [...people].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]);
+  // The color behind the initial of someone not drawn yet: the same wherever they are shown here.
+  const colorOf = (id: string) => (id === heroId ? sorted.length + typed.length : sorted.findIndex((p) => p.id === id));
   const LIMIT = 6;
   const visible = showAll
     ? sorted
@@ -153,30 +232,45 @@ export function CastPicker({
   const countRef = useRef<HTMLParagraphElement>(null);
   const pickAllKids = () => {
     const rest = kids.filter((k) => !picked.includes(k.id)).map((k) => k.id);
-    setPicked([...picked, ...rest].slice(0, max));
+    pick([...picked, ...rest].slice(0, max));
     requestAnimationFrame(() => countRef.current?.focus());
   };
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="title">{step ? `${step}. ` : ""}Who else is in the story?</h2>
+        <h2 id={CAST_HEADING} tabIndex={-1} className="title scroll-mt-6">{step ? `${step}. ` : ""}Who else is in the story?</h2>
+        {/* A grandparent star is the adult in their own story. */}
+        {!heroGrandparent && (
+          <div className="ss-note my-3 flex flex-wrap items-center justify-between gap-3" data-testid="grown-up-advice">
+            <p className="min-w-0 flex-1 basis-60">
+              <strong>We recommend adding a grown-up.</strong> Stories turn out best with at least one adult in them, like a parent or a grandparent.
+            </p>
+            {!people.some((p) => p.kind === "grownup") && (
+              <Link href={addPeople} className="ss-btn ss-btn--secondary ss-btn--sm" data-testid="add-grown-up">
+                Add a grown-up
+              </Link>
+            )}
+          </div>
+        )}
         <p className="body-s text-ink-muted">
           {step ? `${heroName} is the star. ` : ""}
+          {people.length + typed.length > 0 && !heroGrandparent ? "Choose one or more below. " : ""}
+          {familyDog ? `This story is told from your dog's side, so ${typed.some((t) => t.kind === "pet") || people.some((p) => p.kind === "pet") ? "choose" : "add"} your dog too. ` : ""}
           {heroGrandparent
             ? `Add the grandkids, their parents and the other grandparent: up to ${max} people. We plan every grandkid you pick into the pictures, even on pages whose words don't name them, and we never make up family members.`
             : partLabels.length
-            ? `Optional. This story has a part for ${listWords(partLabels)} if you add them. It works just as well without, and we never make up family members.`
+            ? `This story has a part for ${listWords(partLabels)} if you add them. We never make up family members.`
             : heroPet
-              ? `Optional. Add the family ${heroName} comes home to: a child, a grown-up or another pet.`
+              ? `Add the family ${heroName} comes home to: a child, a grown-up or another pet.`
               : FAMILY_EXTRAS_LIVE
-              ? "Optional. Add a parent, grandparent, sibling or pet."
-              : "Optional. Add a parent, grandparent or sibling."}{" "}
+              ? "Add a parent, grandparent, sibling or pet."
+              : "Add a parent, grandparent or sibling."}{" "}
           <Link href={addPeople} className="ss-link">
             {FAMILY_EXTRAS_LIVE ? "Add family members" : "Add a grown-up"}
           </Link>
         </p>
       </div>
-      {people.length === 0 ? (
+      {people.length === 0 ? typed.length === 0 && (
         <p className="ss-card ss-card--sunk text-sm">
           {heroGrandparent
             ? `No one else yet. Add the grandkids (and their parents if you like) to make a story about them and ${heroName} together.`
@@ -214,12 +308,13 @@ export function CastPicker({
                 <label className="flex min-h-11 cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"
+                    autoComplete="off"
                     name="cast"
                     value={p.id}
                     checked={on}
                     disabled={!on && picked.length >= max}
                     onChange={(e) =>
-                      setPicked(
+                      pick(
                         e.target.checked
                           ? [...picked, p.id]
                           : picked.filter((x) => x !== p.id),
@@ -228,11 +323,16 @@ export function CastPicker({
                     className="ss-check shrink-0"
                     data-testid={`cast-${p.name}`}
                   />
-                  <span className="min-w-0">
-                    <span className="font-semibold">{p.name}</span>{" "}
-                    <span className="text-sm text-ink-muted">
-                      {p.label}
+                  <PersonPicture name={p.name} picture={p.picture} index={colorOf(p.id)} className="size-11 text-lg ring-1 ring-line" />
+                  {/* With no room for both on one line, the pill goes under the name instead of squeezing it. */}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <span className="max-w-full break-words">
+                      <span className="font-semibold">{p.name}</span>{" "}
+                      <span className="text-sm text-ink-muted">
+                        {p.label}
+                      </span>
                     </span>
+                    {p.kind === "grownup" && !heroGrandparent && <span className="ss-pill shrink-0">Recommended</span>}
                   </span>
                 </label>
                 {on && (() => {
@@ -244,6 +344,8 @@ export function CastPicker({
                       </span>
                       <textarea
                         name={`part_${p.id}`}
+                        value={parts[p.id] ?? ""}
+                        onChange={(e) => setParts({ ...parts, [p.id]: e.target.value })}
                         maxLength={300}
                         rows={storyPartFor(p) ? 4 : 2}
                         className={input}
@@ -288,6 +390,40 @@ export function CastPicker({
           Show all {sorted.length} people
         </button>
       )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {typed.map((t, i) => (
+          <div key={t.field} className="ss-option min-w-0 cursor-default">
+            <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                autoComplete="off"
+                name={t.field}
+                checked={typedPicked.includes(t.field)}
+                onChange={(e) => pick(picked, e.target.checked ? [...typedPicked, t.field] : typedPicked.filter((x) => x !== t.field))}
+                className="ss-check shrink-0"
+                data-testid={t.field}
+              />
+              <PersonPicture name={t.name!} index={sorted.length + i} className="size-11 text-lg ring-1 ring-line" />
+              <span className="min-w-0 break-words">
+                <span className="font-semibold">{t.name}</span> <span className="text-sm text-ink-muted">{t.label}</span>
+              </span>
+            </label>
+          </div>
+        ))}
+        <div className="ss-option min-w-0 cursor-default">
+          <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              autoComplete="off"
+              checked={nobody}
+              onChange={(e) => setNobody(e.target.checked)}
+              className="ss-check shrink-0"
+              data-testid="no-additional-characters"
+            />
+            <span className="min-w-0 font-semibold">No additional characters</span>
+          </label>
+        </div>
+      </div>
       {/* A pet's own book is always about the pet, and a grandparent's about the grandparents. */}
       {chosen.length > 0 && !heroPet && !heroGrandparent && (
         <fieldset className="min-w-0 space-y-2">
@@ -295,7 +431,7 @@ export function CastPicker({
             Who is the story mostly about?
           </legend>
           <div className="flex flex-wrap gap-3">
-            {[{ id: heroId, name: heroName }, ...chosen].map((p, i) => (
+            {[{ id: heroId, name: heroName, picture: heroPicture }, ...chosen].map((p) => (
               <label
                 key={p.id}
                 className="ss-option min-h-11 items-center gap-2 rounded-full py-1.5 font-semibold"
@@ -304,9 +440,11 @@ export function CastPicker({
                   type="radio"
                   name="spotlightId"
                   value={p.id}
-                  defaultChecked={i === 0}
+                  checked={p.id === (chosen.some((c) => c.id === spotlight) ? spotlight : heroId)}
+                  onChange={() => setSpotlight(p.id)}
                   className="ss-check"
                 />
+                <PersonPicture name={p.name} picture={p.picture} index={colorOf(p.id)} className="size-8 text-sm ring-1 ring-line" />
                 {p.name}
               </label>
             ))}

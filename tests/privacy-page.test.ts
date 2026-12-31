@@ -125,9 +125,9 @@ describe("the privacy policy page", () => {
   it("says how long we keep messages, order records, the records that stop misuse and backups, as the owner decided", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
-      "Last updated December 21, 2026.",
+      "Last updated December 31, 2026.",
       "our database backups may keep deleted records for up to 7 days before they roll off.",
-      "Records of paid orders and credit packs: 7 years, for our accounts and taxes.",
+      "Records of paid orders: 7 years, for our accounts and taxes.",
       "Messages you send us, with their photos: 12 months after the conversation ends.",
       "We delete those copies when you ask, and otherwise 12 months after the conversation ends.",
       "The records we keep after an account is deleted to stop misuse (the scrambled copy of the email address, the sign-up record and the log of what the AI work cost): 2 years.",
@@ -143,15 +143,18 @@ describe("the privacy policy page", () => {
     for (const s of [
       // Every Contact us message is also emailed to the support inbox (sendSupportInboxEmail), through Cloudflare Email Routing.
       "Each message is also emailed to our support inbox, without its photos.",
-      "Cloudflare's Email Routing also forwards the email you send to our contact address, and the copy of each Contact us message, to our support inbox.",
+      "Cloudflare's Email Routing also forwards the email you send to our contact address, the copy of each Contact us message, and the problems and answers about pictures our testers send, to our support inbox.",
       "Our support inbox is hosted by Apple (iCloud Mail).",
       // LoginToken keeps the address typed; the worker's pruneSignInRecords deletes it.
       "even if you never use the link or make an account",
       "the email address it was sent to are deleted together about an hour after the email was sent",
       // The code's HMAC and tries are on the same row (pruneSignInRecords), the tries per address in RateEvent.
       "we keep only scrambled copies of them, never the code itself, and how many times the code was tried",
-      // Expired unpaid orders keep the address until the account or the book's person is deleted.
-      "Checkouts you started but didn't pay for, with their address, phone number, delivery email and any gift note: until you delete your account",
+      // Expired unpaid orders keep the address until the account, the book or its person is deleted.
+      "Checkouts you started but didn't pay for, with their address, phone number, delivery email and any gift note: until you delete your account or a book in them, or use Delete everything",
+      // One book at a time (lib/books/deleteBook.ts).
+      "\u201CDelete this book\u201D erases its story, pictures and print files straight away",
+      "can't be deleted while a print order still needs it",
       "any custom themes you make and the words you used for them",
       "if a new account is held for review, the automatic reasons why",
       // luluClaimText: the parent's words, order and tracking details and 7-day photo links.
@@ -192,7 +195,7 @@ describe("the installed app, in the privacy policy", () => {
     }
     expect(t).not.toContain("the only cookies we set keep you signed in and show times in your own time zone.");
     // The page's date already is the day of this change.
-    expect(t).toContain("Last updated December 21, 2026.");
+    expect(t).toContain("Last updated December 31, 2026.");
   });
 });
 
@@ -268,6 +271,57 @@ describe("adding your family from photos, in the privacy policy", () => {
       "your photo sorts and the record of the permission you gave for them",
       `or about 2 hours after the sort's ${getConfig().FAMILY_PHOTOS_RUN_HOURS} hours run out.`,
       "December 20, 2026: adding your family from photos is now open to everyone",
+    ]) {
+      expect(t, s).toContain(s);
+    }
+  });
+
+  it("explains who can open a digital gift, how to turn it off and what we never ask", () => {
+    const t = text(privacy()).replace(/\s+/g, " ");
+    for (const s of [
+      "Anyone who has the link can open the book without an account, and pass the link on",
+      "They never see your photos, your email address, your order or any other book.",
+      "the link works until you turn it off on the page where you made it",
+      "so we never ask for the other person's phone number or email address, and we don't record who opens it.",
+      "The one exception is a digital gift you choose to send, which works until you turn it off.",
+      "to show a book you send as a digital gift to anyone who has its link;",
+      "to print the ones you order and, if you send a book as a digital gift, to show it to anyone who has the link.",
+      "Children can't have accounts: what we know about a child comes from their parent or guardian.",
+      "Several books in one link: from an order with more than one book",
+      "ss-presents (saved in the browser of whoever opens a gift link with several books)",
+      "December 27, 2026: after you order, we ask how you heard about us.",
+      "we keep the answer you picked with the order.",
+      "December 25, 2026: one gift link can now hold several books from an order",
+      "December 24, 2026: you can now send a book as a digital gift",
+      "December 21, 2026: each sign-in email now has a 6-digit code",
+    ]) {
+      expect(t, s).toContain(s);
+    }
+    expect(privacy()).toContain('id="digital-gifts"');
+  });
+
+  it("says what testers' feedback holds, who sees it and how long it is kept", () => {
+    const t = text(privacy()).replace(/\s+/g, " ");
+    for (const s of [
+      "Helping us test StoryStar: only if you've agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add",
+      "only our own team sees it, and it is never emailed. When you report a problem or answer our question about the pictures, our support inbox gets an email with your words, your email address, the page and book it was about and what you were using, but never the screenshots or our copy of the book.",
+      "which questions you answered or skipped and when we told you something was fixed.",
+      "our replies, a note when something you told us about is fixed, and confirmation that an account was deleted;",
+      "it also receives the words of each problem you report and of your answers about the pictures, with your email address, the page and book it was about and what you were using.",
+      "The email copies of your messages, and of what you told us as a tester, in our support inbox are deleted as described below.",
+      "We delete those emails when you ask, and otherwise 12 months after you sent the feedback.",
+      "to fix and improve StoryStar with what our testers tell us;",
+      "books, orders, messages and testers' feedback) and our server logs.",
+      "photos attached to messages and testers' screenshots.",
+      "the messages and any feedback you sent us",
+      "Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us.",
+      "December 30, 2026: some families help us test StoryStar.",
+      "If you delete books, we keep how many of them had a story, only the number, until you delete your account.",
+      // Neither deleting a book nor a child takes it along, and one noted under a name is on no account.
+      "Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.",
+      "Messages you sent us, with their photos, and what you told us as a tester stay until you delete your account or ask us.",
+      "If you help us test StoryStar, we also use what you tell us, which may mention or show your child, to improve it.",
+      "erases it all, except records of paid orders, the number of stories in books you deleted, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us. Their email copies in our support inbox go when you ask us, or after 12 months, as described above.",
     ]) {
       expect(t, s).toContain(s);
     }
@@ -380,7 +434,7 @@ describe("the homepage questions", () => {
     const html = render(createElement(Landing, { signedIn: false, startHref: "/signin" }));
     const t = text(html).replace(/\s+/g, " ");
     expect(t).toContain(
-      "Lulu, our print partner, usually prints each book in 3 to 5 business days. Then it ships at the speed you choose at checkout, from standard mail to overnight, and checkout shows the estimated arrival dates for each option. Gift orders can ship straight to the lucky reader.",
+      "Lulu, our print partner, makes each book to order. Printing starts when you approve your finished book, or 72 hours after it is finished, and can be as quick as 3-5 business days, but may be delayed during holiday seasons. Then it ships at the speed you choose at checkout, from standard mail to overnight. Gift orders can ship straight to the lucky reader.",
     );
     expect(t).not.toContain("[YOUR SHIPPING WINDOW]");
     expect(html).toContain('href="/privacy#photos">Read how we handle photos</a>');

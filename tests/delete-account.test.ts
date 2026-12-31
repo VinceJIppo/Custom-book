@@ -16,8 +16,7 @@ import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { MockImageProvider } from "@/lib/providers/image/mock";
 import { enqueue } from "@/lib/jobs/queue";
 import { startCheckout } from "@/lib/orders/service";
-import { getCredits, grantCredits } from "@/lib/credits";
-import { startCreditPurchase } from "@/lib/credits/purchase";
+import { freeAllowanceLeft } from "@/lib/spending";
 import { hashToken, normalizeEmail, redeemSignInLink, userForSession } from "@/lib/auth/magicLink";
 import { deleteAccount, deletionBlockers, sweepDeletedAccount, userPrefix } from "@/lib/accounts/deleteAccount";
 import { deletedEmailFor, deletedEmailHash, isDeletedEmail } from "@/lib/accounts/deleted";
@@ -45,7 +44,6 @@ describe("deleting an account", () => {
   let email: MockEmailProvider;
 
   beforeEach(async () => {
-    setEnv({ CREDITS_ENABLED: "true" });
     email = new MockEmailProvider();
     resetProviders({ printRouter: new PrintRouter([new MockPrintProvider(60)]), payment: new MockPaymentProvider(), email });
     await resetDb();
@@ -75,7 +73,7 @@ describe("deleting an account", () => {
     exportId = exp.id;
   });
   afterEach(() => {
-    setEnv({ CREDITS_ENABLED: "false" });
+    setEnv({ PAY_FIRST: "false" });
     resetProviders();
   });
 
@@ -94,17 +92,16 @@ describe("deleting an account", () => {
     const unpaid = await startCheckout(userId, { bookId, exportId, address, shippingLevel: "MAIL" });
     if (!unpaid.ok) throw new Error(unpaid.message);
     const unpaidOrder = await db.order.findUniqueOrThrow({ where: { id: unpaid.orderId } });
-    const pack = await startCreditPurchase(userId, 10);
-    if (!pack.ok) throw new Error(pack.message);
-    const packSession = (await db.creditPurchase.findFirstOrThrow({ where: { userId, status: "awaiting_payment" } })).checkoutSessionId!;
+    // From when accounts had credits: a pack that was paid for, and a gift.
     const paidPack = await db.creditPurchase.create({ data: { userId, amountUsd: 20, priceCents: 2000, status: "paid", paymentProvider: "mock", paidAt: new Date(), paymentRef: "mock_pi_1" } });
-    await grantCredits(userId, 3, "admin", { sourceKey: "admin:test", note: "gift" });
+    await db.creditEntry.create({ data: { userId, kind: "grant", amountUsd: 3, note: "gift" } });
+    await db.creditLot.create({ data: { userId, kind: "admin", amountUsd: 3, remainingUsd: 3, expiresAt: new Date(Date.now() + 86400_000) } });
     const theme = await db.theme.create({ data: { slug: "bees", name: "Buzzy Garden", config: {}, ownerId: userId } });
     await db.session.create({ data: { tokenHash: hashToken("session-token"), userId, expiresAt: new Date(Date.now() + 86400_000) } });
     await db.loginToken.create({ data: { email: EMAIL, tokenHash: hashToken("link-token"), expiresAt: new Date(Date.now() + 600_000) } });
 
     // It once waited for approval and was named in an "accounts are waiting" email, and opened the home screen app.
-    await db.user.update({ where: { id: userId }, data: { approvalRequestedAt: new Date(), approvalReportedAt: new Date(), homeScreenAppAt: new Date() } });
+    await db.user.update({ where: { id: userId }, data: { approvalRequestedAt: new Date(), approvalReportedAt: new Date(), homeScreenAppAt: new Date(), storiesDeleted: 2 } });
 
     const r = await deleteAccount(userId);
     expect(r).toMatchObject({ ok: true, emailed: true });
@@ -127,7 +124,6 @@ describe("deleting an account", () => {
     // The open checkouts can no longer be paid.
     const payment = getPaymentProvider() as MockPaymentProvider;
     expect(payment.pay(unpaidOrder.checkoutSessionId!)).toBeNull();
-    expect(payment.pay(packSession)).toBeNull();
     // Records: paid order and paid pack stay, with no book link, gift note or print files.
     const kept = await db.order.findUniqueOrThrow({ where: { id: paid.id } });
     expect(kept).toMatchObject({ bookId: null, giftNote: null, interiorPdfKey: null, status: "delivered", bookTitle: "Oliver and the Lost Little Star", totalCents: 3000 });
@@ -137,7 +133,7 @@ describe("deleting an account", () => {
     // The account row only holds those records now.
     const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
     expect(user.email).toBe(deletedEmailFor(userId));
-    expect(user).toMatchObject({ name: null, ageConfirmedAt: null, approvalRequestedAt: null, approvalReportedAt: null, homeScreenAppAt: null, deletedEmailHash: deletedEmailHash(EMAIL) });
+    expect(user).toMatchObject({ name: null, ageConfirmedAt: null, approvalRequestedAt: null, approvalReportedAt: null, homeScreenAppAt: null, storiesDeleted: 0, deletedEmailHash: deletedEmailHash(EMAIL) });
     expect(user.deletedAt).toBeInstanceOf(Date);
     expect(JSON.stringify(user)).not.toContain(EMAIL);
     // No counts of what was made are kept any more.
@@ -152,7 +148,7 @@ describe("deleting an account", () => {
   it("waits while a printed book is still on its way, and deletes nothing", async () => {
     const order = await deliveredOrder();
     await db.order.update({ where: { id: order.id }, data: { status: "in_production" } });
-    expect(await deletionBlockers(userId)).toEqual([{ orderId: order.id, title: "Oliver and the Lost Little Star", status: "in_production", label: "Printing" }]);
+    expect(await deletionBlockers(userId)).toEqual([{ orderId: order.id, title: "Oliver and the Lost Little Star", status: "in_production", label: "Printing", waiting: false }]);
     const r = await deleteAccount(userId);
     expect(r).toMatchObject({ ok: false, reason: "open_orders" });
     expect(await db.childProfile.count({ where: { userId } })).toBe(1);
@@ -265,13 +261,14 @@ describe("deleting an account", () => {
     }
   });
 
-  it("a new account with the same email starts without the welcome credits", async () => {
+  it("a new account with the same email starts with half the free drawings", async () => {
+    setEnv({ PAY_FIRST: "true" });
     expect((await deleteAccount(userId)).ok).toBe(true);
     const again = await makeUser(EMAIL);
-    expect((await getCredits(again.id)).balanceUsd).toBe(0);
-    // Someone else still gets theirs.
+    expect(await freeAllowanceLeft(again)).toBe(1);
+    // Someone else still gets them all.
     const other = await makeUser("someone@example.com");
-    expect((await getCredits(other.id)).balanceUsd).toBe(5);
+    expect(await freeAllowanceLeft(other)).toBe(2);
   });
 
   it("a deleted account can't sign in, even with an old session", async () => {

@@ -7,8 +7,9 @@
  *   plans (scenes, layouts, cover) before the pictures start.
  */
 import { Prisma, type Book, type GenerationJob } from "@prisma/client";
-import { LOCK_BUSY, withMoneyLock } from "../credits/lock";
+import { LOCK_BUSY, withMoneyLock } from "../spending/lock";
 import { db } from "../db";
+import { changesProblem, countChanges } from "./paid";
 import { enqueue } from "../jobs/queue";
 import { getStoryProvider } from "../providers/registry";
 import { addCost, afterPaid, PermanentProviderError } from "../providers/types";
@@ -18,7 +19,7 @@ import { storyContextWithLooks } from "./appearance";
 import { checkNote, restoreVersion, snapshotPage, underBudget } from "./pages";
 import { applyPlans, newBookCheckKey, planNames, withEveryGrandkid } from "./state";
 import { BUSY_MESSAGE, oneAtATime } from "../cost/inlineGuard";
-import { bookSpentSoFar } from "../credits/hold";
+import { bookSpentSoFar } from "../spending/hold";
 
 /** A high-side figure for writing the whole story again (plan and words). */
 const STORY_REWRITE_USD = 1.2;
@@ -26,7 +27,7 @@ const STORY_REWRITE_USD = 1.2;
 const PAGES_REWRITE_USD = 0.15;
 import { queuePictures } from "./pictures";
 import { settleLayouts } from "./paginate";
-import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
+import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../spending/spend";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
 import type { JobOutcome } from "../jobs/types";
@@ -42,15 +43,16 @@ async function reviewingBook(userId: string, bookId: string) {
 }
 
 async function recordSpend(tx: Prisma.TransactionClient, book: Book, note: string, usage: { provider: string; costUsd: number }) {
-  // Its cost counts against the book and the parent's credits.
+  // Its cost counts against the book.
   await recordInlineSpend(book.userId, "page.revise", usage, { bookId: book.id, payload: { note, scope: "story" } }, tx);
 }
 
-async function vetNote(userId: string, raw: string, usd: number): Promise<string | { error: string }> {
+async function vetNote(userId: string, bookId: string, raw: string, usd: number): Promise<string | { error: string }> {
   const note = raw.trim().replace(/\s+/g, " ").slice(0, 600);
   if (!note) return { error: "Tell us what you'd like to change." };
   // The free checks first, then the (paid) word check.
-  const budget = await underBudget(userId, usd);
+  const owner = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+  const budget = (await underBudget(userId, usd, bookId)) ?? (await changesProblem(owner.email, bookId, "rewrite"));
   if (budget) return { error: budget };
   const problem = await checkNote(note, userId);
   if (problem) return { error: problem };
@@ -59,7 +61,7 @@ async function vetNote(userId: string, raw: string, usd: number): Promise<string
 
 /** Starts the story over from the parent's notes: a new plan and manuscript, then back to review. */
 export async function rewriteWholeStory(userId: string, bookId: string, instruction: string): Promise<ReviewResult> {
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ReviewResult, () => rewriteWholeStoryLocked(userId, bookId, instruction));
 }
 
@@ -67,7 +69,7 @@ async function rewriteWholeStoryLocked(userId: string, bookId: string, instructi
   const found = await reviewingBook(userId, bookId);
   if ("error" in found) return { ok: false, message: found.error! };
   const { book } = found;
-  const note = await vetNote(userId, instruction, STORY_REWRITE_USD);
+  const note = await vetNote(userId, book.id, instruction, STORY_REWRITE_USD);
   if (typeof note !== "string") return { ok: false, message: note.error };
   // What the book may still cost from here: what it has spent plus a new story (the hold).
   const estimatedCostUsd = (await bookSpentSoFar(book.id)) + STORY_REWRITE_USD;
@@ -78,6 +80,7 @@ async function rewriteWholeStoryLocked(userId: string, bookId: string, instructi
   };
   await db.$transaction(async (tx) => {
     await tx.page.deleteMany({ where: { bookId: book.id } });
+    await countChanges(tx, book.id, "rewrite");
     await tx.book.update({ where: { id: book.id }, data: { status: "generating", outline: Prisma.DbNull, coverImageKey: null, options: options as Prisma.InputJsonValue, estimatedCostUsd } });
     await recordSpend(tx, book, `Whole story: ${note}`, { provider: getStoryProvider().name, costUsd: 0 });
     await enqueue("book.outline", {}, { userId: book.userId, bookId: book.id }, tx);
@@ -87,7 +90,7 @@ async function rewriteWholeStoryLocked(userId: string, bookId: string, instructi
 
 /** Rewrites pages from..to from the parent's notes. The other pages stay exactly as they are. */
 export async function rewritePageRange(userId: string, bookId: string, from: number, to: number, instruction: string): Promise<ReviewResult> {
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ReviewResult, () => rewritePageRangeLocked(userId, bookId, from, to, instruction));
 }
 
@@ -102,7 +105,7 @@ async function rewritePageRangeLocked(userId: string, bookId: string, from: numb
   // Free refusals before vetNote, which ends in the (paid) word check.
   const outline = outlineFor(book);
   if (!outline) return { ok: false, message: "This story has no plan to work from. Rewrite the whole story instead." };
-  const note = await vetNote(userId, instruction, PAGES_REWRITE_USD);
+  const note = await vetNote(userId, book.id, instruction, PAGES_REWRITE_USD);
   if (typeof note !== "string") return { ok: false, message: note.error };
   const ctx = await storyContextWithLooks(book, storyContextFor(book));
   const target = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
@@ -146,6 +149,7 @@ async function rewritePageRangeLocked(userId: string, bookId: string, from: numb
         await snapshotPage(page.id, `${tag}: ${note}`, tx);
         await tx.page.update({ where: { id: page.id }, data: { text: c.text } });
       }
+      await countChanges(tx, book.id, "rewrite");
       await recordSpend(tx, book, `Pages ${lo} to ${hi}: ${note}`, paid.usage);
     });
   } catch (err) {
@@ -260,6 +264,8 @@ export async function artDirectGaveUp(job: GenerationJob) {
   const unplanned = book.pages.some((p) => p.kind === "story" && (p.imageStatus === "pending" || p.imageStatus === "failed") && !SceneSchema.safeParse(p.scene).success);
   if (unplanned) {
     await db.book.update({ where: { id: book.id }, data: { status: "failed" } });
+    const { notifyPaidBookStopped } = await import("./notify");
+    await notifyPaidBookStopped(book.id);
     return;
   }
   await queuePictures(book);

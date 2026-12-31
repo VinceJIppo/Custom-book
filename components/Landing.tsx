@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { LOOK_OVER_HOURS, LOOK_OVER_LINE } from "@/lib/books/lookOver";
 import Link from "next/link";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { houseStories } from "@/lib/schemas/theme";
@@ -8,6 +9,8 @@ import {
   NewStoryRibbon,
   type CoverGround,
 } from "@/components/brand/BookCover";
+import { PRINT_TIME } from "@/lib/legal/printTime";
+import { giftDayText, type GiftDate } from "@/lib/orders/giftDates";
 import { shippedSamples, storyPictures } from "@/lib/themeSamples";
 
 /**
@@ -34,7 +37,7 @@ const GROUNDS: CoverGround[] = [
 const STEPS = [
   {
     title: "Add a photo",
-    text: "One clear, smiling face in good light. A phone photo is perfect.",
+    text: "One clear, smiling face in good light. We draw your child from it before you buy anything.",
     rot: -10,
   },
   {
@@ -44,12 +47,12 @@ const STEPS = [
   },
   {
     title: "Write a dedication",
-    text: "A few lines for the first page, signed however you like.",
+    text: "A few lines for the first page, signed however you like. Then buy the book and we start writing.",
     rot: -4,
   },
   {
     title: "Unwrap it together",
-    text: "A hardcover book with your dedication on the first page.",
+    text: "You can read every word and see every picture before it is printed. Then the hardcover comes to you.",
     rot: 12,
   },
 ];
@@ -65,9 +68,15 @@ const TRAIL: Array<
 
 export function Landing({
   startHref,
+  giftDate = null,
+  samples = {},
 }: {
   signedIn: boolean;
   startHref: string;
+  /** The next gift day and the last day to order for it (lib/orders/giftDates.ts). */
+  giftDate?: GiftDate | null;
+  /** The page each story's sample book is read on, for the stories that have one (lib/samples sampleHrefs). */
+  samples?: Record<string, string>;
 }) {
   // The base stories, each from its own world.
   const stories = houseStories(loadBuiltInThemeFiles()).map(({ theme, starter }) => ({
@@ -107,11 +116,11 @@ export function Landing({
               </li>
               <li>
                 <Star />
-                From $35
+                From $45
               </li>
               <li>
                 <Star />
-                Printed in 3 to 5 business days
+                Printing: {PRINT_TIME}
               </li>
             </ul>
           </div>
@@ -212,6 +221,11 @@ export function Landing({
                 <p className="ss-book__detail">
                   {s.summary}
                 </p>
+                {samples[s.id] && (
+                  <Link className="ss-link inline-flex min-h-11 items-center" href={samples[s.id]} data-testid={`landing-sample-${s.id}`}>
+                    Read the whole book
+                  </Link>
+                )}
                 <Link
                   className="ss-btn ss-btn--secondary ss-btn--sm"
                   href={startHref}
@@ -268,6 +282,15 @@ export function Landing({
               a gift note, for a birthday, a new sibling or the first night in a
               big-kid bed.
             </p>
+            {giftDate && (
+              <p className="mb-7 mt-0" data-testid="gift-date">
+                <strong>
+                  For {giftDate.name} order by {giftDayText(giftDate.orderBy)}.
+                </strong>{" "}
+                Later than that? Order any time and send a gift link they can
+                unwrap and read as soon as the book is finished.
+              </p>
+            )}
             <Link className="ss-btn ss-btn--secondary" href={startHref}>
               Make one to give
             </Link>
@@ -324,13 +347,22 @@ export function Landing({
                 </Link>
               </p>
             </div>
+            <div className="ss-faq__item" data-testid="faq-when-pay">
+              <h3>When do I pay?</h3>
+              <p>
+                Drawing your child is free, so you see your star first. When you
+                pick a story you buy the book, then we write it and paint it for
+                you. {LOOK_OVER_LINE}
+              </p>
+            </div>
             <div className="ss-faq__item">
               <h3>When will it arrive?</h3>
               <p>
-                Lulu, our print partner, usually prints each book in 3 to 5
-                business days. Then it ships at the speed you choose at
-                checkout, from standard mail to overnight, and checkout shows
-                the estimated arrival dates for each option. Gift orders can
+                Lulu, our print partner, makes each book to order. Printing
+                starts when you approve your finished book, or {LOOK_OVER_HOURS}{" "}
+                hours after it is finished, and can be{" "}
+                {PRINT_TIME}. Then it ships at the speed you choose at checkout,
+                from standard mail to overnight. Gift orders can
                 ship straight to the lucky reader.
               </p>
             </div>

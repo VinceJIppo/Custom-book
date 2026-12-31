@@ -29,6 +29,8 @@ test("create a profile, pick a theme, and read a 20-page book in the flipbook", 
   await expect(page.getByTestId("story-superpower-called-helping")).toHaveCount(0);
   for (const id of ["giant-who-flipped-the-board", "telling-the-moon", "best-seat-in-the-house", "where-is-big-cup"]) await expect(page.getByTestId(`story-${id}`)).toBeVisible();
   await page.getByTestId("story-before-the-tide").click();
+  await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  await page.getByTestId("no-additional-characters").check();
   await page.getByTestId("create-book").click();
 
   await expect(page).toHaveURL(/\/books\/\w+$/);

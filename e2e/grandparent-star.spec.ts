@@ -66,8 +66,12 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await expect(page.getByTestId("cast-count")).toHaveText("0 of up to 14 picked");
     await expect(page.getByTestId("pick-all-grandkids")).toBeVisible();
     await expect(page.getByText("Who is the story mostly about?")).toHaveCount(0);
-    await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
+    // Greyed out until somebody is picked, then the page's one persimmon button.
+    await expect(page.getByTestId("create-book")).toBeDisabled();
+    await expect(page.locator(".ss-btn--primary")).toHaveCount(0);
     for (const name of [gpa, ...kids]) await page.getByTestId(`cast-${name}`).check();
+    await expect(page.getByTestId("create-book")).toBeEnabled();
+    await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
     await expect(page.getByTestId("cast-count")).toHaveText("4 of up to 14 picked");
     // A grandkid's part stays folded until asked for; the other grandparent's box is open.
     await expect(page.getByText(`Give ${kids[0]} a part`)).toBeVisible();

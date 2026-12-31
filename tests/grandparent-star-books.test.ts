@@ -33,7 +33,7 @@ import { buildEditPrompt, buildIllustrationPrompt } from "@/lib/providers/image/
 import { castRefsFor } from "@/lib/jobs/handlers/illustrate";
 import { planNames, stateProblems, withEveryGrandkid } from "@/lib/books/state";
 import { SetSheetSchema } from "@/lib/schemas/story";
-import { artDirectionUsd } from "@/lib/credits/hold";
+import { artDirectionUsd } from "@/lib/spending/hold";
 import { ceilingFor, storyTryUsd } from "@/lib/cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { HOUSE_STYLE, houseStories, maxCastFor } from "@/lib/schemas/theme";
@@ -370,8 +370,11 @@ describe("starting a grandparent's book", () => {
       { id: "gpa", name: "Joe", label: "Grandpa", kind: "grownup", age: null, approvedStyles: [], hasLook: true },
       ...KIDS.map((name, i): CastOption => ({ id: `k${i}`, name, label: `child, ${2 + i}`, kind: "child", age: 2 + i, approvedStyles: [], hasLook: true })),
     ];
-    const html = renderToStaticMarkup(createElement(CastPicker, { heroId: "gma", heroName: "Grandma Linda", heroGrandparent: true, max: 14, people, style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, storyParts: lane.familyParts }));
+    const html = renderToStaticMarkup(createElement(CastPicker, { onAnswered: () => {}, heroId: "gma", heroName: "Grandma Linda", heroGrandparent: true, max: 14, people, style: HOUSE_STYLE, needsCharacter: false, showAbout: false, step: 2, storyParts: lane.familyParts }));
     expect(html).toContain("Add the grandkids, their parents and the other grandparent: up to 14 people.");
+    // The star is an adult already.
+    expect(html).not.toContain("at least one adult");
+    expect(html).toContain("No additional characters");
     expect(html).toContain("0 of up to 14 picked");
     expect(html).toContain("Pick all the grandkids");
     // Everyone is shown at once (no "Show all").
@@ -379,7 +382,7 @@ describe("starting a grandparent's book", () => {
     expect(html).not.toContain("Show all");
     expect(html).not.toContain("Who is the story mostly about?");
     // A child's book keeps its picker as it was: 3 people, no count.
-    const child = renderToStaticMarkup(createElement(CastPicker, { heroId: "t", heroName: "Theo", heroAge: 6, people, style: HOUSE_STYLE, needsCharacter: false, showAbout: false }));
+    const child = renderToStaticMarkup(createElement(CastPicker, { onAnswered: () => {}, heroId: "t", heroName: "Theo", heroAge: 6, people, style: HOUSE_STYLE, needsCharacter: false, showAbout: false }));
     expect(child).not.toContain("picked");
     expect(child).toContain("Show all 11 people");
   });

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getOptionalUser } from "@/lib/auth";
 import { isApproved } from "@/lib/accounts/mode";
+import { sentPhotoBytes } from "@/lib/images/sentPhoto";
 import { createSupportRequest } from "@/lib/support/service";
 import { clientIpFrom } from "@/lib/support/clientIp";
 
@@ -26,7 +27,7 @@ export async function sendContactAction(_prev: ContactFormState | null, fd: Form
   const user = await getOptionalUser();
   const photos: Buffer[] = [];
   for (const f of fd.getAll("photos")) {
-    if (f instanceof File && f.size > 0) photos.push(Buffer.from(await f.arrayBuffer()));
+    if (f instanceof File && f.size > 0) photos.push(await sentPhotoBytes(f));
   }
   const res = await createSupportRequest({
     user: user ? { id: user.id, email: user.email, approved: isApproved(user) } : null,

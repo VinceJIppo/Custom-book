@@ -207,7 +207,7 @@ describe("the check queue", () => {
 
   for (const [reason, retry] of [
     ["daily", true],
-    ["credits", true],
+    ["allowance", true],
     ["run", false],
     ["full", false],
   ] as const) {

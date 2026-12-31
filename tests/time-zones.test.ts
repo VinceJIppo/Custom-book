@@ -8,7 +8,6 @@ import { resetProviders } from "@/lib/providers/registry";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { calendarDay, FORMATTER_LIMIT, formatCalendarDate, formatMoment, formatMomentUtc, formatterCount, TIME_ZONE_SCRIPT, TZ_COOKIE, validTimeZone } from "@/lib/time/format";
 import { logSpend } from "@/lib/cost/siteBudget";
-import { expiredNote, getCredits } from "@/lib/credits";
 import { getSupportRequest, luluClaimText } from "@/lib/support/service";
 import { makeUser, RecordingEmail, resetDb } from "./helpers";
 
@@ -29,12 +28,10 @@ import { rememberTimeZone, viewerTimes } from "@/lib/time";
 import { accountTimeZones } from "@/lib/time/accounts";
 import { browserText, LocalTime } from "@/components/LocalTime";
 import { CalendarDate } from "@/components/CalendarDate";
-import { CreditsCard } from "@/components/CreditsCard";
-import { dateRange } from "@/components/OrderForm";
+import { arrivalLine } from "@/lib/orders/delivery";
 import { recordWorkerHeartbeat, warnIfWorkerStopped } from "@/lib/jobs/heartbeat";
 import OrderPage from "@/app/orders/[id]/page";
 import OrdersPage from "@/app/orders/page";
-import CreditsPage from "@/app/credits/page";
 import ContactPage from "@/app/contact/page";
 import AdminOrders from "@/app/admin/orders/page";
 import AdminUsers from "@/app/admin/users/page";
@@ -86,10 +83,10 @@ beforeEach(async () => {
   await resetDb();
   jar.zone = null;
   resetProviders({ email: new MockEmailProvider() });
-  setEnv({ ADMIN_EMAILS: ADMIN, CREDITS_ENABLED: "true" });
+  setEnv({ ADMIN_EMAILS: ADMIN, PAY_FIRST: "true" });
 });
 afterEach(() => {
-  setEnv({ ADMIN_EMAILS: undefined, CREDITS_ENABLED: undefined });
+  setEnv({ ADMIN_EMAILS: undefined, PAY_FIRST: "false" });
   resetProviders();
 });
 
@@ -307,9 +304,9 @@ describe("calendar dates stay on their day", () => {
         expect(formatCalendarDate("2026-12-28", "short"), zone).toBe("Dec 28");
         expect(formatCalendarDate("2026-12-28T23:59:59-08:00", "long"), zone).toBe("Monday, December 28");
         // The shipping options at checkout.
-        expect(dateRange("2026-12-28", "2027-01-02"), zone).toBe("Arrives Dec 28 to Jan 2");
-        expect(dateRange("2026-12-28", "2026-12-28"), zone).toBe("Arrives Dec 28");
-        expect(dateRange(undefined, "2027-01-02"), zone).toBe("Arrives by Jan 2");
+        expect(arrivalLine({ arrivalMin: "2026-12-28", arrivalMax: "2027-01-02" }), zone).toBe("Arrives Dec 28 to Jan 2");
+        expect(arrivalLine({ arrivalMin: "2026-12-28", arrivalMax: "2026-12-28" }), zone).toBe("Arrives Dec 28");
+        expect(arrivalLine({ arrivalMax: "2027-01-02" }), zone).toBe("Arrives by Jan 2");
         expect(renderToStaticMarkup(createElement(CalendarDate, { day: "2026-12-28", style: "long" }))).toBe('<time dateTime="2026-12-28">Monday, December 28</time>');
       });
     }
@@ -317,24 +314,6 @@ describe("calendar dates stay on their day", () => {
     expect(formatCalendarDate("soon", "long")).toBe("soon");
   });
 
-});
-
-describe("a credit expiry is a moment, on the viewer's own clock", () => {
-  it("the home page card gives the viewer's last day, on the same clock as the day the credits came", () => {
-    // 1:30 AM UTC on Dec 14: still the evening of Dec 13 in Arizona and the far west, Dec 14 in Tokyo and the far east.
-    // The credits are gone from that moment on, so a parent in Arizona has until Dec 13.
-    const expiry = new Date("2099-12-14T01:30:00Z");
-    const card = (zone: string | null) => renderToStaticMarkup(createElement(CreditsCard, { c: { enabled: true, balanceUsd: 5, lots: [], expiringSoonUsd: 2, nextExpiry: expiry, redeemableUsd: 0 }, zone }));
-    const at = `<time dateTime="${expiry.toISOString()}">`;
-    expect(card("America/Phoenix")).toContain(`$2.00 expires on ${at}Dec 13, 2099</time>.`);
-    expect(card(FAR_WEST)).toContain(`${at}Dec 13, 2099</time>`);
-    expect(card("Asia/Tokyo")).toContain(`${at}Dec 14, 2099</time>`);
-    expect(card(FAR_EAST)).toContain(`${at}Dec 14, 2099</time>`);
-    // Before the browser has said its zone: UTC, labelled UTC, until the browser converts it.
-    expect(card(null)).toContain(`${at}Dec 14, 2099 UTC</time>`);
-    // The browser in Arizona writes the same words the server wrote with the Arizona cookie: nothing flickers.
-    expect(inZone("America/Phoenix", () => browserText(expiry.toISOString(), "date"))).toBe("Dec 13, 2099");
-  });
 });
 
 describe("pages show moments in the viewer's zone and calendar dates on their day", () => {
@@ -351,7 +330,8 @@ describe("pages show moments in the viewer's zone and calendar dates on their da
         paymentRef: "pi_1",
         providerOrderId: "mock-o-1-abc",
         lastCheckedAt: new Date("2026-12-13T20:05:00Z"),
-        estimatedArrival: "2026-12-28",
+        // December 28 is a Monday again in 2037, still to come whenever this runs.
+        estimatedArrival: "2037-12-28",
         statusHistory: [
           { at: "2026-12-13T20:00:47.000Z", status: "paid" },
           { at: "2026-12-16T03:10:00.000Z", status: "shipped" },
@@ -371,7 +351,7 @@ describe("pages show moments in the viewer's zone and calendar dates on their da
     expect(page).toMatch(/data-testid="order-placed">Order [A-Z0-9]{8} · placed <time [^>]+>Dec 13, 2026, 1:00 PM<\/time>/);
     expect(page).toContain("· checked <time");
     expect(times(page)).toEqual(["Dec 13, 2026, 1:00 PM", "Monday, December 28", "Dec 13, 1:05 PM", "Dec 15, 2026, 8:10 PM", "Dec 13, 2026, 1:00 PM"]);
-    expect(page).toContain('Estimated arrival: <time dateTime="2026-12-28">Monday, December 28</time>');
+    expect(page).toContain('Estimated arrival: <time dateTime="2037-12-28">Monday, December 28</time>');
 
     jar.zone = "Asia/Tokyo";
     page = await render();
@@ -398,49 +378,46 @@ describe("pages show moments in the viewer's zone and calendar dates on their da
     for (const zone of ["Asia/Tokyo", "America/Phoenix"]) {
       jar.zone = zone;
       const contact = await html(ContactPage({ searchParams: Promise.resolve({ topic: "where" }) }));
-      expect(contact).toContain('Estimated arrival: <time dateTime="2026-12-28">Monday, December 28</time>');
+      expect(contact).toContain('Estimated arrival: <time dateTime="2037-12-28">Monday, December 28</time>');
     }
     session.user = await makeUser(ADMIN);
     jar.zone = "America/Phoenix";
     expect(await html(AdminOrders({ searchParams: Promise.resolve({}) }))).toContain(">Dec 13, 2026, 1:00 PM</time>");
   });
 
-  it("the credits page: when credits came, were used, expire and expired, all on the viewer's own clock", async () => {
+  it("an arrival date that has passed: late while the printer has the order, and no past day still to come", async () => {
     const parent = await makeUser("parent@example.com");
+    const order = await shippedOrder(parent.id);
     session.user = parent;
-    const came = new Date("2026-12-14T01:30:00Z");
-    const expires = new Date("2099-12-14T01:30:00Z");
-    await db.creditLot.create({ data: { userId: parent.id, kind: "admin", amountUsd: 5, remainingUsd: 5, createdAt: came, expiresAt: expires } });
-    await db.creditEntry.create({ data: { userId: parent.id, kind: "grant", amountUsd: 5, note: "admin", createdAt: came } });
-    // Credits that came at 1:30 AM UTC on June 14 and ran out on Dec 14: the history names the day they came.
-    const earlier = new Date("2026-06-14T01:30:00Z");
-    await db.creditLot.create({ data: { userId: parent.id, kind: "purchase", amountUsd: 3, remainingUsd: 3, createdAt: earlier, expiresAt: new Date("2026-12-14T01:30:00Z") } });
-    // A note written before notes named the moment (only the server's UTC day) is shown as it was written.
-    await db.creditEntry.create({ data: { userId: parent.id, kind: "expire", amountUsd: -1, note: "Credits from 2026-05-02 expired", createdAt: new Date("2026-11-02T12:00:00Z") } });
-    const lotLine = (page: string) => /<li [^>]*>(?:(?!<\/li>).)*Added by StoryStar(?:(?!<\/li>).)*<\/li>/s.exec(page)?.[0] ?? "";
-    // The page reads the history while it settles expired credits, so a lot that just ran out is listed from the next look on.
-    await getCredits(parent.id);
+    const render = () => html(OrderPage({ params: Promise.resolve({ id: order.id }), searchParams: Promise.resolve({}) }));
+    const passed = async (data: { status: string; trackingUrl?: string | null; trackingNumber?: string | null }) => {
+      await db.order.update({ where: { id: order.id }, data: { estimatedArrival: "2020-12-28", ...data } });
+      const page = await render();
+      expect(page).not.toContain("Estimated arrival");
+      return page.replaceAll("&#x27;", "'");
+    };
+    const contact = async () => (await html(ContactPage({ searchParams: Promise.resolve({ topic: "where" }) }))).replaceAll("&#x27;", "'");
+    const day = '<time dateTime="2020-12-28">Monday, December 28</time>';
 
-    jar.zone = "America/Phoenix";
-    let page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
-    // Came on the evening of Dec 13 in Arizona, and runs out on the evening of Dec 13 there: the same clock for both.
-    expect(times(lotLine(page))).toEqual(["Dec 13, 2026", "Dec 13, 2099"]);
-    expect(page).toContain(`left, expires <time dateTime="${expires.toISOString()}">Dec 13, 2099</time>`);
-    expect(page).toContain(">Dec 13, 2026</time></td>");
-    expect((await db.creditEntry.findFirstOrThrow({ where: { userId: parent.id, kind: "expire", amountUsd: -3 } })).note).toBe(expiredNote(earlier));
-    expect(page).toContain(`Credits from <time dateTime="${earlier.toISOString()}">Jun 13, 2026</time> expired`);
-    expect(page).toContain("Credits from 2026-05-02 expired");
+    let page = await passed({ status: "in_production" });
+    expect(page).toContain("This order is running late.");
+    expect(page).toContain(`expected it to arrive by ${day}, but they haven't shipped it yet.`);
+    expect(await contact()).toContain(`Running late. It was expected by ${day}.`);
+    // Several books, one parcel already on its way.
+    page = await passed({ status: "in_production", trackingUrl: "https://carrier.example.com/1", trackingNumber: "1Z1" });
+    expect(page).toContain("but part of it hasn't shipped yet.");
 
-    jar.zone = "Asia/Tokyo";
-    page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
-    expect(times(lotLine(page))).toEqual(["Dec 14, 2026", "Dec 14, 2099"]);
-    expect(page).toContain(">Dec 14, 2026</time></td>");
-    expect(page).toContain(`Credits from <time dateTime="${earlier.toISOString()}">Jun 14, 2026</time> expired`);
+    // Shipped: it may have arrived, since some carriers never say, so it isn't called late.
+    page = await passed({ status: "shipped" });
+    expect(page).not.toContain("running late");
+    expect(page).toContain(`It was expected by ${day}. Some carriers don't tell us when a book arrives.`);
+    expect(page).toContain(`href="/contact?topic=where&amp;order=${order.id}#help"`);
+    expect(await contact()).toContain(`It was expected by ${day}.`);
+    expect(await contact()).not.toContain("Running late");
 
-    // Before the browser has said its zone: UTC, labelled UTC, like every other moment.
-    jar.zone = null;
-    page = await html(CreditsPage({ searchParams: Promise.resolve({}) }));
-    expect(times(lotLine(page))).toEqual(["Dec 14, 2026 UTC", "Dec 14, 2099 UTC"]);
+    // Once it has arrived there is nothing to say.
+    await db.order.update({ where: { id: order.id }, data: { status: "delivered" } });
+    expect(await render()).not.toMatch(/running late|expected by|Estimated arrival/);
   });
 
   it("admin pages: accounts, customers and site health in the admin's zone, the spend page's days of the server's clock as they are", async () => {

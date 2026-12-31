@@ -73,6 +73,11 @@ export const GEMINI_PRICES: Record<string, { out: Record<GeminiSize, number>; pe
   "gemini-3-pro-image": { out: { "1K": 0.134, "2K": 0.134, "4K": 0.24 }, perInputImage: 0.0011 },
 };
 
+/** A model's row of the price table: what the adapter charges by, and what estimates use (lib/cost/pictures.ts). */
+export function geminiPrices(model: string) {
+  return GEMINI_PRICES[model] ?? GEMINI_PRICES["gemini-3-pro-image"];
+}
+
 export interface GeminiOptions {
   apiKey: string;
   model: string;
@@ -101,7 +106,7 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
   }
 
   private price() {
-    return GEMINI_PRICES[this.model] ?? GEMINI_PRICES["gemini-3-pro-image"];
+    return geminiPrices(this.model);
   }
 
   /**

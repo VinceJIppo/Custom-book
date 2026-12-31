@@ -29,7 +29,7 @@ export const metadata = {
  *
  * [CONTACT EMAIL] is filled from the SUPPORT_EMAIL setting when the page is shown (the bracket shows while it is
  * empty). The support inbox is the Apple (iCloud Mail) mailbox that SUPPORT_EMAIL forwards to through Cloudflare
- * Email Routing (DEPLOY.md), which also receives every Contact us message (sendSupportInboxEmail). How long we keep
+ * Email Routing (DEPLOY.md), which also receives every Contact us message (sendSupportInboxEmail) and testers' problems (emailProblem). How long we keep
  * support messages (12 months after the conversation ends), paid order records (7 years), the records kept to stop
  * misuse (2 years) and backups (up to 7 days) is the owner's policy (December 16, 2026): no scheduled job deletes
  * the first three yet, so until one does they are deleted by hand (the job is in BACKLOG.md). Update this page,
@@ -37,6 +37,23 @@ export const metadata = {
  * change.
  *
  * Change notes:
+ * - December 31, 2026: an account keeps how many of its deleted books had a written story (User.storiesDeleted,
+ *   lib/books/storyCounts.ts), only the number, so an admin's Story counts page (/admin/stories) stays right. It is
+ *   set back to 0 when the account is deleted.
+ * - December 30, 2026: people who agree to test the site (User.testerAt) have a Send feedback button and are asked
+ *   a few short questions (lib/feedback): their words, screenshots, last pages, errors, device and version are kept
+ *   until the account is deleted. Only the words of a problem are emailed, to the support inbox, and
+ *   the tester gets a note once it is fixed (lib/feedback/notify.ts). A copy of the book or the drawings it is about, and how they
+ *   were made (FeedbackRecord), goes with the book or the person. The last pages wait in the tab's own storage
+ *   (components/feedback/trail.ts) and only reach us with some feedback.
+ * - December 25, 2026: one gift link can hold several of an order's books, and an order can have several such links
+ *   (lib/books/pile.ts), each kept with the order (OrderGift): the names on the presents, who they are from and a
+ *   note. None of them shows that there are others. The visitor's browser remembers which
+ *   ones were unwrapped (ss-presents, components/gift/opened.ts); that never reaches us. A parent can delete a
+ *   single book (lib/books/deleteBook.ts).
+ * - December 24, 2026: a parent can send a book as a digital gift (lib/books/gift.ts): a link anyone can open
+ *   without an account, with the tag's names and a note kept on the book (Book.gift). Nothing about the person who
+ *   opens it is asked for or kept, and our own logs and error reports leave the link's key out (lib/books/giftLink.ts).
  * - December 21, 2026: each sign-in email also carries a 6-digit code (lib/auth/magicLink.ts): only an HMAC of
  *   it and its count of tries are kept, on the link's own row, deleted with it by pruneSignInRecords; the tries
  *   per address, per network and across the site are counted in RateEvent (2 days), and an account keeps the
@@ -57,7 +74,7 @@ export const metadata = {
  * - November 27, 2026: first published as the Photo privacy page.
  */
 
-const LAST_UPDATED = "December 21, 2026";
+const LAST_UPDATED = "December 31, 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -97,10 +114,10 @@ const SHORT = [
   "A newborn baby needs no photo at all. We draw them from the words you choose to describe them, and we never keep a photo of the baby.",
   "When you add your family from photos, your browser looks through them on your own phone or computer, and only the photos cut out for the people and dogs you add are sent to us.",
   "Photos are kept in private storage that only your account can reach, encrypted at rest.",
-  "By default, the original photos are deleted as soon as you approve a character. You can delete photos, characters or everything about a child at any time, and your whole account once any printed book you ordered has arrived.",
+  "By default, the original photos are deleted as soon as you approve a character. You can delete photos, characters or everything about a child at any time, a single book unless a print order still needs it, and your whole account once any printed book you ordered has arrived.",
   "We never use your photos or your books for marketing, examples or training.",
   "We never sell your information and we show no ads. StoryStar has no analytics or advertising trackers, and the only cookies we set keep you signed in, show times in your own time zone and remember when you hide a tip.",
-  "StoryStar is for grown-ups 18 and older. Children never use it themselves: what we know about a child comes from their parent or guardian.",
+  "StoryStar is for grown-ups 18 and older. Children can't have accounts: what we know about a child comes from their parent or guardian.",
 ];
 
 /** The contents list: every main section, in order. */
@@ -110,6 +127,7 @@ const CONTENTS: Array<[id: string, title: string]> = [
   ["how-we-use-it", "How we use it"],
   ["photos", "Your photos step by step"],
   ["others", "Who receives your information"],
+  ["digital-gifts", "Who can open a digital gift"],
   ["no-selling", "No selling and no ads"],
   ["cookies", "Cookies and browser storage"],
   ["deleting", "How long we keep things and how to delete them"],
@@ -190,7 +208,8 @@ export default function PrivacyPage() {
           <li>
             <Label>Your account:</Label> your email address, which is how you sign in; the date you confirmed you are 18 or older; whether your account is approved and, if a new account is held for
             review, the automatic reasons why (such as a throwaway email service or several accounts from one network); a record of each browser you are signed in on, with roughly when you last used it;
-            and, if you open StoryStar from its icon on your phone&apos;s home screen while signed in, the date you first did, so we stop showing you tips about adding it there.
+            and, if you open StoryStar from its icon on your phone&apos;s home screen while signed in, the date you first did, so we stop showing you tips about adding it there. If you delete books, we
+            keep how many of them had a story, only the number, until you delete your account.
           </li>
           <li>
             <Label>Sign-in emails:</Label> when you ask for one, we keep the email address you typed and when the email was sent, even if you never use the link or make an account, so the link and its
@@ -218,19 +237,31 @@ export default function PrivacyPage() {
           </li>
           <li>
             <Label>Orders:</Label> the recipient&apos;s name, shipping address and phone number (the carrier needs it), an email address for delivery updates if you give one, any gift note, the books and copies
-            you ordered, the shipping option, prices and amounts paid, and the order&apos;s progress and tracking.
+            you ordered, the shipping option, prices and amounts paid, and the order&apos;s progress and tracking. If you choose to answer &ldquo;How did you hear about us?&rdquo;, we keep the answer you picked with the order.
+          </li>
+          <li>
+            <Label>Digital gifts:</Label> when you send a book as a digital gift, who you say it is for and from, and any note you write. You send the link yourself, so we never ask for the other
+            person&apos;s phone number or email address, and we don&apos;t record who opens it.{" "}
+            <a href="#digital-gifts" className="ss-link">
+              Who can open a digital gift
+            </a>{" "}
+            explains the rest.
           </li>
           <li>
             <Label>Payments:</Label> you pay on Stripe&apos;s own secure page and enter your card there, never with us. We keep the amount, whether it was paid or refunded, and Stripe&apos;s reference numbers for
-            the checkout and the payment, so we can confirm it and give refunds. We never see or store your full card number.
-          </li>
-          <li>
-            <Label>Credits:</Label> your balance, each batch of credits with its expiry date, what each step of your books used, and any credit packs you bought.
+            the checkout and the payment, so we can confirm it and give refunds. We never see or store your full card number. If you use a coupon, we keep which one with your
+            account and order.
           </li>
           <li>
             <Label>Messages to us:</Label> what you write on our Contact us page, your email address and any name you give, the order or book you choose, your answers to its questions, photos you attach of a
             damaged or misprinted book, the page you came from, any error reference and which version of StoryStar you were using. We refuse a message that holds a card number, and we remove the code from
             any sign-in link pasted into one. Each message is also emailed to our support inbox, without its photos.
+          </li>
+          <li>
+            <Label>Helping us test StoryStar:</Label> only if you&apos;ve agreed to be a tester or saved a test coupon, what you send with the Send feedback button or in answer to our short questions, any screenshots you add, the last
+            few pages you opened and any errors on them, the kind of device and browser, the size of its window, whether you opened StoryStar from your home screen and in Daytime or Bedtime, and which version of StoryStar you were using. If it&apos;s about a book or a person&apos;s characters, we keep a copy of
+            them as they were then, with your choices, the words, the pictures and how each was made, so we can find out why something came out wrong. We also keep the day you started, which questions you answered or skipped and when we told you something was fixed. A
+            screenshot can show your child&apos;s name and picture, so only our own team sees it, and it is never emailed. When you report a problem or answer our question about the pictures, our support inbox gets an email with your words, your email address, the page and book it was about and what you were using, but never the screenshots or our copy of the book. If you tell us something in person or by text, we may note it with your name.
           </li>
           <li>
             <Label>Your network address:</Label> we never store it as it is. To limit how many sign-in links, new accounts and messages one network can send, and how many sign-in codes it can try, we keep a scrambled one-way code made from it
@@ -259,12 +290,14 @@ export default function PrivacyPage() {
           <li>to sign you in and run your account;</li>
           <li>to write each story and draw its characters, pictures and cover, and to check photos, the words you type and the pictures for safety and quality;</li>
           <li>to make print files, take payment through Stripe and have your books printed and shipped by Lulu;</li>
+          <li>to show a book you send as a digital gift to anyone who has its link;</li>
           <li>
-            to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, order confirmations and shipping updates, our replies, and confirmation that
-            an account was deleted;
+            to send the emails that come with using StoryStar: sign-in links, account approval, a story or pictures ready to read, reminders about them, order confirmations and shipping updates, our replies, a note when something you told us about is
+            fixed, and confirmation that an account was deleted;
           </li>
+          <li>to fix and improve StoryStar with what our testers tell us;</li>
           <li>to answer your messages and take printing and delivery claims to Lulu for you;</li>
-          <li>to keep StoryStar safe and fair: stopping bots and misuse, keeping the welcome credits to one per person, and limiting how much free AI work can be used each day;</li>
+          <li>to keep StoryStar safe and fair: stopping bots and misuse, keeping the free drawings to one set per person, and limiting how much free AI work can be used each day;</li>
           <li>to keep the records our accounts and the law require.</li>
         </ul>
         <p>We never use your photos, characters or books for marketing, for the examples on this site, or to train anything.</p>
@@ -414,12 +447,12 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-6">
           <li>
             <Label>Render</Label> runs our website, our database and the background work that writes and draws your books, so it holds everything in our database (your account, your family&apos;s details,
-            books, orders, credits and messages) and our server logs.
+            books, orders, messages and testers&apos; feedback) and our server logs.
           </li>
           <li>
-            <Label>Cloudflare</Label> keeps our files in its private R2 storage: photos, characters, pictures, print files and photos attached to messages. When it is turned on, Cloudflare&apos;s check that
+            <Label>Cloudflare</Label> keeps our files in its private R2 storage: photos, characters, pictures, print files, photos attached to messages and testers&apos; screenshots. When it is turned on, Cloudflare&apos;s check that
             you aren&apos;t a robot (Turnstile) runs on the sign-in page and, for visitors who aren&apos;t signed in, on the contact form, and we send Cloudflare its answer with your network address.
-            Cloudflare&apos;s Email Routing also forwards the email you send to our contact address, and the copy of each Contact us message, to our support inbox.
+            Cloudflare&apos;s Email Routing also forwards the email you send to our contact address, the copy of each Contact us message, and the problems and answers about pictures our testers send, to our support inbox.
           </li>
           <li>
             <Label>Anthropic (Claude)</Label> writes and checks the story and checks what goes into it. It receives your photos for the photo check, the details you give about your family and the story you
@@ -437,17 +470,17 @@ export default function PrivacyPage() {
             approve a replacement.
           </li>
           <li>
-            <Label>Stripe</Label> handles payment on its own page. It receives the order amount, the book title, the recipient&apos;s name, your email and our order number (or, for a credit pack, its amount
-            and your email), never photos. The card details you enter go to Stripe, not to us.
+            <Label>Stripe</Label> handles payment on its own page. It receives the order amount, the book title, the recipient&apos;s name, your email and our order number, never photos. The card details you enter go to Stripe, not to us.
           </li>
           <li>
             Our email provider, <Label>Resend</Label>, sends sign-in links and notices about your books and orders, never images. It receives your email address and the emails we send you, and delivers the
-            messages you send from our Contact us page to our support inbox.
+            messages you send from our Contact us page, and the problems and answers about pictures our testers send, to our support inbox.
           </li>
           <li>
             Our support inbox is hosted by <Label>Apple (iCloud Mail)</Label>. It receives the emails you send to our contact address and a copy of each message you send from our Contact us page:
             what you wrote and your answers, your email address and any name you give, the order or book you chose, the page you came from, any error reference or order number you typed, and how many
-            photos you attached. The photos themselves stay in our private storage.
+            photos you attached. The photos themselves stay in our private storage. If you help us test StoryStar, it also receives the words of each problem you report and of your answers about the pictures, with your email address, the page and book it
+            was about and what you were using.
           </li>
           <li>If you delete your account, Stripe and Lulu keep their own records of past payments and orders under their own policies.</li>
         </ul>
@@ -455,6 +488,31 @@ export default function PrivacyPage() {
           We may also share information when the law requires it, to protect a child or anyone else from harm, or with a company that takes over StoryStar, which would have to keep the promises in this policy.
           We will tell you before any change in who receives your photos.
         </p>
+      </Section>
+
+      <Section id="digital-gifts" title={title("digital-gifts")}>
+        <p>
+          Your books are private unless you choose to send one as a digital gift. That makes a link with a long random key that can&apos;t be guessed. Anyone who has the link can open the book without
+          an account, and pass the link on, so send it only to people you trust with it.
+        </p>
+        <ul className="list-disc space-y-2 pl-6">
+          <li>
+            <Label>What they see:</Label> the finished book, with the names, words and pictures in it, who the gift is for and from, your note, and, if you choose, a line saying a printed copy is coming.
+            They never see your photos, your email address, your order or any other book.
+          </li>
+          <li>
+            <Label>Several books in one link:</Label> from an order with more than one book you can also make a link that opens to a present for each book you choose, with a name on the front of each.
+            Anyone with that link can open all of them. If you make another link for another family, neither link shows what is in the other.
+          </li>
+          <li>
+            <Label>What we do with it:</Label> we ask search engines not to list the page, and the picture a messaging app shows with the link is the same wrapped present for everyone, with no name or
+            title. The app you send the link with handles it under its own privacy policy.
+          </li>
+          <li>
+            <Label>Turning it off:</Label> the link works until you turn it off on the page where you made it, or delete the book, the person it is about or your account. Then it stops for everyone, the
+            names and note go, and a link you make later is a new one. A link with several books loses only the presents for the book or person you delete. We can&apos;t take back a picture someone has already saved.
+          </li>
+        </ul>
       </Section>
 
       <Section id="no-selling" title={title("no-selling")}>
@@ -484,11 +542,18 @@ export default function PrivacyPage() {
             holds only the word &ldquo;hidden&rdquo;, our server sets it, the page&apos;s own scripts can&apos;t read it, and it lasts a year. It isn&apos;t saved with your account.
           </li>
           <li>
-            <Label>ss-theme</Label> (saved in your browser) remembers whether you chose Daytime or Bedtime. It never leaves your browser.
+            <Label>ss-theme</Label> (saved in your browser) remembers whether you chose Daytime or Bedtime. It never leaves your browser, except that a tester&apos;s feedback says which of the two the page was in.
+          </li>
+          <li>
+            <Label>ss-presents</Label> (saved in the browser of whoever opens a gift link with several books) remembers which presents have been unwrapped there, so the ones still to open are easy to see. It
+            holds the first few letters of the link and the presents&apos; numbers, never leaves the browser, and &ldquo;Wrap them again&rdquo; clears it for that link. Otherwise it stays until the browser&apos;s data is cleared.
           </li>
           <li>
             <Label>ss-code-retry</Label> and <Label>ss-style-retry</Label> (kept until you close the tab) note the time of one automatic reload when a page arrives without its code or its styles, so it never
             reloads over and over.
+          </li>
+          <li>
+            <Label>ss-feedback-trail</Label> (kept until you close the tab, only if you help us test StoryStar) holds the last few pages you opened and any errors on them. It reaches us only when you send us feedback.
           </li>
         </ul>
         <p>
@@ -507,17 +572,22 @@ export default function PrivacyPage() {
             storage, hidden, until you use &ldquo;Delete everything&rdquo;.
           </li>
           <li>
+            <Label>Books:</Label> at the bottom of a book&apos;s page, &ldquo;Delete this book&rdquo; erases its story, pictures and print files straight away, along with any gift link to it and checkouts with it that you
+            didn&apos;t pay for. The people in it and their characters stay, and so do records of paid orders (title, address, status), for our accounts. A book can&apos;t be deleted while a print order still
+            needs it, or while a payment for it is still clearing.
+          </li>
+          <li>
             <Label>Delete everything:</Label> on the page of each child, grown-up or pet, this erases all their photos, characters, books, pages and print files, and checkouts for their books you didn&apos;t pay for. Records of paid orders (title, address,
-            status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book.
+            status) are kept for our accounts. Pictures of a grown-up or pet already drawn into a child&apos;s book stay with that book. Messages you sent us, with their photos, and what you told us as a tester stay until you delete your account or ask us. Any copy of their books or characters we kept with what you told us is erased.
           </li>
           <li>
             <Label>Your account:</Label> on your{" "}
             <Link className="ss-link" href="/account#delete">
               Account page
             </Link>
-            , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, credits, checkouts you didn&apos;t pay for, the messages you sent us, your photo
-            sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) and of credits you bought, for our accounts; and a scrambled
-            one-way copy of your email address, so a new account with the same address doesn&apos;t get the welcome offer again; a sign-up record linked to the closed account, holding a scrambled one-way code
+            , &ldquo;Delete my account&rdquo; erases all of the above for every child, grown-up and pet, plus your custom themes, checkouts you didn&apos;t pay for, the messages and any feedback you sent us, your photo
+            sorts and the record of the permission you gave for them, sign-in details and email address, straight away. The email copies of your messages, and of what you told us as a tester, in our support inbox are deleted as described below. What we keep: records of paid orders (book title, recipient&apos;s name, shipping address and amount, with no email or phone) for our accounts; and a scrambled
+            one-way copy of your email address, so a new account with the same address doesn&apos;t get all the free drawings again; a sign-up record linked to the closed account, holding a scrambled one-way code
             made from your email address, whether the account was approved and, for about a week, a scrambled code made from your network address, so many accounts can&apos;t be made to get around our free
             limits; and a log of what the AI work cost (amounts, dates and the kind of work, never what was made), no longer linked to you. An account can&apos;t be deleted while a print order is unfinished
             or a payment is still clearing. We email you to confirm when we can.
@@ -529,27 +599,30 @@ export default function PrivacyPage() {
         </ul>
         <p>How long we keep everything else:</p>
         <ul className="list-disc space-y-2 pl-6">
-          <li>Your account, your family&apos;s details, characters, books and credits: until you delete them or your account.</li>
+          <li>Your account, your family&apos;s details, characters and books: until you delete them or your account.</li>
           <li>
             Sign-in links and codes: an email&apos;s link and its code work once between them (using one uses up the other), for {LINK_MINUTES} minutes. The link, the scrambled copy of its code, the
             count of tries and the email address it was sent to are deleted together about an hour after the email was sent. The counts of codes tried for each address stay in our limit counters for
             2 days, and your account&apos;s count goes back to zero each time you sign in. A signed-in browser stays signed in for{" "}
             {days(cfg.SESSION_DAYS)}, or until you sign out, and its record is deleted soon after that.
           </li>
-          <li>Records of paid orders and credit packs: 7 years, for our accounts and taxes.</li>
+          <li>Records of paid orders: 7 years, for our accounts and taxes.</li>
           <li>
             Adding your family from photos: the photos waiting in a sort, with the names and choices saved for it, until you make the characters or choose Start over, or about 2 hours after
             the sort&apos;s {cfg.FAMILY_PHOTOS_RUN_HOURS} hours run out. A sort&apos;s counts: 90 days after its characters are made. The record of the permission you gave: until you delete
             your account.
           </li>
           <li>
-            Checkouts you started but didn&apos;t pay for, with their address, phone number, delivery email and any gift note: until you delete your account, or use Delete everything for the child,
-            grown-up or pet the book is about.
+            Checkouts you started but didn&apos;t pay for, with their address, phone number, delivery email and any gift note: until you delete your account or a book in them, or use Delete everything for the
+            child, grown-up or pet the book is about.
           </li>
           <li>
             Messages you send us, with their photos: 12 months after the conversation ends. They are deleted from our database sooner if you delete your account, along with any you sent from the
             same email address without signing in. Each message also reaches our support inbox as an email, as do the emails you send to our contact address. We delete those copies when you ask,
             and otherwise 12 months after the conversation ends.
+          </li>
+          <li>
+            Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us. The words of each problem, and of your answers about the pictures, also reach our support inbox as an email, without the screenshots. We delete those emails when you ask, and otherwise 12 months after you sent the feedback. Deleting a book or a person deletes our copy of it, but not what you told us about it. Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.
           </li>
           <li>
             The scrambled codes made from network addresses: 2 days in our limit counters, about a week in the sign-up record, and for a message sent without signing in, as long as the message.
@@ -565,23 +638,19 @@ export default function PrivacyPage() {
       <Section id="your-choices" title={title("your-choices")}>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>See and correct:</Label> everything you told us about a child, grown-up or pet is on their page, where you can change it, and you can change a book&apos;s words and pictures before you order.
-            Your orders and credits are on your{" "}
+            <Label>See and correct:</Label> everything you told us about a child, grown-up or pet is on their page, where you can change it, and you can change a book&apos;s words and pictures before it is printed.
+            Your orders are on your{" "}
             <Link className="ss-link" href="/orders">
               Orders
             </Link>{" "}
-            and{" "}
-            <Link className="ss-link" href="/credits">
-              Credits
-            </Link>{" "}
-            pages. To change the email address on your account, write to us.
+            page. To change the email address on your account, write to us.
           </li>
           <li>
-            <Label>Delete:</Label> photos, characters, everything about one person, or your whole account, as described{" "}
+            <Label>Delete:</Label> photos, characters, a book, everything about one person, or your whole account, as described{" "}
             <a href="#deleting" className="ss-link">
               above
             </a>
-            . To delete a single book or anything else, ask us.
+            . To delete anything else, ask us.
           </li>
           <li>
             <Label>Get a copy:</Label> ask us for a copy of the information we hold about you, and we will send it.
@@ -613,13 +682,13 @@ export default function PrivacyPage() {
             knowingly collect information from children themselves, and we never contact them.
           </li>
           <li>
-            We use a child&apos;s details and photos only to write and draw their books and to print the ones you order. We never use them for marketing, never sell them and never use them to train anything.
+            We use a child&apos;s details and photos only to write and draw their books, to print the ones you order and, if you send a book as a digital gift, to show it to anyone who has the link. If you help us test StoryStar, we also use what you tell us, which may mention or show your child, to improve it. We never use them for marketing, never sell them and never use them to train anything.
           </li>
           <li>
             A child&apos;s photos go only to Anthropic for the photo check and to Google to draw their character, as described above, and by default they are deleted as soon as you approve the character. A
             newborn baby is drawn from your description, with no photo at all.
           </li>
-          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all.</li>
+          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all, except records of paid orders, the number of stories in books you deleted, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us. Their email copies in our support inbox go when you ask us, or after 12 months, as described above.</li>
           <li>Please share only what the story needs, and leave out private details such as addresses and school names.</li>
           <li>If you think a child has given us information, write to us and we will delete it.</li>
         </ul>
@@ -633,7 +702,7 @@ export default function PrivacyPage() {
             network, or across the whole site. If too many are tried for your account, codes for it stay off until you next sign in with the link, and we email you to say so. Never
             share a sign-in code: we will never call, text or email to ask for one.
           </li>
-          <li>Photos, pictures and print files are kept in private, encrypted storage, and are only ever shown or shared through links that stop working after a set time.</li>
+          <li>Photos, pictures and print files are kept in private, encrypted storage, and are only ever shown or shared through links that stop working after a set time. The one exception is a digital gift you choose to send, which works until you turn it off.</li>
           <li>Our database accepts connections only from our own services at Render.</li>
           <li>Our logs never contain image data, and the contact form refuses card numbers.</li>
           <li>
@@ -658,7 +727,32 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> each sign-in email now has a 6-digit code as well as the link, so you can sign in on a browser or Home Screen app the link doesn&apos;t open in. We keep
+            <Label>{LAST_UPDATED}:</Label> when you delete a book, your account keeps how many of your deleted books had a story, only the number.
+          </li>
+          <li>
+            <Label>December 30, 2026:</Label> some families help us test StoryStar. We explain what their feedback holds in{" "}
+            <a href="#what-we-collect" className="ss-link">
+              What we collect
+            </a>
+            , including which of it is emailed to our support inbox, and how long we keep it.
+          </li>
+          <li>
+            <Label>December 27, 2026:</Label> after you order, we ask how you heard about us. Answering is up to you: you pick from a list, we keep your pick with the order, and it is erased if you delete your
+            account. You now buy a book before we make it, so accounts no longer hold a prepaid balance and we took that out of this policy.
+          </li>
+          <li>
+            <Label>December 25, 2026:</Label> one gift link can now hold several books from an order, each its own wrapped present, and the browser it is opened in remembers which ones have been unwrapped. You
+            can also delete a single book yourself, at the bottom of its page.
+          </li>
+          <li>
+            <Label>December 24, 2026:</Label> you can now send a book as a digital gift, with a link the other person can open without an account. We explain who can see it and how to turn it off in{" "}
+            <a href="#digital-gifts" className="ss-link">
+              Who can open a digital gift
+            </a>
+            .
+          </li>
+          <li>
+            <Label>December 21, 2026:</Label> each sign-in email now has a 6-digit code as well as the link, so you can sign in on a browser or Home Screen app the link doesn&apos;t open in. We keep
             only a scrambled copy of the code, deleted with the link, as{" "}
             <a href="#what-we-collect" className="ss-link">
               What we collect

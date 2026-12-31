@@ -7,6 +7,7 @@ import { db } from "./db";
 
 export type RateKind =
   | "signin.link.network"
+  | "book.stopped"
   | "signin.link.new"
   | "signin.unchecked"
   | "signin.link.unchecked"
@@ -25,7 +26,9 @@ export type RateKind =
   | "admin.approval.email"
   | "admin.alert"
   | "worker.heartbeat"
-  | "family.run";
+  | "family.run"
+  | "coupon.try"
+  | "feedback.send";
 
 /**
  * Records one attempt and says whether it is within `limit` attempts per `windowMs` (this one

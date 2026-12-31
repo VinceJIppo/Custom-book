@@ -2,35 +2,12 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { unstable_isUnrecognizedActionError, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Star } from "@/components/brand/Star";
 import { pageBuild, reportErrorOnce } from "@/components/clientReport";
 import { caughtError } from "@/components/brand/codeReport";
-
-/**
- * A form on a page opened before StoryStar was redeployed points at the old server code, so the
- * new server can't find it. Nothing is wrong with the person's data; reloading the page fixes it.
- */
-function isStalePage(error: unknown) {
-  if (unstable_isUnrecognizedActionError(error)) return true;
-  const e = error as { name?: string; message?: string } | null;
-  return e?.name === "UnrecognizedActionError" || /Server Action .* was not found on the server/.test(e?.message ?? "");
-}
-
-/** The phone lost its connection before the request went out or while it was on its way. */
-function isConnectionError(error: unknown) {
-  const e = error as { name?: string; message?: string } | null;
-  return e?.name === "TypeError" && /load failed|failed to fetch|networkerror|network connection was lost|fetch failed/i.test(e?.message ?? "");
-}
-
-/**
- * The request went out but its answer never came as one: what Next.js says when a proxy (Cloudflare,
- * Render) answered in the server's place, usually because the server took too long or was
- * restarting. The work it asked for may still finish on the server, so the parent checks first.
- */
-function isNoAnswer(error: unknown) {
-  return (error as { message?: string } | null)?.message === "An unexpected response was received from the server.";
-}
+import { isConnectionError, isNoAnswer, isStalePage } from "@/components/errorSort";
+import { hideGiftKey } from "@/lib/books/giftLink";
 
 /**
  * Friendly page for unexpected errors. The technical details stay in the server log (matched by the
@@ -44,7 +21,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   const noAnswer = !stale && isNoAnswer(error);
   const offline = !stale && !noAnswer && isConnectionError(error);
   const path = usePathname();
-  const contact = `/contact?${new URLSearchParams({ topic: "other", ...(digest ? { ref: digest } : {}), ...(path ? { from: path } : {}) }).toString()}#help`;
+  const contact = `/contact?${new URLSearchParams({ topic: "other", ...(digest ? { ref: digest } : {}), ...(path ? { from: hideGiftKey(path) } : {}) }).toString()}#help`;
   const sort = stale ? "stale" : noAnswer ? "no-answer" : offline ? "offline" : "error";
   useEffect(() => {
     reportErrorOnce(error, () => ({ kind: "page-error", sort, digest: (digest ?? "").slice(0, 64), path: location.pathname.slice(0, 200), pageBuild: pageBuild(), error: caughtError(error) }));

@@ -28,6 +28,7 @@ async function finishedBook(page: Page, name: string) {
   await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
   // The local account is shared by the test projects running side by side: when another book is
   // still starting, the form asks to wait a moment and try again.
+  await page.getByTestId("no-additional-characters").check();
   for (let tries = 0; ; tries++) {
     await page.getByTestId("create-book").click();
     const started = await page.waitForURL(/\/books\/\w+$/, { timeout: 30_000 }).then(() => true, () => false);
@@ -129,8 +130,7 @@ test("two books in the cart: one checkout, shipped together, every book on the o
   }
   await page.evaluate(() => document.documentElement.removeAttribute("data-theme"));
 
-  const useCredits = page.locator("input[name=useCredits]");
-  if ((await useCredits.count()) && (await useCredits.isChecked())) await useCredits.uncheck();
+
   await page.getByTestId("checkout").click();
   await page.getByTestId("mock-pay").click();
   await expect(page.getByTestId("order-books")).toBeVisible({ timeout: 30_000 });

@@ -47,16 +47,24 @@ made earlier keep their theme and style.
    face. **Drawing starts by itself** as soon as a photo is added; use the drawing or draw again (up to 3 tries). The
    character details can be fixed under "Fix a detail". Grown-ups work the same way.
 3. **New book, two questions:** pick one of the **ready-made stories** (each has its own voice),
-   then who else is in it. An optional "personal touch" holds a dedication and anything to
-   include. Everything else is set: the story's own length (16 pages unless it sets one), the reading level for the child's age, the pet and
-   best friend when the profile has them, pictures right away. Admins can open "All options".
+   then who else is in it: family, the pet and best friend on the child's profile, or
+   "No additional characters". An optional "personal touch" holds a dedication and anything to
+   include. Everything else is set: the story's own length (16 pages unless it sets one), the
+   reading level for the child's age, pictures right away. Admins can open "All options".
 4. **Read the story** before any pictures: tap Edit on a page, or "Change something" for a
    rewrite. "Looks good, draw the pictures" (or tick "draw overnight" for about half the cost).
    Pictures are checked against the character and the words, and redrawn once if needed.
 5. **Read the book** (page-turning on computers, swipe on phones). **Edit pages** stays available.
 6. **Order:** hardcover only. The print files are made automatically when the book is finished
    (`AUTO_PRINT_FILES`) and the print checks fix what they can, so **Order** goes straight to the
-   address, shipping and payment. The Print files page is for admins.
+   address, shipping and payment. The Print files page is for admins. There, each of an
+   admin's own books also has a FedEx booklet: the book laid out as a stapled booklet on 11 x 17
+   paper, to print at a shop's counter (`lib/print/booklet.ts`; the page says what to tell them).
+   The worker makes both for every finished book of the accounts in `ADMIN_EMAILS`, and again when a
+   book changes, one book at a time while nothing else waits (`lib/books/printPackets.ts`).
+   **/admin/booklets** lists all of them, each with one PDF to download (cover first).
+   **/admin/home-printing** has the same books for letter paper on a printer at home: large (one page
+   on each side, stapled down the edge) or small (folded and stapled on the fold).
 
 After payment the app freezes a copy of the exact PDFs and creates the print job. Status updates
 arrive by webhook, with polling as a fallback. **Orders** lists your orders; **/admin/orders**
@@ -75,16 +83,20 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
   cookies (30 days). On your own computer the default is `single` (no sign-in). To try sign-in
   locally, set `AUTH_MODE=email`; without `RESEND_API_KEY` the link appears on the page.
 - **Email:** Resend (`RESEND_API_KEY`, `EMAIL_FROM` on a domain you verified in Resend).
-- **Credits:** making books costs real money, so every Claude and Gemini call is charged to the
-  parent's credit balance at its actual cost (`CREDITS_ENABLED`, see `.env.example`). There is no
-  count limit on books, characters, redraws, rewrites or custom themes: the balance decides. The
+- **Buying first:** a parent can have their child drawn for free, then buys a book before it is
+  written (`PAY_FIRST`, `lib/books/paid.ts`). Payment starts the story; the parent approves the words,
+  the pictures are drawn, and the finished book goes to the printer when they approve it, or as it is
+  after 72 hours (`lib/orders/lookOver.ts`, with a reminder a day before; the hours are in
+  `lib/books/lookOver.ts`). Each book comes with `PICTURE_CHANGES_PER_BOOK` picture changes,
+  `STORY_REWRITES_PER_BOOK` rewrites and one switch to someone's newer drawing.
+  Before buying, an account may cost at most `FREE_ACCOUNT_USD` in all (`lib/spending`). The other
   safety caps stay: `DAILY_COST_CAP_USD` and `DAILY_BOOK_CAP` per account per day,
   `FREE_DAILY_BUDGET_USD` across accounts that have never paid, and the hourly photo and word check
-  limits. Admins (`ADMIN_EMAILS`) are charged but never blocked by credits, nor by the daily spend cap
-  except when redrawing a whole book (the daily book cap still applies to them). **/admin/users**
-  adds credits (gifts, apologies) and has **Reset today's limit** for any account that spent today:
-  its spend and books started count from zero for the rest of the day (UTC), with nothing deleted
-  from the spend log.
+  limits. Admins (`ADMIN_EMAILS`) never have to buy first and have no allowance or change limits.
+  **/admin/stories** (Story counts) says how many stories each account has had written
+  (`lib/books/storyCounts.ts`), deleted books' included.
+  **/admin/users** has **Reset today's limit** for any account that spent today: its spend and books
+  started count from zero for the rest of the day (UTC), with nothing deleted from the spend log.
 
 ## Ordering (Phase 4)
 
@@ -93,6 +105,7 @@ How a test order flows:
 ```
 Order form -> shipping options (printer price + your margin + card fee = one total per speed)
   -> checkout (Stripe test mode, or the offline test checkout) -> payment confirmed
+  -> a book bought before it is made is written and drawn first, then approved by the parent (or 72 hours pass)
   -> order "paid": exact PDFs frozen, print job queued (exactly once, even if the webhook and
      the return page both confirm the payment)
   -> worker creates the Lulu print job -> status by webhook (or polling every ORDER_POLL_MINUTES)
@@ -100,15 +113,33 @@ Order form -> shipping options (printer price + your margin + card fee = one tot
 
 - **Prices** are always recalculated on the server from Lulu's cost API at checkout. The margin
   (`ORDER_MARGIN_PERCENT`, default 20, plus `ORDER_MARGIN_FLAT_USD`) applies to printing,
-  fulfillment and fees only; shipping is passed through at cost. `ORDER_CREDIT_CHARGE_USD`
-  (default 5) is added for the account credit each order brings, and `ORDER_COVER_CARD_FEES=true`
-  (default) adds Stripe's fee so it isn't your loss. Customers see three lines: "Book: {title}"
-  (printing, fulfillment and fees, card fee allowance and the margin rolled together), Shipping,
-  and Account credit. The margin is never shown to them. Admins see every line on the order page.
+  fulfillment and fees only; shipping is passed through at cost. `ORDER_COVER_CARD_FEES=true`
+  (default) adds Stripe's fee so it isn't your loss. Customers see two lines: "Book: {title}"
+  (printing, fulfillment and fees, card fee allowance and the margin rolled together) and Shipping. The margin is never shown to them. Admins see every line on the order page.
 - **Addresses** are checked against the printer's rules (name 35 characters, street and city 30,
   a phone number, state codes where required) and Lulu's corrections are offered.
 - **Rejected orders** show Lulu's reason and a fix path: make new print files, then "Send to the
   printer again" (no new charge). Admins can also check status, resend and refund.
+- **Digital gifts** (`lib/books/gift.ts`): once a book is ordered, "Send gift link" on the book and order
+  pages makes a private link (`/gift/<key>`) the parent sends themselves. It opens with no account: a wrapped
+  parcel to untie, the note, then the flip book. An admin can send any of their finished books. To open it to
+  every finished book, change `giftAllowed`. For an order with several books, "Send one link" on the order page
+  (`lib/books/pile.ts`) makes one link that opens to a pile of presents, each with its child's name on the front.
+  An order can have several, one for each family, each with only the books chosen for it. The picture messaging
+  apps show with a link is `public/brand/gift-preview.jpg` (the same for every gift, so it never spoils one).
+- **Coupons** (`lib/coupons`): an admin makes them on `/admin/coupons` for friends and family and sends the link
+  (`/coupon/<code>`). It is saved on the account and comes off the next order: one whole book (with or without
+  shipping), money off, or a part of the books' price. An order it covers in full skips Stripe and is paid as it
+  is placed (`paymentProvider` "coupon"); you pay the printer. Refunding an order gives its coupon back. On the live
+  site a coupon needs Lulu production, and one that doesn't cover everything needs live Stripe keys. The texts to
+  send with a test order or a free book are in `lib/coupons/messages.ts`.
+- **Test orders:** a coupon of the kind "Test order" pays for everything and places an order with the practice
+  printer (`lib/providers/print/practice.ts`, `Order.provider` "test") instead of Lulu. The story and pictures are
+  really made (and cost what they cost), the parent approves the book, and the order goes on to "delivered" one step
+  each `ORDER_POLL_MINUTES`, with its emails, all marked as a test. An admin can delete it like a test-card order.
+- **Cancelling** (`cancelOrder`): on All orders and on the order's page an admin can stop an order until the printer
+  starts on it. One Lulu has already is cancelled there first (`PUT /print-jobs/{id}/status/`), then the card is
+  refunded and the coupon given back.
 - **Safety switch:** live Stripe keys (`sk_live_` or `rk_live_`) and Lulu production are refused unless
   `ALLOW_LIVE_ORDERS=true`.
 - **Lulu sandbox payment:** a new Lulu print job waits as UNPAID until it's paid in the Lulu
@@ -179,7 +210,8 @@ A story is written like a real picture book, in stages (`lib/providers/anthropic
    read blind and edited once more.
 
    Printed words never contain long dashes, and rhyming verse has a word limit per line (8 for
-   ages 2 to 4, 10 for ages 4 to 6; `lib/schemas/storyText.ts`). Over-long lines get one redraft.
+   ages 2 to 4, 10 for ages 4 to 6; `lib/schemas/storyText.ts`). In every other voice a page for
+   ages 2 to 4 (children under 4) has at most 30 words. Over-long lines and pages get one redraft.
 4. **Art direction:** for the final words, each page gets a scene, a **must-show** list phrased
    exactly as the words say ("the teapot hat on the Mayor's head"), and continuity notes, plus a
    short **story summary** that goes into every illustration prompt along with the page's words and
@@ -223,7 +255,8 @@ or `?add=pet` starts with that row): for each a name, then who they are to the c
 female (grown-ups), age and male or female (children) or what kind of animal (pets), plus one optional
 photo. A child row can be ticked as a newborn baby: the age and photo give way to the baby's look, and
 the baby's drawing starts on save. Photos are shrunk in the
-browser and the whole save stays under the 25 MB request limit. Every row is checked before anything
+browser and the whole save stays under the 25 MB request limit. Every photo is sent as text (`lib/images/photoText.ts`),
+because Cloudflare's firewall now and then takes a JPEG's bytes for an attack and refuses the upload. Every row is checked before anything
 is saved (a wrong row saves nothing and shows its errors); then each profile is created and each photo
 goes through the usual photo check (one at a time, with the usual limits). A photo that passes starts
 that person's drawing straight away; one that fails keeps the profile and says what to fix. The screen
@@ -249,8 +282,9 @@ the newborn box shows only on a profile that is already a newborn, and the end-t
 and pets are skipped in favor of one that checks the children-and-grown-ups screens. Profiles already made keep
 working.
 
-In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups, siblings or pets),
+In the new-book form, **Who else is in the story?** adds up to 3 people (grown-ups, siblings or pets; each name has the person's face from their character beside it, or their initial until they have one, so two people with the same name can be told apart),
 each with a note about their part ("Mama is secretly a superhero, and Oliver doesn't know it").
+An answer is required: at least one of them, or "No additional characters".
 Choose who the story is mostly about, and what it's about (a parent's job, a family secret, a big
 change coming up). The story writer plans around that; every picture gets each person's character
 sheet (or description), and the cover says "starring Oliver and Mama". Notes are checked for
@@ -279,7 +313,7 @@ Every new book defaults to **Rhyming and mischievous**: bouncy rhyming couplets,
 words, a cheeky narrator who talks to the reader, and gloriously ridiculous grown-ups, with a warm
 heart and nothing mean or scary. Other voices: **Classic storybook**, **Gentle bedtime** and
 **Big adventure**. Voices live in `lib/schemas/voices.ts` (style guide, sample, and reading-level
-rules, since rhyming verse can't be "one short sentence per page"). They describe qualities and
+rules, since rhyming verse can't be "two or three short sentences per page"). They describe qualities and
 never name real authors, so the writer produces original verse rather than borrowed lines,
 characters or coined words. Page rewrites keep the book's voice. Books made before voices existed
 stay "Classic storybook".
@@ -389,12 +423,19 @@ Browser ── Next.js App Router (server actions, API routes)
   names are never checked (a real child can be called Elsa).
 - Moderation check on all parent free text: a free word list, then Claude when a key is set (the offline mock blocks a wider list).
 - All files are encrypted at rest: by the app (AES-256-GCM) with the local driver, and by the storage provider with R2. Files are served only via short-lived signed URLs.
+- A digital gift is the one page of a family's book that opens without signing in. Its 144-bit key works until
+  the parent turns the link off (or the book, child or account goes); its pictures are asked for one by one and
+  passed on to short-lived links; its page carries no account or book ids (only the pictures' short-lived storage links do), is kept out of search engines, sends no
+  referrer, and its key is left out of our logs and health reports.
 - "Delete this child and everything about them" removes their files and all DB rows.
+- "Delete this book", at the bottom of a book's page, removes one book the same way (`lib/books/deleteBook.ts`).
+  It is refused while a paid order still needs the book (not shipped yet, or waiting for a fix), and never gives
+  back a place in the daily limits.
 - Logs strip image data and base64 (`lib/log.ts`).
 - Daily cost and book caps; a cost estimate is shown before every book.
 - Orders: only the final PDFs go to the printer (frozen copies, via signed links). Webhooks are
   signature-checked (Stripe signing secret; Lulu HMAC with your API secret). Deleting a child
-  deletes their order PDFs; paid orders stay as records without the book link.
+  or a book deletes its order PDFs; paid orders stay as records without the book link.
 
 ## Project layout
 

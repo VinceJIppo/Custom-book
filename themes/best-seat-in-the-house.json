@@ -70,5 +70,6 @@
   ],
   "houseOrder": 9,
   "newbornGrows": true,
+  "familyDog": true,
   "licensed": false
 }

@@ -101,19 +101,22 @@ export const BABY_EYE_COLORS = {
   gray: { label: "Gray", prompt: "gray" },
   "blue-gray": { label: "Newborn blue-gray", prompt: "newborn blue-gray" },
 } as const;
-/** Text labels only (no color swatches). */
+/**
+ * From lightest to deepest, in even steps. `sample` is the color shown on the form to choose by
+ * (components/BabyLookFields.tsx): about how the tone looks in our drawings, whose artist is given the words.
+ */
 export const BABY_SKIN_TONES = {
-  "very-fair": { label: "Very fair", prompt: "very fair rosy" },
-  fair: { label: "Fair", prompt: "fair" },
-  light: { label: "Light", prompt: "light peachy" },
-  "light-olive": { label: "Light olive", prompt: "light olive" },
-  olive: { label: "Olive", prompt: "olive" },
-  tan: { label: "Tan", prompt: "warm tan" },
-  "golden-brown": { label: "Golden brown", prompt: "golden brown" },
-  "medium-brown": { label: "Medium brown", prompt: "medium brown" },
-  brown: { label: "Brown", prompt: "brown" },
-  "dark-brown": { label: "Dark brown", prompt: "dark brown" },
-  "deep-brown": { label: "Deep brown", prompt: "deep brown" },
+  "very-fair": { label: "Very fair", prompt: "very fair rosy", sample: "#fbe3d8" },
+  fair: { label: "Fair", prompt: "fair", sample: "#f6d5bf" },
+  light: { label: "Light", prompt: "light peachy", sample: "#efc6a4" },
+  "light-olive": { label: "Light olive", prompt: "light olive", sample: "#dfb98c" },
+  olive: { label: "Olive", prompt: "olive", sample: "#c8a06f" },
+  tan: { label: "Tan", prompt: "warm tan", sample: "#c68d5a" },
+  "golden-brown": { label: "Golden brown", prompt: "golden brown", sample: "#b0763f" },
+  "medium-brown": { label: "Medium brown", prompt: "medium brown", sample: "#946039" },
+  brown: { label: "Brown", prompt: "brown", sample: "#784a2d" },
+  "dark-brown": { label: "Dark brown", prompt: "dark brown", sample: "#5a3523" },
+  "deep-brown": { label: "Deep brown", prompt: "deep brown", sample: "#3e251a" },
 } as const;
 
 type Preset = Record<string, { label: string; prompt: string }>;

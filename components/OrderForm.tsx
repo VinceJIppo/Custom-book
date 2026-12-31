@@ -1,30 +1,13 @@
 "use client";
 
-import { Fragment, useActionState, useState, type ReactNode } from "react";
+import { Fragment, startTransition, useActionState, useState, type ReactNode } from "react";
 import { checkoutAction, quoteAction, type OrderFormState } from "@/app/orders/actions";
-import { formatCalendarDate } from "@/lib/time/format";
-
-const SHIPPING_LABELS: Record<string, string> = {
-  MAIL: "Standard mail",
-  PRIORITY_MAIL: "Priority mail",
-  GROUND_HD: "Ground (home delivery)",
-  GROUND_BUS: "Ground (business)",
-  GROUND: "Ground",
-  EXPEDITED: "Expedited (2-day)",
-  EXPRESS: "Express (overnight)",
-};
+import { LOOK_OVER_LINE } from "@/lib/books/lookOver";
+import { PRINT_TIME } from "@/lib/legal/printTime";
+import { SHIPPING_LABELS } from "@/lib/orders/delivery";
+import type { ShippingLevel } from "@/lib/providers/print/types";
 
 type Fields = { name: string; street1: string; street2: string; city: string; stateCode: string; postcode: string; countryCode: string; phone: string; email: string; giftNote: string };
-
-const formatUsd = (usd: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(usd);
-
-/** A shipping option's arrival days from the printer ("2026-12-28"): calendar dates, the same days wherever the parent is. */
-export function dateRange(min?: string, max?: string) {
-  const f = (d: string) => formatCalendarDate(d, "short");
-  if (min && max) return min === max ? `Arrives ${f(max)}` : `Arrives ${f(min)} to ${f(max)}`;
-  if (max) return `Arrives by ${f(max)}`;
-  return "";
-}
 
 export function OrderForm({
   bookId,
@@ -32,7 +15,8 @@ export function OrderForm({
   cart,
   countries,
   paymentName,
-  credits,
+  toMake,
+  coupon = null,
 }: {
   /** One book from its order page, with its print files to choose from... */
   bookId?: string;
@@ -41,21 +25,26 @@ export function OrderForm({
   cart?: { key: string; copies: number };
   countries: Array<[string, string]>;
   paymentName: string;
-  /** Credits that can go toward the order (keeping the minimum in the account), and the balance. */
-  credits?: { redeemableUsd: number; balanceUsd: number; keepUsd: number; perBookUsd: number };
+  /** A book bought before it's made (lib/books/paid.ts), described above the form: it has no print files yet, and days to arrive instead of dates. */
+  toMake?: "new" | "started";
+  /** The code of the coupon that comes off the price (components/CouponBox.tsx, above the form), or null. */
+  coupon?: string | null;
 }) {
   const [quote, quoteFormAction, quoting] = useActionState<OrderFormState | null, FormData>(quoteAction, null);
   const [checkout, checkoutFormAction, paying] = useActionState<OrderFormState | null, FormData>(checkoutAction, null);
   const [v, setV] = useState<Fields>({ name: "", street1: "", street2: "", city: "", stateCode: "", postcode: "", countryCode: "US", phone: "", email: "", giftNote: "" });
   const [exportId, setExportId] = useState(files[0]?.exportId ?? "");
-  // Prices belong to the address and files they were quoted for; any change asks for new prices.
+  // Prices belong to the address, files and coupon they were quoted for; any change asks for new prices.
   const [quotedFor, setQuotedFor] = useState<string | null>(null);
-  const key = JSON.stringify({ ...v, giftNote: "", exportId, cart: cart?.key });
+  const key = JSON.stringify({ ...v, giftNote: "", exportId, cart: cart?.key, coupon });
   const many = !!cart && cart.copies > 1;
   const fresh = !!quote?.options?.length && quotedFor === key;
   const [level, setLevel] = useState<string | null>(null);
   const selected = quote?.options?.find((o) => o.level === level) ?? quote?.options?.[0];
   const errors = { ...(quote?.errors ?? {}), ...(checkout?.errors ?? {}) };
+  const free = selected?.totalCents === 0;
+  // The last button pressed: what an earlier try at the checkout said doesn't stay under new prices.
+  const [pressed, setPressed] = useState("");
 
   const field = (name: keyof Fields, label: string, opts: { required?: boolean; hint?: string; autoComplete?: string; max?: number; wide?: boolean } = {}) => (
     <label className={`block min-w-0 ${opts.wide ? "sm:col-span-2" : ""}`}>
@@ -77,10 +66,25 @@ export function OrderForm({
   );
 
   return (
-    <form className="space-y-6" onSubmit={() => setQuotedFor(key)}>
+    <form
+      className="space-y-6"
+      // For a press before the page's code has started: without it the browser would put the address into the page's own link.
+      action={quoteFormAction}
+      // After that it is sent by hand: a form action resets the form when it ends, which put the country back to the first in the list.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const submitter = (e.nativeEvent as SubmitEvent).submitter;
+        const paid = submitter?.dataset.testid === "checkout";
+        const fd = new FormData(e.currentTarget, submitter);
+        setPressed(paid ? "checkout" : "prices");
+        if (!paid) setQuotedFor(key);
+        startTransition(() => (paid ? checkoutFormAction(fd) : quoteFormAction(fd)));
+      }}
+    >
+      <input type="hidden" name="couponCode" value={coupon ?? ""} />
       {cart ? <input type="hidden" name="cart" value={cart.key} /> : <input type="hidden" name="bookId" value={bookId} />}
 
-      {!cart && (
+      {!cart && !toMake && (
       <section className="ss-card">
         <h2 className="title mb-4">1. The book</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -98,7 +102,7 @@ export function OrderForm({
       )}
 
       <section className="ss-card">
-        <h2 className="title mb-1">2. Ship to</h2>
+        <h2 className="title mb-1">{toMake ? "1" : "2"}. Ship to</h2>
         <p className="body-s mb-4 text-ink-muted">Sending a gift? Enter the recipient&apos;s address. The carrier needs a phone number for delivery.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {field("name", "Recipient's full name", { required: true, autoComplete: "name", max: 35, wide: true })}
@@ -152,10 +156,12 @@ export function OrderForm({
 
       <section className="ss-card">
         <h2 id="gift-note-heading" className="title mb-1">
-          3. Gift note
+          {toMake ? "2" : "3"}. Gift note
         </h2>
         <p className="body-s mb-4 text-ink-muted">
-          Saved with the order so you remember who it was for. The printer can&apos;t put notes in the box; to have a message printed inside the book, edit its dedication page before making the print files.
+          {toMake
+            ? "Saved with the order so you remember who it was for. The printer can't put notes in the box, but you can have a message printed inside on the dedication page. Once the book is finished you can also send a link they can unwrap and read the same day."
+            : "Saved with the order so you remember who it was for. The printer can't put notes in the box; to have a message printed inside the book, edit its dedication page before making the print files. Once you've ordered, you can also send a link they can unwrap and read the same day."}
         </p>
         <textarea
           name="giftNote"
@@ -171,9 +177,9 @@ export function OrderForm({
       </section>
 
       <section className="ss-card ss-card--piped">
-        <h2 className="title mb-4">4. Shipping and price</h2>
+        <h2 className="title mb-4">{toMake ? "3" : "4"}. Shipping and price</h2>
         {!fresh && (
-          <button formAction={quoteFormAction} disabled={quoting || (!cart && !exportId)} className="ss-btn ss-btn--primary" data-testid="get-prices">
+          <button disabled={quoting || (!cart && !toMake && !exportId)} className="ss-btn ss-btn--primary" data-testid="get-prices">
             {quoting ? "Asking the printer..." : quote?.options?.length ? "Update prices for this address" : "See shipping options"}
           </button>
         )}
@@ -184,18 +190,34 @@ export function OrderForm({
         )}
         {fresh && (
           <div className="space-y-3" data-testid="shipping-options">
+            <p id="ship-days">{toMake ? "The days count from when your book goes to the printer, with printing included." : "The dates include printing."}</p>
             {quote!.options!.map((o) => (
-              <label key={o.level} className="ss-option group min-w-0 items-center justify-between">
-                <span className="flex min-w-0 items-center gap-3">
-                  <input type="radio" name="shippingLevel" value={o.level} checked={selected?.level === o.level} onChange={() => setLevel(o.level)} className="ss-check shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{SHIPPING_LABELS[o.level] ?? o.level}</span>
-                    <span className="body-s text-ink-muted group-has-checked:text-ink">{dateRange(o.arrivalMin, o.arrivalMax)}</span>
+              <label key={o.level} className="ss-option group min-w-0" data-testid={`ship-${o.level}`}>
+                <input
+                  type="radio"
+                  name="shippingLevel"
+                  value={o.level}
+                  checked={selected?.level === o.level}
+                  onChange={() => setLevel(o.level)}
+                  aria-labelledby={`ship-${o.level}-name`}
+                  aria-describedby={`ship-${o.level}-about ship-days`}
+                  className="ss-check mt-[3px] shrink-0"
+                />
+                <span className="min-w-0 flex-1">
+                  <span id={`ship-${o.level}-name`} className="flex items-baseline justify-between gap-x-4">
+                    <span className="min-w-0 font-semibold">{SHIPPING_LABELS[o.level as ShippingLevel] ?? o.level}</span>
+                    <span className="shrink-0 text-lg font-bold">{o.total}</span>
+                  </span>
+                  <span id={`ship-${o.level}-about`} className="body-s block">
+                    {o.arrival && <span className="block">{o.arrival}</span>}
+                    <span className="block text-ink-muted group-has-checked:text-ink">{o.travel}</span>
                   </span>
                 </span>
-                <span className="shrink-0 text-lg font-bold">{o.total}</span>
               </label>
             ))}
+            <p className="body-s text-ink-muted" data-testid="delivery-note">
+              Arrival {toMake ? "times" : "dates"} are the printer&apos;s estimates, not a promise. Printing can be {PRINT_TIME}, and a faster option doesn&apos;t speed it up. Only Standard mail and Priority mail can go to a PO box.
+            </p>
             {selected && (
               <div className="rounded-[var(--radius-sm)] bg-paper-sunk p-4" data-testid="price-lines">
                 <dl className="body-s m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:text-right [&_dd]:tabular-nums">
@@ -209,47 +231,37 @@ export function OrderForm({
                   <dd className="mt-1 border-t border-line pt-2 font-semibold">{selected.total}</dd>
                 </dl>
                 <p className="body-s mt-2 text-ink-muted">
-                  {selected.tax ? `Includes ${selected.tax} tax.` : "Tax included."}
-                  {many && " Every book ships together."}
-                  {credits && selected.lines.some((l) => l.key === "credit") && ` The account credit adds ${formatUsd(credits.perBookUsd * (cart?.copies ?? 1))} to your account for making more books.`}
+                  {!free && (selected.tax ? `Includes ${selected.tax} tax. ` : "Tax included. ")}
+                  {many && "Every book ships together."}
                 </p>
+                {free && (
+                  <p className="body-s mt-2 font-semibold" data-testid="nothing-to-pay">
+                    Your coupon covers all of it, so there is nothing to pay.
+                  </p>
+                )}
                 {selected.atCost && (
                   <p className="body-s mt-2 font-semibold" data-testid="at-cost">
                     {selected.cardFee
-                      ? "Admin price at cost: what the printer charges plus the card fee, with no margin and no account credit."
-                      : "Admin price at cost: what the printer charges, with no margin and no account credit."}
+                      ? "Admin price at cost: what the printer charges plus the card fee, with no margin."
+                      : "Admin price at cost: what the printer charges, with no margin."}
                   </p>
                 )}
               </div>
             )}
-            {credits && (
-              <label className="ss-option group min-w-0" data-testid="use-credits">
-                <input type="checkbox" name="useCredits" disabled={credits.redeemableUsd <= 0} defaultChecked={credits.redeemableUsd > 0} className="ss-check mt-0.5 shrink-0" />
-                <span className="body-s min-w-0">
-                  {credits.redeemableUsd > 0 ? (
-                    <>
-                      <span className="font-semibold">Use up to ${credits.redeemableUsd.toFixed(2)} of my credits</span>
-                      <span className="block text-ink-muted group-has-checked:text-ink">
-                        You have ${credits.balanceUsd.toFixed(2)}; ${credits.keepUsd.toFixed(2)} stays in your account for making more books.{credits.perBookUsd > 0 ? (many ? " Buying these books also adds new credits." : " Buying this book also adds new credits.") : ""}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-ink-muted">
-                      Credits can pay toward a book when you have more than ${credits.keepUsd.toFixed(2)} (you have ${credits.balanceUsd.toFixed(2)}).{credits.perBookUsd > 0 ? (many ? " Buying these books adds credits." : " Buying this book adds credits.") : ""}
-                    </span>
-                  )}
-                </span>
-              </label>
-            )}
-            <button formAction={checkoutFormAction} disabled={paying} className="ss-btn ss-btn--primary" data-testid="checkout">
-              {paying ? "Opening checkout..." : paymentName === "mock" ? "Continue to test checkout" : "Continue to secure checkout"}
-            </button>
-            {checkout?.message && (
-              <p className="ss-note ss-note--error" role="alert">
-                {checkout.message}
+            {toMake && (
+              <p className="body-s text-ink-muted" data-testid="to-make-note">
+                {toMake === "new" && <>We start writing as soon as {free ? "your order is placed" : "you've paid"}. </>}{LOOK_OVER_LINE}
               </p>
             )}
+            <button disabled={paying} className="ss-btn ss-btn--primary" data-testid="checkout">
+              {free ? (paying ? "Placing your order..." : "Place order") : paying ? "Opening checkout..." : paymentName === "mock" ? "Continue to test checkout" : "Continue to secure checkout"}
+            </button>
           </div>
+        )}
+        {checkout?.message && pressed === "checkout" && (
+          <p className="ss-note ss-note--error mt-4" role="alert">
+            {checkout.message}
+          </p>
         )}
       </section>
     </form>

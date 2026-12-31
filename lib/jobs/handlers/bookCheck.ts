@@ -153,7 +153,7 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
   const plate = plateOf(book);
   const plateImage = plate && "key" in plate ? await smallImage(plate.key, 512) : null;
   const childName = heroCallName(ctx.child);
-  // The runner holds this under the job's cost ceiling (lib/credits/hold.ts jobCeilingUsd).
+  // The runner holds this under the job's cost ceiling (lib/spending/hold.ts jobCeilingUsd).
   const res = await vision.checkBook({
     childName,
     // A journey goes far from home: the land (and the set picture) describe home only.
@@ -169,6 +169,7 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
   return afterPaid(res.usage, async () => {
     const n = book.pages.filter((p) => p.storyNumber != null).length;
     const plan = pagesToFix(res.value.breaks, n, mode);
+    const moved = book.pages.flatMap((p) => (p.storyNumber != null && p.firstNumber != null && p.firstNumber !== p.storyNumber ? [[p.storyNumber, p.firstNumber]] : []));
     const outcome = await db.$transaction(async (tx) => {
       const fresh = await tx.book.findUnique({ where: { id: book.id }, select: { status: true, outline: true } });
       const outline = (fresh?.outline ?? null) as { bookCheck?: unknown } | null;
@@ -207,7 +208,8 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
         data: {
           outline: {
             ...(fresh.outline as object),
-            bookCheck: { key, at: new Date().toISOString(), mode, breaks: res.value.breaks, planGaps: res.value.planGaps, redrawn, flagged },
+            // moved: the numbers here are the ones the pages have now. A page moved before has another in the story's own plan.
+            bookCheck: { key, at: new Date().toISOString(), mode, breaks: res.value.breaks, planGaps: res.value.planGaps, redrawn, flagged, ...(moved.length ? { moved: Object.fromEntries(moved) } : {}) },
           } as unknown as Prisma.InputJsonValue,
         },
       });
@@ -223,7 +225,7 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
 }
 
 /**
- * The check gave up (the free budget was used up, the account is out of credits, its tries ran out
+ * The check gave up (the free budget was used up, the book was refunded, its tries ran out
  * or its worker died): recorded as failed, and the book finishes the same day without it.
  */
 export async function bookCheckGaveUp(job: GenerationJob, err: unknown) {

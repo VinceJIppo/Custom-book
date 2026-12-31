@@ -16,7 +16,7 @@ model User {
   id             String    @id @default(cuid())
   email          String    @unique
   /// A short lease while this account's money checks and the work they allow are saved
-  /// together (lib/credits/lock.ts), so requests sent at the same moment can't all pass.
+  /// together (lib/spending/lock.ts), so requests sent at the same moment can't all pass.
   moneyLockUntil DateTime?
   name           String?
   ageConfirmedAt DateTime?
@@ -51,6 +51,12 @@ model User {
   /// then stop in the browser too, where the app can't be seen (lib/homeScreen/tips.ts). Erased when
   /// the account is deleted.
   homeScreenAppAt  DateTime?
+  /// Since when this account has been helping to test the site (lib/feedback): its pages have a Send
+  /// feedback button and it is asked three short questions. Set by an admin, or by saving a test coupon.
+  testerAt         DateTime?
+  /// How many of its deleted books had a written story (lib/books/storyCounts.ts), so an admin's count
+  /// of the stories an account had written never goes down. Only the number: the books are gone.
+  storiesDeleted   Int       @default(0)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   /// Set when the parent deletes their account. The row then only holds paid order and
@@ -76,6 +82,12 @@ model User {
   consentRecords  ConsentRecord[]
   familyPhotoRuns FamilyPhotoRun[]
   storyProjects   StoryProject[]
+  /// The coupon saved from its link (app/coupon), offered on this account's next checkout.
+  savedCouponId   String?
+  savedCoupon     Coupon?     @relation(fields: [savedCouponId], references: [id], onDelete: SetNull)
+  couponUses      CouponUse[]
+  feedback        Feedback[]
+  askedQuestions  AskedQuestion[]
 
   @@index([deletedEmailHash])
 }
@@ -230,6 +242,7 @@ model ChildProfile {
   characterSheets CharacterSheet[]
   books           Book[]
   jobs            GenerationJob[]
+  feedbackRecords FeedbackRecord[]
 
   @@index([userId])
   @@unique([familyRunId, familySlot])
@@ -454,11 +467,21 @@ model Book {
   /// Outline
   outline          Json?
   coverImageKey    String?
-  status           String          @default("draft") // draft | generating | ready | failed
+  /// unpaid (chosen, not bought yet: lib/books/paid.ts) | generating | story_review | ready | failed
+  status           String          @default("draft")
   version          Int             @default(1)
+  /// A digital gift (lib/books/gift.ts): while shareEnabled, anyone with /gift/<shareToken> can unwrap and
+  /// read this book without an account. Turning the link off clears the token for good.
   shareEnabled     Boolean         @default(false)
   shareToken       String?         @unique
+  /// The gift tag and note (GiftSchema in lib/books/gift.ts). Null when there is no gift link.
+  gift             Json?
   estimatedCostUsd Float?
+  /// Picture changes and story rewrites asked for so far: so many come with every book (lib/books/paid.ts).
+  pictureChanges   Int             @default(0)
+  storyRewrites    Int             @default(0)
+  /// The one switch to someone's newer drawing that comes with a book is used (lib/books/currentDrawing.ts).
+  switchUsed       Boolean         @default(false)
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -468,11 +491,13 @@ model Book {
   orderItems OrderItem[]
   cartItems CartItem[]
   supportRequests SupportRequest[]
+  feedback        Feedback[]
+  feedbackRecords FeedbackRecord[]
   exports BookExport[]
 
   @@index([userId])
   @@index([childId])
-  /// Books being made, read site-wide on every free start and AI job (lib/credits/hold.ts), and
+  /// Books being made, read site-wide on every free start and AI job (lib/spending/hold.ts), and
   /// the stuck-book repair (lib/jobs/aiJobs.ts), which also looks at updatedAt.
   @@index([status, updatedAt])
 }
@@ -486,6 +511,8 @@ model Page {
   kind        String // belongsTo | dedication | title | story | theEnd
   /// 1-based story page number for kind=story
   storyNumber Int?
+  /// The number it was written as, once it has been moved: the story's plan and checks go by that one
+  firstNumber Int?
   text        String   @default("")
   /// SceneSpec
   scene       Json?
@@ -547,6 +574,10 @@ model BookExport {
   /// FileValidation from the print provider
   validation         Json?
   validationProgress String?
+  /// A stapled booklet for a print shop, made from these files (lib/print/booklet.ts).
+  bookletStatus      String   @default("none") // none | making | ready | failed
+  /// BookletFiles when ready, { error } when failed
+  booklet            Json?
   /// The book content these files were made from; differs when the book was edited since.
   contentKey         String
   error              String?
@@ -597,7 +628,7 @@ model Order {
   id                String    @id @default(cuid())
   userId            String
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Null once the child and their books are deleted; the order record stays for history.
+  /// Null once the book (or its child) is deleted; the order record stays for history.
   bookId            String?
   book              Book?     @relation(fields: [bookId], references: [id], onDelete: SetNull)
   bookTitle         String    @default("")
@@ -630,6 +661,16 @@ model Order {
   /// Payment intent (or mock payment) id, used for refunds
   paymentRef        String?
   paidAt            DateTime?
+  /// Paid before its book was written (lib/books/paid.ts): it goes to the printer only once the parent
+  /// approves the finished book, which sets printApprovedAt.
+  prepaid           Boolean   @default(false)
+  printApprovedAt   DateTime?
+  /// When its story was first seen waiting for the parent to read it, and how many reminders went out (lib/orders/lookOver.ts).
+  wordsReadyAt      DateTime?
+  wordsReminders    Int       @default(0)
+  /// When its finished book goes to the printer without the parent's approval, and when they were reminded of it.
+  approveBy         DateTime?
+  approvalRemindedAt DateTime?
   /// True when the payment provider took real money (Stripe live mode). For an order paid fully
   /// with credits: true when the site was taking real payments and the account had already paid
   /// real money. On the live site only these count as paid (paying customer, account level).
@@ -640,6 +681,8 @@ model Order {
   trackingUrl       String?
   trackingNumber    String?
   carrier           String?
+  /// The buyer's optional answer to "How did you hear about us?": an id from lib/orders/heardFrom.ts
+  heardFrom         String?
   /// Every parcel's tracking when the printer ships the order's books in more than one:
   /// [{ number, url?, carrier? }] (trackingNumber and trackingUrl hold the first).
   trackings         Json?
@@ -649,15 +692,40 @@ model Order {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   supportRequests   SupportRequest[]
+  feedback          Feedback[]
   /// The books in the order, all printed in one print job and shipped together. Orders placed
   /// before the cart have none: their one book is the fields above (see lib/orders/items.ts).
   items             OrderItem[]
   /// Placed from the cart: once paid, its books leave the cart.
   fromCart          Boolean   @default(false)
+  /// The coupon used on it, and how much it took off (totalCents is the price before it).
+  couponUse         CouponUse?
+  couponCents       Int       @default(0)
+  /// The gift links to several of its books (lib/books/pile.ts), one for each family the books go to.
+  giftLinks         OrderGift[]
+  /// From when an order could have only one such link: moved to an OrderGift the first time it is needed.
+  giftKey           String?
+  gift              Json?
 
   @@index([userId])
   @@index([bookId])
   @@index([status])
+  @@index([giftKey])
+}
+
+/// One gift link to some of an order's books, each its own wrapped present (lib/books/pile.ts). It is on for as
+/// long as it is here.
+model OrderGift {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// The random part of /gift/<key>.
+  key       String   @unique
+  /// { from, message, printed, presents: [{ n, bookId, to }] }
+  gift      Json
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
 }
 
 /// One book in an order (one print job line item), with how many copies.
@@ -865,4 +933,169 @@ model SiteState {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+/// A coupon an admin made for friends and family (lib/coupons), with the code they use.
+model Coupon {
+  id          String      @id @default(cuid())
+  /// Without its dashes, in capitals: STAR7KQ4M2XP
+  code        String      @unique
+  /// Who it is for. Only admins see it.
+  note        String      @default("")
+  /// book (one whole book) | amount (money off) | percent (a part of the books' price off)
+  kind        String
+  /// book: whether standard shipping is covered too
+  shipping    Boolean     @default(false)
+  /// amount: in cents
+  amountCents Int?
+  /// percent: 1 to 100
+  percent     Int?
+  /// How many accounts can use it, once each.
+  maxUses     Int         @default(1)
+  expiresAt   DateTime?
+  /// Turned off by an admin: no new checkout can use it.
+  offAt       DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  uses        CouponUse[]
+  savedBy     User[]
+}
+
+/// One checkout with a coupon. It counts while the checkout can still be paid, and for good once it was.
+model CouponUse {
+  id        String    @id @default(cuid())
+  couponId  String
+  coupon    Coupon    @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Paid orders are kept; an unpaid or test one that is deleted takes its use along.
+  orderId   String    @unique
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// What it took off, in cents.
+  cents     Int       @default(0)
+  /// When the order was paid (or was free).
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([couponId])
+  @@index([userId])
+}
+
+/// The sample book of one story while it is made and looked over by an admin (lib/samples). Its book and its
+/// made-up people belong to the samples account (lib/samples/account.ts); nobody but admins sees any of it.
+model SampleDraft {
+  storyId   String    @id
+  /// New each time it is made from nothing, so work left over from an earlier round does nothing.
+  round     String
+  /// ChildProfile ids of its made-up people, the star first. Empty until the worker has added them.
+  people    Json      @default("[]")
+  /// Book id, once its people are drawn and it is started.
+  bookId    String?
+  /// Why making it stopped before there was a book. Null while it is under way.
+  problem   String?
+  /// When the admins were told it is finished.
+  toldAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+/// A story's published sample: a copy of the book as it was when an admin pressed Publish, with its pictures
+/// under their own storage keys (samples/<storyId>/<version>/), so later changes to the book, or deleting it,
+/// never touch what is public. Everyone can read it at /examples/<storyId>.
+model SampleBook {
+  storyId     String   @id
+  /// The book it was copied from. Never sent to a browser.
+  bookId      String
+  title       String
+  /// The cover's file name in this version.
+  cover       String
+  /// The whole book as the reader shows it (BookView), with plain ids.
+  view        Json
+  /// New on every publish: part of every picture's address.
+  version     String
+  /// The book's own contentKey when it was copied, to tell when it has changed since.
+  contentKey  String
+  publishedAt DateTime @default(now())
+}
+
+/// What a tester told us (lib/feedback): from the Send feedback button, from one of the short questions,
+/// or added by an admin who was told it some other way. Read and sorted on /admin/feedback.
+model Feedback {
+  id         String     @id @default(cuid())
+  /// The tester's account. Null for one an admin added from someone without an account (see saidBy).
+  userId     String?
+  user       User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The name an admin typed for someone who said it in person or by text.
+  saidBy     String     @default("")
+  /// problem | confusing | idea | loved
+  kind       String
+  /// story | pictures | site | print
+  about      String     @default("site")
+  /// The page of the story it is about, 0 for the cover. Null for the whole book, or no book.
+  storyPage  Int?
+  /// button | story | pictures | order | arrived | admin
+  source     String     @default("button")
+  message    String
+  /// Private storage keys of screenshots, in the folder of the account that sent them.
+  photoKeys  Json       @default("[]")
+  /// The page they were on, with what we know about it filled in for them.
+  path       String     @default("")
+  bookId     String?
+  book       Book?      @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  orderId    String?
+  order      Order?     @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  /// The kind of device and browser in short words, with the size of its window, like "iPhone Safari, 390 x 844".
+  device     String     @default("")
+  /// The last pages they opened and any errors there (TrailStep[] in lib/feedback/rules.ts).
+  trail      Json       @default("[]")
+  appVersion String?
+  /// new | planned | fixed | not_now
+  status     String     @default("new")
+  adminNote  String     @default("")
+  /// When we emailed them that it is fixed (lib/feedback/notify.ts). Null again once it is no longer fixed.
+  fixedToldAt DateTime?
+  /// What the admin added to that email. Without a fixedToldAt: to one that didn't go.
+  fixedNote  String     @default("")
+  /// The same thing said before: it is counted with that one and leaves the list. Only one level deep.
+  sameAsId   String?
+  sameAs     Feedback?  @relation("SameFeedback", fields: [sameAsId], references: [id], onDelete: SetNull)
+  repeats    Feedback[] @relation("SameFeedback")
+  records    FeedbackRecord[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([sameAsId, status])
+  @@index([userId])
+}
+
+/// A copy of what some feedback is about, as it was when it was sent, and how it was made (lib/feedback/record.ts):
+/// a book with its words, choices, plan, checks and steps, or a person with their drawings. It goes with the book
+/// or the person, so nothing of a child's outlives them. A sample book's copy names no book here and stays.
+model FeedbackRecord {
+  id         String        @id @default(cuid())
+  feedbackId String
+  feedback   Feedback      @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  bookId     String?
+  book       Book?         @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  childId    String?
+  child      ChildProfile? @relation(fields: [childId], references: [id], onDelete: Cascade)
+  /// BookRecord | PersonRecord
+  data       Json
+  createdAt  DateTime      @default(now())
+
+  @@index([feedbackId])
+  @@index([bookId])
+  @@index([childId])
+}
+
+/// A short question a tester has answered or skipped, so it isn't asked again (lib/feedback/rules.ts).
+model AskedQuestion {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "story:<book id>", "pictures:<book id>", "order" (asked once per account) or "arrived:<order id>".
+  about     String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, about])
 }

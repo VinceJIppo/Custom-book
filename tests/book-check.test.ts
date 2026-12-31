@@ -10,8 +10,8 @@ import { getBookProgress } from "@/lib/books/progress";
 import { drainQueue } from "@/lib/jobs/runner";
 import { maybeFinalizeBook } from "@/lib/jobs/handlers/finalize";
 import { pagesToFix } from "@/lib/jobs/handlers/bookCheck";
-import { heldUsd, jobCeilingUsd, jobEstimate } from "@/lib/credits/hold";
-import { chargeUsage } from "@/lib/credits";
+import { heldUsd, jobCeilingUsd, jobEstimate } from "@/lib/spending/hold";
+import { recordCost } from "@/lib/spending";
 import { resetProviders } from "@/lib/providers/registry";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
@@ -28,7 +28,7 @@ import { makeUser, resetDb } from "./helpers";
 
 const childInput = { firstName: "Theodore", nickname: "Teddy", age: 5, pronouns: "he", favorites: { colors: ["green"], animals: [], foods: [], activities: ["biking"] }, friends: [] };
 const options = { length: 12, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false };
-const ENV = ["BOOK_CHECK", "CONSISTENCY_QA", "STORY_REVIEW", "CREDITS_ENABLED", "FREE_DAILY_BUDGET_USD", "SET_PICTURE"];
+const ENV = ["BOOK_CHECK", "CONSISTENCY_QA", "STORY_REVIEW", "PAY_FIRST", "FREE_DAILY_BUDGET_USD", "SET_PICTURE"];
 /** The test run's own values (vitest.config.ts), put back after each test. */
 const BEFORE = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 
@@ -337,14 +337,14 @@ describe("the whole-book check", () => {
     expect((await outline(bookId)).bookCheck).toMatchObject({ failed: true, reason: "The checker declined." });
   });
 
-  it("an account out of credits: the check gives up at once and the book finishes", async () => {
+  it("a book refunded while it is checked: the check gives up at once and the book finishes", async () => {
     const bookId = await newBook();
     await runUntil(checkQueued(bookId));
-    setEnv({ CREDITS_ENABLED: "true" });
-    await chargeUsage(userId, 50, { note: "test" });
+    setEnv({ PAY_FIRST: "true" });
+    await recordCost(userId, 50, { note: "test" });
     await drainQueue();
     expect((await bookOf(bookId)).status).toBe("ready");
-    expect((await outline(bookId)).bookCheck).toMatchObject({ failed: true, reason: "Out of credits." });
+    expect((await outline(bookId)).bookCheck).toMatchObject({ failed: true, reason: expect.stringMatching(/hasn't been bought/) });
     expect(vision.state.bookInputs).toHaveLength(0);
   });
 
@@ -385,13 +385,13 @@ describe("the whole-book check", () => {
     expect((await bookOf(bookId)).status).toBe("ready");
   });
 
-  it("a continuity redraw that meets a deficit leaves its page flagged too", async () => {
+  it("a continuity redraw on a book refunded meanwhile leaves its page flagged too", async () => {
     vision.state.breaks = [brk(4)];
     const bookId = await newBook();
     await runUntil(checkDone(bookId));
     const before = (await story(bookId))[3];
-    setEnv({ CREDITS_ENABLED: "true" });
-    await chargeUsage(userId, 50, { note: "test" });
+    setEnv({ PAY_FIRST: "true" });
+    await recordCost(userId, 50, { note: "test" });
     await drainQueue();
     expect((await story(bookId))[3]).toMatchObject({ imageStatus: "flagged", imageKey: before.imageKey });
     expect((await bookOf(bookId)).status).toBe("ready");
@@ -478,10 +478,10 @@ describe("the whole-book check", () => {
 
   it("approval holds the check and its usual redraws, but only when a real checker will run it", async () => {
     setEnv({ STORY_REVIEW: "true" });
-    const approveAtGeminiPrices = async (id: string) => {
+    const approveAtGeminiPrices = async (id: string, speed?: string) => {
       setEnv({ IMAGE_PROVIDER: "gemini" });
       try {
-        return await approveStory(userId, id);
+        return await approveStory(userId, id, speed);
       } finally {
         delete process.env.IMAGE_PROVIDER;
         resetConfigCache();
@@ -491,14 +491,33 @@ describe("the whole-book check", () => {
     const checked = await newBook();
     await drainQueue();
     expect((await approveAtGeminiPrices(checked)).ok).toBe(true);
-    // 12 pages and the cover, then the check ($0.20) and ceil(12/8) = 2 redraws with their checks.
-    expect(await held(checked)).toBeCloseTo(13 * 0.115 + 0.2 + 2 * (0.115 + 0.03), 9);
+    // 12 pages and the cover; their checks (17, this checker's at $0.02) and usual redraws (4); then the look at
+    // the whole book ($0.20) and ceil(12/8) = 2 redraws with their checks. A picture is $0.0504 at 2K, with up to 5 references.
+    const page = 0.0504 + 5 * 0.0017;
+    const cents = (n: number) => Math.round(n * 100) / 100;
+    expect(await held(checked)).toBeCloseTo(cents(13 * page) + cents(17 * 0.02 + 4 * page) + cents(0.2 + 2 * (page + 0.02)), 9);
     resetProviders({ image: images, vision: new MockVisionProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
     const offline = await newBook();
     await drainQueue();
     expect((await approveAtGeminiPrices(offline)).ok).toBe(true);
-    expect(await held(offline)).toBeCloseTo(13 * 0.115, 9);
-  });
+    expect(await held(offline)).toBeCloseTo(cents(13 * page), 9);
+    // The set picture is drawn on its own first, so it is held at the full price even when the pages go overnight.
+    setEnv({ SET_PICTURE: "true" });
+    for (const speed of ["now", "overnight"] as const) {
+      const id = await newBook();
+      await drainQueue();
+      expect((await approveAtGeminiPrices(id, speed)).ok).toBe(true);
+      expect(await held(id)).toBeCloseTo(cents(13 * page * (speed === "overnight" ? 0.5 : 1)) + cents(0.0336 + 0.0017), 9);
+    }
+    // More than 3 people beside the hero: 7 crowded pictures get a fix pass (an edit and a check that costs double).
+    setEnv({ SET_PICTURE: "false" });
+    resetProviders({ image: images, vision: vision.v, upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
+    const family = await newBook();
+    await drainQueue();
+    await db.book.update({ where: { id: family }, data: { castSnapshot: [{}, {}, {}, {}] } });
+    expect((await approveAtGeminiPrices(family)).ok).toBe(true);
+    expect((await held(family)) - (await held(checked))).toBeCloseTo(cents(7 * (page + 0.04)), 9);
+  }, 20_000);
 
   it("the check's ceiling covers all its automatic tries", async () => {
     // max(2 x $0.20, $0.20 + one full try of 24,000 out and 40,000 in at Sonnet prices)

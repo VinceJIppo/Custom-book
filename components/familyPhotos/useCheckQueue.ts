@@ -6,6 +6,7 @@ import { createCheckQueue } from "@/components/familyPhotos/checkQueue";
 import { CHOOSE_AGAIN_NOTE, CUT_FAILED_NOTE, checkSignature, checkSubject, checkablePicks } from "@/lib/familyPhotos/checks";
 import { CHECK_DEBOUNCE_MS, type CheckJob, type CheckPlan, type CheckQueue, type CheckSubject, type Face, type PickerAction, type PickerState } from "@/lib/familyPhotos/contract";
 import { cardOf, holdsPick, unsaved } from "@/lib/familyPhotos/picker";
+import { photoAsText } from "@/lib/images/photoText";
 
 export interface CheckQueueOptions {
   runId: string | null;
@@ -79,11 +80,11 @@ export function useCheckQueue(o: CheckQueueOptions): CheckQueueHandle {
   useEffect(() => {
     if (!runId) return;
     const q = createCheckQueue({
-      send: (subject, jpeg) => {
+      send: async (subject, jpeg) => {
         const fd = new FormData();
         fd.set("runId", runId);
         fd.set("subject", subject);
-        fd.set("photo", new File([jpeg], "crop.jpg", { type: "image/jpeg" }));
+        fd.set("photo", await photoAsText(new File([jpeg], "crop.jpg", { type: "image/jpeg" })));
         return checkCropAction(fd);
       },
       update: (id, result) => {

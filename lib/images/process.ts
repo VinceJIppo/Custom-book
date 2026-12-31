@@ -116,6 +116,9 @@ export async function normalizePhoto(input: Buffer): Promise<ImageData> {
 /** Largest photo (in pixels) a support request may carry: a 48 megapixel phone photo fits (a HEIC one up to MAX_HEIC_PIXELS). */
 const MAX_EVIDENCE_PIXELS = 50_000_000;
 
+/** A screenshot of a whole long page (more than 2.5 times as tall as it is wide) is kept this wide, so its words can be read. */
+const TALL = { ratio: 2.5, width: 1200, height: 16_000, maxPixels: 120_000_000 };
+
 const EVIDENCE_HEIC = {
   tooBig: "That photo is too large to read. Please send a smaller one or a screenshot of it.",
   unreadable: "One of the photos couldn't be read. Please try a different one.",
@@ -124,9 +127,10 @@ const EVIDENCE_HEIC = {
 /**
  * Normalizes a photo sent with a support request (a damaged book, a print fault): any size,
  * HEIC converted, rotated upright and re-encoded as JPEG with every bit of metadata (GPS
- * included) removed. These are only for us and the printer to look at.
+ * included) removed. These are only for us and the printer to look at. `keepTall`: a long
+ * screenshot is made smaller by its width, not its height (TALL).
  */
-export async function normalizeEvidencePhoto(input: Buffer): Promise<ImageData> {
+export async function normalizeEvidencePhoto(input: Buffer, { keepTall = false } = {}): Promise<ImageData> {
   if (input.length > MAX_PHOTO_BYTES) throw new PhotoProblem("That photo is larger than 20 MB. Please choose a smaller one.");
   const type = sniffType(input);
   if (!type) throw new PhotoProblem("Please attach JPG, PNG or HEIC photos.");
@@ -139,12 +143,15 @@ export async function normalizeEvidencePhoto(input: Buffer): Promise<ImageData> 
       img = fromPixels(px);
       size = { width: px.width, height: px.height };
     } else {
-      img = sharp(input, { failOn: "error", limitInputPixels: MAX_EVIDENCE_PIXELS }).rotate();
+      img = sharp(input, { failOn: "error", limitInputPixels: keepTall ? TALL.maxPixels : MAX_EVIDENCE_PIXELS }).rotate();
       const meta = await img.metadata().catch(() => null);
-      size = meta?.width && meta.height ? { width: meta.width, height: meta.height } : null;
+      // On its side (orientation 5 to 8): what it measures once it is upright.
+      const turned = (meta?.orientation ?? 1) > 4;
+      size = meta?.width && meta.height ? { width: turned ? meta.height : meta.width, height: turned ? meta.width : meta.height } : null;
     }
+    const tall = keepTall && size && size.height > TALL.ratio * size.width;
     const { data, info } = await img
-      .resize(STORED_PHOTO_EDGE, STORED_PHOTO_EDGE, { fit: "inside", withoutEnlargement: true })
+      .resize(tall ? TALL.width : STORED_PHOTO_EDGE, tall ? TALL.height : STORED_PHOTO_EDGE, { fit: "inside", withoutEnlargement: true })
       .toColorspace("srgb")
       .jpeg({ quality: 85 })
       .toBuffer({ resolveWithObject: true });

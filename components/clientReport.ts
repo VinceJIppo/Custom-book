@@ -1,3 +1,5 @@
+import { noteError } from "@/components/feedback/trail";
+
 /**
  * Small reports from the browser to /api/client-report, counted on /admin/health: an error page
  * shown (app/error.tsx, app/global-error.tsx) and a page whose checks for news kept failing
@@ -35,6 +37,7 @@ export function reportErrorOnce(error: unknown, report: () => Record<string, unk
     if (reported.has(error)) return false;
     reported.add(error);
   }
+  noteError(error);
   try {
     sendClientReport(report());
   } catch {}

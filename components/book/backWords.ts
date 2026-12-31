@@ -31,6 +31,15 @@ function ems(words: string, sans: boolean): number {
 /** The estimate is allowed to run over the measure by this much: the column has room for it. */
 const SLACK = 1.03;
 
+/** Two lines of title at most, set smaller than `from` to get there (three for the very longest). */
+export function titleSize(title: string, sans: boolean, from: number): { size: number; rows: number } {
+  const titleEms = ems(title, sans) * (sans ? 1 : 1.08);
+  const rows = (t: number) => Math.max(1, Math.ceil((titleEms * t) / 4.95));
+  let t = from;
+  while (rows(t) > 2 && t > 0.28) t -= 0.01;
+  return { size: t, rows: rows(t) };
+}
+
 export function backWords(title: string, blurb: string, sans: boolean): BackWords {
   const words = blurb.trim();
   const n = words.length;
@@ -40,13 +49,9 @@ export function backWords(title: string, blurb: string, sans: boolean): BackWord
   const between = (a: number, b: number, from: number, to: number) => a + (b - a) * Math.min(1, Math.max(0, (n - from) / (to - from)));
   const size = (sans ? 0.88 : 1) * (n < 200 ? between(0.33, 0.28, 60, 130) : between(0.28, 0.236, 200, 460));
 
-  // Two lines of title at most, set smaller to get there (three for the very longest).
-  const titleEms = ems(title, sans) * (sans ? 1 : 1.08);
-  const rows = (t: number) => Math.max(1, Math.ceil((titleEms * t) / 4.95));
-  let t = sans ? 0.38 : 0.43;
-  while (rows(t) > 2 && t > 0.28) t -= 0.01;
+  const { size: t, rows } = titleSize(title, sans, sans ? 0.38 : 0.43);
   /** How tall the frame stands around this many lines. */
-  const height = (count: number) => rows(t) * t * 1.1 + 0.5 + count * size * LEADING + 1.85;
+  const height = (count: number) => rows * t * 1.1 + 0.5 + count * size * LEADING + 1.85;
 
   // Words written in lines of their own (a rhyme) keep them, when they fit as they are.
   const written = words.split("\n").map((l) => l.trim()).filter(Boolean);

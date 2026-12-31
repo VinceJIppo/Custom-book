@@ -7,6 +7,7 @@
  */
 import { db } from "../db";
 import { ensurePrintFiles } from "../books/export";
+import { notYetPrintable } from "../books/paid";
 import { bookThumbs } from "../books/thumbs";
 import { orderableExports, startCheckout, shippingQuotes, type OrderLineInput, type Result } from "./service";
 import { MAX_COPIES, MAX_ORDER_BOOKS } from "./items";
@@ -48,10 +49,12 @@ export async function cartCount(userId: string): Promise<number> {
  * Returns the book's title for the confirmation.
  */
 export async function addToCart(userId: string, bookId: string): Promise<Result<{ title: string; already: boolean }>> {
-  const book = await db.book.findFirst({ where: { id: bookId, userId }, select: { id: true, title: true, status: true } });
+  const book = await db.book.findFirst({ where: { id: bookId, userId }, select: { id: true, userId: true, title: true, status: true, user: { select: { email: true } } } });
   if (!book) return { ok: false, message: "Book not found." };
   const title = book.title ?? "Your book";
   if (book.status !== "ready") return { ok: false, message: `${title} isn't finished yet. Add it to your cart once its pictures are done.` };
+  const problem = await notYetPrintable(book, book.user.email);
+  if (problem) return { ok: false, message: problem };
   const existing = await db.cartItem.findUnique({ where: { userId_bookId: { userId, bookId } } });
   if (existing) return { ok: true, title, already: true };
   if ((await db.cartItem.count({ where: { userId } })) >= MAX_ORDER_BOOKS) {
@@ -93,7 +96,7 @@ export async function getCart(userId: string, opts: { prepare?: boolean } = {}):
   const rows = await db.cartItem.findMany({
     where: { userId },
     orderBy: { createdAt: "asc" },
-    include: { book: { select: { id: true, title: true, status: true, coverImageKey: true } } },
+    include: { book: { select: { id: true, userId: true, title: true, status: true, coverImageKey: true } }, user: { select: { email: true } } },
   });
   const thumbs = opts.prepare ? await bookThumbs(rows.map((r) => r.book)) : {};
   const lines: CartLine[] = [];
@@ -103,6 +106,11 @@ export async function getCart(userId: string, opts: { prepare?: boolean } = {}):
     const base = { bookId: r.bookId, title, quantity, thumb: thumbs[r.bookId] };
     if (r.book.status !== "ready") {
       lines.push({ ...base, print: { state: "failed", message: "This book is being changed. It can be ordered once it's finished." } });
+      continue;
+    }
+    const problem = await notYetPrintable(r.book, r.user.email);
+    if (problem) {
+      lines.push({ ...base, print: { state: "failed", message: problem } });
       continue;
     }
     // Hardcover only, newest first: the book as it is now.
@@ -155,8 +163,8 @@ export async function cartQuotes(userId: string, input: { key: string; address: 
 }
 
 /** Checks out the whole cart as one order: one payment, one print job, one shipping charge. */
-export async function startCartCheckout(userId: string, input: { key: string; address: unknown; giftNote?: string; shippingLevel: string; useCredits?: boolean }) {
+export async function startCartCheckout(userId: string, input: { key: string; address: unknown; giftNote?: string; shippingLevel: string; couponCode?: string }) {
   const c = await cartLines(userId, input.key);
   if ("error" in c) return { ok: false as const, message: c.error, stale: true };
-  return startCheckout(userId, { lines: c.lines, address: input.address, giftNote: input.giftNote, shippingLevel: input.shippingLevel, useCredits: input.useCredits }, { fromCart: true });
+  return startCheckout(userId, { lines: c.lines, address: input.address, giftNote: input.giftNote, shippingLevel: input.shippingLevel, couponCode: input.couponCode }, { fromCart: true });
 }

@@ -6,6 +6,7 @@ import { FAMILY_MAX_ROWS, type FamilyKind, type FamilyRowProblem, type FamilySav
 import { insertChild, insertGrownUp, insertPet, validateChildInput, validateGrownUpInput, validatePetInput } from "./service";
 import { isDogSpecies, type ChildProfileInput, type GrownUpInput, type PetInput } from "../schemas/child";
 import { dogLookFromForm } from "./dogLook";
+import { sentPhotoBytes } from "../images/sentPhoto";
 import { answerWithin } from "../visitorWait";
 
 /** A family photo whose check outlasted the wait (lib/visitorWait.ts): said after "the photo wasn't used:". */
@@ -117,7 +118,7 @@ const needsPermission = (r: FamilyRow) => (!!r.photo || !!r.photoComing) && (r.k
  * one person's form (names, the protected-name and word checks): if any row is wrong, nothing is
  * saved and each row gets its own errors. Then every profile is created. Last, each photo goes
  * through the same photo check as a photo upload, one at a time, and a photo that passes starts
- * that person's drawing (with every limit the character page has: credits, daily cap,
+ * that person's drawing (with every limit the character page has: free allowance, daily cap,
  * one money decision at a time). Every photo is checked before any drawing starts, so one
  * person's drawing never uses up what the next photo check needs. A photo that fails never undoes
  * its profile.
@@ -161,7 +162,7 @@ export async function saveFamily(userId: string, input: FamilyInput): Promise<Fa
   // Every profile, together: either all of them are saved or none.
   const created = await db.$transaction(checked.map((c) => (c.child ? insertChild(userId, c.child) : c.pet ? insertPet(userId, c.pet) : insertGrownUp(userId, c.grownUp!))));
 
-  // Every photo is checked and kept first, then the drawings start: a drawing sets credits aside as
+  // Every photo is checked and kept first, then the drawings start: a drawing sets money aside as
   // soon as it starts, and that must never leave too little for the next person's photo check.
   const people = checked.map((c, i) => ({ c, id: created[i].id, name: created[i].firstName }));
   const photos = new Map<string, Pick<FamilySaved, "photo" | "note">>();
@@ -235,7 +236,7 @@ export async function startFamilyDrawings(userId: string, people: Array<{ id: st
 /** One person's photo through the photo upload's check: "added" when it was kept, else "fix" with why. Never throws. */
 async function keepPhoto(userId: string, id: string, photo: File, consent: boolean): Promise<Pick<FamilySaved, "photo" | "note">> {
   try {
-    const r = await addPhoto(userId, id, Buffer.from(await photo.arrayBuffer()), consent);
+    const r = await addPhoto(userId, id, await sentPhotoBytes(photo), consent);
     return r.ok ? { photo: "added" } : { photo: "fix", note: r.problems[0] ?? r.message };
   } catch (err) {
     log.error("Family photo upload failed", { childId: id, err: String(err) });

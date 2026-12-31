@@ -44,7 +44,7 @@ test("a grown-up co-stars: Mama is secretly a superhero, in the house hand-paint
   if (await showAll.isVisible()) await showAll.click();
   await page.getByTestId(`cast-${momName}`).check();
   await page.locator("textarea[name^=part_]").fill(`${momName} is secretly a superhero, and ${childName} doesn't know it.`);
-  await page.getByLabel(momName, { exact: true }).check();
+  await page.getByRole("radio", { name: momName, exact: true }).check();
   // The house style is set for every book.
   await expect(page.locator("input[name=style]")).toHaveValue("painted-whimsy");
   await page.getByTestId("create-book").click();

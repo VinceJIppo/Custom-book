@@ -2,7 +2,7 @@
  * How the site writes a time, shared by the server and the browser, so a page drawn by the server
  * and then by the browser says exactly the same words (no hydration mismatch, nothing flickers).
  *
- * - A moment (an order placed, a credit used, a version saved, a server start) is shown in the
+ * - A moment (an order placed, a version saved, a server start) is shown in the
  *   viewer's own time zone. The browser says its zone in the ss-tz cookie (TIME_ZONE_SCRIPT, run in
  *   app/layout.tsx's <head> on every page), lib/time reads it on the server, and
  *   components/LocalTime keeps the words in step with the browser's own zone. On the very first

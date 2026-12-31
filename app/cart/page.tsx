@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { requireOnboardedUser } from "@/lib/session";
-import { getConfig } from "@/lib/config";
-import { getCredits } from "@/lib/credits";
-import { isAdminEmail } from "@/lib/admin";
-import { paymentsGiveCredits } from "@/lib/payments/realMoney";
 import { getCart } from "@/lib/orders/cart";
 import { MAX_COPIES } from "@/lib/orders/items";
 import { COUNTRIES } from "@/lib/orders/address";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { CouponBox } from "@/components/CouponBox";
 import { OrderForm } from "@/components/OrderForm";
+import { couponBox } from "@/lib/coupons/service";
+import { notOpen } from "@/lib/orders/service";
+import { orderingOpen } from "@/lib/payments/realMoney";
 import { Star } from "@/components/brand/Star";
 import { cartQuantityAction, removeFromCartAction } from "./actions";
 
@@ -22,14 +22,12 @@ export const dynamic = "force-dynamic";
 export default async function CartPage({ searchParams }: { searchParams: Promise<{ added?: string; already?: string; error?: string; cancelled?: string }> }) {
   const user = await requireOnboardedUser();
   const sp = await searchParams;
-  const [cart, credits] = await Promise.all([getCart(user.id, { prepare: true }), getCredits(user.id)]);
+  const [cart, coupon] = await Promise.all([getCart(user.id, { prepare: true }), couponBox(user.id)]);
   const providers = activeProviderNames();
   const added = cart.lines.find((l) => l.bookId === (sp.added ?? sp.already));
   const making = cart.lines.some((l) => l.print.state === "making");
   const failed = cart.lines.some((l) => l.print.state === "failed");
   const one = cart.lines.length === 1;
-  // An admin buys at cost, so no account credit comes with the books.
-  const perBookUsd = paymentsGiveCredits(user.email) && !isAdminEmail(user.email) ? getConfig().CREDIT_PER_BOOK_USD : 0;
 
   return (
     <div className="space-y-6">
@@ -140,13 +138,20 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
             </p>
           </section>
 
-          {cart.ready ? (
+          <CouponBox saved={coupon.saved} at="/cart" />
+          {cart.ready && !orderingOpen(user.email, coupon.usable, cart.copies) ? (
+            <p className="ss-note" role="status" data-testid="not-open">
+              {coupon.usable && orderingOpen(user.email, coupon.usable)
+                ? "Your coupon covers one copy of one book, and more can't be bought yet. Leave just one copy in your cart to order it today."
+                : notOpen(coupon.usable)}
+            </p>
+          ) : cart.ready ? (
             // The address stays as typed when copies change; prices are asked for again (they belong to one cart).
             <OrderForm
               cart={{ key: cart.key, copies: cart.copies }}
+              coupon={coupon.usable?.code}
               countries={COUNTRIES}
               paymentName={providers.payment}
-              credits={credits.enabled ? { redeemableUsd: credits.redeemableUsd, balanceUsd: credits.balanceUsd, keepUsd: getConfig().CREDIT_REDEEM_KEEP_USD, perBookUsd } : undefined}
             />
           ) : (
             <section className="ss-card" data-testid="cart-waiting">

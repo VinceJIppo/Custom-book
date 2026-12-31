@@ -60,10 +60,12 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await expect(page.getByRole("heading", { level: 1, name: `A new book starring ${dog}` })).toBeVisible();
     await expect(page.getByTestId("story-long-way-home")).toBeVisible();
     await expect(page.getByTestId("story-snow-house")).toHaveCount(0);
-    await expect(page.getByText(`Optional. This story has a part for a grown-up and a child if you add them.`)).toBeVisible();
+    await expect(page.getByText("This story has a part for a grown-up and a child if you add them. We never make up family members.")).toBeVisible();
     await expect(page.getByText("Who is the story mostly about?")).toHaveCount(0);
-    await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
     await expectNoSideScroll(page);
+    await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+    await page.getByTestId("no-additional-characters").check();
+    await expect(page.locator(".ss-btn--primary")).toHaveCount(1);
     await page.getByTestId("create-book").click();
 
     // The book is written with the dog as the star.

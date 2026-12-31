@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
 import type { GenerationJob, Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { resetConfigCache } from "@/lib/config";
@@ -11,9 +10,8 @@ import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { CostCeilingError, PermanentProviderError, RefusalError } from "@/lib/providers/types";
 import { OUT_OF_REACH } from "@/lib/books/storyMerge";
-import { chargeUsage } from "@/lib/credits";
-import { heldUsd, jobCeilingUsd, jobEstimate } from "@/lib/credits/hold";
-import { LOCK_BUSY } from "@/lib/credits/lock";
+import { heldUsd, jobCeilingUsd, jobEstimate } from "@/lib/spending/hold";
+import { LOCK_BUSY } from "@/lib/spending/lock";
 import { storyTryUsd } from "@/lib/cost/ceiling";
 import { deleteAccount, sweepDeletedAccount } from "@/lib/accounts/deleteAccount";
 import { deleteCustomTheme, duplicateTheme, getOwnTheme, saveCustomTheme } from "@/lib/customThemes";
@@ -34,7 +32,6 @@ import { makeUser, resetDb } from "./helpers";
 const session = vi.hoisted(() => ({ user: null as User | null }));
 vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user }));
 vi.mock("@/components/AutoRefresh", () => ({ AutoRefresh: () => null }));
-import CreditsPage from "@/app/credits/page";
 
 const ADMIN = "owner@storystar.test";
 const IDEA = "A child finds a tiny door at the bottom of the garden";
@@ -1336,17 +1333,6 @@ describe("the lists every kind of job must be in", () => {
     expect(v.problem).not.toMatch(/blocked/);
     await drainQueue();
     expect(writer.calls).toBe(0);
-  });
-
-  it("has a name in plain words on the Credits page", async () => {
-    process.env.CREDITS_ENABLED = "true";
-    resetConfigCache();
-    session.user = admin;
-    await chargeUsage(admin.id, 0.13, { note: "story.draft" });
-    await chargeUsage(admin.id, 0.13, { note: "story.draft (failed try)" });
-    const html = renderToStaticMarkup(await CreditsPage({ searchParams: Promise.resolve({}) }));
-    expect(html.match(/Planning a new story/g)).toHaveLength(2);
-    expect(html).not.toContain("story.draft");
   });
 
   it("goes with the account, and the later sweep takes one saved after that", async () => {

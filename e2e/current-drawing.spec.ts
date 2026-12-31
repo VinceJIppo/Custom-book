@@ -49,6 +49,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
     const character = page.url();
     await page.getByRole("link", { name: new RegExp(`Make a book with ${name}`) }).click();
     await page.getByTestId("story-snow-house").click();
+    await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+    await page.getByTestId("no-additional-characters").check();
     await page.getByTestId("create-book").click();
     await expect(page.getByTestId("edit-pages")).toBeVisible({ timeout: 90_000 });
     const book = page.url();
@@ -74,7 +76,6 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await expect(card.getByTestId("newer-drawing-old")).toBeVisible();
     await expect(card.getByTestId("newer-drawing-new")).toBeVisible();
     await expect(card.getByTestId("newer-drawing-text")).toContainText(new RegExp(`This book still shows ${name}'s earlier drawing\\. We'll redraw the \\d+ pages ${name} appears on and the cover with the current drawing\\.`));
-    await expect(card.getByTestId("newer-drawing-text")).toContainText("of credits.");
     const use = page.getByTestId("newer-drawing-use");
     await expect(use).toHaveText(`Use ${name}'s current drawing`);
     // Not the persimmon button: ordering stays the one primary action.

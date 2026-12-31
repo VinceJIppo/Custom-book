@@ -7,6 +7,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { checkNote } from "./pages";
+import { nameWaitingOrder } from "./paid";
 
 export const TITLE_MAX = 80;
 export const COVER_LINE_MAX = 80;
@@ -23,7 +24,7 @@ export type CoverTextResult = { ok: true; changed: boolean; saved: CoverText } |
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** Commas in any script ("，", "、", "،", "‚" and the small forms), which titles never have. */
-const COMMAS = /[,\u060C\u201A\u3001\uFE10\uFE11\uFE50\uFE51\uFF0C\uFF64]/;
+export const COMMAS = /[,\u060C\u201A\u3001\uFE10\uFE11\uFE50\uFE51\uFF0C\uFF64]/;
 
 /** A book title as the book prints it: one line, a capital first letter, never a comma (the brand's rule for titles). */
 export function cleanTitle(raw: string): { title: string } | { problem: string } {
@@ -84,6 +85,7 @@ export async function updateTitleAndCover(userId: string, bookId: string, input:
         ...(changed.coverLine || changed.backBlurb ? { version: { increment: 1 } } : {}),
       },
     });
+    if (changed.title) await nameWaitingOrder(tx, book.id, next.title);
     return true;
   });
   if (!saved2) return { ok: false, message: STILL_WRITING };

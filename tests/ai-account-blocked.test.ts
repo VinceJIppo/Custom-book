@@ -29,7 +29,7 @@ import { AI_BLOCKED_EMAIL_EVERY_MS, alertAccountBlocked } from "@/lib/adminMail"
 import { addPhoto, checkPhotoBytes, forgetPhotoReads } from "@/lib/characters/service";
 import { createChild } from "@/lib/children/service";
 import { moderate } from "@/lib/safety/moderate";
-import { failedCallMessage } from "@/lib/credits/spend";
+import { failedCallMessage } from "@/lib/spending/spend";
 import { claimNext, enqueue } from "@/lib/jobs/queue";
 import { runJob } from "@/lib/jobs/runner";
 import { handlers } from "@/lib/jobs/handlers";
@@ -39,7 +39,7 @@ import { createCheckQueue } from "@/components/familyPhotos/checkQueue";
 import { UPLOAD_PAUSED_REST, uploadOneByOne } from "@/components/CharacterForms";
 import { uploadPhotosAction, type PhotoUploadState } from "@/app/actions";
 import { CHECK_USD } from "@/lib/safety/moderate";
-import { getCredits } from "@/lib/credits";
+import { freeAllowanceLeft } from "@/lib/spending";
 import { HOUR } from "@/lib/rateLimit";
 import { makeUser, RecordingEmail, resetDb } from "./helpers";
 
@@ -473,11 +473,11 @@ describe("word checks while the account is blocked", () => {
     expect(await aiBlockedState()).toBeNull();
   });
 
-  it("a parent at zero credits gets back the day's unfunded check it used too", async () => {
-    setEnv({ CREDITS_ENABLED: "true", CREDIT_SIGNUP_USD: "0" });
+  it("a parent with no free allowance left gets back the day's unfunded check it used too", async () => {
+    setEnv({ PAY_FIRST: "true", FREE_ACCOUNT_USD: "0" });
     try {
       const parent = await makeUser("parent@example.com");
-      expect((await getCredits(parent.id)).balanceUsd).toBeLessThan(CHECK_USD);
+      expect(await freeAllowanceLeft(parent)).toBeLessThan(CHECK_USD);
       const { s, caller } = scriptedCaller({ allowed: true, categories: [], friendlyMessage: "" });
       resetProviders({ email, moderation: new AnthropicModerationProvider({ model: MODEL, effort: "low", fallbacks: false, caller }) });
       const count = (kind: string) => db.rateEvent.count({ where: { kind, key: parent.id } });
@@ -492,7 +492,7 @@ describe("word checks while the account is blocked", () => {
       expect(await count("moderation.unfunded")).toBe(1);
       expect(await count("moderation.check")).toBe(1);
     } finally {
-      setEnv({ CREDITS_ENABLED: undefined, CREDIT_SIGNUP_USD: undefined });
+      setEnv({ PAY_FIRST: "false", FREE_ACCOUNT_USD: undefined });
     }
   });
 

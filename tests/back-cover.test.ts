@@ -9,10 +9,11 @@ import { frameInks } from "@/components/book/BackCover";
 import { backWords, evenLines } from "@/components/book/backWords";
 import { BUILT_IN_THEME_FILES } from "@/themes";
 import { CoverSpread } from "@/components/book/CoverSpread";
-import { BookPage, CoverBack, CoverFront, paperOf, storyWorld } from "@/components/book/BookPage";
+import { BookPage, CoverBack, CoverFront, paperOf } from "@/components/book/BookPage";
+import { titlePicture, worldLine } from "@/components/book/TitlePage";
 import { OUR_STORY, ourStoryAddress } from "@/components/book/OurStory";
 import { coverLayout } from "@/lib/print/cover";
-import { getTrim } from "@/lib/print/geometry";
+import { getTrim, safeBox } from "@/lib/print/geometry";
 import { contrast, readableOn, rgb } from "@/components/book/wordColor";
 import type { BookView } from "@/lib/books/viewTypes";
 
@@ -249,15 +250,63 @@ describe("the Our story page that closes every book", () => {
 });
 
 describe("the title page", () => {
-  it("never prints \"A The ... story\", whatever the story world is called", () => {
-    expect(storyWorld("The Wishing Garden")).toBe("Wishing Garden");
-    expect(storyWorld("Board Game Valley")).toBe("Board Game Valley");
-    const titlePage = { number: 3, side: "recto", layout: "title", pageId: "t", kind: "title", text: "", textZone: "top", imageUrl: null, imageStatus: "none", storyNumber: null } as const;
+  const titlePage = { number: 3, side: "recto", layout: "title", pageId: "t", kind: "title", text: "", textZone: "top", imageUrl: null, imageStatus: "none", storyNumber: null } as const;
+  const story = (n: number, over: Partial<BookView["pages"][number]> = {}): BookView["pages"][number] => ({ number: 3 + n, side: "recto", layout: "fullBleed", pageId: `s${n}`, kind: "story", text: "Once", textZone: "bottom", imageUrl: `/p/${n}.jpg`, imageStatus: "ready", storyNumber: n, ...over });
+  const sixteen = Array.from({ length: 16 }, (_, i) => story(i + 1));
+  const html = (over: Partial<BookView> = {}, mode: "print" | "screen" = "print") => renderToStaticMarkup(createElement(BookPage, { page: titlePage, book: view(over), mode }));
+
+  it("shows one painting from inside the book, in the back cover's frame, on the book's own paper", () => {
+    for (const mode of ["print", "screen"] as const) {
+      const page = html({ pages: sixteen }, mode);
+      expect(page).toContain("bk-back-frame");
+      expect([...page.matchAll(/<img /g)]).toHaveLength(1);
+      expect(page).toContain('src="/p/6.jpg"');
+      // The print file blends a floating picture into the paper by this class (lib/print/render.tsx).
+      expect(page).toMatch(/class="bk-vignette"><img class="bk-art"/);
+      expect(page).toContain("Luma&#x27;s Lost Glow</h1>");
+      expect(page).not.toMatch(/gradient|bk-tint/);
+    }
+  });
+
+  it("takes the painting from the pictures that are ready and float on the paper, and does without until one is", () => {
+    expect(titlePicture(sixteen)).toBe("/p/6.jpg");
+    expect(titlePicture([story(1, { layout: "spread", half: "left" }), story(1, { layout: "spread", half: "right" }), story(2)])).toBe("/p/2.jpg");
+    expect(titlePicture([story(1, { imageUrl: null, imageStatus: "pending" }), story(2)])).toBe("/p/2.jpg");
+    expect(titlePicture([story(1, { imageUrl: null, imageStatus: "pending" })])).toBeNull();
+    const waiting = html({ pages: sixteen.map((p) => ({ ...p, imageUrl: null, imageStatus: "pending" })) });
+    expect(waiting).toContain("bk-back-frame");
+    expect(waiting).not.toMatch(/<img|Painting this page/);
+    // Full page pictures can't float on the paper: the bright older looks have the words alone.
+    expect(html({ style: "watercolor-storybook", pages: sixteen })).not.toContain("<img");
+  });
+
+  it("keeps its frame inside the safe area at every book size", () => {
+    for (const id of ["square-8.5", "portrait-8.5x11", "portrait-8x10"]) {
+      const trim = getTrim(id);
+      const safe = safeBox(trim, 3);
+      const page = html({ trim, pages: sixteen });
+      const [left, top, width, height] = page.match(/<div style="position:absolute;left:calc\(var\(--in\) \* ([\d.]+)\);top:calc\(var\(--in\) \* ([\d.]+)\);width:calc\(var\(--in\) \* ([\d.]+)\);height:calc\(var\(--in\) \* ([\d.]+)\)/)!.slice(1).map(Number);
+      // The corner loops reach 0.2 in past the frame's box.
+      expect(left, id).toBeGreaterThanOrEqual(0.2);
+      expect(top, id).toBeGreaterThanOrEqual(0.2);
+      expect(left + width + 0.2, id).toBeLessThanOrEqual(safe.width);
+      expect(top + height + 0.2, id).toBeLessThanOrEqual(safe.height);
+    }
+  });
+
+  it("never prints \"A The ... story\" or \"A Ocean ... story\", whatever the story world is called", () => {
+    expect(worldLine("The Wishing Garden")).toBe("A Wishing Garden story");
+    expect(worldLine("Board Game Valley")).toBe("A Board Game Valley story");
+    expect(worldLine("Ocean Deep")).toBe("An Ocean Deep story");
+    expect(worldLine("Unicorn Picnic")).toBe("A Unicorn Picnic story");
+    expect(worldLine("The Uninvited Dragon")).toBe("An Uninvited Dragon story");
+    expect(worldLine("Once Upon a Pond")).toBe("A Once Upon a Pond story");
+    expect(worldLine("The Oncoming Storm")).toBe("An Oncoming Storm story");
     for (const raw of Object.values(BUILT_IN_THEME_FILES)) {
       const name = (raw as { name: string }).name;
-      const html = renderToStaticMarkup(createElement(BookPage, { page: titlePage, book: view({ themeName: name }), mode: "print" }));
-      expect(html, name).not.toMatch(/A The /);
-      expect(html, name).toContain(`A ${storyWorld(name)} story starring`);
+      const page = html({ themeName: name });
+      expect(page, name).not.toMatch(/A The /);
+      expect(page, name).toContain(`${worldLine(name)} <span>starring <strong>Isla</strong>`);
     }
   });
 });
@@ -296,9 +345,7 @@ describe("words in the story's own color", () => {
         expect(reads(colorOf(html("theEnd"), "★"), paper), `${theme.id} stars`).toBeGreaterThanOrEqual(2);
         expect(reads(colorOf(html("drawYourOwn"), "Draw your favorite"), paper), `${theme.id} drawing page`).toBeGreaterThanOrEqual(4.5);
         expect(reads(html("drawYourOwn").match(/border-color:(#[0-9a-fA-F]{6})/)![1], paper), `${theme.id} drawing frame`).toBeGreaterThanOrEqual(3);
-        const title = html("title");
-        const wash = title.match(/linear-gradient\(160deg, (#[0-9a-f]{6}), (#[0-9a-f]{6})\)/)!;
-        for (const ground of wash.slice(1)) expect(reads(colorOf(title, book.title.replace("'", "&#x27;")), ground), `${theme.id} title page`).toBeGreaterThanOrEqual(4.5);
+        expect(reads(colorOf(html("title"), book.title.replace("'", "&#x27;")), paper), `${theme.id} title page`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

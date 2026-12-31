@@ -3,7 +3,7 @@ import { db } from "../db";
 import { HOUSE_STYLE } from "../schemas/theme";
 import { parseBabyLook, petDescription, profileSubject, type ProfileSubject } from "../schemas/child";
 import { approveSheetOption } from "./service";
-import { LOCK_BUSY } from "../credits/lock";
+import { LOCK_BUSY } from "../spending/lock";
 import { READY_MAX_PEOPLE } from "../family";
 
 /** A failed try is shown on the "Your new characters" page for this long, then only on the person's own page. */

@@ -4,6 +4,7 @@ import { startTransition, useActionState, useState } from "react";
 import { saveChildAction } from "@/app/actions";
 import { LESSONS } from "@/lib/schemas/child";
 import { BabyLookFields } from "./BabyLookFields";
+import { useReady } from "./useReady";
 import { FAMILY_EXTRAS_LIVE } from "@/lib/features";
 
 export interface ChildFormValues {
@@ -47,6 +48,7 @@ function Field({ label, hint, error, className = "", children }: { label: string
 }
 
 export function ChildForm({ initial }: { initial: ChildFormValues }) {
+  const ready = useReady();
   const [state, action, pending] = useActionState(saveChildAction, null);
   const errors = state && !state.ok ? state.errors : {};
   const isPresetLesson = !initial.lesson || (LESSONS as readonly string[]).includes(initial.lesson);
@@ -169,7 +171,7 @@ export function ChildForm({ initial }: { initial: ChildFormValues }) {
       </fieldset>
       </details>
 
-      <button disabled={pending} className="ss-btn ss-btn--primary">
+      <button disabled={!ready || pending} className="ss-btn ss-btn--primary">
         {pending ? "Saving..." : initial.id ? "Save changes" : newborn ? "Next: draw the baby" : "Next: add photos"}
       </button>
     </form>

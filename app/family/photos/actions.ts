@@ -5,13 +5,14 @@
  * signed-in parent. Each one reads the parent itself, as the "Add family members" actions do
  * (app/people/actions.ts): getCurrentUser sends a visitor who isn't signed in to sign in and an account
  * waiting for approval to /pending, so calling an action directly gets no further than the page would.
- * The limits and credits are the service's (admins are never limited; everyone else is).
+ * The limits are the service's (admins are never limited; everyone else is).
  * The paid ones (a crop's photo check, and Make with its word checks) answer within the time a
  * visitor can wait (lib/visitorWait.ts), as the other paid actions do.
  */
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { MAX_PHOTO_BYTES } from "@/lib/images/process";
+import { sentPhotoBytes } from "@/lib/images/sentPhoto";
 import type { FamilyState } from "@/lib/family";
 import { answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 import { RUN_ID, type CheckCropResult, type CheckPlan, type FamilyDraft, type MakeInput, type SaveDraftResult, type StartRunResult } from "@/lib/familyPhotos/contract";
@@ -48,7 +49,7 @@ export async function startRunAction(version: string): Promise<StartRunResult> {
   return startFamilyPhotoRun(user.id, String(version));
 }
 
-/** Photo checks left this hour, and the drawings the credits cover. */
+/** Photo checks left this hour, and the free drawings left. */
 export async function planAction(): Promise<CheckPlan> {
   const user = await parent();
   if (!user) return { checksLeft: 0, nextCheckAt: null, drawingsCovered: null };
@@ -63,9 +64,10 @@ export async function checkCropAction(fd: FormData): Promise<CheckCropResult> {
   const subject = fd.get("subject");
   const photo = fd.get("photo");
   if (subject !== "child" && subject !== "grownup" && subject !== "pet") return { ok: false, reason: "failed", message: BAD_INPUT, problems: [], plan: null };
-  if (!(photo instanceof File) || photo.size <= 0 || photo.size > MAX_PHOTO_BYTES) return { ok: false, reason: "unreadable", message: UNREADABLE, problems: [], plan: null };
+  if (!(photo instanceof File) || photo.size <= 0) return { ok: false, reason: "unreadable", message: UNREADABLE, problems: [], plan: null };
   if (!runIdOk(runId)) return { ok: false, reason: "run", message: RUN_GONE, problems: [], plan: null };
-  const bytes = Buffer.from(await photo.arrayBuffer());
+  const bytes = await sentPhotoBytes(photo);
+  if (bytes.length > MAX_PHOTO_BYTES) return { ok: false, reason: "unreadable", message: UNREADABLE, problems: [], plan: null };
   // "failed", not "busy": the page's check queue sends a busy one again by itself, which would start a second paid check.
   return answerWithin("A family photo crop check", () => checkFamilyCrop(user.id, runId, subject, bytes), { ok: false, reason: "failed", message: TAKING_LONGER, problems: [], plan: null });
 }

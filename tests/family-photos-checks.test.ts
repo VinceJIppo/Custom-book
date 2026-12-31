@@ -448,13 +448,13 @@ describe("names and credits", () => {
     expect(nameList(["Mia", "Leo", "Anna", "Ben", "Pip", "Sam", "Tia", "Bo"])).toBe("Mia, Leo, Anna, Ben, Pip and 3 more");
   });
 
-  it("notes how many drawings the credits cover only when they don't cover everyone", () => {
+  it("notes how many free drawings are left only when they don't cover everyone", () => {
     expect(coveredNote(null, 4)).toBeNull();
     expect(coveredNote(4, 4)).toBeNull();
     expect(coveredNote(9, 4)).toBeNull();
-    expect(coveredNote(1, 4)).toBe("Your credits cover 1 drawing. Everyone will be saved, and the rest can be drawn later.");
-    expect(coveredNote(3, 4)).toBe("Your credits cover 3 drawings. Everyone will be saved, and the rest can be drawn later.");
-    expect(coveredNote(0, 2)).toBe("Your credits don’t cover any drawings right now. Everyone will be saved, and they can be drawn later.");
+    expect(coveredNote(1, 4)).toBe("You have 1 free drawing left. Everyone will be saved, and the rest can be drawn later.");
+    expect(coveredNote(3, 4)).toBe("You have 3 free drawings left. Everyone will be saved, and the rest can be drawn later.");
+    expect(coveredNote(0, 2)).toBe("You’ve used your free drawings. Everyone will be saved, and they can be drawn once you’ve bought a book.");
   });
 
   it("writes no dash in any text", () => {

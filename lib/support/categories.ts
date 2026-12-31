@@ -71,8 +71,8 @@ export const CATEGORIES: Record<SupportCategory, CategoryInfo> = {
     prompt: "What would you like changed?",
   },
   billing: {
-    label: "Payments and credits",
-    hint: "Charges, refunds and your credit balance",
+    label: "Payments and refunds",
+    hint: "Charges, refunds and cancelling a book",
     tag: "Billing",
     priority: "P2",
     asks: {
@@ -82,10 +82,9 @@ export const CATEGORIES: Record<SupportCategory, CategoryInfo> = {
         label: "What is it about?",
         options: [
           { value: "twice", label: "I was charged twice" },
-          // A paid order can't be cancelled (Terms section 12); the value keeps its first name for saved requests.
-          { value: "cancel", label: "A mistake in an order I just paid for" },
+          // When a paid order can be cancelled is in the Terms, section 12.
+          { value: "cancel", label: "Cancel or fix an order I just paid for" },
           { value: "refund", label: "A refund" },
-          { value: "credits", label: "My credits" },
           { value: "other", label: "Something else" },
         ],
       },

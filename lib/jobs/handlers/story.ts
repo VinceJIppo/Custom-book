@@ -14,6 +14,8 @@ import { applySetup } from "../../books/setup";
 import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/types";
 import type { StoryPagesResult } from "../../schemas/story";
 import { notifyStoryReady } from "../../books/notify";
+import { nameWaitingOrder } from "../../books/paid";
+import { waitsToBeRead } from "../../books/readFirst";
 import { settleLayouts } from "../../books/paginate";
 import { applyPlans, newBookCheckKey, planNames, withEveryGrandkid } from "../../books/state";
 
@@ -40,6 +42,7 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
       outline = { ...res.value, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx) };
       // Saved before the setup step, so a retry doesn't plan the spine again.
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue, title: outline.title } });
+      await nameWaitingOrder(db, book.id, outline.title);
     }
     // A newborn hero never sets off or decides anything, so their book skips the opening planner.
     if (!outline.setup && !ctx.child.newborn) {
@@ -72,6 +75,8 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   if (!outline) throw new PermanentProviderError("Book has no outline yet");
   const raw = (book.outline ?? {}) as { draft?: DraftCheckpoint | null };
   const review = getConfig().STORY_REVIEW;
+  // Written the same way either way: a sample made with all the others goes on to its pictures by itself.
+  const wait = waitsToBeRead(book);
   // Progress is saved after every stage, so a retry picks up where it stopped.
   const opts = {
     resume: raw.draft ?? null,
@@ -133,8 +138,10 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
         Object.assign(next, { coverScene: art.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])), set: art.set, setPlate: null, bookCheckKey: newBookCheckKey(), bookCheck: null });
       }
       await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, outline: next as Prisma.InputJsonValue } });
-      if (review) {
-        // Stop here: the parent reads (and can edit) the words before any picture is paid for.
+      if (review && !wait) {
+        await enqueue("book.artdirect", {}, { userId: book.userId, bookId: book.id }, tx);
+      } else if (review) {
+        // Stop here: the parent (an admin, for a sample book) reads and can edit the words before any picture is paid for.
         await tx.book.update({ where: { id: book.id }, data: { status: "story_review" } });
       } else {
         await queuePictures(book, tx);
@@ -143,6 +150,6 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
     });
   });
   if (!saved) return { usage, result: { gone: true } };
-  if (review) await notifyStoryReady(book.id);
+  if (wait) await notifyStoryReady(book.id);
   return { usage, result: { pages: value.pages.length } };
 }

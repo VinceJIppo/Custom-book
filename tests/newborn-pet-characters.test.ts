@@ -256,7 +256,6 @@ describe("unticking newborn starts the character afresh from photos", () => {
     expect((await addPhoto(userId, baby, await photo(), true)).ok).toBe(true);
     const html = await page(baby);
     expect(html).not.toMatch(/tries used/);
-    expect(html).toContain("paid for with credits");
     const fromPhoto = await startCharacterSheet(userId, baby, { style: HOUSE_STYLE });
     expect(fromPhoto).toMatchObject({ ok: true });
     expect(await round(fromPhoto)).toBe(1);

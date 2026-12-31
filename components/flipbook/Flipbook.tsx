@@ -4,7 +4,8 @@ import { fitTextIn } from "@/lib/print/fitText";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PageFlip } from "page-flip";
 import { BookPage, CoverBack, CoverFront, InsideCover } from "@/components/book/BookPage";
-import { coverWords, type BookView } from "@/lib/books/viewTypes";
+import { useReading } from "@/components/feedback/reading";
+import { coverWords, storyPagesOf, type BookView } from "@/lib/books/viewTypes";
 import { pageBuild, reportErrorOnce } from "@/components/clientReport";
 import { caughtError } from "@/components/brand/codeReport";
 import { PhoneReader, ReaderIcon } from "./PhoneReader";
@@ -24,8 +25,11 @@ function subscribePhone(cb: () => void) {
   return () => m.removeEventListener("change", cb);
 }
 
-/** Phones get a swipeable one-page reader; wider screens get the page-turning book. */
-export function Flipbook({ book }: { book: BookView }) {
+/**
+ * Phones get a swipeable one-page reader; wider screens get the page-turning book. `startAt`: 0 for the
+ * closed book, 1 for the book already open at its first page (a gift whose cover was just opened).
+ */
+export function Flipbook({ book, startAt = 0 }: { book: BookView; startAt?: 0 | 1 }) {
   // null until the browser says which (the server can't know the screen size).
   const phone = useSyncExternalStore(
     subscribePhone,
@@ -33,7 +37,7 @@ export function Flipbook({ book }: { book: BookView }) {
     () => null,
   );
   if (phone === null) return <div className="min-h-96" data-testid="flipbook-loading" />;
-  return phone ? <PhoneReader book={book} /> : <PageTurner book={book} />;
+  return phone ? <PhoneReader book={book} startAt={startAt} /> : <PageTurner book={book} startAt={startAt} />;
 }
 
 /** Why the page-turning book isn't there: its code file is gone (a deploy replaced it), the connection dropped, or it broke while opening. */
@@ -45,7 +49,7 @@ const PROBLEM: Record<Problem, string> = {
   error: "The preview didn't open. Reload the page and try again.",
 };
 
-function PageTurner({ book }: { book: BookView }) {
+function PageTurner({ book, startAt }: { book: BookView; startAt: 0 | 1 }) {
   const sourceRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -55,6 +59,12 @@ function PageTurner({ book }: { book: BookView }) {
   const [landscape, setLandscape] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // The closed book is 0 and the inside of its cover 1, then the pages. Two of them show at once when it lies open.
+  useReading(book.id, storyPagesOf(book), () => {
+    if (current === 0) return 0;
+    const [one, other] = new Set([book.pages[current - 2], landscape ? book.pages[current - 1] : undefined].flatMap((p) => p?.storyNumber ?? []));
+    return one === undefined ? null : other === undefined ? one : [one, other];
+  });
   // False on the server and during hydration, true in browsers with speech synthesis.
   const canSpeak = useSyncExternalStore(
     noopSubscribe,
@@ -77,7 +87,7 @@ function PageTurner({ book }: { book: BookView }) {
     if (!source || !host) return;
     let cancelled = false;
     let flip: PageFlip | null = null;
-    const startPage = flipRef.current?.getCurrentPageIndex() ?? 0;
+    const startPage = flipRef.current?.getCurrentPageIndex() ?? startAt;
     const mount = document.createElement("div");
     mount.className = "flip-host";
     host.appendChild(mount);
@@ -150,6 +160,8 @@ function PageTurner({ book }: { book: BookView }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest("input, textarea, select")) return;
+      // Still behind a wrapped gift (components/gift/GiftOpening.tsx): nobody can see its pages turn.
+      if (stageRef.current?.closest("[inert]")) return;
       if (e.key === "ArrowRight") next();
       if (e.key === "ArrowLeft") prev();
     };

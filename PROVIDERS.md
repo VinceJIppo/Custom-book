@@ -56,9 +56,12 @@ Adapter: `lib/providers/gemini/image.ts` (raw HTTP, no SDK).
   its products (the free tier is). Use a paid-tier key.
 - **Watermark:** all Gemini images carry an invisible SynthID watermark.
 - **Price (paid tier):** $0.0336 per 1K image, $0.0504 per 2K, $0.113 per 4K, plus
-  about $0.0017 per reference image. Size is chosen per layout: 4K for full pages, the
-  cover and spreads (so print needs no real upscaling), 2K for smaller art.
-  Override with `GEMINI_PAGE_SIZE`.
+  about $0.0017 per reference image. Every page is drawn at `GEMINI_PAGE_SIZE`: 2K by
+  default, enlarged for print. `auto` chooses per picture: 4K for spreads and pictures that
+  fill the page, 2K for the cover and for pictures with the words above or below, which is
+  every page in the house style. Estimates and the money set aside for a book follow this
+  setting (`auto` is priced as 4K, the most it can choose) and `GEMINI_IMAGE_MODEL`
+  (`lib/cost/pictures.ts`).
 
 ## OpenAI GPT Image: images (comparison / alternative)
 
@@ -187,9 +190,9 @@ Adapter: `lib/providers/stripe/payment.ts` (stripe-node 23.2.0), checked against
 ## Upscaler
 
 `lib/providers/upscale/sharp.ts`: Lanczos resize to the exact print size, center crop to
-the layout's aspect, sRGB, tagged 300 ppi. Because Gemini renders full pages at 4K
-(4096 px) and print needs 2625 px, this is a downscale or a small upscale (2K art for
-picture-on-top pages is about 1.04x). A hosted super-resolution model (Real-ESRGAN on
+the layout's aspect, sRGB, tagged 300 ppi. Gemini's 2K art (the default) is enlarged
+about 1.04x for the pages and cover of a book in the house style (2528 px drawn, 2625 px
+printed), about 1.28x for a picture that fills a square page, and about 1.9x for a spread. A hosted super-resolution model (Real-ESRGAN on
 Replicate) can be added behind the same interface. Its docs page renders with JavaScript
 and couldn't be read from this environment, so it wasn't built.
 
@@ -197,11 +200,17 @@ and couldn't be read from this environment, so it wasn't built.
 
 | | 12 pages | 16 pages | 24 pages |
 |---|---|---|---|
-| Gemini + Claude | $2.53 | $3.24 | $4.67 |
-| OpenAI + Claude | $5.67 | $7.30 | $10.58 |
+| Gemini at 2K (default) + Claude | $2.84 | $3.37 | $4.53 |
+| Gemini at 4K + Claude | $4.02 | $4.88 | $6.72 |
+| OpenAI + Claude | $7.67 | $9.42 | $13.23 |
 
-These assume every page at 4K, a likeness check per page, and a redraw on a quarter of
-pages. Typical real cost is lower: roughly $2 for a 16-page Gemini book.
+These count a check of every picture, a redraw on a quarter of pages, the set picture, and the look
+at the whole book with a few redraws after it. A book with more than 3 people beside the hero costs
+more (its crowded pages need fix passes): $3.67, $4.44 and $6.08 with Gemini at 2K. Real cost is
+usually lower, and with `PICTURE_CHECK=flag` (the default) most of those redraws never happen: what
+each job really cost is on the admin's AI spend page. With a dearer provider or size one book can need more
+than `DAILY_COST_CAP_USD` ($10), so raise that with it: until then such a book only starts on a day
+with nothing else.
 One character drawing costs about $0.05 to $0.06 with Gemini (CHARACTER_SHEET_OPTIONS=1; each extra option adds the same).
 
 ## Comparison script
@@ -212,7 +221,7 @@ npm run compare -- --a gemini --b openai --character path/to/approved-sheet.png 
 
 It draws the same 4 scenes (full page, close-up, two-page spread, night scene) with each
 provider and writes `comparisons/<time>/index.html` and `grid.png`, with time and cost per
-image. A run costs roughly $0.50 (Gemini) plus $1.20 (OpenAI).
+image. A run costs roughly $0.20 (Gemini at 2K; $0.50 at 4K) plus $1.20 (OpenAI).
 
 ## Mock providers
 

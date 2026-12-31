@@ -43,11 +43,11 @@ export function catalogAsProducts(provider: string): ProductSpec[] {
 /** Mock shipping prices and delivery days (roughly Lulu-like, for testing only). */
 const copiesOf = (items: PrintItem[]) => items.reduce((n, i) => n + i.quantity, 0);
 
-const MOCK_SHIPPING: Partial<Record<ShippingLevel, { cost: number; days: [number, number] }>> = {
-  MAIL: { cost: 4.99, days: [8, 14] },
-  GROUND: { cost: 7.99, days: [5, 8] },
-  EXPEDITED: { cost: 14.99, days: [3, 5] },
-  EXPRESS: { cost: 24.99, days: [2, 3] },
+const MOCK_SHIPPING: Partial<Record<ShippingLevel, { cost: number; days: [number, number]; business: [number, number]; transit: number }>> = {
+  MAIL: { cost: 4.99, days: [8, 14], business: [6, 10], transit: 7 },
+  GROUND: { cost: 7.99, days: [5, 8], business: [4, 6], transit: 4 },
+  EXPEDITED: { cost: 14.99, days: [3, 5], business: [3, 4], transit: 2 },
+  EXPRESS: { cost: 24.99, days: [2, 3], business: [2, 3], transit: 1 },
 };
 
 /** Secret for signing mock webhooks in tests. */
@@ -58,7 +58,7 @@ function addDays(days: number) {
 }
 
 export class MockPrintProvider implements PrintProvider {
-  readonly name = "mock";
+  readonly name: string = "mock";
 
   constructor(private readonly stepSeconds = 60) {}
 
@@ -98,6 +98,9 @@ export class MockPrintProvider implements PrintProvider {
       currency: "USD",
       arrivalMin: addDays(v!.days[0] + (intl ? 4 : 0)),
       arrivalMax: addDays(v!.days[1] + (intl ? 6 : 0)),
+      daysMin: v!.business[0] + (intl ? 3 : 0),
+      daysMax: v!.business[1] + (intl ? 4 : 0),
+      transitDays: v!.transit + (intl ? 3 : 0),
       traceable: level !== "MAIL",
     }));
   }
@@ -150,6 +153,12 @@ export class MockPrintProvider implements PrintProvider {
       carrier: shipped ? "Test Carrier" : undefined,
       estimatedArrival: new Date(created + 10 * 86400_000).toISOString().slice(0, 10),
     };
+  }
+
+  /** Until it starts printing. It keeps nothing, so asked again it no longer knows. */
+  async cancelOrder(id: string): Promise<PrintOrderState> {
+    const now = await this.getOrderStatus(id);
+    return now.status === "created" ? { providerOrderId: id, status: "cancelled", providerStatus: "CANCELED", reason: "The print job was cancelled." } : now;
   }
 
   async findOrderByExternalId(): Promise<PrintOrderState | null> {

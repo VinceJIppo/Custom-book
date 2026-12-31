@@ -193,7 +193,7 @@ export function ArtEditor({
       {asked && state?.ok && !pending && (
         failed ? (
           <p role="status" className="ss-note ss-note--error py-2 break-words">
-            That change didn&apos;t work. Your previous picture is kept; the reason is under the picture.
+            That change didn&apos;t work. {hasImage ? "Your previous picture is kept; the reason is under the picture." : "The reason is under the picture."}
           </p>
         ) : (
           <p role="status" className="ss-note ss-note--success py-2" data-testid="art-done">

@@ -4,6 +4,8 @@ import { getBookForUser } from "@/lib/books/service";
 import { buildBookView } from "@/lib/books/view";
 import { BookPage } from "@/components/book/BookPage";
 import { BackLink } from "@/components/BackLink";
+import { Reads } from "@/components/feedback/Reads";
+import { storyPagesOf } from "@/lib/books/viewTypes";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,7 @@ export default async function PrintInterior({ params }: { params: Promise<{ book
       <BackLink href={`/books/${book.id}`} className="print:hidden">
         Back to the book
       </BackLink>
+      <Reads book={book.id} pages={storyPagesOf(view)} />
       <div className="print-root flex flex-col items-center gap-6 bg-paper-sunk py-6 print:block print:bg-paper-raised print:p-0">
         {view.pages.map((p) => (
           <div key={p.number} className="shadow-lg print:shadow-none">

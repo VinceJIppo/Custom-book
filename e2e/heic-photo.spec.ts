@@ -35,13 +35,13 @@ async function readsHeicItself(page: Page) {
 test("a HEIC photo this browser can't show is read in the browser and goes up as a JPEG", async ({ page }) => {
   // Notes each photo the page sends (the upload is a Server Action: a fetch with a form).
   await page.addInitScript(() => {
-    const w = window as unknown as { sentPhotos: Array<{ name: string; type: string; head: number[] }> };
+    const w = window as unknown as { sentPhotos: Array<{ name: string; head: string }> };
     w.sentPhotos = [];
     const send = window.fetch;
     window.fetch = async (input, init) => {
       // React prefixes the form's field names, so every file in it is noted.
       if (init?.body instanceof FormData) {
-        for (const [, v] of init.body.entries()) if (v instanceof File) w.sentPhotos.push({ name: v.name, type: v.type, head: [...new Uint8Array(await v.slice(0, 12).arrayBuffer())] });
+        for (const [, v] of init.body.entries()) if (v instanceof File) w.sentPhotos.push({ name: v.name, head: await v.slice(0, 20).text() });
       }
       return send(input, init);
     };
@@ -67,12 +67,11 @@ test("a HEIC photo this browser can't show is read in the browser and goes up as
   await page.getByRole("button", { name: "Upload 1 photo" }).click();
   await expect(page.getByText("photo-1600x1200.heic:")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("added.").first()).toBeVisible();
-  // The upload carried a JPEG made in the browser, not the HEIC file.
-  const sent = await page.evaluate(() => (window as unknown as { sentPhotos: Array<{ name: string; type: string; head: number[] }> }).sentPhotos);
+  // The upload carried a JPEG made in the browser, not the HEIC file, as text (lib/images/photoText.ts): a JPEG's first bytes are "/9j/" in it.
+  const sent = await page.evaluate(() => (window as unknown as { sentPhotos: Array<{ name: string; head: string }> }).sentPhotos);
   expect(sent).toHaveLength(1);
   expect(sent[0].name).toMatch(/photo-1600x1200\.jpg$/);
-  expect(sent[0].type).toBe("image/jpeg");
-  expect(sent[0].head.slice(0, 3)).toEqual([0xff, 0xd8, 0xff]);
+  expect(sent[0].head).toBe("storystar-photo:/9j/");
 });
 
 test("on Add family members, a HEIC photo gets its preview and crop like any other", async ({ page }) => {

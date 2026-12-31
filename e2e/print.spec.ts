@@ -9,7 +9,8 @@ test("make print files, check them, then order a printed copy and follow its sta
     await page.getByRole("button", { name: "Continue" }).click();
   }
   await page.goto("/children/new");
-  const name = `Pia${"abcdefghij"[Date.now() % 10]}`;
+  // Four letters from the time: earlier runs' children stay in the local database.
+  const name = `Pi${[...String(Date.now() % 10_000).padStart(4, "0")].map((d) => "abcdefghij"[Number(d)]).join("")}`;
   await page.locator("input[name=firstName]").fill(name);
   await page.locator("input[name=age]").fill("4");
   await page.locator("input[value=she]").check();
@@ -18,6 +19,8 @@ test("make print files, check them, then order a printed copy and follow its sta
   await page.getByRole("link", { name: /^← / }).click();
   // This child's own New book link (the page also has Make a new book, and other tests' children).
   await page.getByTestId("child-shelf").filter({ hasText: name }).getByRole("link", { name: "New book" }).click();
+  await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  await page.getByTestId("no-additional-characters").check();
   await page.getByTestId("create-book").click();
   await page.getByTestId("print-files").click({ timeout: 60_000 });
 
@@ -35,6 +38,37 @@ test("make print files, check them, then order a printed copy and follow its sta
   await exportCard.getByTestId("validate").click();
   await expect(page.getByTestId("validation-passed").first()).toBeVisible({ timeout: 60_000 });
 
+  // The same book as a stapled booklet for a print shop: one file, and what to say at the counter.
+  await exportCard.getByTestId("make-booklet").click();
+  await expect(exportCard.getByTestId("download-booklet")).toContainText(/\(\d+ sheets\)/, { timeout: 60_000 });
+  await expect(exportCard.getByTestId("booklet-steps")).toContainText("Finished size 8 x 8 inches.");
+  const file = await page.request.get((await exportCard.getByTestId("download-booklet").getAttribute("href"))!);
+  expect(file.status()).toBe(200);
+  expect(file.headers()["content-disposition"]).toContain("-booklet.pdf");
+  const booklet = await file.body();
+  expect(booklet.subarray(0, 5).toString()).toBe("%PDF-");
+
+  // The admin's list of every booklet has this book too, with the same file.
+  const printPage = page.url();
+  await page.goto("/admin/booklets");
+  const line = page.getByTestId("booklets").getByRole("listitem").filter({ hasText: name });
+  const listed = await page.request.get((await line.getByTestId("booklet-download").getAttribute("href"))!);
+  expect(listed.headers()["content-disposition"]).toContain("-booklet.pdf");
+  expect((await listed.body()).equals(booklet)).toBe(true);
+  // The same book for a printer at home, in two sizes, made right after the shop's file.
+  const home = page.getByTestId("home-prints").getByRole("listitem").filter({ hasText: name });
+  await expect(async () => {
+    await page.goto("/admin/home-printing");
+    await expect(home.getByTestId("home-small")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
+  for (const size of ["home-large", "home-small"]) {
+    const got = await page.request.get((await home.getByTestId(size).getAttribute("href"))!);
+    expect(got.status()).toBe(200);
+    expect(got.headers()["content-disposition"]).toContain(`-${size}.pdf`);
+    expect((await got.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  }
+  await page.goto(printPage);
+
   // Phase 4: order it (mock printer, offline test checkout).
   await page.getByTestId("order-from-print").first().click();
   // The offline checkout says what it is (with Stripe it reads "Payment: secure checkout by Stripe.").
@@ -51,12 +85,10 @@ test("make print files, check them, then order a printed copy and follow its sta
   await page.getByTestId("get-prices").click();
   const options = page.getByTestId("shipping-options");
   await expect(options).toContainText("Standard mail");
-  await expect(options).toContainText("Express (overnight)");
+  await expect(options).toContainText("Express");
+  for (const o of await options.locator(".ss-option").all()) await expect(o).toContainText(/Arrives [A-Z][a-z]{2} \d+/);
   await options.getByText("Ground", { exact: true }).click();
   await page.locator("textarea[name=giftNote]").fill("Happy birthday from Grandma!");
-  // Pay by card in this test (the local account may have credits, which would pay it all).
-  const useCredits = page.locator("input[name=useCredits]");
-  if ((await useCredits.count()) && (await useCredits.isChecked())) await useCredits.uncheck();
   await page.getByTestId("checkout").click();
   await page.getByTestId("mock-pay").click();
   await expect(page.getByTestId("order-status")).toContainText("With the printer", { timeout: 30_000 });

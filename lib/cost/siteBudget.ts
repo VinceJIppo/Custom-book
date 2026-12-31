@@ -4,15 +4,15 @@
  * Every charged cost is also written to SpendLog, which is never deleted with an account,
  * child or book, and is dated when the cost was charged. So deleting things can't reset the
  * daily numbers, and a retried job's cost counts on the day it was spent. The budget also
- * counts what free accounts' unfinished work may still cost (lib/credits/hold.ts), so many
+ * counts what free accounts' unfinished work may still cost (lib/spending/hold.ts), so many
  * books started at once can't all fit under it.
  */
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
-import { isAdminEmail } from "../admin";
+import { isHouseAccount } from "../samples/account";
 import { isPayer } from "../payments/payer";
-import { heldByUser } from "../credits/hold";
+import { heldByUser } from "../spending/hold";
 
 /** Midnight at the start of today, server time (UTC on the hosting servers). */
 export function startOfToday(now = new Date()) {
@@ -35,13 +35,13 @@ export async function logSpend(userId: string | null, costUsd: number, kind: str
   if (!(costUsd > 0)) return;
   const client = tx ?? db;
   const user = userId ? await client.user.findUnique({ where: { id: userId }, select: { email: true } }) : null;
-  // An admin's own testing never counts against the free accounts' budget.
-  const admin = !!user && isAdminEmail(user.email);
+  // An admin's own testing and the sample books never count against the free accounts' budget.
+  const admin = !!user && isHouseAccount(user.email);
   const payer = !admin && (await isPayer(userId, client));
   await client.spendLog.create({ data: { userId, costUsd, kind, payer, admin } });
 }
 
-/** Today's AI spend: accounts that haven't paid, paying customers, and admins' own use. */
+/** Today's AI spend: accounts that haven't paid, paying customers, and admins' own use (the sample books too). */
 export async function siteSpendToday(): Promise<{ free: number; paid: number; admin: number; total: number }> {
   const rows = await db.spendLog.groupBy({ by: ["payer", "admin"], where: { createdAt: { gte: startOfToday() } }, _sum: { costUsd: true } });
   const sum = (pick: (r: (typeof rows)[number]) => boolean) => rows.filter(pick).reduce((s, r) => s + (r._sum.costUsd ?? 0), 0);
@@ -58,7 +58,7 @@ export async function freeReservedUsd(): Promise<number> {
   if (!held.size) return 0;
   const users = await db.user.findMany({ where: { id: { in: [...held.keys()] } }, select: { id: true, email: true } });
   let reserved = 0;
-  for (const u of users) if (!isAdminEmail(u.email) && !(await isPayer(u.id))) reserved += held.get(u.id) ?? 0;
+  for (const u of users) if (!isHouseAccount(u.email) && !(await isPayer(u.id))) reserved += held.get(u.id) ?? 0;
   return reserved;
 }
 
@@ -130,12 +130,12 @@ export async function freeBudgetUsedUp(): Promise<boolean> {
  * for free accounts, else a friendly message. Paying customers and admins are never held up.
  */
 export async function freeBudgetProblem(user: { id: string; email: string }, estimateUsd: number): Promise<string | null> {
-  if (isAdminEmail(user.email) || (await isPayer(user.id))) return null;
+  if (isHouseAccount(user.email) || (await isPayer(user.id))) return null;
   const estimate = Math.max(estimateUsd, 0);
   if ((await committedFor(estimate)) + estimate <= getConfig().FREE_DAILY_BUDGET_USD) {
     // The caller starts this work next: later reused answers count it until a fresh look that started after it.
     if (estimate > 0) setAside.push({ at: Date.now(), usd: estimate });
     return null;
   }
-  return "StoryStar is very busy today, so new free books and pictures are paused until tomorrow. Everything you've made is safe. Please come back tomorrow.";
+  return "StoryStar is very busy today, so new free drawings are paused until tomorrow. Everything you've made is safe. Please come back tomorrow.";
 }

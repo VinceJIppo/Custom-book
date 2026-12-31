@@ -120,7 +120,10 @@ const EnvSchema = z.object({
    * picture still gets the set's land, place and prop lines.
    */
   SET_PICTURE: bool.default(true),
-  /** Make the hardcover print files as soon as a book is finished, so parents can order straight away. */
+  /**
+   * Make the hardcover print files as soon as a book is finished, so parents can order straight away.
+   * Admins' own books also get a booklet for a print shop, and are kept up to date (lib/books/printPackets.ts).
+   */
   AUTO_PRINT_FILES: bool.default(true),
   /** How often to check on an overnight (batch) picture job, in seconds. */
   BATCH_POLL_SECONDS: z.coerce.number().int().min(0).default(300),
@@ -164,8 +167,11 @@ const EnvSchema = z.object({
   ORDER_MARGIN_FLAT_USD: z.coerce.number().min(0).max(1000).default(0),
   /** Add the card processing fee (2.9% + $0.30) to the price so it doesn't come out of your pocket. */
   ORDER_COVER_CARD_FEES: bool.default(true),
-  /** Added to every order for the account credit that comes with it (USD). Not charged when credits are off. */
-  ORDER_CREDIT_CHARGE_USD: z.coerce.number().min(0).max(100).default(5),
+  /**
+   * Days to allow for printing and delivery together, for the homepage's "order by" date before a gift
+   * day (lib/orders/giftDates.ts). Empty: no date is shown.
+   */
+  GIFT_LEAD_DAYS: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().min(1).max(90).optional()),
   /** Email the printer contacts about print problems (defaults to the parent's email). */
   ORDER_CONTACT_EMAIL: z.string().email().optional(),
   /** Comma-separated emails that can see the admin orders page (single-user mode: that user). */
@@ -254,18 +260,16 @@ const EnvSchema = z.object({
    * it to real sign-ins: each code sign-in takes one or two tries.
    */
   SIGNIN_CODE_TRIES_PER_HOUR: z.coerce.number().int().min(5).max(100000).default(100),
-  /** Usage credits: every Claude and Gemini call is charged to the user's balance at its actual cost. */
-  CREDITS_ENABLED: bool.default(true),
-  /** Free credits every new account starts with (USD). */
-  CREDIT_SIGNUP_USD: z.coerce.number().min(0).default(5),
-  /** Credits added for every printed book bought (USD). */
-  CREDIT_PER_BOOK_USD: z.coerce.number().min(0).default(5),
-  /** Credits expire this many months after they are added. */
-  CREDIT_EXPIRY_MONTHS: z.coerce.number().int().min(1).max(60).default(6),
-  /** Credits can pay toward a book at checkout as long as this much stays in the account (USD). */
-  CREDIT_REDEEM_KEEP_USD: z.coerce.number().min(0).default(5),
-  /** Credit packs on sale, in USD, comma-separated. */
-  CREDIT_PACKS_USD: z.string().default("5,10,25"),
+  /**
+   * Parents buy a book before it is written (lib/books/paid.ts). Admins never have to. Off: any approved
+   * account can make a book first and order it afterwards (tests of the book itself run this way).
+   */
+  PAY_FIRST: bool.default(true),
+  /** What one account may cost in drawings and checks before it buys anything, ever (USD). */
+  FREE_ACCOUNT_USD: z.coerce.number().min(0).default(2),
+  /** Picture changes and story rewrites that come with every book. */
+  PICTURE_CHANGES_PER_BOOK: z.coerce.number().int().min(0).default(10),
+  STORY_REWRITES_PER_BOOK: z.coerce.number().int().min(0).default(5),
   DAILY_COST_CAP_USD: z.coerce.number().min(0).default(10),
   DAILY_BOOK_CAP: z.coerce.number().int().min(0).default(10),
   /**
@@ -288,7 +292,7 @@ const EnvSchema = z.object({
   MODERATION_CHECKS_PER_HOUR: z.coerce.number().int().min(1).max(10000).default(60),
   /** "Try again" on a book's failed steps, per book per day, for accounts that have never paid. */
   FREE_RETRIES_PER_BOOK_PER_DAY: z.coerce.number().int().min(0).max(100).default(2),
-  /** Paid word checks a day for an account whose balance can't cover one (so it can still fix a name). */
+  /** Paid word checks a day for an account that has used up its free allowance (so it can still fix a name). */
   UNFUNDED_WORD_CHECKS_PER_DAY: z.coerce.number().int().min(0).max(1000).default(20),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(3),
   JOB_LEASE_SECONDS: z.coerce.number().int().min(10).default(300),

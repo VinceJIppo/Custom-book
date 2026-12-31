@@ -5,7 +5,7 @@ import { getEmailProvider, resetProviders } from "@/lib/providers/registry";
 import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { redeemSignInLink, requestSignInLink } from "@/lib/auth/magicLink";
 import { approveAccount, declineAccount, isApproved, notifyAdminsOfRequest, sendApprovalDigest } from "@/lib/accounts/approval";
-import { creditProblem, getCredits } from "@/lib/credits";
+import { freeAllowanceLeft, spendProblem } from "@/lib/spending";
 import { deleteAccount } from "@/lib/accounts/deleteAccount";
 import { HOUR } from "@/lib/rateLimit";
 import { RecordingEmail, resetDb } from "./helpers";
@@ -31,13 +31,13 @@ async function signUp(email: string) {
 
 describe("new accounts need approval", () => {
   beforeEach(async () => {
-    setEnv({ NEW_ACCOUNT_APPROVAL: "true", CREDITS_ENABLED: "true", ADMIN_EMAILS: ADMIN, AUTH_MODE: "email" });
+    setEnv({ NEW_ACCOUNT_APPROVAL: "true", PAY_FIRST: "true", ADMIN_EMAILS: ADMIN, AUTH_MODE: "email" });
     resetProviders({ email: new MockEmailProvider() });
     await resetDb();
     await db.loginToken.deleteMany();
   });
   afterEach(() => {
-    setEnv({ NEW_ACCOUNT_APPROVAL: undefined, CREDITS_ENABLED: "false", ADMIN_EMAILS: undefined, AUTH_MODE: undefined });
+    setEnv({ NEW_ACCOUNT_APPROVAL: undefined, PAY_FIRST: "false", ADMIN_EMAILS: undefined, AUTH_MODE: undefined });
     resetProviders();
   });
 
@@ -53,20 +53,19 @@ describe("new accounts need approval", () => {
     const before = mail;
     await signUp("new.parent@example.com");
     expect(new MockEmailProvider().lastTo(ADMIN)).toBe(before);
-    // No welcome credits, and paid work is refused.
-    expect((await getCredits(user.id)).balanceUsd).toBe(0);
-    expect(await creditProblem(user.id, 0.5)).toMatch(/waiting for approval/);
+    // Paid work is refused.
+    expect(await spendProblem(user.id, 0.5)).toMatch(/waiting for approval/);
   });
 
-  it("approving gives the welcome credits and emails the parent; only admins can decide", async () => {
+  it("approving opens the free drawings and emails the parent; only admins can decide", async () => {
     const user = await signUp("new.parent@example.com");
     expect((await approveAccount({ email: "someone@example.com" }, user.id)).ok).toBe(false);
     expect((await approveAccount({ email: ADMIN }, user.id)).ok).toBe(true);
     const fresh = await db.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(isApproved(fresh)).toBe(true);
-    expect((await getCredits(user.id)).balanceUsd).toBe(5);
+    expect(await freeAllowanceLeft(fresh)).toBe(2);
     expect(new MockEmailProvider().lastTo("new.parent@example.com")?.subject).toBe("Your StoryStar account is ready");
-    expect(await creditProblem(user.id, 0.5)).toBeNull();
+    expect(await spendProblem(user.id, 0.5)).toBeNull();
   });
 
   it("declined accounts stay blocked; admins and existing accounts are never held up", async () => {

@@ -1,6 +1,6 @@
 /**
  * Recognising one inbox behind several addresses, and throwaway email services. Used only for
- * matching (welcome credits, sign-up review, rate limits): sign-in and email always use the
+ * matching (free allowance, sign-up review, rate limits): sign-in and email always use the
  * address exactly as the parent typed it, so nobody is merged into another account.
  */
 import crypto from "node:crypto";

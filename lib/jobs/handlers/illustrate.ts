@@ -29,6 +29,7 @@ import {
   type Usage,
 } from "../../providers/types";
 import { toReference } from "../../images/process";
+import { isWrittenAbout } from "../../feedback/record";
 import { deleteWithScreenCopy, storeScreenCopy } from "../../images/screen";
 import { checkCeilingUsd, withCostCeiling } from "../../cost/ceiling";
 import { VISION_CHECK_USD } from "../../cost/prices";
@@ -1067,6 +1068,8 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
   return afterPaid(r.usage, async () => {
     const stored = await storeRender(page.book, page, version, r);
     if (!(await savePicture(page.id, r, stored))) return { usage: r.usage, result: { gone: true } };
+    // The last picture of a book that is being worked on: the cover is redrawn too, or this edit was tried again.
+    await maybeFinalizeBook(page.book.id);
     return {
       usage: r.usage,
       result: { key: stored.printKey, qaScore: r.qaScore, flagged: r.flagged },
@@ -1110,7 +1113,7 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
       await removeStored([key]);
       return { usage: r.usage, result: { gone: true } };
     }
-    if (fresh.coverImageKey && fresh.coverImageKey !== key) await deleteWithScreenCopy(fresh.coverImageKey);
+    if (fresh.coverImageKey && fresh.coverImageKey !== key && !(await isWrittenAbout(book.id))) await deleteWithScreenCopy(fresh.coverImageKey);
     // This job is still "running" here: it tells the book not to wait for itself.
     await maybeFinalizeBook(book.id, { coverJobId: job.id });
     return { usage: r.usage, result: { key, qaScore: r.qaScore } };

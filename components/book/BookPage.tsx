@@ -3,9 +3,10 @@ import { BLEED_IN, COVER_TITLE_BAND, GUTTER_IN, IMAGE_TOP_FRACTION, SPOT_FRACTIO
 import type { BookView, PageView } from "@/lib/books/viewTypes";
 import { PAPER_COLORS, VIGNETTE_STYLES } from "@/lib/schemas/theme";
 import { BackCoverContent } from "./BackCover";
+import { TitlePageContent } from "./TitlePage";
 import { OurStoryContent } from "./OurStory";
 import { BookplateContent } from "./Bookplate";
-import { LINE_CONTRAST, STAR_CONTRAST, halfway, readableOn } from "./wordColor";
+import { LINE_CONTRAST, STAR_CONTRAST, readableOn } from "./wordColor";
 
 /**
  * "vignette": the quiet look (serif text, small pictures fading into a white page).
@@ -173,24 +174,12 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
           </p>
         </div>
       );
-    case "title": {
-      const wash = [tint(c1, 0.18), tint(c2 ?? c1, 0.28)];
-      const grounds = [...wash, halfway(wash[0], wash[1])];
+    case "title":
       return (
-        <>
-          <div className="bk-tint" style={{ background: `linear-gradient(160deg, ${wash[0]}, ${wash[1]})` }} />
-          <div className="bk-center" style={boxStyle(safe)}>
-            <h1 className="bk-display" style={{ fontSize: inch(0.62), color: readableOn(c1, grounds) }}>
-              {book.title}
-            </h1>
-            <p style={{ fontSize: inch(0.26), marginTop: inch(0.3) }}>
-              A {storyWorld(book.themeName)} story starring <strong>{book.starring}</strong>
-            </p>
-            <Stars color={readableOn(c3 ?? c1, grounds, STAR_CONTRAST)} />
-          </div>
-        </>
+        <div style={boxStyle(safe)}>
+          <TitlePageContent book={book} look={lookFor(book.style)} paper={paper} color={words} safe={safe} />
+        </div>
       );
-    }
     case "theEnd":
       return (
         <div className="bk-center" style={boxStyle(safe)}>
@@ -216,11 +205,6 @@ function FrontMatter({ page, book }: { page: PageView; book: BookView }) {
     default:
       return <div className="bk-endpaper" style={{ "--c1": c1, "--c2": c2 ?? c1, "--c3": tint(c1, 0.6) } as CSSProperties} />;
   }
-}
-
-/** A story world's name for the title page's "A ... story" line: "The Wishing Garden" reads "A Wishing Garden story". */
-export function storyWorld(name: string) {
-  return name.replace(/^the\s+/i, "");
 }
 
 function Stars({ color }: { color: string }) {

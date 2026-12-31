@@ -1,7 +1,8 @@
 import type { GenerationJob, Prisma } from "@prisma/client";
-import { chargeUsage } from "../credits";
+import { recordCost } from "../spending";
 import { db } from "../db";
 import { errorMessage, log } from "../log";
+import { SAMPLES_EMAIL } from "../samples/account";
 import type { Usage } from "../providers/types";
 
 /**
@@ -25,12 +26,23 @@ export type JobType =
   | "book.finalize"
   | "character.sheet"
   | "character.bible"
+  | "sample.make"
   | "book.export"
   | "export.validate"
+  | "export.booklet"
   | "order.submit"
   | "order.status"
   | "account.sweep"
-  | "story.draft";
+  | "story.draft"
+  | "book.sweep";
+
+/**
+ * Jobs on a book that don't make it: print files, a shop's booklet, orders and clean-up. When one fails
+ * the book is still finished: the Print files page or the order says so instead. The book page never
+ * counts them as part of the book that didn't finish, and its Try again never touches them (it would
+ * set the finished book back to being made, with nothing left to finish it).
+ */
+export const NOT_BOOK_JOBS: JobType[] = ["book.export", "export.validate", "export.booklet", "order.submit", "order.status", "account.sweep", "book.sweep"];
 
 export interface EnqueueOptions {
   userId: string;
@@ -126,7 +138,9 @@ export async function claimNext(
     const busy = new Map(running.map((r) => [r.userId, r._count._all]));
     const load = (userId: string | null) => (userId ? (busy.get(userId) ?? 0) : -1);
     const waitedSince = (a: (typeof accounts)[number]) => a._min.runAfter?.getTime() ?? 0;
-    const pick = accounts.reduce((best, a) => {
+    // The site's own sample books (lib/samples) wait while anyone else's work does: "Make all samples" queues hours of it.
+    const samples = accounts.length > 1 ? await db.user.findUnique({ where: { email: SAMPLES_EMAIL }, select: { id: true } }) : null;
+    const pick = accounts.filter((a) => !samples || a.userId !== samples.id).reduce((best, a) => {
       const d = load(a.userId) - load(best.userId);
       return d < 0 || (d === 0 && waitedSince(a) < waitedSince(best)) ? a : best;
     });
@@ -158,6 +172,8 @@ export type RecordedUsage = Partial<Usage> & {
   earlierDraws?: number;
   /** What the job had cost before its latest "Try again" (so the next round's cost is known). */
   earlierCostUsd?: number;
+  /** The version of StoryStar that did it, for finding out later why a story or a picture came out as it did. */
+  site?: string;
 };
 
 /**
@@ -167,8 +183,10 @@ export type RecordedUsage = Partial<Usage> & {
  */
 function withPriorDraws(job: GenerationJob, usage: Usage) {
   const prior = (job.usage ?? {}) as RecordedUsage;
+  const site = process.env.RENDER_GIT_COMMIT?.slice(0, 12);
   return {
     ...usage,
+    ...(site ? { site } : {}),
     imageCalls: (prior.imageCalls ?? 0) + (usage.imageCalls ?? 0),
     ...(prior.earlierDraws ? { earlierDraws: prior.earlierDraws } : {}),
     ...(prior.earlierCostUsd ? { earlierCostUsd: prior.earlierCostUsd } : {}),
@@ -198,7 +216,7 @@ export async function complete(
       },
     });
   } finally {
-    if (usage?.costUsd) await chargeUsage(job.userId, usage.costUsd, { bookId: job.bookId, jobId: job.id, note: job.type });
+    if (usage?.costUsd) await recordCost(job.userId, usage.costUsd, { bookId: job.bookId, jobId: job.id, note: job.type });
   }
 }
 
@@ -216,7 +234,7 @@ export async function fail(
   const msg = errorMessage(err);
   // Failed tries are billed by the provider too, so they're charged like any other call, even
   // if the job's row is gone (its book or child was deleted while it ran).
-  if (opts.usage?.costUsd) await chargeUsage(job.userId, opts.usage.costUsd, { bookId: job.bookId, jobId: job.id, note: `${job.type} (failed try)` });
+  if (opts.usage?.costUsd) await recordCost(job.userId, opts.usage.costUsd, { bookId: job.bookId, jobId: job.id, note: `${job.type} (failed try)` });
   const updated = await db.generationJob.updateMany({
     where: { id: job.id },
     data: {

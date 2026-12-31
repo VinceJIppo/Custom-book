@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { getModeration } from "../providers/registry";
-import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../credits/spend";
+import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../spending/spend";
 import { BUSY_MESSAGE, inlineCallProblem, oneAtATime } from "../cost/inlineGuard";
 import { ceilingFor, oneTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";

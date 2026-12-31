@@ -56,7 +56,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await page.getByLabel("A little fuzz").check();
       await page.getByLabel("Hair color").selectOption("light-brown");
       await page.getByLabel("Eye color").selectOption("blue-gray");
-      await page.getByLabel("Skin tone").selectOption("light-olive");
+      await page.getByRole("radiogroup", { name: "Skin tone" }).getByRole("radio", { name: "Light olive" }).check();
       await page.locator("input[name=babyDetails]").fill("Chubby cheeks and a dimple");
       await page.locator("input[value=she]").check();
       await expectNoSideScroll(page);
@@ -155,7 +155,50 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await fourth.getByLabel("A little fuzz", { exact: true }).check();
       await fourth.getByLabel("Family member 4: hair color").selectOption("dark-brown");
       await fourth.getByLabel("Family member 4: eye color").selectOption("brown");
-      await fourth.getByLabel("Family member 4: skin tone").selectOption("light-olive");
+      await fourth.getByRole("radiogroup", { name: "Family member 4: skin tone" }).getByRole("radio", { name: "Light olive" }).check();
+      // An iPhone's own style gives every radio button 16px by 16px, under everything the site says.
+      await page.evaluate(() => {
+        const s = document.createElement("style");
+        s.textContent = '@layer iphone { input[type="radio"], input[type="checkbox"] { width: 16px; height: 16px } }';
+        document.head.prepend(s);
+      });
+      // Color samples from light to deep, big enough to tap, with the chosen one's name beside the label.
+      await expect(fourth.getByTestId("skin-tone-name")).toHaveText("Light olive");
+      const samples = await fourth.locator("input[name^=babySkinTone_]").evaluateAll((all) => all.map((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, color: getComputedStyle(el, "::before").backgroundColor })));
+      expect(samples).toHaveLength(11);
+      // Not by a percentage height, which Safari counts from the ring's outside (an oval, not a circle).
+      expect(await fourth.locator("input[name^=babySkinTone_]").first().evaluate((el) => getComputedStyle(el, "::before").position)).toBe("absolute");
+      expect(new Set(samples.map((s) => s.color)).size).toBe(11);
+      const light = samples.map((s) => s.color.match(/\d+/g)!.slice(0, 3).reduce((n, c, i) => n + Number(c) * [0.2126, 0.7152, 0.0722][i], 0));
+      expect(light).toEqual([...light].sort((a, b) => b - a));
+      const sizes = () => fourth.locator("input[name^=babySkinTone_]").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map((r) => [r.width, r.height]));
+      for (const width of [320, 667, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const [w, h] of await sizes()) {
+          expect(Math.min(w, h)).toBeGreaterThanOrEqual(44);
+          expect(Math.abs(w - h)).toBeLessThan(1);
+        }
+      }
+      // Return on a sample keeps it and saves nothing.
+      await fourth.getByRole("radio", { name: "Light olive" }).press("Enter");
+      await expect(fourth.getByTestId("skin-tone-name")).toHaveText("Light olive");
+      // The rows and the buttons under them keep their space.
+      const box = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
+      const [row, add] = [await box(fourth), await box(page.getByTestId("add-someone"))];
+      expect(add.y - (row.y + row.height)).toBeGreaterThanOrEqual(16);
+      expect((await box(rows.nth(1))).y - ((await box(rows.nth(0))).y + (await box(rows.nth(0))).height)).toBeGreaterThanOrEqual(16);
+      if (process.env.SHOTS) {
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 850 });
+          await expectNoSideScroll(page);
+          await fourth.getByLabel("Family member 4: eye color").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 60));
+          await page.screenshot({ path: `${process.env.SHOTS}/skin-tone-${theme}-${width}.png` });
+        }
+        await page.setViewportSize({ width: 1100, height: 850 });
+        await fourth.getByText("Newborn baby").first().evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 60));
+        await page.screenshot({ path: `${process.env.SHOTS}/skin-tone-${theme}-1100.png` });
+        await page.setViewportSize({ width: 390, height: 844 });
+      }
 
       // With a child's photo too, the box asks again in words for both: the earlier tick doesn't count for them.
       const both = page.getByLabel("I am this child\u2019s parent or legal guardian, or I have permission from their parent or legal guardian to upload their photos. The grown-ups in these photos are me or have given me permission to upload them.");

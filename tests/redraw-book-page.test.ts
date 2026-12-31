@@ -23,6 +23,8 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("not found");
   },
+  // lib/time asks it when there is no request to read the viewer's time zone from.
+  unstable_rethrow: () => undefined,
 }));
 // Needs the browser's app router, which isn't there when a page is rendered on its own.
 vi.mock("@/components/AutoRefresh", () => ({ AutoRefresh: () => null }));

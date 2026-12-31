@@ -51,7 +51,11 @@ const nextConfig = (phase: string): NextConfig => ({
   // The Photo privacy page grew into the privacy policy. The destination has no #fragment, so a link to
   // /photo-privacy#deleting keeps its #deleting and lands on the same section (the section ids were kept).
   async redirects() {
-    return [{ source: "/photo-privacy", destination: "/privacy", permanent: true }];
+    return [
+      { source: "/photo-privacy", destination: "/privacy", permanent: true },
+      // Credits are gone (December 2026): a saved link or an open tab still lands somewhere useful.
+      { source: "/credits", destination: "/account", permanent: false },
+    ];
   },
   // The family photo finder's model and WASM files (scripts/family-photo-assets.mjs). They never
   // change under a version folder (a change means a new folder), so browsers keep them for a year.
@@ -60,6 +64,15 @@ const nextConfig = (phase: string): NextConfig => ({
       {
         source: "/family-finder/v1/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      // A digital gift's address is its key (lib/books/giftLink.ts): never in a search engine, and never
+      // passed on to another site when its reader follows a link.
+      {
+        source: "/gift/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
       },
       // The brand fonts are also loaded by our emails (lib/email/layout.ts), from inside mail apps, which
       // count as another site: fonts from another site need this header to be used.

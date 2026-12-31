@@ -85,7 +85,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
           Every new account waits here for you. To approve most automatically, set <code className="break-all">NEW_ACCOUNT_APPROVAL</code> to auto.
         </p>
       )}
-      {sp.done && <p className="ss-note ss-note--success" role="status">Done. Approved accounts get their welcome credits and an email.</p>}
+      {sp.done && <p className="ss-note ss-note--success" role="status">Done. Approved accounts get an email.</p>}
       {sp.error && (
         <p className="ss-note ss-note--error" role="alert">
           {sp.error}

@@ -10,7 +10,7 @@ const inch = (n: number) => `calc(var(--in) * ${n.toFixed(4)})`;
 const at = (x: number, y: number, width: number, height: number): CSSProperties => ({ left: inch(x), top: inch(y), width: inch(width), height: inch(height) });
 
 /** The frame's width, and the room its loops need outside it. */
-const FRAME_W = 5.84;
+export const FRAME_W = 5.84;
 const LOOP_ROOM = 0.38;
 /** The frame sits this much above the middle of the board, where the eye puts the middle. */
 const LIFT = 0.2;
@@ -86,15 +86,15 @@ function Sprig({ points, fill }: { points: Point[]; fill: string }) {
 /**
  * The frame, drawn in inches from its own top left corner: an outer line that loops once at every
  * corner and an inner one with round corners. Both open at the top for a star between two sprigs, and
- * at the foot for the wordmark. The bright older looks have bold titles and full pictures, so theirs
- * is drawn with a heavier pen and only stars.
+ * at the foot for the wordmark, or on the title page (`foot="star"`) for one small star. The bright
+ * older looks have bold titles and full pictures, so theirs is drawn with a heavier pen and only stars.
  */
-function Frame({ height, classic, moon, inks }: { height: number; classic: boolean; moon: boolean; inks: { frame: string; leaves: string } }) {
+export function Frame({ height, classic, moon, inks, foot: footed = "wordmark" }: { height: number; classic: boolean; moon: boolean; inks: { frame: string; leaves: string }; foot?: "wordmark" | "star" }) {
   const heavy = classic ? 1.6 : 1;
   const [mid, right, foot] = [FRAME_W / 2, FRAME_W, height];
   // How far each side of the middle the line stops: at the top for the sprigs, at the foot for the wordmark.
   const topGap = classic ? 1.12 : 1.42;
-  const footGap = 1.21;
+  const footGap = footed === "star" ? 0.2 : 1.21;
 
   /** The line runs past the corner, loops once and comes back, as a pen does. */
   const turn = 0.34;
@@ -128,6 +128,7 @@ function Frame({ height, classic, moon, inks }: { height: number; classic: boole
       <path d={stroke(outer(0, -1), 0.024 * heavy, { taper: [0.2, 0.3], seed: 1 })} fill={inks.frame} />
       <path d={stroke(outer(right, 1), 0.024 * heavy, { taper: [0.2, 0.3], seed: 4 })} fill={inks.frame} />
       {moon ? <path d={crescent(0.21)} transform={`translate(${num(mid + 0.03)} -0.02) rotate(-24)`} fill={inks.frame} /> : <Star x={mid} y={-0.01} size={classic ? 0.44 : 0.38} turn={-8} fill={inks.frame} />}
+      {footed === "star" && <Star x={mid} y={foot} size={classic ? 0.24 : 0.2} turn={6} fill={inks.frame} />}
       {[-1, 1].map((sx) =>
         classic ? (
           <g key={sx}>
@@ -137,7 +138,7 @@ function Frame({ height, classic, moon, inks }: { height: number; classic: boole
         ) : (
           <g key={sx}>
             <Sprig points={curve([mid + sx * (topGap + 0.06), 0], [mid + sx * 1.12, -0.01], [mid + sx * 0.82, 0.12], [mid + sx * 0.46, -0.06], 26)} fill={inks.leaves} />
-            {/* A last pair of leaves where the line opens for the wordmark. */}
+            {/* A last pair of leaves where the line opens at the foot. */}
             {[[0.2, 36, 0.16], [0.17, -36, 0.145], [0.03, 0, 0.13]].map(([dx, deg, length]) => (
               <Leaf key={dx} x={mid + sx * (footGap + dx)} y={foot} deg={sx < 0 ? deg : 180 - deg} length={length} fill={inks.leaves} />
             ))}
@@ -149,11 +150,13 @@ function Frame({ height, classic, moon, inks }: { height: number; classic: boole
 }
 
 /** A swelled rule: thin, thick, thin, in one stroke. */
-const Rule = ({ width, fill }: { width: number; fill: string }) => (
+export const Rule = ({ width, fill }: { width: number; fill: string }) => (
   <svg className="bk-back-rule" viewBox="-0.6 -0.1 1.2 0.2" aria-hidden>
     <path d={stroke(curve([-0.56, 0.015], [-0.2, -0.05], [0.2, 0.05], [0.56, -0.015]), width, { wobble: 0, taper: [0.5, 0.5] })} fill={fill} />
   </svg>
 );
+
+export const moonStory = (title: string) => /\bmoon\b/i.test(title);
 
 /**
  * Every back cover, in print and on screen: a fine drawn frame in the story's own colors on the same
@@ -172,7 +175,7 @@ export function BackCoverContent({ book, look, paper, color, safe }: { book: Pic
     <>
       <div style={at(mid - FRAME_W / 2, top, FRAME_W, set.frame)}>
         {/* A story about the moon gets a moon where the others have a star. */}
-        <Frame height={set.frame} classic={classic} moon={!classic && /\bmoon\b/i.test(book.title)} inks={inks} />
+        <Frame height={set.frame} classic={classic} moon={!classic && moonStory(book.title)} inks={inks} />
       </div>
       <div className="bk-back-words" style={at(mid - WORDS_W / 2, top + 0.34, WORDS_W, set.frame - 0.72)}>
         <div style={{ color }}>

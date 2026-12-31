@@ -19,6 +19,7 @@ vi.mock("@/lib/session", () => ({ requireOnboardedUser: async () => session.user
 vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => session.user, getOptionalUser: async () => session.user }));
 vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ refresh: () => {} }) }));
 import Home from "@/app/page";
+import NewBook from "@/app/books/new/page";
 
 /** The size a drawing is laid out at here: 3:2, like the real ones. */
 const W = 1200;
@@ -312,6 +313,36 @@ describe("face pictures next to the drawings", () => {
     expect(await storeFaceCopy(offline.key, Buffer.from("x"))).toBe(false);
     expect(await faceUrl(offline.key)).toBeNull();
     expect((await portraits([offline.profile]))[offline.profile.id].face).toBe(false);
+  });
+
+  it("tells two people with the same name apart by their pictures when starting a book", async () => {
+    const { user, profile, key } = await childWithDrawing(await person());
+    await storeFaceCopy(key, await person());
+    session.user = await db.user.update({ where: { id: user.id }, data: { ageConfirmedAt: new Date() } });
+    // Two dads called Cody: one with a character, one without, and a second Isla without one.
+    const dad = { userId: user.id, kind: "grownup", firstName: "Cody", relationship: "Dad", age: 0, pronouns: "he", favorites: {}, friends: [] };
+    const drawn = await db.childProfile.create({ data: dad });
+    const plain = await db.childProfile.create({ data: dad });
+    await db.childProfile.create({ data: { userId: user.id, firstName: "Isla", age: 4, pronouns: "she", favorites: {}, friends: [] } });
+    const sheet = await db.characterSheet.create({ data: { childId: drawn.id, style: "crayon", status: "approved", imageKeys: [], selectedIndex: 0 } });
+    const dadKey = keys.sheetImage(user.id, drawn.id, sheet.id, 0, "png");
+    await db.characterSheet.update({ where: { id: sheet.id }, data: { imageKeys: [dadKey] } });
+    await db.childProfile.update({ where: { id: drawn.id }, data: { activeCharacterSheetId: sheet.id } });
+    await getStorage().put(dadKey, await person(), "image/png");
+    await storeFaceCopy(dadKey, await person());
+
+    const list = renderToStaticMarkup(await NewBook({ searchParams: Promise.resolve({ childId: profile.id }) }));
+    const row = (id: string) => new RegExp(`<label[^>]*><input[^>]*value="${id}".*?</label>`).exec(list)![0];
+    expect(row(drawn.id)).toContain(sheet.id);
+    expect(row(drawn.id)).toContain(".face.jpg");
+    expect(row(plain.id)).toContain('data-testid="person-initial"');
+    expect(row(plain.id)).not.toContain("<img");
+
+    // Whose book is it: the same, on each name's button.
+    const who = renderToStaticMarkup(await NewBook({ searchParams: Promise.resolve({}) }));
+    const buttons = [...who.matchAll(/<a [^>]*href="\/books\/new\?childId=[^>]*>.*?<\/a>/g)].map((m) => m[0]);
+    expect(buttons.map((b) => b.includes(".face.jpg"))).toEqual([true, false]);
+    expect(buttons[1]).toContain('data-testid="person-initial"');
   });
 
   it("deletes the face with the drawing, and never leaves one behind for a drawing already deleted", async () => {

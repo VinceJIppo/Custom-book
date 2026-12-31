@@ -1,11 +1,12 @@
 import { vi } from "vitest";
 import { db } from "@/lib/db";
-import { SITE_LOCK_WAIT_MS, withSiteLock } from "@/lib/credits/lock";
+import { SITE_LOCK_WAIT_MS, withSiteLock } from "@/lib/spending/lock";
 import type { ChildSnapshot } from "@/lib/schemas/child";
 import type { BookOptions } from "@/lib/schemas/book";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { resetSignupBackfill } from "@/lib/accounts/signupLog";
 import { resetPayerCache } from "@/lib/payments/payer";
+import { forgetSamples } from "@/lib/samples";
 import type { EmailMessage, EmailProvider } from "@/lib/providers/email/types";
 
 export const sampleChild: ChildSnapshot = {
@@ -46,8 +47,12 @@ export async function resetDb() {
   resetPayerCache();
   await db.loginToken.deleteMany();
   await db.supportRequest.deleteMany();
+  await db.feedback.deleteMany();
   await db.generationJob.deleteMany();
   await db.order.deleteMany();
+  await db.sampleDraft.deleteMany();
+  await db.sampleBook.deleteMany();
+  forgetSamples();
   await db.page.deleteMany();
   await db.book.deleteMany();
   await db.familyPhotoCrop.deleteMany();
@@ -64,7 +69,7 @@ export async function makeUser(email = "test@example.com") {
 }
 
 /**
- * Holds the site lock (lib/credits/lock.ts) until `release()`, as a stuck save would. While it is
+ * Holds the site lock (lib/spending/lock.ts) until `release()`, as a stuck save would. While it is
  * held, a request's 10 s wait for its turn runs out at once, so tests don't wait 10 s each.
  */
 export async function holdSiteLock() {

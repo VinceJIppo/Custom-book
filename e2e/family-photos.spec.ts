@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { photosAsText } from "./photosAsText";
 
 // The family photo sorter on a phone-sized window. The desktop project runs it once at 390 by 844.
 // It is open to every signed-in parent: the local single-user account is an admin while ADMIN_EMAILS
@@ -169,6 +170,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     page.on("websocket", (ws) => record(ws.url()));
 
     await watchPrimaries(page);
+    const allAsText = await photosAsText(page);
     await onboard(page, theme);
     await startFresh(page);
     const kid = unique("Robin");
@@ -305,6 +307,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     expect(seen.making, "the making state was seen").toBeGreaterThan(0);
     expect(seen.makingMax, "primary buttons while making").toBe(0);
     expect(offSite, "requests to other sites").toEqual([]);
+    allAsText(2);
     await expect(screen).toHaveCount(0);
   });
 }
@@ -452,12 +455,13 @@ test("a baby is drawn from words and her photo is never sent", async ({ page }, 
   await second.getByLabel("A little fuzz").check();
   await second.getByLabel(`${bea}: hair color`).selectOption("dark-brown");
   await second.getByLabel(`${bea}: eye color`).selectOption("brown");
-  await second.getByLabel(`${bea}: skin tone`).selectOption("light-olive");
+  await second.getByRole("radiogroup", { name: `${bea}: skin tone` }).getByRole("radio", { name: "Light olive" }).check();
   const makeButton = page.getByTestId("make-characters");
   await expect(makeButton).toHaveText("Make 2 characters");
   await expect(primaries(page)).toHaveCount(1);
   await expectCleanHeadings(page);
   await expectNoSideScroll(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sorter-baby.png`, fullPage: true });
 
   await makeButton.click();
   await page.waitForURL(READY_URL_2, { timeout: 90_000 });

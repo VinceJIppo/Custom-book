@@ -4,7 +4,7 @@ import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
 import { drainQueue } from "@/lib/jobs/runner";
-import { SITE_BUSY } from "@/lib/credits/lock";
+import { SITE_BUSY } from "@/lib/spending/lock";
 import { resetConfigCache } from "@/lib/config";
 import { resetProviders } from "@/lib/providers/registry";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
@@ -16,7 +16,7 @@ import { holdSiteLock, makeUser, resetDb } from "./helpers";
 
 const options = { length: 12, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false };
 
-// withSiteLock (lib/credits/lock.ts) gives up after 10 s. These presses must then answer with
+// withSiteLock (lib/spending/lock.ts) gives up after 10 s. These presses must then answer with
 // SITE_BUSY, never throw to the error page, and must have started and charged nothing.
 describe("a busy site answers with a message, not the error page", () => {
   let userId: string;

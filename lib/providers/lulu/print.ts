@@ -8,13 +8,14 @@
  *   GET  /validate-interior/{id}/   status: VALIDATING | VALIDATED | NORMALIZING | NORMALIZED | ERROR
  *   POST /validate-cover/     { source_url, pod_package_id, interior_page_count } -> { id, status, errors }
  *   GET  /validate-cover/{id}/      status: NORMALIZING | NORMALIZED | ERROR
- *   POST /shipping-options/  { line_items, shipping_address: { country, state, ... }, currency } -> [{ level, cost_excl_tax, min/max_delivery_date, traceable, business_only }]
+ *   POST /shipping-options/  { line_items, shipping_address: { country, state, ... }, currency } -> [{ level, cost_excl_tax, min/max_delivery_date, total_days_min/max, transit_time, traceable, business_only }]
  *   POST /print-job-cost-calculations/ { line_items, shipping_address, shipping_option }
  *        -> { line_item_costs[], shipping_cost, fulfillment_cost, fees[], total_tax, total_cost_incl_tax, shipping_address.warnings/suggested_address }
  *   POST /print-jobs/  { contact_email, external_id, shipping_level, shipping_address,
  *        line_items: [{ external_id, title, quantity, printable_normalization: { pod_package_id, cover: { source_url }, interior: { source_url } } }] }
  *   GET  /print-jobs/{id}/  status.name: CREATED | UNPAID | PAYMENT_IN_PROGRESS | PRODUCTION_DELAYED | PRODUCTION_READY |
  *        IN_PRODUCTION | SHIPPED | DELIVERED | REJECTED | ERROR | CANCELED; tracking in line_items[].status.messages
+ *   PUT  /print-jobs/{id}/status/  { name: "CANCELED" }: allowed from CREATED, UNPAID and PRODUCTION_DELAYED, else 400
  *   Webhooks: topic PRINT_JOB_STATUS_CHANGED, body { topic, data: <print job> }, signed with HMAC-SHA256 of the raw
  *        body using the API secret, in the Lulu-HMAC-SHA256 header.
  * A new print job stays UNPAID until paid in the Lulu portal, unless a card is on file in the Lulu account.
@@ -41,6 +42,7 @@ import {
   type ValidateFilesInput,
   SHIPPING_LEVELS,
 } from "../print/types";
+import { businessDaysUntil } from "../print/days";
 import { catalogAsProducts } from "../print/mock";
 import { luluSpineWidthIn, spineTextAllowed } from "../../print/products";
 import { PermanentProviderError, ProviderAuthError, ProviderSetupError } from "../types";
@@ -102,7 +104,7 @@ export class LuluPrintProvider implements PrintProvider {
     return json.access_token;
   }
 
-  private async api<T>(method: "GET" | "POST", path: string, body?: unknown, attempt = 1): Promise<T> {
+  private async api<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown, attempt = 1): Promise<T> {
     const res = await this.fetchImpl(`${this.base()}${path}`, {
       method,
       headers: { Authorization: `Bearer ${await this.accessToken()}`, "Content-Type": "application/json", "Cache-Control": "no-cache" },
@@ -211,6 +213,11 @@ export class LuluPrintProvider implements PrintProvider {
         currency: r.currency || "USD",
         arrivalMin: day(r.min_delivery_date),
         arrivalMax: day(r.max_delivery_date),
+        // Its own count (a field it may leave out), or the business days in its dates.
+        ...(r.total_days_min && r.total_days_max
+          ? { daysMin: r.total_days_min, daysMax: r.total_days_max }
+          : { daysMin: businessDaysUntil(day(r.min_delivery_date)), daysMax: businessDaysUntil(day(r.max_delivery_date)) }),
+        transitDays: r.transit_time || undefined,
         traceable: r.traceable ?? undefined,
       };
       const prev = best.get(r.level);
@@ -281,6 +288,27 @@ export class LuluPrintProvider implements PrintProvider {
     return mapLuluJob(await this.api<LuluPrintJob>("GET", `/print-jobs/${encodeURIComponent(providerOrderId)}/`));
   }
 
+  async cancelOrder(providerOrderId: string): Promise<PrintOrderState> {
+    let refused: unknown;
+    try {
+      await this.api("PUT", `/print-jobs/${encodeURIComponent(providerOrderId)}/status/`, { name: "CANCELED" });
+    } catch (err) {
+      refused = err;
+    }
+    // Not printing yet. While Lulu takes its payment it says no, and yes again right after.
+    const waiting = (s: PrintOrderState) => ["CREATED", "UNPAID", "PAYMENT_IN_PROGRESS", "PRODUCTION_DELAYED"].includes(s.providerStatus ?? "");
+    if (refused) {
+      // Lulu says no once it is about to print, and an answer can get lost: the job itself tells which it was.
+      const now = await this.getOrderStatus(providerOrderId);
+      // Still waiting, so it isn't too late: worth another try, also for the worker, which never repeats a permanent error.
+      if (waiting(now)) throw refused instanceof PermanentProviderError ? new Error(`Lulu can't cancel it just now (${now.providerStatus}). Try again in a minute.`) : refused;
+      return now;
+    }
+    // Lulu agreed. A look at the job that fails, or that is a moment behind, doesn't change that.
+    const now = await this.getOrderStatus(providerOrderId).catch(() => null);
+    return now && !waiting(now) ? now : { providerOrderId, status: "cancelled", providerStatus: "CANCELED" };
+  }
+
   async findOrderByExternalId(externalId: string): Promise<PrintOrderState | null> {
     const r = await this.api<{ results?: Array<LuluPrintJob & { external_id?: string | null }> }>("GET", `/print-jobs/?search=${encodeURIComponent(externalId)}`);
     const job = (r.results ?? []).find((j) => j.external_id === externalId);
@@ -315,6 +343,11 @@ interface LuluShippingOption {
   currency?: string;
   min_delivery_date?: string | null;
   max_delivery_date?: string | null;
+  /** Business days from the start of production to delivery. */
+  total_days_min?: number | null;
+  total_days_max?: number | null;
+  /** Average days in transit (0 when it has none). */
+  transit_time?: number | null;
   traceable?: boolean | null;
   business_only?: boolean | null;
 }

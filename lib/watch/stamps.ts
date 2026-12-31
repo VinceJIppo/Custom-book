@@ -8,20 +8,24 @@
  */
 import crypto from "node:crypto";
 import { db } from "../db";
+import { waitsForApproval } from "../books/paid";
 import { READY_MAX_PEOPLE } from "../family";
+import { SAMPLES_EMAIL } from "../samples/account";
+import { redrawing, sampleState } from "../samples/state";
 import { HOUSE_STYLE } from "../schemas/theme";
 
 /** An order still waiting for its payment stops asking after this (components/AutoRefresh.tsx): the parent may have left checkout. */
 export const AWAITING_PAYMENT_MS = 5 * 60_000;
 
-export const WATCH_KINDS = ["book", "page", "print", "drawing", "family", "cart", "order", "story"] as const;
+export const WATCH_KINDS = ["book", "page", "print", "drawing", "family", "cart", "order", "sample", "story"] as const;
 export type WatchKind = (typeof WATCH_KINDS)[number];
 
 /**
  * What a page watches: a book's pictures (book: its edit page), one page's picture (page), a book's
  * print files (print), a person's drawings (drawing: their character page), several people's drawings
  * (family: `id` lists them, or is empty for everyone waiting), the cart's print files (cart, no id),
- * an order (order) or an admin's story in the story maker (story).
+ * an order (order), a story's sample book being made (sample: `id` is the story's; admins only) or an
+ * admin's story in the story maker (story).
  */
 export type Watch = { kind: WatchKind; id?: string };
 export type WatchAnswer = { busy: boolean; stamp: string };
@@ -40,14 +44,16 @@ export function familyIds(id: string | undefined): string[] {
 
 /**
  * The stamp for what the signed-in person (`userId`, `admin`) watches, or null when it isn't theirs
- * (or doesn't exist). Admins may watch anyone's order, as they may open it.
+ * (or doesn't exist). Admins may watch anyone's order and the sample books' pictures, as they may open them.
  */
 export async function watchStamp(userId: string, watch: Watch, opts: { admin?: boolean } = {}): Promise<WatchAnswer | null> {
   const id = watch.id ?? "";
+  // The pages an admin edits a sample book on are the parents' own (lib/samples/editor.ts).
+  const theirs = opts.admin ? { OR: [{ userId }, { user: { email: SAMPLES_EMAIL } }] } : { userId };
   switch (watch.kind) {
     case "book": {
       // The edit page: every story picture.
-      const book = await db.book.findFirst({ where: { id, userId }, select: { status: true, updatedAt: true, pages: { select: { id: true, kind: true, imageStatus: true, updatedAt: true }, orderBy: { index: "asc" } } } });
+      const book = await db.book.findFirst({ where: { id, ...theirs }, select: { status: true, updatedAt: true, pages: { select: { id: true, kind: true, imageStatus: true, updatedAt: true }, orderBy: { index: "asc" } } } });
       if (!book) return null;
       const busy = book.pages.some((p) => p.kind === "story" && p.imageStatus === "pending");
       return { busy, stamp: stampOf([book.status, ms(book.updatedAt), ...book.pages.map((p) => `${p.id}:${p.imageStatus}:${ms(p.updatedAt)}`)]) };
@@ -55,7 +61,7 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
     case "page": {
       // One page's edit screen: its picture, and its last picture job (a failed one shows a note).
       const page = await db.page.findFirst({
-        where: { id, book: { userId } },
+        where: { id, book: theirs },
         select: { imageStatus: true, updatedAt: true, jobs: { where: { type: { in: ["page.edit", "page.illustrate"] } }, orderBy: { createdAt: "desc" }, take: 1, select: { id: true, status: true } } },
       });
       if (!page) return null;
@@ -68,17 +74,18 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
         where: { id, userId },
         select: {
           status: true,
-          exports: { orderBy: { createdAt: "desc" }, take: 5, select: { id: true, status: true, validationStatus: true, updatedAt: true } },
-          jobs: { where: { type: { in: ["book.export", "export.validate"] }, status: { in: LIVE } }, select: { id: true, type: true, status: true } },
+          exports: { orderBy: { createdAt: "desc" }, take: 5, select: { id: true, status: true, validationStatus: true, bookletStatus: true, updatedAt: true } },
+          jobs: { where: { type: { in: ["book.export", "export.validate", "export.booklet"] }, status: { in: LIVE } }, select: { id: true, type: true, status: true } },
         },
       });
       if (!book) return null;
-      // Files are being made only while a job is on them (lib/books/export.ts ensurePrintFiles), or checked by the printer.
+      // Files (and a print shop's booklet) are being made only while a job is on them (lib/books/export.ts ensurePrintFiles, bookletOf), or checked by the printer.
       const making = book.exports.some((e) => e.status === "rendering") && book.jobs.some((j) => j.type === "book.export");
       const checking = book.exports.some((e) => e.validationStatus === "running");
+      const booklet = book.exports.some((e) => e.bookletStatus === "making") && book.jobs.some((j) => j.type === "export.booklet");
       return {
-        busy: making || checking,
-        stamp: stampOf([book.status, ...book.exports.map((e) => `${e.id}:${e.status}:${e.validationStatus}:${ms(e.updatedAt)}`), ...book.jobs.map((j) => `${j.id}:${j.status}`)]),
+        busy: making || checking || booklet,
+        stamp: stampOf([book.status, ...book.exports.map((e) => `${e.id}:${e.status}:${e.validationStatus}:${e.bookletStatus}:${ms(e.updatedAt)}`), ...book.jobs.map((j) => `${j.id}:${j.status}`)]),
       };
     }
     case "drawing": {
@@ -136,9 +143,19 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
       };
     }
     case "order": {
-      const order = await db.order.findFirst({ where: { id, ...(opts.admin ? {} : { userId }) }, select: { status: true, updatedAt: true } });
+      const order = await db.order.findFirst({ where: { id, ...(opts.admin ? {} : { userId }) }, select: { status: true, prepaid: true, printApprovedAt: true, updatedAt: true } });
       if (!order) return null;
-      return { busy: order.status === "awaiting_payment" || order.status === "paid", stamp: stampOf([order.status, ms(order.updatedAt)]) };
+      return { busy: order.status === "awaiting_payment" || (order.status === "paid" && !waitsForApproval(order)), stamp: stampOf([order.status, ms(order.updatedAt)]) };
+    }
+    case "sample": {
+      // The admin's page of one story's sample: the steps that make it, its book and every picture.
+      const state = opts.admin ? await sampleState(id) : null;
+      if (!state?.draft) return null;
+      const { at, draft, book, live } = state;
+      return {
+        busy: at === "making" || redrawing(state),
+        stamp: stampOf([at, draft.round, ms(draft.updatedAt), book ? `${book.status}:${ms(book.updatedAt)}` : "", ...(book?.pages ?? []).map((p) => `${p.id}:${p.imageStatus}:${ms(p.updatedAt)}`), ...live.map((j) => j.id)]),
+      };
     }
     case "story": {
       // The story maker: the step on its way (ideas, an outline or a round of changes), read from its job.

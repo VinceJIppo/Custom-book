@@ -26,7 +26,12 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   {
     href: "/admin/users",
     label: "Users",
-    purpose: "Every customer with what they've paid and spent on AI. Add credits, reset a daily limit, or block an account.",
+    purpose: "Every customer with what they've paid and spent on AI. Reset a daily limit, or block an account.",
+  },
+  {
+    href: "/admin/stories",
+    label: "Story counts",
+    purpose: "How many stories each customer has had written, the most first. Open one to see which stories.",
   },
   {
     href: "/admin/accounts",
@@ -39,9 +44,34 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
     purpose: "Every print order with its printer status. Refund, resend, check with the printer or close a dispute.",
   },
   {
+    href: "/admin/coupons",
+    label: "Coupons",
+    purpose: "Free books and discounts for friends and family. Make a coupon, send its link and see who used it.",
+  },
+  {
+    href: "/admin/booklets",
+    label: "FedEx booklets",
+    purpose: "Every finished book in your own account, with one file to print at FedEx Office and what to tell the counter.",
+  },
+  {
+    href: "/admin/home-printing",
+    label: "Home printing",
+    purpose: "Every finished book in your own account, laid out for letter paper on a printer at home, with how to staple it.",
+  },
+  {
+    href: "/admin/samples",
+    label: "Sample books",
+    purpose: "The sample book for every story. Make one, look it over, then publish it for everyone to read.",
+  },
+  {
     href: "/admin/support",
     label: "Support",
     purpose: "Requests from the contact page, most urgent and oldest first, with their status.",
+  },
+  {
+    href: "/admin/feedback",
+    label: "Feedback",
+    purpose: "What your testers tell you, with how many of them raised each thing. Sort it, add comments you were told, and choose who tests.",
   },
   {
     href: "/admin/spend",

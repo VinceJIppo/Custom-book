@@ -10,13 +10,14 @@ import {
   type JobType,
   type RecordedUsage,
 } from "./queue";
-import { jobCeilingUsd } from "../credits/hold";
+import { jobCeilingUsd } from "../spending/hold";
 import { withCostCeiling } from "../cost/ceiling";
 import { getConfig } from "../config";
 import { db } from "../db";
 import { isAdminEmail } from "../admin";
+import { isHouseAccount } from "../samples/account";
 import { isPayer } from "../payments/payer";
-import { creditsEnabled, getCredits } from "../credits";
+import { BUY_FIRST, giveChangeBack, givesChangeBack, isBookPaid, mustPayFirst, stopUnpaidBook } from "../books/paid";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
 import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { handlers } from "./handlers";
@@ -27,16 +28,17 @@ import { accountBlockOf } from "../ai/accountBlocked";
 
 /**
  * The worker's backstop behind the checks made when work is started: whether this account's
- * paid job may run now. Blocked accounts never; accounts that haven't paid not while they are
- * more than $1 past their balance, nor once today's free budget is spent. Admins and paying
+ * paid job may run now. Blocked accounts never; work on a book that isn't bought (or whose
+ * payment was refunded or disputed meanwhile) neither; accounts that haven't paid not once today's free budget is spent. Admins and paying
  * customers always may (apart from being blocked).
  */
-async function paidJobProblem(userId: string): Promise<"blocked" | "deficit" | "budget" | null> {
+async function paidJobProblem(userId: string, bookId: string | null): Promise<"blocked" | "unpaid" | "budget" | null> {
   const u = await db.user.findUnique({ where: { id: userId }, select: { approval: true, email: true } });
   if (!u) return null;
   if (u.approval === "rejected" && !isAdminEmail(u.email)) return "blocked";
-  if (isAdminEmail(u.email) || (await isPayer(userId))) return null;
-  if (creditsEnabled() && (await getCredits(userId)).balanceUsd < -1) return "deficit";
+  // A bought book's own work is paid for by its order: it never waits for the free accounts' budget.
+  if (bookId && mustPayFirst(u.email)) return (await isBookPaid(bookId)) ? null : "unpaid";
+  if (isHouseAccount(u.email) || (await isPayer(userId))) return null;
   if (await freeBudgetUsedUp()) return "budget";
   return null;
 }
@@ -58,16 +60,18 @@ export async function runJob(job: GenerationJob) {
     return;
   }
   if (job.userId && AI_JOB_SET.has(job.type)) {
-    const holdUp = await paidJobProblem(job.userId);
+    const holdUp = await paidJobProblem(job.userId, job.bookId);
     if (holdUp === "blocked") {
       // A blocked account's AI work doesn't run (blocking stops its queued jobs; this catches the rest).
       await fail(job, new Error("This account was blocked."), { permanent: true });
+      if (job.bookId && givesChangeBack(job.payload)) await giveChangeBack(job.bookId);
       await stopAccountWork(job.userId, "This account was blocked.");
       return;
     }
-    if (holdUp === "deficit") {
-      await fail(job, new Error("Out of credits."), { permanent: true });
-      await onJobGaveUp(job, new Error("Out of credits."));
+    if (holdUp === "unpaid") {
+      await fail(job, new Error(BUY_FIRST), { permanent: true });
+      if (!(await stopUnpaidBook(job.bookId!))) await onJobGaveUp(job, new Error(BUY_FIRST));
+      else if (givesChangeBack(job.payload)) await giveChangeBack(job.bookId!);
       return;
     }
     if (holdUp === "budget" && optionalExtra(job)) {
@@ -210,6 +214,7 @@ export async function reclaimAbandonedJobs(now = new Date()) {
 /** When a job fails for good, mark the related book or page so the UI can show it. */
 async function onJobGaveUp(job: GenerationJob, _err: unknown) {
   const { db } = await import("../db");
+  if (job.bookId && givesChangeBack(job.payload)) await giveChangeBack(job.bookId);
   if (
     (job.type === "page.illustrate" || job.type === "page.edit") &&
     job.pageId
@@ -234,7 +239,9 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
       where: { id: job.bookId },
       data: { status: "failed" },
     });
-  } else if (job.type === "book.export" || job.type === "export.validate") {
+    const { notifyPaidBookStopped } = await import("../books/notify");
+    await notifyPaidBookStopped(job.bookId);
+  } else if (job.type === "book.export" || job.type === "export.validate" || job.type === "export.booklet") {
     const { exportJobGaveUp } = await import("./handlers/export");
     await exportJobGaveUp(job, errorMessage(_err));
   } else if (job.type === "character.sheet") {
@@ -251,6 +258,9 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
         where: { id: sheetId, bibleStatus: "pending" },
         data: { bibleStatus: "failed" },
       });
+  } else if (job.type === "sample.make") {
+    const { sampleMakeGaveUp } = await import("../samples/make");
+    await sampleMakeGaveUp(job, _err);
   } else if (job.type === "order.submit") {
     const orderId = (job.payload as { orderId?: string }).orderId;
     const { submitGaveUp } = await import("../orders/service");
@@ -309,7 +319,7 @@ const isPrintRender = (job: Pick<GenerationJob, "type">) => PRINT_RENDER_JOBS.in
  * the whole-book check and collecting overnight pictures (all image work) wait until it is done.
  * PRINT_RENDER_SIDE_JOBS "all" lifts this (anything but a second render).
  */
-export const LIGHT_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep", "story.draft"];
+export const LIGHT_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep", "book.sweep", "story.draft"];
 
 /** What a slot may claim now: beside a print render, while print renders wait for memory, or anything. */
 export function claimFilter(printing: boolean, holdPrints: boolean): { only?: JobType[]; skip?: JobType[] } {

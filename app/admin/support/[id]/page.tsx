@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
+import { isTestOrder } from "@/lib/orders/status";
 import { getSupportRequest, luluClaimText, supportPhotoUrls } from "@/lib/support/service";
 import { CATEGORIES, isCategory, PRIORITY_LABELS, STATUS_LABELS, SUPPORT_STATUSES, type SupportPriority, type SupportStatus } from "@/lib/support/categories";
 import { resendSupportEmailAction, updateSupportAction } from "../actions";
@@ -73,7 +74,7 @@ export default async function AdminSupportRequest({ params, searchParams }: { pa
                   {r.order.bookTitle || "Book"} · {r.order.id.slice(-8).toUpperCase()}
                 </Link>{" "}
                 ({r.order.status}
-                {r.order.providerOrderId ? `, Lulu job ${r.order.providerOrderId}` : ""})
+                {isTestOrder(r.order) ? ", a test order: nothing was printed or sent" : r.order.providerOrderId ? `, Lulu job ${r.order.providerOrderId}` : ""})
               </dd>
             </>
           )}

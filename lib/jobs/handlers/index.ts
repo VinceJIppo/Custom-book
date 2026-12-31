@@ -7,10 +7,12 @@ import { bookCheckHandler } from "./bookCheck";
 import { batchHandler, batchPollHandler } from "./batch";
 import { artDirectHandler } from "../../books/review";
 import { bibleHandler, sheetHandler } from "./characters";
-import { exportHandler, validateHandler } from "./export";
+import { bookletHandler, exportHandler, validateHandler } from "./export";
 import { orderStatusHandler, orderSubmitHandler } from "./orders";
 import { storyDraftHandler } from "./storyDraft";
 import { sweepDeletedAccount } from "../../accounts/deleteAccount";
+import { sweepDeletedBook } from "../../books/deleteBook";
+import { sampleMakeHandler } from "../../samples/make";
 
 export const handlers: Record<JobType, JobHandler> = {
   "book.outline": outlineHandler,
@@ -30,13 +32,18 @@ export const handlers: Record<JobType, JobHandler> = {
   "character.sheet": sheetHandler,
   "book.export": exportHandler,
   "export.validate": validateHandler,
+  "export.booklet": bookletHandler,
   "character.bible": bibleHandler,
+  // One step of making a story's sample book: its made-up people, then its book.
+  "sample.make": sampleMakeHandler,
   "order.submit": orderSubmitHandler,
   "order.status": orderStatusHandler,
   // After an account is deleted: removes anything a job already running at the time wrote afterwards.
   "account.sweep": async (job) => ({ result: await sweepDeletedAccount((job.payload as { userId: string }).userId, job.id) }),
   // The admin story maker: three ideas, an outline, or a round of changes (lib/storyMaker.ts).
   "story.draft": storyDraftHandler,
+  // After a book is deleted: the same, for its files and its presents in gift links.
+  "book.sweep": async (job) => ({ result: await sweepDeletedBook(job.userId, job.payload as { childId: string; bookId: string }) }),
   "book.finalize": async (job) => {
     if (job.bookId) await maybeFinalizeBook(job.bookId);
     return {};

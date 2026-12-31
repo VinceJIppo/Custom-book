@@ -136,23 +136,28 @@ async function servePicture(u: URL): Promise<{ body: Buffer; contentType: string
     const meta = await source.metadata();
     source = sharp(await source.resize({ width: Math.round((meta.width ?? 1000) * scale), kernel: "lanczos3" }).toBuffer());
   }
-  // ?feather=1: soft-edged pictures floating on a white page blend into the paper (no visible grey box).
+  // ?feather=1: soft-edged pictures floating on the page blend into its paper (no visible box around them).
   if (u.searchParams.get("feather") === "1") {
     const paper = /^[0-9a-f]{6}$/i.test(u.searchParams.get("paper") ?? "") ? `#${u.searchParams.get("paper")}` : "#ffffff";
     source = sharp(await featherToWhite(await source.toBuffer(), paper));
   }
+  // ?join=x,y&paper=: the front cover's picture, which meets the cream title band above it and the spine beside it.
+  const join = /^(0(?:\.\d+)?),(0(?:\.\d+)?)$/.exec(u.searchParams.get("join") ?? "");
+  const joinTo = /^[0-9a-f]{6}$/i.exec(u.searchParams.get("paper") ?? "");
+  if (join && joinTo) source = sharp(await joinPaper(await source.toBuffer(), `#${joinTo[0]}`, Number(join[1]), Number(join[2])));
   const jpeg = await source.flatten({ background: "#ffffff" }).toColorspace("srgb").jpeg({ quality: 92, chromaSubsampling: "4:4:4", mozjpeg: true }).toBuffer();
   return { body: jpeg, contentType: "image/jpeg" };
 }
 
 /**
- * Lifts the near-white background of a vignette picture to pure white and fades
- * its edges into white, so it sits on the page like paint on paper. The result is
- * opaque (flattened), so the PDF needs no transparency.
+ * Lifts the near-white background of a vignette picture to the page's paper color and fades its
+ * edges into that color, so it sits on the page like paint on paper. The result is opaque (three
+ * channels, nothing see-through), so the PDF needs no transparency and the browser has nothing left
+ * to fill in: a see-through edge used to print as a white box on cream pages.
  */
 export async function featherToWhite(input: Buffer, paper = "#ffffff"): Promise<Buffer> {
   const pr = [1, 3, 5].map((i) => parseInt(paper.slice(i, i + 2), 16));
-  const img = sharp(input).flatten({ background: paper }).removeAlpha();
+  const img = sharp(input).flatten({ background: paper }).toColourspace("srgb").removeAlpha();
   const { width = 1, height = 1 } = await img.metadata();
   const inset = Math.round(Math.min(width, height) * 0.05);
   const mask = await sharp(
@@ -164,21 +169,47 @@ export async function featherToWhite(input: Buffer, paper = "#ffffff"): Promise<
     .greyscale()
     .raw()
     .toBuffer();
-  // Paper is pure white: near-white pixels (the painting's paper) become white;
-  // anything with real color is left alone.
-  const lifted = await img.raw().toBuffer({ resolveWithObject: true });
-  const ch = lifted.info.channels;
-  for (let i = 0; i < lifted.data.length; i += ch) {
-    const m = Math.min(lifted.data[i], lifted.data[i + 1], lifted.data[i + 2]);
-    if (m <= 214) continue;
-    const t = Math.min(1, (m - 214) / 20);
-    for (let c = 0; c < 3; c++) lifted.data[i + c] = Math.round(lifted.data[i + c] + (pr[c] - lifted.data[i + c]) * t);
+  // The blur leaves a trace of the picture at its very edge (about 5%). Counted as nothing, so the edge is exactly the paper.
+  const trace = Math.min(254, Math.max(mask[Math.floor(height / 2) * width], mask[Math.floor(width / 2)]));
+  const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
+  const ch = info.channels;
+  for (let i = 0, at = 0; i < data.length; i += ch, at++) {
+    // Near-white pixels (the painting's own paper) become the page's paper; anything with real color is left alone.
+    const m = Math.min(data[i], data[i + 1], data[i + 2]);
+    const lift = m <= 214 ? 0 : Math.min(1, (m - 214) / 20);
+    const keep = (1 - lift) * Math.max(0, (mask[at] - trace) / (255 - trace));
+    for (let c = 0; c < 3; c++) data[i + c] = Math.round(pr[c] + (data[i + c] - pr[c]) * keep);
   }
-  return sharp(lifted.data, { raw: { width, height, channels: lifted.info.channels } })
-    .joinChannel(mask, { raw: { width, height, channels: 1 } })
-    .flatten({ background: paper })
-    .png()
-    .toBuffer();
+  return sharp(data, { raw: { width, height, channels: ch } }).png().toBuffer();
+}
+
+/** How far in from its edge a cover picture's own paper turns into the book's: this share of the picture. */
+const JOIN_SHARE = 0.12;
+
+/**
+ * The front cover's picture runs to the edges, so it isn't faded. But where the painting's own near-white
+ * paper meets the book's cream (the title band above, the spine on the left) the small difference printed
+ * as a line. Near-white paint there becomes the cream at the edge and its own white again further in.
+ * Anything with real color is left alone, up to the edge. cropX and cropY: the share of the picture that
+ * is cut off on the left and at the top when it fills its place on the cover.
+ */
+export async function joinPaper(input: Buffer, paper: string, cropX = 0, cropY = 0): Promise<Buffer> {
+  const pr = [1, 3, 5].map((i) => parseInt(paper.slice(i, i + 2), 16));
+  const { data, info } = await sharp(input).flatten({ background: paper }).toColourspace("srgb").removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height, channels: ch } = info;
+  const from = (size: number, crop: number) => Float32Array.from({ length: size }, (_, i) => Math.min(1, Math.max(0, 1 - (i - crop * size) / (JOIN_SHARE * size))));
+  const [left, top] = [from(width, cropX), from(height, cropY)];
+  for (let y = 0, i = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, i += ch) {
+      const near = Math.max(left[x], top[y]);
+      if (!near) continue;
+      const m = Math.min(data[i], data[i + 1], data[i + 2]);
+      if (m <= 214) continue;
+      const lift = near * Math.min(1, (m - 214) / 20);
+      for (let c = 0; c < 3; c++) data[i + c] = Math.round(data[i + c] + (pr[c] - data[i + c]) * lift);
+    }
+  }
+  return sharp(data, { raw: { width, height, channels: ch } }).png().toBuffer();
 }
 
 /**
@@ -198,11 +229,19 @@ async function autoFix(page: import("playwright").Page) {
       const ppi = Math.min(img.naturalWidth / (r.width / 96), img.naturalHeight / (r.height / 96));
       const params = new URLSearchParams();
       if (ppi < target) params.set("scale", (target / ppi + 0.01).toFixed(3));
-      if (img.closest(".bk-vignette")) {
-        params.set("feather", "1");
-        // Fade into the page's own paper color (cream for Hand-painted whimsy).
-        const bg = getComputedStyle(img.closest(".bk-page") ?? document.body).backgroundColor.match(/\d+/g);
+      const spread = img.closest('.bk-cover-spread[data-look="painted"]');
+      const vignette = !!img.closest(".bk-vignette");
+      if (vignette) params.set("feather", "1");
+      if (vignette || spread) {
+        // The page's own paper color (cream for Hand-painted whimsy).
+        const bg = getComputedStyle(spread ?? img.closest(".bk-page") ?? document.body).backgroundColor.match(/\d+/g);
         if (bg && bg.length >= 3) params.set("paper", bg.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join(""));
+      }
+      if (spread) {
+        // The share of the picture the cover cuts off on the left and at the top (it fills its place, centered).
+        // No named helpers in here: the worker's loader adds a call to them that the page doesn't have.
+        const fill = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight);
+        params.set("join", [r.width / (img.naturalWidth * fill), r.height / (img.naturalHeight * fill)].map((shown) => Math.max(0, (1 - shown) / 2).toFixed(4)).join(","));
       }
       if ([...params.keys()].length) {
         img.setAttribute("src", `${src}?${params.toString()}`);

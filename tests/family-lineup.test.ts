@@ -7,6 +7,7 @@ import * as lineupModule from "@/lib/images/lineup";
 import { buildLineup, lineupColumns, MAX_LINEUP, viewCuts } from "@/lib/images/lineup";
 import { castRefsFor, withLineup } from "@/lib/jobs/handlers/illustrate";
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
+import { MAX_PAGE_REFERENCES } from "@/lib/cost/pictures";
 import { referenceImages, type IllustrationRequest } from "@/lib/providers/image/types";
 import type { ImageData } from "@/lib/providers/types";
 import { makeUser, resetDb } from "./helpers";
@@ -143,6 +144,8 @@ describe("a crowded page gets everyone's likeness", () => {
     const images = referenceImages(req);
     expect(images).toHaveLength(4);
     expect(images[3]).toBe(lineup!.image);
+    // With the set picture, no more than a picture is priced for (lib/cost/pictures.ts).
+    expect(images.length + 1).toBeLessThanOrEqual(MAX_PAGE_REFERENCES);
     const prompt = buildIllustrationPrompt(req);
     expect(prompt).toContain(`The fourth attached image is the family lineup: the approved character drawings of 4 people in this picture, in one row, numbered left to right, each with their name printed under it: 1 ${lineup!.names[0]}, 2 ${lineup!.names[1]}`);
     expect(prompt).not.toContain("real animal");
@@ -218,8 +221,10 @@ describe("a crowded page gets everyone's likeness", () => {
     const refs = await castRefsFor(ctx, three, "Grandma Linda", { page: 3 });
     expect(refs.filter((r) => r.image).map((r) => r.name).sort()).toEqual(["Ava", "Ben", "Joe"]);
     expect(refs.some((r) => r.lineupSlot)).toBe(false);
-    const { lineup } = await withLineup(refs);
+    const { cast, lineup } = await withLineup(refs);
     expect(lineup).toBeUndefined();
+    // Grandma Linda, these three and the set picture: exactly what a picture is priced for (lib/cost/pictures.ts).
+    expect(1 + cast.filter((c) => c.image).length + 1).toBe(MAX_PAGE_REFERENCES);
   });
 
   it("gives the drawing places to people who have a drawing, before anyone who has none", async () => {

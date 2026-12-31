@@ -4,7 +4,7 @@ import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { AnthropicStoryProvider, normalizeSet } from "@/lib/providers/anthropic/story";
 import { jsonFormat, type ModelCallResult, type ModelCaller } from "@/lib/providers/anthropic/client";
 import { parseStepEffort } from "@/lib/providers/anthropic/effort";
-import { revisePrompt, rewritePrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { readingRule, revisePrompt, rewritePrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { OutlineSchema, StoryPagesResultSchema, validateStoryPages } from "@/lib/schemas/story";
 import { PermanentProviderError } from "@/lib/providers/types";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
@@ -32,7 +32,10 @@ describe("MockStoryProvider", () => {
       const ctx = { child: sampleChild, theme: superhero(), options: { ...sampleOptions, readingLevel } };
       const res = (await p.generatePages((await p.generateOutline(ctx)).value, ctx)).value;
       const maxSentences = Math.max(...res.pages.map((pg) => pg.text.split(/(?<=[.!?]["”]?)\s+/).length));
-      if (readingLevel === "2-4") expect(maxSentences).toBeLessThanOrEqual(3);
+      if (readingLevel === "2-4") {
+        expect(maxSentences).toBeLessThanOrEqual(3);
+        for (const pg of res.pages) expect(pg.text.split(/\s+/).length, pg.text).toBeLessThanOrEqual(30);
+      }
       if (readingLevel === "6-8") expect(maxSentences).toBeGreaterThanOrEqual(3);
     }
   });
@@ -546,6 +549,68 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(written.value.pages[0].text).toContain("curious sight");
     expect(written.value.editorNotes.map((n) => n.round)).toEqual(["draft", "verse"]);
     expect(saved).toEqual(["written", "polished", "versified", "done"]);
+  });
+
+  describe("the 30-word page for the youngest", () => {
+    const young = (voice: "classic" | "quiet-wisdom" | "big-hearted" | "rhyming-mischief") => ({ ...ctx, options: { ...ctx.options, voice, readingLevel: "2-4" as const } });
+    const say = (n: number) => Array.from({ length: n }, () => "hop").join(" ");
+    const pages = (text: string) => reply({ pages: [{ pageNumber: 3, text }], dedication: "", backCoverBlurb: "" });
+
+    it("a first draft with a longer page is sent back once, in every prose voice", async () => {
+      for (const voice of ["classic", "quiet-wisdom", "big-hearted"] as const) {
+        const c = young(voice);
+        const outline = await spineOutline(c);
+        const long = manuscript("Draft");
+        long.pages[2].text = say(31);
+        const { caller, prompts } = scripted([reply(long), reply(manuscript("Shorter")), blind(), pass()]);
+        const written = await provider(caller).writeManuscript(outline, c);
+        expect(prompts[0], voice).toContain("At most 30 words on any page.");
+        expect(prompts[1], voice).toContain("Page 3 has 31 words; keep it to 30 words or fewer");
+        expect(prompts, voice).toHaveLength(4);
+        expect(written.value.pages[2].text, voice).toContain("Shorter page 3");
+      }
+    });
+
+    it("prose on its way to verse keeps its own short rule and costs no extra try", async () => {
+      const c = young("rhyming-mischief");
+      const outline = await spineOutline(c);
+      const long = manuscript("Prose");
+      long.pages[2].text = say(34);
+      const { caller, prompts } = scripted([reply(long), blind(), pass(), reply(manuscript("Verse")), blind(), pass()]);
+      await provider(caller).writeManuscript(outline, c);
+      expect(prompts).toHaveLength(6);
+      expect(prompts[0]).toContain("One short, simple sentence per page (about 5 to 12 words).");
+      expect(prompts.join("\n")).not.toMatch(/30 words/);
+    });
+
+    it("a page a parent changes keeps about its own length, and is sent back once when it goes over", async () => {
+      const c = young("quiet-wisdom");
+      const outline = await spineOutline(c);
+      const draft = manuscript("Draft").pages;
+      const range = scripted([pages(say(41)), pages(say(22))]);
+      expect((await provider(range.caller).revisePages(outline, draft, [3], "more about the dog", c)).value.pages).toEqual([{ pageNumber: 3, text: say(22) }]);
+      expect(range.prompts[0]).toContain("at most 30 words on a page. Keep each page you change about as long as it is now, unless the parent asks for more or less.");
+      expect(range.prompts[0]).not.toMatch(/15 to 30 words/); // a book from before has shorter pages
+      expect(range.prompts[1]).toContain("Page 3 has 41 words; keep it to 30 words or fewer.");
+
+      const one = scripted([reply({ text: say(41) }), reply({ text: say(12) })]);
+      expect((await provider(one.caller).reviseText({ text: "Old line.", scene: null }, "more about the dog", c)).value.text).toBe(say(12));
+      expect(one.prompts[0]).toContain("Keep each page you change about as long as it is now");
+      expect(one.prompts[1]).toContain("The new text has 41 words; keep it to 30 words or fewer.");
+      // A page the parent had made longer may stay as long as it was.
+      const was = scripted([reply({ text: say(40) })]);
+      await provider(was.caller).reviseText({ text: say(40), scene: null }, "call the dog Biscuit", c);
+      expect(was.prompts).toHaveLength(1);
+    });
+
+    it("leaves changed pages in older children's books and rhyming books to the rules they had", async () => {
+      for (const c of [{ ...ctx, options: { ...ctx.options, voice: "big-hearted" as const, readingLevel: "4-6" as const } }, young("rhyming-mischief")]) {
+        const one = scripted([reply({ text: say(70) })]);
+        await provider(one.caller).reviseText({ text: "Old line.", scene: null }, "more about the dog", c);
+        expect(one.prompts).toHaveLength(1);
+        expect(one.prompts[0]).toContain(`Reading level: ${readingRule(c)}`);
+      }
+    });
   });
 
   it("art direction may not show a prop before the words introduce it", async () => {

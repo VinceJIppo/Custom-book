@@ -1,7 +1,7 @@
-import { creditProblem } from "./credits";
-import { LOCK_BUSY, withMoneyLock } from "./credits/lock";
+import { spendProblem } from "./spending";
+import { LOCK_BUSY, withMoneyLock } from "./spending/lock";
 import { moderate } from "./safety/moderate";
-import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "./credits/spend";
+import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "./spending/spend";
 import { addCost, afterPaid, type Usage } from "./providers/types";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "./cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "./providers/anthropic/limits";
@@ -79,7 +79,7 @@ const NEVER_ON_A_CUSTOM_THEME = ["houseOrder", "hidden"] as const;
  * exactly one story (StoryEdit), and the rules of who the story is written for and how it is drawn, which
  * never have one (the book service holds every account to these, admins too).
  */
-const KEPT_ON_SAVE = ["starters", "familyParts", "journey", "maxCast", "forNewborns", "newbornGrows", "forPets", "forGrandparents"] as const;
+const KEPT_ON_SAVE = ["starters", "familyParts", "journey", "maxCast", "forNewborns", "newbornGrows", "familyDog", "forPets", "forGrandparents"] as const;
 
 /** A config as a custom theme keeps it: under its own id and name, never licensed, and never in the parents' story list. */
 export function asCustomTheme(config: ThemeConfig, { id, name }: { id: string; name: string }): ThemeConfig {
@@ -193,7 +193,7 @@ export async function checkThemeText(config: ThemeConfig, userId?: string, opts:
 export async function draftCustomTheme(userId: string, input: { description: string; childAge?: number }): Promise<ThemeResult> {
   // Refused before anything else happens, the money lock included.
   if (!(await isThemeAdmin(userId))) return { ok: false, message: THEMES_ADMIN_ONLY };
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as ThemeResult, () => draftCustomThemeLocked(userId, input));
 }
 
@@ -204,7 +204,7 @@ async function draftCustomThemeLocked(userId: string, input: { description: stri
   const named = wordProblem(description);
   if (named) return { ok: false, message: named, suggestedThemeIds: findProtectedNames(description)[0]?.suggestedThemeIds };
   // The free checks first, then the (paid) word check and the draft.
-  const overLimit = await creditProblem(userId, 0.05);
+  const overLimit = await spendProblem(userId, 0.05);
   if (overLimit) return { ok: false, message: overLimit };
   const cap = getConfig().DAILY_COST_CAP_USD;
   // Admins are charged but never held to the daily limit.
@@ -418,7 +418,7 @@ export async function saveCustomTheme(userId: string, themeId: string, raw: unkn
 /**
  * A copy to start a new theme from. It keeps the story: the world, its characters, beats, rules and
  * colors, the ready-made story ideas (starters), the family parts, and who the story is written for
- * and how it is drawn (forNewborns, newbornGrows, forPets, forGrandparents, journey, maxCast). It
+ * and how it is drawn (forNewborns, newbornGrows, familyDog, forPets, forGrandparents, journey, maxCast). It
  * drops its place in the parents' story list (houseOrder) and `hidden` (asCustomTheme), so a copy of
  * a base story never shows to parents as a second card, and always shows in the admin's own list.
  */

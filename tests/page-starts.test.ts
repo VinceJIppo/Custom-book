@@ -50,7 +50,6 @@ vi.mock("next/navigation", async (importOriginal) => ({
 
 import RootLayout from "@/app/layout";
 import BookPageRoute from "@/app/books/[id]/page";
-import { getCredits } from "@/lib/credits";
 import BookLoading from "@/app/books/[id]/loading";
 import BookEditLoading from "@/app/books/[id]/edit/loading";
 import BookOrderLoading from "@/app/books/[id]/order/loading";
@@ -79,49 +78,10 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  setEnv({ ADMIN_EMAILS: undefined, CREDITS_ENABLED: undefined });
+  setEnv({ ADMIN_EMAILS: undefined, PAY_FIRST: "false" });
 });
 
 describe("the top of every page (app/layout.tsx)", () => {
-  it("looks up the header's credits and cart at the same time, not one after the other", async () => {
-    setEnv({ CREDITS_ENABLED: "true" });
-    session.user = await makeUser("parent@example.com");
-    let cartAsked = false;
-    let cartSeenByCredits = false;
-    const aggregate = db.cartItem.aggregate.bind(db.cartItem);
-    vi.spyOn(db.cartItem, "aggregate").mockImplementation(((args: Parameters<typeof aggregate>[0]) => {
-      cartAsked = true;
-      return aggregate(args);
-    }) as unknown as typeof db.cartItem.aggregate);
-    const findUnique = db.creditLot.findUnique.bind(db.creditLot);
-    vi.spyOn(db.creditLot, "findUnique").mockImplementation((async (args: Parameters<typeof findUnique>[0]) => {
-      // The credits' first lookup waits a moment: the cart's is already on its way by then.
-      await new Promise((r) => setTimeout(r, 50));
-      cartSeenByCredits = cartAsked;
-      return findUnique(args);
-    }) as unknown as typeof db.creditLot.findUnique);
-    const html = renderToStaticMarkup(await RootLayout({ children: createElement("p", null, "the page") }));
-    expect(html).toContain('data-testid="credit-balance"');
-    expect(cartSeenByCredits).toBe(true);
-  });
-
-  it("shares its credit lookup with the page: the page's own getCredits reads nothing more", async () => {
-    setEnv({ CREDITS_ENABLED: "true" });
-    session.user = await makeUser("parent@example.com");
-    const lots = vi.spyOn(db.creditLot, "findMany");
-    await RootLayout({ children: null });
-    const byLayout = lots.mock.calls.length;
-    expect(byLayout).toBeGreaterThan(0);
-    // The home, cart, order, account and credits pages ask for the same account's credits in the same request.
-    const page = await getCredits(session.user.id);
-    expect(page.balanceUsd).toBe(5);
-    expect(lots).toHaveBeenCalledTimes(byLayout);
-    // Another request reads afresh.
-    request.memo.clear();
-    await getCredits(session.user.id);
-    expect(lots.mock.calls.length).toBeGreaterThan(byLayout);
-  });
-
   it("saves an admin's new time zone only after the page has gone out, and nothing when nothing changed", async () => {
     setEnv({ ADMIN_EMAILS: ADMIN });
     const admin = await makeUser(ADMIN);

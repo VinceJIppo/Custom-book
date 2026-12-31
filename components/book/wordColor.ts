@@ -32,12 +32,6 @@ export const LINE_CONTRAST = 3;
 /** The rows of small stars: 2:1 is plain to see and leaves gold looking gold. */
 export const STAR_CONTRAST = 2;
 
-/** The color halfway along a wash from one color to another, as browsers mix them. */
-export function halfway(a: string, b: string): string {
-  const [x, y] = [rgb(a), rgb(b)];
-  return x && y ? toHex(x.map((v, i) => Math.round((v + y[i]) / 2)) as Rgb) : a;
-}
-
 const toHex = (c: Rgb) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
 /** Hue (0 to 360), saturation and lightness (0 to 1). */

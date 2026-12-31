@@ -139,8 +139,10 @@ export function watchWork(doc: VisibleDocument, o: WatchOptions): () => void {
 }
 
 /** One ask of app/api/busy: throws on anything but a proper answer. */
-async function askBusy(what: WatchKind, id: string, signal: AbortSignal): Promise<WorkAnswer> {
+export async function askBusy(what: WatchKind, id: string, signal: AbortSignal): Promise<WorkAnswer> {
   const res = await fetch(`/api/busy?${new URLSearchParams({ what, id }).toString()}`, { cache: "no-store", signal });
+  // Deleted meanwhile (on another device, say): news like any other, so the page is asked for again and says it is gone.
+  if (res.status === 404) return { busy: false, stamp: "gone" };
   if (!res.ok) throw new Error(`http-${res.status}`);
   const j = (await res.json()) as Partial<WorkAnswer> | null;
   if (typeof j?.busy !== "boolean" || typeof j.stamp !== "string") throw new Error("bad-answer");
@@ -191,7 +193,7 @@ export function AutoRefresh({ active, what, id = "", everyMs = REFRESH_MS, stopA
   }, [active, stopped, round, what, id, everyMs, stopAfterMs, router]);
   if (!active || !stopped) return null;
   return (
-    <p className="ss-card body-s fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md flex-wrap items-center gap-x-2 py-1 text-ink-muted shadow-lift" role="status" data-testid="auto-refresh-stopped">
+    <p className="ss-bottom-note ss-card body-s fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-md flex-wrap items-center gap-x-2 py-1 text-ink-muted shadow-lift" role="status" data-testid="auto-refresh-stopped">
       This page has stopped checking for news.
       <button
         type="button"

@@ -8,6 +8,7 @@ import type { CharacterBible } from "@/lib/schemas/story";
 import { bibleFieldsFor } from "@/lib/characters/bibleFields";
 import { photoPermissionText } from "@/lib/family";
 import { SHEET_NOTE_MAX } from "@/lib/characters/limits";
+import { MAX_SEND_BYTES, photoAsText } from "@/lib/images/photoText";
 import { PhotoDropZone } from "./PhotoDrop";
 import { cropToJpeg, headAndShoulders, openPhoto, padBox, PhotoCropper, type Box } from "./PhotoCropper";
 
@@ -57,8 +58,8 @@ export async function photoToSend(p: Pick<ChosenPhoto, "file" | "bitmap"> & { bo
   return p.bitmap ? cropToJpeg(p.bitmap, p.box ?? WHOLE, name) : p.file;
 }
 
-/** The most one upload may carry. The server takes up to 25 MB per request, and a bigger one fails before it can explain why. */
-export const MAX_UPLOAD_BYTES = 24 * 1024 * 1024;
+/** The most one upload may carry: a bigger one fails before the server can explain why. */
+export const MAX_UPLOAD_BYTES = MAX_SEND_BYTES;
 
 /** "12 MB" for the too-big notes. */
 export const megabytes = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
@@ -107,7 +108,7 @@ export async function uploadOneByOne(
     const fd = new FormData();
     fd.set("childId", form.childId);
     if (form.consent) fd.set("consent", "on");
-    fd.append("photos", form.files[i], form.files[i].name);
+    fd.append("photos", await photoAsText(form.files[i]));
     // The last request draws them, unless a photo was refused and the page asked to hold the drawing then.
     if (i < form.files.length - 1 || (form.holdIfRefused && refused)) fd.set("more", "on");
     if (form.holdIfRefused) fd.set("holdIfRefused", "on");
@@ -220,7 +221,10 @@ export function PhotoUpload({
   // connection, or the first visit after an update). Photos chosen in that moment wait in the
   // file box: pick them up now instead of losing them.
   const fileRef = useRef<HTMLInputElement>(null);
+  const consentRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    // The permission box ticked in that moment stays ticked.
+    if (consentRef.current?.checked) setConsent(true);
     const el = fileRef.current;
     if (!el?.files?.length) return;
     const files = Array.from(el.files);
@@ -239,18 +243,17 @@ export function PhotoUpload({
     const fd = new FormData();
     fd.set("childId", childId);
     if (consent) fd.set("consent", "on");
-    let bytes = 0;
     const added: Record<string, Picked> = {};
     for (const it of items) {
       // Shrink (and crop) in the browser when we can; a photo it couldn't read at all goes as is.
       const f = await photoToSend(it, `${it.id}-${it.file.name}`);
-      bytes += f.size;
+      // Each goes in a request of its own (uploadOneByOne).
+      if (f.size > MAX_UPLOAD_BYTES) {
+        setNote(`${it.file.name} is ${megabytes(f.size)}, more than we can take (${megabytes(MAX_UPLOAD_BYTES)}). Please choose a smaller photo.`);
+        return;
+      }
       added[f.name] = it;
       fd.append("photos", f, f.name);
-    }
-    if (bytes > MAX_UPLOAD_BYTES) {
-      setNote(`These photos add up to ${megabytes(bytes)}, more than we can take at once (${megabytes(MAX_UPLOAD_BYTES)}). Upload them one at a time.`);
-      return;
     }
     setNote(null);
     setSent((m) => ({ ...m, ...added }));
@@ -345,7 +348,7 @@ export function PhotoUpload({
       )}
       {needsConsent && (
         <label className="ss-option body-s">
-          <input type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} className="ss-check mt-0.5 shrink-0" />
+          <input ref={consentRef} type="checkbox" name="consent" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} className="ss-check mt-0.5 shrink-0" />
           <span>
             {/* The same words as the family screen's box for one person (lib/family.ts). */}
             {subject === "grownup" ? photoPermissionText(0, 1) : photoPermissionText(1, 0)}
@@ -495,7 +498,7 @@ export function StartSheetForm({
       </details>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="body-s text-ink-muted">
-          {disabled ? `${blocked}, then ${each}.` : `Each try, ${each}, paid for with credits.`}
+          {disabled ? `${blocked}, then ${each}.` : `${each.charAt(0).toUpperCase()}${each.slice(1)}.`}
         </p>
         <button
           disabled={pending || disabled || drawing}

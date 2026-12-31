@@ -17,8 +17,11 @@
   /* The hand-printed star. Draw with: <svg class="ss-star" viewBox="0 0 25 25"><use href="#ss-s" width="25" height="25"/></svg> */
   .ss-star { width: 16px; height: 16px; flex: none; fill: currentColor; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; overflow: visible; }
   /* The make-believe meter on story cards: filled stars up to the story's level, outlines after. */
-  .ss-whimsy-on { fill: var(--buttercup); stroke: var(--delft); stroke-width: 1.6; }
-  .ss-whimsy-off { fill: none; stroke: var(--ink-muted); stroke-width: 1.6; opacity: 0.5; }
+  /* A line between two ends with a marker on it (components/WhimsyMeter.tsx). It says where, never how much or how good. */
+  .ss-scale { position: relative; display: flex; align-items: center; justify-content: space-between; height: 14px; }
+  .ss-scale::before { content: ""; position: absolute; left: 7px; right: 7px; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--ink-muted); opacity: 0.6; }
+  .ss-scale__stop { position: relative; width: 5px; height: 5px; margin: 0 4.5px; border-radius: 50%; background: var(--ink-muted); }
+  .ss-scale__marker { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--delft); border: 2px solid var(--paper-raised); box-shadow: 0 0 0 1.5px var(--delft); }
 
   /* Type helpers -------------------------------------------------------- */
   .ss-eyebrow { margin: 0 0 var(--space-3); font-size: 13px; line-height: 16px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--persimmon); }
@@ -235,6 +238,18 @@
   .ss-check[type="checkbox"]:checked { background: var(--delft); }
   .ss-check:checked::before { transform: scale(1); }
   .ss-check:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--focus-ring); }
+  /* A color to choose by (components/BabyLookFields.tsx): the radio button is the color itself, with a ring once chosen. --sample is set by the page. Its height is said too, as an iPhone gives every radio button 16px of it, and the color is placed by its edges: Safari measures a percentage height against the whole button, ring included, which made it an oval. */
+  .ss-sample { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: auto; aspect-ratio: 1; position: relative; margin: 0; border: 2.5px solid transparent; border-radius: 50%; cursor: pointer; transition: border-color .12s ease-out; }
+  .ss-sample::before { content: ""; position: absolute; inset: 3px; border: 1.5px solid var(--ink-muted); border-radius: 50%; background: var(--sample); forced-color-adjust: none; }
+  .ss-sample:hover { border-color: var(--line); }
+  .ss-sample:checked { border-color: var(--delft); }
+  .ss-sample:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--focus-ring); }
+  .ss-sample:disabled { opacity: .45; cursor: not-allowed; }
+  @media (forced-colors: active) {
+    .ss-sample { border-color: Canvas; }
+    .ss-sample:checked { border-color: Highlight; }
+    .ss-sample:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+  }
   .ss-check:disabled { opacity: .45; cursor: not-allowed; }
   /* Selects get the brand chevron (a line icon) instead of the browser's. */
   select.ss-input { appearance: none; -webkit-appearance: none; padding-right: 44px; background-image: linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%, var(--ink-muted) calc(50% + 1.75px), transparent calc(50% + 1.75px)), linear-gradient(-45deg, transparent 50%, var(--ink-muted) 50%, var(--ink-muted) calc(50% + 1.75px), transparent calc(50% + 1.75px)); background-size: 7px 7px, 7px 7px; background-position: calc(100% - 25px) 50%, calc(100% - 18px) 50%; background-repeat: no-repeat; }

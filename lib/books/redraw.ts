@@ -14,14 +14,14 @@
 import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
-import { isAdminEmail } from "../admin";
-import { enqueue } from "../jobs/queue";
-import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
-import { artDirectionUsd, bookSpentSoFar } from "../credits/hold";
-import { estimateWholeRedraw, type CostEstimate } from "../cost/estimate";
+import { isHouseAccount, isSamplesEmail } from "../samples/account";
+import { enqueue, NOT_BOOK_JOBS } from "../jobs/queue";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
+import { artDirectionUsd, bookSpentSoFar } from "../spending/hold";
+import { estimateWholeRedraw, pictureExtras, type CostEstimate } from "../cost/estimate";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { dailyUsage } from "../cost/usage";
-import { activeProviderNames, imageProviderChoice } from "../providers/registry";
+import { getUpscaler, imageProviderChoice } from "../providers/registry";
 import { OutlineSchema } from "../schemas/story";
 import { underBudget } from "./pages";
 import { newBookCheckKey } from "./state";
@@ -38,9 +38,6 @@ export type WholeRedrawResult = { ok: true; pictures: number; estimateUsd: numbe
 export const ADMIN_ONLY = "Only admins can redraw a whole book.";
 const ALREADY = "This book is already being redrawn, or was just redrawn. Refresh the page to see where it is.";
 
-/** Jobs that never stop a whole-book redraw: print files (they go stale and are made again), orders and clean-up. */
-const NOT_PICTURE_JOBS = ["book.export", "export.validate", "order.submit", "order.status", "account.sweep"];
-
 /** The book's whole-book redraw record, or null when it has never had one. */
 export function wholeRedrawOf(book: Pick<Book, "outline">): WholeRedraw | null {
   const raw = (book.outline as { wholeRedraw?: unknown } | null)?.wholeRedraw as Partial<WholeRedraw> | null | undefined;
@@ -48,19 +45,18 @@ export function wholeRedrawOf(book: Pick<Book, "outline">): WholeRedraw | null {
   return { n: raw.n as number, at: typeof raw.at === "string" ? raw.at : "", pending: raw.pending === true };
 }
 
-/** What redrawing every picture of a book with this many story pages may cost, with today's providers and settings. */
-export function wholeRedrawEstimate(storyPages: number): CostEstimate {
-  const c = getConfig();
-  const p = activeProviderNames();
+/** How many people are in the book beside the hero. */
+export const castSizeOf = (book: Pick<Book, "castSnapshot">) => (Array.isArray(book.castSnapshot) ? book.castSnapshot.length : 0);
+
+/** What redrawing every picture of a book with this many story pages (and people beside the hero) may cost, with today's providers and settings. */
+export function wholeRedrawEstimate(storyPages: number, castSize = 0): CostEstimate {
   return estimateWholeRedraw({
     storyPages,
-    planningUsd: artDirectionUsd(storyPages),
-    // Priced like every other money check (lib/credits/hold.ts jobEstimate).
+    planningUsd: artDirectionUsd(storyPages, castSize),
+    // Priced like every other money check (lib/spending/hold.ts jobEstimate).
     imageProvider: imageProviderChoice(),
-    upscaler: p.upscaler,
-    vision: p.vision,
-    setPicture: c.SET_PICTURE,
-    bookCheck: c.BOOK_CHECK !== "off" && c.CONSISTENCY_QA,
+    upscaler: getUpscaler().name,
+    ...pictureExtras(castSize),
   });
 }
 
@@ -70,12 +66,13 @@ export async function wholeRedrawBlocker(book: Pick<Book, "id" | "status">, tx: 
   if (book.status === "story_review") return "This book's pictures haven't been drawn yet.";
   if (book.status === "failed") return "This book didn't finish. Use Try again on the book's page first.";
   if (book.status !== "ready") return "Only a finished book can be redrawn.";
-  const active = await tx.generationJob.count({ where: { bookId: book.id, status: { in: ["queued", "running"] }, type: { notIn: NOT_PICTURE_JOBS } } });
+  const active = await tx.generationJob.count({ where: { bookId: book.id, status: { in: ["queued", "running"] }, type: { notIn: NOT_BOOK_JOBS } } });
   return active ? "A picture in this book is being drawn right now. Try again once it's done." : null;
 }
 
 /**
- * Starts a whole-book redraw (admins only). `seen` is the number of whole redraws the page showed
+ * Starts a whole-book redraw (admins only: of their own book, or of a sample book, whose account nobody can
+ * sign in to). `seen` is the number of whole redraws the page showed
  * (wholeRedrawOf(book)?.n ?? 0): a double click or a retried request carries a count that is no
  * longer the book's, so it starts nothing. Every money gate applies, with the whole redraw's estimate
  * checked up front and held while it runs.
@@ -83,8 +80,8 @@ export async function wholeRedrawBlocker(book: Pick<Book, "id" | "status">, tx: 
 export async function redrawWholeBook(userId: string, bookId: string, seen: number): Promise<WholeRedrawResult> {
   // Refused before anything else happens, the money lock included.
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
-  if (!user || !isAdminEmail(user.email)) return { ok: false, message: ADMIN_ONLY };
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  if (!user || !isHouseAccount(user.email)) return { ok: false, message: ADMIN_ONLY };
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as WholeRedrawResult, () => redrawWholeBookLocked(user, bookId, seen));
 }
 
@@ -97,19 +94,20 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
   // The page shows how many whole redraws the book has had: a repeated request carries the old count.
   if (seen !== (wholeRedrawOf(book)?.n ?? 0)) return { ok: false, message: ALREADY };
 
-  const estimate = wholeRedrawEstimate(book.pages.length);
+  const estimate = wholeRedrawEstimate(book.pages.length, castSizeOf(book));
   const usd = estimate.totalUsd;
-  // The usual checks: credits, the free accounts' budget and the daily cap (admins pass all three).
-  const budget = await underBudget(user.id, usd);
+  // The usual checks: the book is bought, the free accounts' budget and the daily cap (admins pass all three).
+  const budget = await underBudget(user.id, usd, book.id);
   if (budget) return { ok: false, message: budget };
   // Admins are charged but never held to the daily cap elsewhere. This is a large spend in one click,
   // so it is: today's spend and unfinished work plus this redraw must fit under DAILY_COST_CAP_USD.
+  // The sample books share one account, where making a few in a day is already more than that, so they aren't.
   const cap = getConfig().DAILY_COST_CAP_USD;
   const today = (await dailyUsage(user.id)).costUsd;
-  if (today + usd > cap) {
+  if (today + usd > cap && !isSamplesEmail(user.email)) {
     return { ok: false, message: `Redrawing this book needs about $${usd.toFixed(2)}, which would go over today's generation budget of $${cap.toFixed(2)} ($${today.toFixed(2)} spent or set aside today). Try again tomorrow, or raise DAILY_COST_CAP_USD.` };
   }
-  // What the book may still cost from here: what it has spent plus the whole redraw (the hold, lib/credits/hold.ts).
+  // What the book may still cost from here: what it has spent plus the whole redraw (the hold, lib/spending/hold.ts).
   const estimatedCostUsd = (await bookSpentSoFar(book.id)) + usd;
 
   // The free accounts' budget again, together with the save that sets the money aside (see withSiteLock).
@@ -127,6 +125,8 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
         // (the art director gives the new plans their own key).
         bookCheckKey: newBookCheckKey(),
         bookCheck: null,
+        // An earlier redraw of only the cover is over.
+        coverRedraw: null,
         // queuePictures (lib/books/pictures.ts) queues the redraws once the plans and the set picture are ready.
         wholeRedraw: { n: seen + 1, at: new Date().toISOString(), pending: true } satisfies WholeRedraw,
       };
@@ -138,6 +138,8 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
       if (claimed.count !== 1) return { ok: false, message: ALREADY };
       // Every page waits for its new picture (it keeps showing the old one until then).
       await tx.page.updateMany({ where: { bookId: book.id, kind: "story" }, data: { imageStatus: "pending" } });
+      // Earlier tries that failed are replaced by these pictures, so nothing says they didn't work and "Try again" never draws both.
+      await tx.generationJob.updateMany({ where: { bookId: book.id, type: { in: ["page.illustrate", "page.edit", "book.cover"] }, status: "failed" }, data: { status: "cancelled" } });
       await enqueue("book.artdirect", { whole: true }, { userId: user.id, bookId: book.id }, tx);
       return { ok: true, pictures: book.pages.length + 1, estimateUsd: usd };
     });

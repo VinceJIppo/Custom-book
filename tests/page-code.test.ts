@@ -155,7 +155,7 @@ describe("an email address on a page (components/EmailText.tsx)", () => {
   });
 
   it("the header and the contact link use it", () => {
-    const header = renderToStaticMarkup(createElement(SiteHeader, { links: [], credits: null, signOut: async () => {}, email: EMAIL, showCta: false }));
+    const header = renderToStaticMarkup(createElement(SiteHeader, { links: [], signOut: async () => {}, email: EMAIL, showCta: false }));
     expect(texts(header).some((t) => t.includes(EMAIL))).toBe(false);
     expect(texts(header).join("")).toContain(EMAIL);
     const link = renderToStaticMarkup(createElement(ContactEmail, { email: EMAIL }));
@@ -224,6 +224,24 @@ const DEAD = [
   { src: "/_next/static/chunks/both.js" },
   { text: String.raw`self.__next_f.push([1,"3:I[1,[\"/_next/static/chunks/3pgigcbl50bqy.js\",\"/_next/static/chunks/both.js\",\"/_next/static/chunks/main.js\"],\"default\"]"])` },
 ];
+
+describe("a form pressed before the page's code runs", () => {
+  const press = (form: Record<string, string>, stopped = false) => {
+    const g = guardPage();
+    const e = { target: { getAttribute: (n: string) => form[n] ?? null }, defaultPrevented: stopped, preventDefault: vi.fn() };
+    g.fire("submit", e);
+    return e.preventDefault.mock.calls.length > 0;
+  };
+
+  it("is held, so what was typed never goes into the page's address", () => expect(press({})).toBe(true));
+
+  it("is left alone when the form can be sent without code, or its code has it already", () => {
+    expect(press({ action: "", method: "POST" })).toBe(false);
+    expect(press({ action: "/admin/users" })).toBe(false);
+    expect(press({ method: "post" })).toBe(false);
+    expect(press({}, true)).toBe(false);
+  });
+});
 
 describe("what the page's guard reports (components/brand/codeGuard.ts)", () => {
   it("the December 2026 failure: no error, every file there, and the mark that names it", () => {

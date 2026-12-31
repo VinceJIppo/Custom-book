@@ -27,13 +27,37 @@ const lulu = (f: typeof fetch) => new LuluPrintProvider({ baseUrl: LULU_SANDBOX,
 const api = (calls: Array<{ url: string; body: unknown }>) => calls.filter((c) => !c.url.endsWith("/token"));
 
 describe("Lulu ordering adapter (no network)", () => {
+  it("cancels a print job until Lulu starts on it, and says how far it got when it is too late", async () => {
+    const at = (name: string, answer: () => Response) =>
+      fake([token, (url, init) => (init.method === "PUT" && url.endsWith("/print-jobs/77/status/") ? answer() : null), (url) => (url.endsWith("/print-jobs/77/") ? Response.json({ id: 77, status: { name } }) : null)]);
+    const ok = at("CANCELED", () => Response.json({ name: "CANCELED" }));
+    expect(await lulu(ok.f).cancelOrder("77")).toMatchObject({ providerOrderId: "77", status: "cancelled" });
+    expect(api(ok.calls)[0]).toMatchObject({ body: { name: "CANCELED" } });
+    const no = () => Response.json(["Invalid transition from PRODUCTION_READY to CANCELED requested"], { status: 400 });
+    expect(await lulu(at("IN_PRODUCTION", no).f).cancelOrder("77")).toMatchObject({ status: "in_production", providerStatus: "IN_PRODUCTION" });
+    expect(await lulu(at("PRODUCTION_READY", no).f).cancelOrder("77")).toMatchObject({ status: "created", providerStatus: "PRODUCTION_READY" });
+    // The answer got lost, but the job is cancelled.
+    expect((await lulu(at("CANCELED", () => new Response("", { status: 502 })).f).cancelOrder("77")).status).toBe("cancelled");
+    // Nothing was cancelled and it isn't too late: say so instead of guessing.
+    await expect(lulu(at("PRODUCTION_DELAYED", () => new Response("", { status: 502 })).f).cancelOrder("77")).rejects.toThrow("502");
+    // Taking its payment: a no for now, which the worker tries again (not a permanent error).
+    const busy = await lulu(at("PAYMENT_IN_PROGRESS", no).f).cancelOrder("77").catch((e) => e);
+    expect(busy.message).toBe("Lulu can't cancel it just now (PAYMENT_IN_PROGRESS). Try again in a minute.");
+    expect(busy).not.toHaveProperty("permanent");
+    // Lulu said yes: looking at the job afterwards can fail or be a moment behind, and it is cancelled all the same.
+    const yes = () => Response.json({ name: "CANCELED" });
+    expect(await lulu(at("CREATED", yes).f).cancelOrder("77")).toEqual({ providerOrderId: "77", status: "cancelled", providerStatus: "CANCELED" });
+    const blind = fake([token, (url, init) => (init.method === "PUT" ? yes() : null), () => new Response("", { status: 502 })]);
+    expect(await lulu(blind.f).cancelOrder("77")).toEqual({ providerOrderId: "77", status: "cancelled", providerStatus: "CANCELED" });
+  });
+
   it("lists shipping speeds for the address, cheapest per level, without business-only options", async () => {
     const { f, calls } = fake([
       token,
       (url) =>
         url.endsWith("/shipping-options/")
           ? Response.json([
-              { level: "EXPRESS", cost_excl_tax: "39.00", currency: "USD", max_delivery_date: "2026-11-25T00:00:00Z", traceable: true },
+              { level: "EXPRESS", cost_excl_tax: "39.00", currency: "USD", max_delivery_date: "2026-11-25T00:00:00Z", total_days_min: 6, total_days_max: 8, transit_time: 1, traceable: true },
               { level: "MAIL", cost_excl_tax: "5.99", currency: "USD", min_delivery_date: "2026-11-28", max_delivery_date: "2026-12-04", traceable: false },
               { level: "MAIL", cost_excl_tax: "4.99", currency: "USD", max_delivery_date: "2026-12-05" },
               { level: "GROUND_BUS", cost_excl_tax: "9.00", currency: "USD", business_only: true },
@@ -45,7 +69,7 @@ describe("Lulu ordering adapter (no network)", () => {
       ["MAIL", 4.99],
       ["EXPRESS", 39],
     ]);
-    expect(options[1].arrivalMax).toBe("2026-11-25");
+    expect(options[1]).toMatchObject({ arrivalMax: "2026-11-25", daysMin: 6, daysMax: 8, transitDays: 1, traceable: true });
     expect(api(calls)[0].body).toEqual({
       line_items: [{ pod_package_id: product.sku, page_count: 32, quantity: 1 }],
       shipping_address: { country: "US", state: "IL", postcode: "62704", city: "Springfield", street1: "12 Elm Street", street2: "Apt 4", name: "Grandma Rose", phone_number: "+1 217 555 0100" },

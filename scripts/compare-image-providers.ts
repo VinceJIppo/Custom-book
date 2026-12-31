@@ -8,8 +8,8 @@
  * Options: --style watercolor-storybook|bold-comic|soft-3d|paper-cutout|crayon
  *          --name Teddy   (the hero's name in prompts)
  * Output:  comparisons/<timestamp>/index.html, grid.png, and each image.
- * Real providers cost money: about $0.11 (Gemini 4K) to $0.30 (OpenAI) per image,
- * so a run is roughly $0.50 to $1.70.
+ * Real providers cost money: about $0.05 (Gemini at 2K, the default size) to $0.30 (OpenAI)
+ * per image, so a run is roughly $0.20 to $1.40.
  */
 import nextEnv from "@next/env";
 nextEnv.loadEnvConfig(process.cwd());

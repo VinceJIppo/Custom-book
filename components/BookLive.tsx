@@ -7,11 +7,12 @@ import { Flipbook } from "@/components/flipbook/Flipbook";
 import { retryBookAction } from "@/app/actions";
 import { addToCartAction } from "@/app/cart/actions";
 import { RedrawCover } from "@/components/RedrawCover";
-import { Star } from "@/components/brand/Star";
+import { ProgressSteps } from "@/components/ProgressSteps";
+import { GiftIcon } from "@/components/gift/GiftIcon";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { HideTips } from "@/components/homeScreen/HideTips";
 import type { BookView } from "@/lib/books/viewTypes";
-import type { BookProgress, StepState } from "@/lib/books/progress";
+import type { BookProgress } from "@/lib/books/progress";
 import { failureWord, REPORT_AFTER_FAILURES, reportAsksFailing } from "@/components/clientReport";
 
 interface LiveState {
@@ -21,9 +22,6 @@ interface LiveState {
   view: BookView | null;
 }
 
-const ICON: Record<StepState, string> = { waiting: "○", working: "◐", done: "●", failed: "✕" };
-const COLOR: Record<StepState, string> = { waiting: "text-ink-muted", working: "text-delft animate-pulse", done: "text-persimmon", failed: "text-persimmon" };
-const STATE_LABEL: Record<StepState, string> = { waiting: "Waiting", working: "Working", done: "Done", failed: "Didn't finish" };
 
 /** How often the progress is asked for, and how often once QUIET_AFTER answers in a row brought nothing new. */
 export const POLL_MS = 4000;
@@ -117,15 +115,26 @@ export function pollProgress(doc: VisibleDocument, ask: (signal: AbortSignal) =>
  * Polls the book's status while it is being generated, then shows the flipbook. `homeScreenTips`: the
  * page may show its "put StoryStar on your home screen" tips (lib/homeScreen/tips.ts, asked on the
  * server): while the pictures are painted, and under the finished book with "Hide this tip".
+ * `gift`: the parent may send this book as a digital gift (lib/books/gift.ts giftAllowed).
+ * `approve`: it is bought already and waits for the parent to approve it for printing (lib/books/paid.ts).
+ * `unbought`: it is still to be bought, or its payment is disputed: nothing that costs money is offered.
  */
-export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean }) {
+export function BookLive({ bookId, initial, admin = false, emailsWhenDone = false, homeScreenTips = false, gift = false, approve = false, unbought = false }: { bookId: string; initial: LiveState; admin?: boolean; emailsWhenDone?: boolean; homeScreenTips?: boolean; gift?: boolean; approve?: boolean; unbought?: boolean | "disputed" }) {
   const [state, setState] = useState(initial);
+  // What the server says now takes over when the book's status changed there ("Try again", a redraw of the cover).
+  const [from, setFrom] = useState(initial.status);
+  if (from !== initial.status) {
+    setFrom(initial.status);
+    setState(initial);
+  }
   const generating = state.status === "generating";
   const router = useRouter();
-  // The words are written: show the story review screen.
+  // The words are written: show the story review screen. The pictures are done: the page adds what goes with a
+  // finished book (until when to look it over), and the reader stays on its page.
+  const wasReady = initial.status === "ready";
   useEffect(() => {
-    if (state.status === "story_review") router.refresh();
-  }, [state.status, router]);
+    if (state.status === "story_review" || (state.status === "ready" && !wasReady)) router.refresh();
+  }, [state.status, wasReady, router]);
 
   // Asks for the book's progress while it is being made (see pollProgress). The page view comes only
   // when it changed since the stamp of the last answer (app/api/books/[id]/status).
@@ -137,6 +146,11 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
       document,
       async (signal) => {
         const res = await fetch(`/api/books/${bookId}/status${stamp ? `?since=${encodeURIComponent(stamp)}` : ""}`, { cache: "no-store", signal });
+        // Deleted (on another device, say): the page is asked for again, and says it isn't there.
+        if (res.status === 404) {
+          router.refresh();
+          return false;
+        }
         // A busy server (503) or any other trouble: the page keeps what it shows and asks again later.
         if (!res.ok) throw new Error(`http-${res.status}`);
         const next = (await res.json()) as Omit<LiveState, "view"> & { stamp?: string; view?: BookView | null };
@@ -150,7 +164,7 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
       },
       (why) => reportAsksFailing("progress", why),
     );
-  }, [bookId, generating]);
+  }, [bookId, generating, router]);
 
   const p = state.progress;
   return (
@@ -185,16 +199,18 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
                 Print files
               </Link>
             )}
-            <RedrawCover bookId={bookId} />
+            {!unbought && <RedrawCover bookId={bookId} />}
+            {unbought !== "disputed" && (
             <Link href={`/books/${bookId}/order`} className="ss-btn ss-btn--primary order-first w-full sm:order-none sm:w-auto" data-testid="order-book">
               <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z" />
                 <path d="M4 19a2 2 0 0 1 2-2h13" />
               </svg>
-              Order a printed copy
+              {approve ? "Print my book" : unbought ? "Buy this book" : "Order a printed copy"}
             </Link>
+            )}
             {/* Several books in one order are printed and shipped together. */}
-            {state.status === "ready" && (
+            {state.status === "ready" && !approve && !unbought && (
               <form action={addToCartAction}>
                 <input type="hidden" name="bookId" value={bookId} />
                 <button className="ss-btn ss-btn--secondary" data-testid="add-to-cart">
@@ -206,6 +222,12 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
                   Add to cart
                 </button>
               </form>
+            )}
+            {gift && state.status === "ready" && (
+              <Link href={`/books/${bookId}/gift?from=book`} className="ss-btn ss-btn--secondary" data-testid="send-gift">
+                <GiftIcon />
+                Send gift link
+              </Link>
             )}
           </div>
         )}
@@ -223,19 +245,8 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
           >
             <div className="h-full rounded-full bg-delft transition-all duration-700" style={{ width: `${p.percent}%` }} />
           </div>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {p.steps.map((s) => (
-              <li key={s.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center ${COLOR[s.state]}`} aria-hidden>
-                  {s.state === "done" ? <Star className="h-4 w-4 rotate-[-12deg]" /> : ICON[s.state]}
-                </span>
-                <span className="font-semibold">{s.label}</span>
-                <span className="sr-only">{STATE_LABEL[s.state]}</span>
-                {s.detail && <span className="body-s min-w-0 break-words text-ink-muted">{s.detail}</span>}
-              </li>
-            ))}
-          </ul>
-          {(state.status === "failed" || p.failedJobs > 0) && !generating && (
+          <ProgressSteps steps={p.steps} />
+          {(state.status === "failed" || p.failedJobs > 0) && !generating && !unbought && (
             <form action={retryBookAction} className="ss-note ss-note--warn mt-4 flex flex-wrap items-center gap-3">
               <input type="hidden" name="bookId" value={bookId} />
               <p className="min-w-0 flex-1">Something didn&apos;t finish. Only the missing parts will be redone.</p>
@@ -264,7 +275,7 @@ export function BookLive({ bookId, initial, admin = false, emailsWhenDone = fals
                 : emailsWhenDone
                   ? "Pictures take about 10 to 20 minutes. You can close this page; we'll email you when the book is ready."
                   : "You can leave this page; the book keeps going in the background."}{" "}
-            Spent so far: ${p.costUsd.toFixed(4)}
+            {admin && `Spent so far: $${p.costUsd.toFixed(4)}`}
           </p>
           {/* No "Hide this tip": it goes away by itself when the book is done. Hidden inside the home screen app (ss-home-tip). */}
           {homeScreenTips && generating && p.phase === "pictures" && <HomeScreenTip className="mt-3">put StoryStar on your home screen and this book is one tap away when it&apos;s ready.</HomeScreenTip>}

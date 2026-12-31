@@ -8,6 +8,7 @@ import { db } from "../db";
 import { log } from "../log";
 import { emailKeyHash } from "./emailKey";
 import { isDeletedEmail, wasDeclinedBefore } from "./deleted";
+import { isSamplesEmail } from "../samples/account";
 
 export type SignupDecisionKind = "auto" | "approved" | "pending" | "rejected";
 
@@ -44,7 +45,7 @@ let backfill: Promise<void> | null = null;
  * Accounts made before the sign-up log existed get a row, so "same inbox" matching covers them
  * too. Runs each time the worker starts, never while someone waits. Reads users in pages and only
  * adds the missing rows. Deleted accounts can't be added: their address is gone (their exact-address
- * hash still blocks repeat welcome credits).
+ * hash still blocks a second full free allowance).
  */
 export function backfillSignupEvents(): Promise<void> {
   backfill ??= (async () => {
@@ -62,7 +63,7 @@ export function backfillSignupEvents(): Promise<void> {
       cursor = users[users.length - 1].id;
       const logged = new Set((await db.signupEvent.findMany({ where: { userId: { in: users.map((u) => u.id) } }, select: { userId: true } })).map((e) => e.userId));
       for (const u of users) {
-        if (logged.has(u.id) || isDeletedEmail(u.email)) continue;
+        if (logged.has(u.id) || isDeletedEmail(u.email) || isSamplesEmail(u.email)) continue;
         try {
           await db.signupEvent.create({
             data: { userId: u.id, emailKeyHash: emailKeyHash(u.email), decision: u.approval === "approved" ? "approved" : u.approval === "rejected" ? "rejected" : "pending", createdAt: u.createdAt },

@@ -49,6 +49,11 @@ export interface ShippingOption {
   /** Estimated delivery dates (YYYY-MM-DD) when the provider gives them. */
   arrivalMin?: string;
   arrivalMax?: string;
+  /** Business days from the start of printing to the door, for a book that isn't at the printer yet. */
+  daysMin?: number;
+  daysMax?: number;
+  /** Average days from the printer's door to theirs. */
+  transitDays?: number;
   traceable?: boolean;
 }
 
@@ -150,6 +155,9 @@ export interface CreateOrderInput {
   contactEmail: string;
 }
 
+/** The printer that test orders name (./practice.ts): it prints and sends nothing. */
+export const TEST_PRINTER = "test";
+
 export interface PrintProvider {
   readonly name: string;
   getProducts(): Promise<ProductSpec[]>;
@@ -161,6 +169,11 @@ export interface PrintProvider {
   quote(items: PrintItem[], address: ShippingAddress, level: ShippingLevel): Promise<PrintQuote>;
   createOrder(input: CreateOrderInput): Promise<PrintOrderState>;
   getOrderStatus(providerOrderId: string): Promise<PrintOrderState>;
+  /**
+   * Asks the printer to stop a print job, and gives the job as it is afterwards: "cancelled", or where it
+   * had got to when it was too late. Throws when the printer couldn't be asked.
+   */
+  cancelOrder(providerOrderId: string): Promise<PrintOrderState>;
   /** Finds a print job we created earlier by our order id (so a retry never prints twice). */
   findOrderByExternalId(externalId: string): Promise<PrintOrderState | null>;
   /**

@@ -1,4 +1,5 @@
-import type { PrintProvider, ProductSpec, ShippingAddress } from "./types";
+import { PracticePrinter } from "./practice";
+import { TEST_PRINTER, type PrintProvider, type ProductSpec, type ShippingAddress } from "./types";
 
 /**
  * Chooses which print provider fulfils an order. With one provider it always
@@ -6,7 +7,11 @@ import type { PrintProvider, ProductSpec, ShippingAddress } from "./types";
  * here later without touching app code.
  */
 export class PrintRouter {
-  constructor(private readonly providers: PrintProvider[]) {
+  /** `practice` prints test orders: only an order that names it goes there, and it is never chosen for a book. */
+  constructor(
+    private readonly providers: PrintProvider[],
+    private readonly practice: PrintProvider = new PracticePrinter(),
+  ) {
     if (!providers.length) throw new Error("PrintRouter needs at least one provider");
   }
 
@@ -33,6 +38,7 @@ export class PrintRouter {
 
   /** The provider that fulfils an existing order (by its stored provider name). */
   provider(name: string): PrintProvider {
+    if (name === TEST_PRINTER) return this.practice;
     const p = this.providers.find((x) => x.name === name);
     if (!p) throw new Error(`Print provider "${name}" is not configured; this order was placed with it.`);
     return p;

@@ -16,7 +16,9 @@ import {
 } from "../schemas/child";
 import { checkFieldsForProtectedNames } from "../safety/protectedNames";
 import { log } from "../log";
+import { closeCheckouts } from "../orders/closeCheckouts";
 import { isChipWord, PET_CHIPS, RELATIONSHIP_SUGGESTIONS } from "../family";
+import { WRITTEN } from "../books/storyCounts";
 
 export type FieldErrors = Record<string, string>;
 export type SaveResult = { ok: true; id: string } | { ok: false; errors: FieldErrors; message?: string; suggestedThemeIds?: string[] };
@@ -282,26 +284,6 @@ export function childSnapshot(child: NonNullable<Awaited<ReturnType<typeof getCh
   });
 }
 
-/** Closes the payment pages of orders about to be deleted; one already paid is confirmed instead. */
-async function closeOrderCheckouts(orders: Array<{ id: string; checkoutSessionId: string | null; paymentProvider: string }>) {
-  if (!orders.length) return;
-  const { getPaymentProvider } = await import("../providers/registry");
-  const payment = getPaymentProvider();
-  for (const o of orders) {
-    if (!o.checkoutSessionId || o.paymentProvider !== payment.name) continue;
-    try {
-      let state = await payment.getCheckout(o.checkoutSessionId);
-      if (state.status === "open" && !state.paid) {
-        await payment.expireCheckout(o.checkoutSessionId);
-        state = await payment.getCheckout(o.checkoutSessionId);
-      }
-      if (state.paid) await (await import("../orders/service")).fulfillCheckout(o.checkoutSessionId);
-    } catch (err) {
-      log.error("Couldn't close a checkout before deleting its order: check the payment dashboard", { orderId: o.id, err: err instanceof Error ? err.message : String(err) });
-    }
-  }
-}
-
 /**
  * "Delete this child and everything about them": stops their jobs, removes
  * every stored file under the child's prefix, then removes the DB rows
@@ -309,10 +291,38 @@ async function closeOrderCheckouts(orders: Array<{ id: string; checkoutSessionId
  * Paid print orders are kept as records: their link to the book is cleared
  * and their frozen PDFs (stored under the book's prefix) are deleted with it.
  */
+/** Why someone can't be deleted while a book of theirs is paid for and not printed. */
+export const WAITING_BOOK = "A book you paid for is still being made, so nothing was deleted. Approve it for printing first, or write to us if you need to cancel.";
+/** The other reasons nothing was deleted: a payment that could still go through for a book that would be gone. */
+export const NOT_DELETED = {
+  order: WAITING_BOOK,
+  payment: "A payment for one of these books is still being processed by your bank, so nothing was deleted. Please try again once it clears.",
+  service: "We couldn't reach the payment service to close an unfinished checkout, so nothing was deleted. Please try again in a few minutes.",
+} as const;
+export type NotDeleted = keyof typeof NOT_DELETED;
+
 export async function deleteChildEverything(userId: string, childId: string) {
   const child = await db.childProfile.findFirst({ where: { id: childId, userId }, select: { id: true } });
   if (!child) return { ok: false as const };
+  const stop = (reason: NotDeleted) => ({ ok: false as const, reason, message: NOT_DELETED[reason] });
   const bookIds = (await db.book.findMany({ where: { childId }, select: { id: true } })).map((b) => b.id);
+  // A book that's paid for and still being made would go too: it's printed or refunded first.
+  const waiting = () => db.order.count({ where: { bookId: { in: bookIds }, prepaid: true, printApprovedAt: null, status: { in: ["paid", "disputed"] } } });
+  if (await waiting()) return stop("order");
+  // Unpaid orders with these books are deleted below. Their checkouts close first, so a payment
+  // page left open can't take money for an order that's gone; one paid meanwhile becomes a paid
+  // order: a book still to be made then stops the delete, and any other order is kept.
+  const unpaidWhere = { OR: [{ bookId: { in: bookIds } }, { items: { some: { bookId: { in: bookIds } } } }], status: { in: ["awaiting_payment", "expired", "payment_failed"] } };
+  const unpaid = await db.order.findMany({ where: { ...unpaidWhere, status: { in: ["awaiting_payment", "payment_failed"] } }, select: { checkoutSessionId: true, paymentProvider: true, status: true } });
+  try {
+    const closed = await closeCheckouts(unpaid.flatMap((o) => (o.checkoutSessionId ? [{ id: o.checkoutSessionId, provider: o.paymentProvider, failed: o.status === "payment_failed" }] : [])));
+    // A bank payment still clearing would find its order gone, and nobody would know to send the money back.
+    if (closed === "processing") return stop("payment");
+  } catch (err) {
+    log.warn("Couldn't close the checkouts of a child about to be deleted", { userId, err: err instanceof Error ? err.message : String(err) });
+    return stop("service");
+  }
+  if (await waiting()) return stop("order");
   // Overnight pictures still waiting at the image provider are stopped and deleted there too.
   const { cancelProviderBatches } = await import("../jobs/handlers/batch");
   await cancelProviderBatches({ bookId: { in: bookIds } });
@@ -322,19 +332,23 @@ export async function deleteChildEverything(userId: string, childId: string) {
     where: { OR: [{ bookId: { in: bookIds } }, { childId }], status: { in: ["queued", "running"] } },
     data: { status: "cancelled" },
   });
-  // Unpaid orders with these books are deleted below. Their checkouts close first, so a payment
-  // page left open can't take money for an order that's gone; one paid meanwhile becomes a paid
-  // order (the status check below then keeps it).
-  const unpaidWhere = { OR: [{ bookId: { in: bookIds } }, { items: { some: { bookId: { in: bookIds } } } }], status: { in: ["awaiting_payment", "expired", "payment_failed"] } };
-  await closeOrderCheckouts(await db.order.findMany({ where: { ...unpaidWhere, checkoutSessionId: { not: null } }, select: { id: true, checkoutSessionId: true, paymentProvider: true } }));
   let files = await getStorage().deletePrefix(keys.childPrefix(userId, childId));
+  // Links to several of an order's books (lib/books/pile.ts) lose this child's presents and the names on them.
+  const { dropFromPiles } = await import("../books/pile");
+  const piles = await dropFromPiles(userId, bookIds);
+  const written = await db.book.count({ where: { childId, ...WRITTEN } });
   await db.$transaction([
+    ...piles,
     // Unpaid orders with any of these books go (a cart order may hold other books too: it's
     // checked out again without them); paid ones stay as records (their book link and frozen PDFs
     // are removed). The books leave the cart with them.
     db.order.deleteMany({ where: unpaidWhere }),
     db.childProfile.delete({ where: { id: childId } }),
+    // An admin's count of the stories written for this account keeps the deleted books' (lib/books/storyCounts.ts).
+    db.user.updateMany({ where: { id: userId }, data: { storiesDeleted: { increment: written } } }),
   ]);
+  // And once more for a gift link saved on another device while this was going on.
+  await Promise.all(await dropFromPiles(userId, bookIds));
   // Once more now the rows are gone: a picture a running job stored between the first pass and
   // the delete would otherwise be left behind. A job that stores one after this finds no page
   // or book to save it on and removes it itself.

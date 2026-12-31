@@ -4,7 +4,10 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requestSignInLink, redeemSignInLink, redeemSignInCode, endSession, normalizeEmail, type CodeProblem, type SignInResult } from "@/lib/auth/magicLink";
 import { SESSION_COOKIE, SIGNIN_EMAIL_COOKIE, sessionCookieOptions, signinEmailCookieOptions, whereAfterSignIn } from "@/lib/auth";
-import { withNext } from "@/lib/auth/next";
+import { safeNextPath, withNext } from "@/lib/auth/next";
+import { codeInPath } from "@/lib/coupons/rules";
+import { saveCoupon } from "@/lib/coupons/service";
+import { errorMessage, log } from "@/lib/log";
 import { clientIpFrom } from "@/lib/support/clientIp";
 import { db } from "@/lib/db";
 
@@ -61,6 +64,9 @@ async function signedIn(r: SignInResult, next: unknown): Promise<never> {
   const store = await cookies();
   store.set(SESSION_COOKIE, r.sessionToken, sessionCookieOptions(r.expiresAt));
   store.delete({ name: SIGNIN_EMAIL_COOKIE, path: "/signin" });
+  // From a coupon's page: it is saved now, since a new account goes to the age check and never back there.
+  const coupon = codeInPath(safeNextPath(next));
+  if (coupon) await saveCoupon(r.userId, coupon).catch((err: unknown) => log.warn("Couldn't save a coupon after signing in", { err: errorMessage(err) }));
   const user = await db.user.findUnique({ where: { id: r.userId }, select: { email: true, approval: true, ageConfirmedAt: true, deletedAt: true } });
   redirect(whereAfterSignIn(user, next));
 }

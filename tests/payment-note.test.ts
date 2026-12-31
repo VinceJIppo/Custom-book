@@ -1,12 +1,11 @@
 import fs from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { resetConfigCache } from "@/lib/config";
-import { MOCK_PAYMENT_LINE, paymentNote, STRIPE_PAYMENT_LINE, STRIPE_TEST_MODE_NOTE } from "@/lib/payments/paymentNote";
-import { PACKS_NOT_OPEN } from "@/lib/credits/purchase";
+import { MOCK_PAYMENT_LINE, paymentNote, STRIPE_PAYMENT_LINE, STRIPE_TEST_LIVE_PRINTER_NOTE, STRIPE_TEST_MODE_NOTE } from "@/lib/payments/paymentNote";
 
 const ADMIN = "owner@example.com";
 const PARENT = "parent@example.com";
-const KEYS = ["PAYMENT_PROVIDER", "STRIPE_SECRET_KEY", "ADMIN_EMAILS"] as const;
+const KEYS = ["PAYMENT_PROVIDER", "STRIPE_SECRET_KEY", "ADMIN_EMAILS", "PRINT_PROVIDER", "LULU_CLIENT_KEY", "LULU_CLIENT_SECRET", "LULU_API_BASE", "ALLOW_LIVE_ORDERS"] as const;
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
 
 function setEnv(vars: Partial<Record<(typeof KEYS)[number], string | undefined>>) {
@@ -42,6 +41,15 @@ describe("what the order page says about paying", () => {
     expect(STRIPE_PAYMENT_LINE).not.toMatch(/test/i);
   });
 
+  it("warns an admin that a test card still orders a real book when the printer is live", () => {
+    const lulu = { STRIPE_SECRET_KEY: "sk_test_abc123", ADMIN_EMAILS: ADMIN, PRINT_PROVIDER: "lulu", LULU_CLIENT_KEY: "k", LULU_CLIENT_SECRET: "s", LULU_API_BASE: "https://api.lulu.com", ALLOW_LIVE_ORDERS: "true" };
+    setEnv(lulu);
+    expect(paymentNote(ADMIN).adminNote).toBe(STRIPE_TEST_LIVE_PRINTER_NOTE);
+    expect(paymentNote(PARENT).adminNote).toBeNull();
+    setEnv({ ...lulu, LULU_API_BASE: "https://api.sandbox.lulu.com" });
+    expect(paymentNote(ADMIN).adminNote).toBe(STRIPE_TEST_MODE_NOTE);
+  });
+
   it("keeps the offline wording for the mock checkout", () => {
     setEnv({ PAYMENT_PROVIDER: "mock", STRIPE_SECRET_KEY: "sk_test_abc123", ADMIN_EMAILS: ADMIN });
     expect(paymentNote(PARENT)).toEqual({ line: MOCK_PAYMENT_LINE, adminNote: null });
@@ -52,12 +60,5 @@ describe("what the order page says about paying", () => {
     const source = fs.readFileSync("app/books/[id]/order/page.tsx", "utf8");
     expect(source).toContain("paymentNote(user.email)");
     expect(source).not.toMatch(/Stripe \(test|test mode/i);
-  });
-});
-
-describe("the Credits page while payments aren't real", () => {
-  it("tells customers packs aren't on sale yet, without saying payments are in test mode", () => {
-    expect(PACKS_NOT_OPEN).toBe("Credit packs aren't on sale yet.");
-    expect(PACKS_NOT_OPEN).not.toMatch(/test|real payment/i);
   });
 });

@@ -33,7 +33,8 @@ async function main() {
 
   const args = process.argv.slice(2);
   if (args[0] === "--quote") {
-    const { priceQuote, SHIPPING_LABELS, formatMoney } = await import("../lib/orders/pricing");
+    const { priceQuote, formatMoney } = await import("../lib/orders/pricing");
+    const { SHIPPING_LABELS } = await import("../lib/orders/delivery");
     // A fourth number tries several copies in one parcel (the cart's consolidated shipping).
     const [zip = "10001", state = "NY", pagesArg = "32", copiesArg = "1"] = args.slice(1);
     const pages = Number(pagesArg);

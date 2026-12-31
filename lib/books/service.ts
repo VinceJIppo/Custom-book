@@ -1,11 +1,13 @@
-import { creditProblem } from "../credits";
-import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../credits/lock";
+import { approvalProblem, spendProblem } from "../spending";
+import { LOCK_BUSY, SITE_BUSY, withMoneyLock, withSiteLock } from "../spending/lock";
 import { freeBudgetProblem } from "../cost/siteBudget";
 import { moderate } from "../safety/moderate";
-import type { Prisma } from "@prisma/client";
+import type { Book, Prisma } from "@prisma/client";
 import { db } from "../db";
+import { changesProblem, countChanges, givesChangeBack, mustPayFirst, UNPAID } from "./paid";
+import { isApproved } from "../accounts/mode";
 import { getConfig } from "../config";
-import { enqueue, retryJob } from "../jobs/queue";
+import { enqueue, NOT_BOOK_JOBS, retryJob } from "../jobs/queue";
 import { BookOptionsSchema, GRANDPARENT_STAR_READING_LEVEL, type BookOptions } from "../schemas/book";
 import { DEFAULT_VOICE } from "../schemas/voices";
 import { getThemeForUser } from "../themes";
@@ -16,32 +18,31 @@ import { approvedSheetFor } from "../characters/service";
 import { ART_STYLE_LABELS, maxCastFor } from "../schemas/theme";
 import { CastMemberSnapshotSchema, canStarInGrandparentStory, canStarInPetStory, isGrandparent, notAGrandparent, notFourLegged, parseBabyLook, type CastMemberSnapshot } from "../schemas/child";
 import { callThemFor, coStarCall, heroCallName } from "./familyNames";
-import { estimateBookCost } from "../cost/estimate";
+import { estimateBookCost, pictureExtras } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
-import { bookSpentSoFar, jobEstimate } from "../credits/hold";
+import { waitsToBeRead } from "./readFirst";
+import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { startOfToday } from "../cost/siteBudget";
 import { isPayer } from "../payments/payer";
-import { isAdminEmail } from "../admin";
+import { isHouseAccount, isSamplesEmail } from "../samples/account";
 import { recent, DAY } from "../rateLimit";
 import type { RecordedUsage } from "../jobs/queue";
 
 export type CreateBookResult =
-  | { ok: true; bookId: string }
+  | { ok: true; bookId: string; /** Saved only: it is written once it is bought (lib/books/paid.ts). */ unpaid: boolean }
   | { ok: false; message: string; errors?: Record<string, string>; suggestedThemeIds?: string[] };
 
-export function estimateFor(options: Pick<BookOptions, "length"> & Partial<Pick<BookOptions, "cast">>) {
+export function estimateFor(options: Pick<BookOptions, "length"> & Partial<Pick<BookOptions, "cast">>, { overnight = false }: { overnight?: boolean } = {}) {
   const p = activeProviderNames();
-  // More than 3 others: crowded pages may need fix passes (lib/jobs/handlers/illustrate.ts mendCrowd).
-  const crowd = (options.cast?.length ?? 0) > 3 && getConfig().CROWD_FIXES > 0;
-  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, vision: p.vision, setPicture: getConfig().SET_PICTURE, bookCheck: getConfig().BOOK_CHECK !== "off" && getConfig().CONSISTENCY_QA, crowd });
+  return estimateBookCost({ storyPages: options.length, storyProvider: p.story, storyModel: p.storyModel, imageProvider: p.image, upscaler: p.upscaler, overnight, ...pictureExtras(options.cast?.length) });
 }
 
 export { dailyUsage };
 
-/** Validate everything, check caps, freeze the inputs onto the book, and queue the outline job. */
+/** Validate everything, check caps, freeze the inputs onto the book, and queue the outline job, or save the book to be bought first (lib/books/paid.ts). */
 export async function createAndStartBook(userId: string, input: { childId: string; themeId: string; options: unknown }): Promise<CreateBookResult> {
-  // One money decision at a time for this account (lib/credits/lock.ts).
+  // One money decision at a time for this account (lib/spending/lock.ts).
   return withMoneyLock(userId, { ok: false, message: LOCK_BUSY } as CreateBookResult, () => createAndStartBookLocked(userId, input));
 }
 
@@ -205,17 +206,23 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
     return { ok: false, message: hit.match.message, errors: { [hit.field]: hit.match.message }, suggestedThemeIds: hit.match.suggestedThemeIds };
   }
   const cfg = getConfig();
-  const owner0 = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+  const owner0 = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, approval: true } });
   const estimate = estimateFor(options);
   const today = await dailyUsage(userId);
-  if (today.books >= cfg.DAILY_BOOK_CAP) {
+  if (today.books >= cfg.DAILY_BOOK_CAP && !isSamplesEmail(owner0.email)) {
     return { ok: false, message: `You've reached today's limit of ${cfg.DAILY_BOOK_CAP} books. Try again tomorrow.` };
   }
-  const credit = await creditProblem(userId, estimate.totalUsd);
-  if (credit) return { ok: false, message: credit };
-  // Room for this book and for the pictures of today's other stories still waiting to be read.
-  if (today.costUsd + (await reviewReserve(userId)) + estimate.totalUsd > cfg.DAILY_COST_CAP_USD && !isAdminEmail(owner0.email)) {
-    return { ok: false, message: `This book would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Try again tomorrow.` };
+  // Bought before it's written (lib/books/paid.ts): it is only saved now, so nothing is set aside for it.
+  const payFirst = mustPayFirst(owner0.email);
+  if (payFirst) {
+    if (!isApproved(owner0)) return { ok: false, message: approvalProblem(owner0.approval) };
+  } else {
+    const problem = await spendProblem(userId, estimate.totalUsd);
+    if (problem) return { ok: false, message: problem };
+    // Room for this book and for the pictures of today's other stories still waiting to be read.
+    if (today.costUsd + (await reviewReserve(userId)) + estimate.totalUsd > cfg.DAILY_COST_CAP_USD && !isHouseAccount(owner0.email)) {
+      return { ok: false, message: `This book would go over today's generation budget of $${cfg.DAILY_COST_CAP_USD.toFixed(2)}. Try again tomorrow.` };
+    }
   }
   // The (paid) word check only after the free checks above.
   const freeText = [options.instructions, options.lesson, options.dedication, options.storyAbout, ...cast.map((c) => c.part)].filter(Boolean).join(". ");
@@ -228,7 +235,7 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
   // book's money, so books started at the same moment by different accounts can't all fit.
   const owner = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true } });
   return withSiteLock(async (): Promise<CreateBookResult> => {
-  const busy = await freeBudgetProblem(owner, estimate.totalUsd);
+  const busy = payFirst ? null : await freeBudgetProblem(owner, estimate.totalUsd);
   if (busy) return { ok: false, message: busy };
   const book = await db.$transaction(async (tx) => {
     const b = await tx.book.create({
@@ -244,16 +251,16 @@ async function createAndStartBookLocked(userId: string, input: { childId: string
         trimSize: options.trimSize,
         options: options as unknown as Prisma.InputJsonValue,
         dedication: options.dedication ?? null,
-        status: "generating",
+        status: payFirst ? UNPAID : "generating",
         estimatedCostUsd: estimate.totalUsd,
       },
     });
-    await enqueue("book.outline", {}, { userId, bookId: b.id }, tx);
+    if (!payFirst) await enqueue("book.outline", {}, { userId, bookId: b.id }, tx);
     // Counts toward today's book limit even if the book is deleted later.
     await tx.rateEvent.create({ data: { kind: "book.start", key: userId } });
     return b;
   });
-  return { ok: true, bookId: book.id };
+  return { ok: true, bookId: book.id, unpaid: payFirst };
   }, { busy: { ok: false, message: SITE_BUSY } });
 }
 
@@ -263,19 +270,24 @@ export async function getBookForUser(userId: string, bookId: string) {
 
 /**
  * Null when the account may press "Try again" on this book now, else why not. Each try costs
- * money again: it needs room in the credits and daily budget, and accounts that haven't paid
+ * money again: it needs the book to be bought and room in the daily budget, and accounts that haven't paid
  * get FREE_RETRIES_PER_BOOK_PER_DAY tries per book a day.
  */
 export async function retryProblem(userId: string, bookId: string): Promise<string | null> {
-  const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed" }, select: { type: true, costUsd: true, usage: true } });
+  const failedJobs = await db.generationJob.findMany({ where: { bookId, userId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { type: true, costUsd: true, usage: true, payload: true } });
   if (!failedJobs.length) return null;
-  const budget = await underBudget(userId, failedJobs.reduce((s, j) => s + jobEstimate(j.type), 0));
+  const budget = await underBudget(userId, failedJobs.reduce((s, j) => s + jobEstimate(j.type), 0), bookId);
   if (budget) return budget;
+  // Changes given back when they failed count again.
+  const changes = countedIn(failedJobs);
+  const owner = changes ? await db.user.findUnique({ where: { id: userId }, select: { email: true } }) : null;
+  const over = owner && (await changesProblem(owner.email, bookId, "picture", changes));
+  if (over) return over;
   // Only rounds whose failed tries cost money count (pictures drawn, then rejected). A failure
   // that cost nothing (a provider outage, a timeout) can be tried again freely.
   const lastRoundCost = failedJobs.reduce((s, j) => s + Math.max(0, j.costUsd - ((j.usage as RecordedUsage | null)?.earlierCostUsd ?? 0)), 0);
   const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
-  if (lastRoundCost > 0 && user && !isAdminEmail(user.email) && !(await isPayer(userId))) {
+  if (lastRoundCost > 0 && user && !isHouseAccount(user.email) && !(await isPayer(userId))) {
     // A refused press isn't recorded, so it can't keep the limit closed.
     if ((await recent("book.retry", bookId, DAY)) >= getConfig().FREE_RETRIES_PER_BOOK_PER_DAY) {
       return "This book has been tried again several times in the last day. Please try again tomorrow, or tell us on the contact page and we'll take a look.";
@@ -302,18 +314,49 @@ export async function retryBook(userId: string, bookId: string): Promise<{ ok: t
   });
 }
 
+/** How many of these jobs count toward the picture changes that come with a book. */
+const countedIn = (jobs: Array<{ payload: Prisma.JsonValue }>) => jobs.filter((j) => givesChangeBack(j.payload)).length;
+
 /** Re-queue the failed jobs of a book (the UI "Try again" button). Check retryProblem first. */
 export async function retryFailedJobs(userId: string, bookId: string) {
   const book = await db.book.findFirst({ where: { id: bookId, userId } });
   if (!book) return 0;
-  const failedJobs = await db.generationJob.findMany({ where: { bookId, status: "failed" }, select: { id: true } });
+  const failedJobs = await db.generationJob.findMany({ where: { bookId, status: "failed", type: { notIn: NOT_BOOK_JOBS } }, select: { id: true, type: true, pageId: true, payload: true } });
   const failed = failedJobs.length;
-  if (!failed) return 0;
-  // Each job gets a fresh picture budget; earlier draws stay on record.
-  for (const j of failedJobs) await retryJob(j.id, userId);
+  if (!failed) return book.status === "failed" ? startLostWork(book) : 0;
+  // A picture change given back when it failed counts again (giveChangeBack in lib/books/paid.ts).
+  const counted = countedIn(failedJobs);
+  if (counted) await countChanges(db, bookId, "picture", counted);
+  // A page that kept its earlier picture waits for the new one too, so the book isn't finished before the last of them.
+  const redrawn = failedJobs.flatMap((j) => (j.pageId && (j.type === "page.illustrate" || j.type === "page.edit") ? [j.pageId] : []));
   await db.$transaction([
-    db.page.updateMany({ where: { bookId, imageStatus: "failed" }, data: { imageStatus: "pending" } }),
+    db.page.updateMany({ where: { bookId, OR: [{ imageStatus: "failed" }, { id: { in: redrawn } }] }, data: { imageStatus: "pending" } }),
     db.book.update({ where: { id: bookId }, data: { status: "generating" } }),
   ]);
+  // Each job gets a fresh picture budget; earlier draws stay on record.
+  for (const j of failedJobs) await retryJob(j.id, userId);
   return failed;
+}
+
+/**
+ * A book that stopped with no failed step to try again (its job was lost). One with no story is written
+ * from the start; one whose words were never approved goes back to its parent to read; and otherwise the
+ * pictures still missing are planned and drawn.
+ */
+async function startLostWork(book: Pick<Book, "id" | "userId" | "options">): Promise<number> {
+  const review = waitsToBeRead(book);
+  return db.$transaction(async (tx) => {
+    const pages = await tx.page.findMany({ where: { bookId: book.id, kind: "story" }, select: { scene: true } });
+    const unread = pages.length > 0 && review && pages.every((p) => p.scene == null);
+    const r = await tx.book.updateMany({ where: { id: book.id, status: "failed" }, data: { status: unread ? "story_review" : "generating" } });
+    if (r.count !== 1) return 0;
+    await tx.page.updateMany({ where: { bookId: book.id, imageStatus: "failed" }, data: { imageStatus: "pending" } });
+    if (!unread) await enqueue(pages.length ? "book.artdirect" : "book.outline", {}, { userId: book.userId, bookId: book.id }, tx);
+    return 1;
+  });
+}
+
+/** A book that had stopped, and whose order is paid now (bought again, or a bank dispute won), carries on where it was. */
+export async function carryOnPaidBook(userId: string, bookId: string) {
+  if (await db.book.count({ where: { id: bookId, userId, status: "failed" } })) await retryFailedJobs(userId, bookId);
 }

@@ -146,7 +146,11 @@ describe("a test book of an admin's own story", () => {
     expect(cards(html)).toEqual(["lantern-hill"]);
     expect(html).toMatch(/<h1[^>]*>A test book for Lu<\/h1>/);
     expect(html).toMatch(new RegExp(`This test book is for your story <a [^>]*href="/themes/${story}">Lantern Hill</a>`));
-    expect(html.match(/ss-btn--primary/g)).toHaveLength(1);
+    // The button waits for "Who else is in the story?", so nothing is primary yet.
+    expect(html.match(/ss-btn--primary/g)).toBeNull();
+    expect(html).toContain('data-testid="create-book"');
+    // Going to add someone and coming back keeps the test book, not only its story's short name.
+    expect(html).toContain(encodeURIComponent(`story=${story}`));
     expectHouseRules(html);
     // The same card as the house story it was copied from, except for what the copy changed.
     const house = propsOf(await newBookPage(admin, { childId: child }), SimpleBookForm);
@@ -158,7 +162,8 @@ describe("a test book of an admin's own story", () => {
     ]);
     expect(test.stories[0].voiceLabel).not.toBe(houseCard.voiceLabel);
     expect(test.stories[0].familyParts).toEqual(moon.config.familyParts);
-    expect({ ...test, stories: [] }).toEqual({ ...house, stories: [] });
+    expect(test.testStory).toBe(story);
+    expect({ ...test, stories: [], startWith: undefined, testStory: undefined }).toEqual({ ...house, stories: [], startWith: undefined });
     // The browser gets the card, never the plan.
     expect(JSON.stringify(test)).not.toContain(SECRET);
   });
@@ -167,7 +172,7 @@ describe("a test book of an admin's own story", () => {
     const child = await newChild(admin);
     const story = await ownStory(admin);
     const html = await newBook(admin, { childId: child, story });
-    const card = /<label[^>]*data-testid="story-lantern-hill"[\s\S]*?<\/label>/.exec(html)![0];
+    const card = /<div[^>]*data-testid="story-lantern-hill"[\s\S]*?<\/label>/.exec(html)![0];
     expect(card).not.toContain("<img");
     const wash = /<span[^>]*data-testid="wash-lantern-hill"[^>]*>/.exec(card)![0];
     expect(wash).toMatch(/class="[^"]*aspect-square[^"]*"/);

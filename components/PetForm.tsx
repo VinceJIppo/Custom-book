@@ -5,6 +5,7 @@ import { savePetAction } from "@/app/pets/actions";
 import type { SaveResult } from "@/lib/children/service";
 import { isDogSpecies, type DogLook } from "@/lib/schemas/child";
 import { DogLookFields } from "./DogLookFields";
+import { useReady } from "./useReady";
 
 export interface PetFormValues {
   id?: string;
@@ -27,6 +28,7 @@ function FieldError({ text }: { text?: string }) {
 }
 
 export function PetForm({ initial }: { initial: PetFormValues }) {
+  const ready = useReady();
   const [state, action, pending] = useActionState<SaveResult | null, FormData>(savePetAction, null);
   const errors = state && !state.ok ? state.errors : {};
   // A dog can be described in detail and drawn from that, with no photo.
@@ -117,10 +119,10 @@ export function PetForm({ initial }: { initial: PetFormValues }) {
         <FieldError text={errors.about} />
       </label>
       <div className="space-y-2">
-        <button disabled={pending} className="ss-btn ss-btn--primary" data-testid="save-pet">
+        <button disabled={!ready || pending} className="ss-btn ss-btn--primary" data-testid="save-pet">
           {pending ? "Saving..." : drawsOnSave ? `Save and draw ${name}` : initial.id ? "Save changes" : "Next: add photos"}
         </button>
-        {drawsOnSave && <p className="body-s text-ink-muted">Saving starts drawing {name} from your description, paid for with credits like every drawing.</p>}
+        {drawsOnSave && <p className="body-s text-ink-muted">Saving starts drawing {name} from your description.</p>}
       </div>
     </form>
   );

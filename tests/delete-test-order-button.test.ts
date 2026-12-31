@@ -55,8 +55,8 @@ describe("Delete test order (app/admin/orders/DeleteTestOrder.tsx)", () => {
     expect(two).toContain('data-testid="delete-test-order-confirm"');
     // Verb first, three words at most (BRAND.md): the note above already names the test order.
     expect(two).toContain(">Yes, delete it</button>");
-    expect(two).toMatch(/Its book and the account&#x27;s credits stay as they are/);
-    expect(two).toMatch(/Nothing changes at the printer or with Stripe: a sandbox print job can&#x27;t be cancelled from here/);
+    expect(two).toMatch(/Its book stays as it is/);
+    expect(two).toMatch(/Nothing changes at the printer or with Stripe\. If this order went to Lulu&#x27;s live printer, its book is still printed and billed\./);
     // The form names the order and where a refusal goes back to.
     expect(two).toContain('name="orderId" value="order_1"');
     expect(two).toContain('name="back" value="/admin/orders?status=created"');

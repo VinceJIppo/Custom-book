@@ -5,23 +5,25 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin";
-import { log } from "@/lib/log";
+import { errorMessage, log } from "@/lib/log";
 import { createChild, deleteChildEverything, getChild, updateChild, type SaveResult } from "@/lib/children/service";
 import { createAndStartBook, retryBook, type CreateBookResult } from "@/lib/books/service";
+import { deleteBook } from "@/lib/books/deleteBook";
 import { approveStory } from "@/lib/books/pictures";
 import { ADMIN_ONLY, redrawWholeBook } from "@/lib/books/redraw";
 import { switchToCurrentDrawing } from "@/lib/books/currentDrawing";
 import { updateTitleAndCover } from "@/lib/books/cover";
-import { startCreditPurchase } from "@/lib/credits/purchase";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
 import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme, type SaveThemeResult } from "@/lib/customThemes";
 import { errorsByRow, FILLED_FROM_FIELD, storyEditFrom } from "@/lib/storyEdit";
-import { startExport, startValidation } from "@/lib/books/export";
+import { startExport, startBooklet, startValidation } from "@/lib/books/export";
 import { HOUSE_STYLE, THEME_CAST_MAX, THEME_PALETTE_MAX } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
 import { themeAdmin } from "@/lib/themeAdmin";
+import { bookEditor, drawNext } from "@/lib/samples/editor";
+import { sentPhotoBytes } from "@/lib/images/sentPhoto";
 import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 
 // Paid actions that wait on AI (a page rewrite, a photo check, a theme draft or save) answer within
@@ -88,7 +90,7 @@ export async function saveChildAction(_prev: SaveResult | null, fd: FormData): P
   revalidatePath("/");
   if (id) redirect(`/children/${res.id}/character`);
   // A new newborn needs no photo, so their drawing starts straight away (as a photo upload does).
-  // The profile is kept whatever happens; a refusal (credits, daily cap) is shown on the next page.
+  // The profile is kept whatever happens; a refusal (free drawings used up, daily cap) is shown on the next page.
   let drawNote: string | undefined;
   if (raw.newborn) {
     try {
@@ -111,7 +113,8 @@ export async function deleteChildAction(fd: FormData) {
   if (String(fd.get("confirmName") ?? "").trim().toLowerCase() !== child.firstName.toLowerCase()) {
     redirect(`/children/${id}/character?deleteError=1`);
   }
-  await deleteChildEverything(user.id, id);
+  const gone = await deleteChildEverything(user.id, id);
+  if (!gone.ok) redirect("reason" in gone ? `/children/${id}/character?deleteError=${gone.reason}` : "/");
   revalidatePath("/");
   redirect("/?deleted=1");
 }
@@ -137,7 +140,8 @@ export async function createBookAction(_prev: CreateBookResult | null, fd: FormD
   };
   const res = await createAndStartBook(user.id, { childId: String(fd.get("childId") ?? ""), themeId: String(fd.get("themeId") ?? ""), options });
   if (!res.ok) return res;
-  redirect(`/books/${res.bookId}`);
+  // Bought before it is written: address, shipping and payment come next.
+  redirect(res.unpaid ? `/books/${res.bookId}/order` : `/books/${res.bookId}`);
 }
 
 export async function retryBookAction(fd: FormData) {
@@ -147,24 +151,42 @@ export async function retryBookAction(fd: FormData) {
   redirect(res.ok ? `/books/${id}` : `/books/${id}?error=${encodeURIComponent(res.message)}`);
 }
 
-/** Buy a credit pack: off to the payment page. */
-export async function buyCreditsAction(fd: FormData) {
+export type DeleteBookState = { error: string };
+
+/** "Delete this book": gone for good, then back to the bookshelf. When it can't be deleted, says why beside the button. */
+export async function deleteBookAction(_prev: DeleteBookState | null, fd: FormData): Promise<DeleteBookState> {
   const user = await getCurrentUser();
-  const res = await startCreditPurchase(user.id, Number(fd.get("amount")));
-  redirect(res.ok ? res.url : `/credits?error=${encodeURIComponent(res.message)}`);
+  const id = String(fd.get("bookId") ?? "");
+  const res = await deleteBook(user.id, id).catch((err: unknown) => {
+    log.error("Deleting a book failed", { bookId: id, err: errorMessage(err) });
+    return { ok: false as const, reason: "failed" as const, message: "Something went wrong, so this book wasn't deleted. Please try again." };
+  });
+  if (!res.ok && res.reason !== "not_found") {
+    // An order placed since the page was drawn: it names the order now.
+    if (res.reason === "open_order" || res.reason === "payment_went_through") revalidatePath(`/books/${id}`);
+    return { error: res.message };
+  }
+  revalidatePath("/", "layout");
+  // Not found: deleted in another tab, or (after signing in as someone else there) not this account's book.
+  redirect(res.ok ? "/?deleted=book" : "/?deleted=missing");
+}
+
+/** The account a book's forms change it as: the parent's own, or for an admin a sample book's (lib/samples/editor.ts). */
+async function editorOf(fd: FormData) {
+  return bookEditor(await getCurrentUser(), String(fd.get("bookId") ?? ""));
 }
 
 /** The parent approved the story: start the pictures. */
 export async function approveStoryAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const id = String(fd.get("bookId") ?? "");
   const res = await approveStory(user.id, id, String(fd.get("pictureSpeed") ?? ""));
-  redirect(res.ok ? `/books/${id}` : `/books/${id}?error=${encodeURIComponent(res.message)}`);
+  redirect(res.ok ? user.home : `/books/${id}?error=${encodeURIComponent(res.message)}`);
 }
 
 /** Save one page's words while reviewing the story (stays on the review screen). */
 export async function reviewTextAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await updatePageText(user.id, String(fd.get("pageId") ?? ""), String(fd.get("text") ?? ""));
   if (!res.ok) return { message: res.message };
   revalidatePath(`/books/${String(fd.get("bookId") ?? "")}`);
@@ -173,11 +195,12 @@ export async function reviewTextAction(_prev: EditState | null, fd: FormData): P
 
 /** Redraw the book's cover, with an optional note. */
 export async function redrawCoverAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const bookId = String(fd.get("bookId") ?? "");
   const res = await requestNewCover(user.id, bookId, String(fd.get("note") ?? ""));
   if (!res.ok) return { message: res.message };
-  redirect(`/books/${bookId}`);
+  if (user.sample) await drawNext(user.id, bookId);
+  redirect(user.home);
 }
 
 /** Switch a book to someone's current drawing, redrawing the pictures they are in (lib/books/currentDrawing.ts). */
@@ -193,14 +216,15 @@ export async function currentDrawingAction(_prev: EditState | null, fd: FormData
 
 /** Admins only: plan and draw every picture of a finished book again (lib/books/redraw.ts). */
 export async function redrawWholeBookAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const me = await getCurrentUser();
   const bookId = String(fd.get("bookId") ?? "");
   const back = (message: string) => redirect(`/books/${bookId}/edit?redrawError=${encodeURIComponent(message)}`);
-  if (!isAdminEmail(user.email)) back(ADMIN_ONLY);
+  if (!isAdminEmail(me.email)) back(ADMIN_ONLY);
+  const user = await bookEditor(me, bookId);
   const res = await redrawWholeBook(user.id, bookId, Number(fd.get("seen") ?? NaN));
   if (!res.ok) back(res.message);
   // The book's page shows the pictures' progress.
-  redirect(`/books/${bookId}`);
+  redirect(user.home);
 }
 
 export interface StoryChangeState {
@@ -211,13 +235,13 @@ export interface StoryChangeState {
 
 /** Rewrite the whole story, or a range of pages, from the parent's notes. */
 export async function changeStoryAction(_prev: StoryChangeState | null, fd: FormData): Promise<StoryChangeState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const bookId = String(fd.get("bookId") ?? "");
   const note = String(fd.get("instruction") ?? "");
   if (fd.get("scope") === "all") {
     const res = await rewriteWholeStory(user.id, bookId, note);
     if (!res.ok) return { message: res.message };
-    redirect(`/books/${bookId}`);
+    redirect(user.home);
   }
   const res = await answerWithin("A pages rewrite", () => rewritePageRange(user.id, bookId, Number(fd.get("from")), Number(fd.get("to")), note), LATE);
   revalidatePath(`/books/${bookId}`);
@@ -225,7 +249,7 @@ export async function changeStoryAction(_prev: StoryChangeState | null, fd: Form
 }
 
 export async function undoStoryChangeAction(_prev: StoryChangeState | null, fd: FormData): Promise<StoryChangeState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const bookId = String(fd.get("bookId") ?? "");
   const res = await undoRewrite(user.id, bookId, String(fd.get("undoTag") ?? ""));
   revalidatePath(`/books/${bookId}`);
@@ -234,7 +258,7 @@ export async function undoStoryChangeAction(_prev: StoryChangeState | null, fd: 
 
 /** Ask for a rewrite of one page while reviewing the story. */
 export async function reviewReviseAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await answerWithin("A page rewrite", () => reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? "")), LATE);
   if (!res.ok) return { message: res.message };
   revalidatePath(`/books/${String(fd.get("bookId") ?? "")}`);
@@ -247,7 +271,7 @@ export async function reviewReviseAction(_prev: EditState | null, fd: FormData):
 export interface PhotoUploadState {
   /** Set when the upload also started drawing the character. */
   drawing?: boolean;
-  /** Why drawing didn't start on its own (for example, credits). */
+  /** Why drawing didn't start on its own (for example, the free drawings are used up). */
   drawNote?: string;
   /** crop: suggested face box (fractions) when cropping would likely fix the photo. unavailable: photo checks are paused on our side (lib/ai/accountBlocked.ts): no point sending more now. */
   results: Array<{ name: string; ok: boolean; message?: string; problems?: string[]; crop?: { left: number; top: number; width: number; height: number }; unavailable?: true }>;
@@ -269,7 +293,7 @@ export async function uploadPhotosAction(_prev: PhotoUploadState | null, fd: For
       continue;
     }
     try {
-      const bytes = Buffer.from(await f.arrayBuffer());
+      const bytes = await sentPhotoBytes(f);
       const r = await answerWithin("A photo check", () => addPhoto(user.id, childId, bytes, consent), { ...LATE, problems: [] } as PhotoResult, deadline - Date.now());
       const problems = [...(r.ok ? [] : r.problems), ...(!r.ok && admin && r.detail ? [`(Admin only) ${r.detail}`] : [])];
       results.push(r.ok ? { name: f.name, ok: true, ...(r.note ? { message: r.note } : {}) } : { name: f.name, ok: false, message: r.message, problems, crop: r.crop, ...(r.unavailable ? { unavailable: true as const } : {}) });
@@ -361,7 +385,7 @@ function editPath(fd: FormData) {
 }
 
 export async function updateTextAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await updatePageText(user.id, String(fd.get("pageId") ?? ""), String(fd.get("text") ?? ""));
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
@@ -369,7 +393,7 @@ export async function updateTextAction(_prev: EditState | null, fd: FormData): P
 }
 
 export async function reviseTextAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await answerWithin("A page rewrite", () => reviseTextWithAI(user.id, String(fd.get("pageId") ?? ""), String(fd.get("instruction") ?? "")), LATE);
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
@@ -377,16 +401,17 @@ export async function reviseTextAction(_prev: EditState | null, fd: FormData): P
 }
 
 export async function artAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const mode = fd.get("mode") === "edit" ? "edit" : "redraw";
   const res = await requestNewArt(user.id, String(fd.get("pageId") ?? ""), mode, opt(fd.get("note")));
   if (!res.ok) return { message: res.message };
+  if (user.sample) await drawNext(user.id, String(fd.get("bookId") ?? ""));
   revalidatePath(editPath(fd));
   return { ok: true, message: mode === "edit" ? "Changing the picture..." : "Redrawing the picture..." };
 }
 
 export async function layoutAction(_prev: EditState | null, fd: FormData): Promise<EditState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const res = await changeLayout(user.id, String(fd.get("pageId") ?? ""), String(fd.get("layout") ?? ""), String(fd.get("textZone") ?? "bottom"));
   if (!res.ok) return { message: res.message };
   revalidatePath(editPath(fd));
@@ -403,7 +428,7 @@ export interface CoverTextState {
 
 /** The edit page's "Title and cover" form: the title, the line under it and the back cover words. */
 export async function saveTitleAndCoverAction(_prev: CoverTextState | null, fd: FormData): Promise<CoverTextState> {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   const bookId = String(fd.get("bookId") ?? "");
   const res = await updateTitleAndCover(user.id, bookId, {
     title: String(fd.get("title") ?? ""),
@@ -420,19 +445,19 @@ export async function saveTitleAndCoverAction(_prev: CoverTextState | null, fd: 
 }
 
 export async function movePageAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   await movePage(user.id, String(fd.get("pageId") ?? ""), fd.get("direction") === "up" ? "up" : "down");
   revalidatePath(`/books/${String(fd.get("bookId") ?? "")}/edit`);
 }
 
 export async function restoreVersionAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   await restoreVersion(user.id, String(fd.get("pageId") ?? ""), String(fd.get("versionId") ?? ""));
   revalidatePath(editPath(fd));
 }
 
 export async function acceptFlaggedAction(fd: FormData) {
-  const user = await getCurrentUser();
+  const user = await editorOf(fd);
   await acceptFlagged(user.id, String(fd.get("pageId") ?? ""));
   revalidatePath(editPath(fd));
 }
@@ -527,10 +552,18 @@ export async function validateExportAction(fd: FormData) {
   redirect(`/books/${bookId}/print${res.ok ? "" : `?error=${encodeURIComponent(res.message)}`}`);
 }
 
+/** Admins only (startBooklet checks): the print files as a stapled booklet for a print shop. */
+export async function makeBookletAction(fd: FormData) {
+  const user = await getCurrentUser();
+  const bookId = String(fd.get("bookId") ?? "");
+  const res = await startBooklet(user.id, String(fd.get("exportId") ?? ""));
+  redirect(`/books/${bookId}/print${res.ok ? "" : `?error=${encodeURIComponent(res.message)}`}`);
+}
+
 export async function deleteCharacterAction(fd: FormData) {
   const user = await getCurrentUser();
   const childId = String(fd.get("childId") ?? "");
   const res = await deleteCharacterSheet(user.id, String(fd.get("sheetId") ?? ""));
   revalidatePath(`/children/${childId}/character`);
-  redirect(`/children/${childId}/character?${res.ok ? "characterDeleted=1" : `deleteError=${encodeURIComponent(res.message)}`}`);
+  redirect(`/children/${childId}/character?${res.ok ? "characterDeleted=1" : `characterError=${encodeURIComponent(res.message)}`}`);
 }

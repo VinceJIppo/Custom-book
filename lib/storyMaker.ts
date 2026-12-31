@@ -20,7 +20,7 @@
 import type { GenerationJob, Prisma, StoryProject, Theme } from "@prisma/client";
 import { configHash } from "./configHash";
 import { z } from "zod";
-import { LOCK_BUSY, withMoneyLock } from "./credits/lock";
+import { LOCK_BUSY, withMoneyLock } from "./spending/lock";
 import { asCustomTheme, checkThemeText, isThemeAdmin, uniqueSlug } from "./customThemes";
 import { db } from "./db";
 import { enqueue, retryJob, type RecordedUsage } from "./jobs/queue";
@@ -81,7 +81,7 @@ const refuse = (message: string): Refusal => ({ ok: false, message });
 /** Thrown inside a save when the story or its theme changed after it was read: everything in that save is undone. */
 class StoryMovedError extends Error {}
 
-/** Admins only, checked before anything else happens, the money lock included. Then one money decision at a time for this account (lib/credits/lock.ts). */
+/** Admins only, checked before anything else happens, the money lock included. Then one money decision at a time for this account (lib/spending/lock.ts). */
 async function asAdmin<T>(userId: string, fn: () => Promise<T | Refusal>): Promise<T | Refusal> {
   if (!(await isThemeAdmin(userId))) return refuse(STORIES_ADMIN_ONLY);
   return withMoneyLock<T | Refusal>(userId, refuse(LOCK_BUSY), async () => {

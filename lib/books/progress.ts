@@ -1,4 +1,5 @@
 import { db } from "../db";
+import { NOT_BOOK_JOBS } from "../jobs/queue";
 
 export type StepState = "waiting" | "working" | "done" | "failed";
 
@@ -52,7 +53,7 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const known = opts.book;
   const [book, jobs, pages] = await Promise.all([
     known ?? db.book.findUnique({ where: { id: bookId }, select: { status: true, outline: true } }),
-    db.generationJob.findMany({ where: { bookId }, orderBy: { createdAt: "asc" }, select: { type: true, status: true, costUsd: true, error: true, attempts: true, maxAttempts: true, createdAt: true } }),
+    db.generationJob.findMany({ where: { bookId, type: { notIn: NOT_BOOK_JOBS } }, orderBy: { createdAt: "asc" }, select: { type: true, status: true, costUsd: true, error: true, attempts: true, maxAttempts: true, createdAt: true } }),
     known ? known.pages.filter((p) => p.kind === "story") : db.page.findMany({ where: { bookId, kind: "story" }, select: { imageStatus: true } }),
   ]);
   const of = (t: string) => jobs.filter((j) => j.type === t);
@@ -73,7 +74,7 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
     const steps = [
       { id: "outline", label: "Planning the story and how it begins", state: outline === "done" ? "done" : outline === "failed" ? "failed" : "working", detail: outline === "done" ? undefined : "about a minute" },
       { id: "pages", label: "Writing every page", state: outline !== "done" ? "waiting" : st(1), detail: at === 1 ? "about a minute" : undefined },
-      { id: "edit", label: "Our editor reads it and fixes anything unclear", state: outline !== "done" ? "waiting" : at >= 2 ? (book.status === "story_review" ? "done" : st(Math.min(at, 3))) : "waiting", detail: at >= 2 && book.status !== "story_review" ? "under a minute" : undefined },
+      { id: "edit", label: "Our editor polishes it", state: outline !== "done" ? "waiting" : at >= 2 ? (book.status === "story_review" ? "done" : st(Math.min(at, 3))) : "waiting", detail: at >= 2 && book.status !== "story_review" ? "under a minute" : undefined },
       { id: "ready", label: "Ready for you to read", state: book.status === "story_review" ? "done" : "waiting" },
     ] as BookProgress["steps"];
     const percent = book.status === "story_review" ? 100 : Math.round(((outline === "done" ? 1 : 0.15) + at * 0.85) / 4.5 * 100);

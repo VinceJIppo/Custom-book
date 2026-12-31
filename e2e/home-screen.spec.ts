@@ -361,6 +361,8 @@ test("a finished book has a quiet tip under it that Hide this tip hides for good
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await page.goto("/");
   await page.getByTestId("child-shelf").filter({ has: page.getByRole("heading", { level: 2, name }) }).getByRole("link", { name: "New book" }).click();
+  await expect(page.locator("html[data-code=ready]")).toHaveCount(1);
+  await page.getByTestId("no-additional-characters").check();
   await page.getByTestId("create-book").click();
   await expect(page).toHaveURL(/\/books\/\w+$/);
   const book = new URL(page.url()).pathname;

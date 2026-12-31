@@ -15,10 +15,11 @@ import { userPrefix } from "../accounts/deleteAccount";
 import { getEmailProvider } from "../providers/registry";
 import { normalizeEvidencePhoto, PhotoProblem } from "../images/process";
 import { errorMessage, log } from "../log";
-import { showsArrival, STATUS_LABELS as ORDER_STATUS_LABELS, type OrderStatus, type StatusEvent } from "../orders/status";
+import { isTestOrder, showsArrival, STATUS_LABELS as ORDER_STATUS_LABELS, type OrderStatus, type StatusEvent } from "../orders/status";
 import { checkTurnstile, hashIp, turnstileEnabled } from "../security/turnstile";
 import { CATEGORIES, isCategory, SUPPORT_STATUSES, type SupportCategory, type SupportPriority, type SupportStatus } from "./categories";
 import { brandedHtml } from "../email/layout";
+import { hideGiftKey } from "../books/giftLink";
 
 export const MAX_SUPPORT_PHOTOS = 4;
 const MESSAGE_MIN = 10;
@@ -238,7 +239,7 @@ export async function createSupportRequest(input: SupportInput): Promise<Support
           bookId: book?.id ?? null,
           message,
           details: details as Prisma.InputJsonValue,
-          fromPath: clean(input.fromPath, 200)?.startsWith("/") ? clean(input.fromPath, 200) : null,
+          fromPath: clean(input.fromPath, 200)?.startsWith("/") ? hideGiftKey(clean(input.fromPath, 200)!) : null,
           errorRef: clean(input.errorRef, 80) ?? null,
           appVersion: process.env.RENDER_GIT_COMMIT?.slice(0, 12) ?? null,
           ipHash: input.user ? null : ipHash,
@@ -419,7 +420,8 @@ export async function getSupportRequest(id: string) {
 export async function updateSupportRequest(id: string, input: { status?: string; adminNote?: string }) {
   const status = SUPPORT_STATUSES.find((s) => s === input.status);
   const data: Prisma.SupportRequestUpdateInput = {};
-  if (status) {
+  // Saving a note on a message that was resolved before doesn't resolve it again (lib/orders/lookOver.ts goes by when it was).
+  if (status && (await db.supportRequest.count({ where: { id, status: { not: status } } }))) {
     data.status = status;
     data.resolvedAt = status === "resolved" ? new Date() : null;
   }
@@ -432,7 +434,8 @@ export async function updateSupportRequest(id: string, input: { status?: string;
  * the Lulu print job, the problem, the parent's words and links to the photos (valid 7 days).
  */
 export async function luluClaimText(r: NonNullable<Awaited<ReturnType<typeof getSupportRequest>>>): Promise<string | null> {
-  if (!r.order) return null;
+  // A test order was never at Lulu.
+  if (!r.order || isTestOrder(r.order)) return null;
   const details = (r.details ?? {}) as Record<string, string>;
   const kind = CATEGORIES.damaged.asks.kind!.options.find((o) => o.value === details.kind)?.label ?? "Problem with a printed book";
   const urls = await Promise.all(((r.photoKeys as string[]) ?? []).map((k) => getStorage().signedUrl(k, 7 * 24 * 3600)));

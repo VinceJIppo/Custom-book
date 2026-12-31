@@ -5,6 +5,7 @@ import Link from "next/link";
 import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { familyDrawingsAction, familyPhotoAction, saveFamilyAction } from "@/app/people/actions";
 import { FAMILY_MAX_ROWS, photoPermissionText, RELATIONSHIP_SUGGESTIONS, WHO, whoGroups, type FamilyKind, type FamilySaved, type FamilyState, type Who } from "@/lib/family";
+import { photoAsText } from "@/lib/images/photoText";
 import { choosePhoto, MAX_UPLOAD_BYTES, megabytes, photoToSend, thumbOf, type ChosenPhoto } from "./CharacterForms";
 import { PhotoCropper, type Box } from "./PhotoCropper";
 import { PhotoDropZone, usePhotoDrop } from "./PhotoDrop";
@@ -108,7 +109,7 @@ export async function saveFamilyInSteps(fd: FormData, steps: FamilySteps, onStep
       const one = new FormData();
       one.set("childId", s.id);
       if (fd.get("consent") === "on") one.set("consent", "on");
-      one.set("photo", file, file.name);
+      one.set("photo", await photoAsText(file));
       try {
         const r = await steps.photo(one);
         if (r.photo === "added") added = true;
@@ -163,12 +164,14 @@ async function save(prev: FamilyState | null, fd: FormData, onStep?: (step: Fami
 
 /**
  * Return (or a phone's Go key) in a text box moves on to the next field instead of saving: on a
- * phone it would otherwise save the first person before the others were added. Only Save saves.
+ * phone it would otherwise save the first person before the others were added. On a choice it does
+ * nothing. Only Save saves.
  */
 function nextFieldOnEnter(e: React.KeyboardEvent<HTMLFormElement>) {
   const t = e.target as HTMLElement;
-  if (e.key !== "Enter" || !(t instanceof HTMLInputElement) || ["button", "submit", "checkbox", "radio", "file"].includes(t.type)) return;
+  if (e.key !== "Enter" || !(t instanceof HTMLInputElement) || ["button", "submit", "file"].includes(t.type)) return;
   e.preventDefault();
+  if (["checkbox", "radio"].includes(t.type)) return;
   const fields = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("input:not([type=hidden]):not([type=file]):not([disabled]), select, textarea"));
   const next = fields[fields.indexOf(t) + 1];
   if (next) next.focus();
@@ -441,7 +444,7 @@ function FamilyFormRound({ firstKind, returnTo, pets, saved = false }: FamilyFor
       </datalist>
 
       {/* While saving, nothing here changes: the save sends the rows and photos as they were. */}
-      <fieldset disabled={busy} className="contents">
+      <fieldset disabled={busy} className="min-w-0 space-y-5">
       {rows.map((r, i) => {
         const w = r.who ? WHO[r.who] : null;
         const pet = r.kind === "pet";

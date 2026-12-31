@@ -842,7 +842,7 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
     if (plan.held.length) {
       // Someone waits for the hourly check limit: the sort stays open and this screen stays, with the
       // people just made under "Saved so far" and a note by the Make area saying when the rest can be
-      // made. The queue sends their photos again by itself; the credits note counts afresh.
+      // made. The queue sends their photos again by itself; the free drawings note counts afresh.
       setHeldMake({ made: done.length - before, held: plan.held.map((h) => h.card.key) });
       setMaking(null);
       toPhase("sorting");
@@ -1269,7 +1269,7 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
       )}
 
       {/* While making, nothing here changes: the photos and answers go as they were. */}
-      <fieldset disabled={busy} className="contents">
+      <fieldset disabled={busy} className="flex min-w-0 flex-col gap-6">
         {/* After a round that stopped, or a Make that held someone back for the hourly check limit, the people saved so far stay reachable, each saying what happened. */}
         {saved.length > 0 && (
           <section className="ss-card ss-card--piped space-y-3" aria-labelledby="saved-so-far" data-testid="saved-cards">
@@ -1294,13 +1294,14 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
             </Link>
           </section>
         )}
-        <section className="space-y-4" aria-labelledby={todo.length ? "your-people" : undefined}>
+        {/* With no one to show it takes no room: only the out-of-sight next card is in it. */}
+        <section className={todo.length ? "space-y-4" : "absolute"} aria-labelledby={todo.length ? "your-people" : undefined}>
           {todo.length > 0 && (
             <h2 className="title" id="your-people">
               Your people
             </h2>
           )}
-          <ul className="space-y-4">{cardList}</ul>
+          <ul className="flex flex-col gap-4">{cardList}</ul>
         </section>
 
         <section className="space-y-4" aria-labelledby="faces-found">

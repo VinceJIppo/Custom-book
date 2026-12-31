@@ -1,6 +1,6 @@
 import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
-import { verseShape } from "../../schemas/storyText";
+import { verseShape, wordCap } from "../../schemas/storyText";
 import type { BlindRead, Outline } from "../../schemas/story";
 import { budgetText, storyBudget } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
@@ -157,12 +157,22 @@ Page layouts:
 /** The reading-level rule, as adjusted by the book's voice. */
 export function readingRule(ctx: StoryContext): string {
   const level = READING_LEVEL_RULES[ctx.options.readingLevel];
+  const beforeVerse = ctx.forVerse && verseShape(ctx.forVerse, ctx.options.readingLevel)?.proseRule;
+  if (beforeVerse) return `${level.label}: ${beforeVerse}`;
   const voice = voiceFor(ctx.options);
   const shape = verseShape(ctx.options.voice, ctx.options.readingLevel);
   const limits = shape ? ` Every line has at most ${shape.maxWordsPerLine} words, with a steady beat; at most ${shape.maxLines} lines per page.` : "";
-  const cap = voice.maxWordsPerPage?.[ctx.options.readingLevel];
+  const cap = wordCap(voice.id, ctx.options.readingLevel);
   const words = cap ? ` At most ${cap} words on any page.` : "";
   return `${level.label}: ${voice.readingLevels?.[ctx.options.readingLevel] ?? level.rule}${limits}${words}`;
+}
+
+/** The same for pages a parent asked to change. The youngest's books once had shorter pages, and a changed page should still match the rest of its book. */
+function editedPageRule(ctx: StoryContext): string {
+  const level = READING_LEVEL_RULES[ctx.options.readingLevel];
+  const cap = level.maxWords && wordCap(ctx.options.voice, ctx.options.readingLevel);
+  if (!cap) return readingRule(ctx);
+  return `${level.label}: short, simple sentences, at most ${cap} words on a page. Keep each page you change about as long as it is now, unless the parent asks for more or less.`;
 }
 
 /** Voices with an editor note want a reason said only where a child needs it, not every reason. */
@@ -370,7 +380,7 @@ function newbornSceneRule(ctx: StoryContext): string {
   return [growing, `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`].filter(Boolean).join(" ");
 }
 
-export function describeContext(ctx: StoryContext): string {
+export function describeContext(ctx: StoryContext, rule = readingRule(ctx)): string {
   const { child, theme, options } = ctx;
   const cast = ctx.cast ?? [];
   const pet = heroIsPet(child);
@@ -459,7 +469,7 @@ export function describeContext(ctx: StoryContext): string {
       : null,
     options: {
       storyPages: options.length,
-      readingLevel: readingRule(ctx),
+      readingLevel: rule,
       // With no lesson from the parent, a base story builds the trait shown on its card.
       lesson: options.lesson || child.lesson || chosenStarter(ctx)?.trait || null,
       extraInstructionsFromParent: options.instructions || null,
@@ -740,7 +750,7 @@ export function blindReaderSystemPrompt(level: ReadingLevel): string {
  * comparison with a run scored by other wording says the ruler moved too. To compare stories
  * written before and after a change, score both with one checkout's judges (scripts/story-judge.ts).
  */
-export const STORY_JUDGE_VERSION = "2026-12-06: major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules; family go by what the child calls them; a family title with its name (Aunt Lily) is never flagged";
+export const STORY_JUDGE_VERSION = "2026-12-30: ages 2 to 4 judged at 15 to 30 words a page; major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules; family go by what the child calls them; a family title with its name (Aunt Lily) is never flagged";
 
 /** The blind reader: hears only the words, never the plan, and retells the story. */
 export const BLIND_READER_SYSTEM_PROMPT = `You are a bright five-year-old's grown-up, listening to a picture book read aloud for the very first time. You have NOT seen any plan, pictures or notes: only the words below. Retell the story honestly, exactly as you understood it from the words, then list every moment where a child listening would be lost.
@@ -943,7 +953,7 @@ export function rewritePrompt(
   const n = ctx.options.length;
   const head = [
     "Here are the details for this book:",
-    describeContext(ctx),
+    describeContext(ctx, mode === "parent" ? editedPageRule(ctx) : undefined),
     "",
     "The story spine:",
     // An older plan may list a real person as "Mom Jess": the spine shows them by what they are called.
@@ -961,7 +971,7 @@ export function rewritePrompt(
   ];
   if (mode === "parent") {
     if (!edit) throw new Error("rewritePrompt: parent mode needs the parent's edit.");
-    return [...head, approvedPlan(ctx, "parent"), ...parentEditLines(edit, n), namesReminder(ctx), `Reading level: ${readingRule(ctx)}`, retryNote(problems)].filter(Boolean).join("\n");
+    return [...head, approvedPlan(ctx, "parent"), ...parentEditLines(edit, n), namesReminder(ctx), `Reading level: ${editedPageRule(ctx)}`, retryNote(problems)].filter(Boolean).join("\n");
   }
   const planned = approvedPlan(ctx, "rewrite");
   return [
@@ -1077,7 +1087,7 @@ export function revisePrompt(text: string, sceneAction: string | null, instructi
         : heroIsGrownUp(ctx.child)
           ? `${hero} is the grandchildren's ${(ctx.child.relationship ?? "grandparent").split("(")[0].trim().toLowerCase()}, a grown-up and the hero of this book${coStarsOf(ctx).length ? ` with ${coStarNames(ctx).join(" and ")}` : ""}: Mom, Dad, Aunt and Uncle are the grandchildren's parents and family, never ${hero}'s.`
           : "",
-    `Reading level: ${readingRule(ctx)}`,
+    `Reading level: ${editedPageRule(ctx)}`,
     voiceBlock(ctx),
     "Keep the page in this voice unless the parent's request asks for something different.",
     characters.length ? `Characters (keep each one's kind and the same names): ${characters.map((c) => `${c.name}: ${c.species}`).join("; ")}` : "",
