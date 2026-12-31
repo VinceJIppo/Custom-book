@@ -8,7 +8,7 @@ import { giveChangeBack, givesChangeBack } from "../books/paid";
  * Jobs that spend money on AI. Blocking an account stops these; clean-up, orders, print files
  * and collecting overnight pictures already paid for always run.
  */
-export const AI_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "book.set", "book.check", "book.cover", "book.batch", "page.illustrate", "page.edit", "page.revise", "character.sheet", "character.bible", "sample.make", "story.draft"];
+export const AI_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "book.set", "book.check", "book.cover", "book.batch", "page.illustrate", "page.edit", "page.revise", "character.sheet", "character.bible", "sample.make", "sample.voice", "story.draft"];
 export const AI_JOB_SET = new Set<string>(AI_JOBS);
 
 /**

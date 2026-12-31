@@ -6,6 +6,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 import { makeAllSamples, makeSample, startSampleOver, trySampleAgain, type SampleResult } from "@/lib/samples/make";
 import { publishSample, takeSampleDown } from "@/lib/samples/publish";
+import { readSamples } from "@/lib/samples/reading";
 
 export type SampleFormState = { ok: boolean; message: string } | null;
 export type SampleAction = (prev: SampleFormState, fd: FormData) => Promise<SampleFormState>;
@@ -27,4 +28,6 @@ export const makeAllSamplesAction: SampleAction = async (_prev, fd) => forAdmin(
 export const trySampleAgainAction: SampleAction = async (_prev, fd) => forAdmin(fd, "", trySampleAgain);
 export const startSampleOverAction: SampleAction = async (_prev, fd) => forAdmin(fd, "", startSampleOver);
 export const publishSampleAction: SampleAction = async (_prev, fd) => forAdmin(fd, "Published.", publishSample);
+/** One story's recordings, or everyone's when the form names none. */
+export const readSamplesAction: SampleAction = async (_prev, fd) => forAdmin(fd, "", (story) => readSamples(story || undefined));
 export const takeSampleDownAction: SampleAction = async (_prev, fd) => forAdmin(fd, "It is off the site.", takeSampleDown);

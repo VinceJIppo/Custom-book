@@ -9,6 +9,7 @@ imports outside each vendor's folder (`lib/providers/anthropic`, `gemini`, `open
 |---|---|---|
 | StoryProvider | Mock, Anthropic (Claude) | Story spine, setup agent (the opening), manuscript, editor review and rewrite, art direction, text rewrites, Character Bible, Custom Theme drafts |
 | ImageProvider | Mock, **Gemini** (default), OpenAI | Character sheets, page art, picture edits |
+| SpeechProvider | Mock (a tone), **Gemini** | AI voices reading the published sample books |
 | Upscaler | Mock, Sharp (local) | Exact print pixels at 300 ppi |
 | VisionProvider | Mock, Anthropic (Claude) | One-face photo check; page check (likeness to the character, and words versus picture) |
 | ModerationProvider | Mock (word list), Anthropic | Parent free text: favorites, notes, themes, instructions |
@@ -62,6 +63,30 @@ Adapter: `lib/providers/gemini/image.ts` (raw HTTP, no SDK).
   every page in the house style. Estimates and the money set aside for a book follow this
   setting (`auto` is priced as 4K, the most it can choose) and `GEMINI_IMAGE_MODEL`
   (`lib/cost/pictures.ts`).
+
+## Google Gemini: AI voices (sample books only)
+
+Adapter: `lib/providers/gemini/speech.ts` (raw HTTP). Docs read, and four real voices made with it, on **2026-12-31**:
+each read 117 words in 50 to 59 seconds of sound and took 12 to 15 seconds to make.
+
+- **Google's age rule is an open question.** Its Gemini API terms (effective March 23, 2026) say the services may not be
+  used in a site "directed towards or is likely to be accessed by individuals under the age of 18". The recordings are
+  made ahead and no visitor's own words or taps reach Google, but a button children press to hear a story may well
+  count. Ask Google or a lawyer. The same line covers the pictures.
+- **Where they are used:** "Friendly" (Achird) reads every published sample book (`lib/samples/reading.ts`), and
+  `/admin/voices` lets admins compare four. Customers' own books are read by their phone or computer, and nothing in
+  them is sent for a voice.
+- **Request:** the same Interactions endpoint (v1beta only), model `gemini-3.8-flash-tts`. The words, the style
+  ("warm and gentle, speaking slowly") and the voice go in separate fields, and `store: false` is always sent.
+- **What is sent:** only published sample books' words, whose people are made up.
+- **Answer:** asked for as a 64 kbps MP3 (about 0.5 MB a minute), which Google's API reference lists but which hasn't been
+  tried with a real key. If it is refused, the default is used, which has: a WAV file (24 kHz, mono, 16-bit: about 2.9 MB
+  a minute) with Google's "made with AI" note after the sound.
+- **Price:** $18 per 1M audio tokens and $1 per 1M text tokens from January 1, 2027 (half that before), at 25 tokens a
+  second: $0.0045 for ten seconds. Each recording is made once for its words and kept in private
+  storage: about $0.25 for a sample book, and nothing for playing it.
+- **Copying a real person's voice** (Google's voice replication) is not built. It needs a 10 to 30 second recording and
+  the same adult reading Google's consent sentence, with at most 200 saved voices in a project.
 
 ## OpenAI GPT Image: images (comparison / alternative)
 

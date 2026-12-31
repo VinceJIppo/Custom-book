@@ -4,6 +4,7 @@ import { db } from "../db";
 import { errorMessage, log } from "../log";
 import { SAMPLES_EMAIL } from "../samples/account";
 import type { Usage } from "../providers/types";
+import type { NotYetError } from "./types";
 
 /**
  * DB-backed job queue. Jobs survive restarts and page refreshes. Workers claim
@@ -27,6 +28,7 @@ export type JobType =
   | "character.sheet"
   | "character.bible"
   | "sample.make"
+  | "sample.voice"
   | "book.export"
   | "export.validate"
   | "export.booklet"
@@ -257,6 +259,27 @@ export async function fail(
     { attempt: job.attempts },
   );
   return retry;
+}
+
+/** Puts a job back for later without using one of its tries. What it bought before it had to wait is charged. */
+export async function putBack(job: GenerationJob, err: NotYetError) {
+  const usage = (err as { usage?: Usage }).usage;
+  if (usage?.costUsd) await recordCost(job.userId, usage.costUsd, { bookId: job.bookId, jobId: job.id, note: job.type });
+  await db.generationJob.updateMany({
+    where: { id: job.id, status: "running", lockedBy: job.lockedBy },
+    data: {
+      status: "queued",
+      error: err.message || null,
+      runAfter: new Date(Date.now() + err.waitMs),
+      payload: err.payload,
+      attempts: { decrement: 1 },
+      costUsd: { increment: usage?.costUsd ?? 0 },
+      usage: usage ? withPriorDraws(job, usage) : undefined,
+      lockedBy: null,
+      lockedUntil: null,
+    },
+  });
+  if (err.message) log.info(`Job ${job.type} ${job.id} goes on in ${Math.round(err.waitMs / 1000)}s: ${err.message}`);
 }
 
 /**

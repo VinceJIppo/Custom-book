@@ -11,6 +11,7 @@ import { db } from "../db";
 import { waitsForApproval } from "../books/paid";
 import { READY_MAX_PEOPLE } from "../family";
 import { SAMPLES_EMAIL } from "../samples/account";
+import { sampleReadings } from "../samples/reading";
 import { redrawing, sampleState } from "../samples/state";
 import { HOUSE_STYLE } from "../schemas/theme";
 
@@ -152,9 +153,10 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
       const state = opts.admin ? await sampleState(id) : null;
       if (!state?.draft) return null;
       const { at, draft, book, live } = state;
+      const [reading] = await sampleReadings(id);
       return {
-        busy: at === "making" || redrawing(state),
-        stamp: stampOf([at, draft.round, ms(draft.updatedAt), book ? `${book.status}:${ms(book.updatedAt)}` : "", ...(book?.pages ?? []).map((p) => `${p.id}:${p.imageStatus}:${ms(p.updatedAt)}`), ...live.map((j) => j.id)]),
+        busy: at === "making" || redrawing(state) || reading?.at === "making",
+        stamp: stampOf([at, reading?.at ?? "", String(!!reading?.waiting), draft.round, ms(draft.updatedAt), book ? `${book.status}:${ms(book.updatedAt)}` : "", ...(book?.pages ?? []).map((p) => `${p.id}:${p.imageStatus}:${ms(p.updatedAt)}`), ...live.map((j) => j.id)]),
       };
     }
     case "story": {

@@ -95,6 +95,10 @@ See **DEPLOY.md**: Cloudflare (domain and R2 storage), Render (web app, worker, 
   limits. Admins (`ADMIN_EMAILS`) never have to buy first and have no allowance or change limits.
   **/admin/stories** (Story counts) says how many stories each account has had written
   (`lib/books/storyCounts.ts`), deleted books' included.
+  On a published sample book, Read plays recordings of Google's "Friendly" voice, made once by the worker
+  (`lib/samples/reading.ts`): **/admin/samples** starts them for the ones without, and publishing starts
+  them by itself. Every other book is read by the phone or computer. **/admin/voices** (Reading voices)
+  compares four AI voices (`lib/samples/voices.ts`). Google's age rule for them is in `PROVIDERS.md`.
   **/admin/users** has **Reset today's limit** for any account that spent today: its spend and books
   started count from zero for the rest of the day (UTC), with nothing deleted from the spend log.
 

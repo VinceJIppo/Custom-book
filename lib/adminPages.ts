@@ -64,6 +64,11 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
     purpose: "The sample book for every story. Make one, look it over, then publish it for everyone to read.",
   },
   {
+    href: "/admin/voices",
+    label: "Reading voices",
+    purpose: "Compare AI voices reading the start of a sample book.",
+  },
+  {
     href: "/admin/support",
     label: "Support",
     purpose: "Requests from the contact page, most urgent and oldest first, with their status.",

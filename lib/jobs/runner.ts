@@ -6,6 +6,7 @@ import {
   complete,
   extendLease,
   fail,
+  putBack,
   reclaimExpired,
   type JobType,
   type RecordedUsage,
@@ -20,6 +21,7 @@ import { isPayer } from "../payments/payer";
 import { BUY_FIRST, giveChangeBack, givesChangeBack, isBookPaid, mustPayFirst, stopUnpaidBook } from "../books/paid";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
 import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
+import { NotYetError } from "./types";
 import { handlers } from "./handlers";
 import { errorMessage, log } from "../log";
 import { CostCeilingError, type Usage } from "../providers/types";
@@ -118,6 +120,7 @@ export async function runJob(job: GenerationJob) {
     if (handedBack.has(job.id)) return;
     // A print render the memory watch stopped didn't fail: it waits for memory, without using a try.
     if ((err as { memoryStop?: boolean }).memoryStop && (await waitForMemory(job))) return;
+    if (err instanceof NotYetError) return await putBack(job, err);
     if (err instanceof CostCeilingError) {
       log.warn(`Job ${job.type} ${job.id} stopped at its cost ceiling`, { jobId: job.id, type: job.type, capUsd: err.capUsd, spentUsd: err.spentUsd, earlierTriesUsd: job.costUsd });
     }
