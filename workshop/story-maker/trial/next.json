@@ -1,33 +1,31 @@
 {
-  "number": 7,
+  "number": 8,
   "step": "family",
   "story": "littlest-hat",
   "families": [
     {
       "hero": {
-        "name": "Rosie",
-        "pronouns": "she"
+        "name": "Eli",
+        "pronouns": "he"
       },
       "cast": [
         {
           "kind": "grownup",
-          "name": "Hannah",
+          "name": "Jo",
           "nickname": "Mama",
           "relationship": "Mom",
           "pronouns": "she"
         },
         {
-          "kind": "grownup",
-          "name": "Desmond",
-          "nickname": "Daddy",
-          "relationship": "Dad",
+          "kind": "child",
+          "name": "Theo",
+          "age": 5,
           "pronouns": "he"
         }
       ],
       "dreams": [
-        "A vet",
-        "Someone kind",
-        "A firefighter"
+        "A teacher",
+        "Seeing the whole world"
       ]
     }
   ]
