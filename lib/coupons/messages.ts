@@ -9,7 +9,8 @@ export interface CouponMessage {
 
 /**
  * Whole messages an admin can send with a coupon for a test order or a free book, the long one first. None for
- * the other kinds, which go out with one line. No longer than what a coupon's code is looked for in
+ * the other kinds, which go out with one line. Signing in from the link saves the coupon by itself; only someone
+ * who already was has to press Save coupon. No longer than what a coupon's code is looked for in
  * (CODE_TEXT_MAX), so people can paste one at checkout.
  */
 export function couponMessages(c: CouponTerms, url: string): CouponMessage[] {
@@ -21,7 +22,7 @@ export function couponMessages(c: CouponTerms, url: string): CouponMessage[] {
 
 This link gives you a free test book: ${url}
 
-1. Open it, sign in with your email and tap Save coupon.
+1. Open it and sign in with your email. If you see Save coupon, tap it.
 2. Pick a story and add your child. A clear photo of their face works best.
 3. Read the story when it's ready, then look through the finished pictures.
 
@@ -33,7 +34,7 @@ If anything is confusing, looks wrong or makes you smile, tap Send feedback at t
         name: "short text",
         text: `Want to help me test StoryStar? It makes picture books starring your own child. This link gives you a free test book to read on your phone (nothing gets printed or mailed): ${url}
 
-Sign in with your email, tap Save coupon and make a book. If anything seems off, or you love something, tap Send feedback at the bottom of the screen. Please be honest!`,
+Sign in with your email and make a book. If anything seems off, or you love something, tap Send feedback at the bottom of the screen. Please be honest!`,
       },
     ];
   if (c.kind === "book")
@@ -44,7 +45,7 @@ Sign in with your email, tap Save coupon and make a book. If anything seems off,
 
 This link covers one free hardcover book${c.shipping ? " and standard shipping" : ", and you only pay for shipping"}: ${url}
 
-1. Open it, sign in with your email and tap Save coupon.
+1. Open it and sign in with your email. If you see Save coupon, tap it.
 2. Pick a story, add your child and place the order. A clear photo of their face works best.
 3. Read the story when it's ready, then look through the finished pictures. You'll have ${LOOK_OVER_HOURS} hours to check the finished book before it goes to the printer.
 
@@ -54,7 +55,7 @@ ${c.shipping ? "There's nothing to pay unless you want faster delivery or more c
         name: "short text",
         text: `I'd love to give you a free StoryStar book! It's a printed picture book starring your own child. This link covers the book${c.shipping ? " and standard shipping" : ", and you only pay for shipping"}: ${url}
 
-Sign in with your email, tap Save coupon and pick a story. You'll have ${LOOK_OVER_HOURS} hours to check the finished book before it goes to the printer.`,
+Sign in with your email and pick a story. You'll have ${LOOK_OVER_HOURS} hours to check the finished book before it goes to the printer.`,
       },
     ];
   return [];

@@ -103,8 +103,11 @@ test("a coupon for a test order or a free book comes with two texts to send", as
       await page.evaluate(() => navigator.clipboard.writeText(""));
       await page.reload();
       await share.getByRole("button", { name: button }).click();
-      await expect(share.getByTestId("gift-share-said")).toHaveText("Copied. Paste it into a text or an email.");
+      await expect(share.getByTestId("gift-share-said")).toHaveText("Copied the long text. Paste it into a text or an email.");
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(long.text);
+      await share.getByTestId("gift-copy").click();
+      await expect(share.getByTestId("gift-share-said")).toHaveText("Copied the link. Paste it into a text or an email.");
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   }

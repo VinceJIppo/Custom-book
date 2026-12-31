@@ -32,24 +32,24 @@ export function GiftShare({ url, title, text, messages = [] }: { url: string; ti
     }
   };
   const send = () => share({ title, text, url }, () => setSaid("Your phone couldn't open its share sheet. Copy the link instead."));
-  const copyMessage = async (message: string) => {
+  const copyMessage = async (m: { name: string; text: string }) => {
     setByHand("");
     try {
-      await navigator.clipboard.writeText(message);
-      setSaid("Copied. Paste it into a text or an email.");
+      await navigator.clipboard.writeText(m.text);
+      setSaid(`Copied the ${m.name}. Paste it into a text or an email.`);
     } catch {
-      setByHand(message);
+      setByHand(m.text);
       setSaid("Copy it from the box below.");
       requestAnimationFrame(() => handRef.current?.select());
     }
   };
   // The link is in the message, so it isn't sent beside it as well.
-  const sendMessage = (message: string) => (canShare ? share({ title, text: message }, () => void copyMessage(message)) : copyMessage(message));
+  const sendMessage = (m: { name: string; text: string }) => (canShare ? share({ title, text: m.text }, () => void copyMessage(m)) : copyMessage(m));
   const copy = async () => {
     setByHand("");
     try {
       await navigator.clipboard.writeText(url);
-      setSaid("Copied. Paste it into a text or an email.");
+      setSaid(messages.length ? "Copied the link. Paste it into a text or an email." : "Copied. Paste it into a text or an email.");
     } catch {
       // No clipboard here (an older browser): the link is selected, ready to copy by hand.
       boxRef.current?.focus();
@@ -66,7 +66,7 @@ export function GiftShare({ url, title, text, messages = [] }: { url: string; ti
       </label>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         {messages.map((m, i) => (
-          <button key={m.name} type="button" onClick={() => sendMessage(m.text)} disabled={!ready} className={`ss-btn ${i ? "ss-btn--secondary" : "ss-btn--primary"}`}>
+          <button key={m.name} type="button" onClick={() => sendMessage(m)} disabled={!ready} className={`ss-btn ${i ? "ss-btn--secondary" : "ss-btn--primary"}`}>
             {canShare ? "Send" : "Copy"} {m.name}
           </button>
         ))}
