@@ -129,7 +129,8 @@ Order form -> shipping options (printer price + your margin + card fee = one tot
   (`/coupon/<code>`). It is saved on the account and comes off the next order: one whole book (with or without
   shipping), money off, or a part of the books' price. An order it covers in full skips Stripe and is paid as it
   is placed (`paymentProvider` "coupon"); you pay the printer. Refunding an order gives its coupon back. On the live
-  site a coupon needs Lulu production, and one that doesn't cover everything needs live Stripe keys.
+  site a coupon needs Lulu production, and one that doesn't cover everything needs live Stripe keys. The texts to
+  send with a test order or a free book are in `lib/coupons/messages.ts`.
 - **Test orders:** a coupon of the kind "Test order" pays for everything and places an order with the practice
   printer (`lib/providers/print/practice.ts`, `Order.provider` "test") instead of Lulu. The story and pictures are
   really made (and cost what they cost), the parent approves the book, and the order goes on to "delivered" one step

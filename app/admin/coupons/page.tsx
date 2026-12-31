@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackToAdmin } from "@/app/admin/BackToAdmin";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { Disclosure } from "@/components/Disclosure";
 import { EmailText } from "@/components/EmailText";
 import { GiftShare } from "@/components/gift/GiftShare";
 import { isAdminEmail } from "@/lib/admin";
+import { couponMessages } from "@/lib/coupons/messages";
 import { COUPON_DAYS, COUPON_LIMITS, couponUrl, listCoupons, type CouponState } from "@/lib/coupons/service";
 import { couponLabel, couponPath, showCode } from "@/lib/coupons/rules";
 import { formatMoney } from "@/lib/orders/pricing";
@@ -34,6 +36,7 @@ export default async function AdminCoupons({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const [coupons, times] = await Promise.all([listCoupons(), viewerTimes()]);
   const shown = coupons.find((c) => c.id === sp.show && c.state === "on");
+  const messages = shown ? couponMessages(shown, couponUrl(shown.code)) : [];
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <BackToAdmin />
@@ -55,7 +58,20 @@ export default async function AdminCoupons({ searchParams }: { searchParams: Pro
               For {shown.note}: {couponLabel(shown)}. The code is <span className="whitespace-nowrap font-semibold text-ink">{showCode(shown.code)}</span>.
             </p>
           </div>
-          <GiftShare key={shown.id} url={couponUrl(shown.code)} title="A StoryStar coupon" text={shown.kind === "test" ? "Here is a coupon to test StoryStar with. You can make a whole picture book and order it, and nothing is printed or sent. Tap to use it:" : `Here is a coupon for a picture book starring your child. ${couponLabel(shown)}. Tap to use it:`} />
+          <GiftShare key={shown.id} url={couponUrl(shown.code)} title="A StoryStar coupon" text={`Here is a coupon for a picture book starring your child. ${couponLabel(shown)}. Tap to use it:`} messages={messages} />
+          {messages.length > 0 && (
+            <Disclosure key={`texts-${shown.id}`} summary="Read both texts" summaryClassName="ss-summary" testId="coupon-texts">
+              <div className="mt-3 space-y-4">
+                <p className="text-ink-muted">You can change the words in your message before you send it.</p>
+                {messages.map((m) => (
+                  <div key={m.name}>
+                    <h3 className="label first-letter:uppercase">{m.name}</h3>
+                    <p className="ss-note mt-1 whitespace-pre-line break-words">{m.text}</p>
+                  </div>
+                ))}
+              </div>
+            </Disclosure>
+          )}
           <p className="body-s text-ink-muted">
             {shown.kind === "test" ? `It works for ${shown.maxUses === 1 ? "one test order" : `${shown.maxUses} test orders`}, whoever places them` : shown.maxUses === 1 ? "The first person to buy with it uses it up" : `The first ${shown.maxUses} people to buy with it use it up`}, so send it only to who it&apos;s for.{" "}
             <Link href={couponPath(shown.code)} className="ss-link">

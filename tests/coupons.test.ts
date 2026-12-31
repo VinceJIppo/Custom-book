@@ -9,9 +9,10 @@ import { createCouponAction, setCouponOffAction } from "@/app/admin/coupons/acti
 import { saveCouponAction } from "@/app/coupon/[code]/actions";
 import CouponPage from "@/app/coupon/[code]/page";
 import { emailKeyHash } from "@/lib/accounts/emailKey";
+import { couponMessages } from "@/lib/coupons/messages";
 import { CODE_ALPHABET, codeFrom, codeInPath, couponCents, couponLabel, couponPath, readCode, showCode, type CouponBasket } from "@/lib/coupons/rules";
 import { resetConfigCache } from "@/lib/config";
-import { couponFor, createCoupon, dropSavedCoupon, holdCoupon, listCoupons, saveCoupon, savedCoupon, setCouponOff, spendCoupon } from "@/lib/coupons/service";
+import { couponFor, couponUrl, createCoupon, dropSavedCoupon, holdCoupon, listCoupons, saveCoupon, savedCoupon, setCouponOff, spendCoupon } from "@/lib/coupons/service";
 import { db } from "@/lib/db";
 import { makeUser, resetDb } from "./helpers";
 
@@ -273,6 +274,32 @@ describe("its pages", () => {
     await setCouponOff({ email: ADMIN }, c.id, true);
     expect(await adminPage({ show: c.id })).not.toContain('data-testid="coupon-share"');
     expect(await adminPage()).toContain("Turned off.");
+  });
+
+  it("has a long and a short text ready for a test order and a free book, with the link in them", async () => {
+    for (const [terms, says, never] of [
+      [{ kind: "test" }, ["free test book", "Send feedback"], ["hardcover"]],
+      [{ kind: "book", shipping: true }, ["and standard shipping:"], ["Send feedback", "only pay for shipping"]],
+      [{ kind: "book", shipping: false }, ["you only pay for shipping:"], ["Send feedback", "standard shipping", "nothing to pay"]],
+    ] as const) {
+      const c = await make({ ...terms });
+      const messages = couponMessages(c, couponUrl(c.code));
+      expect(messages.map((m) => m.name)).toEqual(["long text", "short text"]);
+      for (const { text } of messages) {
+        for (const s of says) expect(text).toContain(s);
+        for (const s of never) expect(text).not.toContain(s);
+        expect(text.split(couponUrl(c.code))).toHaveLength(2);
+        // The whole message can be pasted at checkout.
+        expect(readCode(text)).toBe(c.code);
+        expect(text).not.toMatch(/[\u2013\u2014]|undefined|null/);
+      }
+      const page = await adminPage({ show: c.id });
+      expect(page).toContain("Read both texts");
+      expect(page.match(/ss-btn--primary/g)).toHaveLength(1);
+    }
+    const off = await make({ kind: "amount", amount: "5" });
+    expect(couponMessages(off, couponUrl(off.code))).toEqual([]);
+    expect(await adminPage({ show: off.id })).not.toContain("Read both texts");
   });
 
   it("isn't there for anyone else", async () => {
