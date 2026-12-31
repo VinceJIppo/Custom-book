@@ -156,6 +156,12 @@ for (const theme of ["daytime", "bedtime"] as const) {
       await fourth.getByLabel("Family member 4: hair color").selectOption("dark-brown");
       await fourth.getByLabel("Family member 4: eye color").selectOption("brown");
       await fourth.getByRole("radiogroup", { name: "Family member 4: skin tone" }).getByRole("radio", { name: "Light olive" }).check();
+      // An iPhone's own style gives every radio button 16px by 16px, under everything the site says.
+      await page.evaluate(() => {
+        const s = document.createElement("style");
+        s.textContent = '@layer iphone { input[type="radio"], input[type="checkbox"] { width: 16px; height: 16px } }';
+        document.head.prepend(s);
+      });
       // Color samples from light to deep, big enough to tap, with the chosen one's name beside the label.
       await expect(fourth.getByTestId("skin-tone-name")).toHaveText("Light olive");
       const samples = await fourth.locator("input[name^=babySkinTone_]").evaluateAll((all) => all.map((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, color: getComputedStyle(el, "::before").backgroundColor })));
@@ -163,7 +169,17 @@ for (const theme of ["daytime", "bedtime"] as const) {
       expect(new Set(samples.map((s) => s.color)).size).toBe(11);
       const light = samples.map((s) => s.color.match(/\d+/g)!.slice(0, 3).reduce((n, c, i) => n + Number(c) * [0.2126, 0.7152, 0.0722][i], 0));
       expect(light).toEqual([...light].sort((a, b) => b - a));
-      for (const s of samples) expect(Math.min(s.w, s.h)).toBeGreaterThanOrEqual(44);
+      const sizes = () => fourth.locator("input[name^=babySkinTone_]").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map((r) => [r.width, r.height]));
+      for (const width of [320, 667, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const [w, h] of await sizes()) {
+          expect(Math.min(w, h)).toBeGreaterThanOrEqual(44);
+          expect(Math.abs(w - h)).toBeLessThan(1);
+        }
+      }
+      // Return on a sample keeps it and saves nothing.
+      await fourth.getByRole("radio", { name: "Light olive" }).press("Enter");
+      await expect(fourth.getByTestId("skin-tone-name")).toHaveText("Light olive");
       // The rows and the buttons under them keep their space.
       const box = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
       const [row, add] = [await box(fourth), await box(page.getByTestId("add-someone"))];

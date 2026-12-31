@@ -164,12 +164,14 @@ async function save(prev: FamilyState | null, fd: FormData, onStep?: (step: Fami
 
 /**
  * Return (or a phone's Go key) in a text box moves on to the next field instead of saving: on a
- * phone it would otherwise save the first person before the others were added. Only Save saves.
+ * phone it would otherwise save the first person before the others were added. On a choice it does
+ * nothing. Only Save saves.
  */
 function nextFieldOnEnter(e: React.KeyboardEvent<HTMLFormElement>) {
   const t = e.target as HTMLElement;
-  if (e.key !== "Enter" || !(t instanceof HTMLInputElement) || ["button", "submit", "checkbox", "radio", "file"].includes(t.type)) return;
+  if (e.key !== "Enter" || !(t instanceof HTMLInputElement) || ["button", "submit", "file"].includes(t.type)) return;
   e.preventDefault();
+  if (["checkbox", "radio"].includes(t.type)) return;
   const fields = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("input:not([type=hidden]):not([type=file]):not([disabled]), select, textarea"));
   const next = fields[fields.indexOf(t) + 1];
   if (next) next.focus();

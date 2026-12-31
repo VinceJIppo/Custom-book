@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { BABY_EYE_COLORS, BABY_HAIR, BABY_HAIR_COLORS, BABY_HAIR_TEXTURES, BABY_SKIN_TONES } from "@/lib/schemas/child";
 
 /** The baby fields' form names, before any row suffix. */
@@ -52,6 +52,12 @@ export function BabyLookFields({
 }) {
   const [hair, setHair] = useState(defaults.babyHair ?? "");
   const [tone, setTone] = useState(defaults.babySkinTone ?? "");
+  const tones = useRef<HTMLDivElement>(null);
+  // A tap before the page's code ran ticked a sample without telling it: the name says what is ticked.
+  useEffect(() => {
+    const ticked = tones.current?.querySelector<HTMLInputElement>("input:checked");
+    if (ticked) setTone(ticked.value);
+  }, []);
   const group = (what: string) => (label ? `${label}: ${what.toLowerCase()}` : what);
   return (
     <>
@@ -102,7 +108,7 @@ export function BabyLookFields({
         <span className="body-s ml-2 text-ink-muted" aria-hidden="true" data-testid="skin-tone-name">
           {tone in BABY_SKIN_TONES ? BABY_SKIN_TONES[tone as keyof typeof BABY_SKIN_TONES].label : "Pick the closest"}
         </span>
-        <div className="-ml-1 mt-1 grid max-w-[19rem] grid-cols-6 gap-1" role="radiogroup" aria-label={group("Skin tone")}>
+        <div className="-ml-1 mt-1 grid max-w-[19rem] grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1" ref={tones} role="radiogroup" aria-label={group("Skin tone")}>
           {Object.entries(BABY_SKIN_TONES).map(([v, s]) => (
             <input
               key={v}

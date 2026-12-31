@@ -1294,13 +1294,14 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
             </Link>
           </section>
         )}
-        <section className="space-y-4" aria-labelledby={todo.length ? "your-people" : undefined}>
+        {/* With no one to show it takes no room: only the out-of-sight next card is in it. */}
+        <section className={todo.length ? "space-y-4" : "absolute"} aria-labelledby={todo.length ? "your-people" : undefined}>
           {todo.length > 0 && (
             <h2 className="title" id="your-people">
               Your people
             </h2>
           )}
-          <ul className="space-y-4">{cardList}</ul>
+          <ul className="flex flex-col gap-4">{cardList}</ul>
         </section>
 
         <section className="space-y-4" aria-labelledby="faces-found">
