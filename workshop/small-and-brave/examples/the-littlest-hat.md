@@ -84,7 +84,7 @@ Recommendation: keep it in prose. Every family brings a different name and diffe
 
 ## In the App
 
-Built on the workshop branch on 2026-12-31. Not on the live site yet.
+Built and put on the live site on 2026-12-31.
 
 - **The words are kept, not rewritten.** Every book has the approved words with the family's own names in (`themes/littlest-hat.json`, `lib/books/approvedWords.ts`). The other stories are written fresh for each family. This one is not.
 - **New words only where they are needed:** a family's own dreams, the sentence on page 15 that names them, and anything the parent types in the notes.
@@ -94,4 +94,4 @@ Built on the workshop branch on 2026-12-31. Not on the live site yet.
 - **16 pages, as approved.** The other books have 20, which fills a hardcover exactly. This one ends with three extra designed pages: one to draw on and two with a pattern.
 - **Tried with the real writer** on 2026-12-31, for two families: `../littlest-hat-real-run.md`. Its card pictures are painted too ($0.10).
 - **Its sample book** is ready to make: Rosie with Mama and Daddy, in the approved words. The button is on the Sample books page once the story is live, for about $3.70 by the app's own estimate.
-- **Still to do, with the owner's OK:** going live, then making and publishing the sample.
+- **Still to do:** the owner makes, reads and publishes the sample on the Sample books page.

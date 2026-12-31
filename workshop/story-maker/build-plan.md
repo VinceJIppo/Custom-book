@@ -4,7 +4,7 @@
 - **Phase 1:** built, and reviewed twice by a fresh reader. Every built-in story's prompts are unchanged. The real test ran twice, for $3.67 in all. The owner chose the outlined story, and the fixes from the first round worked. See the `notes.md` files in `phase-1/results/`. **Phase 1 is done.**
 - **Phases 2, 3 and 4:** built on the workshop branch on 2026-12-23, reviewed twice by fresh readers, and tested offline on desktop and phone, in Daytime and Bedtime.
 - **The real story, idea to test book:** done on 2026-12-23 and 24, for $2.11 with two rounds of changes and two test books. Every step worked the first time. Fresh readers gave the first book 6 out of 10. After a second round of changes and better instructions, four blind readers all preferred the second book and gave it 7 to 7.5. See `trial/notes.md`.
-- **Not on the live site.** That needs the owner's OK.
+- **On the live site since 2026-12-31,** for admins only. The two GitHub test runs are finished and removed, so the key they used can be deleted.
 
 ## The Short Version
 
