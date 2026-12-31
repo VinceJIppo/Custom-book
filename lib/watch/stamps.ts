@@ -155,7 +155,7 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
       const [reading] = await sampleReadings(id);
       return {
         busy: at === "making" || redrawing(state) || reading?.at === "making",
-        stamp: stampOf([at, reading?.at ?? "", draft.round, ms(draft.updatedAt), book ? `${book.status}:${ms(book.updatedAt)}` : "", ...(book?.pages ?? []).map((p) => `${p.id}:${p.imageStatus}:${ms(p.updatedAt)}`), ...live.map((j) => j.id)]),
+        stamp: stampOf([at, reading?.at ?? "", String(!!reading?.waiting), draft.round, ms(draft.updatedAt), book ? `${book.status}:${ms(book.updatedAt)}` : "", ...(book?.pages ?? []).map((p) => `${p.id}:${p.imageStatus}:${ms(p.updatedAt)}`), ...live.map((j) => j.id)]),
       };
     }
   }

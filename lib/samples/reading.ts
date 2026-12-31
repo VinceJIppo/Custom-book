@@ -10,11 +10,11 @@ import { createHash } from "node:crypto";
 import type { GenerationJob, Prisma } from "@prisma/client";
 import { wordsAt, type BookView, type Spot } from "../books/viewTypes";
 import { db } from "../db";
-import { enqueue, retryJob } from "../jobs/queue";
-import type { JobOutcome } from "../jobs/types";
+import { enqueue } from "../jobs/queue";
+import { NotYetError, type JobOutcome } from "../jobs/types";
 import { geminiSpeechUsd } from "../providers/gemini/speech";
 import { getSpeechProvider } from "../providers/registry";
-import type { Sound } from "../providers/speech/types";
+import { SpeechBusyError, type Sound } from "../providers/speech/types";
 import { afterPaid, PermanentProviderError, sumUsage, type Usage } from "../providers/types";
 import { getStorage } from "../storage";
 import { samplesUser } from "./account";
@@ -25,10 +25,16 @@ import type { SampleResult } from "./make";
 export const SAMPLE_VOICE = "Achird";
 export const STYLE = "warm and gentle, speaking slowly";
 
-/** Pages asked for at once: Google limits how many a minute, and books can be read side by side. */
+/** Pages asked for at once. Google limits how many a minute, so one book is recorded at a time. */
 const AT_ONCE = 2;
-/** A minute with too many requests is waited out (backoffMs), and each try goes on from the pages already there. */
+/** How long a book waits before it looks again whether it is its turn. */
+const TURN_MS = 30_000;
+/** Each try goes on from the pages already there. */
 const TRIES = 8;
+/** Google saying "too many requests" isn't a failed try. The waits in a row that brought no page grow to an hour, and this many cover a used-up day. */
+const BUSY_WAITS = 30;
+/** Times one page is made when its length is wrong. Every one costs money, so after these an admin decides. */
+const TAKES = 3;
 
 const hash = (of: unknown[]) => createHash("sha256").update(JSON.stringify(of)).digest("hex").slice(0, 32);
 const countWords = (s: string) => s.split(/\s+/).filter(Boolean).length;
@@ -73,6 +79,8 @@ export interface SampleReading {
   at: "none" | "making" | "stopped" | "read";
   /** Why making them stopped. */
   problem: string | null;
+  /** Being made, and waiting because Google had too many requests. */
+  waiting: boolean;
   /** About what making its recordings costs. */
   usd: number;
 }
@@ -90,7 +98,7 @@ export async function sampleReadings(storyId?: string): Promise<SampleReading[]>
   return books.map(({ id, clips, has, ...b }) => {
     const job = jobs.find((j) => j.id === b.job);
     const at = has ? "read" : job?.status === "queued" || job?.status === "running" ? "making" : job?.status === "failed" ? "stopped" : "none";
-    return { storyId: id, at, problem: at === "stopped" ? (job?.error ?? null) : null, usd: voiceEstimateUsd(clips.map((c) => c.words)) };
+    return { storyId: id, at, problem: at === "stopped" ? (job?.error ?? null) : null, waiting: at === "making" && !!job?.error, usd: voiceEstimateUsd(clips.map((c) => c.words)) };
   });
 }
 
@@ -102,11 +110,13 @@ export async function readSample(storyId: string) {
   const { version } = row;
   const id = jobId(storyId, version, clipsOf(row.view as unknown as BookView));
   const user = await samplesUser();
+  const payload = { storyId, version };
   try {
-    await enqueue("sample.voice", { storyId, version }, { userId: user.id, id, maxAttempts: TRIES });
+    await enqueue("sample.voice", payload, { userId: user.id, id, maxAttempts: TRIES });
   } catch (err) {
     if ((err as { code?: string }).code !== "P2002") throw err;
-    await retryJob(id, user.id);
+    // Also one that was done, for a book that has since been given another voice's recordings: its own are still there.
+    await db.generationJob.updateMany({ where: { id, status: { notIn: ["queued", "running"] } }, data: { status: "queued", payload, attempts: 0, error: null, runAfter: new Date(), finishedAt: null } });
   }
 }
 
@@ -116,17 +126,23 @@ export async function readSamples(storyId?: string): Promise<SampleResult> {
   return { ok: true };
 }
 
-/** A sound much shorter or longer than its words take is a page that was cut off, or a voice that ran on. Every new one costs money, so after a few tries an admin decides. */
-function checkLength({ seconds }: Sound, words: string, tries: number) {
+/** A sound much shorter or longer than its words take is a page that was cut off, or a voice that ran on. */
+function wrongLength({ seconds }: Sound, words: string): string | null {
   const n = countWords(words);
-  if (seconds >= n / 5 && seconds <= 15 + n * 1.5) return;
-  const problem = `The voice took ${Math.round(seconds)} seconds for ${n} words ("${words.slice(0, 40)}").`;
-  throw tries < 3 ? new Error(problem) : new PermanentProviderError(problem);
+  return seconds >= n / 5 && seconds <= 15 + n * 1.5 ? null : `The voice took ${Math.round(seconds)} seconds for ${n} words ("${words.slice(0, 40)}").`;
+}
+
+/** Whether another book is being recorded. Of two that started together, the later one waits. */
+async function othersTurn(job: GenerationJob) {
+  const others = await db.generationJob.findMany({ where: { type: "sample.voice", status: "running", id: { not: job.id }, lockedUntil: { gt: new Date() } }, select: { id: true, startedAt: true } });
+  const started = (j: { startedAt: Date | null }) => j.startedAt?.getTime() ?? 0;
+  return others.some((o) => started(o) < started(job) || (started(o) === started(job) && o.id < job.id));
 }
 
 /** Makes every recording that isn't there yet, then gives them all to the published book at once: it is never read by two voices. */
 export async function sampleVoiceHandler(job: GenerationJob): Promise<JobOutcome> {
-  const { storyId, version } = job.payload as { storyId: string; version: string };
+  const { storyId, version, busy = 0 } = job.payload as { storyId: string; version: string; busy?: number };
+  if (await othersTurn(job)) throw new NotYetError(TURN_MS, { storyId, version, busy });
   const row = await db.sampleBook.findFirst({ where: { storyId, version }, select: { view: true } });
   if (!row) return { result: { skipped: "published again or taken down" } };
   const view = row.view as unknown as BookView;
@@ -137,15 +153,25 @@ export async function sampleVoiceHandler(job: GenerationJob): Promise<JobOutcome
   // Words said twice in a book are recorded once.
   const todo = [...new Map(clips.map((c) => [c.file, c])).values()];
   const problems: unknown[] = [];
+  let made = 0;
   const work = async () => {
     for (let c = todo.shift(); c && !problems.length; c = todo.shift()) {
       try {
         const key = keyOf(storyId, c.file);
         if (await storage.exists(key)) continue;
-        const { value, usage } = await speech.speak({ text: c.words, voice: SAMPLE_VOICE, style: STYLE });
-        spent.push(usage);
-        checkLength(value, c.words, job.attempts);
-        await storage.put(key, value.data, value.mimeType);
+        for (let take = 1; ; take++) {
+          // Published again or taken down meanwhile: nobody would hear the rest, so nothing more is bought.
+          if (!(await db.sampleBook.count({ where: { storyId, version } }))) return void todo.splice(0);
+          const { value, usage } = await speech.speak({ text: c.words, voice: SAMPLE_VOICE, style: STYLE });
+          spent.push(usage);
+          const problem = wrongLength(value, c.words);
+          if (!problem) {
+            await storage.put(key, value.data, value.mimeType);
+            made++;
+            break;
+          }
+          if (take === TAKES) throw new PermanentProviderError(problem);
+        }
       } catch (err) {
         problems.push(err);
       }
@@ -153,15 +179,21 @@ export async function sampleVoiceHandler(job: GenerationJob): Promise<JobOutcome
   };
   return afterPaid(spent, async () => {
     await Promise.all(Array.from({ length: AT_ONCE }, work));
-    if (problems.length) throw problems[0];
+    const busyNow = made ? 0 : busy;
+    const [problem] = problems;
+    // One that will fail again is told first: waiting wouldn't help it.
+    const failed = problems.find((p) => !(p instanceof SpeechBusyError));
+    if (failed) throw failed;
+    if (problem instanceof SpeechBusyError && busyNow < BUSY_WAITS) throw new NotYetError(Math.min(60, 2 ** busyNow) * 60_000, { storyId, version, busy: busyNow + 1 }, problem.message);
+    if (problem) throw problem;
     await db.sampleBook.updateMany({ where: { storyId, version }, data: { view: { ...view, voice: voiceOf(storyId, clips) } as unknown as Prisma.InputJsonValue } });
-    return { usage: spent.length ? sumUsage(speech.name, spent) : undefined, result: { recordings: clips.length, made: spent.length } };
+    return { usage: spent.length ? sumUsage(speech.name, spent) : undefined, result: { recordings: clips.length, made } };
   });
 }
 
-/** A recording of a story whose sample is public now, or null for anything else. One of words that changed since stays in storage: it is small and nobody in it is real. */
-export async function publishedRecording(storyId: string, file: string) {
+/** A link to a recording of a story whose sample is public now, or null for anything else. One of words that changed since stays in storage: it is small and nobody in it is real. */
+export async function publishedRecording(storyId: string, file: string): Promise<string | null> {
   if (!STORY_ID.test(storyId) || !FILE.test(file)) return null;
   if (!(await hasSample(storyId)) && !(await db.sampleBook.count({ where: { storyId } }))) return null;
-  return getStorage().get(keyOf(storyId, file));
+  return getStorage().signedUrl(keyOf(storyId, file), 3600);
 }

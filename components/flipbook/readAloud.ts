@@ -44,6 +44,8 @@ export function useReadAloud(book: BookView, spots: () => Spot[]) {
     u.onend = over;
     u.onerror = over;
     window.speechSynthesis.speak(u);
+    // A phone that refuses to speak may not say so: the button doesn't stay on Stop with nothing to hear.
+    setTimeout(() => !window.speechSynthesis.speaking && !window.speechSynthesis.pending && over(), 5000);
   };
 
   const byRecording = (parts: Array<{ words: string; url?: string }>, mine: number) => {
@@ -56,7 +58,8 @@ export function useReadAloud(book: BookView, spots: () => Spot[]) {
     el.onplay = () => mine === turn.current && setReading(true);
     el.onpause = () => mine === turn.current && !el.ended && setReading(false);
     el.onended = () => mine === turn.current && byRecording(rest, mine);
-    el.onerror = failed;
+    // One that breaks off after the phone paused it stays quiet: nobody pressed Read for the device's voice.
+    el.onerror = () => mine === turn.current && (el.paused ? quiet() : failed());
     el.src = now.url;
     el.play().catch((err: Error) => err.name !== "AbortError" && failed());
   };
@@ -67,6 +70,8 @@ export function useReadAloud(book: BookView, spots: () => Spot[]) {
     const parts = spots().flatMap((s) => wordsAt(book, s) ? [{ words: wordsAt(book, s), url: book.voice?.[s] }] : []);
     if (!parts.length) return;
     setReading(true);
+    // An iPhone lets its own voice speak only once a tap has started it. This says nothing, and lets it take over from a recording later.
+    if (book.voice) window.speechSynthesis?.speak(new SpeechSynthesisUtterance(""));
     if (book.voice) byRecording(parts, turn.current);
     else byDevice(parts.map((p) => p.words));
   };

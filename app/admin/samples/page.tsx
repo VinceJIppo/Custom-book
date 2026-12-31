@@ -61,7 +61,7 @@ export default async function AdminSamples() {
         <div className="ss-card max-w-2xl space-y-3" data-testid="sample-readings">
           <h2 className="title">Read aloud</h2>
           <p>
-            Google&apos;s Friendly voice reads {readings.length - toRead.length - making} of {readings.length} published sample books{making > 0 && `, and ${making} more ${making === 1 ? "is" : "are"} being recorded`}. The others use the voice in the reader&apos;s own phone or computer.
+            Google&apos;s Friendly voice reads {readings.length - toRead.length - making} of {readings.length} published sample books{making > 0 && `, and ${making} more ${making === 1 ? "is" : "are"} being recorded`}.{toRead.length + making > 0 && " Until a book is recorded, Read uses the voice in the reader's own phone or computer."}
           </p>
           {toRead.length > 0 && (
             <>

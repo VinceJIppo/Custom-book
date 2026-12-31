@@ -187,7 +187,7 @@ function Voices({ story, voices, passage, usd, opening }: Sample & { opening: bo
                 <span className="block font-semibold">{v.about}</span>
                 <span className="body-s block text-ink-muted">
                   Google&apos;s {v.voice}
-                  {v.reads && ". Reads the sample books"}
+                  {v.reads && ". Chosen for the sample books"}
                 </span>
               </span>
               {urlOf(v) ? button(v.id, v.about, () => play(v)) : <span className="body-s shrink-0 text-ink-muted">{busy.includes(v.id) ? "Being made..." : "Not made yet"}</span>}

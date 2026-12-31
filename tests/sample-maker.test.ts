@@ -50,6 +50,8 @@ import { MockEmailProvider } from "@/lib/providers/email/mock";
 import { faceKeyFor, screenKeyFor } from "@/lib/images/screen";
 import { getImageProvider, getStoryProvider, resetProviders } from "@/lib/providers/registry";
 import type { SpeechProvider } from "@/lib/providers/speech/types";
+import { Flipbook } from "@/components/flipbook/Flipbook";
+import type { BookView } from "@/lib/books/viewTypes";
 import { sampleBook, sampleHref } from "@/lib/samples";
 import { isHouseAccount, SAMPLES_EMAIL, samplesUser } from "@/lib/samples/account";
 import { bookEditor } from "@/lib/samples/editor";
@@ -468,6 +470,15 @@ describe("publishing a sample", () => {
       await finish();
       expect(Object.keys((await sampleBook(SOLO))!.voice!).length).toBeGreaterThan(10);
       expect(await adminPage(SOLO)).toContain("Friendly voice reads it aloud");
+      // The admin's own copy on that page is read by it too, until it is changed.
+      const shown = async () => {
+        const page = (await AdminSample({ params: Promise.resolve({ story: SOLO }) })) as ReactElement<{ children: unknown[] }>;
+        return (page.props.children.flat() as Array<ReactElement<{ book: BookView }> | null>).find((c) => c?.type === Flipbook)!.props.book;
+      };
+      expect((await shown()).voice).toEqual((await sampleBook(SOLO))!.voice);
+      const book = await bookOf(SOLO);
+      await db.page.updateMany({ where: { bookId: book!.id, storyNumber: 1 }, data: { text: "Something else happens." } });
+      expect((await shown()).voice).toBeUndefined();
 
       quiet();
       vi.spyOn(db.generationJob, "create").mockRejectedValueOnce(new Error("the database is restarting"));

@@ -14,7 +14,7 @@
  * Google's terms don't allow the Gemini API in a site "directed towards or ... likely to be accessed
  * by individuals under the age of 18": see PROVIDERS.md before using it anywhere else.
  */
-import { mp3Seconds, wavSeconds, type Sound, type SpeechProvider, type SpeechRequest } from "../speech/types";
+import { mp3Seconds, SpeechBusyError, wavSeconds, type Sound, type SpeechProvider, type SpeechRequest } from "../speech/types";
 import { PermanentProviderError, type WithUsage } from "../types";
 import { GEMINI_ENDPOINT } from "./image";
 
@@ -76,7 +76,8 @@ export class GeminiSpeechProvider implements SpeechProvider {
     if (!res.ok) {
       const msg = `Gemini speech request failed (HTTP ${res.status}): ${(await res.text().catch(() => "")).slice(0, 300)}`;
       // 429 and 5xx are worth trying again; other client errors will fail again.
-      if (res.status === 429 || res.status >= 500) throw new Error(msg);
+      if (res.status === 429) throw new SpeechBusyError(msg);
+      if (res.status >= 500) throw new Error(msg);
       throw new PermanentProviderError(msg);
     }
     const json = (await res.json()) as { steps?: Array<{ type: string; content?: Array<{ type: string; data?: string }> }>; usage?: { total_input_tokens?: number; total_output_tokens?: number } };
@@ -84,7 +85,11 @@ export class GeminiSpeechProvider implements SpeechProvider {
     const data = Buffer.from(sound?.data ?? "", "base64");
     const wav = wavSeconds(data);
     const seconds = wav ?? mp3Seconds(data);
-    if (seconds === null) throw new Error("Gemini answered without any sound.");
+    if (seconds === null) {
+      // Something else than the MP3 that was asked for: the next try asks for the format that is known to work.
+      if (data.length) this.mp3 = false;
+      throw new Error("Gemini answered without any sound.");
+    }
     return {
       value: { data, mimeType: wav === null ? "audio/mpeg" : "audio/wav", seconds },
       usage: { provider: this.name, model: this.model, inputTokens: json.usage?.total_input_tokens, outputTokens: json.usage?.total_output_tokens, costUsd: geminiSpeechUsd(seconds, req.text.length) },

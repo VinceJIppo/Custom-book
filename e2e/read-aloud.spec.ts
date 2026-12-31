@@ -60,7 +60,8 @@ test.afterAll(async () => {
   await db.sampleBook.deleteMany({ where: { storyId: STORY, bookId: "e2e" } });
   if (before) await db.sampleBook.create({ data: { ...before, view: before.view as object } });
   const { getStorage } = await import("../lib/storage");
-  await getStorage().deletePrefix(`samples/${STORY}/voice/`);
+  // Only its own: real recordings of the story cost money.
+  for (let i = 0; i < 6; i++) await getStorage().delete(`samples/${STORY}/voice/${file(i)}`);
   await db.$disconnect();
 });
 
@@ -76,6 +77,8 @@ const listen = (p: Page) =>
       return play.call(this);
     };
     window.speechSynthesis.speak = (u) => {
+      // An empty one only opens the way for later (readAloud.ts).
+      if (!u.text) return;
       w.__heard.push(u.text);
       setTimeout(() => u.dispatchEvent(new Event("end")), 300);
     };
@@ -140,4 +143,15 @@ test("Read plays the recording of what is on the screen, and the device's own vo
   await expect(read).toBeVisible({ timeout: 10_000 });
   await page.waitForTimeout(500);
   expect(await heard(page)).toEqual(["0", "Juno and the Plum Tree. starring Juno."]);
+
+  // A book without recordings, as a customer's own: only the device's voice.
+  await db.sampleBook.update({ where: { storyId: STORY }, data: { view: JSON.parse(JSON.stringify({ ...view(STORY), voice: undefined })) } });
+  await page.unroute("**/samples/*/voice/*");
+  await page.reload();
+  await expect(at).toHaveText(/^1 \//);
+  await expect(page.getByText("The reading voice is AI.")).toHaveCount(0);
+  await read.click();
+  await expect(stop).toBeVisible();
+  await expect(read).toBeVisible({ timeout: 10_000 });
+  expect(await heard(page)).toEqual(["Juno and the Plum Tree. starring Juno."]);
 });

@@ -20,9 +20,10 @@ import { GET } from "@/app/samples/[story]/voice/[file]/route";
 import { wordsAt, type BookView, type PageView } from "@/lib/books/viewTypes";
 import { resetConfigCache } from "@/lib/config";
 import { db } from "@/lib/db";
-import { drainQueue } from "@/lib/jobs/runner";
+import { claimNext } from "@/lib/jobs/queue";
+import { drainQueue, runJob } from "@/lib/jobs/runner";
 import { resetProviders } from "@/lib/providers/registry";
-import type { SpeechProvider } from "@/lib/providers/speech/types";
+import { SpeechBusyError, type SpeechProvider } from "@/lib/providers/speech/types";
 import { PermanentProviderError } from "@/lib/providers/types";
 import { forgetSamples, sampleBook } from "@/lib/samples";
 import { SAMPLES_EMAIL } from "@/lib/samples/account";
@@ -151,13 +152,117 @@ describe("recording the published samples", () => {
     expect(await at("lumas-glow")).toEqual(["read"]);
   });
 
-  it("waits out a busy minute without paying twice, and keeps the phone's voice until every page is there", async () => {
+  it("waits as long as Google is busy, without using its tries or paying twice", async () => {
+    await publish("lumas-glow");
+    const speak = speaker();
+    const real = speak.getMockImplementation()!;
+    let asked = 0;
+    // Only every fourth request is let through, and at first none.
+    speak.mockImplementation(async (r) => {
+      if (++asked < 24 || asked % 4) throw new SpeechBusyError("Gemini speech request failed (HTTP 429)");
+      return real(r);
+    });
+    await readSample("lumas-glow");
+    const waits: number[] = [];
+    for (let i = 0; i < 40 && (await at())[0] === "making"; i++) {
+      await db.generationJob.updateMany({ data: { runAfter: new Date(0) } });
+      await drainQueue({ maxJobs: 1 });
+      const [job] = await db.generationJob.findMany();
+      if (job.status !== "queued") break;
+      expect(job.attempts).toBe(0);
+      waits.push(Math.round((job.runAfter.getTime() - Date.now()) / 60_000));
+      expect((await sampleReadings())[0]).toMatchObject({ at: "making", waiting: true, problem: null });
+    }
+    expect(waits.slice(0, 8)).toEqual([1, 2, 4, 8, 16, 32, 60, 60]);
+    // A page that got through starts the waits over.
+    expect(waits.slice(12)).toContain(1);
+    expect(await at()).toEqual(["read"]);
+    expect((await spent()).reduce((sum, s) => sum + s.usd, 0)).toBeCloseTo(SOUNDS / 100, 6);
+  });
+
+  it("gives up on a Google that stays busy for a day, and Try again starts the waits over", async () => {
+    await publish("lumas-glow");
+    const speak = speaker(vi.fn<SpeechProvider["speak"]>(async () => { throw new SpeechBusyError("Gemini speech request failed (HTTP 429)"); }));
+    await readSample("lumas-glow");
+    for (let i = 0; i < 60 && (await at())[0] === "making"; i++) await run();
+    expect((await sampleReadings())[0]).toMatchObject({ at: "stopped", waiting: false, problem: "Gemini speech request failed (HTTP 429)" });
+    expect(speak.mock.calls.length).toBeGreaterThan(30);
+    await readSample("lumas-glow");
+    await db.generationJob.updateMany({ data: { runAfter: new Date(0) } });
+    await drainQueue({ maxJobs: 1 });
+    expect(await db.generationJob.findFirst()).toMatchObject({ status: "queued", payload: { busy: 1 } });
+  });
+
+  it("is one book at a time, also when two start together", async () => {
+    for (const id of ["lumas-glow", "before-the-tide", "every-beat"]) await publish(id);
+    let now = 0;
+    let most = 0;
+    const speak = speaker();
+    const real = speak.getMockImplementation()!;
+    speak.mockImplementation(async (r) => {
+      most = Math.max(most, ++now);
+      await new Promise((done) => setTimeout(done, 20));
+      now--;
+      return real(r);
+    });
+    await readSamples();
+    const jobs = [await claimNext("w", 60), await claimNext("w", 60), await claimNext("w", 60)];
+    await db.generationJob.updateMany({ data: { startedAt: new Date() } });
+    const same = await db.generationJob.findMany();
+    await Promise.all(same.map((j) => runJob(j)));
+    expect(jobs.every(Boolean)).toBe(true);
+    expect((await at()).sort()).toEqual(["making", "making", "read"]);
+    const waiting = await db.generationJob.findMany({ where: { status: "queued" } });
+    for (const w of waiting) expect(w).toMatchObject({ attempts: 0, error: null });
+    expect(waiting).toHaveLength(2);
+    await run();
+    expect(await at()).toEqual(["read", "read", "read"]);
+    expect(most).toBe(2);
+    expect(speak).toHaveBeenCalledTimes(SOUNDS * 3);
+  });
+
+  it("buys nothing more for a sample published again or taken down while it is recorded", async () => {
+    for (const change of [() => publish("lumas-glow", { title: "Another Glow" }, "mnew123def456"), () => db.sampleBook.deleteMany()]) {
+      await publish("lumas-glow");
+      const speak = speaker();
+      const real = speak.getMockImplementation()!;
+      speak.mockImplementation(async (r) => {
+        if (speak.mock.calls.length === 1) await change();
+        return real(r);
+      });
+      await readSample("lumas-glow");
+      await run();
+      expect(speak.mock.calls.length).toBeLessThanOrEqual(2);
+      expect((await sampleBook("lumas-glow"))?.voice).toBeUndefined();
+      // What it had bought by then is still charged.
+      expect((await spent()).at(-1)!.usd).toBeCloseTo(speak.mock.calls.length / 100, 6);
+      await getStorage().deletePrefix("samples/");
+      await db.generationJob.deleteMany();
+    }
+  });
+
+  it("can be asked for again when a finished job's recordings aren't the book's any more, at no cost", async () => {
+    await publish("lumas-glow");
+    const speak = speaker();
+    await readSample("lumas-glow");
+    await run();
+    await db.sampleBook.update({ where: { storyId: "lumas-glow" }, data: { view: view({ voice: { front: "/samples/lumas-glow/voice/another" } }) as unknown as object } });
+    // Housekeeping empties what an old job was given.
+    await db.generationJob.updateMany({ data: { payload: {} } });
+    expect(await at()).toEqual(["none"]);
+    await readSamples("lumas-glow");
+    await run();
+    expect(await at()).toEqual(["read"]);
+    expect(speak).toHaveBeenCalledTimes(SOUNDS);
+  });
+
+  it("tries again after a passing failure without paying twice, and keeps the phone's voice until every page is there", async () => {
     await publish("lumas-glow");
     let busy = 3;
     const speak = speaker();
     const real = speak.getMockImplementation()!;
     speak.mockImplementation(async (r) => {
-      if (r.text === "The End" && busy-- > 0) throw new Error("Gemini speech request failed (HTTP 429)");
+      if (r.text === "The End" && busy-- > 0) throw new Error("Gemini speech request failed (HTTP 503)");
       return real(r);
     });
     await readSample("lumas-glow");
@@ -222,7 +327,7 @@ describe("the admin's list of samples", () => {
     await readSamples("lumas-glow");
     await run();
     const before = await html();
-    expect(before).toContain("reads 1 of 2 published sample books");
+    expect(before).toContain("reads 1 of 2 published sample books. Until a book is recorded, Read uses");
     expect(before).toMatch(/Recording the last one costs about \$0\.\d\d, once/);
     expect(before.match(/Published\. Recorded/g)).toHaveLength(1);
     expect(before.match(/Published\. Not recorded/g)).toHaveLength(1);
@@ -230,6 +335,8 @@ describe("the admin's list of samples", () => {
     const during = await html();
     expect(during).toContain("and 1 more is being recorded");
     expect(during).not.toContain("read-samples");
+    await run();
+    expect(await html()).toContain("reads 2 of 2 published sample books.</p>");
   });
 
   it("is for admins only", async () => {
@@ -242,31 +349,23 @@ describe("the admin's list of samples", () => {
 });
 
 describe("playing a recording", () => {
-  const ask = (story: string, file: string, range?: string) => GET(new Request("http://localhost/", { headers: range ? { range } : {} }), { params: Promise.resolve({ story, file }) });
+  const ask = (story: string, file: string) => GET(new Request("http://localhost/"), { params: Promise.resolve({ story, file }) });
   const FILE = clipsOf(view())[0].file;
-  beforeEach(async () => {
+
+  it("sends the player on to the file in storage, with a link that runs out", async () => {
     await publish("lumas-glow");
-    await getStorage().put(`samples/lumas-glow/voice/${FILE}`, Buffer.from("0123456789"), "audio/mpeg");
-  });
-
-  it("sends it whole, to keep for good", async () => {
     const res = await ask("lumas-glow", FILE);
-    expect(res.status).toBe(200);
-    expect(Object.fromEntries(res.headers)).toMatchObject({ "content-type": "audio/mpeg", "content-length": "10", "accept-ranges": "bytes", "cache-control": "public, max-age=31536000, immutable" });
-    expect(await res.text()).toBe("0123456789");
-  });
-
-  it("sends the part an iPhone asks for", async () => {
-    for (const [range, part, says] of [["bytes=0-1", "01", "bytes 0-1/10"], ["bytes=4-", "456789", "bytes 4-9/10"], ["bytes=8-99", "89", "bytes 8-9/10"], ["bytes=-3", "789", "bytes 7-9/10"]]) {
-      const res = await ask("lumas-glow", FILE, range);
-      expect([res.status, await res.text(), res.headers.get("content-range"), res.headers.get("content-length")], range).toEqual([206, part, says, String(part.length)]);
-    }
-    expect((await ask("lumas-glow", FILE, "bytes=10-")).status).toBe(416);
-    expect((await ask("lumas-glow", FILE, "bytes=-")).status).toBe(200);
+    expect([res.status, res.headers.get("cache-control")]).toEqual([307, "no-store"]);
+    expect(res.headers.get("location")).toBe(await getStorage().signedUrl(`samples/lumas-glow/voice/${FILE}`, 3600));
   });
 
   it("only for a story that is public now, and never another file", async () => {
-    await getStorage().put(`samples/before-the-tide/voice/${FILE}`, Buffer.from("x"), "audio/mpeg");
-    for (const [story, file] of [["before-the-tide", FILE], ["lumas-glow", "0".repeat(32)], ["lumas-glow", "../../secret"], ["lumas-glow", `${FILE}.mp3`], ["..", FILE]]) expect((await ask(story, file)).status, `${story}/${file}`).toBe(404);
+    await publish("lumas-glow");
+    const link = vi.spyOn(getStorage(), "signedUrl");
+    for (const [story, file] of [["before-the-tide", FILE], ["lumas-glow", "../../secret"], ["lumas-glow", `${FILE}.mp3`], ["..", FILE], ["lumas-glow", ""]]) expect((await ask(story, file)).status, `${story}/${file}`).toBe(404);
+    await db.sampleBook.deleteMany();
+    forgetSamples();
+    expect((await ask("lumas-glow", FILE)).status).toBe(404);
+    expect(link).not.toHaveBeenCalled();
   });
 });

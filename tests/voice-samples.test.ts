@@ -22,7 +22,7 @@ import { GEMINI_ENDPOINT } from "@/lib/providers/gemini/image";
 import { GeminiSpeechProvider, geminiSpeechUsd } from "@/lib/providers/gemini/speech";
 import { getSpeechProvider, resetProviders } from "@/lib/providers/registry";
 import { MockSpeechProvider } from "@/lib/providers/speech/mock";
-import { mp3Seconds, wavSeconds, type SpeechProvider } from "@/lib/providers/speech/types";
+import { mp3Seconds, SpeechBusyError, wavSeconds, type SpeechProvider } from "@/lib/providers/speech/types";
 import { PermanentProviderError } from "@/lib/providers/types";
 import { voiceEstimateUsd } from "@/lib/samples/reading";
 import { makeVoice, passageOf, READING_VOICES, scriptOf, voiceSamples } from "@/lib/samples/voices";
@@ -130,7 +130,9 @@ describe("Google's voices", () => {
     expect(refused).toBeInstanceOf(PermanentProviderError);
     expect(refused.message).toContain("HTTP 400): bad voice");
     const busy = await google(() => new Response("busy", { status: 429 })).speak().catch((e) => e);
-    expect(busy).not.toBeInstanceOf(PermanentProviderError);
+    expect(busy).toBeInstanceOf(SpeechBusyError);
+    const down = await google(() => new Response("down", { status: 503 })).speak().catch((e) => e);
+    for (const no of [PermanentProviderError, SpeechBusyError]) expect(down).not.toBeInstanceOf(no);
     for (const steps of [[], [{ type: "model_output", content: [{ type: "text", text: "no" }] }], [{ type: "model_output", content: [{ type: "audio", data: "AAAA" }] }]])
       await expect(google(() => Response.json({ steps })).speak()).rejects.toThrow("without any sound");
   });
@@ -259,7 +261,7 @@ describe("/admin/voices", () => {
     const page = await html("lumas-glow");
     for (const v of READING_VOICES) expect(page).toContain(`Google&#x27;s ${v.voice}`);
     expect(page).toContain(words(40, "one"));
-    expect(page.match(/Reads the sample books/g)).toHaveLength(1);
+    expect(page.match(/Chosen for the sample books/g)).toHaveLength(1);
     expect(page).toMatch(/About \$0\.\d\d for these 4\./);
     expect(page.match(/ss-btn--primary/g)).toHaveLength(1);
     expect(page).not.toMatch(/[\u2013\u2014]/);

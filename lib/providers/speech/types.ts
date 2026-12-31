@@ -16,6 +16,9 @@ export interface SpeechRequest {
   style: string;
 }
 
+/** The provider had too many requests. Nothing was made or paid: the same request works later. */
+export class SpeechBusyError extends Error {}
+
 /** Reads words aloud in a computer-made voice. The answer is one whole sound file. */
 export interface SpeechProvider {
   readonly name: string;

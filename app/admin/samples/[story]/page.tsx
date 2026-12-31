@@ -115,7 +115,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
   const { story: id } = await params;
   const story = storyOf(id);
   if (!story) notFound();
-  const [state, published, times, [reading]] = await Promise.all([sampleState(id), db.sampleBook.findUnique({ where: { storyId: id }, select: { bookId: true, contentKey: true, publishedAt: true } }), viewerTimes(), sampleReadings(id)]);
+  const [state, published, times, [reading]] = await Promise.all([sampleState(id), db.sampleBook.findUnique({ where: { storyId: id }, select: { bookId: true, contentKey: true, publishedAt: true, view: true } }), viewerTimes(), sampleReadings(id)]);
   const { at, book } = state;
   // Finished, or finished but for a picture that couldn't be drawn: it can be looked through and changed.
   const view = book && (at === "finished" || book.status === "ready") ? await buildBookView(book, { screen: true }) : null;
@@ -123,6 +123,8 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
   const people = SAMPLE_PEOPLE[id] ? peopleIn(SAMPLE_PEOPLE[id]) : [];
   const drawing = redrawing(state);
   const changed = !!published && finished && !!view && published.contentKey !== view.contentKey;
+  // The same book as customers read is read to the admin by the same recordings.
+  const voice = published && !changed ? (published.view as unknown as BookView).voice : undefined;
   const about = {
     unchosen: "Placeholder. The cover picture and page count are real. The words and pictures inside are still to come. Its made-up people aren't chosen yet.",
     ready: "Not made yet. This is its placeholder: the cover picture and page count are real, and the words and pictures inside are still to come.",
@@ -157,7 +159,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
               {
                 {
                   read: "Google's Friendly voice reads it aloud.",
-                  making: "It is being recorded in Google's Friendly voice. Until that is done, Read uses the reader's own phone or computer.",
+                  making: "It is being recorded in Google's Friendly voice. Until that is done, Read uses the reader's own phone or computer." + (reading.waiting ? " Google had too many requests, so it takes longer. It goes on by itself." : ""),
                   stopped: "Recording it stopped. Try again carries on from where it was.",
                   none: `Read uses the voice in the reader's own phone or computer. Recording it in Google's Friendly voice costs about $${reading.usd.toFixed(2)}, once.`,
                 }[reading.at]
@@ -211,7 +213,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
         </p>
       )}
       {view && <Attention id={id} state={state} view={view} />}
-      {view ? <Flipbook book={view} /> : (at === "ready" || at === "unchosen") && <Flipbook book={placeholderBook(story)} />}
+      {view ? <Flipbook book={{ ...view, voice }} /> : (at === "ready" || at === "unchosen") && <Flipbook book={placeholderBook(story)} />}
     </div>
   );
 }
