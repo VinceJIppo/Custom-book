@@ -125,7 +125,7 @@ describe("the privacy policy page", () => {
   it("says how long we keep messages, order records, the records that stop misuse and backups, as the owner decided", () => {
     const t = text(privacy()).replace(/\s+/g, " ");
     for (const s of [
-      "Last updated December 30, 2026.",
+      "Last updated December 31, 2026.",
       "our database backups may keep deleted records for up to 7 days before they roll off.",
       "Records of paid orders: 7 years, for our accounts and taxes.",
       "Messages you send us, with their photos: 12 months after the conversation ends.",
@@ -195,7 +195,7 @@ describe("the installed app, in the privacy policy", () => {
     }
     expect(t).not.toContain("the only cookies we set keep you signed in and show times in your own time zone.");
     // The page's date already is the day of this change.
-    expect(t).toContain("Last updated December 30, 2026.");
+    expect(t).toContain("Last updated December 31, 2026.");
   });
 });
 
@@ -316,11 +316,12 @@ describe("adding your family from photos, in the privacy policy", () => {
       "the messages and any feedback you sent us",
       "Feedback from testers, with its screenshots: until you delete your account, or sooner if you ask us.",
       "December 30, 2026: some families help us test StoryStar.",
+      "If you delete books, we keep how many of them had a story, only the number, until you delete your account.",
       // Neither deleting a book nor a child takes it along, and one noted under a name is on no account.
       "Something you told us in person or by text that we noted with only your name stays until you ask us to delete it.",
       "Messages you sent us, with their photos, and what you told us as a tester stay until you delete your account or ask us.",
       "If you help us test StoryStar, we also use what you tell us, which may mention or show your child, to improve it.",
-      "erases it all, except records of paid orders, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us. Their email copies in our support inbox go when you ask us, or after 12 months, as described above.",
+      "erases it all, except records of paid orders, the number of stories in books you deleted, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us. Their email copies in our support inbox go when you ask us, or after 12 months, as described above.",
     ]) {
       expect(t, s).toContain(s);
     }

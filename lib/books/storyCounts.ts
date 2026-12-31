@@ -10,8 +10,8 @@ import { db } from "../db";
 import { isAdminEmail } from "../admin";
 import { SAMPLES_EMAIL } from "../samples/account";
 
-/** Books whose words are written. */
-export const WRITTEN = { pages: { some: { kind: "story" } } } satisfies Prisma.BookWhereInput;
+/** Books whose words are written. One whose whole story is being rewritten has no pages meanwhile, but had them (rewriteWholeStory). */
+export const WRITTEN = { OR: [{ pages: { some: { kind: "story" } } }, { storyRewrites: { gt: 0 } }] } satisfies Prisma.BookWhereInput;
 
 /** The sample books' account isn't anyone's. */
 const ACCOUNTS = { deletedAt: null, email: { not: SAMPLES_EMAIL } } satisfies Prisma.UserWhereInput;
@@ -63,11 +63,13 @@ export interface StoryCounts {
 export async function storyCounts(find = ""): Promise<StoryCounts> {
   const part = find.trim().toLowerCase();
   const where: Prisma.UserWhereInput = { AND: [ACCOUNTS, part ? { email: { contains: part } } : HAS_STORIES] };
-  const [users, kept, none] = await Promise.all([
+  const [found, kept, none] = await Promise.all([
     db.user.findMany({ where, orderBy: { createdAt: "desc" }, select: { id: true, email: true, testerAt: true, storiesDeleted: true } }),
     db.book.groupBy({ by: ["userId"], where: { ...WRITTEN, user: where }, _count: { _all: true }, _max: { createdAt: true } }),
     part ? 0 : db.user.count({ where: { AND: [ACCOUNTS, { NOT: HAS_STORIES }] } }),
   ]);
+  // To the database "_" and "%" stand for any letters, so "jane_doe" finds janexdoe too: not here.
+  const users = part ? found.filter((u) => u.email.toLowerCase().includes(part)) : found;
   const books = new Map(kept.map((k) => [k.userId, k]));
   const rows = users
     .map((u) => ({

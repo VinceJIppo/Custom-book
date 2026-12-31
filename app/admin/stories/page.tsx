@@ -29,7 +29,7 @@ export default async function AdminStories({ searchParams }: { searchParams: Pro
           {find ? `${count(accounts, "account", "accounts")} with "${find}" in the email.` : `${count(stories, "story", "stories")} written for ${count(accounts, "account", "accounts")}.`}
           {none > 0 && ` ${count(none, "more account has", "more accounts have")} no story yet.`}
         </p>
-        <p className="body-s mt-1 text-ink-muted">Each book counts once its words are written, and still counts if it&apos;s deleted later.</p>
+        <p className="body-s mt-1 text-ink-muted">Each book counts once its words are written, and still counts if it&apos;s deleted later. Books deleted before December 31, 2026 aren&apos;t in these numbers.</p>
       </div>
       <form action="/admin/stories" className="flex flex-wrap items-end gap-3">
         <label className="block min-w-0 flex-1 basis-56 sm:max-w-sm">

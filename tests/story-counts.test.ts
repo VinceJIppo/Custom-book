@@ -93,11 +93,28 @@ describe("how many stories an account had written", () => {
     expect(text(await list())).toContain("All deleted since");
   });
 
+  it("counts a story while it is written over, when that fails, and when the book is deleted then", async () => {
+    const ann = await makeUser("ann@example.com");
+    const b = await book(ann.id, (await child(ann.id)).id, { status: "story_review" });
+    // As rewriteWholeStory leaves it: no pages until the new words are there.
+    await db.page.deleteMany({ where: { bookId: b.id } });
+    await db.book.update({ where: { id: b.id }, data: { status: "generating", storyRewrites: { increment: 1 } } });
+    expect(await storiesOf(ann.id)).toMatchObject({ stories: 1, writing: 0 });
+    await db.book.update({ where: { id: b.id }, data: { status: "failed" } });
+    expect((await storyCounts()).rows).toMatchObject([{ email: "ann@example.com", stories: 1 }]);
+    expect(await deleteBook(ann.id, b.id)).toMatchObject({ ok: true });
+    expect((await storyTotals([ann.id])).get(ann.id)).toBe(1);
+  });
+
   it("finds an account by part of its email, in any case, with or without stories", async () => {
-    const [ann, bea] = [await makeUser("ann@example.com"), await makeUser("bea.annex@example.com")];
+    const ann = await makeUser("ann@example.com");
+    await makeUser("bea.annex@example.com");
     await book(ann.id, (await child(ann.id)).id);
     expect((await storyCounts(" ANN ")).rows.map((r) => [r.email, r.stories])).toEqual([["ann@example.com", 1], ["bea.annex@example.com", 0]]);
-    expect(bea.id).toBeTruthy();
+    await makeUser("jane_doe@example.com");
+    await makeUser("janexdoe@example.com");
+    expect((await storyCounts("jane_doe"))).toMatchObject({ accounts: 1, rows: [{ email: "jane_doe@example.com" }] });
+    expect((await storyCounts("%")).rows).toEqual([]);
     const page = text(await list("Ann"));
     expect(page).toContain('2 accounts with "Ann" in the email.');
     expect(page).toContain("No story yet");

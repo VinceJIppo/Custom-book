@@ -7,8 +7,10 @@ import { expect, test } from "@playwright/test";
 const url = process.env.DATABASE_URL ?? /^DATABASE_URL=(.*)$/m.exec(fs.existsSync(".env.local") ? fs.readFileSync(".env.local", "utf8") : "")?.[1].trim().replace(/^"(.*)"$/, "$1");
 const db = new PrismaClient({ datasourceUrl: url });
 const added: string[] = [];
+const themes: string[] = [];
 test.afterAll(async () => {
   await db.user.deleteMany({ where: { id: { in: added } } });
+  await db.theme.deleteMany({ where: { id: { in: themes } } });
   await db.$disconnect();
 });
 
@@ -20,7 +22,9 @@ test("an admin sees how many stories each account had written, finds one and ope
     await page.waitForURL((u) => !u.pathname.startsWith("/welcome"));
   }
   const mark = `${info.project.name}${Date.now()}`;
-  const theme = await db.theme.findFirstOrThrow({ where: { isBuiltIn: true } });
+  // Its own story, as the site's are only there once a page has asked for them.
+  const theme = await db.theme.create({ data: { slug: mark, name: "The Pinecone Pond", config: {} } });
+  themes.push(theme.id);
   const account = async (email: string, stories: string[], tester = false) => {
     const u = await db.user.create({ data: { email, ageConfirmedAt: new Date(), testerAt: tester ? new Date() : null } });
     added.push(u.id);

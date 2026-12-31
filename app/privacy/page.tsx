@@ -37,6 +37,9 @@ export const metadata = {
  * change.
  *
  * Change notes:
+ * - December 31, 2026: an account keeps how many of its deleted books had a written story (User.storiesDeleted,
+ *   lib/books/storyCounts.ts), only the number, so an admin's Story counts page (/admin/stories) stays right. It is
+ *   set back to 0 when the account is deleted.
  * - December 30, 2026: people who agree to test the site (User.testerAt) have a Send feedback button and are asked
  *   a few short questions (lib/feedback): their words, screenshots, last pages, errors, device and version are kept
  *   until the account is deleted. Only the words of a problem are emailed, to the support inbox, and
@@ -71,7 +74,7 @@ export const metadata = {
  * - November 27, 2026: first published as the Photo privacy page.
  */
 
-const LAST_UPDATED = "December 30, 2026";
+const LAST_UPDATED = "December 31, 2026";
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -205,7 +208,8 @@ export default function PrivacyPage() {
           <li>
             <Label>Your account:</Label> your email address, which is how you sign in; the date you confirmed you are 18 or older; whether your account is approved and, if a new account is held for
             review, the automatic reasons why (such as a throwaway email service or several accounts from one network); a record of each browser you are signed in on, with roughly when you last used it;
-            and, if you open StoryStar from its icon on your phone&apos;s home screen while signed in, the date you first did, so we stop showing you tips about adding it there.
+            and, if you open StoryStar from its icon on your phone&apos;s home screen while signed in, the date you first did, so we stop showing you tips about adding it there. If you delete books, we
+            keep how many of them had a story, only the number, until you delete your account.
           </li>
           <li>
             <Label>Sign-in emails:</Label> when you ask for one, we keep the email address you typed and when the email was sent, even if you never use the link or make an account, so the link and its
@@ -684,7 +688,7 @@ export default function PrivacyPage() {
             A child&apos;s photos go only to Anthropic for the photo check and to Google to draw their character, as described above, and by default they are deleted as soon as you approve the character. A
             newborn baby is drawn from your description, with no photo at all.
           </li>
-          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all, except records of paid orders, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us. Their email copies in our support inbox go when you ask us, or after 12 months, as described above.</li>
+          <li>You can see, change and delete everything about a child at any time, and Delete everything on their page erases it all, except records of paid orders, the number of stories in books you deleted, messages you sent us with their photos and, if you help us test StoryStar, what you told us. Those messages and that feedback go when you delete your account or ask us. Their email copies in our support inbox go when you ask us, or after 12 months, as described above.</li>
           <li>Please share only what the story needs, and leave out private details such as addresses and school names.</li>
           <li>If you think a child has given us information, write to us and we will delete it.</li>
         </ul>
@@ -723,7 +727,10 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            <Label>{LAST_UPDATED}:</Label> some families help us test StoryStar. We explain what their feedback holds in{" "}
+            <Label>{LAST_UPDATED}:</Label> when you delete a book, your account keeps how many of your deleted books had a story, only the number.
+          </li>
+          <li>
+            <Label>December 30, 2026:</Label> some families help us test StoryStar. We explain what their feedback holds in{" "}
             <a href="#what-we-collect" className="ss-link">
               What we collect
             </a>
