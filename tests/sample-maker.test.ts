@@ -476,6 +476,12 @@ describe("publishing a sample", () => {
         return (page.props.children.flat() as Array<ReactElement<{ book: BookView }> | null>).find((c) => c?.type === Flipbook)!.props.book;
       };
       expect((await shown()).voice).toEqual((await sampleBook(SOLO))!.voice);
+      // Nor is a draft that isn't finished, and has other words.
+      const drawn = await db.page.findFirstOrThrow({ where: { bookId: (await bookOf(SOLO))!.id, storyNumber: 2 } });
+      await db.page.update({ where: { id: drawn.id }, data: { text: "Another story.", imageStatus: "failed" } });
+      expect((await shown()).voice).toBeUndefined();
+      await db.page.update({ where: { id: drawn.id }, data: { text: drawn.text, imageStatus: drawn.imageStatus } });
+      expect((await shown()).voice).toBeDefined();
       const book = await bookOf(SOLO);
       await db.page.updateMany({ where: { bookId: book!.id, storyNumber: 1 }, data: { text: "Something else happens." } });
       expect((await shown()).voice).toBeUndefined();

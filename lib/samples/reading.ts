@@ -94,11 +94,11 @@ export async function sampleReadings(storyId?: string): Promise<SampleReading[]>
     const clips = clipsOf(view);
     return { id, clips, job: jobId(id, version, clips), has: clips.every((c) => view.voice?.[c.spot] === urlOf(id, c.file)) };
   });
-  const jobs = await db.generationJob.findMany({ where: { id: { in: books.map((b) => b.job) } }, select: { id: true, status: true, error: true } });
+  const jobs = await db.generationJob.findMany({ where: { id: { in: books.map((b) => b.job) } }, select: { id: true, status: true, error: true, payload: true } });
   return books.map(({ id, clips, has, ...b }) => {
     const job = jobs.find((j) => j.id === b.job);
     const at = has ? "read" : job?.status === "queued" || job?.status === "running" ? "making" : job?.status === "failed" ? "stopped" : "none";
-    return { storyId: id, at, problem: at === "stopped" ? (job?.error ?? null) : null, waiting: at === "making" && !!job?.error, usd: voiceEstimateUsd(clips.map((c) => c.words)) };
+    return { storyId: id, at, problem: at === "stopped" ? (job?.error ?? null) : null, waiting: at === "making" && !!(job?.payload as { busy?: number } | undefined)?.busy, usd: voiceEstimateUsd(clips.map((c) => c.words)) };
   });
 }
 

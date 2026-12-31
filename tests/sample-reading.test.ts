@@ -214,6 +214,7 @@ describe("recording the published samples", () => {
     expect((await at()).sort()).toEqual(["making", "making", "read"]);
     const waiting = await db.generationJob.findMany({ where: { status: "queued" } });
     for (const w of waiting) expect(w).toMatchObject({ attempts: 0, error: null });
+    expect((await sampleReadings()).some((r) => r.waiting)).toBe(false);
     expect(waiting).toHaveLength(2);
     await run();
     expect(await at()).toEqual(["read", "read", "read"]);
@@ -268,7 +269,8 @@ describe("recording the published samples", () => {
     await readSample("lumas-glow");
     await drainQueue({ maxJobs: 1 });
     expect((await sampleBook("lumas-glow"))!.voice).toBeUndefined();
-    expect(await at()).toEqual(["making"]);
+    // Not Google being busy: the admin isn't told so.
+    expect(await sampleReadings()).toMatchObject([{ at: "making", waiting: false }]);
     await run();
     expect(await at()).toEqual(["read"]);
     expect(speak).toHaveBeenCalledTimes(SOUNDS + 3);

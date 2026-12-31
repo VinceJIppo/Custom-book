@@ -123,8 +123,8 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
   const people = SAMPLE_PEOPLE[id] ? peopleIn(SAMPLE_PEOPLE[id]) : [];
   const drawing = redrawing(state);
   const changed = !!published && finished && !!view && published.contentKey !== view.contentKey;
-  // The same book as customers read is read to the admin by the same recordings.
-  const voice = published && !changed ? (published.view as unknown as BookView).voice : undefined;
+  // The same book as customers read is read to the admin by the same recordings. Any other draft has other words.
+  const voice = published && view && published.contentKey === view.contentKey ? (published.view as unknown as BookView).voice : undefined;
   const about = {
     unchosen: "Placeholder. The cover picture and page count are real. The words and pictures inside are still to come. Its made-up people aren't chosen yet.",
     ready: "Not made yet. This is its placeholder: the cover picture and page count are real, and the words and pictures inside are still to come.",
