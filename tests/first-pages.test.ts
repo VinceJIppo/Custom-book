@@ -578,7 +578,7 @@ describe("a book's first pages, before it is bought", () => {
       const res = await createAndStartBook(userId, {
         childId: rosie.id,
         themeId: hat.id,
-        options: { length: 16, readingLevel: "2-4", style: HOUSE_STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false, starterId: "littlest-hat", dreams: ["A vet"], cast: [{ profileId: mom.id }, { profileId: dad.id }] },
+        options: { length: 20, readingLevel: "2-4", style: HOUSE_STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false, starterId: "littlest-hat", dreams: ["A vet"], cast: [{ profileId: mom.id }, { profileId: dad.id }] },
       });
       if (!res.ok) throw new Error(res.message);
       expect(await startPreview(userId, res.bookId)).toEqual({ ok: true });
