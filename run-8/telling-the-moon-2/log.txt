@@ -1,0 +1,12 @@
+[info] Job sample.make smp_fff4f3f8b5551b22_0 done in 65ms
+[info] Job character.bible cmycmilti000e5aemk9dx62k2 done in 15ms
+[info] Job sample.make smp_fff4f3f8b5551b22_1 done in 40ms
+[info] Job character.bible cmycmilvw000g5aem74skyo5x done in 13ms
+[info] Job sample.make smp_fff4f3f8b5551b22_2 done in 38ms
+[info] Job character.bible cmycmilyk000i5aemdhypi16o done in 7ms
+[info] Job sample.make smp_fff4f3f8b5551b22_3 done in 1961ms
+[info] Job book.outline cmycminib000p5aeml80cbl8m done in 13ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycmini9000n5aemi4frgw85","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Telling the Moon {"storyId":"telling-the-moon"}
+[info] Job book.pages cmycminjb000s5aemuzbz76rg done in 8895ms
+telling-the-moon: words done, 20 pages, $0.027, 11s

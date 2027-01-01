@@ -1,0 +1,18 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "paddock-by-the-brook-1.db" at "file:./.data/paddock-by-the-brook-1.db"
+
+SQLite database paddock-by-the-brook-1.db created at file:./.data/paddock-by-the-brook-1.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 163ms
+┌─────────────────────────────────────────────────────────┐
+│  Update available 6.19.3 -> 8.0.2                       │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+
+Seeded user parent@storystar.local and 29 built-in themes.
