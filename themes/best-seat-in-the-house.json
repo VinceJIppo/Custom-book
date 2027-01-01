@@ -7,10 +7,11 @@
     4
   ],
   "pitch": "The pet dog has always been the baby of the family, with the best spot on the couch, all the belly rubs and a red ball all to itself. Then a grown-up brings the child home as a brand new baby, and the dog feels left out, until peas start falling from the high chair. Told from the dog's side, with the child as the baby who wins the dog over.",
-  "setting": "A cozy home over the child's first year: the dog's couch spot, a red ball by the front door, the dog's soft round bed, a new crib, a car seat, a kitchen high chair, a long hallway for crawling and a front window for the mail carrier. When the child and the dog play a grown-up's hands or legs are in view, the dog is never in the crib or high chair, and food is peas, soft carrot bits and plain O's.",
+  "setting": "A cozy home over the child's first year: a living room with the dog's spot on the couch and a front window for the mail carrier, a front hall with a red ball by the door, a kitchen with a high chair and the dog's round bed in the far corner, and the child's room with a crib. When the child and the dog play a grown-up is close by, and the dog is never in the crib or high chair.",
   "supportingCast": [],
   "storyBeats": [
     "the dog is the baby of the family: couch spot, belly rubs and the red ball",
+    "a soft round bed in the kitchen that the dog never sleeps in",
     "a crib, a car seat and a tiny sock, each sniffed twice",
     "the child comes home and everybody whispers Shh, more than ever before",
     "laps for the baby, shorter walks, the ball by the door, a sigh nobody hears",
@@ -19,8 +20,7 @@
     "a pea, a carrot, a handful of little O's and a laugh",
     "the dog's bed dragged under the high chair: the best seat in the house",
     "a crawling chase, the first in years",
-    "a wobbly throw that goes almost nowhere, fetched every single time",
-    "a thumping tail and barking at the mail carrier together",
+    "a throw that goes almost nowhere, fetched every time, and barking together",
     "sleeping beside the crib, right next to the child"
   ],
   "powerIdeas": "The child wins the dog over just by being a baby: laughing, dropping food, crawling and throwing. A favorite color can be the child's blanket or bib. A favorite food appears only if it is safe for a baby, never whole grapes, nuts or popcorn. Only peas, carrots and plain O's fall to the dog.",
@@ -38,23 +38,18 @@
   },
   "contentRules": [
     "the dog is the child's pet if it is a dog (use its name); with no dog pet, call it only \"the dog\", one fixed look; never turn a cat or other pet into the dog",
-    "the dog leads the story craft (everyday world, want, the one try, the choice to drag its bed over); the child is the heart and wins it over by being a baby",
-    "the child, called by name, stays a baby who grows over the book (tiny, sitting, crawling, throwing), never talks, plans or chooses, and does only baby things",
-    "tell every story beat in order, one per page, one new thing at a time; with more pages than beats, let a beat run over two pages and never add a new event",
-    "real world, always at home, no big creature, nobody scary, a best friend at most a short visit; the dog never talks: the narrator tells what it thinks and feels",
+    "the child, called by name, is a baby all through, whatever age the child is now: never walks, talks, plans or chooses, and does only what a baby can",
+    "the dog leads the story and is a real dog: it never talks, and the narrator tells what it thinks and feels",
     "when the dog feels left out, say it with tenderness, never a joke or a sarcastic line about the dog's feelings; nobody is ever cross with the dog",
-    "one try to be noticed, on one page: the dog brings the red ball (nobody throws it) and curls up on the child's soft blanket (lifted off, very gently)",
-    "under the high chair the dog lies \"as close as a dog can get without being in the high chair himself\" (herself only for a known girl dog); keep that line",
-    "only dog-safe foods fall from the high chair: peas, carrots and plain O-shaped cereal; never grapes, raisins, chocolate or onion",
+    "only dog-safe foods fall from the high chair: peas, soft carrot and plain O-shaped cereal; never grapes, raisins, chocolate or onion",
     "a grown-up is always nearby when the child and the dog play, shown in the pictures; the dog is never in the crib or the high chair",
-    "keep the warm funny details: everything sniffed twice, shushed more than ever before, the dog's bed under the high chair, barking at the mail carrier",
-    "last page: at night the dog sleeps beside the crib, no longer the baby of the family, and the best seat in the house is right next to the child"
+    "real life, always at home, nobody scary, and no new people or places"
   ],
   "familyParts": {
     "grownUp": "Brings the child home and whispers \"Shh\" a lot. Lifts the dog off the blanket very gently, is always close by when the dog and the child play, and says they have never heard such a racket, smiling.",
-    "youngerChild": "Any other child at home: notices the dog's big sigh and gives the dog a secret extra belly rub. On the last page the best seat in the house is right between this child and the baby, with a grown-up close by.",
+    "youngerChild": "Any other child at home: the only one who hears the dog's sigh, and gives the dog a secret extra belly rub. On the last page the best seat in the house is right between this child and the baby, with a grown-up close by.",
     "olderChild": "The only one who hears the dog's big sigh, and gives the dog a secret extra belly rub. On the last page the best seat in the house is right between this child and the baby.",
-    "withoutGrownUp": "A grown-up is never named and their face is never shown: grown-up hands carry in the car seat and set down the high chair, a voice whispers \"Shh\", and a grown-up stays close when the child and the dog play."
+    "withoutGrownUp": "A grown-up is never named and their face is never shown: grown-up arms carry the child in, grown-up hands lift the dog off the blanket, a voice whispers \"Shh\", and a grown-up stays close when the child and the dog play."
   },
   "starters": [
     {
@@ -64,8 +59,114 @@
       "trait": "Making room",
       "whimsy": 1,
       "voice": "big-hearted",
-      "idea": "The dog is the baby of the family: couch spot, belly rubs, the red ball. Things arrive. The child comes home, a baby; all whisper \"Shh.\" Laps go to the baby; the dog sighs unheard. One try to be noticed: the dog brings the ball (nobody throws it), curls up on the baby's blanket (lifted off, gently). The baby drops peas, carrots and little O's from the high chair and laughs, so the dog drags its bed under it: the best seat in the house. Then crawling chase; a thrown ball, always fetched. At night the dog sleeps by the crib, no longer the baby of the family; the best seat is next to the child.",
-      "openingPages": 5
+      "idea": "The dog is the baby of the family: couch spot, belly rubs, the red ball. It never uses its bed. Things arrive. The child comes home, a baby; all whisper \"Shh.\" Laps go to the baby; the dog sighs unheard. One try: the dog brings the ball (nobody throws it), curls up on the baby's blanket (lifted off). The baby drops peas, carrots and little O's from the high chair and laughs, so the dog drags its bed under it: the best seat in the house. Then crawling chase; a thrown ball, always fetched. At night the dog sleeps by the crib, no longer the baby of the family; the best seat is next to the child.",
+      "openingPages": 7,
+      "tries": 1,
+      "plan": {
+        "pages": [
+          "The dog is the baby of the family. The dog has the best spot on the couch, all the belly rubs, and a red ball all to itself.",
+          "The red ball lives by the front door. Every day somebody throws it down the long hall, and the dog brings it back, every single time.",
+          "The dog has a soft round bed too, in the far corner of the kitchen. The dog has never slept in it. There is a couch.",
+          "One day new things start to arrive. A crib. A car seat with nobody in it. The dog sniffs everything twice, just to be sure.",
+          "Then there is a tiny sock. It smells like nobody the dog knows. The dog sniffs it twice, and then once more.",
+          "A grown-up comes in at the front door with the child, a brand new baby, held in both arms. Everybody whispers \"Shh.\" The dog has never been shushed so much in its whole life.",
+          "The child gets all the laps. On the couch a grown-up sits in the dog's best spot with the tiny child asleep on their lap, and the dog sits on the floor and looks up.",
+          "The walks get shorter. The red ball sits by the front door, waiting. Nobody has thrown it since the child came home.",
+          "The dog puts its chin on its paws and sighs a big sigh. Nobody hears it. (Only an older child, if there is one, does, and gives the dog a secret extra belly rub.)",
+          "The dog tries to be noticed. It puts the red ball down at a grown-up's feet and waits. The grown-up's arms are full of sleepy baby, and nobody throws it.",
+          "The child's soft blanket lies empty on the living room rug, so the dog curls up on it. The dog is lifted off, very gently.",
+          "The child grows. Soon the child sits in a high chair in the kitchen at dinner. The dog lies down underneath, as close as a dog can get without being in the high chair.",
+          "A pea falls from the high chair. Then a carrot. Then a whole handful of little O's. The dog sits up.",
+          "The child looks down at the dog and laughs, and drops one more.",
+          "The dog thinks very carefully. Then it drags its round bed across the kitchen and lies down in it, right under the child in the high chair. It is the best seat in the house.",
+          "The child grows some more, and one morning starts to crawl. The dog trots off down the hall and the child crawls after it. Chase! Nobody has chased the dog in years.",
+          "Then the child, sitting on the living room rug, learns to throw. The red ball goes almost nowhere. The dog fetches it anyway, every single time, and drops it back in the child's lap.",
+          "The dog barks at the mail carrier from the front window. The child, held up in a grown-up's arms, barks too. Nobody has ever heard such a racket. The dog's tail thumps.",
+          "At night the grown-up turns down the lamp. The child is asleep in the crib. The dog walks past the couch and lies down on the rug beside the crib.",
+          "The dog is not the baby of the family anymore. The dog is the big one. And the best seat in the house is right next to the child (with an older child, between the two of them)."
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "The dog was the baby of the family. He had the best spot on the couch, all the belly rubs, and a red ball, all to himself."
+          },
+          {
+            "page": 12,
+            "text": "{child} grew. Soon {child} sat in a high chair at dinner. The dog lay down underneath it, as close as a dog can get without being in the high chair himself."
+          },
+          {
+            "page": 20,
+            "text": "The dog was not the baby of the family anymore. He was the big one. And the best seat in the house was right next to {child}."
+          }
+        ],
+        "notes": [
+          "Use the dog's own name, and he or she as the family does (\"herself\" on page 12 for a girl dog). Keep the page 12 line word for word.",
+          "There is one failed try, in two halves: the ball on page 10 and the blanket on page 11. Count them as one.",
+          "An older star is the baby here too: tiny and held on pages 6 to 11, sitting from page 12, crawling only on page 16, never walking or talking.",
+          "The words \"the best seat in the house\" are kept for page 15 and the last page."
+        ],
+        "mustSay": [
+          {
+            "page": 2,
+            "any": [
+              "ball"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 3,
+            "any": [
+              "bed"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 12,
+            "any": [
+              "high chair"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 15,
+            "any": [
+              "best seat"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "best seat"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 6,
+          "ask": [
+            "Is the baby tiny and held in a grown-up's arms?",
+            "Is there exactly one baby and exactly one dog in the picture?"
+          ]
+        },
+        {
+          "page": 15,
+          "ask": [
+            "Is the dog lying in its own round bed on the floor?",
+            "Is the dog's bed right under the high chair?",
+            "Is the baby sitting in the high chair?"
+          ]
+        },
+        {
+          "page": 16,
+          "ask": [
+            "Is the baby crawling on hands and knees, not standing or walking?",
+            "Is the dog ahead of the baby, with both of them going the same way?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 9,
