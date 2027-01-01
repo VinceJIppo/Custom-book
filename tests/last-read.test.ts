@@ -36,6 +36,18 @@ describe("mending single sentences", () => {
     expect(mendSentences(said, [mend(1, '"She is our firefly.', "")], never).done).toEqual([]);
   });
 
+  it("never leaves half a mended sentence said twice", () => {
+    // Run 22: one sentence became two, and the second look turned the second of them back into the whole.
+    const sock = [{ pageNumber: 5, text: "A gray sock lay under the sofa too. The magnet did not pick it up, because a sock is not iron. The sock stayed where it was." }];
+    const whole = "The magnet did not pick it up, because a sock is not iron.";
+    const split = mendSentences(sock, [mend(5, whole, "The magnet did not pick it up. A sock is not iron.")], never);
+    expect(split.done).toHaveLength(1);
+    expect(mendSentences(split.pages, [mend(5, "A sock is not iron.", whole)], never)).toEqual({ pages: split.pages, done: [] });
+    // A refrain the page already had does not stop another mend.
+    const song = [{ pageNumber: 1, text: "Round and round and round they go. Round and round and round they go. It was wet." }];
+    expect(mendSentences(song, [mend(1, "It was wet.", "The grass was wet.")], never).done).toHaveLength(1);
+  });
+
   it("leaves out a mend that breaks something the words kept", () => {
     const r = mendSentences(pages, [mend(1, "Nell fed the ducks.", "Nell fed the hens."), mend(2, "It waited.", "It sat.")], (_, after) => !after[0].text.includes("ducks"));
     expect(r.done.map((d) => d.page)).toEqual([2]);
