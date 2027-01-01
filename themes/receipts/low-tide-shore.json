@@ -1,9 +1,9 @@
 {
   "story": "low-tide-shore",
   "kind": "live",
-  "hash": "b34138816ddb3818ed6d44e0aaf7f585f656f905b240923a8c9d636793388c3d",
+  "hash": "8d7d5f1fdedd3b45ed3816a9d10c4b1a764cf9d708fb4a449cebdf0a579105d2",
   "result": "parked",
-  "commit": "25f2c226b22e",
+  "commit": "6ef3711ad6d7",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

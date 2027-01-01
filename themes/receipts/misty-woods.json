@@ -1,9 +1,9 @@
 {
   "story": "misty-woods",
   "kind": "live",
-  "hash": "8c0e049d049822c0eeb0e32fab0c398e9db2e3e95652822e7cb07bfe8c4125eb",
+  "hash": "8883d1e7f5721145ab80bdbae69e33a9b1bc154d1f1545e1d7dda5fb1b368ff2",
   "result": "parked",
-  "commit": "25f2c226b22e",
+  "commit": "6ef3711ad6d7",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

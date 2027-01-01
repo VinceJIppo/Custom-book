@@ -1,9 +1,9 @@
 {
   "story": "frosty-winter-evening",
   "kind": "live",
-  "hash": "313aa2e5eb3e8fd79054026d7e3d4f02dfd8b4d99ccaec1ff597a69407044d35",
+  "hash": "45878a493b1c742ef10e88344cadd77cdc5979f4a65af01b8f453c995e57a2f6",
   "result": "parked",
-  "commit": "25f2c226b22e",
+  "commit": "6ef3711ad6d7",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

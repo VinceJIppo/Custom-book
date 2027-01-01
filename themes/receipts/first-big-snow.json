@@ -1,9 +1,9 @@
 {
   "story": "first-big-snow",
   "kind": "live",
-  "hash": "c66a9a79d2ee9cd46d764af09b132284a29e71d9ba6c6917b26966e87f59d52c",
+  "hash": "8b8d9bf5b6b24d9f6f963197bdaaeea5eb1fb8cc858ec60ebd8d0ac03dc9a7a5",
   "result": "parked",
-  "commit": "25f2c226b22e",
+  "commit": "6ef3711ad6d7",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {
