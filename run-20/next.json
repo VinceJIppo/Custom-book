@@ -1,0 +1,61 @@
+{
+ "number": 20,
+ "jobs": [
+  {
+   "id": "misty-woods-read",
+   "script": "story-e2e",
+   "max": 0.22,
+   "args": [
+    "--story",
+    "misty-woods",
+    "--words",
+    "workshop/story-reliability/kept/misty-woods-1.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "pinecone-pond-read",
+   "script": "story-e2e",
+   "max": 0.22,
+   "args": [
+    "--story",
+    "pinecone-pond",
+    "--words",
+    "workshop/story-reliability/kept/pinecone-pond-2.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "wishing-garden-read",
+   "script": "story-e2e",
+   "max": 0.22,
+   "args": [
+    "--story",
+    "wishing-garden",
+    "--words",
+    "workshop/story-reliability/kept/wishing-garden-1.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "breezy-autumn-street-read",
+   "script": "story-e2e",
+   "max": 0.22,
+   "args": [
+    "--story",
+    "breezy-autumn-street",
+    "--words",
+    "workshop/story-reliability/kept/breezy-autumn-street-5.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  }
+ ]
+}
