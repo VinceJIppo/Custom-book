@@ -19,7 +19,7 @@ export interface PicturePrices {
 /**
  * The most reference pictures a page sends (lib/jobs/handlers/illustrate.ts): the hero's drawing, 3 more
  * (3 people, or 2 and the family lineup), a made-up character's and the picture of its place. An edit sends no more.
- * Only a note about clothes adds to it, one or two drawings of people in their usual clothes, a third of a cent in all.
+ * Only a parent's note adds to it, on a page where people wear something else: their drawings in their usual clothes, under a cent in all.
  */
 export const MAX_PAGE_REFERENCES = 6;
 /** How many of those a usual book has (lib/books/references.ts): two places, two or three changes of clothes, a made-up character or two. */
