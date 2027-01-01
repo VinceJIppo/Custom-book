@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "pinecone-pond-check.db" at "file:./.data/pinecone-pond-check.db"
+
+SQLite database pinecone-pond-check.db created at file:./.data/pinecone-pond-check.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 64ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

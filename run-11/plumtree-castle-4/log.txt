@@ -1,0 +1,7 @@
+[info] Job sample.make smp_5eb0eed9d19694f7_0 done in 22ms
+[info] Job character.bible cmyco7be30006p0sdfuwe03z0 done in 4ms
+[info] Job sample.make smp_5eb0eed9d19694f7_1 done in 1480ms
+[info] Job book.outline cmyco7cjq000dp0sdy0dkydsm done in 8ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Princess in the Plum Tree {"storyId":"princess-in-the-plum-tree"}
+[info] Job book.pages cmyco7ckf000gp0sdfzigdiqv done in 46372ms
+princess-in-the-plum-tree: words done, 20 pages, $0.116, 48s

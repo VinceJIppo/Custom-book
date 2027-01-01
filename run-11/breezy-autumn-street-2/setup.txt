@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "breezy-autumn-street-2.db" at "file:./.data/breezy-autumn-street-2.db"
+
+SQLite database breezy-autumn-street-2.db created at file:./.data/breezy-autumn-street-2.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 159ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

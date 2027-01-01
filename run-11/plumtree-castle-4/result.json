@@ -1,0 +1,1087 @@
+{
+  "story": "princess-in-the-plum-tree",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Priya of Plumtree Castle",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Priya",
+      "age": 6,
+      "pronouns": "she",
+      "look": "a six-year-old girl with warm brown skin, dark brown eyes and long wavy black hair, wearing a small gold crown, a knee-length marigold yellow dress with a green sash, white leggings and brown ankle boots"
+    },
+    "dedication": "For Priya who has the biggest laugh in any kingdom"
+  },
+  "costUsd": 0.1158,
+  "seconds": 48,
+  "opening": null,
+  "editorNotes": [
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 8, and 4 were mended.",
+      "issues": [
+        {
+          "page": 19,
+          "problem": "Whose hand was it? Why is it just a hand? \"Far off in the crowd, a hand waved a little flag.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 3,
+          "problem": "\"the top\" isn't clear when it is heard. It seems to mean: the top of the plum tree. \"At the top, Priya held on tight and called, \"Good morning, kingdom!\"\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 4,
+          "problem": "\"the top branch\" isn't clear when it is heard. It seems to mean: the highest branch of the plum tree. \"On the top branch sat Bobbin, a real parrot about the size of a cat.\"",
+          "fix": "On the top branch of the plum tree sat Bobbin, a real parrot about the size of a cat.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "\"At supper\" isn't clear when it is heard. It seems to mean: evening meal, day not said. \"At supper in the grand hall, the brass trumpet went \"parp\" all by itself.\"",
+          "fix": "That evening, at supper in the grand hall, the brass trumpet went \"parp\" all by itself.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "\"the top branch\" isn't clear when it is heard. It seems to mean: top branch of the plum tree. \"On the top branch, Bobbin waited for the laugh.\"",
+          "fix": "On the top branch of the plum tree, Bobbin waited for the laugh.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "\"its\" isn't clear when it is heard. It seems to mean: the ladder's, not the tree's. \"Then its feet went into the mud, a little, and a little more, and slowly, slowly, the ladder lay down.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 16,
+          "problem": "\"the other\" isn't clear when it is heard. It seems to mean: Priya's other foot. \"Squelch, went the other foot.\"",
+          "fix": "Squelch, went Priya's other foot.",
+          "severity": "minor"
+        },
+        {
+          "page": 20,
+          "problem": "\"Somebody\" isn't clear when it is heard. It seems to mean: Priya's own reflection in the pond. \"Somebody with a gold crown was grinning up.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Priya of Plumtree Castle",
+    "premise": "Priya, the muddy-kneed princess of Plumtree Castle, tries to be a proper princess on the hundredth Kingdom Day, until the only thing that can bring back the stolen golden bell is the climb and the big laugh she gave up.",
+    "worldRule": "Bobbin the parrot only ever makes one sound, Priya's own big laugh, and he opens his beak wide to do it. The crooked plum tree is too twisty for grown-ups, and the mud around its roots is so soft that a ladder's feet sink into it, so no grown-up can fetch the bell.",
+    "problem": "Lord Tuttle's rules for a proper princess make Priya stop climbing, stop getting muddy and stop laughing out loud. On Kingdom Day morning Priya does not call from the tree and no laugh comes. Bobbin waits, then carries the shiny golden bell to the top of the plum tree, and the parade cannot start without it.",
+    "goal": "Priya wants the golden bell back so she can ring it and start the hundredth Kingdom Day parade.",
+    "attempts": [
+      {
+        "attempt": "Priya stays on the clean white path and asks politely, 'Kindly return the bell,' with a tiny proper 'tee-hee'.",
+        "whyItFails": "A tiny proper tee-hee is not her big laugh, and Bobbin does not let go of something shiny for it. He tilts his head and only jingles the bell."
+      },
+      {
+        "attempt": "The courtiers lean a long ladder on the plum tree so someone can climb up and take the bell.",
+        "whyItFails": "The mud at the roots is too soft. The ladder's feet sink and it slowly lies down, and the tree is too twisty for grown-ups anyway."
+      }
+    ],
+    "turningPoint": "Priya sees a stiff, unsmiling princess in the pond and says, 'That's not me.' She steps off the white path into the mud and climbs the tree the way she does every morning.",
+    "resolution": "Priya climbs the crooked plum tree, calls 'Good morning, kingdom!' and laughs her biggest laugh. Bobbin opens his beak wide to laugh it right back, and the bell drops into the mud. Priya rings it and the parade begins.",
+    "kidSummary": [
+      "Priya is the princess of Plumtree Castle, and every morning she climbs the plum tree, calls 'Good morning, kingdom' and laughs, and Bobbin the parrot laughs it right back.",
+      "But before the hundredth Kingdom Day, Lord Tuttle reads out rules for a proper princess: never climb, never get muddy and never laugh out loud, so Priya tries hard to be proper.",
+      "Priya feels small, and on Kingdom Day morning no laugh comes from the tree, so Bobbin carries the shiny golden bell to the treetop, and Priya wants it back to start the parade.",
+      "Priya tries asking politely with a tiny tee-hee, but Bobbin only jingles the bell because a tiny tee-hee is not her big laugh.",
+      "The courtiers try a ladder, but its feet sink in the soft mud and it lies down.",
+      "Then Priya sees a stiff princess in the pond and says 'That's not me,' so she squelches into the mud, climbs the tree and laughs her biggest laugh.",
+      "Bobbin opens his beak wide to laugh it back, so the bell drops, and Priya rings it and the parade starts.",
+      "The next morning Priya grins at her face in the pond and says, 'Good morning, me. I like you.'"
+    ],
+    "lessonShown": "Priya chooses to step off the clean path, into the mud, up the tree and into her big laugh, and being herself is what gets the bell back. Nobody says so.",
+    "setups": [
+      {
+        "item": "Muddy knees and the small gold crown",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "The crooked plum tree with low branches like steps, too twisty for grown-ups",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 17
+      },
+      {
+        "item": "The soft brown mud around the tree roots",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 14
+      },
+      {
+        "item": "The round lily pond beside the tree and path",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "Priya's big laugh",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Bobbin opens his beak wide to laugh the laugh back",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Bobbin loves shiny things and keeps them in a hollow of the tree",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 12
+      },
+      {
+        "item": "The golden bell on a red ribbon at the gate, which Priya rings to start the parade",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 19
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Priya wears her small gold crown, marigold yellow dress with green sash, white leggings and brown ankle boots, with no glasses, and never a gown.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "Priya's knees are muddy.",
+        "fromPage": 1,
+        "toPage": 8
+      },
+      {
+        "fact": "Priya's knees are scrubbed clean while she tries to be proper.",
+        "fromPage": 9,
+        "toPage": 16
+      },
+      {
+        "fact": "Priya's knees are muddy again, and her boots are muddy.",
+        "fromPage": 17,
+        "toPage": 20
+      },
+      {
+        "fact": "Bobbin is a cat-sized green parrot with a red tail, blue wing tips and a yellow tuft, and he perches on the top branch of the plum tree.",
+        "fromPage": 4,
+        "toPage": 20
+      },
+      {
+        "fact": "The golden bell hangs on its red ribbon at the gate, and from page 12 Bobbin holds it by the ribbon in his beak at the top of the tree.",
+        "fromPage": 6,
+        "toPage": 18
+      },
+      {
+        "fact": "The golden bell lands in the mud and stays muddy.",
+        "fromPage": 18,
+        "toPage": 19
+      },
+      {
+        "fact": "The long ladder stands empty with nobody near it, then lies on the mud.",
+        "fromPage": 14,
+        "toPage": 19
+      },
+      {
+        "fact": "The white stone path runs past the tree and the round lily pond to the gate, and nobody goes into the pond.",
+        "fromPage": 2,
+        "toPage": 20
+      },
+      {
+        "fact": "It is a bright sunny day in plum, gold and green.",
+        "fromPage": 1,
+        "toPage": 20
+      }
+    ],
+    "characters": [
+      {
+        "name": "Priya",
+        "species": "a small human girl, the princess of Plumtree Castle",
+        "look": "warm brown skin, dark brown eyes, long wavy black hair, small gold crown, knee-length marigold yellow dress with a green sash, white leggings, brown ankle boots, no glasses"
+      },
+      {
+        "name": "Bobbin",
+        "species": "a real-looking parrot about the size of a cat",
+        "look": "bright green with a long red tail, blue tips on his wings and a little yellow tuft on top of his head"
+      },
+      {
+        "name": "Lord Tuttle",
+        "species": "a tall, thin grown-up man, the Keeper of Proper Ways",
+        "look": "pale skin, neat white hair, round spectacles, long purple coat with two rows of gold buttons, white stockings, black buckled shoes, very long scroll of rules that trails behind him, much taller than Priya"
+      },
+      {
+        "name": "The courtiers",
+        "species": "three grown-up people of the castle",
+        "look": "a round one with tan skin and short curly brown hair, in a green velvet coat with a feather duster; a tall one with brown skin and gray hair in a bun, in a long blue gown and a hat with one white feather; a short one with pale freckled skin and red hair, holding a shiny brass trumpet; all taller..."
+      }
+    ],
+    "endingEcho": "The story began with Priya in the castle with her crown and muddy knees, and it ends with her back in the plum tree calling 'Good morning, kingdom!', muddy knees and all, and then grinning at her own face in the pond.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "The princess at home",
+        "summary": "In a small pink castle on a green hill lives Priya, the princess of Plumtree Castle, with a small gold crown on top and muddy knees underneath.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Priya"
+        ],
+        "visualState": "Bright sunny morning. Small rosy pink castle with round towers and flags on a green hill above a village. Priya stands in the garden in her small gold crown, marigold yellow dress with green sash, white leggings and brown ankle boots, with muddy knees and a cheerful grin."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The morning habit",
+        "summary": "Every morning Priya squelches through the soft brown mud and climbs the crooked plum tree, whose low branches are like steps. Grown-ups do not fit in its twists. The tree leans over the round lily pond beside the white path.",
+        "causeFromPrevious": "Priya's muddy knees come from what she does every morning.",
+        "characters": [
+          "Priya"
+        ],
+        "visualState": "Morning. Priya mid-squelch in brown mud at the roots, starting up the low branches with both hands. The round lily pond and white stone path are beside the tree."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "Good morning, kingdom",
+        "summary": "At the top Priya calls 'Good morning, kingdom!' and laughs the biggest laugh in the kingdom. Down in the village, hats wobble.",
+        "causeFromPrevious": "Climbing is how she reaches the top to greet the kingdom.",
+        "characters": [
+          "Priya"
+        ],
+        "visualState": "Priya high in the tree, holding on, mouth wide open laughing. Tiny village far below with people's hats wobbling."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "Bobbin laughs it back",
+        "summary": "Bobbin the parrot sits on the top branch. Every morning he opens his beak wide and laughs Priya's big laugh right back. It is the only sound he makes.",
+        "causeFromPrevious": "Priya's laugh rings out, and Bobbin answers it.",
+        "characters": [
+          "Priya",
+          "Bobbin"
+        ],
+        "visualState": "Bobbin, a cat-sized bright green parrot with a long red tail, blue wing tips and a yellow tuft, on the top branch with his beak wide open, laughing. Priya beside him on a lower branch, laughing too."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "Bobbin's shiny things",
+        "summary": "Bobbin loves shiny things. In a hollow in the plum tree he keeps a spoon, a thimble and one very good button.",
+        "causeFromPrevious": "After the laugh, Bobbin shows Priya his treasures, so we learn what he loves.",
+        "characters": [
+          "Priya",
+          "Bobbin"
+        ],
+        "visualState": "A hollow in the trunk with a silver spoon, a thimble and a shiny button. Bobbin peers in proudly, Priya looks on, smiling."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "The hundredth Kingdom Day",
+        "summary": "Tomorrow is the hundredth Kingdom Day. A golden bell hangs on a red ribbon at the garden gate. Priya will ring it, and then the parade will start. Priya decides she will ring it, and heads up the path toward the castle.",
+        "causeFromPrevious": "Priya climbs down and heads along the white path toward the gate, where the big day's bell hangs.",
+        "characters": [
+          "Priya"
+        ],
+        "visualState": "Priya stands on the white path by the gate, looking up at the shining golden bell on its red ribbon, with a determined little nod. Flags and bunting are hung around the gate. The pink castle is ahead on the hill."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "The grand fluster",
+        "summary": "In the grand hall everyone is in a fluster. Lord Tuttle, the Keeper of Proper Ways, unrolls his scroll of rules. It rolls down the stairs, across the hall and out of the door.",
+        "causeFromPrevious": "Priya has decided to ring the bell and headed to the castle, where the grown-ups rush to make the big day proper.",
+        "characters": [
+          "Priya",
+          "Lord Tuttle",
+          "The courtiers"
+        ],
+        "visualState": "Grand hall with a curving staircase. Courtiers fussing with a feather duster, a blue gown and hat with one white feather, and a brass trumpet. Tall, thin Lord Tuttle in his purple coat and round spectacles unrolls a scroll down the stairs and out of the door. Priya stands watching."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "The three rules",
+        "summary": "Lord Tuttle reads: 'A proper princess never climbs. A proper princess never gets muddy. A proper princess never laughs out loud.' Priya looks at two muddy knees.",
+        "causeFromPrevious": "The unrolled scroll holds the rules for Kingdom Day, and Lord Tuttle reads them out kindly.",
+        "characters": [
+          "Priya",
+          "Lord Tuttle"
+        ],
+        "visualState": "Lord Tuttle reading from the scroll with his spectacles on, kind and fussy, never mean. Priya looks down at her muddy knees, unsure."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Tiny proper steps",
+        "summary": "So Priya tries to be proper. With her knees scrubbed clean, she takes tiny, tiny proper steps on the white garden path. A snail goes past.",
+        "causeFromPrevious": "Priya hears the rules and chooses to try to follow them, because she wants to ring the bell on the big day.",
+        "characters": [
+          "Priya"
+        ],
+        "visualState": "Priya on the white path, knees clean, stepping carefully. A small snail slides past her boots. The plum tree stands untouched behind."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "Holding the laugh in",
+        "summary": "At supper in the grand hall, the brass trumpet goes 'parp' all by itself. Priya holds the laugh in until both cheeks are as round as plums. Then she feels very small.",
+        "causeFromPrevious": "Being proper means no laugh, even when something funny happens.",
+        "characters": [
+          "Priya",
+          "The courtiers",
+          "Lord Tuttle"
+        ],
+        "visualState": "Supper table in the grand hall. The short courtier's trumpet is mid-parp. Priya sits with puffed round cheeks and a small, sad face."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "No good morning",
+        "summary": "On Kingdom Day morning Priya walks past the plum tree on the clean white path. Nobody calls good morning to the kingdom. On the top branch, Bobbin waits for the laugh.",
+        "causeFromPrevious": "Priya is still being proper, so she skips the tree.",
+        "characters": [
+          "Priya",
+          "Bobbin"
+        ],
+        "visualState": "Bright Kingdom Day morning with bunting. Priya on the white path, eyes down, knees clean. Bobbin on the top branch, head tilted, waiting."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Bobbin takes the bell",
+        "summary": "Swoop! No laugh has come, so Bobbin flies to the gate, takes the shiny golden bell by its ribbon and carries it in his beak to the top of the plum tree. Without the bell, the parade can't start.",
+        "causeFromPrevious": "Bobbin waited and no laugh came, and the shiny bell he loves flashes at the gate, so he takes it.",
+        "characters": [
+          "Bobbin"
+        ],
+        "visualState": "Bobbin mid-flight with the golden bell hanging from its red ribbon in his beak. The empty gate and bare ribbon hook behind. Bobbin lands at the treetop."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "First try: kindly, with a tee-hee",
+        "summary": "From the clean path Priya calls up, 'Kindly return the bell,' and adds a tiny, proper 'tee-hee'. Bobbin tilts his head and shakes the bell. Jingle.",
+        "causeFromPrevious": "The bell is gone and the parade cannot start, so Priya tries to get it back the proper way.",
+        "characters": [
+          "Priya",
+          "Bobbin"
+        ],
+        "visualState": "Priya on the white path, hands folded, looking up. Bobbin on the top branch with the bell in his beak, head tilted, ribbon swinging."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Second try: the ladder",
+        "summary": "The courtiers lean a long ladder on the plum tree. Before anyone can step on it, its feet sink into the soft mud, and down it goes, slowly, and lies there. Bobbin shakes the bell. Jingle.",
+        "causeFromPrevious": "Asking didn't work, so the grown-ups try reaching the bell themselves.",
+        "characters": [
+          "The courtiers",
+          "Bobbin"
+        ],
+        "visualState": "A long ladder against the trunk, its feet sinking into mud, and then lying on the ground, empty with no one near. The courtiers stand back looking puzzled. Bobbin above still holds the bell."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "That's not me",
+        "summary": "Beside the path the pond is very still. Priya looks in, and a stiff, unsmiling princess with a small gold crown looks back. 'That's not me,' says Priya.",
+        "causeFromPrevious": "Both tries have failed, so Priya stops by the pond, and her own stiff reflection shows her what the proper steps have done.",
+        "characters": [
+          "Priya"
+        ],
+        "visualState": "Priya at the edge of the still lily pond, not in the water. Her reflection looks stiff and unsmiling with the crown. Plum tree leans overhead."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Into the mud",
+        "summary": "Priya steps off the white path, straight into the soft brown mud. Squelch. Lord Tuttle drops his end of the scroll. Squelch, goes the other foot.",
+        "causeFromPrevious": "Priya decides the stiff princess is not her, so she goes back to the mud and the tree.",
+        "characters": [
+          "Priya",
+          "Lord Tuttle"
+        ],
+        "visualState": "Priya's boots deep in brown mud, a big squelchy splash. Lord Tuttle in the background, wide-eyed, his scroll dropped and trailing on the ground."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "The climb",
+        "summary": "Priya climbs the crooked plum tree, branch by branch, the same as every morning, up to where Bobbin sits with the bell in his beak. Both knees are muddy again.",
+        "causeFromPrevious": "Priya is in the mud, so next she climbs the low strong branches as usual.",
+        "characters": [
+          "Priya",
+          "Bobbin"
+        ],
+        "visualState": "Priya holding the branches with both hands, knees and boots muddy, reaching the top. Bobbin with the bell in his beak, the fallen ladder far below."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "The biggest laugh",
+        "summary": "'Good morning, kingdom!' calls Priya, and laughs the biggest laugh. Bobbin opens his beak wide and laughs it right back. Down falls the bell. Plop, into the mud!",
+        "causeFromPrevious": "Priya is at the top where she always calls and laughs, and Bobbin's open beak lets go of the bell.",
+        "characters": [
+          "Priya",
+          "Bobbin"
+        ],
+        "visualState": "Priya laughing at the treetop, Bobbin with his beak wide open, the bell tumbling down on its red ribbon toward the mud below."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "The parade",
+        "summary": "Back on the ground, Priya picks up the muddy bell and rings it. 'Clonk!' The parade starts. Everyone laughs, each in their own way. Lord Tuttle's laugh is small and very neat.",
+        "causeFromPrevious": "The bell is back, so Priya can ring it and start the parade, just as she planned on page 6.",
+        "characters": [
+          "Priya",
+          "Lord Tuttle",
+          "The courtiers",
+          "Bobbin"
+        ],
+        "visualState": "Priya holding the muddy golden bell. Bunting and a parade, the short courtier's trumpet playing. Lord Tuttle smiles neatly. In the far crowd only a hand waves a little flag."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "Good morning, me",
+        "summary": "The next morning Priya calls 'Good morning, kingdom!' from the plum tree, and Bobbin laughs the big laugh right back. Then Priya looks down at the pond and grins at the face in the water. 'Good morning, me. I like you.'",
+        "causeFromPrevious": "With the parade done and Priya herself again, she returns to her morning habit.",
+        "characters": [
+          "Priya",
+          "Bobbin"
+        ],
+        "visualState": "Clear gold morning. Priya in the plum tree with muddy knees, Bobbin on the top branch with his beak open. The pond below shows a grinning princess with a gold crown."
+      }
+    ],
+    "setup": {
+      "homeWorld": "Plumtree Castle, a small rosy pink castle with round towers and flags on a green hill above a village. In the garden a crooked plum tree stands in soft brown mud beside a round lily pond, and a white stone path runs past both to the gate. Priya is the princess here, with muddy knees. Every morning she climbs the tree, and Bobbin the parrot, who keeps shiny treasures in the tree's hollow, laughs her laugh back.",
+      "heroWant": "Priya loves her morning climb up the plum tree, her 'Good morning, kingdom!' and her big laugh, and she longs to ring the golden bell that starts the hundredth Kingdom Day parade.",
+      "innerNeed": "To be herself, muddy knees and big laugh included, instead of trying to be someone stiff and proper. Nobody says this aloud.",
+      "incitingIncident": "The hundredth Kingdom Day is tomorrow and the castle is in a grand fluster. Lord Tuttle, the fussy Keeper of Proper Ways, unrolls his long scroll of rules for a proper princess (pages 7 and 8). The opening only builds up to this. It shows the morning habit, the laugh, Bobbin and the bell that the fuss will land on.",
+      "whyItMatters": "The rules forbid the very things Priya loves: climbing, mud and her big laugh. They also come just before the day she has waited for, ringing the bell to start the parade.",
+      "whyTheHero": "Priya is the one who will ring the bell, and she is the one who climbs the crooked plum tree and makes the big laugh that Bobbin answers. The tree is too twisty for grown-ups and the mud is too soft for a ladder, so no grown-up can fetch the bell. The later pages show this.",
+      "decision": "On page 6, looking up at the golden bell, Priya decides that tomorrow she will ring it and start the parade, and she heads up the path to the castle where the fuss is beginning.",
+      "journeyStartsOnPage": 7,
+      "plants": [
+        "Bobbin opens his beak wide to laugh Priya's big laugh back (set up on page 4, pays off on page 18 when his open beak lets the bell drop)",
+        "Bobbin loves shiny things and keeps them in the plum tree's hollow (set up on page 5, pays off on page 12 when he takes the shiny golden bell)",
+        "The golden bell on its red ribbon at the gate, which Priya will ring to start the parade (set up on page 6, pays off on page 19)"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "The princess at home",
+          "summary": "In a small pink castle on a green hill lives Priya, the princess of Plumtree Castle, with a small gold crown on top and muddy knees underneath.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Bright sunny morning. Small rosy pink castle with round towers and flags on a green hill above a village. Priya stands in the garden in her small gold crown, marigold yellow dress with green sash, white leggings and brown ankle boots, with muddy knees and a cheerful grin."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The morning habit",
+          "summary": "Every morning Priya squelches through the soft brown mud and climbs the crooked plum tree, whose low branches are like steps. Grown-ups do not fit in its twists. The tree leans over the round lily pond beside the white path.",
+          "causeFromPrevious": "Priya's muddy knees come from what she does every morning.",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Morning. Priya mid-squelch in brown mud at the roots, starting up the low branches with both hands. The round lily pond and white stone path are beside the tree."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Good morning, kingdom",
+          "summary": "At the top Priya calls 'Good morning, kingdom!' and laughs the biggest laugh in the kingdom. Down in the village, hats wobble.",
+          "causeFromPrevious": "Climbing is how she reaches the top to greet the kingdom.",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Priya high in the tree, holding on, mouth wide open laughing. Tiny village far below with people's hats wobbling."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Bobbin laughs it back",
+          "summary": "Bobbin the parrot sits on the top branch. Every morning he opens his beak wide and laughs Priya's big laugh right back. It is the only sound he makes.",
+          "causeFromPrevious": "Priya's laugh rings out, and Bobbin answers it.",
+          "characters": [
+            "Priya",
+            "Bobbin"
+          ],
+          "visualState": "Bobbin, a cat-sized bright green parrot with a long red tail, blue wing tips and a yellow tuft, on the top branch with his beak wide open, laughing. Priya beside him on a lower branch, laughing too."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Bobbin's shiny things",
+          "summary": "Bobbin loves shiny things. In a hollow in the plum tree he keeps a spoon, a thimble and one very good button.",
+          "causeFromPrevious": "After the laugh, Bobbin shows Priya his treasures, so we learn what he loves.",
+          "characters": [
+            "Priya",
+            "Bobbin"
+          ],
+          "visualState": "A hollow in the trunk with a silver spoon, a thimble and a shiny button. Bobbin peers in proudly, Priya looks on, smiling."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "The hundredth Kingdom Day",
+          "summary": "Tomorrow is the hundredth Kingdom Day. A golden bell hangs on a red ribbon at the garden gate. Priya will ring it, and then the parade will start. Priya decides she will ring it, and heads up the path toward the castle.",
+          "causeFromPrevious": "Priya climbs down and heads along the white path toward the gate, where the big day's bell hangs.",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Priya stands on the white path by the gate, looking up at the shining golden bell on its red ribbon, with a determined little nod. Flags and bunting are hung around the gate. The pink castle is ahead on the hill."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "The princess at home",
+          "summary": "In a small pink castle on a green hill lives Priya, the princess of Plumtree Castle, with a small gold crown on top and muddy knees underneath.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Bright sunny morning. Small rosy pink castle with round towers and flags on a green hill above a village. Priya stands in the garden in her small gold crown, marigold yellow dress with green sash, white leggings and brown ankle boots, with muddy knees and a cheerful grin."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The morning habit",
+          "summary": "Every morning Priya squelches through the soft brown mud and climbs the crooked plum tree, whose low branches are like steps. Grown-ups do not fit in its twists. The tree leans over the round lily pond beside the white path.",
+          "causeFromPrevious": "Priya's muddy knees come from what she does every morning.",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Morning. Priya mid-squelch in brown mud at the roots, starting up the low branches with both hands. The round lily pond and white stone path are beside the tree."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Good morning, kingdom",
+          "summary": "At the top Priya calls 'Good morning, kingdom!' and laughs the biggest laugh in the kingdom. Down in the village, hats wobble.",
+          "causeFromPrevious": "Climbing is how she reaches the top to greet the kingdom.",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Priya high in the tree, holding on, mouth wide open laughing. Tiny village far below with people's hats wobbling."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Bobbin laughs it back",
+          "summary": "Bobbin the parrot sits on the top branch. Every morning he opens his beak wide and laughs Priya's big laugh right back. It is the only sound he makes.",
+          "causeFromPrevious": "Priya's laugh rings out, and Bobbin answers it.",
+          "characters": [
+            "Priya",
+            "Bobbin"
+          ],
+          "visualState": "Bobbin, a cat-sized bright green parrot with a long red tail, blue wing tips and a yellow tuft, on the top branch with his beak wide open, laughing. Priya beside him on a lower branch, laughing too."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Bobbin's shiny things",
+          "summary": "Bobbin loves shiny things. In a hollow in the plum tree he keeps a spoon, a thimble and one very good button.",
+          "causeFromPrevious": "After the laugh, Bobbin shows Priya his treasures, so we learn what he loves.",
+          "characters": [
+            "Priya",
+            "Bobbin"
+          ],
+          "visualState": "A hollow in the trunk with a silver spoon, a thimble and a shiny button. Bobbin peers in proudly, Priya looks on, smiling."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "The hundredth Kingdom Day",
+          "summary": "Tomorrow is the hundredth Kingdom Day. A golden bell hangs on a red ribbon at the garden gate. Priya will ring it, and then the parade will start. Priya decides she will ring it, and heads up the path toward the castle.",
+          "causeFromPrevious": "Priya climbs down and heads along the white path toward the gate, where the big day's bell hangs.",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Priya stands on the white path by the gate, looking up at the shining golden bell on its red ribbon, with a determined little nod. Flags and bunting are hung around the gate. The pink castle is ahead on the hill."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "The grand fluster",
+          "summary": "In the grand hall everyone is in a fluster. Lord Tuttle, the Keeper of Proper Ways, unrolls his scroll of rules. It rolls down the stairs, across the hall and out of the door.",
+          "causeFromPrevious": "Priya has decided to ring the bell and headed to the castle, where the grown-ups rush to make the big day proper.",
+          "characters": [
+            "Priya",
+            "Lord Tuttle",
+            "The courtiers"
+          ],
+          "visualState": "Grand hall with a curving staircase. Courtiers fussing with a feather duster, a blue gown and hat with one white feather, and a brass trumpet. Tall, thin Lord Tuttle in his purple coat and round spectacles unrolls a scroll down the stairs and out of the door. Priya stands watching."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "The three rules",
+          "summary": "Lord Tuttle reads: 'A proper princess never climbs. A proper princess never gets muddy. A proper princess never laughs out loud.' Priya looks at two muddy knees.",
+          "causeFromPrevious": "The unrolled scroll holds the rules for Kingdom Day, and Lord Tuttle reads them out kindly.",
+          "characters": [
+            "Priya",
+            "Lord Tuttle"
+          ],
+          "visualState": "Lord Tuttle reading from the scroll with his spectacles on, kind and fussy, never mean. Priya looks down at her muddy knees, unsure."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "Tiny proper steps",
+          "summary": "So Priya tries to be proper. With her knees scrubbed clean, she takes tiny, tiny proper steps on the white garden path. A snail goes past.",
+          "causeFromPrevious": "Priya hears the rules and chooses to try to follow them, because she wants to ring the bell on the big day.",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Priya on the white path, knees clean, stepping carefully. A small snail slides past her boots. The plum tree stands untouched behind."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "Holding the laugh in",
+          "summary": "At supper in the grand hall, the brass trumpet goes 'parp' all by itself. Priya holds the laugh in until both cheeks are as round as plums. Then she feels very small.",
+          "causeFromPrevious": "Being proper means no laugh, even when something funny happens.",
+          "characters": [
+            "Priya",
+            "The courtiers",
+            "Lord Tuttle"
+          ],
+          "visualState": "Supper table in the grand hall. The short courtier's trumpet is mid-parp. Priya sits with puffed round cheeks and a small, sad face."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "No good morning",
+          "summary": "On Kingdom Day morning Priya walks past the plum tree on the clean white path. Nobody calls good morning to the kingdom. On the top branch, Bobbin waits for the laugh.",
+          "causeFromPrevious": "Priya is still being proper, so she skips the tree.",
+          "characters": [
+            "Priya",
+            "Bobbin"
+          ],
+          "visualState": "Bright Kingdom Day morning with bunting. Priya on the white path, eyes down, knees clean. Bobbin on the top branch, head tilted, waiting."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Bobbin takes the bell",
+          "summary": "Swoop! No laugh has come, so Bobbin flies to the gate, takes the shiny golden bell by its ribbon and carries it in his beak to the top of the plum tree. Without the bell, the parade can't start.",
+          "causeFromPrevious": "Bobbin waited and no laugh came, and the shiny bell he loves flashes at the gate, so he takes it.",
+          "characters": [
+            "Bobbin"
+          ],
+          "visualState": "Bobbin mid-flight with the golden bell hanging from its red ribbon in his beak. The empty gate and bare ribbon hook behind. Bobbin lands at the treetop."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "First try: kindly, with a tee-hee",
+          "summary": "From the clean path Priya calls up, 'Kindly return the bell,' and adds a tiny, proper 'tee-hee'. Bobbin tilts his head and shakes the bell. Jingle.",
+          "causeFromPrevious": "The bell is gone and the parade cannot start, so Priya tries to get it back the proper way.",
+          "characters": [
+            "Priya",
+            "Bobbin"
+          ],
+          "visualState": "Priya on the white path, hands folded, looking up. Bobbin on the top branch with the bell in his beak, head tilted, ribbon swinging."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Second try: the ladder",
+          "summary": "The courtiers lean a long ladder on the plum tree. Before anyone can step on it, its feet sink into the soft mud, and down it goes, slowly, and lies there. Bobbin shakes the bell. Jingle.",
+          "causeFromPrevious": "Asking didn't work, so the grown-ups try reaching the bell themselves.",
+          "characters": [
+            "The courtiers",
+            "Bobbin"
+          ],
+          "visualState": "A long ladder against the trunk, its feet sinking into mud, and then lying on the ground, empty with no one near. The courtiers stand back looking puzzled. Bobbin above still holds the bell."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "That's not me",
+          "summary": "Beside the path the pond is very still. Priya looks in, and a stiff, unsmiling princess with a small gold crown looks back. 'That's not me,' says Priya.",
+          "causeFromPrevious": "Both tries have failed, so Priya stops by the pond, and her own stiff reflection shows her what the proper steps have done.",
+          "characters": [
+            "Priya"
+          ],
+          "visualState": "Priya at the edge of the still lily pond, not in the water. Her reflection looks stiff and unsmiling with the crown. Plum tree leans overhead."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Into the mud",
+          "summary": "Priya steps off the white path, straight into the soft brown mud. Squelch. Lord Tuttle drops his end of the scroll. Squelch, goes the other foot.",
+          "causeFromPrevious": "Priya decides the stiff princess is not her, so she goes back to the mud and the tree.",
+          "characters": [
+            "Priya",
+            "Lord Tuttle"
+          ],
+          "visualState": "Priya's boots deep in brown mud, a big squelchy splash. Lord Tuttle in the background, wide-eyed, his scroll dropped and trailing on the ground."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "The climb",
+          "summary": "Priya climbs the crooked plum tree, branch by branch, the same as every morning, up to where Bobbin sits with the bell in his beak. Both knees are muddy again.",
+          "causeFromPrevious": "Priya is in the mud, so next she climbs the low strong branches as usual.",
+          "characters": [
+            "Priya",
+            "Bobbin"
+          ],
+          "visualState": "Priya holding the branches with both hands, knees and boots muddy, reaching the top. Bobbin with the bell in his beak, the fallen ladder far below."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "The biggest laugh",
+          "summary": "'Good morning, kingdom!' calls Priya, and laughs the biggest laugh. Bobbin opens his beak wide and laughs it right back. Down falls the bell. Plop, into the mud!",
+          "causeFromPrevious": "Priya is at the top where she always calls and laughs, and Bobbin's open beak lets go of the bell.",
+          "characters": [
+            "Priya",
+            "Bobbin"
+          ],
+          "visualState": "Priya laughing at the treetop, Bobbin with his beak wide open, the bell tumbling down on its red ribbon toward the mud below."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "The parade",
+          "summary": "Back on the ground, Priya picks up the muddy bell and rings it. 'Clonk!' The parade starts. Everyone laughs, each in their own way. Lord Tuttle's laugh is small and very neat.",
+          "causeFromPrevious": "The bell is back, so Priya can ring it and start the parade, just as she planned on page 6.",
+          "characters": [
+            "Priya",
+            "Lord Tuttle",
+            "The courtiers",
+            "Bobbin"
+          ],
+          "visualState": "Priya holding the muddy golden bell. Bunting and a parade, the short courtier's trumpet playing. Lord Tuttle smiles neatly. In the far crowd only a hand waves a little flag."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "Good morning, me",
+          "summary": "The next morning Priya calls 'Good morning, kingdom!' from the plum tree, and Bobbin laughs the big laugh right back. Then Priya looks down at the pond and grins at the face in the water. 'Good morning, me. I like you.'",
+          "causeFromPrevious": "With the parade done and Priya herself again, she returns to her morning habit.",
+          "characters": [
+            "Priya",
+            "Bobbin"
+          ],
+          "visualState": "Clear gold morning. Priya in the plum tree with muddy knees, Bobbin on the top branch with his beak open. The pond below shows a grinning princess with a gold crown."
+        }
+      ]
+    },
+    "draft": null,
+    "drafting": null,
+    "editorNotes": [
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 8, and 4 were mended.",
+        "issues": [
+          {
+            "page": 19,
+            "problem": "Whose hand was it? Why is it just a hand? \"Far off in the crowd, a hand waved a little flag.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 3,
+            "problem": "\"the top\" isn't clear when it is heard. It seems to mean: the top of the plum tree. \"At the top, Priya held on tight and called, \"Good morning, kingdom!\"\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 4,
+            "problem": "\"the top branch\" isn't clear when it is heard. It seems to mean: the highest branch of the plum tree. \"On the top branch sat Bobbin, a real parrot about the size of a cat.\"",
+            "fix": "On the top branch of the plum tree sat Bobbin, a real parrot about the size of a cat.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "\"At supper\" isn't clear when it is heard. It seems to mean: evening meal, day not said. \"At supper in the grand hall, the brass trumpet went \"parp\" all by itself.\"",
+            "fix": "That evening, at supper in the grand hall, the brass trumpet went \"parp\" all by itself.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "\"the top branch\" isn't clear when it is heard. It seems to mean: top branch of the plum tree. \"On the top branch, Bobbin waited for the laugh.\"",
+            "fix": "On the top branch of the plum tree, Bobbin waited for the laugh.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "\"its\" isn't clear when it is heard. It seems to mean: the ladder's, not the tree's. \"Then its feet went into the mud, a little, and a little more, and slowly, slowly, the ladder lay down.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 16,
+            "problem": "\"the other\" isn't clear when it is heard. It seems to mean: Priya's other foot. \"Squelch, went the other foot.\"",
+            "fix": "Squelch, went Priya's other foot.",
+            "severity": "minor"
+          },
+          {
+            "page": 20,
+            "problem": "\"Somebody\" isn't clear when it is heard. It seems to mean: Priya's own reflection in the pond. \"Somebody with a gold crown was grinning up.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "On a green hill above a village stood a small pink castle with round towers and flags on top. It was Plumtree Castle, and the princess who lived there was Priya, with a small gold crown on top and muddy knees underneath.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "Every morning, Priya squelched through the soft brown mud and climbed the crooked plum tree. Its low, strong branches were like steps, and grown-ups did not fit in its twists. The mud around its roots was very, very soft. A round lily pond lay beside the tree and the white stone path.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "At the top, Priya held on tight and called, \"Good morning, kingdom!\" Then she laughed the biggest laugh in the whole kingdom. It rolled down the hill and into the village, where all the hats wobbled.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "On the top branch of the plum tree sat Bobbin, a real parrot about the size of a cat. He was bright green, with a long red tail, blue wing tips and a yellow tuft. Every morning he opened his beak wide and laughed Priya's big laugh right back. It was the only sound Bobbin ever made.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "Bobbin loved shiny things. In a hollow in the plum tree he kept a silver spoon, a thimble and one very good button. Every morning, after the laughing was done, he peeked in to check that they were all still there.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Tomorrow was the hundredth Kingdom Day. At the garden gate hung a golden bell on a red ribbon. Priya would ring it, and then the parade would start. She gave the bell a little nod and hurried along the white path to the castle.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "In the grand hall, everyone was in a fluster. The courtiers flapped, fussed and polished. Lord Tuttle, the Keeper of Proper Ways, unrolled his scroll of rules. It rolled down the stairs, across the hall and out of the door.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Lord Tuttle cleared his throat and read in his kindest voice, \"A proper princess never climbs. A proper princess never gets muddy. A proper princess never laughs out loud.\" Priya looked down at her two muddy knees.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "So Priya tried to be proper, with tiny, tiny steps out on the white garden path. A snail went right past her.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "That evening, at supper in the grand hall, the brass trumpet went \"parp\" all by itself. Priya held the laugh in until both her cheeks were as round as plums. Then she felt very small.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "On Kingdom Day morning, bunting fluttered all over the garden. Priya walked past the plum tree on the clean white path, with her eyes down. Nobody called good morning to the kingdom. On the top branch of the plum tree, Bobbin waited for the laugh.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "No laugh came for Bobbin. Swoop! Bobbin flew to the gate, took the shiny golden bell by its ribbon and carried it in his beak to the top of the plum tree. Without the bell, the parade could not start.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "From the clean path, Priya called up, \"Kindly return the bell.\" Then she added a tiny, proper \"tee-hee.\" Bobbin tilted his head. He shook the bell. Jingle.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "The courtiers leaned a long ladder on the plum tree. Then its feet went into the mud, a little, and a little more, and slowly, slowly, the ladder lay down. Bobbin shook the bell. Jingle.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Beside the path, the pond was very still. Priya stopped at its edge and looked in. A stiff, unsmiling princess with a small gold crown looked back. \"That's not me,\" said Priya.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Priya stepped off the white path, straight into the soft brown mud. Squelch. Lord Tuttle dropped his end of the scroll. Squelch, went Priya's other foot.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Priya climbed the crooked plum tree, branch by branch, holding on with both hands, the same as every morning. Up she went, to where Bobbin sat with the bell in his beak. Both her knees were muddy again.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "\"Good morning, kingdom!\" called Priya, and she laughed the biggest laugh. Bobbin opened his beak wide and laughed it right back. Down fell the bell. Plop, into the mud!",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Back on the ground, Priya picked up the muddy bell and rang it. \"Clonk!\" The parade started. Far off in the crowd, a hand waved a little flag. Everyone laughed, each in their own way. Lord Tuttle's laugh was small and very neat.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "The next morning, \"Good morning, kingdom!\" called Priya from the plum tree, and Bobbin laughed the big laugh right back. Then Priya looked down at the pond. Somebody with a gold crown was grinning up. \"Good morning, me,\" said Priya. \"I like you.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.002026,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.113788,
+      "seconds": 46,
+      "error": null
+    }
+  ]
+}
