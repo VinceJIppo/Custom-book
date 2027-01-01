@@ -1,0 +1,1 @@
+check-tiles: 23 pictures, 15 agree, wrong ones caught 8 of 8, right ones passed 7 of 15, $0.376

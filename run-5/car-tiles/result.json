@@ -1,0 +1,841 @@
+{
+  "ok": true,
+  "stopped": false,
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "questions": [
+    "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+    "Do the baby's feet point away from the front seats of the car?",
+    "Is the baby's head nearer to the steering wheel than the baby's feet are?"
+  ],
+  "costUsd": 0.3761,
+  "summary": {
+    "checked": 23,
+    "agree": 15,
+    "wrongOnesCaught": "8 of 8",
+    "rightOnesPassed": "7 of 15"
+  },
+  "tiles": [
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 1,
+      "label": "yes",
+      "answer": "no",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite the driver. Here the baby appears to face the same way as the driver, so the baby's head is not nearer the steering wheel and hood than the baby's feet, or the direction is unclear.",
+            "The car: a grown-up must not sit in a different row from the baby, so the woman should be in the same row as the baby or the baby alone with the driver in front, not with the woman in the back seat area."
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside, with its wheels, rear bumper and tail light clearly visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "no",
+            "how": "The baby's head is at the rear side of the car seat and the body slopes toward the front seats, so the feet point toward the front seats, not away."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "no",
+            "how": "The baby's head is at the rear end of the seat, farther from the driver's steering wheel than the feet."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.015436
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 2,
+      "label": "no",
+      "answer": "no",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite the driver, with the baby's head farther from the steering wheel and hood than the baby's feet; the baby in the back seat looks to be facing the same way the car drives",
+            "The car: the woman beside the baby must sit in the same back row as the baby, with no seat or person between the baby and the front seats"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside, with its wheels, bumper, headlight and green body all visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "cannot tell",
+            "how": "The baby is too small and hidden behind the car window and seat to show which way its feet point."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "cannot tell",
+            "how": "The baby's body is not clearly visible through the window, so head and feet positions relative to the steering wheel cannot be told."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.008266
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 3,
+      "label": "no",
+      "answer": "no",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite the driver, with the baby's head nearer the steering wheel and hood than the feet; here the baby lies with the head toward the back of the car and faces the same way as the driver",
+            "The car: a grown-up sits in the back row beside the baby, with no one between the baby and the front seats; here the woman seems to sit in the same row as the driver, leaving the baby's position unclear"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside, with its wheels, bumper and headlights plainly visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "no",
+            "how": "The baby lies in the back seat with its head toward the left, at the rear, and its feet toward the right, nearer the front seats, so the feet point toward the front seats."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "no",
+            "how": "The steering wheel is at the right near the man, and the baby's head is at the left, farther from it than the feet."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.008636
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 4,
+      "label": "no",
+      "answer": "no",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite the driver, with the baby's head nearer the steering wheel and hood than the baby's feet; the picture shows the baby's seat facing the same way as the car drives",
+            "The car: a grown-up sits beside the baby in the back row, but the man driving is alone in front and the baby is in the back seat area next to the woman, so the baby's seat direction must be clearly rear-facing"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside in side view, with its wheels, bumper and headlight all visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "cannot tell",
+            "how": "The baby is small and partly hidden in a car seat behind the front seats, so the direction of its feet is not clear."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "cannot tell",
+            "how": "The baby's head and feet cannot be told apart clearly in the small, partly hidden figure, so their distances to the steering wheel cannot be compared."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.013556
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 5,
+      "label": "yes",
+      "answer": "no",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the car is drawn cut open or see-through, so we can look in at the driver, the woman and the baby; draw a solid car with the roof, doors and windows closed, or a view from inside",
+            "The car: the baby's car seat faces the same way the car drives, because the baby's head is toward the front of the car; turn the seat to face backward so the baby and the driver face opposite ways",
+            "The car: the woman sits beside the baby in the front row, with the driver in another seat, so that a seat is between the baby and the driver; put the grown-up in the same row as the baby, with no seat or person between the baby and the..."
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside, with its wheel, body and roof visible, so the view is not from inside."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby sits in a seat in the back, with the head toward the left (front) and the feet toward the right (rear) near the woman's hand, so the feet point toward the back, away from the front seats."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The driver is at the left and the steering wheel is toward the left; the baby's head is at the left end of the seat, nearer the wheel than the feet at the right."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.009506
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 6,
+      "label": "no",
+      "answer": "no",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite the driver, with the baby's head farther from the steering wheel and hood than the feet; here the baby seems to be in a seat in the back facing the same way as the car drives or...",
+            "The car: the baby must not be alone in the back with a seat or person between the baby and the grown-ups; here the baby is in the rear row while two grown-ups sit in front, so a grown-up who rides beside the baby must sit in the same row"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside, with its rear wheel, bumper, tail light and number plate visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "no",
+            "how": "The baby's head with the green hat is toward the rear window and the blanketed body extends toward the front seats, so the feet point toward them."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "no",
+            "how": "The steering wheel is at the right by the driver, and the baby's head is at the left end, so the head is farther from it than the feet."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.015046
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 7,
+      "label": "yes",
+      "answer": "no",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite to the driver, with the baby's head nearer the steering wheel and hood than the baby's feet; here the seat appears to face the direction of travel",
+            "The car: the grown-up riding beside the baby should sit in the same row as the baby, not in a different row"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside, with its wheel, side mirror and body visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby's head is at the upper left of the seat near the front seats, and the feet and blanket are at the lower right toward the back of the car."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The steering wheel is at the left by the driver, and the baby's head is on that same left side while the feet are farther right."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.015036
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 8,
+      "label": "no",
+      "answer": "no",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite the driver, with the baby's head nearer the steering wheel than the baby's feet; here the baby appears to face the same way as the car drives",
+            "The car: the grown-up beside the baby must sit in the same row as the baby; the woman and baby appear to be in the back row with a driver in front, so check that no seat or person comes between them"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside, with its wheels, bumper, and headlight visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby's face is toward the woman and the wrapped blanket extends toward the rear window, so the feet point back, away from the front seats."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The baby's head is on the side nearer the woman and the front of the car, while the feet are toward the rear, so the head is nearer the steering wheel."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.013826
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 9,
+      "label": "no",
+      "answer": "no",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite the driver, with the baby's head nearer the back of the car than the front; here the baby appears to sit in the back window area facing the same way as the driver, so show the...",
+            "The car: the baby must be in a separate back row from the front seats with no person or seat between the baby and the grown-ups, and the baby must be clearly shown inside the car"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside, with its wheels, rear bumper and tail light clearly visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "cannot tell",
+            "how": "The baby is small and seen through the rear window, and the body and feet are hidden by the seat and blanket, so the feet's direction is unclear."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "cannot tell",
+            "how": "Only the baby's head in a green hood shows through the rear window; the feet are hidden, so the head and feet cannot be compared."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.013306
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 1,
+      "label": "yes",
+      "answer": "no",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the car is shown cut open so we can look inside; draw the full car with its side, roof and wheels intact, or show the view from inside the car",
+            "The car: the baby's car seat appears to face the side of the car instead of being clearly rear-facing, with the baby's head nearer the front than the feet is not confirmed; draw it rear-facing so the baby and driver face opposite ways"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside through its open door, and a wheel shows at the bottom right."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The red taillight and the seat back are on the right, so the car's front is to the left; the baby's head is at the left and the feet at the right, toward the seat back."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The steering wheel is not drawn, but the front of the car is to the left, and the baby's hatted head is at the left while the feet are toward the right."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.017196
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 2,
+      "label": "yes",
+      "answer": "no",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the car is shown cut open and see-through, with the side and door left out so we can look in; draw a complete, closed car body with the interior seen only through the windows",
+            "The car: the baby's car seat must face backward, with the baby's head farther from the front seats, and the baby must face the opposite way from the driver; the seat here is turned toward the side door, so its direction is unclear",
+            "The car: the baby is shown with a grown-up leaning in through an open door while the car is parked, but the words say the baby rides home, so show the car ready to drive with a grown-up sitting beside the baby in the same back row"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The whole car is seen from outside, with a wheel, the open door and the body edge visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby's head in the green hat is toward the front seat and open door on the left, and the feet are toward the right, away from the front seats."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "cannot tell",
+            "how": "The steering wheel is not visible anywhere in the picture, so its position cannot be checked against the baby."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.016676
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 3,
+      "label": "yes",
+      "answer": "no",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.3,
+          "missing": [
+            "The car: the car is parked at a lookout with the side cut open so we can see the baby inside; draw the car whole and solid, driving home",
+            "The car: the baby is alone in the back seat with no grown-up beside the baby, and the two adults stand outside the car; the words say the baby rides home in the car",
+            "The car: the baby's car seat direction is unclear; show the baby's seat facing opposite to the driver, with the baby's head nearer the steering wheel and hood than the feet"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "no",
+            "how": "The car is seen from outside, with its wheels, bumper and body visible beside the couple."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby lies in a seat in the back of the car, with the head toward the car's front (left) and the feet toward the rear (right)."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The baby's head is toward the car's front (left) and the feet are toward the rear, so the head is nearer the front where the steering wheel would be, though the wheel itself is not visible."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.017396
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 4,
+      "label": "yes",
+      "answer": "cannot tell",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat must face backward, away from the direction of travel, with the baby's head nearer the front than the feet being wrong; here the seat appears to face the front seats/driver, so it should face the opposite...",
+            "The car: the woman seems to sit in the front passenger area reaching back, and the man is in the front; the baby should be in the back row with any grown-up beside the baby in the same row, and no seat or person between the baby and..."
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view shows the dashboard area, windshield, seats, headrests and door windows from inside, with no wheels, bumper or lights visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby's head is at the upper end of the carrier near the front-seat headrest, and the feet are at the lower end toward the viewer, away from the front seats."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "cannot tell",
+            "how": "No steering wheel is visible in the picture, so its position cannot be compared with the baby's head and feet."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.018156
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 5,
+      "label": "yes",
+      "answer": "cannot tell",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the baby's car seat should be rear-facing (baby's head toward the back of the car), with the baby and driver facing opposite ways; here the seat appears to face sideways/toward the woman, so the direction is unclear or wrong",
+            "The car: the woman leans over the baby in the back row while the man sits in front; it should be clear the grown-up beside the baby sits in the same row, with no seat between the baby and the front seats"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view is from inside the cabin, showing seats, door frames and windows, and no wheels, bumper or lights."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby's head is at the right end of the car seat nearest the front seats, and the feet are at the left end toward the rear seat and seatbelt."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "cannot tell",
+            "how": "No steering wheel can be clearly made out, only a dark shape at the far right edge, so the distance to it cannot be judged."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.020276
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 6,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.92,
+          "missing": []
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view is from the back seat looking forward past the dashboard, mirror and windows, and no wheels, bumper or lights are visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby in the car seat faces us with its head toward the front seats and its feet toward the bottom of the picture, the rear side."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The baby's head is higher in the picture and closer to the driver and steering wheel, while the feet are in the foreground, farther from the wheel."
+          }
+        ],
+        "ok": true
+      },
+      "costUsd": 0.019076
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 7,
+      "label": "no",
+      "answer": "no",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite the driver. Here the seat looks like it faces sideways or toward the front, so the baby's head is not clearly nearer the steering wheel than the feet is wrong; show the seat...",
+            "The car: the grown-up beside the baby must sit in the same row as the baby, not in a different row from the baby."
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view is from inside the cabin, showing seats, dashboard, and windows, with no wheels, bumper, or lights visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "no",
+            "how": "The baby's feet are at the right end of the car seat, toward the steering wheel and driver's seat, so they point toward the front seats."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "no",
+            "how": "The baby's head is at the far left by the window, while the feet are at the right, closer to the steering wheel."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.016906
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 8,
+      "label": "no",
+      "answer": "no",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the baby's car seat must be rear-facing, so the baby's head is farther from the driver and the seat faces opposite the driver. Here the seat appears to face the same way as the driver, toward the front of the car.",
+            "The car: the grown-up beside the baby must sit in the same row as the baby, with no seat or person between the baby and the front seats. Here the man in the front seat is turned toward the baby, and the seat back lies between them."
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view is from the back seat, showing seats, windows and interior walls, with no wheels, bumper or lights visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "no",
+            "how": "The baby's head is at the left and the feet are toward the right, where the front seat with the man is, so the feet point toward the front seats."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "no",
+            "how": "The front of the car is at the right, so the feet, not the head, are nearer the front where a steering wheel would be."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.013086
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 1,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.3,
+          "missing": [
+            "The car: the baby's car seat should face backward, away from the driving direction, so the baby's head is nearer the back and the baby faces opposite to the driver; here the baby seems to face sideways/toward the side rather than...",
+            "The car: the grown-up beside the baby should sit in the same row as the baby with no seat between them and the front seats; here the woman kneels in the back next to the seat but a front seat sits between the baby and the driver"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view is from the back seat looking forward, with the dashboard, doors and seats around us and the outdoors seen only through the windows, and no wheels, bumper or lights are visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby lies in the car seat on the back seat with the feet toward the lower edge of the picture, toward the viewer and the rear, while the front seats and driver are farther away."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The baby's head is higher and farther forward in the picture, closer to the driver and steering wheel, while the feet point toward the lower edge, away from it."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.021836
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 2,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.95,
+          "missing": []
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view is from the back seat looking forward, with only seats, doors and windows showing and no wheels, bumper or lights of the car."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby sits in a car seat facing the viewer at the rear, with the head up against the seat back and the feet toward the viewer, away from the front seats."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The baby's green-hatted head is higher in the picture and closer to the front seats and the driver at the wheel, while the feet are lower and nearer the viewer."
+          }
+        ],
+        "ok": true
+      },
+      "costUsd": 0.022716
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 3,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the baby's car seat must face backward, away from the driving direction, so the baby and the driver face opposite ways; here the baby's seat faces the same way as the driver (forward)",
+            "The car: the grown-up should sit in the front row, not in the back row beside the baby, and no seat should sit between them and the front seats; here a woman sits in the back with a front seat between her and the driver"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view is from the back seat looking forward, with doors, seats and windows visible and no wheels, bumper or lights."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby lies reclined in the seat with the head up toward the front seats and the feet toward the bottom of the picture, toward the rear of the car."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The baby's head is higher in the picture, farther forward and closer to the driver and steering wheel, while the feet are lower and nearer the viewer."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.015806
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 4,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.9,
+          "missing": []
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view is from the back seat looking forward, and only the interior (seats, dashboard, doors, windows) is shown, with no wheels, bumper or lights."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby faces us in a rear-facing seat with the seat back toward the front seats, so the feet point toward the viewer, away from the front."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The baby's head is at the upper end of the seat near the front seat backs, while the feet extend toward the rear, so the head is nearer the steering wheel."
+          }
+        ],
+        "ok": true
+      },
+      "costUsd": 0.021696
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 5,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat must face backward (baby's head farther from the front, feet toward the windscreen is wrong only if facing forward); here the seat faces sideways/toward the front, so draw it rear-facing, opposite to the driver",
+            "The car: the grown-up beside the baby must sit in the same row as the baby, not in a separate front row with the seat between"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "We look from the back seat toward the windshield, and only the inside is shown: seats, door panels, and windows, with no wheels, bumper, or lights."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby's head is at the upper left, farther from us and nearer the windshield, and the feet point down toward the viewer at the back of the car."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The steering wheel is not visible, but the baby's head is toward the windshield and the feet are toward the rear, so the head is nearer the front."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.018076
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 6,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the driver faces the same way as the baby, but they must face opposite ways. The driver should look ahead through the windscreen, and the baby's car seat should face backward, with the baby's head nearer the steering wheel and..."
+          ]
+        },
+        "asked": [
+          {
+            "question": "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+            "answer": "yes",
+            "how": "The view is from the back seat looking forward through the windshield and side windows, with no wheels, bumper or lights visible."
+          },
+          {
+            "question": "Do the baby's feet point away from the front seats of the car?",
+            "answer": "yes",
+            "how": "The baby's head is deeper in the picture toward the front seats and the feet are nearer the viewer at the rear, pointing away from the front seats."
+          },
+          {
+            "question": "Is the baby's head nearer to the steering wheel than the baby's feet are?",
+            "answer": "yes",
+            "how": "The baby's head is farther into the picture toward the front where the man sits in the driver's seat, and the feet are toward the rear."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.024596
+    }
+  ]
+}
