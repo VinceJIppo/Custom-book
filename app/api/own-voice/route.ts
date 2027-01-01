@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const user = await adminOf(req);
   if (user instanceof Response) return user;
   const sent = Recordings.safeParse(await req.json().catch(() => null));
-  if (!sent.success) return answer({ ok: false, message: "The recordings didn't arrive whole. Record both again." }, 400);
+  if (!sent.success) return answer({ ok: false, message: "The recordings didn't arrive whole. Reload the page and record both again." }, 400);
   const [talk, consent] = [sent.data.talk, sent.data.consent].map((r) => Buffer.from(r, "base64"));
   return answer(await answerWithin<OwnVoiceResult>("A copy of an admin's voice", () => copyOwnVoice(user.id, sent.data.name, talk, consent), { ok: false, message: TAKING_LONGER }));
 }
@@ -36,8 +36,10 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const user = await adminOf(req);
   if (user instanceof Response) return user;
+  const voice = req.nextUrl.searchParams.get("voice");
+  if (!voice) return answer({ ok: false, message: "Reload the page and try again." }, 400);
   try {
-    await deleteOwnVoice(user.id, req.nextUrl.searchParams.get("voice") ?? "");
+    await deleteOwnVoice(user.id, voice);
     return answer({ ok: true });
   } catch (err) {
     log.warn("A copy of an admin's voice couldn't be deleted", { err: errorMessage(err) });

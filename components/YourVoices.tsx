@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { bytesAsText } from "@/lib/images/photoText";
 import type { DeletedResult, OwnVoiceResult } from "@/lib/samples/ownVoice";
 import { CONSENT_SECONDS, CONSENT_SENTENCE, OWN_VOICES_MOST, talkText, TALK_SECONDS, VOICE_NAME_MOST } from "@/lib/samples/ownVoiceRules";
@@ -30,12 +30,44 @@ async function ask<R extends OwnVoiceResult | DeletedResult>(url: string, init: 
   }
 }
 
+interface Draft {
+  /** Whether the two steps are open. With no voice yet they always are. */
+  asked: boolean;
+  name: string;
+  /** Asked to be made with no name. */
+  unnamed: boolean;
+  taken: Partial<Record<Take, Taken>>;
+  /** "copying", "reading", or the id of the one being deleted. */
+  busy: string;
+  problem: string;
+  finished: string;
+}
+
+/** What is being recorded and what was said about it. Kept by the page, so choosing another sample book doesn't lose a recording. */
+export function useDraft() {
+  const [draft, setDraft] = useState<Draft>({ asked: false, name: "", unnamed: false, taken: {}, busy: "", problem: "", finished: "" });
+  const change = useCallback((to: Partial<Draft> | ((d: Draft) => Partial<Draft>)) => setDraft((d) => ({ ...d, ...(typeof to === "function" ? to(d) : to) })), []);
+  // The recordings live in this page only, until they are sent.
+  const urls = useRef<string[]>([]);
+  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  const keep = useCallback(
+    (take: Take, r: Recording) => {
+      const url = URL.createObjectURL(new Blob([r.wav], { type: "audio/wav" }));
+      urls.current.push(url);
+      change((d) => ({ taken: { ...d.taken, [take]: { ...r, url } } }));
+    },
+    [change],
+  );
+  return { ...draft, change, keep };
+}
+
 /**
  * The voices an admin recorded (lib/samples/ownVoice.ts), each with a way to delete it, and the two short
  * recordings that make another one: made here and sent together. `playButton`: the list's own player, so
  * only one thing is heard at a time.
  */
 export function YourVoices({
+  draft: { asked, name, unnamed, taken, busy, problem, finished, change, keep },
   voices,
   pages,
   usd,
@@ -45,6 +77,7 @@ export function YourVoices({
   onMade,
   onDeleted,
 }: {
+  draft: ReturnType<typeof useDraft>;
   voices: RecordedVoice[];
   /** The story's words, to have something to read. */
   pages: string[];
@@ -59,74 +92,56 @@ export function YourVoices({
   onDeleted: (id: string) => void;
 }) {
   const ready = useReady();
-  /** Whether the two steps are open. With no voice yet they always are. */
-  const [asked, setAsked] = useState(false);
-  const [name, setName] = useState("");
-  const [taken, setTaken] = useState<Partial<Record<Take, Taken>>>({});
   const [recording, setRecording] = useState<Take | null>(null);
-  /** "copying", "reading", or the id of the one being deleted. */
-  const [busy, setBusy] = useState("");
-  const [problem, setProblem] = useState("");
-  const [finished, setFinished] = useState("");
+  /** Counts the times the steps or a row above the message went away. */
+  const [moved, setMoved] = useState(0);
   const said = useRef<HTMLParagraphElement>(null);
   const nameBox = useRef<HTMLInputElement>(null);
   const some = voices.length > 0;
   const full = voices.length >= OWN_VOICES_MOST;
   const adding = (asked || !some) && !full && busy !== "reading";
 
-  // The recordings live in this page only, until they are sent.
-  const urls = useRef<string[]>([]);
-  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
-
-  // The two steps go, or come back, above this message: an iPhone doesn't keep the reader's place by itself.
+  // An iPhone doesn't keep the reader's place by itself when something above it goes.
   useEffect(() => {
-    if (busy === "reading" || finished) said.current?.scrollIntoView({ block: "center", behavior: "instant" });
-  }, [busy, finished]);
+    if (moved) said.current?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [moved]);
 
-  const keep = (take: Take, r: Recording) => {
-    const url = URL.createObjectURL(new Blob([r.wav], { type: "audio/wav" }));
-    urls.current.push(url);
-    setTaken((t) => ({ ...t, [take]: { ...r, url } }));
-  };
   const start = (what: string) => {
     quiet();
-    setProblem("");
-    setFinished("");
-    setBusy(what);
+    change({ problem: "", finished: "", busy: what });
   };
   const open = () => {
-    setProblem("");
-    setFinished("");
-    setAsked(true);
+    change({ problem: "", finished: "", asked: true });
     requestAnimationFrame(() => nameBox.current?.focus());
   };
 
   const make = async () => {
     if (!taken.talk || !taken.consent) return;
+    if (!name.trim()) {
+      change({ unnamed: true });
+      return nameBox.current?.focus();
+    }
     start("copying");
     said.current?.focus({ preventScroll: true });
     const body = JSON.stringify({ name, talk: bytesAsText(taken.talk.wav), consent: bytesAsText(taken.consent.wav) });
     const r = await ask<OwnVoiceResult>("/api/own-voice", { method: "POST", headers: { "Content-Type": "application/json" }, body });
     if (r.ok) {
-      setBusy("reading");
-      setAsked(false);
-      setTaken({});
-      setName("");
+      change({ busy: "reading", asked: false, taken: {}, name: "" });
+      setMoved((n) => n + 1);
       const read = await onMade(r.voice);
-      setFinished(read ? `${r.voice.name} is ready. Press Play beside it in the list.` : `${r.voice.name} was copied, but couldn't read the story yet. The list above says why.`);
-    } else setProblem(r.message);
-    setBusy("");
+      change({ busy: "", finished: read ? `${r.voice.name} is ready. Press Play beside it in the list.` : `${r.voice.name} was copied, but couldn't read the story yet. The list above says why.` });
+    } else change({ busy: "", problem: r.message });
   };
   const remove = async (v: RecordedVoice) => {
     if (!window.confirm(`Delete ${v.name}, here and at Google? To have it back it has to be recorded again.`)) return;
     start(v.id);
     const r = await ask<DeletedResult>(`/api/own-voice?voice=${encodeURIComponent(v.id)}`, { method: "DELETE" });
-    setBusy("");
     if (r.ok) {
-      setFinished(`${v.name} was deleted.`);
+      change({ busy: "", finished: `${v.name} was deleted.` });
+      setMoved((n) => n + 1);
       said.current?.focus({ preventScroll: true });
       onDeleted(v.id);
-    } else setProblem(r.message);
+    } else change({ busy: "", problem: r.message });
   };
 
   return (
@@ -155,8 +170,19 @@ export function YourVoices({
           </p>
           <label className="block">
             <span className="label">Name for this voice</span>
-            <input ref={nameBox} value={name} onChange={(e) => setName(e.target.value)} maxLength={VOICE_NAME_MOST} disabled={!ready || !!busy} autoComplete="off" className="ss-input mt-1" data-testid="voice-name" />
+            <input
+              ref={nameBox}
+              value={name}
+              onChange={(e) => change({ name: e.target.value, unnamed: false })}
+              maxLength={VOICE_NAME_MOST}
+              disabled={!ready || !!busy}
+              aria-invalid={unnamed || undefined}
+              autoComplete="off"
+              className="ss-input mt-1"
+              data-testid="voice-name"
+            />
           </label>
+          <div role="alert" className="empty:-mt-4">{unnamed && <p className="ss-note ss-note--error">Give this voice a name first.</p>}</div>
           <ol className="space-y-4">
             <TakeStep
               n={1}
@@ -182,7 +208,7 @@ export function YourVoices({
       <div className="space-y-3">
         {adding ? (
           <>
-            <button type="button" disabled={!ready || !!busy || !!recording || !name.trim() || !taken.talk || !taken.consent} onClick={make} className={`ss-btn ${primary ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`} data-testid="make-my-voice">
+            <button type="button" disabled={!ready || !!busy || !!recording || !taken.talk || !taken.consent} onClick={make} className={`ss-btn ${primary ? "ss-btn--primary" : "ss-btn--secondary"} w-full sm:w-auto`} data-testid="make-my-voice">
               {busy === "copying" ? "Making..." : "Make this voice"}
             </button>
             {usd > 0 && <p className="body-s text-ink-muted">About ${usd.toFixed(2)}, for reading the start of this story. Google lists no price for the copy itself.</p>}
@@ -198,7 +224,8 @@ export function YourVoices({
           {busy === "copying" ? "Google is copying the voice." : busy === "reading" ? "The voice is ready and is reading the story. This usually takes less than a minute." : finished}
         </p>
         <div role="alert" className="empty:-mt-3">{problem && <p className="ss-note ss-note--error break-words">{problem}</p>}</div>
-        {asksForReload(problem) && <RefreshButton how="page" />}
+        {/* Never the whole page again: the recordings would be lost, and the server has the news. */}
+        {asksForReload(problem) && <RefreshButton />}
       </div>
     </section>
   );
@@ -291,7 +318,7 @@ function TakeStep({
       <p className="body-s text-ink-muted">{hint}</p>
       <div className="flex flex-wrap items-center gap-3">
         {mine ? (
-          <button type="button" disabled={seconds === null} onClick={() => running.current?.stop()} className="ss-btn ss-btn--secondary" data-testid={`stop-${take}`}>
+          <button type="button" aria-disabled={seconds === null} onClick={() => running.current?.stop()} className="ss-btn ss-btn--secondary aria-disabled:opacity-45" data-testid={`stop-${take}`}>
             Stop
           </button>
         ) : (
@@ -304,6 +331,9 @@ function TakeStep({
           {mine ? (seconds === null ? "Starting the microphone..." : `Recording, ${seconds} of ${most} seconds`) : taken ? `${Math.round(taken.seconds)} seconds` : ""}
         </span>
       </div>
+      <p role="status" className="sr-only">
+        {mine && seconds !== null && "Recording"}
+      </p>
       <div role="alert" className="empty:-mt-3">{problem && !mine && <p className="ss-note ss-note--error break-words">{problem}</p>}</div>
       {!mine && asksForReload(problem) && <RefreshButton how="page" />}
     </li>

@@ -268,7 +268,7 @@ describe("/admin/voices", () => {
     for (const v of READING_VOICES) expect(page).toContain(`Google&#x27;s ${v.voice}`);
     expect(page).toContain(words(40, "one"));
     expect(page.match(/Chosen for the sample books/g)).toHaveLength(1);
-    expect(page).toMatch(/About \$0\.\d\d for each voice, or \$0\.\d\d for all 4\./);
+    expect(page).toMatch(/About \$0\.\d\d for each voice\. Playing them is free\./);
     expect(page).toContain("Make all 4");
     for (const v of READING_VOICES) expect(page).toContain(`aria-label="Make: ${v.about}, ${v.voice}"`);
     // The rest are a fold away, closed until one of them was made.

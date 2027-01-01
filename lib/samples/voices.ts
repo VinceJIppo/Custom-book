@@ -100,13 +100,13 @@ export type VoiceResult = { ok: true; url: string } | { ok: false; message: stri
 /** Voices being made in this process, so pressing twice never pays twice. */
 const making = new Map<string, Promise<void>>();
 
-/** `recorded`: it is one of the admin's own. */
-async function make(key: string, voice: string, script: string, adminId: string, recorded: boolean) {
+/** `recorded`: which one of the admin's own it is, if it is one. */
+async function make(key: string, voice: string, script: string, adminId: string, recorded?: string) {
   const { value, usage } = await getSpeechProvider().speak({ text: script, voice, style: STYLE });
   await recordCost(adminId, usage.costUsd, { note: "voice.sample" });
   await getStorage().put(key, value.data, value.mimeType);
   // Deleted meanwhile: nothing it says is kept.
-  if (recorded && !(await ownVoices(adminId)).some((v) => v.id === voice)) {
+  if (recorded && !(await ownVoices(adminId)).some((v) => v.key === recorded)) {
     await getStorage().delete(key);
     throw new Error("It was deleted meanwhile.");
   }
@@ -124,7 +124,7 @@ export async function makeVoice(storyId: string, voiceId: string, adminId: strin
   const key = keyFor(storyId, voice, script, own && ownVoiceFiles(adminId, own.key));
   try {
     if (!(await getStorage().exists(key))) {
-      if (!making.has(key)) making.set(key, make(key, voice, script, adminId, !!own).finally(() => making.delete(key)));
+      if (!making.has(key)) making.set(key, make(key, voice, script, adminId, own?.key).finally(() => making.delete(key)));
       await making.get(key);
     }
     return { ok: true, url: await linkTo(key) };

@@ -6,7 +6,7 @@ import { ReaderIcon } from "@/components/flipbook/PhoneReader";
 import type { VoiceResult } from "@/lib/samples/voices";
 import { asksForReload, RefreshButton } from "./RefreshButton";
 import { useReady } from "./useReady";
-import { YourVoices, type RecordedVoice } from "./YourVoices";
+import { useDraft, YourVoices, type RecordedVoice } from "./YourVoices";
 
 interface Voice {
   id: string;
@@ -39,6 +39,7 @@ const noSubscribe = () => () => {};
 export function ReadingVoices({ stories, ...sample }: Sample & { stories: Array<{ id: string; title: string }> }) {
   const router = useRouter();
   const ready = useReady();
+  const draft = useDraft();
   const [picked, setPicked] = useState(sample.story);
   const [opening, startOpening] = useTransition();
   const open = (id: string) => {
@@ -62,13 +63,13 @@ export function ReadingVoices({ stories, ...sample }: Sample & { stories: Array<
           {opening && "Opening..."}
         </p>
       </div>
-      <Voices key={sample.story} {...sample} opening={opening} />
+      <Voices key={sample.story} {...sample} opening={opening} draft={draft} />
     </>
   );
 }
 
 /** Each AI voice with a button to make it or play it, after the device's own voice. One plays at a time. */
-function Voices({ story, voices: theirs, more, own, passage, usd, opening }: Sample & { opening: boolean }) {
+function Voices({ story, voices: theirs, more, own, passage, usd, opening, draft }: Sample & { opening: boolean; draft: ReturnType<typeof useDraft> }) {
   const router = useRouter();
   const ready = useReady();
   const canSpeak = useSyncExternalStore(noSubscribe, () => "speechSynthesis" in window, () => false);
@@ -88,20 +89,26 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening }: Sam
   const yours = mine.map((v): Voice => ({ id: v.id, about: v.name, url: own.find((o) => o.id === v.id)?.url ?? null }));
   const voices = [...theirs, ...yours];
   const urlOf = (v: Voice) => made[v.id] ?? v.url;
-  const toMake = voices.filter((v) => !urlOf(v));
+  const toMake = voices.filter((v) => !urlOf(v) && !busy.includes(v.id));
+  /** Whether "Make all" was pressed and is still at it. */
+  const [makingAll, setMakingAll] = useState(false);
   /** With one left, its own button is enough. */
-  const all = toMake.length > 1;
+  const all = makingAll || toMake.length > 1;
+  /** Its place is kept, so nothing below moves under a finger when it goes. */
+  const [hadAll] = useState(all);
   /** What was made last, for the words that say so. */
   const [last, setLast] = useState("");
   const [moreOpen] = useState(() => more.some((v) => v.url));
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
-  // "Make all" goes away once it has done its work: whoever was on it is left on the words below it.
-  const worked = Object.keys(made).length > 0;
+  // "Make all" goes away once it has done its work: whoever pressed it is left on the words below it.
+  const pressedAll = useRef(false);
   useEffect(() => {
-    if (worked && !all && (!document.activeElement || document.activeElement === document.body)) said.current?.focus({ preventScroll: true });
-  }, [worked, all]);
+    if (makingAll || !pressedAll.current) return;
+    pressedAll.current = false;
+    if (!all && (!document.activeElement || document.activeElement === document.body)) said.current?.focus({ preventScroll: true });
+  }, [makingAll, all]);
 
   const say = (id: string, text: string, play = false) => setProblems((p) => ({ ...p, [id]: { text, play } }));
   const problemOf = (v: Voice) => (problems[v.id]?.play === !!urlOf(v) ? problems[v.id].text : "");
@@ -135,10 +142,17 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening }: Sam
     const ok = await Promise.all(now.map(makeOne));
     if (!ok.some(Boolean)) return;
     // One that failed says so on its own row.
-    if (ok.every(Boolean)) setLast(now.length === 1 ? `${now[0].about} is ready to play.` : "The voices are ready to play.");
+    if (ok.every(Boolean)) setLast(now.length === 1 ? `${now[0].about}${now[0].voice ? ` (${now[0].voice})` : ""} is ready to play.` : "The voices are ready to play.");
     // The browser keeps a copy of the page for its Back button: it should have the voices too. Never with
     // nothing made: with the connection down, asking for the page again loses it, and what the rows say.
     router.refresh();
+  };
+  const makeAll = async () => {
+    if (makingAll) return;
+    pressedAll.current = true;
+    setMakingAll(true);
+    await make(toMake);
+    setMakingAll(false);
   };
 
   const failed = (id: string) => {
@@ -168,6 +182,7 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening }: Sam
   };
   const forget = (id: string) => {
     setGone((g) => [...g, id]);
+    setLast("");
     router.refresh();
   };
 
@@ -224,7 +239,8 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening }: Sam
           )}
         </div>
         <div role="status">{problemOf(v) && <p className="ss-note ss-note--error mx-4 mb-3 break-words">{problemOf(v)}</p>}</div>
-        {asksForReload(problemOf(v)) && <RefreshButton how="page" className="mx-4 mb-3" />}
+        {/* A link that has run out needs a new page. One that may still be made doesn't, and recordings not yet sent stay. */}
+        {asksForReload(problemOf(v)) && <RefreshButton how={url ? "page" : "data"} className="mx-4 mb-3" />}
       </li>
     );
   };
@@ -268,17 +284,21 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening }: Sam
         )}
       </ul>
       <div className="max-w-2xl space-y-3">
-        {all && (
-          <button type="button" disabled={!ready || busy.length > 0 || opening} onClick={() => make(toMake)} className="ss-btn ss-btn--primary w-full sm:w-auto" data-testid="make-voices">
-            {busy.length > 0 ? "Making..." : `Make all ${toMake.length}`}
-          </button>
+        {(all || hadAll) && (
+          <div className="min-h-[52px]">
+            {all && (
+              <button type="button" disabled={!ready || opening} aria-disabled={makingAll} onClick={makeAll} className="ss-btn ss-btn--primary w-full aria-disabled:opacity-45 sm:w-auto" data-testid="make-voices">
+                {makingAll ? "Making..." : `Make all ${toMake.length}`}
+              </button>
+            )}
+          </div>
         )}
         {usd > 0 && (
           <p className="body-s text-ink-muted" data-testid="voices-cost">
-            About ${usd.toFixed(2)} for each voice{all && `, or $${(usd * toMake.length).toFixed(2)} for all ${toMake.length}`}. Playing them is free. You pay again only if the start of the story changes.
+            About ${usd.toFixed(2)} for each voice. Playing them is free. You pay again only if the start of the story changes.
           </p>
         )}
-        <p ref={said} role="status" tabIndex={-1} className="body-s" data-testid="voices-said">
+        <p ref={said} role="status" tabIndex={-1} className="body-s min-h-11" data-testid="voices-said">
           {busy.length > 0 ? `Making ${busy.length === 1 ? "1 voice" : `${busy.length} voices`}. This usually takes less than a minute.` : last}
         </p>
       </div>
@@ -289,7 +309,7 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening }: Sam
           <ul className={LIST}>{more.map(row)}</ul>
         </div>
       </details>
-      <YourVoices voices={mine} pages={passage.slice(1)} usd={usd} primary={!all} playButton={playRecording} quiet={quiet} onMade={readIn} onDeleted={forget} />
+      <YourVoices draft={draft} voices={mine} pages={passage.slice(1)} usd={usd} primary={!all} playButton={playRecording} quiet={quiet} onMade={readIn} onDeleted={forget} />
     </div>
   );
 }

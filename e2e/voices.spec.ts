@@ -59,7 +59,7 @@ test("an admin makes the voices, plays one at a time, and finds them there later
   await page.getByTestId("make-vindemiatrix").click();
   await expect(page.getByTestId("play-vindemiatrix")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("play-vindemiatrix")).toBeFocused();
-  await expect(page.getByTestId("voices-said")).toHaveText("Gentle is ready to play.");
+  await expect(page.getByTestId("voices-said")).toHaveText("Gentle (Vindemiatrix) is ready to play.");
   await expect(list.getByRole("button", { name: /^Make: / })).toHaveCount(3);
   await expect(page.getByTestId("make-voices")).toHaveText("Make all 3");
 
@@ -77,15 +77,22 @@ test("an admin makes the voices, plays one at a time, and finds them there later
   await page.getByTestId("make-gacrux").click();
   await expect(page.getByTestId("play-gacrux")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("voice-gacrux")).not.toContainText("HTTP 429");
-  await expect(page.getByTestId("voices-said")).toHaveText("Mature is ready to play.");
+  await expect(page.getByTestId("voices-said")).toHaveText("Mature (Gacrux) is ready to play.");
 
   // One more of Google's, from the fold.
   const more = page.getByTestId("more-voices");
   await expect(page.getByTestId("make-puck")).toBeHidden();
+  const place = async () => (await more.boundingBox())!.y + (await page.evaluate(() => window.scrollY));
+  const was = await place();
   await more.locator("summary").click();
   await expect(more.getByRole("button", { name: /^Make: / })).toHaveCount(26);
   await page.getByTestId("make-puck").click();
+  await expect(page.getByTestId("voices-said")).toContainText("Making 1 voice.");
+  expect(await place()).toBe(was);
   await expect(page.getByTestId("play-puck")).toBeVisible({ timeout: 30_000 });
+  // Nothing above the rows grew or shrank, and nobody was taken away from the button they pressed.
+  expect(await place()).toBe(was);
+  await expect(page.getByTestId("play-puck")).toBeFocused();
 
   // Leaving and coming Back still has them.
   await page.getByTestId("back-to-admin").click();

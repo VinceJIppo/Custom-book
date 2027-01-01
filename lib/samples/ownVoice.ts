@@ -105,10 +105,10 @@ export async function copyOwnVoice(userId: string, called: string, talk: Buffer,
   let why = "This voice couldn't be saved. Reload the page and try again.";
   try {
     const list = await change(userId, (all) => {
-      // One made with another provider is of no more use. Made on two devices at once, the second may not fit any more.
-      const voices = all.filter((v) => v.provider === speech.name);
-      why = refusal(voices, name) || why;
-      return refusal(voices, name) ? null : [...voices, voice];
+      // Made on two devices at once, the second may not fit any more.
+      const no = refusal(all.filter((v) => v.provider === speech.name), name);
+      if (no) why = no;
+      return no ? null : [...all, voice];
     });
     if (list) return { ok: true, voice: { id: voice.key, name } };
   } catch (err) {
@@ -127,14 +127,14 @@ export async function deleteOwnVoice(userId: string, key: string) {
   if (own.provider === speech.name) await speech.deleteVoice(own.id);
   else log.warn("A copy of an admin's voice belongs to a provider that isn't used any more, so it couldn't be deleted there", { provider: own.provider, id: own.id });
   await getStorage().deletePrefix(ownVoiceFiles(userId, key));
-  await change(userId, (all) => all.filter((v) => v.id !== own.id));
+  await change(userId, (all) => all.filter((v) => v.key !== key));
   // A reading saved in between; one saved after this is removed where it is made (voices.ts).
   await getStorage().deletePrefix(ownVoiceFiles(userId, key));
 }
 
-/** Every one, for an account that is deleted. One that can't be deleted never keeps the others. */
+/** Every one, for an account that is deleted. At the same time, as the provider may be slow to answer, and one that can't be deleted never keeps the others. */
 export async function deleteOwnVoices(userId: string) {
-  const failed: unknown[] = [];
-  for (const { key } of await saved(userId)) await deleteOwnVoice(userId, key).catch((err) => failed.push(err));
-  if (failed.length) throw failed[0];
+  const done = await Promise.allSettled((await saved(userId)).map(({ key }) => deleteOwnVoice(userId, key)));
+  const failed = done.find((d) => d.status === "rejected");
+  if (failed) throw failed.reason;
 }

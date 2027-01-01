@@ -92,7 +92,6 @@ test("an admin records two voices, hears them read the story, and deletes them",
 
   await record(page, "talk", 11);
   await expect(page.getByTestId("seconds-talk")).toHaveText(/^1[12] seconds$/);
-  await page.getByTestId("voice-name").fill("Me");
   await expect(page.getByTestId("make-my-voice")).toBeDisabled();
   // One recording at a time.
   await page.getByTestId("record-consent").click();
@@ -101,6 +100,13 @@ test("an admin records two voices, hears them read the story, and deletes them",
   await shot("own-voice-recording");
   await page.getByTestId("stop-consent").click();
   await expect(page.getByTestId("seconds-consent")).toHaveText(/^\d+ seconds$/);
+
+  // With no name it asks for one.
+  await page.getByTestId("make-my-voice").click();
+  await expect(card).toContainText("Give this voice a name first.");
+  await expect(page.getByTestId("voice-name")).toBeFocused();
+  await page.getByTestId("voice-name").fill("Me");
+  await expect(card).not.toContainText("Give this voice a name first.");
 
   // Each can be heard before it is sent.
   const heard = page.getByTestId("play-talk");
@@ -124,7 +130,9 @@ test("an admin records two voices, hears them read the story, and deletes them",
   // One that may still finish comes with a way to reload, which the Home Screen app has none of.
   await page.route("**/api/own-voice", (r) => r.fulfill({ json: { ok: false, message: "This is taking longer than usual. It may still finish, so reload the page in a minute to check before you try again." } }), { times: 1 });
   await page.getByTestId("make-my-voice").click();
-  await expect(card.getByRole("button", { name: "Refresh" })).toBeVisible();
+  await card.getByRole("button", { name: "Refresh" }).click();
+  await expect(card.getByRole("button", { name: "Refresh" })).toBeEnabled();
+  await expect(heard).toBeVisible();
 
   await page.getByTestId("make-my-voice").click();
   const play = page.getByRole("button", { name: /^(Play|Stop): Me$/ });

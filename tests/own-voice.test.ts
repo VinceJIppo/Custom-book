@@ -255,6 +255,19 @@ describe("a voice an admin records", () => {
     await record();
     expect((await ownVoices(admin.id)).map((v) => v.id)).toEqual(["voice_1"]);
     expect(deleteVoice).not.toHaveBeenCalled();
+    // Nor is it forgotten: these could as well be Google's, with the key away for a day.
+    resetProviders();
+    expect((await ownVoices(admin.id)).map((v) => v.id)).toEqual(["mock-copy"]);
+  });
+
+  it("with the Mock, whose copies all have the same name, deletes only the one asked for", async () => {
+    const me = await record("Me");
+    const slow = await record("Slow");
+    expect(await makeVoice(STORY, slow, admin.id)).toMatchObject({ ok: true });
+    await deleteOwnVoice(admin.id, me);
+    expect((await ownVoices(admin.id)).map((v) => v.name)).toEqual(["Slow"]);
+    await deleteOwnVoice(admin.id, slow);
+    expect([await ownVoices(admin.id), await kept()]).toEqual([[], []]);
   });
 });
 
@@ -270,6 +283,8 @@ describe("the page's own requests", () => {
     session.user = null;
     expect((await POST(request(both))).status).toBe(404);
     session.user = admin;
+    // A page from before there could be several: never told that something was deleted.
+    expect((await DELETE(new NextRequest("http://localhost/api/own-voice", { method: "DELETE" }))).status).toBe(400);
     expect([(await POST(request(both, { "sec-fetch-site": "cross-site" }))).status, (await DELETE(gone("yours", { "sec-fetch-site": "same-site" }))).status]).toEqual([403, 403]);
     for (const bad of [null, {}, { talk: both.talk }, { ...both, name: undefined }, { ...both, name: "n".repeat(200) }, { ...both, consent: "<script>" }, { ...both, talk: "A".repeat(3_000_000) }]) expect((await POST(request(bad))).status).toBe(400);
     expect([copyVoice.mock.calls, deleteVoice.mock.calls]).toEqual([[], []]);
