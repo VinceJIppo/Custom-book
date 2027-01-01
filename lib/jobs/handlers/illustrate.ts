@@ -37,7 +37,7 @@ import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
-import type { CastLineup, CastRef, EditCastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
+import type { CastLineup, CastRef, EditCastRef, EditRequest, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { PersonProblem } from "../../providers/vision/types";
 import { buildLineup, MAX_LINEUP } from "../../images/lineup";
 import type { WithUsage } from "../../providers/types";
@@ -545,13 +545,17 @@ export async function prepareIllustration(args: ArtArgs) {
           ...madeUp.filter((c) => mentions(args.note!, c.name, bookGuide(book).map((g) => g.name))).map((c) => c.name),
         ]
       : [];
+  // "No raincoats, they're indoors" names nobody: whoever else is in other clothes than usual goes along too, in
+  // the places left, and past those in words.
+  const dressed = args.editFrom ? cast.filter((c) => c.usual && !c.away && !askedFor.includes(c.name)) : [];
   const editCast: EditCastRef[] = [];
-  for (const name of askedFor) {
+  for (const name of [...askedFor, ...dressed.map((c) => c.name)]) {
     const d = drawings.get(name);
     const c = cast.find((x) => x.name === name);
     if (!d || !c || editCast.length >= 3) continue;
     editCast.push({ name, label: c.label, image: await toReference(d), ...(c.usual ? { usual: c.usual } : {}), ...(c.kind ? { kind: c.kind } : {}), ...(c.newborn ? { newborn: true } : {}), ...(c.species ? { species: c.species } : {}) });
   }
+  const editOthers = dressed.flatMap((c) => (c.usualOutfit && !editCast.some((e) => e.name === c.name) ? [{ name: c.name, usualOutfit: c.usualOutfit }] : []));
   const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
   // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go (a way
   // through the land: a room with a blocked door goes by its words). It goes alone: a page painted before the
@@ -586,12 +590,12 @@ export async function prepareIllustration(args: ArtArgs) {
     set,
     fix: args.fix,
   });
-  return { ctx, target, character, heroUsual, childName, request, set, cast, lineup, drawings, editCast };
+  return { ctx, target, character, heroUsual, childName, request, set, cast, lineup, drawings, editCast, editOthers };
 }
 
 export async function renderArt(args: ArtArgs): Promise<RenderResult> {
   const { book } = args;
-  const { ctx, target, character, heroUsual, childName, request, set, cast, lineup, drawings, editCast } = await prepareIllustration(args);
+  const { ctx, target, character, heroUsual, childName, request, set, cast, lineup, drawings, editCast, editOthers } = await prepareIllustration(args);
   const image = getImageProvider();
   const usages: Usage[] = [];
   let draws = 0;
@@ -615,8 +619,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       );
     }
   };
-  /** One edit of `src`: the hero's sheet, then `others`' drawings. */
-  const editOf = async (src: ImageData, instruction: string, others: EditCastRef[]) => {
+  /** One edit of `src`: the hero's sheet, then `others`' drawings. inWords: what more people usually wear. */
+  const editOf = async (src: ImageData, instruction: string, others: EditCastRef[], inWords: EditRequest["others"] = []) => {
     stopIfDrawnOut();
     const r = await image.editIllustration({
       image: await toReference(src),
@@ -624,6 +628,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       characterRef: character?.image ?? null,
       ...(heroUsual ? { heroUsual } : {}),
       ...(others.length ? { cast: others } : {}),
+      ...(inWords.length ? { others: inWords } : {}),
       style: book.style as ArtStyle,
       childName,
       textZone: args.textZone,
@@ -648,7 +653,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       draws++;
       return args.predrawn.value;
     }
-    if (args.editFrom) return editOf(args.editFrom, note ?? "Improve the picture.", editCast);
+    if (args.editFrom) return editOf(args.editFrom, note ?? "Improve the picture.", editCast, editOthers);
     const r = await image.generateIllustration(request(note));
     usages.push(r.usage);
     draws++;

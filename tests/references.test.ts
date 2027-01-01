@@ -5,7 +5,7 @@ import { createAndStartBook, retryBook } from "@/lib/books/service";
 import { dropOutfitDrawings } from "@/lib/books/outfitDrawings";
 import { MAX_MADE_UP, MAX_OUTFITS, MAX_PLACES, dressedBible, madeUpIn, outfitIn, outfitOn, referencesOf, wantedReferences } from "@/lib/books/references";
 import { plateOf, sceneSet } from "@/lib/books/set";
-import { createChild, deleteChildEverything } from "@/lib/children/service";
+import { createChild, createGrownUp, deleteChildEverything } from "@/lib/children/service";
 import { deleteCharacterSheet } from "@/lib/characters/service";
 import { resetConfigCache } from "@/lib/config";
 import { MAX_PAGE_REFERENCES } from "@/lib/cost/pictures";
@@ -76,7 +76,7 @@ describe("what a book wants drawn before its pages", () => {
     expect(outfitIn("wears her usual outfit from the character sheet, no coat but a red scarf")).toContain("a red scarf");
     for (const kept of ["an off-white dress", "an off white dress", "cut-off jean shorts and a yellow t-shirt", "blue pajamas with white stars and one sock off"]) expect(outfitIn(`wears ${kept}`)).toBe(kept);
     expect(outfitIn("wears their usual outfit from the character sheet plus a yellow raincoat with the hood off")).toContain("a yellow raincoat with the hood off");
-    for (const off of ["with the raincoat off", "red boots off", "and the helmet now off and hung up", ", raincoat taken off and folded on the chair", ", helmet off and under his arm", ", boots off and by the door", "with the coat off and in his hands", "with the boots off and in the front hall", ", helmet off and in his left hand", ", hat off and in Mom's hand", ", coat off and in the hall by the boots", ", raincoat off and in the cubby"]) expect(outfitIn(`wears their usual outfit from the character sheet ${off}`), off).toBe("");
+    for (const off of ["with the raincoat off", "red boots off", "and the helmet now off and hung up", ", raincoat taken off and folded on the chair", ", helmet off and under his arm", ", boots off and by the door", "with the coat off and in his hands", "with the boots off and in the front hall", ", helmet off and in his left hand", ", hat off and in Mom's hand", ", coat off and in the hall by the boots", ", raincoat off and in the cubby", ", mittens off and in his coat pocket", ", boots off and in the coat closet"]) expect(outfitIn(`wears their usual outfit from the character sheet ${off}`), off).toBe("");
     const bible = { hair: "brown", signatureOutfit: "a green t-shirt and jeans." } as CharacterBible;
     // What they changed into after taking something off is still an outfit.
     for (const into of ["with the boots off and in slippers", "with the shoes off and in striped socks", "with the coat off and now in a red sweater", "with the pajamas off and in his warm wool socks"]) expect(outfitIn(`wears their usual outfit from the character sheet ${into}`), into).toContain(into.split(" in ")[1]);
@@ -387,6 +387,9 @@ describe("the drawings every page copies, made once before the pages", () => {
       const words = buildEditPrompt({ ...edit, hasCharacterRef: true, textZone: null });
       expect(words).toContain(`The ${hale.length ? "fourth" : "third"} attached image shows Teddy in Teddy's usual clothes.`);
       expect(words).toContain("only if the requested change asks for Teddy to be in the usual clothes");
+      // An earlier change may have taken the raincoat off: what nobody asks about stays as it is in the picture.
+      expect(words).toContain("If the requested change says nothing about Teddy's clothes, Teddy keeps on exactly what Teddy is wearing in the first attached image");
+      expect(words).toContain("the clothes go by what is said below");
     }
     // A new picture: before the picture of the place, which the words call the last one.
     images.pages = [];
@@ -404,6 +407,59 @@ describe("the drawings every page copies, made once before the pages", () => {
     await redraw();
     expect(sent(referenceImages(images.pages[0]))).toEqual(["raincoat", "other", "other"]);
     expect(buildIllustrationPrompt(images.pages[0])).not.toContain("usual clothes. In this part");
+  });
+
+  it("a change that names nobody brings the rest of the family's usual clothes too: three in drawings, more in words", async () => {
+    const b = await book();
+    const family = [["Ann", "Mom"], ["Bob", "Dad"], ["Cleo", "Aunt"], ["Dan", "Uncle"]];
+    const ids: string[] = [];
+    for (const [i, [firstName, relationship]] of family.entries()) {
+      const who = await createGrownUp(b.userId, { firstName, relationship, pronouns: i % 2 ? "he" : "she" });
+      if (!who.ok) throw new Error("family");
+      const key = `users/${b.userId}/children/${who.id}/sheets/${firstName}.png`;
+      await getStorage().put(key, (await image(30 + i, 90, 60)).data, "image/png");
+      await db.characterSheet.create({ data: { childId: who.id, style: "crayon", status: "approved", imageKeys: [key], selectedIndex: 0, approvedAt: new Date(), bibleStatus: "ready", bible: { hair: "black", eyes: "brown", skinTone: "warm", faceShape: "oval", glasses: "none", freckles: "none", signatureOutfit: `${firstName}'s striped shirt`, otherDetails: "" } as unknown as Prisma.InputJsonValue } });
+      ids.push(who.id);
+    }
+    const everyone = ["Teddy", ...family.map(([name]) => name)];
+    class FamilyStory extends RainyStory {
+      override async generatePages(...args: Parameters<MockStoryProvider["generatePages"]>) {
+        const r = await super.generatePages(...args);
+        const set = rainySet();
+        r.value.set = { ...set, states: [...set.states, ...family.map(([subject]) => ({ subject, aspect: "wears" as const, steps: [step(1, USUAL), step(5, "wears their usual outfit from the character sheet plus a grey raincoat"), step(9, USUAL)] }))] };
+        for (const p of r.value.pages) if (p.pageNumber === 6 || p.pageNumber === 7) p.scene = scene({ action: "the whole family walks down the lane", characters: everyone, place: "lane" });
+        return r;
+      }
+    }
+    resetProviders({ image: images, story: new FamilyStory() });
+    setEnv({ CONSISTENCY_QA: "false" });
+    // A story for a whole family has room for more than 3.
+    const theme = await db.theme.findUniqueOrThrow({ where: { id: b.themeId! } });
+    await db.theme.update({ where: { id: theme.id }, data: { config: { ...(theme.config as Prisma.JsonObject), maxCast: 6 } } });
+    const res = await createAndStartBook(b.userId, { childId: b.childId, themeId: b.themeId!, options: { length: 12, readingLevel: "4-6", style: "crayon", trimSize: "square-8.5", includePet: false, includeFriend: false, cast: ids.map((profileId) => ({ profileId })) } });
+    if (!res.ok) throw new Error(res.message);
+    await drainQueue();
+    const mine = await db.book.findUniqueOrThrow({ where: { id: res.bookId } });
+    expect(referencesOf(mine).outfits).toHaveLength(6);
+    const page = await db.page.findFirstOrThrow({ where: { bookId: mine.id, storyNumber: 6 } });
+    const change = async (note: string) => {
+      images.edits = [];
+      await editHandler({ id: "edit", bookId: mine.id, pageId: page.id, usage: null, payload: { pageId: page.id, note } } as unknown as GenerationJob);
+      return images.edits[0];
+    };
+    const edit = await change("no raincoats, they're indoors");
+    expect(edit.cast!.every((c) => c.usual && !c.usual.data.equals(c.image.data))).toBe(true);
+    expect([...edit.cast!.map((c) => c.name), ...edit.others!.map((o) => o.name)].sort()).toEqual(["Ann", "Bob", "Cleo", "Dan"]);
+    expect([edit.cast!.length, edit.others!.length]).toEqual([3, 1]);
+    // The picture, Teddy, the three, then Teddy and the three in their usual clothes.
+    expect(editImages(edit)).toHaveLength(9);
+    const words = buildEditPrompt({ ...edit, hasCharacterRef: true });
+    expect(words).toContain(`The ninth attached image shows ${edit.cast![2].name} in ${edit.cast![2].name}'s usual clothes.`);
+    const [told] = edit.others!;
+    expect(words).toContain(`${told.name}'s usual clothes: ${told.name}'s striped shirt. If the requested change says nothing about ${told.name}'s clothes, ${told.name} keeps on exactly`);
+    expect(words).toContain("marked or wrong, put just that right.");
+    // Whoever the change names comes first.
+    expect((await change("make Dan wave")).cast!.map((c) => c.name)[0]).toBe("Dan");
   });
 
   it("a hiccup keeps what was drawn: the next try draws only the rest, and the pages wait for it", async () => {

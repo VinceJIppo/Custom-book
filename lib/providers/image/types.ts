@@ -223,6 +223,8 @@ export interface EditRequest {
   keep?: string;
   /** Other people's drawings the change needs (someone to add, or to draw like their drawing), after the hero's sheet. */
   cast?: EditCastRef[];
+  /** Anyone else in the picture who is in other clothes than usual: what they usually wear, which the change may ask for. */
+  others?: Array<{ name: string; usualOutfit: string }>;
 }
 
 /** The images an edit sends: the picture being changed, the hero's sheet, each other person's drawing, then anyone in their usual clothes. */
