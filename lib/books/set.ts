@@ -72,7 +72,7 @@ export async function referenceDrawing(key: string): Promise<ImageData | undefin
 
 /**
  * What one picture is told about the set. pageNumber is the story page (null for the cover, which
- * gets the land and the set picture but no place or props, so it never gives the problem away).
+ * gets the land and the set picture but no place, and only the props its own plan names, so it never gives the problem away).
  * A page in a place with a picture of its own gets that one, indoors too. An indoor page never gets the
  * land line or another place's picture. In a story that travels far from home (theme.journey), only pages
  * at the main place get the land: the faraway places and the cover (one painted before the book was bought
@@ -91,17 +91,16 @@ export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryConte
   const out: SceneSet = { world: indoor || away ? "" : worldOf(book, ctx), indoor, props: [] };
   // A place people move through lists its spots, left to right (older places have none).
   if (place) out.place = { name: place.name, layout: place.layout, ...(place.spots?.length ? { spots: place.spots.map((sp) => sp.at) } : {}) };
-  if (pageNumber != null) {
-    const words = [scene.action, ...(scene.mustShow ?? []), scene.continuity ?? ""].join(" ");
-    for (const prop of set?.props ?? []) {
-      const atPlace = !!placeId && prop.place === placeId;
-      const named = !!nameRe(prop.name)?.test(words);
-      if (!atPlace && !named) continue;
-      const here = pageNumber >= prop.fromPage && (prop.untilPage === 0 || pageNumber <= prop.untilPage);
-      // A prop that isn't here yet is mentioned only where it belongs, so its spot stays clear.
-      if (!here && !atPlace) continue;
-      out.props.push({ name: prop.name, look: prop.look, here });
-    }
+  const words = [scene.action, ...(scene.mustShow ?? []), scene.continuity ?? ""].join(" ");
+  for (const prop of set?.props ?? []) {
+    // The cover gets only what its own plan names.
+    const atPlace = pageNumber != null && !!placeId && prop.place === placeId;
+    const named = !!nameRe(prop.name)?.test(words);
+    if (!atPlace && !named) continue;
+    const here = pageNumber == null || (pageNumber >= prop.fromPage && (prop.untilPage === 0 || pageNumber <= prop.untilPage));
+    // A prop that isn't here yet is mentioned only where it belongs, so its spot stays clear.
+    if (!here && !atPlace) continue;
+    out.props.push({ name: prop.name, look: prop.look, here });
   }
   if (!getConfig().SET_PICTURE) return out;
   const own = place && referencesOf(book).places.find((p) => p.id === place.id);

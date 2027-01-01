@@ -43,7 +43,7 @@ import { buildLineup, MAX_LINEUP } from "../../images/lineup";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparent, type CastMemberSnapshot } from "../../schemas/child";
 import { keepText, referenceDrawing, sceneSet, setCheckText, setOf } from "../../books/set";
-import { MAX_DRAWN_PEOPLE, dressedBible, madeUpIn, outfitOn, referencesOf, type OutfitRef } from "../../books/references";
+import { MAX_DRAWN_PEOPLE, dressedBible, madeUpIn, notInThese, outfitOn, referencesOf, type OutfitRef } from "../../books/references";
 import { blockedWaySketch } from "../../books/sketch";
 import { freshScene, spotOrderText } from "../../books/state";
 import { hasName, heroCallName } from "../../books/familyNames";
@@ -521,7 +521,11 @@ export async function prepareIllustration(args: ArtArgs) {
   const approved = args.kind === "set" ? null : await characterFor(book);
   // Someone this page's plan has in other clothes is copied from the drawing of them in those clothes, so they match on every page.
   const refs = referencesOf(book);
-  const wears = (who: string, sheetId: string) => outfitOn(refs, setOf(book), args.scene.plan, who, sheetId);
+  // When the parent asks for them out of those clothes, their own drawing shows what to change them to.
+  const wears = (who: string, sheetId: string) => {
+    const o = outfitOn(refs, setOf(book), args.scene.plan, who, sheetId);
+    return o && !notInThese(args.note, ctx, who, o.outfit) ? o : undefined;
+  };
   const outfit = approved && book.characterSheetId ? wears("hero", book.characterSheetId) : undefined;
   const worn = outfit && (await referenceDrawing(outfit.key));
   const character = approved && worn ? { image: worn, bible: dressedBible(approved.bible, outfit.outfit) } : approved;
@@ -549,9 +553,10 @@ export async function prepareIllustration(args: ArtArgs) {
     editCast.push({ name, label: c.label, image: await toReference(d), ...(c.kind ? { kind: c.kind } : {}), ...(c.newborn ? { newborn: true } : {}), ...(c.species ? { species: c.species } : {}) });
   }
   const found = args.set ?? (await sceneSet(book, ctx, args.scene, args.pageNumber ?? null));
-  // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go. It
-  // goes alone: a page painted before the thing arrived shows the way clear.
-  const sketch = args.kind === "set" && !found.sketch ? await blockedWaySketch(found, aspect) : null;
+  // A set picture whose way a prop blocks gets a layout sketch of where the way, the prop and its gap go (a way
+  // through the land: a room with a blocked door goes by its words). It goes alone: a page painted before the
+  // thing arrived shows the way clear.
+  const sketch = args.kind === "set" && !found.sketch && !found.indoor ? await blockedWaySketch(found, aspect) : null;
   const set = sketch ? { ...found, painted: undefined, sketch: { image: sketch.image, ...sketch.info } } : found;
   const request = (note?: string): IllustrationRequest => ({
     characterRef: character?.image ?? null,

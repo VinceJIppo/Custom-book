@@ -337,6 +337,7 @@ export async function deleteChildEverything(userId: string, childId: string) {
   const { dropFromPiles } = await import("../books/pile");
   const piles = await dropFromPiles(userId, bookIds);
   const written = await db.book.count({ where: { childId, ...WRITTEN } });
+  const drawings = await db.characterSheet.findMany({ where: { childId }, select: { id: true } });
   await db.$transaction([
     ...piles,
     // Unpaid orders with any of these books go (a cart order may hold other books too: it's
@@ -349,6 +350,9 @@ export async function deleteChildEverything(userId: string, childId: string) {
   ]);
   // And once more for a gift link saved on another device while this was going on.
   await Promise.all(await dropFromPiles(userId, bookIds));
+  // Drawings of them in other clothes that somebody else's book was made with.
+  const { dropOutfitDrawings } = await import("../books/outfitDrawings");
+  files += await dropOutfitDrawings(userId, drawings.map((d) => d.id));
   // Once more now the rows are gone: a picture a running job stored between the first pass and
   // the delete would otherwise be left behind. A job that stores one after this finds no page
   // or book to save it on and removes it itself.
