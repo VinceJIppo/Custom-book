@@ -1,0 +1,1336 @@
+{
+  "story": "last-hen-home",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Silas and the Last Hen Home",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Silas",
+      "age": 5,
+      "pronouns": "he",
+      "look": "a five-year-old boy with medium brown skin, dark brown eyes and loose dark brown curls, wearing a chunky red knitted sweater, brown corduroy dungarees and yellow rubber boots"
+    },
+    "dedication": "For Silas who never leaves anyone out in the dark"
+  },
+  "costUsd": 0.6732,
+  "seconds": 200,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "A gentle, well-built story that follows the plan closely, and the retelling caught nearly all of it. A few places leave a listener lost about where Silas is (pages 13, 15, 16), and one line states a rule aloud.",
+      "issues": [
+        {
+          "page": 16,
+          "problem": "Silas is at the apple tree with no corn tin in his hands. Page 15 has him fetching it, but the walk back to the tree is never shown, so the listener asks where he got it.",
+          "fix": "Begin page 16 with Silas carrying the tin back to the apple tree, e.g. \"Silas carried the tin back to the apple tree.\" Keep the turn and the humming as planned.",
+          "severity": "major"
+        },
+        {
+          "page": 15,
+          "problem": "Silas thinks about the mornings and walks to the hen house in one page, so the listener can't tell where he is or why he fetches the tin. \"Every morning\" reads like a told rule.",
+          "fix": "Tell it as small actions: Silas stands puffing by the tree, thinks of the corn, walks to the hen house, picks up the tin. The corn goes rattle, and up comes Nutmeg's head.",
+          "severity": "major"
+        },
+        {
+          "page": 13,
+          "problem": "Page 12 ends on the path by the wheelbarrow and page 13 begins under the apple tree, so the listener does not see Silas arrive there.",
+          "fix": "Open page 13 with a short bridge, such as \"Silas walked on to the apple tree.\" Then the chase begins, with no new event.",
+          "severity": "minor"
+        },
+        {
+          "page": 8,
+          "problem": "\"The hens were Silas's job this week\" repeats page 1 and reads as a preached reason.",
+          "fix": "Cut that last sentence. Page 1 already sets up the job.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "A soft voice saying \"I'm right here\" puzzles the listener, who doesn't know who is inside.",
+          "fix": "Keep the line but make it plainer and unnamed, e.g. \"A soft voice from the kitchen said, 'I'm right here.'\"",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "The wheelbarrow is \"big and round\" here, after page 1 described its tub turned up. The listener may find this odd.",
+          "fix": "Keep the page as planned. Optionally say \"something big and round, like a great dark tub.\"",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Silas wanted to get all four hens into the hen house for the night, since they were his job this week.\nWhat went wrong: Nutmeg stayed under the apple tree eating an apple and would not go to bed. Why: Nutmeg was busy with her apple and didn't want to come; the words never say why she ignored his call beyond that.\nTries: Silas called 'Nutmeg! Bedtime!' from the doorstep. (failed: Nutmeg looked up and then went back to her apple.); Silas ran after Nutmeg around the apple tree. (failed: Nutmeg ran too, so nobody got any closer to bed.)\nSolved: Silas remembered the mornings and hummed the corn song while sprinkling corn on the path to the hen house, so Nutmeg followed him.\nEnding: Nutmeg went up the ramp, all four hens were counted and shut in, and Silas went back to the glowing kitchen saying good night.\nConfusing: page 10: Why did the yard look different, with a longer path and taller bean poles? Was Silas scared? It's not said. | page 11: Who was the soft voice inside saying 'I'm right here'? Who was in the kitchen? | page 12: Why did Silas stop and step closer to the big round thing? Why was he afraid of the wheelbarrow? | page 13: Wait, how did Silas get from the path by the wheelbarrow to under the apple tree? | page 15: Why did Silas pick up the corn tin in the morning story now? Where is he, since he is thinking, not walking? | page 16: Where did Silas get the corn tin? It was by the hen house door, and he was at the apple tree. | page 12: Why did the wheelbarrow look big and round when it was described before as having its tub turned up?",
+      "round": "draft"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A calm, well-built story that follows the plan closely and reads aloud well. Page 16 has a real logic jump in the tin's whereabouts, and page 11 names a voice the plan allows but the words handle awkwardly. A few small notes follow.",
+      "issues": [
+        {
+          "page": 16,
+          "problem": "Silas is at the hen house with the tin on page 15, then 'carried the tin back to the apple tree.' Then he turns and walks toward the hen house again. It reads as a muddle of back-and-forth.",
+          "fix": "Say it plainly: 'Silas carried the tin to the apple tree, turned around, and began to walk slowly back toward the hen house,' then keep the humming and sprinkling.",
+          "severity": "major"
+        },
+        {
+          "page": 15,
+          "problem": "Page 15 says Silas 'thought of the corn,' but the plan keeps this thought quiet and private. The line 'Nutmeg pecking along behind his boots' is a little long and explains the idea.",
+          "fix": "Shorten it to: 'Silas thought of the corn.' Then he walks to the hen house and gets the tin. Keep the rattle and Nutmeg's head coming up.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "The soft voice from the kitchen is a sudden new presence. A child may wonder who is speaking, and the line 'The kitchen door stayed open' tells how the world works instead of showing it.",
+          "fix": "Keep the voice, but make the door show it: 'Silas looked back at the open kitchen door. A soft voice said, \"I'm right here.\"' Leave the voice unnamed.",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "'Silas walked on to the apple tree. Then he ran to catch Nutmeg' is a little flat, and 'Round and round' reads well but 'Then he ran' comes without a reason.",
+          "fix": "Trim it to: 'Under the apple tree, Silas ran to catch Nutmeg. Nutmeg ran too.' Keep the round-and-round line unchanged.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "'The path was longer and the bean poles were taller' is a gentle dusk description. A child may wonder if it is scary, but the plan keeps it unexplained.",
+          "fix": "No change needed to the events. Optionally keep the words as they are and let the lit doorstep carry the comfort.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Silas wanted to get all four hens into the hen house for bed.\nWhat went wrong: Nutmeg stayed under the apple tree and would not go to bed. Why: Nutmeg was busy with her apple and didn't come when called.\nTries: Silas called Nutmeg from the doorstep. (failed: Nutmeg looked up and then went back to her apple.); Silas ran to catch Nutmeg around the apple tree. (failed: Nutmeg ran too and they went round and round, so nobody got closer to bed.)\nSolved: Silas got the corn tin and sprinkled corn on the path to the hen house, humming the corn song, so Nutmeg followed him.\nEnding: All four hens were counted in, Silas shut the door, and he walked back to the glowing kitchen window saying good night.\nConfusing: page 1: Why does the story mention the wheelbarrow with its tub turned up? Is it important? | page 10: Why does the yard look different, with the path longer and the poles taller? Is Silas scared? | page 11: Who is the soft voice in the kitchen? Nobody else was in the kitchen before. | page 12: Why did Silas stop and step closer to the big round thing? Was he afraid of it? This is not said. | page 15: How did Silas know the corn would work? Why did he go to the hen house for the tin when it was already used earlier? | page 16: How did Silas carry the tin back to the apple tree if he was at the hen house? He then turns around to walk back, which is a bit mixed up. | page 7: Why did the sun go down early? Is that said to be important?",
+      "round": "rewrite"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A gentle, well-built story that follows the plan closely, and a listener retells nearly all of it. A few planned moments blur: the grown-up voice, the page 13 jump, and where Silas gets the corn.",
+      "issues": [
+        {
+          "page": 11,
+          "problem": "A voice says \"I'm right here,\" but no grown-up is ever shown or named. The listener asks who spoke. The line \"He looked back\" also adds a motive the plan does not have.",
+          "fix": "Keep the soft voice but make it clearly come from inside the open door: \"A soft voice from inside called, 'I'm right here.'\" Cut the looking back.",
+          "severity": "major"
+        },
+        {
+          "page": 13,
+          "problem": "The cut from the wheelbarrow to the apple tree is abrupt. The listener does not see Silas reach the tree or why he runs after calling failed.",
+          "fix": "Open with a plain bridge in a few words: \"Silas reached the apple tree. Nutmeg was still pecking. Silas ran to catch her.\" Keep the rest.",
+          "severity": "major"
+        },
+        {
+          "page": 15,
+          "problem": "\"He thought of the corn\" comes with no link to the morning. The listener does not see why Silas walks all the way down to the hen house when he is at the tree.",
+          "fix": "Say it plainly: \"Silas remembered the morning. Nutmeg followed the corn. The tin was by the hen house door.\" Then he walks down and picks it up.",
+          "severity": "major"
+        },
+        {
+          "page": 16,
+          "problem": "The page says Silas carried the tin to the apple tree, turned around and walked back. The listener cannot picture why he goes to the tree when Nutmeg is already there.",
+          "fix": "Use simpler words: \"Silas went back to the apple tree with the tin. Then he turned and walked slowly toward the hen house.\" Keep the humming and sprinkling.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "\"The path was longer and the bean poles were taller\" leaves the listener unsure whether the yard really changed.",
+          "fix": "Make it how things look: \"In the dusk, the path looked longer and the bean poles looked taller.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "\"Like a great dark tub\" gives the wheelbarrow away before the reveal. It also does not say why Silas stops.",
+          "fix": "Write \"Something big and round was sitting on the path,\" as in the sample, and keep \"It was the wheelbarrow.\" as the reveal.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Silas wanted to get all four hens into the hen house for bed.\nWhat went wrong: Nutmeg stayed under the apple tree and would not go to bed. Why: Nutmeg was busy eating her apple and did not come when called.\nTries: Silas called Nutmeg from the doorstep. (failed: Nutmeg looked up and then went back to her apple.); Silas ran to catch Nutmeg around the apple tree. (failed: Nutmeg ran too, and neither could catch the other.)\nSolved: Silas fetched the corn tin, hummed the corn song and sprinkled corn on the path, and Nutmeg followed him to the hen house.\nEnding: All four hens were counted in, the door was shut, and Silas walked home to the glowing kitchen window.\nConfusing: page 10: Why is the path longer and the bean poles taller? Did they really change? | page 11: Who said 'I'm right here'? Nobody else was introduced. | page 11: Why did Silas look back at the kitchen door? Was he scared? It is not said. | page 12: Why did Silas stop and think the wheelbarrow was something big and scary? It is not said. | page 13: Wait, how did Silas get from the wheelbarrow to the apple tree, and why did he run at Nutmeg when he had just called her? | page 15: Why did Silas think of the corn only now, and why did he go to the hen house for it when he was under the apple tree? | page 3: Why does Silas use the corn in the morning if the hens were already out? Why is it not said?",
+      "round": "final"
+    },
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 6, and 3 were mended.",
+      "issues": [
+        {
+          "page": 2,
+          "problem": "It explains: Gives the reason Nutmeg is last, which the story shows. \"She had to look at everything.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "It isn't true: Nobody was introduced as speaking; who is the voice? Nobody else is there. \"A soft voice said, \"I'm right here.\"\"",
+          "fix": "A grown-up's soft voice called from inside, \"I'm right here.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "It stumbles: Opening words put Silas under the tree before he has run there. \"Under the apple tree, Silas ran to catch Nutmeg.\"",
+          "fix": "Silas hurried to the apple tree and ran to catch Nutmeg.",
+          "severity": "minor"
+        },
+        {
+          "page": 18,
+          "problem": "It isn't true: No earlier page mentioned a perch inside the hen house. \"Nutmeg followed the corn all the way up the ramp and hopped onto the perch beside the other three.\"",
+          "fix": "Nutmeg followed the corn all the way up the ramp and hopped onto the perch inside, beside the other three.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "\"It\" isn't clear when it is heard. It seems to mean: the big round thing on the path. \"It did not move.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "\"It\" isn't clear when it is heard. It seems to mean: the big round thing on the path. \"It was the wheelbarrow.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Silas and the Last Hen Home",
+    "premise": "When Silas is in charge of the hens for the week, one hen will not come in at dusk, and only Silas's courage and the morning corn song can bring her home.",
+    "worldRule": "The hen house door is shut every night, so all four hens must be inside before it clicks. Nutmeg follows only the boots that bring her corn and hum the corn song each morning, so calling from the doorstep does not work and chasing only makes her run.",
+    "problem": "The sun goes down early, and Nutmeg is still under the apple tree pecking apples while the other three hens are going to bed. The hen house door must be shut for the night, and the hens are Silas's job this week, so Silas has to bring her in.",
+    "goal": "Silas wants all four hens safe inside the red hen house, with the little door shut.",
+    "attempts": [
+      {
+        "attempt": "Silas calls \"Nutmeg! Bedtime!\" from the lit kitchen doorstep.",
+        "whyItFails": "Nutmeg only looks up and goes back to her apple, because the apple is more interesting than a voice far away."
+      },
+      {
+        "attempt": "Silas runs under the apple tree to catch Nutmeg.",
+        "whyItFails": "Running makes Nutmeg run too, round and round the tree, so Silas gets no closer to getting her in."
+      }
+    ],
+    "turningPoint": "Standing puffing by the tree, Silas remembers what happens every morning: Nutmeg follows the boots with the corn tin and the corn song. Silas fetches the tin from beside the hen house door.",
+    "resolution": "Silas walks slowly toward the hen house, humming the corn song and sprinkling corn on the path, and does not run or look back. Nutmeg follows, step, step, peck, up the ramp and onto the perch. Silas counts four hens and shuts the door with a click.",
+    "kidSummary": [
+      "Silas loves feeding the hens every morning with the corn song, and this week they are his job.",
+      "But one evening the sun goes down early, and Nutmeg is still under the apple tree, so Silas wants to get her to bed.",
+      "Silas calls from the doorstep, but Nutmeg only looks up and goes back to her apple.",
+      "The yard looks strange in the dusk, but Silas goes anyway.",
+      "Silas tries to catch Nutmeg, but she runs round and round the tree.",
+      "So Silas gets the corn tin and hums the corn song like every morning, and Nutmeg follows him all the way to bed."
+    ],
+    "lessonShown": "Silas is nervous about the strange dusky yard, but steps down off the doorstep and goes anyway. Then, alone by the tree with no one to tell him what to do, Silas stays calm, thinks, and walks on without looking back.",
+    "setups": [
+      {
+        "item": "The hens are Silas's job this week",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 8
+      },
+      {
+        "item": "The long path with bean poles, wheelbarrow and apple tree",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "The wheelbarrow beside the path",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 12
+      },
+      {
+        "item": "The corn tin beside the hen house door",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "The corn song and the sprinkled corn",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 16
+      },
+      {
+        "item": "Nutmeg follows Silas's boots and the corn",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 17
+      },
+      {
+        "item": "Fallen apples under the apple tree that Nutmeg loves",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 9
+      },
+      {
+        "item": "Counting the four hens in and the door going click",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 19
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Silas wears a chunky red knitted sweater, brown corduroy dungarees and yellow rubber boots, with no glasses and no hat.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "It is early morning autumn light with a soft golden sun.",
+        "fromPage": 1,
+        "toPage": 5
+      },
+      {
+        "fact": "There are always four hens: a brown one, a white one, a black one with a green sheen, and speckled Nutmeg.",
+        "fromPage": 2,
+        "toPage": 20
+      },
+      {
+        "fact": "The wheelbarrow stands at the edge of the path with its round tub turned up.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The corn tin stands beside the hen house door when not in Silas's hands.",
+        "fromPage": 3,
+        "toPage": 15
+      },
+      {
+        "fact": "The kitchen door stays open and the window glows gold, and no grown-up is ever seen.",
+        "fromPage": 7,
+        "toPage": 20
+      },
+      {
+        "fact": "The sky is lavender at dusk, and deepens toward soft indigo with one first star from page 10.",
+        "fromPage": 7,
+        "toPage": 20
+      },
+      {
+        "fact": "Silas carries the corn tin from the hen house to the tree and back to the hen house.",
+        "fromPage": 15,
+        "toPage": 18
+      }
+    ],
+    "characters": [
+      {
+        "name": "Silas",
+        "species": "a five-year-old boy",
+        "look": "Medium brown skin, dark brown eyes, loose dark brown curls. Chunky red knitted sweater, brown corduroy dungarees, yellow rubber boots. No glasses, no hat."
+      },
+      {
+        "name": "Nutmeg",
+        "species": "a plump real hen",
+        "look": "Speckled brown and cream feathers, small red comb, yellow legs. She clucks and pecks and never talks."
+      },
+      {
+        "name": "The three hens",
+        "species": "three real hens of ordinary size",
+        "look": "One all brown, one white, one black with a green sheen. Each has a red comb. They never talk."
+      }
+    ],
+    "endingEcho": "On page 1 Silas walks down the long path past the bean poles, the wheelbarrow and the apple tree to the hen house. On page 20 Silas walks back up the same path humming the corn song and says good night to the apple tree, the wheelbarrow and the bean poles. The yard now feels sleepy and kind.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Silas's job",
+        "summary": "This week, the hens were Silas's job. Early in the morning, Silas walked down the long path, past the bean poles, past the wheelbarrow and past the old apple tree, to the little red hen house.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Silas"
+        ],
+        "visualState": "Early autumn morning, soft gold light, dew on the path. Silas wears his chunky red sweater, brown corduroy dungarees and yellow rubber boots. The bean poles, the wheelbarrow with its round tub turned up, and the apple tree with fallen apples in the grass line the path. The red hen house stands..."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The hens come out",
+        "summary": "Silas opened the little door, and down the ramp came four hens: a brown one, a white one, a black one, and speckled Nutmeg. Nutmeg was last. She had to look at everything.",
+        "causeFromPrevious": "Silas reached the hen house, so he opened the door to let the hens out.",
+        "characters": [
+          "Silas",
+          "Nutmeg",
+          "The three hens"
+        ],
+        "visualState": "Morning. The little red door is open and the hens are coming down the ramp. Nutmeg is at the back, pausing to look around."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The corn song",
+        "summary": "The corn tin stood beside the hen house door. Silas picked it up and walked slowly toward the apple tree, humming the corn song and sprinkling corn on the path.",
+        "causeFromPrevious": "The hens were out and hungry, so Silas fed them the way they expected every morning.",
+        "characters": [
+          "Silas",
+          "Nutmeg",
+          "The three hens"
+        ],
+        "visualState": "Morning. Silas holds the tin and scatters golden corn along the path, and the hens are close behind him."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "Hens follow the boots",
+        "summary": "All four hens followed Silas's yellow boots in a line, pecking as they went. Nutmeg was last, and she pecked the most.",
+        "causeFromPrevious": "The corn on the path led the hens after Silas.",
+        "characters": [
+          "Silas",
+          "Nutmeg",
+          "The three hens"
+        ],
+        "visualState": "Morning. A line of four hens trails behind the yellow boots, with Nutmeg at the very end, head down."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "Nutmeg and the apple",
+        "summary": "Silas put the lid on the tin and put it back beside the hen house door. Nutmeg found a fallen apple under the tree. Soon she had apple on her beak and apple on her head.",
+        "causeFromPrevious": "The corn was all scattered, so Silas tidied the tin away while the hens pecked.",
+        "characters": [
+          "Silas",
+          "Nutmeg",
+          "The three hens"
+        ],
+        "visualState": "Morning. The lidded tin sits by the hen house door. Nutmeg under the apple tree looks a little silly, with apple on her beak and her head."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Bedtime routine",
+        "summary": "Every evening, when the sun went down, the hens walked up the ramp to bed. Silas counted them in, one, two, three, four, and shut the little door. Click.",
+        "causeFromPrevious": "The day of feeding and pecking ended, and evening brought the hens' bedtime.",
+        "characters": [
+          "Silas",
+          "Nutmeg",
+          "The three hens"
+        ],
+        "visualState": "Golden evening light. Four hens go up the ramp, Silas counts on his fingers, and the little red door is shut."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "One evening, early dusk",
+        "summary": "One evening the sun went down early. Silas was still at the kitchen table with a bowl of soup, and the sky in the window was already turning lavender.",
+        "causeFromPrevious": "The autumn days were getting shorter, so the dusk came before Silas expected it, and it was nearly the hens' bedtime.",
+        "characters": [
+          "Silas"
+        ],
+        "visualState": "Inside the kitchen, warm lamplight, a bowl of soup on the table. The window shows a lavender sky. Silas is in his red sweater with no boots on yet, and the kitchen door stands open."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "Nutmeg is still out",
+        "summary": "Silas pulled on his yellow boots and looked down the yard from the kitchen doorstep. The brown, white and black hens were going up the ramp. But Nutmeg was still under the apple tree. The hens were Silas's job this week.",
+        "causeFromPrevious": "The lavender sky told Silas it was bedtime for the hens, so he pulled on his boots and went to check on them.",
+        "characters": [
+          "Silas",
+          "Nutmeg",
+          "The three hens"
+        ],
+        "visualState": "Lavender dusk, golden doorway behind Silas. Three hens go up the ramp in the distance, and Nutmeg is a small speckled shape under the tree."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Calling fails",
+        "summary": "\"Nutmeg! Bedtime!\" called Silas from the doorstep. Nutmeg looked up. Then she went back to her apple.",
+        "causeFromPrevious": "Nutmeg was still out, so Silas called her from where he stood.",
+        "characters": [
+          "Silas",
+          "Nutmeg"
+        ],
+        "visualState": "Lavender dusk. Silas stands on the lit doorstep with his hands cupped to his mouth, and far away Nutmeg lifts her head, then lowers it to an apple."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "The yard looks different",
+        "summary": "The yard looked different now. The path was longer and the bean poles were taller. One star was out. Silas stood on the doorstep a moment, and the kitchen light shone out behind him.",
+        "causeFromPrevious": "Calling did not work, so Silas would have to go down the yard, and now he saw how different it looked.",
+        "characters": [
+          "Silas"
+        ],
+        "visualState": "Deeper lavender sky fading to soft indigo, one first star. The path stretches long, the bean poles are tall dark shapes, and gold light spills out of the open kitchen door behind Silas."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "Silas chooses to go",
+        "summary": "Silas stepped down off the doorstep and went, one boot and then the other, past the bean poles. The kitchen door stayed open and its window glowed gold. A soft voice from inside said, \"I'm right here.\"",
+        "causeFromPrevious": "Nutmeg would not come by herself and the hens were Silas's job, so Silas chose to go even though the yard looked different.",
+        "characters": [
+          "Silas"
+        ],
+        "visualState": "Dusk. Silas walks slowly on the path past the tall bean poles, with the gold window and open kitchen door glowing behind him. No one is seen."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "The big round shape",
+        "summary": "Something big and round was sitting on the path. Silas stopped. It did not move. Silas took one step closer, and then one more. It was the wheelbarrow.",
+        "causeFromPrevious": "Silas kept walking down the yard and met a shape he did not know in the dusk.",
+        "characters": [
+          "Silas"
+        ],
+        "visualState": "Indigo dusk. The dark round tub of the wheelbarrow looks like a lump on the path, and then Silas is close enough to see its handles and wheel. The window glows gold far behind."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Chasing fails",
+        "summary": "Under the apple tree, Silas ran to catch Nutmeg. Nutmeg ran too. Round and round the tree they went, until it was hard to tell who was chasing who.",
+        "causeFromPrevious": "The wheelbarrow was only a wheelbarrow, so Silas reached the tree and tried to hurry Nutmeg in.",
+        "characters": [
+          "Silas",
+          "Nutmeg"
+        ],
+        "visualState": "Dusk. Silas and Nutmeg go round and round the trunk, with fallen apples in the grass and Silas's arms open but never grabbing."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Nobody is closer",
+        "summary": "Silas stopped, puffing. Nutmeg stopped too, and peeked around the other side of the tree. Nobody was any closer to bed.",
+        "causeFromPrevious": "Running round the tree tired Silas out and got him nowhere.",
+        "characters": [
+          "Silas",
+          "Nutmeg"
+        ],
+        "visualState": "Dusk. Silas is puffing with his hands on his knees, and Nutmeg's speckled head peeks round the tree trunk. The hen house and its ramp are visible below."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "The corn tin rattles",
+        "summary": "Silas thought of the mornings. He walked down to the hen house and picked up the corn tin from beside the door. The corn went rattle. Under the tree, up came Nutmeg's head.",
+        "causeFromPrevious": "Chasing failed, so Silas remembered how Nutmeg followed him every morning, and he fetched the tin.",
+        "characters": [
+          "Silas",
+          "Nutmeg",
+          "The three hens"
+        ],
+        "visualState": "Dusk, soft indigo. Silas at the hen house door with the tin in his hands, the three hens settled on their perch inside, and Nutmeg far off with her head raised."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "The corn song again",
+        "summary": "Silas went back to the apple tree. Then he turned and walked slowly toward the hen house, humming the corn song and sprinkling corn on the path, just like in the morning.",
+        "causeFromPrevious": "Nutmeg had heard the rattle, so Silas used the morning way that she knew.",
+        "characters": [
+          "Silas",
+          "Nutmeg"
+        ],
+        "visualState": "Dusk. Silas holds the tin and sprinkles corn, with Nutmeg just behind his boots and a line of corn on the path."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Step, step, peck",
+        "summary": "Silas did not run and did not look back. Behind his boots there was a small sound: step, step, peck. Step, step, peck.",
+        "causeFromPrevious": "Silas kept walking slowly and humming, so Nutmeg kept following the corn.",
+        "characters": [
+          "Silas",
+          "Nutmeg"
+        ],
+        "visualState": "Deepening dusk, the star brighter. Silas walks ahead facing the hen house, and Nutmeg pecks behind him on the path."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Nutmeg goes up the ramp",
+        "summary": "Nutmeg followed the corn all the way up the ramp and hopped onto the perch beside the other three. She was last. Silas counted them: one, two, three, four.",
+        "causeFromPrevious": "The corn trail led right to the ramp, so Nutmeg went in.",
+        "characters": [
+          "Silas",
+          "Nutmeg",
+          "The three hens"
+        ],
+        "visualState": "Indigo dusk. Nutmeg hops onto the perch beside the brown, white and black hens, all sleepy, and Silas counts on his fingers by the door."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Click",
+        "summary": "Silas put the corn tin back in its place and shut the little red door. Click.",
+        "causeFromPrevious": "All four hens were in, so Silas could tidy up and close the door for the night.",
+        "characters": [
+          "Silas",
+          "The three hens",
+          "Nutmeg"
+        ],
+        "visualState": "Indigo dusk. The tin is back beside the door, the little red door is closed, and the hens are roosting inside."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "Good night, yard",
+        "summary": "Silas walked slowly back up the long path, humming the corn song. \"Good night, apple tree,\" said Silas. \"Good night, wheelbarrow. Good night, bean poles.\" And there was the kitchen window, glowing gold.",
+        "causeFromPrevious": "The hens were safe in bed, so Silas could go home through a yard that now felt sleepy and kind.",
+        "characters": [
+          "Silas"
+        ],
+        "visualState": "Soft indigo night with a few stars. Silas walks up the path past the bean poles, the wheelbarrow and the apple tree, and the open kitchen door and gold window shine ahead."
+      }
+    ],
+    "setup": {
+      "homeWorld": "A cottage yard in autumn at the edge of a village. A long path runs from the kitchen door past the vegetable beds, the tall bean poles, a wheelbarrow and an old apple tree to a little red hen house with a ramp and a corn tin by its door. Silas looks after four hens there this week: a brown one, a white one, a black one and speckled Nutmeg.",
+      "heroWant": "Silas loves his hen job: letting the hens out each morning, humming the corn song and sprinkling the corn while they follow his yellow boots. He wants all four hens tucked up safe in bed.",
+      "innerNeed": "Courage: to step off the lit doorstep into a dusky yard that looks strange, and to stay calm and think when the first tries fail.",
+      "incitingIncident": "One evening the sun goes down early, because the autumn days are getting shorter. Silas is still at the kitchen table with his soup when the window turns lavender, so it is the hens' bedtime before he expected it (page 7). Then Nutmeg is still out under the apple tree (page 8).",
+      "whyItMatters": "The hens are Silas's own job this week, and he counts all four in every night. A hen left out when the little door must be shut would mean he had not finished his job, and Nutmeg is the hen who follows his boots.",
+      "whyTheHero": "The hens are Silas's job this week, so it is Silas whom Nutmeg knows. A grown-up is only a soft voice inside the open kitchen door. Calling from the doorstep does not work, because Nutmeg only looks up and goes back to her apple.",
+      "decision": "On page 11 Silas steps down off the lit doorstep and goes, one boot and then the other, past the tall bean poles, even though the yard looks strange. A soft voice from the open kitchen door says, \"I'm right here.\"",
+      "journeyStartsOnPage": 8,
+      "plants": [
+        "The corn tin beside the hen house door, with the corn song and the sprinkled corn, shown on pages 3 to 5. They pay off on pages 15 to 17.",
+        "Nutmeg follows Silas's yellow boots and pecks the most, and she loves fallen apples under the tree (pages 4 and 5). This pays off on pages 9, 13 and 17.",
+        "The round wheelbarrow at the edge of the path (page 1) pays off on page 12, where it looks like a strange shape in the dusk. The bedtime count of four and the click (page 6) pay off on pages 18..."
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Silas's job",
+          "summary": "This week, the hens were Silas's job. Early in the morning, Silas walked down the long path, past the bean poles, past the wheelbarrow and past the old apple tree, to the little red hen house.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Silas"
+          ],
+          "visualState": "Early autumn morning, soft gold light, dew on the path. Silas wears his chunky red sweater, brown corduroy dungarees and yellow rubber boots. The bean poles, the wheelbarrow with its round tub turned up, and the apple tree with fallen apples in the grass line the path. The red hen house stands..."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The hens come out",
+          "summary": "Silas opened the little door, and down the ramp came four hens: a brown one, a white one, a black one, and speckled Nutmeg. Nutmeg was last. She had to look at everything.",
+          "causeFromPrevious": "Silas reached the hen house, so he opened the door to let the hens out.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Morning. The little red door is open and the hens are coming down the ramp. Nutmeg is at the back, pausing to look around."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The corn song",
+          "summary": "The corn tin stood beside the hen house door. Silas picked it up and walked slowly toward the apple tree, humming the corn song and sprinkling corn on the path.",
+          "causeFromPrevious": "The hens were out and hungry, so Silas fed them the way they expected every morning.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Morning. Silas holds the tin and scatters golden corn along the path, and the hens are close behind him."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Hens follow the boots",
+          "summary": "All four hens followed Silas's yellow boots in a line, pecking as they went. Nutmeg was last, and she pecked the most.",
+          "causeFromPrevious": "The corn on the path led the hens after Silas.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Morning. A line of four hens trails behind the yellow boots, with Nutmeg at the very end, head down."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Nutmeg and the apple",
+          "summary": "Silas put the lid on the tin and put it back beside the hen house door. Nutmeg found a fallen apple under the tree. Soon she had apple on her beak and apple on her head.",
+          "causeFromPrevious": "The corn was all scattered, so Silas tidied the tin away while the hens pecked.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Morning. The lidded tin sits by the hen house door. Nutmeg under the apple tree looks a little silly, with apple on her beak and her head."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Bedtime routine",
+          "summary": "Every evening, when the sun went down, the hens walked up the ramp to bed. Silas counted them in, one, two, three, four, and shut the little door. Click.",
+          "causeFromPrevious": "The day of feeding and pecking ended, and evening brought the hens' bedtime.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Golden evening light. Four hens go up the ramp, Silas counts on his fingers, and the little red door is shut."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "One evening, early dusk",
+          "summary": "One evening the sun went down early. Silas was still at the kitchen table with a bowl of soup, and the sky in the window was already turning lavender.",
+          "causeFromPrevious": "The autumn days were getting shorter, so the dusk came before Silas expected it, and it was nearly the hens' bedtime.",
+          "characters": [
+            "Silas"
+          ],
+          "visualState": "Inside the kitchen, warm lamplight, a bowl of soup on the table. The window shows a lavender sky. Silas is in his red sweater with no boots on yet, and the kitchen door stands open."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Silas's job",
+          "summary": "This week, the hens were Silas's job. Early in the morning, Silas walked down the long path, past the bean poles, past the wheelbarrow and past the old apple tree, to the little red hen house.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Silas"
+          ],
+          "visualState": "Early autumn morning, soft gold light, dew on the path. Silas wears his chunky red sweater, brown corduroy dungarees and yellow rubber boots. The bean poles, the wheelbarrow with its round tub turned up, and the apple tree with fallen apples in the grass line the path. The red hen house stands..."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The hens come out",
+          "summary": "Silas opened the little door, and down the ramp came four hens: a brown one, a white one, a black one, and speckled Nutmeg. Nutmeg was last. She had to look at everything.",
+          "causeFromPrevious": "Silas reached the hen house, so he opened the door to let the hens out.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Morning. The little red door is open and the hens are coming down the ramp. Nutmeg is at the back, pausing to look around."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The corn song",
+          "summary": "The corn tin stood beside the hen house door. Silas picked it up and walked slowly toward the apple tree, humming the corn song and sprinkling corn on the path.",
+          "causeFromPrevious": "The hens were out and hungry, so Silas fed them the way they expected every morning.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Morning. Silas holds the tin and scatters golden corn along the path, and the hens are close behind him."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Hens follow the boots",
+          "summary": "All four hens followed Silas's yellow boots in a line, pecking as they went. Nutmeg was last, and she pecked the most.",
+          "causeFromPrevious": "The corn on the path led the hens after Silas.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Morning. A line of four hens trails behind the yellow boots, with Nutmeg at the very end, head down."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Nutmeg and the apple",
+          "summary": "Silas put the lid on the tin and put it back beside the hen house door. Nutmeg found a fallen apple under the tree. Soon she had apple on her beak and apple on her head.",
+          "causeFromPrevious": "The corn was all scattered, so Silas tidied the tin away while the hens pecked.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Morning. The lidded tin sits by the hen house door. Nutmeg under the apple tree looks a little silly, with apple on her beak and her head."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Bedtime routine",
+          "summary": "Every evening, when the sun went down, the hens walked up the ramp to bed. Silas counted them in, one, two, three, four, and shut the little door. Click.",
+          "causeFromPrevious": "The day of feeding and pecking ended, and evening brought the hens' bedtime.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Golden evening light. Four hens go up the ramp, Silas counts on his fingers, and the little red door is shut."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "One evening, early dusk",
+          "summary": "One evening the sun went down early. Silas was still at the kitchen table with a bowl of soup, and the sky in the window was already turning lavender.",
+          "causeFromPrevious": "The autumn days were getting shorter, so the dusk came before Silas expected it, and it was nearly the hens' bedtime.",
+          "characters": [
+            "Silas"
+          ],
+          "visualState": "Inside the kitchen, warm lamplight, a bowl of soup on the table. The window shows a lavender sky. Silas is in his red sweater with no boots on yet, and the kitchen door stands open."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "Nutmeg is still out",
+          "summary": "Silas pulled on his yellow boots and looked down the yard from the kitchen doorstep. The brown, white and black hens were going up the ramp. But Nutmeg was still under the apple tree. The hens were Silas's job this week.",
+          "causeFromPrevious": "The lavender sky told Silas it was bedtime for the hens, so he pulled on his boots and went to check on them.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Lavender dusk, golden doorway behind Silas. Three hens go up the ramp in the distance, and Nutmeg is a small speckled shape under the tree."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "Calling fails",
+          "summary": "\"Nutmeg! Bedtime!\" called Silas from the doorstep. Nutmeg looked up. Then she went back to her apple.",
+          "causeFromPrevious": "Nutmeg was still out, so Silas called her from where he stood.",
+          "characters": [
+            "Silas",
+            "Nutmeg"
+          ],
+          "visualState": "Lavender dusk. Silas stands on the lit doorstep with his hands cupped to his mouth, and far away Nutmeg lifts her head, then lowers it to an apple."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "The yard looks different",
+          "summary": "The yard looked different now. The path was longer and the bean poles were taller. One star was out. Silas stood on the doorstep a moment, and the kitchen light shone out behind him.",
+          "causeFromPrevious": "Calling did not work, so Silas would have to go down the yard, and now he saw how different it looked.",
+          "characters": [
+            "Silas"
+          ],
+          "visualState": "Deeper lavender sky fading to soft indigo, one first star. The path stretches long, the bean poles are tall dark shapes, and gold light spills out of the open kitchen door behind Silas."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "Silas chooses to go",
+          "summary": "Silas stepped down off the doorstep and went, one boot and then the other, past the bean poles. The kitchen door stayed open and its window glowed gold. A soft voice from inside said, \"I'm right here.\"",
+          "causeFromPrevious": "Nutmeg would not come by herself and the hens were Silas's job, so Silas chose to go even though the yard looked different.",
+          "characters": [
+            "Silas"
+          ],
+          "visualState": "Dusk. Silas walks slowly on the path past the tall bean poles, with the gold window and open kitchen door glowing behind him. No one is seen."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "The big round shape",
+          "summary": "Something big and round was sitting on the path. Silas stopped. It did not move. Silas took one step closer, and then one more. It was the wheelbarrow.",
+          "causeFromPrevious": "Silas kept walking down the yard and met a shape he did not know in the dusk.",
+          "characters": [
+            "Silas"
+          ],
+          "visualState": "Indigo dusk. The dark round tub of the wheelbarrow looks like a lump on the path, and then Silas is close enough to see its handles and wheel. The window glows gold far behind."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "Chasing fails",
+          "summary": "Under the apple tree, Silas ran to catch Nutmeg. Nutmeg ran too. Round and round the tree they went, until it was hard to tell who was chasing who.",
+          "causeFromPrevious": "The wheelbarrow was only a wheelbarrow, so Silas reached the tree and tried to hurry Nutmeg in.",
+          "characters": [
+            "Silas",
+            "Nutmeg"
+          ],
+          "visualState": "Dusk. Silas and Nutmeg go round and round the trunk, with fallen apples in the grass and Silas's arms open but never grabbing."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Nobody is closer",
+          "summary": "Silas stopped, puffing. Nutmeg stopped too, and peeked around the other side of the tree. Nobody was any closer to bed.",
+          "causeFromPrevious": "Running round the tree tired Silas out and got him nowhere.",
+          "characters": [
+            "Silas",
+            "Nutmeg"
+          ],
+          "visualState": "Dusk. Silas is puffing with his hands on his knees, and Nutmeg's speckled head peeks round the tree trunk. The hen house and its ramp are visible below."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "The corn tin rattles",
+          "summary": "Silas thought of the mornings. He walked down to the hen house and picked up the corn tin from beside the door. The corn went rattle. Under the tree, up came Nutmeg's head.",
+          "causeFromPrevious": "Chasing failed, so Silas remembered how Nutmeg followed him every morning, and he fetched the tin.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Dusk, soft indigo. Silas at the hen house door with the tin in his hands, the three hens settled on their perch inside, and Nutmeg far off with her head raised."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "The corn song again",
+          "summary": "Silas went back to the apple tree. Then he turned and walked slowly toward the hen house, humming the corn song and sprinkling corn on the path, just like in the morning.",
+          "causeFromPrevious": "Nutmeg had heard the rattle, so Silas used the morning way that she knew.",
+          "characters": [
+            "Silas",
+            "Nutmeg"
+          ],
+          "visualState": "Dusk. Silas holds the tin and sprinkles corn, with Nutmeg just behind his boots and a line of corn on the path."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Step, step, peck",
+          "summary": "Silas did not run and did not look back. Behind his boots there was a small sound: step, step, peck. Step, step, peck.",
+          "causeFromPrevious": "Silas kept walking slowly and humming, so Nutmeg kept following the corn.",
+          "characters": [
+            "Silas",
+            "Nutmeg"
+          ],
+          "visualState": "Deepening dusk, the star brighter. Silas walks ahead facing the hen house, and Nutmeg pecks behind him on the path."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "Nutmeg goes up the ramp",
+          "summary": "Nutmeg followed the corn all the way up the ramp and hopped onto the perch beside the other three. She was last. Silas counted them: one, two, three, four.",
+          "causeFromPrevious": "The corn trail led right to the ramp, so Nutmeg went in.",
+          "characters": [
+            "Silas",
+            "Nutmeg",
+            "The three hens"
+          ],
+          "visualState": "Indigo dusk. Nutmeg hops onto the perch beside the brown, white and black hens, all sleepy, and Silas counts on his fingers by the door."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "Click",
+          "summary": "Silas put the corn tin back in its place and shut the little red door. Click.",
+          "causeFromPrevious": "All four hens were in, so Silas could tidy up and close the door for the night.",
+          "characters": [
+            "Silas",
+            "The three hens",
+            "Nutmeg"
+          ],
+          "visualState": "Indigo dusk. The tin is back beside the door, the little red door is closed, and the hens are roosting inside."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "Good night, yard",
+          "summary": "Silas walked slowly back up the long path, humming the corn song. \"Good night, apple tree,\" said Silas. \"Good night, wheelbarrow. Good night, bean poles.\" And there was the kitchen window, glowing gold.",
+          "causeFromPrevious": "The hens were safe in bed, so Silas could go home through a yard that now felt sleepy and kind.",
+          "characters": [
+            "Silas"
+          ],
+          "visualState": "Soft indigo night with a few stars. Silas walks up the path past the bean poles, the wheelbarrow and the apple tree, and the open kitchen door and gold window shine ahead."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "A gentle, well-built story that follows the plan closely, and the retelling caught nearly all of it. A few places leave a listener lost about where Silas is (pages 13, 15, 16), and one line states a rule aloud.",
+        "issues": [
+          {
+            "page": 16,
+            "problem": "Silas is at the apple tree with no corn tin in his hands. Page 15 has him fetching it, but the walk back to the tree is never shown, so the listener asks where he got it.",
+            "fix": "Begin page 16 with Silas carrying the tin back to the apple tree, e.g. \"Silas carried the tin back to the apple tree.\" Keep the turn and the humming as planned.",
+            "severity": "major"
+          },
+          {
+            "page": 15,
+            "problem": "Silas thinks about the mornings and walks to the hen house in one page, so the listener can't tell where he is or why he fetches the tin. \"Every morning\" reads like a told rule.",
+            "fix": "Tell it as small actions: Silas stands puffing by the tree, thinks of the corn, walks to the hen house, picks up the tin. The corn goes rattle, and up comes Nutmeg's head.",
+            "severity": "major"
+          },
+          {
+            "page": 13,
+            "problem": "Page 12 ends on the path by the wheelbarrow and page 13 begins under the apple tree, so the listener does not see Silas arrive there.",
+            "fix": "Open page 13 with a short bridge, such as \"Silas walked on to the apple tree.\" Then the chase begins, with no new event.",
+            "severity": "minor"
+          },
+          {
+            "page": 8,
+            "problem": "\"The hens were Silas's job this week\" repeats page 1 and reads as a preached reason.",
+            "fix": "Cut that last sentence. Page 1 already sets up the job.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "A soft voice saying \"I'm right here\" puzzles the listener, who doesn't know who is inside.",
+            "fix": "Keep the line but make it plainer and unnamed, e.g. \"A soft voice from the kitchen said, 'I'm right here.'\"",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "The wheelbarrow is \"big and round\" here, after page 1 described its tub turned up. The listener may find this odd.",
+            "fix": "Keep the page as planned. Optionally say \"something big and round, like a great dark tub.\"",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Silas wanted to get all four hens into the hen house for the night, since they were his job this week.\nWhat went wrong: Nutmeg stayed under the apple tree eating an apple and would not go to bed. Why: Nutmeg was busy with her apple and didn't want to come; the words never say why she ignored his call beyond that.\nTries: Silas called 'Nutmeg! Bedtime!' from the doorstep. (failed: Nutmeg looked up and then went back to her apple.); Silas ran after Nutmeg around the apple tree. (failed: Nutmeg ran too, so nobody got any closer to bed.)\nSolved: Silas remembered the mornings and hummed the corn song while sprinkling corn on the path to the hen house, so Nutmeg followed him.\nEnding: Nutmeg went up the ramp, all four hens were counted and shut in, and Silas went back to the glowing kitchen saying good night.\nConfusing: page 10: Why did the yard look different, with a longer path and taller bean poles? Was Silas scared? It's not said. | page 11: Who was the soft voice inside saying 'I'm right here'? Who was in the kitchen? | page 12: Why did Silas stop and step closer to the big round thing? Why was he afraid of the wheelbarrow? | page 13: Wait, how did Silas get from the path by the wheelbarrow to under the apple tree? | page 15: Why did Silas pick up the corn tin in the morning story now? Where is he, since he is thinking, not walking? | page 16: Where did Silas get the corn tin? It was by the hen house door, and he was at the apple tree. | page 12: Why did the wheelbarrow look big and round when it was described before as having its tub turned up?",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A calm, well-built story that follows the plan closely and reads aloud well. Page 16 has a real logic jump in the tin's whereabouts, and page 11 names a voice the plan allows but the words handle awkwardly. A few small notes follow.",
+        "issues": [
+          {
+            "page": 16,
+            "problem": "Silas is at the hen house with the tin on page 15, then 'carried the tin back to the apple tree.' Then he turns and walks toward the hen house again. It reads as a muddle of back-and-forth.",
+            "fix": "Say it plainly: 'Silas carried the tin to the apple tree, turned around, and began to walk slowly back toward the hen house,' then keep the humming and sprinkling.",
+            "severity": "major"
+          },
+          {
+            "page": 15,
+            "problem": "Page 15 says Silas 'thought of the corn,' but the plan keeps this thought quiet and private. The line 'Nutmeg pecking along behind his boots' is a little long and explains the idea.",
+            "fix": "Shorten it to: 'Silas thought of the corn.' Then he walks to the hen house and gets the tin. Keep the rattle and Nutmeg's head coming up.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "The soft voice from the kitchen is a sudden new presence. A child may wonder who is speaking, and the line 'The kitchen door stayed open' tells how the world works instead of showing it.",
+            "fix": "Keep the voice, but make the door show it: 'Silas looked back at the open kitchen door. A soft voice said, \"I'm right here.\"' Leave the voice unnamed.",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "'Silas walked on to the apple tree. Then he ran to catch Nutmeg' is a little flat, and 'Round and round' reads well but 'Then he ran' comes without a reason.",
+            "fix": "Trim it to: 'Under the apple tree, Silas ran to catch Nutmeg. Nutmeg ran too.' Keep the round-and-round line unchanged.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "'The path was longer and the bean poles were taller' is a gentle dusk description. A child may wonder if it is scary, but the plan keeps it unexplained.",
+            "fix": "No change needed to the events. Optionally keep the words as they are and let the lit doorstep carry the comfort.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Silas wanted to get all four hens into the hen house for bed.\nWhat went wrong: Nutmeg stayed under the apple tree and would not go to bed. Why: Nutmeg was busy with her apple and didn't come when called.\nTries: Silas called Nutmeg from the doorstep. (failed: Nutmeg looked up and then went back to her apple.); Silas ran to catch Nutmeg around the apple tree. (failed: Nutmeg ran too and they went round and round, so nobody got closer to bed.)\nSolved: Silas got the corn tin and sprinkled corn on the path to the hen house, humming the corn song, so Nutmeg followed him.\nEnding: All four hens were counted in, Silas shut the door, and he walked back to the glowing kitchen window saying good night.\nConfusing: page 1: Why does the story mention the wheelbarrow with its tub turned up? Is it important? | page 10: Why does the yard look different, with the path longer and the poles taller? Is Silas scared? | page 11: Who is the soft voice in the kitchen? Nobody else was in the kitchen before. | page 12: Why did Silas stop and step closer to the big round thing? Was he afraid of it? This is not said. | page 15: How did Silas know the corn would work? Why did he go to the hen house for the tin when it was already used earlier? | page 16: How did Silas carry the tin back to the apple tree if he was at the hen house? He then turns around to walk back, which is a bit mixed up. | page 7: Why did the sun go down early? Is that said to be important?",
+        "round": "rewrite"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A gentle, well-built story that follows the plan closely, and a listener retells nearly all of it. A few planned moments blur: the grown-up voice, the page 13 jump, and where Silas gets the corn.",
+        "issues": [
+          {
+            "page": 11,
+            "problem": "A voice says \"I'm right here,\" but no grown-up is ever shown or named. The listener asks who spoke. The line \"He looked back\" also adds a motive the plan does not have.",
+            "fix": "Keep the soft voice but make it clearly come from inside the open door: \"A soft voice from inside called, 'I'm right here.'\" Cut the looking back.",
+            "severity": "major"
+          },
+          {
+            "page": 13,
+            "problem": "The cut from the wheelbarrow to the apple tree is abrupt. The listener does not see Silas reach the tree or why he runs after calling failed.",
+            "fix": "Open with a plain bridge in a few words: \"Silas reached the apple tree. Nutmeg was still pecking. Silas ran to catch her.\" Keep the rest.",
+            "severity": "major"
+          },
+          {
+            "page": 15,
+            "problem": "\"He thought of the corn\" comes with no link to the morning. The listener does not see why Silas walks all the way down to the hen house when he is at the tree.",
+            "fix": "Say it plainly: \"Silas remembered the morning. Nutmeg followed the corn. The tin was by the hen house door.\" Then he walks down and picks it up.",
+            "severity": "major"
+          },
+          {
+            "page": 16,
+            "problem": "The page says Silas carried the tin to the apple tree, turned around and walked back. The listener cannot picture why he goes to the tree when Nutmeg is already there.",
+            "fix": "Use simpler words: \"Silas went back to the apple tree with the tin. Then he turned and walked slowly toward the hen house.\" Keep the humming and sprinkling.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "\"The path was longer and the bean poles were taller\" leaves the listener unsure whether the yard really changed.",
+            "fix": "Make it how things look: \"In the dusk, the path looked longer and the bean poles looked taller.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "\"Like a great dark tub\" gives the wheelbarrow away before the reveal. It also does not say why Silas stops.",
+            "fix": "Write \"Something big and round was sitting on the path,\" as in the sample, and keep \"It was the wheelbarrow.\" as the reveal.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Silas wanted to get all four hens into the hen house for bed.\nWhat went wrong: Nutmeg stayed under the apple tree and would not go to bed. Why: Nutmeg was busy eating her apple and did not come when called.\nTries: Silas called Nutmeg from the doorstep. (failed: Nutmeg looked up and then went back to her apple.); Silas ran to catch Nutmeg around the apple tree. (failed: Nutmeg ran too, and neither could catch the other.)\nSolved: Silas fetched the corn tin, hummed the corn song and sprinkled corn on the path, and Nutmeg followed him to the hen house.\nEnding: All four hens were counted in, the door was shut, and Silas walked home to the glowing kitchen window.\nConfusing: page 10: Why is the path longer and the bean poles taller? Did they really change? | page 11: Who said 'I'm right here'? Nobody else was introduced. | page 11: Why did Silas look back at the kitchen door? Was he scared? It is not said. | page 12: Why did Silas stop and think the wheelbarrow was something big and scary? It is not said. | page 13: Wait, how did Silas get from the wheelbarrow to the apple tree, and why did he run at Nutmeg when he had just called her? | page 15: Why did Silas think of the corn only now, and why did he go to the hen house for it when he was under the apple tree? | page 3: Why does Silas use the corn in the morning if the hens were already out? Why is it not said?",
+        "round": "final"
+      },
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 6, and 3 were mended.",
+        "issues": [
+          {
+            "page": 2,
+            "problem": "It explains: Gives the reason Nutmeg is last, which the story shows. \"She had to look at everything.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "It isn't true: Nobody was introduced as speaking; who is the voice? Nobody else is there. \"A soft voice said, \"I'm right here.\"\"",
+            "fix": "A grown-up's soft voice called from inside, \"I'm right here.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "It stumbles: Opening words put Silas under the tree before he has run there. \"Under the apple tree, Silas ran to catch Nutmeg.\"",
+            "fix": "Silas hurried to the apple tree and ran to catch Nutmeg.",
+            "severity": "minor"
+          },
+          {
+            "page": 18,
+            "problem": "It isn't true: No earlier page mentioned a perch inside the hen house. \"Nutmeg followed the corn all the way up the ramp and hopped onto the perch beside the other three.\"",
+            "fix": "Nutmeg followed the corn all the way up the ramp and hopped onto the perch inside, beside the other three.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "\"It\" isn't clear when it is heard. It seems to mean: the big round thing on the path. \"It did not move.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "\"It\" isn't clear when it is heard. It seems to mean: the big round thing on the path. \"It was the wheelbarrow.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": [
+      "Page 16: Silas is at the hen house with the tin on page 15, then 'carried the tin back to the apple tree.' Then he turns and walks toward the hen house again. It reads as a muddle of back-and-forth. (Changed since, and not read again.)"
+    ]
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "This week, the hens were Silas's job. Early in the morning, Silas walked down the long path, past the bean poles, past the wheelbarrow with its round tub turned up, and past the old apple tree, to the little red hen house.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "Silas opened the little door, and down the ramp came four hens: a brown one, a white one, a black one, and speckled Nutmeg. Nutmeg was last. She had to look at everything.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "The corn tin stood beside the hen house door. Silas picked it up and walked slowly toward the apple tree. He hummed the corn song and sprinkled corn on the path.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "All four hens followed Silas's yellow boots in a line, pecking as they went. Nutmeg was last, and she pecked the most.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "Silas put the lid on the tin and put it back beside the hen house door. Nutmeg found a fallen apple under the tree. Soon she had apple on her beak and apple on her head.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Every evening, when the sun went down, the hens walked up the ramp to bed. Silas counted them in, one, two, three, four, and shut the little door. Click.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "One evening the sun went down early. Silas was still at the kitchen table with a bowl of soup. The sky in the window was already turning lavender.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Silas pulled on his yellow boots and looked down the yard from the kitchen doorstep. The brown, white and black hens were going up the ramp. But Nutmeg was still under the apple tree.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "\"Nutmeg! Bedtime!\" called Silas from the doorstep. Nutmeg looked up. Then she went back to her apple.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "The yard looked different now. The path was longer and the bean poles were taller. One star was out. Silas stood on the doorstep a moment, and the kitchen light shone out behind him.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Silas stepped down off the doorstep and went, one boot and then the other, past the bean poles. He looked back at the open kitchen door, and the window glowed gold. A grown-up's soft voice called from inside, \"I'm right here.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Something big and round, like a great dark tub, was sitting on the path. Silas stopped. It did not move. Silas took one step closer, and then one more. It was the wheelbarrow.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Silas hurried to the apple tree and ran to catch Nutmeg. Nutmeg ran too. Round and round the tree they went, until it was hard to tell who was chasing who.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Silas stopped, puffing. Nutmeg stopped too, and peeked around the other side of the tree. Nobody was any closer to bed.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Silas thought of the corn. He walked down to the hen house and picked up the corn tin from beside the door. The corn went rattle, and under the tree, up came Nutmeg's head.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Silas carried the tin to the apple tree. Then he turned around and began to walk slowly back toward the hen house, humming the corn song and sprinkling corn on the path, just like in the morning.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Silas did not run and did not look back. Behind his boots there was a small sound: step, step, peck. Step, step, peck.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "Nutmeg followed the corn all the way up the ramp and hopped onto the perch inside, beside the other three. She was last. Silas counted them: one, two, three, four.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Silas put the corn tin back in its place and shut the little red door. Click.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Silas walked slowly back up the long path, humming the corn song. \"Good night, apple tree,\" said Silas. \"Good night, wheelbarrow. Good night, bean poles.\" And there was the kitchen window, glowing gold.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.001992,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.197848,
+      "seconds": 90,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.473402,
+      "seconds": 109,
+      "error": null
+    }
+  ]
+}

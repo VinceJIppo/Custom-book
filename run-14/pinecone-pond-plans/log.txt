@@ -1,0 +1,16 @@
+[info] Job sample.make smp_697545e483e5ce36_0 done in 26ms
+[info] Job character.bible cmycp71mr000e5asdb2p8kdhu done in 5ms
+[info] Job sample.make smp_697545e483e5ce36_1 done in 18ms
+[info] Job character.bible cmycp71nu000g5asdqkehnr6o done in 4ms
+[info] Job sample.make smp_697545e483e5ce36_2 done in 19ms
+[info] Job character.bible cmycp71p0000i5asdadupe80f done in 4ms
+[info] Job sample.make smp_697545e483e5ce36_3 done in 900ms
+[info] Job book.outline cmycp72ep000p5asdmoaja7io done in 10ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycp72en000n5asdbjp17wxl","left":2}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Monster of Pinecone Pond {"storyId":"monster-of-pinecone-pond"}
+[info] Job book.pages cmycp72fm000s5asd7qdqioiv done in 29ms
+[info] The picture plan was read against the words {"problems":4,"mended":0}
+[warn] The continuity plan has 36 tracks; only 32 are kept {"tracks":36}
+[warn] The cleaned continuity plan still has 36 tracks; only 32 are kept {"tracks":36}
+[info] Job book.artdirect cmycp72hc001i5asdjcliwuap done in 294777ms
+monster-of-pinecone-pond: plans done, 20 pages, $0.569, 296s

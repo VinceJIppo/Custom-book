@@ -1,0 +1,13 @@
+[info] Job sample.make smp_7dfd4c9897fae646_0 done in 27ms
+[info] Job character.bible cmycp6xsf000a5anxmoq8iynk done in 6ms
+[info] Job sample.make smp_7dfd4c9897fae646_1 done in 19ms
+[info] Job character.bible cmycp6xtl000c5anxwug0tbz4 done in 4ms
+[info] Job sample.make smp_7dfd4c9897fae646_2 done in 950ms
+[info] Job book.outline cmycp6yko000j5anxq45r4nuy done in 9ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycp6ykm000h5anxbsu8on20","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: One Treasure at Every Turn {"storyId":"one-treasure"}
+[info] Job book.pages cmycp6ylg000m5anxphr9xh9y done in 29ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 6's picture shows \"pinecone\", but the words only bring it in on page 13. Remove it from page 6's action, mustShow, continuity and characters."]}
+[info] The picture plan was read against the words {"problems":7,"mended":7}
+[info] Job book.artdirect cmycp6yn1001c5anxtox83fs4 done in 206413ms
+one-treasure: plans done, 20 pages, $0.424, 208s

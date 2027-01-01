@@ -1,0 +1,11 @@
+[info] Job sample.make smp_f2b9c4ba7676c7dd_0 done in 41ms
+[info] Job character.bible cmycp632m000e5a8s4g6y6onl done in 7ms
+[info] Job sample.make smp_f2b9c4ba7676c7dd_1 done in 27ms
+[info] Job character.bible cmycp634e000g5a8s6bsqtes0 done in 5ms
+[info] Job sample.make smp_f2b9c4ba7676c7dd_2 done in 26ms
+[info] Job character.bible cmycp6362000i5a8sxehkg0bs done in 5ms
+[info] Job sample.make smp_f2b9c4ba7676c7dd_3 done in 1009ms
+[info] Job book.outline cmycp63yv000p5a8s1xvgh5sr done in 9ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Best Seat in the House {"storyId":"best-seat-in-the-house"}
+[info] Job book.pages cmycp63zn000s5a8s27e78tiz done in 35489ms
+best-seat-in-the-house: words done, 20 pages, $0.098, 37s

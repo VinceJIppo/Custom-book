@@ -1,0 +1,852 @@
+{
+  "story": "best-seat-in-the-house",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Poppy and the Best Seat",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Poppy",
+      "age": 0,
+      "baby": {
+        "hairAmount": "fuzz",
+        "hairColor": "red",
+        "eyeColor": "blue",
+        "skinTone": "very-fair",
+        "details": "chubby pink cheeks"
+      },
+      "pronouns": "she",
+      "look": "a newborn baby with a soft fuzz of fine coppery red hair, blue eyes and very fair rosy skin; chubby pink cheeks"
+    },
+    "family": [
+      {
+        "kind": "pet",
+        "name": "Biscuit",
+        "species": "dog",
+        "pronouns": "he",
+        "look": "a medium-sized dog with a shaggy golden tan coat, a white chest, one ear that stands up and one that flops over, dark brown eyes, a fluffy tail and a blue collar",
+        "about": "He keeps a red ball by the front door and sleeps on the couch."
+      },
+      {
+        "kind": "grownup",
+        "name": "Patrick",
+        "nickname": "Dad",
+        "relationship": "Dad",
+        "pronouns": "he",
+        "look": "a grown-up man with very fair skin, blue eyes, short copper red hair and a short red beard, wearing a slate blue shirt, dark jeans and gray socks",
+        "about": "Poppy's dad. He is very good at whispering."
+      }
+    ],
+    "dedication": "For Poppy and Biscuit who share the best seat"
+  },
+  "costUsd": 0.0976,
+  "seconds": 37,
+  "opening": null,
+  "editorNotes": [
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 10, and 6 were mended.",
+      "issues": [
+        {
+          "page": 3,
+          "problem": "It explains: Gives the reason he never slept in the bed, which the previous sentence already shows. \"There was the couch.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 6,
+          "problem": "It stumbles: Only one shush has happened; 'so much' doesn't fit. \"Biscuit had never been shushed so much.\"",
+          "fix": "Everybody whispered \"Shh,\" and Biscuit had never been shushed so much.",
+          "severity": "minor"
+        },
+        {
+          "page": 8,
+          "problem": "It explains: Gives the reason for shorter walks, which is plain from the scene. \"Dad was busy with Poppy, so the walks got shorter.\"",
+          "fix": "Dad was busy with Poppy. The walks got shorter.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "It explains: Gives the reason the ball wasn't thrown. \"Dad's arms were full of sleepy Poppy, so nobody threw it.\"",
+          "fix": "Dad's arms were full of sleepy Poppy. Nobody threw the ball.",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "It explains: Names the payoff the scene already shows; also repeated on the last page. \"It was the best seat in the house.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 20,
+          "problem": "It explains: States the change the story has already shown. \"Biscuit was not the baby of the family anymore.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 20,
+          "problem": "It explains: Names the lesson the page already shows. \"And the best seat in the house was right next to Poppy.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "\"his\" isn't clear when it is heard. It seems to mean: Dad's. \"Biscuit carried the red ball to Dad and put it down at his feet.\"",
+          "fix": "Biscuit carried the red ball to Dad and put it down at Dad's feet.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "\"one\" isn't clear when it is heard. It seems to mean: one more bit of food. \"Then she dropped one more.\"",
+          "fix": "Then she dropped one more bit of food.",
+          "severity": "minor"
+        },
+        {
+          "page": 16,
+          "problem": "\"his\" isn't clear when it is heard. It seems to mean: Biscuit's. \"It was his new favorite game.\"",
+          "fix": "It was Biscuit's new favorite game.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Poppy and the Best Seat",
+    "premise": "Biscuit the dog is the baby of the family until Poppy comes home, and a few falling peas show him where his new best seat is.",
+    "worldRule": "Poppy is a tiny baby, so she needs laps, blankets and quiet, and Dad's arms are full. Biscuit cannot ask for what he wants, so he can only show it, and a grown-up is always close by when the dog and the baby are together.",
+    "problem": "Poppy comes home as a tiny baby who gets all the laps, whispers and blankets, so Biscuit feels left out because nobody has time to throw his ball or rub his belly.",
+    "goal": "Biscuit wants to be noticed and to have a place with his family again.",
+    "attempts": [
+      {
+        "attempt": "Biscuit brings his red ball to Dad and waits, then curls up on Poppy's soft blanket on the rug.",
+        "whyItFails": "Dad's arms are full of sleepy Poppy so nobody can throw the ball, and the blanket is the place Dad needs to lay Poppy down, so Dad gently lifts Biscuit off."
+      }
+    ],
+    "turningPoint": "Peas, a carrot and little O's fall from Poppy's high chair and she laughs down at Biscuit, so he drags his own round bed, the one he never used, under the high chair.",
+    "resolution": "Biscuit makes room for Poppy in his heart and finds his new best seat under her high chair. Poppy then crawls after him, throws the ball for him, barks along with him and sleeps with him beside her crib.",
+    "kidSummary": [
+      "Biscuit loves being the baby of the family.",
+      "But one day Poppy comes home and everybody whispers Shh, so Biscuit wants to be noticed.",
+      "He tries bringing his ball and lying on her blanket, but Dad's arms are full and the blanket is for Poppy.",
+      "So when peas fall from the high chair, Biscuit drags his bed under it, and the best seat in the house is next to Poppy."
+    ],
+    "lessonShown": "Biscuit chooses to move his own bed right next to Poppy instead of staying sad on the floor, and making room for the baby makes room for him too.",
+    "setups": [
+      {
+        "item": "Biscuit's best spot on the couch",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "The red ball by the front door",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 17
+      },
+      {
+        "item": "Biscuit barks at the mail carrier from the front window every day",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "The soft round bed in the far corner of the kitchen that Biscuit never sleeps in",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "The crib, sniffed twice",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "Poppy's soft cream blanket",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 11
+      },
+      {
+        "item": "Dad whispering Shh",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "The high chair",
+        "setUpOnPage": 12,
+        "paysOffOnPage": 15
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Biscuit is a medium shaggy golden tan dog with a white chest, one ear up and one ear flopped, dark brown eyes, a fluffy tail and a blue collar.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The red ball is a plain bright red ball.",
+        "fromPage": 1,
+        "toPage": 17
+      },
+      {
+        "fact": "Poppy is a tiny newborn held or lying down, wrapped in a soft cream blanket.",
+        "fromPage": 6,
+        "toPage": 11
+      },
+      {
+        "fact": "Poppy sits in the high chair with Dad beside her, and Biscuit is never in the high chair or the crib.",
+        "fromPage": 12,
+        "toPage": 15
+      },
+      {
+        "fact": "Poppy crawls on the hall floor and sits on the rug to throw, with Dad close by.",
+        "fromPage": 16,
+        "toPage": 17
+      },
+      {
+        "fact": "Biscuit's round bed sits in the far kitchen corner until he drags it under the high chair.",
+        "fromPage": 3,
+        "toPage": 15
+      },
+      {
+        "fact": "Pages 19 and 20 are at night in Poppy's room with a dim lamp, Poppy asleep in the crib and Biscuit on the rug beside it.",
+        "fromPage": 19,
+        "toPage": 20
+      }
+    ],
+    "characters": [
+      {
+        "name": "Biscuit",
+        "species": "a dog (always this same kind of animal)",
+        "look": "White chest, one ear that stands up and one that flops over, dark brown eyes, a fluffy tail and a blue collar. He never talks and is never in the crib or the high chair."
+      },
+      {
+        "name": "Poppy",
+        "species": "a baby in the first year (held while tiny; sits up or crawls only as the story says; never walks)",
+        "look": "A soft fuzz of fine coppery red hair, blue eyes, very fair rosy skin and chubby pink cheeks, no glasses. Tiny and wrapped in a soft cream blanket at first, then sitting, then crawling, in plain soft baby clothes."
+      },
+      {
+        "name": "Dad",
+        "species": "a grown-up man, much taller than Poppy and bigger than Biscuit",
+        "look": "Very fair skin, blue eyes, short copper red hair and a short red beard, no glasses, a slate blue shirt, dark jeans and gray socks."
+      }
+    ],
+    "endingEcho": "The last page repeats the first: Biscuit was the baby of the family, and now he is the big one with the best seat right next to Poppy.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Biscuit's happy world",
+        "summary": "Biscuit was the baby of the family. He had the best spot on the couch, all the belly rubs, and a red ball, all to himself.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Warm daylight living room, Biscuit stretched out on the couch by the front window, red ball beside him."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The ball and the window",
+        "summary": "The red ball lived by the front door. Dad threw it down the hall, and Biscuit fetched it. Every day he barked at the mail carrier, too.",
+        "causeFromPrevious": "Biscuit's favorite things include his ball, so we see how he plays with it.",
+        "characters": [
+          "Biscuit",
+          "Dad"
+        ],
+        "visualState": "Front hall with the red ball by the door, Dad throwing it, Biscuit running, the front window behind."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The unused bed",
+        "summary": "Biscuit had a soft round bed in the far corner of the kitchen. He had never slept in it. There was the couch.",
+        "causeFromPrevious": "After the play, Biscuit goes to rest and we see where he does not sleep.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Kitchen in daylight, the round bed empty in the far corner, Biscuit looking at it from the doorway."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "New things arrive",
+        "summary": "One day new things began to arrive. A crib. A car seat with nobody in it. Biscuit sniffed each thing twice, just to be sure.",
+        "causeFromPrevious": "The quiet home is disrupted when strange new things appear.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Poppy's room with a new crib and an empty car seat in the hall, Biscuit sniffing, his ears up."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "The tiny sock",
+        "summary": "Then came a tiny sock. It smelled like nobody Biscuit knew. He sniffed it twice, and then once more.",
+        "causeFromPrevious": "After the big things, a small strange thing shows someone new is coming.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "A tiny sock on the living room rug, Biscuit's nose close to it, head tilted."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Poppy comes home",
+        "summary": "The front door opened. Dad came in, holding Poppy in both arms, a brand new baby in a soft cream blanket. \"Shh,\" whispered Dad. Biscuit had never been shushed so much.",
+        "causeFromPrevious": "The new things were for someone, and now she arrives.",
+        "characters": [
+          "Biscuit",
+          "Dad",
+          "Poppy"
+        ],
+        "visualState": "Front hall, Dad holding tiny Poppy wrapped in a cream blanket, finger to his lips, Biscuit by the door with his ears down."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Laps for the baby",
+        "summary": "Poppy got all the laps. Dad sat in Biscuit's best spot on the couch with tiny Poppy asleep on his lap, and Biscuit sat on the floor and looked up.",
+        "causeFromPrevious": "Because Poppy needs holding and quiet, Dad takes the couch.",
+        "characters": [
+          "Biscuit",
+          "Dad",
+          "Poppy"
+        ],
+        "visualState": "Dad on the couch with sleeping Poppy, Biscuit sitting on the rug looking up with soft sad eyes."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "Shorter walks, waiting ball",
+        "summary": "The walks got shorter. The red ball sat by the front door, waiting. Nobody had thrown it since Poppy came home.",
+        "causeFromPrevious": "With a baby to care for, there is less time for Biscuit's favorite things.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Front hall, the lone red ball by the door, Biscuit looking at it, tail low."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "A sigh nobody hears",
+        "summary": "Biscuit put his chin on his paws and sighed a big, big sigh. Nobody heard it.",
+        "causeFromPrevious": "Feeling left out because nobody throws the ball, Biscuit feels sad.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Living room rug, Biscuit lying with his chin on his paws, ears flat, Dad and Poppy out of focus in the background."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "The ball nobody throws",
+        "summary": "Biscuit carried the red ball to Dad and put it down at his feet. Dad's arms were full of sleepy Poppy, so nobody threw it.",
+        "causeFromPrevious": "Too sad to wait, Biscuit tries to get noticed with his favorite thing.",
+        "characters": [
+          "Biscuit",
+          "Dad",
+          "Poppy"
+        ],
+        "visualState": "Dad in an armchair holding sleepy Poppy, the red ball at his feet, Biscuit waiting hopefully."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "Lifted off the blanket",
+        "summary": "Poppy's soft blanket lay empty on the rug, so Biscuit curled up on it. Dad lifted him off, very gently, to lay Poppy down.",
+        "causeFromPrevious": "The ball failed, so Biscuit tries to be close to Poppy's things.",
+        "characters": [
+          "Biscuit",
+          "Dad",
+          "Poppy"
+        ],
+        "visualState": "Cream blanket on the rug, Biscuit curled on it, Dad gently lifting him with one hand while holding Poppy, a kind smile on his face."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "The high chair",
+        "summary": "Poppy grew. Soon Poppy sat in a high chair at dinner. Biscuit lay down underneath it, as close as a dog can get without being in the high chair himself.",
+        "causeFromPrevious": "Time passes and Poppy is bigger, and Biscuit stays near her.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Kitchen at dinnertime, Poppy sitting in the high chair with Dad at the table, Biscuit on the floor beneath it."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Food falls",
+        "summary": "A pea fell from the high chair. Then a carrot. Then a whole handful of little O's. Biscuit sat up.",
+        "causeFromPrevious": "Because Biscuit lay right under the high chair, he was there when the food fell.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Peas, a soft carrot and little O's dropping to the kitchen floor, Biscuit sitting up with his ears perked, Dad beside Poppy."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Poppy laughs",
+        "summary": "Poppy looked down at Biscuit and laughed. Then she dropped one more.",
+        "causeFromPrevious": "Biscuit sat up and Poppy saw him.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Poppy giggling, a little hand over the edge of the tray, a pea in mid-air, Biscuit looking up with his tail wagging, Dad smiling."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "The best seat",
+        "summary": "Biscuit thought very carefully. Then he dragged his round bed across the kitchen and lay down in it, right under Poppy. It was the best seat in the house.",
+        "causeFromPrevious": "Because Poppy laughed and dropped food for him, Biscuit wants to stay near her.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "The round bed now right under the high chair, Biscuit curled in it and happy, Poppy leaning to look, Dad beside her."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "The crawling chase",
+        "summary": "Poppy grew some more, and one morning she began to crawl. Biscuit trotted off down the hall, and Poppy crawled after him. Chase! It was his new favorite game.",
+        "causeFromPrevious": "Now that Biscuit and Poppy are friends, they want to be together, and Poppy is bigger.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Hallway in morning light, Poppy crawling, Biscuit trotting ahead and glancing back, Dad a few steps behind."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "The throw",
+        "summary": "Poppy sat on the rug and learned to throw. The red ball went almost nowhere. Biscuit fetched it every single time and dropped it in her lap.",
+        "causeFromPrevious": "Poppy is now bigger and happy to play with Biscuit's ball.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Living room rug, Poppy sitting, the red ball rolling a short way, Biscuit carrying it back, Dad on the couch watching."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Barking together",
+        "summary": "Biscuit barked at the mail carrier from the window, and Poppy, in Dad's arms, babbled right along. \"Such a racket!\" said Dad, smiling. Biscuit's tail thumped.",
+        "causeFromPrevious": "Poppy has become part of Biscuit's everyday routine.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Front window in daylight, Dad holding Poppy, Biscuit with front paws on the sill, the mail carrier outside, everyone looking happy."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Goodnight",
+        "summary": "At night, Dad turned down the lamp. Poppy was asleep in her crib. Biscuit walked right past the couch and lay down on the rug beside the crib.",
+        "causeFromPrevious": "After a busy day of play, it's bedtime, and Biscuit chooses where to sleep.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Poppy's room at night with a dim lamp, Poppy asleep in the crib, Dad at the lamp, Biscuit lying on the rug by the crib."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "The big one",
+        "summary": "Biscuit was not the baby of the family anymore. He was the big one. And the best seat in the house was right next to Poppy.",
+        "causeFromPrevious": "Biscuit chose to sleep beside Poppy, which shows how he feels about her now.",
+        "characters": [
+          "Biscuit",
+          "Poppy"
+        ],
+        "visualState": "Night, Biscuit asleep on the rug next to the crib, Poppy asleep inside it, a soft glow from the lamp."
+      }
+    ],
+    "draft": null,
+    "drafting": null,
+    "editorNotes": [
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 10, and 6 were mended.",
+        "issues": [
+          {
+            "page": 3,
+            "problem": "It explains: Gives the reason he never slept in the bed, which the previous sentence already shows. \"There was the couch.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 6,
+            "problem": "It stumbles: Only one shush has happened; 'so much' doesn't fit. \"Biscuit had never been shushed so much.\"",
+            "fix": "Everybody whispered \"Shh,\" and Biscuit had never been shushed so much.",
+            "severity": "minor"
+          },
+          {
+            "page": 8,
+            "problem": "It explains: Gives the reason for shorter walks, which is plain from the scene. \"Dad was busy with Poppy, so the walks got shorter.\"",
+            "fix": "Dad was busy with Poppy. The walks got shorter.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "It explains: Gives the reason the ball wasn't thrown. \"Dad's arms were full of sleepy Poppy, so nobody threw it.\"",
+            "fix": "Dad's arms were full of sleepy Poppy. Nobody threw the ball.",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "It explains: Names the payoff the scene already shows; also repeated on the last page. \"It was the best seat in the house.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 20,
+            "problem": "It explains: States the change the story has already shown. \"Biscuit was not the baby of the family anymore.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 20,
+            "problem": "It explains: Names the lesson the page already shows. \"And the best seat in the house was right next to Poppy.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "\"his\" isn't clear when it is heard. It seems to mean: Dad's. \"Biscuit carried the red ball to Dad and put it down at his feet.\"",
+            "fix": "Biscuit carried the red ball to Dad and put it down at Dad's feet.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "\"one\" isn't clear when it is heard. It seems to mean: one more bit of food. \"Then she dropped one more.\"",
+            "fix": "Then she dropped one more bit of food.",
+            "severity": "minor"
+          },
+          {
+            "page": 16,
+            "problem": "\"his\" isn't clear when it is heard. It seems to mean: Biscuit's. \"It was his new favorite game.\"",
+            "fix": "It was Biscuit's new favorite game.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "Biscuit the dog was the baby of the family. He had the best spot on the couch, all the belly rubs, and a red ball, all to himself.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "The red ball lived by the front door. Dad threw it down the hall, and Biscuit brought it back.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Biscuit had a soft round bed in the far corner of the kitchen. He had never slept in it. There was the couch.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "One day new things began to arrive. A crib. A car seat with nobody in it. Biscuit sniffed everything twice, just to be sure.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "Then came a tiny sock. It smelled like nobody Biscuit knew. He sniffed it twice, and then once more.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Dad carried in Poppy, a brand new baby in a soft blanket. She was sleeping. \"Shh,\" whispered Dad. Everybody whispered \"Shh,\" and Biscuit had never been shushed so much.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "Poppy got all the laps. Dad sat in Biscuit's best spot on the couch with tiny Poppy asleep, and Biscuit sat on the floor and looked up.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Dad was busy with Poppy. The walks got shorter. The red ball sat by the front door, waiting. Nobody had thrown it since Poppy came home.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Biscuit put his chin on his paws and sighed a big sigh. Nobody heard it.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Biscuit carried the red ball to Dad and put it down at Dad's feet. Dad's arms were full of sleepy Poppy. Nobody threw the ball.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Poppy's soft blanket lay empty on the rug, so Biscuit curled up on it. Dad gave him a pat and lifted him off, very gently, to lay Poppy down.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Poppy grew. Soon Poppy sat in a high chair at dinner. Biscuit lay down underneath it, as close as a dog can get without being in the high chair himself.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "A pea fell from the high chair. Then a soft carrot. Then a whole handful of little round O's of cereal. Biscuit sat up.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Poppy looked down at Biscuit and laughed, while Dad smiled beside her. Then she dropped one more bit of food.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Biscuit thought very carefully. Then he dragged his round bed across the kitchen and curled up right under Poppy. It was the best seat in the house.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "One morning Poppy began to crawl. Biscuit trotted off down the hall, and Poppy crawled after him, with Dad close behind. Chase! It was Biscuit's new favorite game.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Then Poppy sat on the rug and learned to throw. The red ball went almost nowhere. Biscuit fetched it anyway, every single time, and dropped it in her lap.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "Biscuit barked at the mail carrier from the window, and Poppy, in Dad's arms, babbled along. Woof! Goo! \"What a noise!\" said Dad, smiling. Biscuit's tail thumped.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "At night Dad turned down the lamp. Poppy was asleep in her crib. Biscuit walked right past the couch and lay down on the rug beside the crib.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Biscuit was not the baby of the family anymore. He was the big one. And the best seat in the house was right next to Poppy.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.001822,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.095746,
+      "seconds": 35,
+      "error": null
+    }
+  ]
+}
