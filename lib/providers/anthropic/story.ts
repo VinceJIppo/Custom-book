@@ -103,7 +103,7 @@ import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { carIsNoPlace, carProblems } from "../../books/car";
 import { bindFixed, fixedPlaces } from "../../books/fixedPictures";
 import { planKept } from "../../books/planKept";
-import { placeId, planNames, stateProblems } from "../../books/state";
+import { applyPlans, placeId, planNames, stateProblems, type PlanNames } from "../../books/state";
 import { approvedWords, nothingToWrite, withOpeningWords, withWritten, writtenProblems, type BookWords } from "../../books/approvedWords";
 import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
 import { ageAllowance, ageIssues, ageNote, newStatedAge, removesAge } from "../../books/ages";
@@ -259,8 +259,11 @@ const WireOpening = z.object({
   coverScene: WireScene,
 });
 /** The picture plan read against the words (readPlan), and its one repair. Page 0 is the cover. */
-const WirePlanRead = z.object({ problems: z.array(z.object({ page: z.number().int(), problem: z.string(), fix: z.string() })) });
-const PlanReadSchema = z.object({ problems: list(z.object({ page: z.number().int().min(0), problem: note(300, 1), fix: note(400) }), 8) });
+const WirePlanRead = z.object({ pictures: z.array(z.object({ page: z.number().int(), moment: z.string(), fits: z.boolean(), problem: z.string(), fix: z.string() })) });
+const PlanReadSchema = z.object({ pictures: list(z.object({ page: z.number().int().min(0), moment: note(300), fits: z.boolean(), problem: note(300), fix: note(400) }), 80) });
+
+/** A saved picture plan to read and mend in place of making a new one. Only the story runs set it (lib/samples/storyRun.ts). */
+export const savedPlan: { art: Omit<ArtDirection, "set"> & { set: SetSheet } | null } = { art: null };
 const WirePlanRepair = z.object({ scenes: z.array(z.object({ page: z.number().int(), scene: WireScene })), states: WireSet.shape.states });
 const PlanRepairSchema = z.object({ scenes: list(z.object({ page: z.number().int().min(0), scene: SceneSchema }), 8), states: z.array(RawStateTrackSchema).default([]) });
 const ArtSchema = z.object({
@@ -1112,6 +1115,12 @@ export class AnthropicStoryProvider implements StoryProvider {
       const bound = bindFixed(raw, ctx);
       return normalizeSet(babyRides(ctx) ? carIsNoPlace(bound, fixedPlaces(ctx)) : bound, manuscriptPages);
     };
+    const names = (a: Art) => planNames(ctx, outline.characters, a.set);
+    const toRead = { ctx, pages: manuscriptPages, kept: new Set([...kept, ...(ctx.painted?.cover ? [0] : [])]), tidy, slipsOf, names };
+    if (savedPlan.art) {
+      const again = await this.readPlan(tidy({ ...savedPlan.art, props: savedPlan.art.set.props } as Art), toRead);
+      return { usage: sumUsage(this.name, again.usages), value: { pages: settleLayouts(again.value.pages, ctx.options.style), coverScene: again.value.coverScene, storySummary: again.value.storySummary, set: again.value.set } };
+    }
     const res = await this.claude.generate({
       label: "art direction",
       system: ART_SYSTEM_PROMPT,
@@ -1133,7 +1142,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       softCheck: (raw) => slipsOf(raw).concat(spreadNotes(raw.pages)),
       maxTokens: MAX_TOKENS.artDirection,
     });
-    const art = await this.readPlan(tidy(res.value), { ctx, pages: manuscriptPages, kept: new Set([...kept, ...(ctx.painted?.cover ? [0] : [])]), tidy, slipsOf });
+    const art = await this.readPlan(tidy(res.value), toRead);
     return { usage: art.usages.length ? sumUsage(this.name, [res.usage, ...art.usages]) : res.usage, value: { pages: settleLayouts(art.value.pages, ctx.options.style), coverScene: art.value.coverScene, storySummary: art.value.storySummary, set: art.value.set } };
   }
 
@@ -1142,17 +1151,19 @@ export class AnthropicStoryProvider implements StoryProvider {
    * with a problem mended once. The book never fails because of it: whatever goes wrong, and a mend that
    * breaks something code can see, leaves the plan as it was. What it cost always counts.
    */
-  private async readPlan(art: Art, o: { ctx: StoryContext; pages: Array<{ pageNumber: number; text: string }>; kept: ReadonlySet<number>; tidy: (a: Art) => Art; slipsOf: (a: Art) => string[] }): Promise<{ value: Art; usages: Usage[] }> {
+  private async readPlan(art: Art, o: { ctx: StoryContext; pages: Array<{ pageNumber: number; text: string }>; kept: ReadonlySet<number>; tidy: (a: Art) => Art; slipsOf: (a: Art) => string[]; names: (a: Art) => PlanNames }): Promise<{ value: Art; usages: Usage[] }> {
     const reader = this.planReader;
     const usages: Usage[] = [];
     if (!reader) return { value: art, usages };
     try {
-      const effort = this.effortFor("planRead", "low");
+      const effort = this.effortFor("planRead", this.lightEffort);
+      // What each painter will be told from the states, as the app works it out when the plan is saved.
+      const told = new Map(applyPlans(art as Art & { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene }, o.pages, o.names(art)).pages.map((p) => [p.pageNumber, (p.scene as Scene).plan?.lines ?? []]));
       const read = await reader.generate({
         label: "plan read",
         system: PLAN_READ_SYSTEM_PROMPT,
         effort,
-        build: () => planReadPrompt(o.ctx, art, o.pages, o.kept),
+        build: () => planReadPrompt(o.ctx, art, o.pages, o.kept, told),
         wire: WirePlanRead,
         schema: PlanReadSchema,
         maxTokens: MAX_TOKENS.planRead,
@@ -1160,13 +1171,13 @@ export class AnthropicStoryProvider implements StoryProvider {
       usages.push(read.usage);
       // Pictures painted before the book was bought stay as they are (keepPainted in lib/books/preview.ts).
       const there = new Set([0, ...art.pages.map((p) => p.pageNumber)]);
-      const problems = read.value.problems.filter((p) => there.has(p.page) && !o.kept.has(p.page));
+      const problems = read.value.pictures.filter((p) => !p.fits && p.problem && there.has(p.page) && !o.kept.has(p.page)).slice(0, 12);
       if (!problems.length) return { value: art, usages };
       const repair = await reader.generate({
         label: "plan repair",
         system: ART_SYSTEM_PROMPT,
         effort,
-        build: () => planRepairPrompt(o.ctx, art, o.pages, o.kept, problems),
+        build: () => planRepairPrompt(o.ctx, art, o.pages, o.kept, problems, told),
         wire: WirePlanRepair,
         schema: PlanRepairSchema,
         maxTokens: MAX_TOKENS.planRepair,

@@ -487,6 +487,24 @@ function whereText(c: PlanContext, w: StateStep): string {
   return w.facing ? (text ? `${text}, facing ${w.facing}` : `facing ${w.facing}`) : text;
 }
 
+/** What stays true of a body until something undoes it. A mood, a look or a yawn does not. */
+const LASTING = /\b(wet|dry|damp|soaked|dripping|mud|muddy|dirty|dusty|sandy|snowy|sticky|messy|clean|flour\w*|paint\w*|tiny|huge|giant|shrunk\w*|grown|taller|smaller|bigger|bandage\w*|plaster|hurt|lost|missing|invisible|glowing)\b/i;
+/** Ways of being somewhere, which last. Any other "-ing" that opens a clause is something done once. */
+const POSTURE = /^(standing|sitting|seated|lying|kneeling|crouching|perching|hanging|leaning back|riding|walking|waiting|resting)\b/i;
+const PASSING = /^(\p{L}+ing)\b|\b(asleep|awake|eyes|smil\w+)\b|^(one|both|two|a|his|her|their)?\s*(hand|hands|arm|arms|nose|head|paw|paws)\b/iu;
+
+/**
+ * A value on a page after the one it was written for. What somebody did only then ("nosing her pockets", "asleep
+ * with eyes closed", "carrying the baby past the hooks") is left out: told again on the next page, it was painted
+ * there too, against that page's words. Where they are, what they hold and how things stand goes on.
+ */
+export function carriedOn(aspect: StateAspect, value: string, person: boolean): string {
+  if (!person || (aspect !== "state" && aspect !== "where" && aspect !== "holds")) return value;
+  const clauses = noEndDot(value).split(/\s*[,;]\s*/);
+  if (aspect === "state") return clauses.filter((x) => LASTING.test(x)).join(", ");
+  return clauses.filter((x, i) => (aspect === "holds" && i === 0) || POSTURE.test(x) || !PASSING.test(x)).join(", ");
+}
+
 const PART_ORDER: StateAspect[] = ["moves", "holds", "wears", "state", "count"];
 
 /** The subjects in line order: the hero, then the scene's characters in order, then the rest in track order, the sky last. */
@@ -538,12 +556,13 @@ function pagePlan(c: PlanContext, page: { pageNumber: number; text?: string; sce
     const parts: string[] = [];
     const w = s.tracks.where ? stepAt(s.tracks.where, p) : null;
     if (pres.where && w) {
-      const t = whereText(c, w);
+      const t = whereText(c, w.page < p ? { ...w, value: carriedOn("where", w.value, s.person) } : w);
       if (t) parts.push(t);
     }
     for (const a of PART_ORDER) {
       const st = s.tracks[a] ? stepAt(s.tracks[a]!, p) : null;
-      if (st?.value) parts.push(noEndDot(st.value));
+      const v = st && (st.page < p ? carriedOn(a, st.value, s.person) : st.value);
+      if (v) parts.push(noEndDot(v));
     }
     if (parts.length) lines.push(`${capFirst(s.name)}: ${parts.join("; ")}.`);
   }

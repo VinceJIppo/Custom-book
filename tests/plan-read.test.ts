@@ -36,14 +36,15 @@ async function plan(answers: unknown[], over: Partial<StoryContext> = {}, planRe
   const text = (i: number) => JSON.stringify(calls[i].content);
   return { calls, text, value: res.value, cost: res.usage.costUsd, before: art, scene: (n: number) => res.value.pages.find((p) => p.pageNumber === n)!.scene };
 }
-const problem = (page: number) => ({ page, problem: "The lantern is dark in the words and lit in the plan.", fix: "Plan the lantern dark." });
+const fits = (page: number) => ({ page, moment: "A ride.", fits: true, problem: "", fix: "" });
+const problem = (page: number) => ({ page, moment: "A ride.", fits: false, problem: "The lantern is dark in the words and lit in the plan.", fix: "Plan the lantern dark." });
 const mend = (scene: Scene, action: string) => ({ ...scene, action, plan: undefined });
 
 describe("the read of the picture plan", () => {
   it("is one cheap call when nothing is wrong, and the plan stays as it was", async () => {
-    const r = await plan([{ problems: [] }]);
+    const r = await plan([{ pictures: [fits(1), fits(2)] }]);
     expect(r.calls).toHaveLength(2);
-    expect(r.calls[1].effort).toBe("low");
+    expect(r.calls[1].effort).toBe("medium");
     expect(r.text(1)).toContain("Page 12");
     expect(r.text(1)).toContain("Is it one single moment of its own page's words");
     const without = await plan([], {}, false);
@@ -56,7 +57,7 @@ describe("the read of the picture plan", () => {
     const mock = await plan([], {}, false);
     const scene = mock.scene(3);
     const r = await plan([
-      { problems: [problem(3), problem(0), problem(40)] },
+      { pictures: [fits(1), problem(3), problem(0), problem(40)] },
       {
         scenes: [{ page: 3, scene: mend(scene, "Teddy lifts the dark lantern") }, { page: 0, scene: mend(mock.value.coverScene, "Teddy waves from the gate") }, { page: 5, scene: mend(scene, "nobody asked") }],
         states: [{ subject: "The lantern", aspect: "state", steps: [{ page: 1, spot: "", facing: "", value: "dark", because: "" }] }, { subject: "a hat", aspect: "count", steps: [{ page: 1, spot: "", facing: "", value: "9", because: "" }] }],
@@ -80,19 +81,19 @@ describe("the read of the picture plan", () => {
     expect(noRead.calls).toHaveLength(2);
     expect(noRead.value).toEqual(plain.value);
     expect(noRead.cost - plain.cost).toBeCloseTo(0.04, 5);
-    const noMend = await plan([{ problems: [problem(3)] }, "fail"]);
+    const noMend = await plan([{ pictures: [problem(3)] }, "fail"]);
     expect(noMend.calls).toHaveLength(3);
     expect(noMend.value).toEqual(plain.value);
     expect(noMend.cost - plain.cost).toBeCloseTo(0.08, 5);
     // A mend that breaks what code checks (a state that offers a choice) keeps the plan too.
-    const worse = await plan([{ problems: [problem(3)] }, { scenes: [], states: [{ ...SET.states[0], steps: [{ page: 1, spot: "", facing: "", value: "lit or dark", because: "" }] }] }]);
+    const worse = await plan([{ pictures: [problem(3)] }, { scenes: [], states: [{ ...SET.states[0], steps: [{ page: 1, spot: "", facing: "", value: "lit or dark", because: "" }] }] }]);
     expect(worse.value).toEqual(plain.value);
   });
 
   it("leaves pictures the parent has seen alone", async () => {
     const mock = await plan([], {}, false);
     const painted = { cover: true, pages: [1, 2] };
-    const r = await plan([{ problems: [problem(0), problem(1)] }], { painted });
+    const r = await plan([{ pictures: [problem(0), problem(1)] }], { painted });
     expect(r.calls).toHaveLength(2);
     expect(r.text(1)).toContain("Page 1 (painted already: never name it)");
     expect(r.text(1)).not.toContain("The cover (page 0)");

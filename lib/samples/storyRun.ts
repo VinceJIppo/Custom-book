@@ -16,10 +16,11 @@ import { db } from "../db";
 import { bookGuide } from "../jobs/handlers/illustrate";
 import { enqueue } from "../jobs/queue";
 import { drainQueue } from "../jobs/runner";
+import { savedPlan } from "../providers/anthropic/story";
 import { activeProviderNames } from "../providers/registry";
 import { BabyLookSchema, babyLookText } from "../schemas/child";
 import type { Opening } from "../schemas/opening";
-import type { CharacterGuide } from "../schemas/story";
+import type { CharacterGuide, Scene, SetSheet, StoryLayout, TextZone } from "../schemas/story";
 import { getStorage } from "../storage";
 import { loadBuiltInThemeFiles, syncBuiltInThemes } from "../themes";
 import { storyOf } from "./index";
@@ -46,6 +47,8 @@ export interface StoryRun {
   words?: SavedRun;
   /** With `words`: they get the app's last read first, which may mend single sentences. */
   readAgain?: boolean;
+  /** With `words`: its picture plan is kept too, and only gets the app's read and mend of the plan. */
+  plansAgain?: boolean;
   /** 0 is the cover. */
   pages?: number[];
   times?: number;
@@ -108,6 +111,7 @@ export async function runStory(o: StoryRun) {
   const kept = o.words ?? null;
   if (kept && (from || kept.story !== story || !kept.pages?.length)) throw new Error("--words needs a result of the same story, and can't go with --paint.");
   if (kept && !o.readAgain && o.until === "words") throw new Error("--words keeps the words, so there is nothing to do until the words are done. Or pass --read-again.");
+  if (o.plansAgain && (!kept || o.readAgain || o.until !== "plans" || !kept.pages.every((p) => p.scene) || !(kept.outline as { set?: unknown }).set)) throw new Error("--plans-again needs --words with a result that has picture plans, and --until plans.");
   if (kept && !!o.firstPages !== !!readOpening(kept.opening)) throw new Error("The saved words were made with first pages and --first-pages is missing, or the other way round.");
   if (kept?.people && o.people) throw new Error("The saved words were written for their own family, so --people can't change it.");
   const chosen = o.pages ?? [];
@@ -123,12 +127,18 @@ export async function runStory(o: StoryRun) {
   const people = family ? familyFrom(family) : SAMPLE_PEOPLE[story];
   if (!people) throw new Error(`${story} has no made-up people yet. Add them to lib/samples/people.ts, or pass --people <json file>.`);
   if (o.keep && until !== "pictures") throw new Error("--keep is for runs that paint: --until pictures, or --paint.");
+  if (o.plansAgain) {
+    const own = (x: unknown) => ({ ...(x as Scene), plan: undefined });
+    const outline = kept!.outline as { set: SetSheet; coverScene: Scene; storySummary?: string };
+    savedPlan.art = { set: outline.set, coverScene: own(outline.coverScene), storySummary: outline.storySummary ?? "", pages: kept!.pages.map((p) => ({ pageNumber: p.n, scene: own(p.scene), layout: p.layout as StoryLayout, textZone: p.textZone as TextZone })) };
+  }
   const before = SAMPLE_PEOPLE[story];
   // The jobs that make the book look its people up by the story.
   SAMPLE_PEOPLE[story] = people;
   try {
     return await run(o, { story, from, chosen, times, until, people });
   } finally {
+    savedPlan.art = null;
     stopWatching();
     if (before) SAMPLE_PEOPLE[story] = before;
     else delete SAMPLE_PEOPLE[story];

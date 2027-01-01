@@ -1,0 +1,2268 @@
+{
+ "story": "eyes-on-the-twisty-tree",
+ "title": "Noor and the Twisty Tree",
+ "people": {
+  "star": {
+   "kind": "child",
+   "name": "Noor",
+   "age": 6,
+   "pronouns": "she",
+   "look": "a six-year-old girl with light olive skin, dark brown eyes and long wavy black hair in a low ponytail, wearing a turquoise T-shirt, gray leggings, yellow knee socks and white sneakers"
+  },
+  "family": [
+   {
+    "kind": "grownup",
+    "name": "Sami",
+    "nickname": "Uncle Sami",
+    "relationship": "Uncle",
+    "pronouns": "he",
+    "look": "a grown-up man with light olive skin, dark brown eyes, short black hair and a trimmed black beard, wearing a cream sun shirt, olive green shorts, a wide canvas hat and brown trail shoes",
+    "about": "Noor's uncle. Patient, and proud of every try."
+   }
+  ],
+  "dedication": "For Noor who looks where she wants to go"
+ },
+ "opening": null,
+ "outline": {
+  "title": "Noor and the Twisty Tree",
+  "premise": "When a round rock washes into her favorite bend, Noor learns to ride past it by changing where she looks.",
+  "worldRule": "The bike rolls toward wherever the rider looks, so a rider who stares at something heads straight for it. The rock is too heavy to roll away and must never be moved, kicked or climbed, and Uncle Sami may only wait and cheer, so Noor has to work it out herself.",
+  "problem": "A spring rain in the night washed a heavy round rock into the narrow bend of the trail. It is as tall as Noor's front wheel, and only one strip of smooth dirt is left beside it.",
+  "goal": "Noor wants to ride her bike past the rock and on to the Lookout, the best part of her Saturday, instead of walking the bike.",
+  "attempts": [
+   {
+    "attempt": "Noor pedals at the rock, thinking of it as just another bump, and tries to go up and over it.",
+    "whyItFails": "The rock is as tall as her front wheel and much too big to climb, so the wheel bumps it and rolls back down."
+   },
+   {
+    "attempt": "Noor tries to ride the strip of smooth dirt beside the rock, first fast and then again slower, watching the rock the whole way to be careful.",
+    "whyItFails": "She stares at the rock, so the front wheel goes where she looks and heads straight for it. Bonk, foot down, both times."
+   }
+  ],
+  "turningPoint": "A blue bird lands in the twisty tree. Noor walks the strip looking up at it, then turns around and sees her footprints running straight down the middle of the strip with none in the flowers. She remembers walking the low wall at home with her eyes on the gatepost.",
+  "resolution": "Noor buckles her helmet, looks at the twisty tree and not at the rock, and the bike rolls along the strip and past the rock. She reaches the Lookout and has her snack.",
+  "kidSummary": [
+   "Noor loves riding the red rock loop to the Lookout every Saturday with Uncle Sami close behind.",
+   "But one night the rain washes a round rock into the narrow bend, so Noor wants to ride past it to the Lookout.",
+   "She tries to ride over the rock, but it is as tall as her front wheel, so she rolls back down.",
+   "She tries the strip of dirt beside the rock, but she stares at the rock, so the wheel goes straight to it.",
+   "Then a bird lands in the twisty tree, so Noor walks the strip to see it and finds her footprints running straight down the middle.",
+   "She remembers walking the low wall at home with her eyes on the gatepost, so she looks at the tree instead of the rock.",
+   "The bike rolls past the rock, and Noor reaches the Lookout.",
+   "At home she walks the wall all the way to the snail on the gatepost."
+  ],
+  "lessonShown": "Noor chooses to stop staring at the problem and to fix her eyes on where she wants to go. She works that out herself from her own footprints and the wall at home.",
+  "setups": [
+   {
+    "item": "Walking the low wall with eyes on the gatepost",
+    "setUpOnPage": 1,
+    "paysOffOnPage": 17
+   },
+   {
+    "item": "The snail, and the step into the flowerbed",
+    "setUpOnPage": 2,
+    "paysOffOnPage": 20
+   },
+   {
+    "item": "Helmet buckled by Uncle Sami at the start of the ride",
+    "setUpOnPage": 3,
+    "paysOffOnPage": 17
+   },
+   {
+    "item": "Uncle Sami carries the water in his pack",
+    "setUpOnPage": 3,
+    "paysOffOnPage": 14
+   },
+   {
+    "item": "Up and over the little bumps",
+    "setUpOnPage": 4,
+    "paysOffOnPage": 10
+   },
+   {
+    "item": "The narrow bend with flowers on both sides, wheels staying on the dirt",
+    "setUpOnPage": 5,
+    "paysOffOnPage": 16
+   },
+   {
+    "item": "The twisty tree just past the bend",
+    "setUpOnPage": 5,
+    "paysOffOnPage": 18
+   },
+   {
+    "item": "The Lookout and the snack",
+    "setUpOnPage": 6,
+    "paysOffOnPage": 19
+   }
+  ],
+  "continuity": [
+   {
+    "fact": "Noor wears her turquoise T-shirt, gray leggings, yellow knee socks and white sneakers, with no glasses and her black ponytail low.",
+    "fromPage": 1,
+    "toPage": 20
+   },
+   {
+    "fact": "Noor's helmet is orange and buckled on every riding page. It is off only on page 14 (beside the bike) and pages 19 to 20, and buckled again on page 17.",
+    "fromPage": 3,
+    "toPage": 19
+   },
+   {
+    "fact": "Noor rides a small green pedal bike, and Uncle Sami walks on foot just behind her.",
+    "fromPage": 3,
+    "toPage": 19
+   },
+   {
+    "fact": "Uncle Sami wears a cream sun shirt, olive green shorts, a wide canvas hat and brown trail shoes, and carries a small pack with the water. He has a trimmed black beard and no glasses.",
+    "fromPage": 1,
+    "toPage": 20
+   },
+   {
+    "fact": "After the rain the trail is washed clean and the red dirt is damp and glowing. The flowers are yellow and orange, and cactus in bloom stand well back from the trail.",
+    "fromPage": 8,
+    "toPage": 19
+   },
+   {
+    "fact": "The round red rock sits in the narrow bend, as high as the front wheel, with one smooth strip of dirt on the tree side. It is never moved, kicked or climbed.",
+    "fromPage": 8,
+    "toPage": 18
+   },
+   {
+    "fact": "The bike stays on the home side of the rock until page 18. Order from home: bumps, narrow bend with rock, twisty tree, Lookout.",
+    "fromPage": 8,
+    "toPage": 18
+   },
+   {
+    "fact": "There are no signs or readable words anywhere.",
+    "fromPage": 1,
+    "toPage": 20
+   }
+  ],
+  "characters": [
+   {
+    "name": "Noor",
+    "species": "a girl, the hero",
+    "look": "Light olive skin, dark brown eyes, long wavy black hair in a low ponytail. Turquoise T-shirt, gray leggings, yellow knee socks, white sneakers, and an orange helmet when riding. No glasses. Smaller than Uncle Sami."
+   },
+   {
+    "name": "Uncle Sami",
+    "species": "a grown-up man, Noor's uncle",
+    "look": "Light olive skin, dark brown eyes, short black hair, trimmed black beard. Cream sun shirt, olive green shorts, wide canvas hat, brown trail shoes, small pack with water. No glasses. Much taller than Noor."
+   },
+   {
+    "name": "The snail",
+    "species": "a small garden snail with a tan swirled shell and a soft gray body",
+    "look": "Tiny, always the same shell. It lives in the flowerbed by the low wall and ends on the gatepost."
+   },
+   {
+    "name": "The lizard",
+    "species": "a small sandy-brown desert lizard",
+    "look": "Fits on top of the round rock. It stays still in the sun and does not talk."
+   },
+   {
+    "name": "The blue bird",
+    "species": "a small blue bird with a pale belly",
+    "look": "Sits in the twisty tree and sings. It does not talk."
+   }
+  ],
+  "endingEcho": "At home Noor walks the low wall again, arms out and eyes on the gatepost, and this time she walks all the way to the snail, who got there first.",
+  "pages": [
+   {
+    "pageNumber": 1,
+    "beat": "Home and the wall",
+    "summary": "At home a low stone wall, no higher than Noor's ankle, runs beside the flowerbed to the front gatepost. Noor walks it slowly with her arms out and her eyes on the gatepost at the end. Uncle Sami stands close by.",
+    "causeFromPrevious": "",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Warm spring afternoon, ankle-high stone wall, flowerbed with spring flowers, gatepost at the end. Noor in her turquoise T-shirt, gray leggings, yellow knee socks and white sneakers, no helmet. Uncle Sami in his cream sun shirt and wide canvas hat stands close by."
+   },
+   {
+    "pageNumber": 2,
+    "beat": "The snail",
+    "summary": "One day Noor looks at a snail in the flowerbed instead. Her next step lands in the flowerbed too, right beside the snail. The snail goes on with its day, and Uncle Sami smiles.",
+    "causeFromPrevious": "Noor is walking the wall, so this time her eyes go somewhere else.",
+    "characters": [
+     "Noor",
+     "Uncle Sami",
+     "The snail"
+    ],
+    "visualState": "Noor's sneaker in the soft soil of the flowerbed next to the small snail with its tan swirled shell. Wall beside her, gatepost in the distance. Uncle Sami smiling nearby. No one is hurt."
+   },
+   {
+    "pageNumber": 3,
+    "beat": "Saturday ride begins",
+    "summary": "Every Saturday afternoon Uncle Sami buckles Noor's helmet and she rides her small green bike to the end of the quiet lane, where the red rock trail begins. Uncle Sami follows on foot, close behind, carrying the water.",
+    "causeFromPrevious": "After the wall and the snail, we see what Noor does every Saturday afternoon.",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Quiet lane ending at the start of a smooth red dirt trail. Noor on her small green bike with her orange helmet, Uncle Sami buckling the strap, a small pack with water on his back."
+   },
+   {
+    "pageNumber": 4,
+    "beat": "Up and over the bumps",
+    "summary": "First come the little bumps on the trail. Noor knows just what to do with bumps: up and over, up and over, up and over.",
+    "causeFromPrevious": "The trail begins, so the first thing Noor meets is the bumps.",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Smooth red dirt with small gentle bumps, Noor riding over them, helmet buckled. Uncle Sami walking a few steps behind. Spring flowers along the edges."
+   },
+   {
+    "pageNumber": 5,
+    "beat": "Narrow bend and twisty tree",
+    "summary": "Then the trail goes thin in a narrow bend, with yellow and orange flowers on both sides, and Noor keeps her wheels on the red dirt. Just past the bend stands the twisty tree, all wrung out like a wet towel.",
+    "causeFromPrevious": "After the bumps, the trail narrows into the bend.",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Clear narrow bend, smooth and empty, flowers on both sides, cactus in bloom well back from the trail. The old twisty juniper stands just past the bend. Noor riding, helmet buckled, Uncle Sami behind."
+   },
+   {
+    "pageNumber": 6,
+    "beat": "The Lookout",
+    "summary": "After the twisty tree comes the Lookout, a flat rock with the whole red valley in front of it. Noor sits there with Uncle Sami and has a snack. It is the best part of every Saturday.",
+    "causeFromPrevious": "Past the tree, the trail ends at its best place.",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Flat red rock over the valley under a clear blue sky. Noor sitting with her snack, bike resting nearby, Uncle Sami beside her."
+   },
+   {
+    "pageNumber": 7,
+    "beat": "Rain in the night",
+    "summary": "One Friday night it rains. Rain drums on the roof and runs down the red hills. In bed, Noor listens.",
+    "causeFromPrevious": "The ride is a Saturday habit, and then one night something changes before it.",
+    "characters": [
+     "Noor"
+    ],
+    "visualState": "Nighttime, Noor in bed in a small bedroom with a rainy window. Red hills dimly seen through the rain."
+   },
+   {
+    "pageNumber": 8,
+    "beat": "The round rock",
+    "summary": "On Saturday the whole trail is washed clean. Up and over go the bumps. Then Noor stops. A round red rock sits in the middle of the narrow bend, as high as her front wheel. Noor looks at it, then at the twisty tree just past it, and makes up her mind: she is going to the Lookout on her bike.",
+    "causeFromPrevious": "The rain in the night has washed something onto the trail.",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Clean, damp, glowing red trail after rain. Round red rock in the narrow bend. Noor stopped with a foot down on her green bike, orange helmet buckled, chin lifted. Uncle Sami just behind. The twisty tree is just past the rock."
+   },
+   {
+    "pageNumber": 9,
+    "beat": "One strip left",
+    "summary": "The rock is too heavy to roll away. It fills the bend, all but one strip of smooth dirt on the twisty tree side. Uncle Sami offers to walk the bike past. Noor says, \"I want to ride.\"",
+    "causeFromPrevious": "Noor has decided to ride to the Lookout, so she and Uncle Sami look at what can be done.",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Close view of the rock filling the bend and the narrow smooth strip on the tree side. Uncle Sami holds out a hand toward the handlebar but does not touch it. Noor shakes her head, helmet buckled."
+   },
+   {
+    "pageNumber": 10,
+    "beat": "First try: over the rock",
+    "summary": "Noor knows what to do with bumps. Up and... the front wheel bumps the rock and rolls back down. She puts a foot down in the red dirt. The rock is taller than her wheel can climb. This is not a bump.",
+    "causeFromPrevious": "Noor wants to ride, so she tries the way she knows.",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Noor's front wheel against the side of the rock, one foot down in the dirt, helmet buckled. Slow, soft stop. Uncle Sami waiting behind."
+   },
+   {
+    "pageNumber": 11,
+    "beat": "The lizard",
+    "summary": "A small lizard comes out on top of the rock, looks at Noor, and lies down in the sun.",
+    "causeFromPrevious": "The wheel has rolled back and all is quiet, so a creature comes out to see.",
+    "characters": [
+     "Noor",
+     "The lizard"
+    ],
+    "visualState": "A small sandy-brown lizard lying on top of the round rock in the sun. Noor below it on her bike, foot down, looking up."
+   },
+   {
+    "pageNumber": 12,
+    "beat": "Second try: the strip",
+    "summary": "Next Noor tries the strip of smooth dirt. She watches the rock the whole way, just to be sure. The front wheel turns and goes straight to the rock. Bonk. Foot down.",
+    "causeFromPrevious": "Going over has failed, so Noor tries to go around.",
+    "characters": [
+     "Noor",
+     "The lizard",
+     "Uncle Sami"
+    ],
+    "visualState": "Noor on the strip with her eyes clearly fixed on the rock, front wheel angled toward it, a slow soft bump. Foot down, helmet buckled, lizard on the rock."
+   },
+   {
+    "pageNumber": 13,
+    "beat": "Again, slower",
+    "summary": "Noor tries the strip again, slower, and watches the rock even harder. Bonk. The lizard moves over a little.",
+    "causeFromPrevious": "The first try on the strip failed, so she tries harder to be careful.",
+    "characters": [
+     "Noor",
+     "The lizard"
+    ],
+    "visualState": "Noor stopped again against the rock, foot down, frowning, helmet buckled. The lizard has shifted a little on top of the rock."
+   },
+   {
+    "pageNumber": 14,
+    "beat": "A quiet rest",
+    "summary": "Noor lays the bike down on the trail, puts the helmet beside it, and has a drink of water from Uncle Sami. The rock sits there. The lizard sits there. It is very quiet.",
+    "causeFromPrevious": "Two tries have failed, so Noor stops to rest and think.",
+    "characters": [
+     "Noor",
+     "Uncle Sami",
+     "The lizard"
+    ],
+    "visualState": "Green bike lying on the dirt on the home side of the rock, orange helmet beside it. Noor sitting drinking from a water bottle, Uncle Sami beside her with his pack. Lizard on the rock in the sun."
+   },
+   {
+    "pageNumber": 15,
+    "beat": "The blue bird",
+    "summary": "A small blue bird lands in the twisty tree and sings. Noor gets up and walks along the strip to see it better, looking up all the way. Uncle Sami waits by the bike.",
+    "causeFromPrevious": "It is quiet, so Noor hears the bird land and sing.",
+    "characters": [
+     "Noor",
+     "Uncle Sami",
+     "The blue bird"
+    ],
+    "visualState": "Noor walking on foot along the strip, face tilted up at the twisty tree. Small blue bird with a pale belly on a branch. Uncle Sami waiting by the bike and helmet."
+   },
+   {
+    "pageNumber": 16,
+    "beat": "The footprints",
+    "summary": "Under the tree Noor turns around. The rock is back there. One row of footprints, her own, runs past it, right down the middle of the strip. Not one is in the flowers.",
+    "causeFromPrevious": "Noor has walked past the rock without noticing, so turning around shows what she did.",
+    "characters": [
+     "Noor",
+     "The blue bird",
+     "The lizard"
+    ],
+    "visualState": "View from under the twisty tree back toward the rock. A neat row of sneaker prints down the center of the smooth strip, flowers untouched. Bird above, lizard still on the rock."
+   },
+   {
+    "pageNumber": 17,
+    "beat": "Thinking and the helmet",
+    "summary": "Noor looks at the footprints for a long time and thinks of the low wall at home and the gatepost. Then she walks back to the bike and buckles her helmet. Nobody explains anything.",
+    "causeFromPrevious": "The footprints give Noor something to think about, so she makes up her mind.",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Noor walking back along the strip, then standing by the bike clicking the orange helmet strap. Uncle Sami beside her, calm, saying nothing."
+   },
+   {
+    "pageNumber": 18,
+    "beat": "Eyes on the tree",
+    "summary": "Noor looks at the twisty tree. Not at the rock. Not at the lizard. The bike rolls along the strip of smooth dirt, and the tree gets bigger and bigger, and the rock goes by. Uncle Sami cheers softly behind her.",
+    "causeFromPrevious": "Noor has thought of her wall walking and her footprints, so she rides with her eyes on the tree.",
+    "characters": [
+     "Noor",
+     "Uncle Sami",
+     "The lizard"
+    ],
+    "visualState": "Noor riding the strip with her eyes up on the twisty tree, helmet buckled, wheels on the dirt. Rock passing at her side with the lizard on top. Uncle Sami behind with hands clasped, smiling."
+   },
+   {
+    "pageNumber": 19,
+    "beat": "At the Lookout",
+    "summary": "At the Lookout the whole red valley is there, just where it was last Saturday. Noor sits on the flat rock with her helmet beside her and has her snack, and Uncle Sami sits with her.",
+    "causeFromPrevious": "Noor has ridden past the rock, so she reaches the Lookout at last.",
+    "characters": [
+     "Noor",
+     "Uncle Sami"
+    ],
+    "visualState": "Flat red rock over the valley in warm light, Noor with her orange helmet beside her and her snack, bike nearby, Uncle Sami next to her."
+   },
+   {
+    "pageNumber": 20,
+    "beat": "Home and the snail",
+    "summary": "At home Noor walks the low wall, arms out, eyes on the gatepost. The snail has got there first and is sitting on the very top. Noor walks all the way to the snail.",
+    "causeFromPrevious": "After the ride, we return to the wall where the story began.",
+    "characters": [
+     "Noor",
+     "Uncle Sami",
+     "The snail"
+    ],
+    "visualState": "Late afternoon light. Noor on the ankle-high wall with her arms out, no helmet, Uncle Sami near. Small snail with a tan swirled shell on top of the gatepost."
+   }
+  ],
+  "setup": {
+   "homeWorld": "A quiet lane in a desert town with a low stone wall, a flowerbed and a gatepost at home. Every Saturday afternoon Noor rides her small green bike up the lane and along the red rock loop trail, with Uncle Sami walking close behind.",
+   "heroWant": "Noor loves her Saturday ride over the bumps, past the narrow bend and the twisty tree, to the Lookout, where she has her snack and looks out over the red valley.",
+   "innerNeed": "To learn to keep her focus on where she wants to go, not on the thing that worries her, and to work that out for herself.",
+   "incitingIncident": "One Friday night it rains hard and the water runs down the red hills. On Saturday a heavy round rock has washed into the narrow bend and blocks the way to the twisty tree and the Lookout.",
+   "whyItMatters": "The Lookout is the best part of Noor's Saturday, and the rock sits right between her and it.",
+   "whyTheHero": "It is Noor's ride and Noor's want. Uncle Sami can only wait and cheer, and he is not allowed to steer. The rock is too heavy to roll away and must never be moved, kicked or climbed. Walking the bike past would be the easy fix, but Noor wants to ride.",
+   "decision": "Noor stops at the rock, looks past it to the twisty tree, and makes up her mind to get to the Lookout on her bike.",
+   "journeyStartsOnPage": 9,
+   "plants": [
+    "Noor walks the low wall with her arms out and her eyes on the gatepost (page 1, pays off on page 17 and 18)",
+    "The snail and the step into the flowerbed (page 2, pays off on page 20)",
+    "The twisty tree just past the narrow bend (page 5, pays off on pages 15 to 18)"
+   ],
+   "openingPages": [
+    {
+     "pageNumber": 1,
+     "beat": "Home and the wall",
+     "summary": "At home a low stone wall, no higher than Noor's ankle, runs beside the flowerbed to the front gatepost. Noor walks it slowly with her arms out and her eyes on the gatepost at the end. Uncle Sami stands close by.",
+     "causeFromPrevious": "",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Warm spring afternoon, ankle-high stone wall, flowerbed with spring flowers, gatepost at the end. Noor in her turquoise T-shirt, gray leggings, yellow knee socks and white sneakers, no helmet. Uncle Sami in his cream sun shirt and wide canvas hat stands close by."
+    },
+    {
+     "pageNumber": 2,
+     "beat": "The snail",
+     "summary": "One day Noor looks at a snail in the flowerbed instead. Her next step lands in the flowerbed too, right beside the snail. The snail goes on with its day, and Uncle Sami smiles.",
+     "causeFromPrevious": "Noor is walking the wall, so this time her eyes go somewhere else.",
+     "characters": [
+      "Noor",
+      "Uncle Sami",
+      "The snail"
+     ],
+     "visualState": "Noor's sneaker in the soft soil of the flowerbed next to the small snail with its tan swirled shell. Wall beside her, gatepost in the distance. Uncle Sami smiling nearby. No one is hurt."
+    },
+    {
+     "pageNumber": 3,
+     "beat": "Saturday ride begins",
+     "summary": "Every Saturday afternoon Uncle Sami buckles Noor's helmet and she rides her small green bike to the end of the quiet lane, where the red rock trail begins. Uncle Sami follows on foot, close behind, carrying the water.",
+     "causeFromPrevious": "After the wall and the snail, we see what Noor does every Saturday afternoon.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Quiet lane ending at the start of a smooth red dirt trail. Noor on her small green bike with her orange helmet, Uncle Sami buckling the strap, a small pack with water on his back."
+    },
+    {
+     "pageNumber": 4,
+     "beat": "Up and over the bumps",
+     "summary": "First come the little bumps on the trail. Noor knows just what to do with bumps: up and over, up and over, up and over.",
+     "causeFromPrevious": "The trail begins, so the first thing Noor meets is the bumps.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Smooth red dirt with small gentle bumps, Noor riding over them, helmet buckled. Uncle Sami walking a few steps behind. Spring flowers along the edges."
+    },
+    {
+     "pageNumber": 5,
+     "beat": "Narrow bend and twisty tree",
+     "summary": "Then the trail goes thin in a narrow bend, with yellow and orange flowers on both sides, and Noor keeps her wheels on the red dirt. Just past the bend stands the twisty tree, all wrung out like a wet towel.",
+     "causeFromPrevious": "After the bumps, the trail narrows into the bend.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Clear narrow bend, smooth and empty, flowers on both sides, cactus in bloom well back from the trail. The old twisty juniper stands just past the bend. Noor riding, helmet buckled, Uncle Sami behind."
+    },
+    {
+     "pageNumber": 6,
+     "beat": "The Lookout",
+     "summary": "After the twisty tree comes the Lookout, a flat rock with the whole red valley in front of it. Noor sits there with Uncle Sami and has a snack. It is the best part of every Saturday.",
+     "causeFromPrevious": "Past the tree, the trail ends at its best place.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Flat red rock over the valley under a clear blue sky. Noor sitting with her snack, bike resting nearby, Uncle Sami beside her."
+    },
+    {
+     "pageNumber": 7,
+     "beat": "Rain in the night",
+     "summary": "One Friday night it rains. Rain drums on the roof and runs down the red hills. In bed, Noor listens.",
+     "causeFromPrevious": "The ride is a Saturday habit, and then one night something changes before it.",
+     "characters": [
+      "Noor"
+     ],
+     "visualState": "Nighttime, Noor in bed in a small bedroom with a rainy window. Red hills dimly seen through the rain."
+    },
+    {
+     "pageNumber": 8,
+     "beat": "The round rock",
+     "summary": "On Saturday the whole trail is washed clean. Up and over go the bumps. Then Noor stops. A round red rock sits in the middle of the narrow bend, as high as her front wheel. Noor looks at it, then at the twisty tree just past it, and makes up her mind: she is going to the Lookout on her bike.",
+     "causeFromPrevious": "The rain in the night has washed something onto the trail.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Clean, damp, glowing red trail after rain. Round red rock in the narrow bend. Noor stopped with a foot down on her green bike, orange helmet buckled, chin lifted. Uncle Sami just behind. The twisty tree is just past the rock."
+    }
+   ],
+   "pages": [
+    {
+     "pageNumber": 1,
+     "beat": "Home and the wall",
+     "summary": "At home a low stone wall, no higher than Noor's ankle, runs beside the flowerbed to the front gatepost. Noor walks it slowly with her arms out and her eyes on the gatepost at the end. Uncle Sami stands close by.",
+     "causeFromPrevious": "",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Warm spring afternoon, ankle-high stone wall, flowerbed with spring flowers, gatepost at the end. Noor in her turquoise T-shirt, gray leggings, yellow knee socks and white sneakers, no helmet. Uncle Sami in his cream sun shirt and wide canvas hat stands close by."
+    },
+    {
+     "pageNumber": 2,
+     "beat": "The snail",
+     "summary": "One day Noor looks at a snail in the flowerbed instead. Her next step lands in the flowerbed too, right beside the snail. The snail goes on with its day, and Uncle Sami smiles.",
+     "causeFromPrevious": "Noor is walking the wall, so this time her eyes go somewhere else.",
+     "characters": [
+      "Noor",
+      "Uncle Sami",
+      "The snail"
+     ],
+     "visualState": "Noor's sneaker in the soft soil of the flowerbed next to the small snail with its tan swirled shell. Wall beside her, gatepost in the distance. Uncle Sami smiling nearby. No one is hurt."
+    },
+    {
+     "pageNumber": 3,
+     "beat": "Saturday ride begins",
+     "summary": "Every Saturday afternoon Uncle Sami buckles Noor's helmet and she rides her small green bike to the end of the quiet lane, where the red rock trail begins. Uncle Sami follows on foot, close behind, carrying the water.",
+     "causeFromPrevious": "After the wall and the snail, we see what Noor does every Saturday afternoon.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Quiet lane ending at the start of a smooth red dirt trail. Noor on her small green bike with her orange helmet, Uncle Sami buckling the strap, a small pack with water on his back."
+    },
+    {
+     "pageNumber": 4,
+     "beat": "Up and over the bumps",
+     "summary": "First come the little bumps on the trail. Noor knows just what to do with bumps: up and over, up and over, up and over.",
+     "causeFromPrevious": "The trail begins, so the first thing Noor meets is the bumps.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Smooth red dirt with small gentle bumps, Noor riding over them, helmet buckled. Uncle Sami walking a few steps behind. Spring flowers along the edges."
+    },
+    {
+     "pageNumber": 5,
+     "beat": "Narrow bend and twisty tree",
+     "summary": "Then the trail goes thin in a narrow bend, with yellow and orange flowers on both sides, and Noor keeps her wheels on the red dirt. Just past the bend stands the twisty tree, all wrung out like a wet towel.",
+     "causeFromPrevious": "After the bumps, the trail narrows into the bend.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Clear narrow bend, smooth and empty, flowers on both sides, cactus in bloom well back from the trail. The old twisty juniper stands just past the bend. Noor riding, helmet buckled, Uncle Sami behind."
+    },
+    {
+     "pageNumber": 6,
+     "beat": "The Lookout",
+     "summary": "After the twisty tree comes the Lookout, a flat rock with the whole red valley in front of it. Noor sits there with Uncle Sami and has a snack. It is the best part of every Saturday.",
+     "causeFromPrevious": "Past the tree, the trail ends at its best place.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Flat red rock over the valley under a clear blue sky. Noor sitting with her snack, bike resting nearby, Uncle Sami beside her."
+    },
+    {
+     "pageNumber": 7,
+     "beat": "Rain in the night",
+     "summary": "One Friday night it rains. Rain drums on the roof and runs down the red hills. In bed, Noor listens.",
+     "causeFromPrevious": "The ride is a Saturday habit, and then one night something changes before it.",
+     "characters": [
+      "Noor"
+     ],
+     "visualState": "Nighttime, Noor in bed in a small bedroom with a rainy window. Red hills dimly seen through the rain."
+    },
+    {
+     "pageNumber": 8,
+     "beat": "The round rock",
+     "summary": "On Saturday the whole trail is washed clean. Up and over go the bumps. Then Noor stops. A round red rock sits in the middle of the narrow bend, as high as her front wheel. Noor looks at it, then at the twisty tree just past it, and makes up her mind: she is going to the Lookout on her bike.",
+     "causeFromPrevious": "The rain in the night has washed something onto the trail.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Clean, damp, glowing red trail after rain. Round red rock in the narrow bend. Noor stopped with a foot down on her green bike, orange helmet buckled, chin lifted. Uncle Sami just behind. The twisty tree is just past the rock."
+    },
+    {
+     "pageNumber": 9,
+     "beat": "One strip left",
+     "summary": "The rock is too heavy to roll away. It fills the bend, all but one strip of smooth dirt on the twisty tree side. Uncle Sami offers to walk the bike past. Noor says, \"I want to ride.\"",
+     "causeFromPrevious": "Noor has decided to ride to the Lookout, so she and Uncle Sami look at what can be done.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Close view of the rock filling the bend and the narrow smooth strip on the tree side. Uncle Sami holds out a hand toward the handlebar but does not touch it. Noor shakes her head, helmet buckled."
+    },
+    {
+     "pageNumber": 10,
+     "beat": "First try: over the rock",
+     "summary": "Noor knows what to do with bumps. Up and... the front wheel bumps the rock and rolls back down. She puts a foot down in the red dirt. The rock is taller than her wheel can climb. This is not a bump.",
+     "causeFromPrevious": "Noor wants to ride, so she tries the way she knows.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Noor's front wheel against the side of the rock, one foot down in the dirt, helmet buckled. Slow, soft stop. Uncle Sami waiting behind."
+    },
+    {
+     "pageNumber": 11,
+     "beat": "The lizard",
+     "summary": "A small lizard comes out on top of the rock, looks at Noor, and lies down in the sun.",
+     "causeFromPrevious": "The wheel has rolled back and all is quiet, so a creature comes out to see.",
+     "characters": [
+      "Noor",
+      "The lizard"
+     ],
+     "visualState": "A small sandy-brown lizard lying on top of the round rock in the sun. Noor below it on her bike, foot down, looking up."
+    },
+    {
+     "pageNumber": 12,
+     "beat": "Second try: the strip",
+     "summary": "Next Noor tries the strip of smooth dirt. She watches the rock the whole way, just to be sure. The front wheel turns and goes straight to the rock. Bonk. Foot down.",
+     "causeFromPrevious": "Going over has failed, so Noor tries to go around.",
+     "characters": [
+      "Noor",
+      "The lizard",
+      "Uncle Sami"
+     ],
+     "visualState": "Noor on the strip with her eyes clearly fixed on the rock, front wheel angled toward it, a slow soft bump. Foot down, helmet buckled, lizard on the rock."
+    },
+    {
+     "pageNumber": 13,
+     "beat": "Again, slower",
+     "summary": "Noor tries the strip again, slower, and watches the rock even harder. Bonk. The lizard moves over a little.",
+     "causeFromPrevious": "The first try on the strip failed, so she tries harder to be careful.",
+     "characters": [
+      "Noor",
+      "The lizard"
+     ],
+     "visualState": "Noor stopped again against the rock, foot down, frowning, helmet buckled. The lizard has shifted a little on top of the rock."
+    },
+    {
+     "pageNumber": 14,
+     "beat": "A quiet rest",
+     "summary": "Noor lays the bike down on the trail, puts the helmet beside it, and has a drink of water from Uncle Sami. The rock sits there. The lizard sits there. It is very quiet.",
+     "causeFromPrevious": "Two tries have failed, so Noor stops to rest and think.",
+     "characters": [
+      "Noor",
+      "Uncle Sami",
+      "The lizard"
+     ],
+     "visualState": "Green bike lying on the dirt on the home side of the rock, orange helmet beside it. Noor sitting drinking from a water bottle, Uncle Sami beside her with his pack. Lizard on the rock in the sun."
+    },
+    {
+     "pageNumber": 15,
+     "beat": "The blue bird",
+     "summary": "A small blue bird lands in the twisty tree and sings. Noor gets up and walks along the strip to see it better, looking up all the way. Uncle Sami waits by the bike.",
+     "causeFromPrevious": "It is quiet, so Noor hears the bird land and sing.",
+     "characters": [
+      "Noor",
+      "Uncle Sami",
+      "The blue bird"
+     ],
+     "visualState": "Noor walking on foot along the strip, face tilted up at the twisty tree. Small blue bird with a pale belly on a branch. Uncle Sami waiting by the bike and helmet."
+    },
+    {
+     "pageNumber": 16,
+     "beat": "The footprints",
+     "summary": "Under the tree Noor turns around. The rock is back there. One row of footprints, her own, runs past it, right down the middle of the strip. Not one is in the flowers.",
+     "causeFromPrevious": "Noor has walked past the rock without noticing, so turning around shows what she did.",
+     "characters": [
+      "Noor",
+      "The blue bird",
+      "The lizard"
+     ],
+     "visualState": "View from under the twisty tree back toward the rock. A neat row of sneaker prints down the center of the smooth strip, flowers untouched. Bird above, lizard still on the rock."
+    },
+    {
+     "pageNumber": 17,
+     "beat": "Thinking and the helmet",
+     "summary": "Noor looks at the footprints for a long time and thinks of the low wall at home and the gatepost. Then she walks back to the bike and buckles her helmet. Nobody explains anything.",
+     "causeFromPrevious": "The footprints give Noor something to think about, so she makes up her mind.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Noor walking back along the strip, then standing by the bike clicking the orange helmet strap. Uncle Sami beside her, calm, saying nothing."
+    },
+    {
+     "pageNumber": 18,
+     "beat": "Eyes on the tree",
+     "summary": "Noor looks at the twisty tree. Not at the rock. Not at the lizard. The bike rolls along the strip of smooth dirt, and the tree gets bigger and bigger, and the rock goes by. Uncle Sami cheers softly behind her.",
+     "causeFromPrevious": "Noor has thought of her wall walking and her footprints, so she rides with her eyes on the tree.",
+     "characters": [
+      "Noor",
+      "Uncle Sami",
+      "The lizard"
+     ],
+     "visualState": "Noor riding the strip with her eyes up on the twisty tree, helmet buckled, wheels on the dirt. Rock passing at her side with the lizard on top. Uncle Sami behind with hands clasped, smiling."
+    },
+    {
+     "pageNumber": 19,
+     "beat": "At the Lookout",
+     "summary": "At the Lookout the whole red valley is there, just where it was last Saturday. Noor sits on the flat rock with her helmet beside her and has her snack, and Uncle Sami sits with her.",
+     "causeFromPrevious": "Noor has ridden past the rock, so she reaches the Lookout at last.",
+     "characters": [
+      "Noor",
+      "Uncle Sami"
+     ],
+     "visualState": "Flat red rock over the valley in warm light, Noor with her orange helmet beside her and her snack, bike nearby, Uncle Sami next to her."
+    },
+    {
+     "pageNumber": 20,
+     "beat": "Home and the snail",
+     "summary": "At home Noor walks the low wall, arms out, eyes on the gatepost. The snail has got there first and is sitting on the very top. Noor walks all the way to the snail.",
+     "causeFromPrevious": "After the ride, we return to the wall where the story began.",
+     "characters": [
+      "Noor",
+      "Uncle Sami",
+      "The snail"
+     ],
+     "visualState": "Late afternoon light. Noor on the ankle-high wall with her arms out, no helmet, Uncle Sami near. Small snail with a tan swirled shell on top of the gatepost."
+    }
+   ]
+  },
+  "wordsNote": null,
+  "coverScene": {
+   "action": "Noor, smiling joyfully on her small green bike with her orange helmet buckled, rides along the red dirt trail with one hand waving; Uncle Sami walks just left of her with his pack, smiling.",
+   "characters": [
+    "Noor (a girl, the hero)",
+    "Uncle Sami (a grown-up man, Noor's uncle)"
+   ],
+   "setting": "the red rock trail with the twisty tree and yellow and orange flowers, warm spring afternoon",
+   "mood": "joyful, warm, airy",
+   "framing": "wide side view showing Noor and Uncle Sami fully, head to feet",
+   "mustShow": [
+    "Noor joyful on her small green bike",
+    "buckled orange helmet",
+    "the twisty tree",
+    "red cliffs and blue sky"
+   ],
+   "continuity": "no signs or readable words; cactus in bloom well back from the trail",
+   "place": "trail",
+   "plan": {
+    "lines": [
+     "Noor: rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+     "Uncle Sami: walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet."
+    ],
+    "away": [],
+    "changed": []
+   }
+  },
+  "storySummary": "Noor, age 6, loves walking the ankle-high wall at home with Uncle Sami close by, and every Saturday she rides her small green bike along the gentle red rock trail with him walking behind. One rainy night later, a round red rock sits in the narrow bend and leaves only one smooth strip of dirt beside it. Noor bumps the rock twice because she stares at it, then rests, listens to a blue bird in the twisty tree, and walks the strip on foot looking up, leaving one row of footprints. She remembers how she looks at the gatepost on the wall, buckles her helmet, looks only at the tree, and rides past the rock to the Lookout. At home she walks the wall again and finds the snail waiting on the gatepost.",
+  "artText": {
+   "1": "Noor's house had a low stone wall beside the flowerbed, no higher than her ankle. It ran all the way to the front gatepost. Noor liked to walk along it, slowly, with her arms out and her eyes on the gatepost at the end. Uncle Sami stood close by.",
+   "2": "One day Noor looked at a snail in the flowerbed instead. The next step landed in the flowerbed too, right beside the snail. The snail went on with its day.",
+   "3": "Every Saturday afternoon, Uncle Sami buckled Noor's orange helmet, click, under her chin. Then she rode her small green bike to the end of the quiet lane, where the red rock trail began. Uncle Sami came along on foot, close behind. He carried the water in his pack.",
+   "4": "First came the little bumps. Noor knew just what to do with bumps. Up and over. Up and over. Up and over.",
+   "5": "Then the trail went thin, in a narrow bend, with yellow and orange flowers on both sides. Noor kept her wheels on the red dirt. Just past the bend stood the twisty tree, all wrung out like a wet towel.",
+   "6": "After the twisty tree came the Lookout, a flat rock with the whole red valley in front of it. Noor sat there with Uncle Sami and ate her snack. It was the best part of every Saturday.",
+   "7": "One Friday night, it rained. The rain drummed on the roof and ran down the red hills. In bed, Noor listened to it for a long time.",
+   "8": "On Saturday the whole trail was washed clean, and the red dirt was damp and glowing. Up and over went the bumps. Then Noor stopped. A round red rock sat in the middle of the narrow bend, as high as her front wheel. Noor looked at the rock. Then she looked past it, at the twisty tree, and the Lookout beyond.",
+   "9": "The rock was far too heavy to roll away. It filled the bend, all but one strip of smooth dirt on the twisty tree side. \"I could walk your bike past,\" said Uncle Sami. Noor shook her head. \"I want to ride,\" she said.",
+   "10": "Noor knew what to do with bumps. Up and... The front wheel bumped the rock and rolled back down. Noor put a foot down in the red dirt. This rock was not a bump.",
+   "11": "A small lizard came out on top of the rock. It looked at Noor, and lay down in the sun.",
+   "12": "Next Noor rolled toward the strip of smooth dirt. She watched the rock the whole way, just to be sure. The front wheel went straight to it. Bonk. Foot down.",
+   "13": "Noor tried the strip again, slower, and watched the rock even harder. Bonk. The lizard moved over a little.",
+   "14": "Noor laid her bike down on the trail and put her helmet beside it. She sat and had a long drink of water. The rock sat there. The lizard sat there. It was very quiet.",
+   "15": "Then a small blue bird landed in the twisty tree and began to sing. Noor got up and walked along the strip to see the bird better, looking up all the way. Uncle Sami waited by the bike.",
+   "16": "Under the tree, Noor turned around. The rock was back there. One row of footprints, her own, ran past it, right down the middle of the strip. Not one was in the flowers.",
+   "17": "Noor looked at the footprints for a long time. She thought of the low wall at home. She thought of the gatepost. Then she walked back to her bike, picked up her helmet, and buckled it. Click. Uncle Sami stood beside her with his pack, waiting.",
+   "18": "Noor looked at the twisty tree. Not at the rock. Not at the lizard. The bike rolled along the strip of smooth dirt. The tree got bigger and bigger, and the rock went by. Uncle Sami followed on foot, close behind her.",
+   "19": "At the Lookout, the whole red valley was there, just where it had been last Saturday. Noor sat on the flat rock with her helmet beside her and ate her snack. Uncle Sami sat down too.",
+   "20": "At home, Noor walked along the low wall, arms out, eyes on the gatepost. The snail had got there first. It was sitting on the very top of the gatepost. Noor walked all the way to the snail."
+  },
+  "set": {
+   "world": "Smooth damp rust-red dirt with little bumps; glowing red sandstone cliffs and towers far back under a clear blue sky; soft grey-green junipers and sage; small pink-flowered cactus well back from the trail; yellow and orange spring flowers; warm clean spring light after rain; at home a grey stone wall, dark flowerbed soil and a stone gatepost; never green lawn, pale sand, snow or dark stormy sky by day.",
+   "places": [
+    {
+     "id": "home",
+     "name": "Noor's house wall",
+     "indoor": false,
+     "layout": "Seen from the side, a low grey stone wall, ankle high on Noor, runs from left to right along the lower half. A dark flowerbed with yellow and pink flowers lies along its near side. A cream house with a green door stands small and far back at left. At the right end the wall reaches a round-topped grey stone gatepost, chest high on Noor.",
+     "spots": [
+      {
+       "id": "wall-start",
+       "at": "at the left end of the wall, near the house"
+      },
+      {
+       "id": "wall-middle",
+       "at": "halfway along the wall, beside the flowerbed"
+      },
+      {
+       "id": "gatepost",
+       "at": "at the right end of the wall, by the gatepost"
+      }
+     ]
+    },
+    {
+     "id": "trail",
+     "name": "the red rock trail",
+     "indoor": false,
+     "layout": "Seen from the side and a little above, a worn smooth red-dirt trail runs left to right across the lower half from the end of the quiet lane at left. Little low bumps come first, then the trail narrows at a bend in the middle, with a steep red dirt bank behind it and soft soil with yellow and orange flowers on the near side. Just right of the bend stands the twisty old juniper, its trunk wrung like a towel under a flat green crown. The trail runs on to the right. Cactus in bloom stand far back.",
+     "spots": [
+      {
+       "id": "lane-end",
+       "at": "at the far left where the lane ends and the trail begins"
+      },
+      {
+       "id": "bumps",
+       "at": "on the little bumps, left of the narrow bend"
+      },
+      {
+       "id": "before-rock",
+       "at": "on the trail at the left end of the narrow bend, left of where the rock sits"
+      },
+      {
+       "id": "on-strip",
+       "at": "on the smooth strip of the bend, in front of the rock, between the rock and the flowers"
+      },
+      {
+       "id": "under-tree",
+       "at": "on the trail just right of the bend, under the twisty tree"
+      }
+     ]
+    },
+    {
+     "id": "lookout",
+     "name": "the Lookout",
+     "indoor": false,
+     "layout": "Seen from the side, a wide flat red-tan rock ledge stretches across the lower half, as wide as a room. Beyond its right edge the whole red valley opens far below, with glowing sandstone towers and soft green junipers in the distance under a clear blue sky. A few yellow flowers grow at the left edge.",
+     "spots": [
+      {
+       "id": "lookout-left",
+       "at": "on the left half of the flat rock"
+      },
+      {
+       "id": "lookout-right",
+       "at": "on the right half of the flat rock, nearer the valley"
+      }
+     ]
+    },
+    {
+     "id": "bedroom",
+     "name": "Noor's bedroom",
+     "indoor": true,
+     "layout": "A small cozy room seen from the front. At left a low bed with white sheets and a blue blanket; a little wooden nightstand beside it; a round rug in the middle; at right a window with a curtain, showing rain and dark night.",
+     "spots": []
+    }
+   ],
+   "props": [
+    {
+     "name": "round rock",
+     "look": "a smooth round red rock as high as Noor's front wheel; it fills the narrow bend from the steep bank behind, leaving only one strip of smooth dirt on the near side toward the twisty tree, with soft soil and flowers in front of the strip where wheels must not go",
+     "place": "trail",
+     "fromPage": 8,
+     "untilPage": 0
+    },
+    {
+     "name": "twisty tree",
+     "look": "an old juniper with a trunk wrung like a wet towel under a flat green crown, about twice as tall as Uncle Sami, just right of the narrow bend",
+     "place": "trail",
+     "fromPage": 5,
+     "untilPage": 0
+    },
+    {
+     "name": "bike",
+     "look": "a small green pedal bike sized for a six-year-old",
+     "place": "trail",
+     "fromPage": 3,
+     "untilPage": 0
+    },
+    {
+     "name": "footprints",
+     "look": "one row of small sneaker prints in the damp red dirt down the middle of the smooth strip, none in the flowers",
+     "place": "trail",
+     "fromPage": 16,
+     "untilPage": 0
+    }
+   ],
+   "platePlace": "trail",
+   "states": [
+    {
+     "subject": "the sky",
+     "aspect": "sky",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "warm spring afternoon sun, clear blue sky",
+       "because": "Noor's house had a low stone wall"
+      },
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "dark rainy night, rain on the window",
+       "because": "One Friday night, it rained."
+      },
+      {
+       "page": 8,
+       "spot": "",
+       "facing": "",
+       "value": "warm clean spring afternoon sun after rain, clear blue sky",
+       "because": "On Saturday the whole trail was washed clean"
+      }
+     ]
+    },
+    {
+     "subject": "Noor",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "wall-start",
+       "facing": "right",
+       "value": "walking on top of the low wall",
+       "because": "walk along it, slowly, with her arms out"
+      },
+      {
+       "page": 2,
+       "spot": "wall-middle",
+       "facing": "right",
+       "value": "on the wall, one foot stepped down into the flowerbed beside the snail",
+       "because": "The next step landed in the flowerbed too"
+      },
+      {
+       "page": 3,
+       "spot": "lane-end",
+       "facing": "right",
+       "value": "at the start of the red rock trail",
+       "because": "to the end of the quiet lane"
+      },
+      {
+       "page": 4,
+       "spot": "bumps",
+       "facing": "right",
+       "value": "riding over the little bumps",
+       "because": "First came the little bumps."
+      },
+      {
+       "page": 5,
+       "spot": "on-strip",
+       "facing": "right",
+       "value": "in the narrow bend, wheels on the red dirt",
+       "because": "Noor kept her wheels on the red dirt."
+      },
+      {
+       "page": 6,
+       "spot": "lookout-left",
+       "facing": "right",
+       "value": "sitting on the flat rock",
+       "because": "Noor sat there with Uncle Sami"
+      },
+      {
+       "page": 7,
+       "spot": "bedroom",
+       "facing": "",
+       "value": "lying in bed",
+       "because": "In bed, Noor listened to it"
+      },
+      {
+       "page": 8,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "on the trail left of the round rock, stopped",
+       "because": "Then Noor stopped."
+      },
+      {
+       "page": 10,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "just left of the round rock, one foot down in the red dirt",
+       "because": "Noor put a foot down in the red dirt."
+      },
+      {
+       "page": 12,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "at the left end of the strip, front wheel just bonked against the rock, one foot down",
+       "because": "Bonk. Foot down."
+      },
+      {
+       "page": 14,
+       "spot": "before-rock",
+       "facing": "",
+       "value": "sitting on the trail beside the bike, left of the round rock",
+       "because": "She sat and had a long drink of water."
+      },
+      {
+       "page": 15,
+       "spot": "on-strip",
+       "facing": "right",
+       "value": "walking along the strip, looking up at the bird",
+       "because": "walked along the strip to see the bird better"
+      },
+      {
+       "page": 16,
+       "spot": "under-tree",
+       "facing": "left",
+       "value": "standing under the twisty tree, turned round to look back at the rock",
+       "because": "Under the tree, Noor turned around."
+      },
+      {
+       "page": 17,
+       "spot": "before-rock",
+       "facing": "left",
+       "value": "standing by the bike, left of the round rock",
+       "because": "walked back to her bike"
+      },
+      {
+       "page": 18,
+       "spot": "on-strip",
+       "facing": "right",
+       "value": "riding along the strip, eyes on the twisty tree",
+       "because": "The bike rolled along the strip of smooth dirt."
+      },
+      {
+       "page": 19,
+       "spot": "lookout-left",
+       "facing": "right",
+       "value": "sitting on the flat rock",
+       "because": "Noor sat on the flat rock"
+      },
+      {
+       "page": 20,
+       "spot": "gatepost",
+       "facing": "right",
+       "value": "standing at the gatepost end of the wall next to the snail",
+       "because": "Noor walked all the way to the snail."
+      }
+     ]
+    },
+    {
+     "subject": "Noor",
+     "aspect": "moves",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "walks on her own feet, no bike",
+       "because": "Noor liked to walk along it"
+      },
+      {
+       "page": 3,
+       "spot": "",
+       "facing": "",
+       "value": "rides her small green pedal bike",
+       "because": "she rode her small green bike"
+      },
+      {
+       "page": 6,
+       "spot": "",
+       "facing": "",
+       "value": "sits on the rock, no bike",
+       "because": "Noor sat there with Uncle Sami"
+      },
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "lies in bed, no bike",
+       "because": "In bed, Noor listened to it"
+      },
+      {
+       "page": 8,
+       "spot": "",
+       "facing": "",
+       "value": "rides her small green pedal bike, stopped",
+       "because": "Then Noor stopped."
+      },
+      {
+       "page": 14,
+       "spot": "",
+       "facing": "",
+       "value": "on foot, no bike",
+       "because": "Noor laid her bike down on the trail"
+      },
+      {
+       "page": 18,
+       "spot": "",
+       "facing": "",
+       "value": "rides her small green pedal bike",
+       "because": "The bike rolled along the strip of smooth dirt."
+      },
+      {
+       "page": 19,
+       "spot": "",
+       "facing": "",
+       "value": "sits on the rock, no bike",
+       "because": "Noor sat on the flat rock"
+      },
+      {
+       "page": 20,
+       "spot": "",
+       "facing": "",
+       "value": "walks on her own feet, no bike",
+       "because": "Noor walked along the low wall"
+      }
+     ]
+    },
+    {
+     "subject": "Noor",
+     "aspect": "wears",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet",
+       "because": "Noor's house had a low stone wall"
+      },
+      {
+       "page": 3,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet plus an orange helmet buckled under her chin",
+       "because": "buckled Noor's orange helmet, click, under her chin"
+      },
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "wears blue pajamas with white stars, barefoot",
+       "because": "In bed, Noor listened to it"
+      },
+      {
+       "page": 8,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet plus an orange helmet buckled under her chin",
+       "because": "On Saturday the whole trail was washed clean"
+      },
+      {
+       "page": 14,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet",
+       "because": "put her helmet beside it"
+      },
+      {
+       "page": 17,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet plus an orange helmet buckled under her chin",
+       "because": "picked up her helmet, and buckled it. Click."
+      },
+      {
+       "page": 19,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet",
+       "because": "with her helmet beside her"
+      }
+     ]
+    },
+    {
+     "subject": "Noor",
+     "aspect": "holds",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, arms held out for balance",
+       "because": "with her arms out"
+      },
+      {
+       "page": 3,
+       "spot": "",
+       "facing": "",
+       "value": "holds the handlebars",
+       "because": "she rode her small green bike"
+      },
+      {
+       "page": 6,
+       "spot": "",
+       "facing": "",
+       "value": "holds a small snack",
+       "because": "ate her snack"
+      },
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "nothing in her hands",
+       "because": "In bed, Noor listened to it"
+      },
+      {
+       "page": 8,
+       "spot": "",
+       "facing": "",
+       "value": "holds the handlebars",
+       "because": "Then Noor stopped."
+      },
+      {
+       "page": 14,
+       "spot": "",
+       "facing": "",
+       "value": "holds a water bottle from Uncle Sami's pack, drinking",
+       "because": "a long drink of water"
+      },
+      {
+       "page": 15,
+       "spot": "",
+       "facing": "",
+       "value": "nothing in her hands",
+       "because": "Noor got up and walked along the strip"
+      },
+      {
+       "page": 18,
+       "spot": "",
+       "facing": "",
+       "value": "holds the handlebars",
+       "because": "The bike rolled along the strip of smooth dirt."
+      },
+      {
+       "page": 19,
+       "spot": "",
+       "facing": "",
+       "value": "holds a small snack",
+       "because": "ate her snack"
+      },
+      {
+       "page": 20,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, arms held out for balance",
+       "because": "arms out, eyes on the gatepost"
+      }
+     ]
+    },
+    {
+     "subject": "Uncle Sami",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "wall-start",
+       "facing": "",
+       "value": "standing on the ground close to Noor",
+       "because": "Uncle Sami stood close by."
+      },
+      {
+       "page": 2,
+       "spot": "wall-middle",
+       "facing": "",
+       "value": "standing on the ground just left of Noor",
+       "because": "One day Noor looked at a snail"
+      },
+      {
+       "page": 3,
+       "spot": "lane-end",
+       "facing": "right",
+       "value": "on foot close behind Noor, just left of her",
+       "because": "Uncle Sami came along on foot, close behind."
+      },
+      {
+       "page": 4,
+       "spot": "bumps",
+       "facing": "right",
+       "value": "on foot just left of Noor",
+       "because": "First came the little bumps."
+      },
+      {
+       "page": 5,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "on foot just left of Noor",
+       "because": "Then the trail went thin, in a narrow bend"
+      },
+      {
+       "page": 6,
+       "spot": "lookout-right",
+       "facing": "right",
+       "value": "sitting just right of Noor",
+       "because": "Noor sat there with Uncle Sami"
+      },
+      {
+       "page": 7,
+       "spot": "away",
+       "facing": "",
+       "value": "not in the picture",
+       "because": "One Friday night, it rained."
+      },
+      {
+       "page": 8,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "on foot just left of Noor",
+       "because": "On Saturday the whole trail was washed clean"
+      },
+      {
+       "page": 15,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "standing by the bike, left of the round rock",
+       "because": "Uncle Sami waited by the bike."
+      },
+      {
+       "page": 17,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "standing beside Noor with his pack, just right of her",
+       "because": "Uncle Sami stood beside her with his pack"
+      },
+      {
+       "page": 18,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "on foot just left of Noor, following",
+       "because": "Uncle Sami followed on foot, close behind her."
+      },
+      {
+       "page": 19,
+       "spot": "lookout-right",
+       "facing": "right",
+       "value": "sitting just right of Noor",
+       "because": "Uncle Sami sat down too."
+      },
+      {
+       "page": 20,
+       "spot": "gatepost",
+       "facing": "right",
+       "value": "standing close by on the ground just left of Noor",
+       "because": "Noor walked along the low wall"
+      }
+     ]
+    },
+    {
+     "subject": "Uncle Sami",
+     "aspect": "wears",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet",
+       "because": "Uncle Sami stood close by."
+      }
+     ]
+    },
+    {
+     "subject": "Uncle Sami",
+     "aspect": "moves",
+     "steps": [
+      {
+       "page": 3,
+       "spot": "",
+       "facing": "",
+       "value": "walks on foot, no bike",
+       "because": "Uncle Sami came along on foot"
+      }
+     ]
+    },
+    {
+     "subject": "Uncle Sami",
+     "aspect": "holds",
+     "steps": [
+      {
+       "page": 3,
+       "spot": "",
+       "facing": "",
+       "value": "carries a small pack with water on his back",
+       "because": "He carried the water in his pack."
+      }
+     ]
+    },
+    {
+     "subject": "the bike",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 3,
+       "spot": "lane-end",
+       "facing": "right",
+       "value": "under Noor, the small green bike",
+       "because": "she rode her small green bike"
+      },
+      {
+       "page": 4,
+       "spot": "bumps",
+       "facing": "right",
+       "value": "under Noor, rolling over the bumps",
+       "because": "First came the little bumps."
+      },
+      {
+       "page": 5,
+       "spot": "on-strip",
+       "facing": "right",
+       "value": "under Noor in the narrow bend",
+       "because": "Noor kept her wheels on the red dirt."
+      },
+      {
+       "page": 6,
+       "spot": "lookout-left",
+       "facing": "",
+       "value": "parked on the flat rock just left of Noor",
+       "because": "Noor sat there with Uncle Sami"
+      },
+      {
+       "page": 7,
+       "spot": "away",
+       "facing": "",
+       "value": "not in the picture",
+       "because": "One Friday night, it rained."
+      },
+      {
+       "page": 8,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "under Noor, stopped left of the round rock",
+       "because": "Then Noor stopped."
+      },
+      {
+       "page": 14,
+       "spot": "before-rock",
+       "facing": "right",
+       "value": "lying on its side on the trail, left of the round rock",
+       "because": "Noor laid her bike down on the trail"
+      },
+      {
+       "page": 18,
+       "spot": "on-strip",
+       "facing": "right",
+       "value": "under Noor, rolling along the strip, both wheels on the smooth dirt beside the rock",
+       "because": "The bike rolled along the strip of smooth dirt."
+      },
+      {
+       "page": 19,
+       "spot": "lookout-left",
+       "facing": "",
+       "value": "parked on the flat rock just left of Noor",
+       "because": "At the Lookout"
+      },
+      {
+       "page": 20,
+       "spot": "away",
+       "facing": "",
+       "value": "not in the picture",
+       "because": "At home, Noor walked along the low wall"
+      }
+     ]
+    },
+    {
+     "subject": "the orange helmet",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 14,
+       "spot": "before-rock",
+       "facing": "",
+       "value": "on the ground beside the bike",
+       "because": "put her helmet beside it"
+      },
+      {
+       "page": 17,
+       "spot": "before-rock",
+       "facing": "",
+       "value": "on Noor's head, buckled",
+       "because": "picked up her helmet, and buckled it."
+      },
+      {
+       "page": 19,
+       "spot": "lookout-left",
+       "facing": "",
+       "value": "on the flat rock beside Noor",
+       "because": "with her helmet beside her"
+      },
+      {
+       "page": 20,
+       "spot": "away",
+       "facing": "",
+       "value": "not in the picture",
+       "because": "At home, Noor walked along the low wall"
+      }
+     ]
+    },
+    {
+     "subject": "footprints",
+     "aspect": "state",
+     "steps": [
+      {
+       "page": 16,
+       "spot": "",
+       "facing": "",
+       "value": "one row of Noor's footprints down the middle of the strip, none in the flowers",
+       "because": "One row of footprints, her own, ran past it"
+      }
+     ]
+    },
+    {
+     "subject": "The snail",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 2,
+       "spot": "wall-middle",
+       "facing": "",
+       "value": "in the flowerbed by the low wall, beside Noor's foot",
+       "because": "right beside the snail"
+      },
+      {
+       "page": 3,
+       "spot": "away",
+       "facing": "",
+       "value": "not in the picture",
+       "because": "to the end of the quiet lane"
+      },
+      {
+       "page": 20,
+       "spot": "gatepost",
+       "facing": "",
+       "value": "sitting on the very top of the gatepost",
+       "because": "It was sitting on the very top of the gatepost."
+      }
+     ]
+    },
+    {
+     "subject": "The lizard",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 11,
+       "spot": "trail",
+       "facing": "",
+       "value": "on top of the round rock, lying in the sun",
+       "because": "A small lizard came out on top of the rock."
+      },
+      {
+       "page": 13,
+       "spot": "trail",
+       "facing": "",
+       "value": "on top of the round rock, moved a little to the right",
+       "because": "The lizard moved over a little."
+      },
+      {
+       "page": 19,
+       "spot": "away",
+       "facing": "",
+       "value": "not in the picture",
+       "because": "At the Lookout"
+      }
+     ]
+    },
+    {
+     "subject": "The blue bird",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 15,
+       "spot": "trail",
+       "facing": "",
+       "value": "on a branch of the twisty tree, singing",
+       "because": "a small blue bird landed in the twisty tree and began to sing"
+      },
+      {
+       "page": 19,
+       "spot": "away",
+       "facing": "",
+       "value": "not in the picture",
+       "because": "At the Lookout"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "pages": [
+  {
+   "n": 1,
+   "text": "Noor's house had a low stone wall beside the flowerbed, no higher than her ankle. It ran all the way to the front gatepost. Noor liked to walk along it, slowly, with her arms out and her eyes on the gatepost at the end. Uncle Sami stood close by.",
+   "scene": {
+    "action": "Noor walks slowly along the top of the low stone wall with her arms out, eyes on the gatepost at the right end; Uncle Sami stands on the ground close by, just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)"
+    ],
+    "setting": "the low stone wall beside the flowerbed at Noor's house, warm spring afternoon",
+    "mood": "calm, warm, careful",
+    "framing": "small airy vignette from the side, wide enough to show wall and gatepost...",
+    "mustShow": [
+     "the ankle-high stone wall beside the flowerbed",
+     "Noor on the wall with her arms out",
+     "the gatepost at the end of the wall",
+     "Uncle Sami standing close by"
+    ],
+    "continuity": "the wall is only ankle high; no signs or readable words",
+    "place": "home",
+    "plan": {
+     "lines": [
+      "Noor: at the left end of the wall, near the house, walking on top of the low wall, facing right; walks on her own feet, no bike; nothing, arms held out for balance; wears their usual outfit from the character sheet.",
+      "Uncle Sami: at the left end of the wall, near the house, standing on the ground close to Noor; wears their usual outfit from the character sheet.",
+      "The sky and light: warm spring afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 2,
+   "text": "One day Noor looked at a snail in the flowerbed instead. The next step landed in the flowerbed too, right beside the snail. The snail went on with its day.",
+   "scene": {
+    "action": "Noor, at the middle of the wall, looks down at a snail in the flowerbed; one of her feet has stepped down into the flowerbed right beside the snail; Uncle Sami stands just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The snail (a small garden snail with a tan swirled shell..."
+    ],
+    "setting": "the wall and flowerbed at Noor's house",
+    "mood": "gentle, curious",
+    "framing": "slightly closer vignette from the side, snail clearly visible by Noor's foot",
+    "mustShow": [
+     "the tan-shelled snail in the flowerbed",
+     "Noor's foot in the flowerbed right beside the snail",
+     "Noor looking down at the snail, not at the gatepost"
+    ],
+    "continuity": "the wall stays ankle high",
+    "place": "home",
+    "plan": {
+     "lines": [
+      "Noor: halfway along the wall, beside the flowerbed, on the wall, one foot stepped down into the flowerbed beside the snail, facing right; walks on her own feet, no bike; nothing, arms held out for balance; wears their usual outfit from the character sheet.",
+      "The snail: halfway along the wall, beside the flowerbed, in the flowerbed by the low wall, beside Noor's foot.",
+      "Uncle Sami: halfway along the wall, beside the flowerbed, standing on the ground just left of Noor; wears their usual outfit from the character sheet.",
+      "The sky and light: warm spring afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 3,
+   "text": "Every Saturday afternoon, Uncle Sami buckled Noor's orange helmet, click, under her chin. Then she rode her small green bike to the end of the quiet lane, where the red rock trail began. Uncle Sami came along on foot, close behind. He carried the water in his pack.",
+   "scene": {
+    "action": "Noor, on her small green bike, sits at the start of the red rock trail at the end of the quiet lane with her orange helmet buckled under her chin; Uncle Sami walks on foot just left of her, close behind, with a small pack on his back.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)"
+    ],
+    "setting": "the start of the red rock trail at the lane's end, warm spring afternoon",
+    "mood": "happy, eager",
+    "framing": "small vignette from the side, both in view with space around",
+    "mustShow": [
+     "Noor's orange helmet buckled under her chin",
+     "the small green bike",
+     "Uncle Sami on foot close behind with his pack"
+    ],
+    "continuity": "the trail is smooth red dirt; cactus in bloom far back; no signs or readable words",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: at the far left where the lane ends and the trail begins, at the start of the red rock trail, facing right; rides her small green pedal bike; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: at the far left where the lane ends and the trail begins, on foot close behind Noor, just left of her, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: at the far left where the lane ends and the trail begins, under Noor, the small green bike, facing right.",
+      "The sky and light: warm spring afternoon sun, clear blue sky."
+     ],
+     "away": [
+      "The snail (not in the picture)"
+     ]
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 4,
+   "text": "First came the little bumps. Noor knew just what to do with bumps. Up and over. Up and over. Up and over.",
+   "scene": {
+    "action": "Noor rides her small green bike up and over the little bumps on the red dirt trail, helmet buckled; Uncle Sami walks just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)"
+    ],
+    "setting": "the little bumps on the red rock trail",
+    "mood": "playful, confident",
+    "framing": "side view, small vignette following Noor rightward",
+    "mustShow": [
+     "the little low bumps in the red dirt",
+     "Noor riding over a bump",
+     "Noor's buckled orange helmet"
+    ],
+    "continuity": "the bumps are small and gentle, no jumps or drops",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the little bumps, left of the narrow bend, riding over the little bumps, facing right; rides her small green pedal bike; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: on the little bumps, left of the narrow bend, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the little bumps, left of the narrow bend, under Noor, rolling over the bumps, facing right.",
+      "The sky and light: warm spring afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 5,
+   "text": "Then the trail went thin, in a narrow bend, with yellow and orange flowers on both sides. Noor kept her wheels on the red dirt. Just past the bend stood the twisty tree, all wrung out like a wet towel.",
+   "scene": {
+    "action": "Noor rides through the thin narrow bend with her wheels on the red dirt, yellow and orange flowers on both sides; the twisty tree stands just right of the bend; Uncle Sami walks just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)"
+    ],
+    "setting": "the narrow bend and the twisty tree on the red rock trail",
+    "mood": "bright, careful",
+    "framing": "side view a little from above, trail curving left to right, the twisty tree...",
+    "mustShow": [
+     "the narrow bend with yellow and orange flowers on both sides",
+     "Noor's wheels on the red dirt",
+     "the twisty tree wrung like a wet towel just past the bend"
+    ],
+    "continuity": "no rock in the bend yet; cactus in bloom far back",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, in the narrow bend, wheels on the red dirt, facing right; rides her small green pedal bike; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, under Noor in the narrow bend, facing right.",
+      "The sky and light: warm spring afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 6,
+   "text": "After the twisty tree came the Lookout, a flat rock with the whole red valley in front of it. Noor sat there with Uncle Sami and ate her snack. It was the best part of every Saturday.",
+   "scene": {
+    "action": "Noor sits on the flat Lookout rock eating a snack, with Uncle Sami sitting just right of her, both looking out at the red valley; the bike is parked on the rock just left of Noor.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)"
+    ],
+    "setting": "the Lookout, a flat rock over the red valley",
+    "mood": "peaceful, contented",
+    "framing": "side view, small vignette with the valley opening at right",
+    "mustShow": [
+     "the flat rock",
+     "the whole red valley in front",
+     "Noor eating a snack",
+     "Uncle Sami sitting beside her"
+    ],
+    "continuity": "warm spring afternoon light; no signs or readable words",
+    "place": "lookout",
+    "plan": {
+     "lines": [
+      "Noor: on the left half of the flat rock, sitting on the flat rock, facing right; sits on the rock, no bike; holds a small snack; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: on the right half of the flat rock, nearer the valley, sitting just right of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the left half of the flat rock, parked on the flat rock just left of Noor.",
+      "The sky and light: warm spring afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 7,
+   "text": "One Friday night, it rained. The rain drummed on the roof and ran down the red hills. In bed, Noor listened to it for a long time.",
+   "scene": {
+    "action": "Noor lies in bed listening to rain; water runs down the window.",
+    "characters": [
+     "Noor (a girl, the hero)"
+    ],
+    "setting": "Noor's bedroom at night in the rain",
+    "mood": "cozy, drowsy",
+    "framing": "small vignette from the front, bed at left, rainy window at right",
+    "mustShow": [
+     "Noor in bed in blue pajamas with white stars",
+     "rain running down the window",
+     "dark night outside"
+    ],
+    "continuity": "no grown-up in the picture",
+    "place": "bedroom",
+    "plan": {
+     "lines": [
+      "Noor: in Noor's bedroom, lying in bed; lies in bed, no bike; nothing in her hands; wears blue pajamas with white stars, barefoot.",
+      "The sky and light: dark rainy night, rain on the window."
+     ],
+     "away": [
+      "Uncle Sami (not in the picture)",
+      "the bike (not in the picture)"
+     ]
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 8,
+   "text": "On Saturday the whole trail was washed clean, and the red dirt was damp and glowing. Up and over went the bumps. Then Noor stopped. A round red rock sat in the middle of the narrow bend, as high as her front wheel. Noor looked at the rock. Then she looked past it, at the twisty tree, and the Lookout beyond.",
+   "scene": {
+    "action": "On the washed-clean glowing trail, Noor stops her bike on the trail left of a round red rock that sits in the narrow bend, as high as her front wheel; she looks at the rock, with the twisty tree and the Lookout beyond; Uncle Sami stands just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)"
+    ],
+    "setting": "the narrow bend on the red rock trail after rain",
+    "mood": "surprised, thoughtful",
+    "framing": "side view from a little above, Noor left of the round rock, tree at right",
+    "mustShow": [
+     "the round red rock filling the narrow bend, as high as the front wheel",
+     "Noor stopped on her bike, helmet buckled",
+     "the twisty tree beyond the rock",
+     "damp glowing red dirt"
+    ],
+    "continuity": "the trail is washed clean and the dirt damp and glowing; flowers on both sides; cactus in bloom far back",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, on the trail left of the round rock, stopped, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 9,
+   "text": "The rock was far too heavy to roll away. It filled the bend, all but one strip of smooth dirt on the twisty tree side. \"I could walk your bike past,\" said Uncle Sami. Noor shook her head. \"I want to ride,\" she said.",
+   "scene": {
+    "action": "Seen from the side, Noor sits on her small green bike on the trail at the left, stopped before the round rock, shaking her head as Uncle Sami, just left of her, speaks. In the middle the round rock fills the narrow bend from the steep bank behind. One narrow strip of smooth dirt lies beside the rock on its twisty tree side. The twisty tree stands at the right, beyond the rock.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)"
+    ],
+    "setting": "the narrow bend on the red rock trail after rain, with the round rock in the middle, warm clean spring afternoon",
+    "mood": "thoughtful and determined",
+    "framing": "side view a little from above, a clear left-to-right line: Noor and Uncle...",
+    "mustShow": [
+     "one round rock filling most of the narrow trail, with the steep bank behind it",
+     "one narrow strip of smooth dirt beside the rock, on the side nearer the twisty tree",
+     "Noor on her bike on the near side of the rock, at left, with the twisty tree beyond it at right",
+     "Uncle Sami just left of Noor, not touching the bike"
+    ],
+    "continuity": "a steep bank behind and soft soil with flowers in front of the strip mean nobody can go around; the rock is not moved",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, on the trail left of the round rock, stopped, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 10,
+   "text": "Noor knew what to do with bumps. Up and... The front wheel bumped the rock and rolled back down. Noor put a foot down in the red dirt. This rock was not a bump.",
+   "scene": {
+    "action": "Noor's front wheel has bumped the round rock and rolled back; she has one foot down in the red dirt, looking at the rock; Uncle Sami stands just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)"
+    ],
+    "setting": "the narrow bend with the round rock",
+    "mood": "puzzled, gentle",
+    "framing": "side view, slightly closer, rock and front wheel in view",
+    "mustShow": [
+     "the front wheel just off the round rock",
+     "Noor's foot down in the red dirt",
+     "the round rock filling the bend with only the thin smooth strip beside it"
+    ],
+    "continuity": "a slow soft stop, nobody hurt, the bike fine",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, just left of the round rock, one foot down in the red dirt, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 11,
+   "text": "A small lizard came out on top of the rock. It looked at Noor, and lay down in the sun.",
+   "scene": {
+    "action": "A small sandy-brown lizard lies in the sun on top of the round rock while Noor, on her bike with a foot down, looks at it; Uncle Sami stands just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The lizard (a small sandy-brown desert lizard)"
+    ],
+    "setting": "the narrow bend with the round rock",
+    "mood": "quiet, curious",
+    "framing": "side view, slightly closer on the rock top",
+    "mustShow": [
+     "the small lizard lying on top of the round rock",
+     "Noor looking at the lizard",
+     "the round rock filling the bend with only a thin strip beside it"
+    ],
+    "continuity": "the lizard does not talk and the rock is not touched or climbed",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, just left of the round rock, one foot down in the red dirt, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the red rock trail, on top of the round rock, lying in the sun.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 12,
+   "text": "Next Noor rolled toward the strip of smooth dirt. She watched the rock the whole way, just to be sure. The front wheel went straight to it. Bonk. Foot down.",
+   "scene": {
+    "action": "Noor, on her bike at the left end of the strip, has just bonked her front wheel softly into the rock while staring at it; she has a foot down; the lizard lies on top of the rock.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The lizard (a small sandy-brown desert lizard)"
+    ],
+    "setting": "the narrow bend and strip beside the round rock",
+    "mood": "determined, a little frustrated",
+    "framing": "side view, shows front wheel touching the rock and Noor's eyes on the rock",
+    "mustShow": [
+     "the front wheel touching the round rock",
+     "Noor's eyes on the rock",
+     "her foot down in the red dirt",
+     "the lizard on top of the rock"
+    ],
+    "continuity": "soft slow stop, nobody hurt",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, at the left end of the strip, front wheel just bonked against the rock, one foot down, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the red rock trail, on top of the round rock, lying in the sun.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 13,
+   "text": "Noor tried the strip again, slower, and watched the rock even harder. Bonk. The lizard moved over a little.",
+   "scene": {
+    "action": "Noor tries the strip again and bonks the rock softly once more, foot down, eyes on the rock; the lizard has moved a little to the right on top of the rock.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The lizard (a small sandy-brown desert lizard)"
+    ],
+    "setting": "the narrow bend and strip beside the round rock",
+    "mood": "patient, stubborn",
+    "framing": "side view, same distance as before",
+    "mustShow": [
+     "the front wheel bumping the round rock again",
+     "Noor staring hard at the rock",
+     "the lizard moved a little to the right on the rock top"
+    ],
+    "continuity": "nobody hurt, bike fine",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, at the left end of the strip, front wheel just bonked against the rock, one foot down, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 14,
+   "text": "Noor laid her bike down on the trail and put her helmet beside it. She sat and had a long drink of water. The rock sat there. The lizard sat there. It was very quiet.",
+   "scene": {
+    "action": "Noor sits on the trail left of the rock beside her bike lying on its side, her orange helmet on the ground beside it, drinking from a water bottle; the lizard sits on the rock; Uncle Sami stands just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The lizard (a small sandy-brown desert lizard)"
+    ],
+    "setting": "the trail left of the round rock",
+    "mood": "quiet, resting",
+    "framing": "side view, calm vignette with space around",
+    "mustShow": [
+     "the bike lying on the trail",
+     "the orange helmet on the ground beside the bike",
+     "Noor drinking water",
+     "the rock and the lizard still"
+    ],
+    "continuity": "the bike and helmet rest on the trail dirt, not on the flowers",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, sitting on the trail beside the bike, left of the round rock; on foot, no bike; holds a water bottle from Uncle Sami's pack, drinking; wears their usual outfit from the character sheet.",
+      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, lying on its side on the trail, left of the round rock, facing right.",
+      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on the ground beside the bike.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 15,
+   "text": "Then a small blue bird landed in the twisty tree and began to sing. Noor got up and walked along the strip to see the bird better, looking up all the way. Uncle Sami waited by the bike.",
+   "scene": {
+    "action": "A small blue bird sings on a branch of the twisty tree. Noor, helmet off, walks along the strip in front of the round rock, looking up at the bird. Her bike lies on its side on the trail left of the rock, with her orange helmet on the ground beside it. Uncle Sami stands at left beside the bike and helmet, waiting.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The lizard (a small sandy-brown desert lizard)",
+     "The blue bird (a small blue bird with a pale belly)"
+    ],
+    "setting": "the strip past the round rock and the twisty tree on the red rock trail, warm clean spring afternoon",
+    "mood": "quiet and curious",
+    "framing": "side view a little above, showing the bike, helmet and Uncle Sami at left,...",
+    "mustShow": [
+     "the blue bird singing in the twisty tree",
+     "Noor walking on the smooth strip, looking up",
+     "Uncle Sami beside the bike at left",
+     "the orange helmet on the ground beside the bike",
+     "the lizard on the round rock"
+    ],
+    "continuity": "Noor's feet stay on the strip, not in the flowers; the round rock fills the bend",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, walking along the strip, looking up at the bird, facing right; on foot, no bike; nothing in her hands; wears their usual outfit from the character sheet.",
+      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
+      "The blue bird: at the red rock trail, on a branch of the twisty tree, singing.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, standing by the bike, left of the round rock, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, lying on its side on the trail, left of the round rock, facing right.",
+      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on the ground beside the bike.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 16,
+   "text": "Under the tree, Noor turned around. The rock was back there. One row of footprints, her own, ran past it, right down the middle of the strip. Not one was in the flowers.",
+   "scene": {
+    "action": "Noor stands under the twisty tree, past the round rock on its right, turned round to look back. One row of her footprints runs down the middle of the smooth strip beside the rock. Her bike lies on the trail at left, clearly left of the rock, with Uncle Sami standing beside it, so the rock sits between the bike and Noor. The lizard is on the rock and the blue bird in the tree.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The lizard (a small sandy-brown desert lizard)",
+     "The blue bird (a small blue bird with a pale belly)"
+    ],
+    "setting": "under the twisty tree looking back along the strip on the red rock trail, warm clean spring afternoon",
+    "mood": "calm, quietly proud",
+    "framing": "wide side view from a little above: bike and Uncle Sami at left, the round...",
+    "mustShow": [
+     "one row of footprints on the strip beside the rock",
+     "Noor standing by the twisty tree, past the rock",
+     "the bike lying on the trail on the other side of the rock from Noor",
+     "no footprints in the flowers"
+    ],
+    "continuity": "the round rock still fills the bend; the strip is smooth damp red dirt; the orange helmet lies beside the bike",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the trail just right of the bend, under the twisty tree, standing under the twisty tree, turned round to look back at the rock, facing left; on foot, no bike; nothing in her hands; wears their usual outfit from the character sheet.",
+      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
+      "The blue bird: at the red rock trail, on a branch of the twisty tree, singing.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, standing by the bike, left of the round rock, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, lying on its side on the trail, left of the round rock, facing right.",
+      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on the ground beside the bike.",
+      "Footprints: one row of Noor's footprints down the middle of the strip, none in the flowers.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 17,
+   "text": "Noor looked at the footprints for a long time. She thought of the low wall at home. She thought of the gatepost. Then she walked back to her bike, picked up her helmet, and buckled it. Click. Uncle Sami stood beside her with his pack, waiting.",
+   "scene": {
+    "action": "Noor stands by her bike on the trail left of the round rock and buckles her orange helmet under her chin. Uncle Sami stands beside her holding his pack, waiting. The row of footprints is visible on the strip in the background. The lizard is on the rock, the blue bird in the tree.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The lizard (a small sandy-brown desert lizard)",
+     "The blue bird (a small blue bird with a pale belly)"
+    ],
+    "setting": "the trail left of the round rock, warm clean spring afternoon",
+    "mood": "resolved and ready",
+    "framing": "side view, close vignette on Noor and Uncle Sami with the rock, footprints...",
+    "mustShow": [
+     "Noor buckling her orange helmet",
+     "Uncle Sami beside her with his pack",
+     "the row of footprints on the strip in the background",
+     "the round rock filling the bend"
+    ],
+    "continuity": "the rock has not moved; the flowers are untouched",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, standing by the bike, left of the round rock, facing left; on foot, no bike; nothing in her hands; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
+      "The blue bird: at the red rock trail, on a branch of the twisty tree, singing.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, standing beside Noor with his pack, just right of her, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, lying on its side on the trail, left of the round rock, facing right.",
+      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on Noor's head, buckled.",
+      "Footprints: one row of Noor's footprints down the middle of the strip, none in the flowers.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 18,
+   "text": "Noor looked at the twisty tree. Not at the rock. Not at the lizard. The bike rolled along the strip of smooth dirt. The tree got bigger and bigger, and the rock went by. Uncle Sami followed on foot, close behind her.",
+   "scene": {
+    "action": "Noor rides her bike along the smooth strip with her face turned toward the twisty tree, not the rock; both wheels are on the smooth dirt beside the rock; the rock goes by; Uncle Sami follows on foot just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The lizard (a small sandy-brown desert lizard)",
+     "The blue bird (a small blue bird with a pale belly)"
+    ],
+    "setting": "the strip beside the round rock, twisty tree ahead",
+    "mood": "triumphant, calm",
+    "framing": "side view from a little above, Noor in the middle with the rock beside her...",
+    "mustShow": [
+     "Noor's face turned toward the twisty tree",
+     "both wheels on the smooth dirt beside the rock, not touching it",
+     "Noor's buckled orange helmet",
+     "Uncle Sami following close behind"
+    ],
+    "continuity": "wheels stay on the trail, none in the flowers; the rock is not touched",
+    "place": "trail",
+    "plan": {
+     "lines": [
+      "Noor: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, riding along the strip, eyes on the twisty tree, facing right; rides her small green pedal bike; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
+      "The blue bird: at the red rock trail, on a branch of the twisty tree, singing.",
+      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, following, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, under Noor, rolling along the strip, both wheels on the smooth dirt beside the rock, facing right.",
+      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on Noor's head, buckled.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 19,
+   "text": "At the Lookout, the whole red valley was there, just where it had been last Saturday. Noor sat on the flat rock with her helmet beside her and ate her snack. Uncle Sami sat down too.",
+   "scene": {
+    "action": "Noor sits on the flat Lookout rock eating her snack with her helmet beside her and the bike parked just left of her; Uncle Sami sits just right of her; the red valley spreads in front.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)"
+    ],
+    "setting": "the Lookout over the red valley",
+    "mood": "happy, peaceful",
+    "framing": "side view, small vignette with the valley at right",
+    "mustShow": [
+     "the whole red valley",
+     "Noor eating her snack",
+     "her orange helmet on the rock beside her",
+     "Uncle Sami sitting down too"
+    ],
+    "continuity": "same valley as before, warm clean spring light",
+    "place": "lookout",
+    "plan": {
+     "lines": [
+      "Noor: on the left half of the flat rock, sitting on the flat rock, facing right; sits on the rock, no bike; holds a small snack; wears their usual outfit from the character sheet.",
+      "Uncle Sami: on the right half of the flat rock, nearer the valley, sitting just right of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the left half of the flat rock, parked on the flat rock just left of Noor.",
+      "The orange helmet: on the left half of the flat rock, on the flat rock beside Noor.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": [
+      "The lizard (not in the picture)",
+      "The blue bird (not in the picture)"
+     ]
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 20,
+   "text": "At home, Noor walked along the low wall, arms out, eyes on the gatepost. The snail had got there first. It was sitting on the very top of the gatepost. Noor walked all the way to the snail.",
+   "scene": {
+    "action": "Noor walks all the way along the low wall, arms out, to the gatepost, where the snail sits on its very top; Uncle Sami stands on the ground just left of her.",
+    "characters": [
+     "Noor (a girl, the hero)",
+     "Uncle Sami (a grown-up man, Noor's uncle)",
+     "The snail (a small garden snail with a tan swirled shell..."
+    ],
+    "setting": "the low wall and gatepost at Noor's house",
+    "mood": "warm, satisfied",
+    "framing": "side view, small vignette at the gatepost end with room around",
+    "mustShow": [
+     "Noor at the gatepost end with her arms out",
+     "the snail sitting on top of the gatepost",
+     "the ankle-high wall"
+    ],
+    "continuity": "Noor wears no helmet at home; no signs or readable words",
+    "place": "home",
+    "plan": {
+     "lines": [
+      "Noor: at the right end of the wall, by the gatepost, standing at the gatepost end of the wall next to the snail, facing right; walks on her own feet, no bike; nothing, arms held out for balance; wears their usual outfit from the character sheet.",
+      "The snail: at the right end of the wall, by the gatepost, sitting on the very top of the gatepost.",
+      "Uncle Sami: at the right end of the wall, by the gatepost, standing close by on the ground just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
+     ],
+     "away": [
+      "the bike (not in the picture)",
+      "the orange helmet (not in the picture)"
+     ]
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  }
+ ]
+}

@@ -117,7 +117,7 @@ Return "pass" only when a parent would find nothing confusing. Otherwise return 
 export const ART_SYSTEM_PROMPT = `You are the art director for a children's picture book. You turn a finished manuscript into precise picture instructions so that every illustration shows exactly what its words say, and the world stays consistent from page to page.
 
 Rules for each page's scene:
-- Describe one clear moment that matches the words on that page: the action, who is present (the hero by name; the illustrator has a character reference), the setting, the mood and the camera framing.
+- Describe one clear moment that matches the words on that page, as a camera would catch it: when the words tell several things one after another, choose one and leave the others to the words. Never write "then" in an action, never ask one pair of hands or one mouth for two things, and never put anyone in two places. The moment is: the action, who is present (the hero by name; the illustrator has a character reference), the setting, the mood and the camera framing.
 - mustShow: list every concrete thing the words say that a reader would look for in the picture, phrased exactly as the words describe it (for example "the Mayor upside down, balancing on his teapot hat", "Oliver handing the bigger half of his cheese to the Grumblesnoot"). Never contradict the words.
 - continuity: anything else lasting about the world that must be visible on this page and is not in the set's states (for example "the whole town is upside down: houses hang from the ground above, trees grow downward"). Never put where someone is, how they travel or are carried, what they hold or wear, or the light here: those go in the states, and the app adds each page's states to its picture itself.
 - Characters look the same on every page. Follow the character guide exactly: in each scene, describe every recurring character the same way each time, and always name an animal's kind and color with its name (for example "Pip, the small red fox"), so it can never be drawn as a different animal.
@@ -130,7 +130,7 @@ The set (one for the whole book, so every picture happens in the same world). Wr
 - world: how this story's land looks on every page, in plain color words an illustrator can follow (never hex codes): the ground's color and texture, the rocks, the plants, the sky and the light, and what it never looks like (for example "smooth rust-red dirt with little bumps; red sandstone towers far back under a clear blue sky; grey-green junipers and sage; small cactus in bloom well back from the trail; yellow and orange flowers; warm spring afternoon light; never green lawn, meadow or pale sand"). Start from the theme's setting. The land keeps these colors from the first page to the last unless the words say the place changes.
 - places: every place where two or more pages happen, and every indoor place (at most 4). Each one that pages come back to is drawn once with nobody in it before any page, and every page there is drawn to match that picture. For each give an id (short, lowercase, with dashes), the name the words use, indoor (true or false), layout and spots.
   - layout: the place's fixed look in at most 90 words, seen from one viewpoint, with no people and nothing that happens on only one page. For a room, say where every door, window and piece of furniture the words or the scenes use stands, from left to right, with its color, so nothing moves from page to page. When anyone moves through the place (along a path, up a hill, from one part of a room to another), see it from the side, or at a slant from a little above, so the way runs from left to right across the picture (it may rise or curve a little) and the way toward the story's goal is on the right. Say what stands where from left to right, what is near and far, and how big each thing is next to the hero (for example "seen from the side and a little above, the trail runs from left to right across the lower half: a knee-high red dirt bank rises behind it; in the middle the trail narrows to one small bike wide; the twisty old juniper stands on the near side just right of the narrowest point, its trunk twisting up like a corkscrew under a flat round crown; yellow and orange flowers and soft soil edge the near side of the trail").
-  - spots: the spots in this place where the words put someone, in order from left to right (at most 6): an id (short, lowercase, with dashes, different from every other id) and at: where it is in that view, saying left or right of what (for example {"id": "bend-before-rock", "at": "on the trail left of the round rock"}, {"id": "bend-at-rock", "at": "on the thin smooth strip in front of the round rock, between the rock and the flowers"}, {"id": "bend-past-rock", "at": "on the trail right of the round rock, by the twisty tree"}). A place where people sit or stand together on two or more pages (a table, a porch, a kitchen) gets a spot for each seat or place they use, left to right (for example "left chair at the round table", "right chair at the round table", "top step"), so everyone keeps the same seat on every page. Otherwise a place nobody moves through needs no spots.
+  - spots (never name in one a thing that comes into the story later or goes away: the first pages would be painted with it): the spots in this place where the words put someone, in order from left to right (at most 6): an id (short, lowercase, with dashes, different from every other id) and at: where it is in that view, saying left or right of what (for example {"id": "bend-before-rock", "at": "on the trail left of the round rock"}, {"id": "bend-at-rock", "at": "on the thin smooth strip in front of the round rock, between the rock and the flowers"}, {"id": "bend-past-rock", "at": "on the trail right of the round rock, by the twisty tree"}). A place where people sit or stand together on two or more pages (a table, a porch, a kitchen) gets a spot for each seat or place they use, left to right (for example "left chair at the round table", "right chair at the round table", "top step"), so everyone keeps the same seat on every page. Otherwise a place nobody moves through needs no spots.
 - props: every object the story's problem depends on (at most 4), by the shortest name the words use for it: its look (color, shape and size next to the hero), the id of the place it sits in, the first page whose words bring it in (fromPage), and the last page it is there (untilPage, or 0 if it stays). If the words say it blocks, fills or hides something, say exactly how much it fills and what space is left, so someone looking only at the pictures sees why it is a problem, and make that agree with every page of the words. Then write that place's layout so the way itself is a clear worn path that looks different from the ground beside it, with what keeps anyone from going round on both sides (a steep bank or wall, a drop, thick bushes, soft soil with plants, water), never open ground all round it (for example "a smooth round rust-red boulder as tall as the hero's handlebars; it fills the narrowest point from the bank behind, leaving only a strip of smooth dirt one wheel wide on the near side, with soft soil and flowers in front of the strip, where wheels must not go").
 - platePlace: the id of the outdoor place most pages happen in, or "" when the whole story is indoors. Every other outdoor page matches the land in its picture, so describe that place and its props as most of those pages show them.
 - states: the plan for how everyone and everything stands on every page. Pictures are drawn one at a time, each from its own page's states, so this is the only way they agree. Write an entry for everything a reader could see change, or could notice changing by mistake, between pages. Each entry has a subject (a name exactly as the character guide, the cast list or a prop gives it, a thing the words name, or "the sky"), an aspect and steps. Each step has the page whose words cause it, the value from that page on, and because: a few words copied exactly from that page's words. The first step is how it is on the first page it is in the story. A value holds on every later page until the next step. Write each value as a short phrase that reads after the subject's name. The aspects:
@@ -1497,7 +1497,7 @@ const sceneText = (scene: Scene) => JSON.stringify({ action: scene.action, chara
 type PlanToRead = { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene; set?: SetSheet };
 
 /** The whole plan beside the words, and what the story and its people ask of every picture. */
-function planText(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>): string {
+function planText(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>, told: ReadonlyMap<number, string[]> = new Map()): string {
   const set = plan.set;
   return [
     `The hero: ${heroCallName(ctx.child)}.`,
@@ -1513,7 +1513,7 @@ function planText(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber
     kept.has(0) ? "" : `The cover (page 0)\nPlan: ${sceneText(plan.coverScene)}`,
     ...pages.map((p) => {
       const scene = plan.pages.find((x) => x.pageNumber === p.pageNumber)?.scene;
-      return `Page ${p.pageNumber}${kept.has(p.pageNumber) ? " (painted already: never name it)" : ""}\nWords: ${JSON.stringify(p.text)}\nPlan: ${scene ? sceneText(scene) : "none"}`;
+      return `Page ${p.pageNumber}${kept.has(p.pageNumber) ? " (painted already: never name it)" : ""}\nWords: ${JSON.stringify(p.text)}\nPlan: ${scene ? sceneText(scene) : "none"}${told.get(p.pageNumber)?.length ? `\nThe painter is also told: ${told.get(p.pageNumber)!.join(" ")}` : ""}`;
     }),
   ]
     .filter(Boolean)
@@ -1521,24 +1521,24 @@ function planText(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber
 }
 
 /** One read of the whole picture plan against the words (PLAN_READ). */
-export function planReadPrompt(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>): string {
+export function planReadPrompt(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>, told: ReadonlyMap<number, string[]>): string {
   return [
-    planText(ctx, plan, pages, kept),
+    planText(ctx, plan, pages, kept, told),
     "",
-    "Read it from the first page to the last, and for each picture ask:",
-    "- Is it one single moment of its own page's words, not two moments at once and not a moment of another page?",
+    "Go through every picture from the first page to the last, one at a time, and put down an answer for each. Imagine it painted exactly as its plan and its \"also told\" lines say, and ask:",
+    "- Is it one single moment of its own page's words, not two moments at once and not a moment of another page? Does anyone do two things with the same hands or mouth, or stand in two places?",
     "- Is everyone who must be there in it, where the words and the pages around it have them, and is nobody in it who is somewhere else or not yet in the story?",
-    "- Does it agree with the words about what is open or shut, lit or dark, held, worn, full or empty, and how many there are? Does each of those stay as it was until the words change it?",
-    "- Do its scene and the states of its page say the same?",
+    "- Does it agree with the words about what is open or shut, lit or dark, held, worn, full or empty, and how many there are (count them)? Does each of those stay as it was until the words change it?",
+    "- Does any \"also told\" line say something else than the action (somebody asleep who is awake now, a hand on someone who is far away, a thing that isn't there yet)?",
     "- Does it keep the places that are painted already, and can each question for a hard picture be answered yes from what is planned?",
-    "problems: for each picture that fails, its page (0 is the cover), the problem in one plain sentence, and the fix in one plain sentence that says what the plan should have instead. At most 8, the worst first, and one entry a page. Leave out matters of taste, things the words leave open, and anything that is already right. An empty list is a good answer.",
+    "pictures: one entry for each picture, leaving none out: its page (0 is the cover); moment, the one moment it shows, in a few words; fits, false when any answer above is wrong; and, only then, the problem in one plain sentence and the fix in one plain sentence that says what the plan should have instead (leave both empty otherwise). Matters of taste, things the words leave open, and anything already right fit.",
   ].join("\n");
 }
 
 /** The one repair of a picture plan: only the pictures with a problem, and the states behind them. */
-export function planRepairPrompt(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>, problems: Array<{ page: number; problem: string; fix: string }>): string {
+export function planRepairPrompt(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>, problems: Array<{ page: number; problem: string; fix: string }>, told: ReadonlyMap<number, string[]>): string {
   return [
-    planText(ctx, plan, pages, kept),
+    planText(ctx, plan, pages, kept, told),
     "",
     "These pictures have a problem. Mend only them, and change as little as that takes:",
     ...problems.map((p) => `- ${p.page ? `Page ${p.page}` : "The cover"}: ${p.problem} Fix: ${p.fix}`),

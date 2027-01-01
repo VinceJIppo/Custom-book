@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyPlans, coverPlan, firstOption, freshScene, normalizeStates, offersChoice, planPages, stateProblems, stepAt, type PlanNames } from "@/lib/books/state";
+import { applyPlans, carriedOn, coverPlan, firstOption, freshScene, normalizeStates, offersChoice, planPages, stateProblems, stepAt, type PlanNames } from "@/lib/books/state";
 import { MAX_STATE_TRACKS, RawSetSheetSchema, SetSheetSchema, StateTrackSchema, type Scene, type SetSheet, type StateStep, type StateTrack } from "@/lib/schemas/story";
 import { log } from "@/lib/log";
 import { db } from "@/lib/db";
@@ -530,5 +530,31 @@ describe("people stay in the picture", () => {
     const pages = [scene(family), scene(family)].map((s, i) => ({ pageNumber: i + 1, scene: s }));
     const problems = stateProblems(porch(), pages, words, who);
     expect(problems).toContain('Dad is with others in the porch on 2 pages but has no where: give the porch spots for its seats (for example "left chair at the table", "top step") and give Dad a where at their seat, so they keep it on every page.');
+  });
+});
+
+describe("what one page's line still says on the next", () => {
+  it.each([
+    // From real plans: each of these was told to every page until the next step, against that page's words.
+    ["state", "calm, nosing Elsie's pockets", ""],
+    ["state", "very happy, looking at a snack in the fridge", ""],
+    ["state", "sleepy, muddy to the knees", "muddy to the knees"],
+    ["where", "asleep in the mustard armchair with eyes closed", ""],
+    ["where", "carrying Rosie past the row of hooks, just left of Mama", "just left of Mama"],
+    ["where", "standing by the lamp, turning it down low", "standing by the lamp"],
+    ["where", "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug", "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug"],
+    ["holds", "nothing, one hand resting on Toffee's neck", "nothing"],
+    ["holds", "holds nothing, two pegs in her coat pocket", "holds nothing, two pegs in her coat pocket"],
+    ["wears", "wears blue pajamas, barefoot", "wears blue pajamas, barefoot"],
+  ] as const)("%s: %s", (aspect, value, left) => {
+    expect(carriedOn(aspect, value, true)).toBe(left);
+    expect(carriedOn(aspect, value, false)).toBe(value);
+  });
+
+  it("is said in full on its own page and left out on the next", () => {
+    const set = { world: "green hills", places: [{ id: "yard", name: "the yard", indoor: false, layout: "a yard", spots: [] }], props: [], platePlace: "yard", states: [{ subject: "Theo", aspect: "state", steps: [step(1, "wet, yawning")] }] } as unknown as SetSheet;
+    const pages = [1, 2].map((n) => ({ pageNumber: n, scene: scene(n, { place: "yard" }) }));
+    const r = applyPlans({ pages, coverScene: scene(1), set }, [1, 2].map((n) => ({ pageNumber: n, text: "Theo stood in the yard." })), names);
+    expect(r.pages.map((p) => p.scene.plan!.lines)).toEqual([["Theo: wet, yawning."], ["Theo: wet."]]);
   });
 });

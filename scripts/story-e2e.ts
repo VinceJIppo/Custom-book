@@ -14,6 +14,7 @@
  * --keep   an earlier run's --out folder: its drawings of people, places, clothes and made-up characters (and
  *          first pages that aren't chosen) are copied for $0, unless what is asked for changed since
  * --words  an earlier result.json: keeps its words and family, and only plans the pictures again
+ * --plans-again with --words: its picture plan is kept too, and only gets the app's read and mend of the plan
  * --read-again  with --words: the words get the app's last read first, which may mend single sentences
  * --paint  a result.json saved with --until plans: keeps its words, family and picture plans and paints only
  *          --pages (0,5,9: 0 is the cover), each --times (2), from the same drawings of people, places and
@@ -32,7 +33,7 @@ import { parseArgs } from "node:util";
 const read = (file?: string) => (file ? JSON.parse(fs.readFileSync(file, "utf8")) : undefined);
 
 async function main() {
-  const { values } = parseArgs({ options: { story: { type: "string" }, until: { type: "string", default: "plans" }, max: { type: "string", default: "2" }, out: { type: "string" }, "first-pages": { type: "boolean" }, people: { type: "string" }, keep: { type: "string" }, paint: { type: "string" }, words: { type: "string" }, "read-again": { type: "boolean" }, pages: { type: "string", default: "" }, times: { type: "string", default: "2" } } });
+  const { values } = parseArgs({ options: { story: { type: "string" }, until: { type: "string", default: "plans" }, max: { type: "string", default: "2" }, out: { type: "string" }, "first-pages": { type: "boolean" }, people: { type: "string" }, keep: { type: "string" }, paint: { type: "string" }, words: { type: "string" }, "read-again": { type: "boolean" }, "plans-again": { type: "boolean" }, pages: { type: "string", default: "" }, times: { type: "string", default: "2" } } });
   if (!values.story || !values.out) throw new Error("Pass --story <id> and --out <folder>.");
   // After the settings are read: these read them as they load.
   const { runStory } = await import("../lib/samples/storyRun");
@@ -47,6 +48,7 @@ async function main() {
     paint: read(values.paint),
     words: read(values.words),
     readAgain: values["read-again"],
+    plansAgain: values["plans-again"],
     keep: values.keep,
     pages: values.pages.split(",").filter(Boolean).map(Number),
     times: Number(values.times),
