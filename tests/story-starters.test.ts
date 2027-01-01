@@ -31,12 +31,13 @@ describe("a base story's own settings", () => {
 
   it("give the book its slow opening, and the setup plan is told so", async () => {
     const moon = ctxFor("telling-the-moon");
-    expect(openingPagesFor(moon)).toBe(6);
+    expect(openingPagesFor(moon)).toBe(8);
     const outline = (await new MockStoryProvider().generateOutline(moon)).value;
     const prompt = setupPrompt(moon, outline);
-    expect(prompt).toMatch(/Plan the opening: pages 1 to 6\./);
+    expect(prompt).toMatch(/Plan the opening: pages 1 to 8\./);
     expect(prompt).toMatch(/opens slowly on purpose/);
     const giant = ctxFor("giant-who-flipped-the-board");
+    delete giant.theme.starters![0].openingPages; // a story that names no slow opening
     expect(openingPagesFor(giant)).toBe(5); // a quarter of 20 pages
     expect(setupPrompt(giant, (await new MockStoryProvider().generateOutline(giant)).value)).not.toMatch(/opens slowly on purpose/);
   });
@@ -60,6 +61,6 @@ describe("a base story's own settings", () => {
     const p = new MockStoryProvider();
     const cup = ctxFor("where-is-big-cup");
     const setup = (await p.planSetup((await p.generateOutline(cup)).value, cup)).value;
-    expect(setup.openingPages).toHaveLength(6);
+    expect(setup.openingPages).toHaveLength(8);
   });
 });
