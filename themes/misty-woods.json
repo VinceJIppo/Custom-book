@@ -6,18 +6,18 @@
     2,
     8
   ],
-  "pitch": "On a spring morning walk through the little wood near home, the child picks up one fallen treasure at every turn of the path, the way they always do. On the way back a soft white fog rolls in, every path looks the same, and the grown-up is not sure which way is home.",
-  "setting": "A small wood near home on a misty spring morning: a winding dirt path, a wooden footbridge over a little stream, a mossy fallen log, a tall pine, a white birch with curling bark, an old stone wall, ferns and spring wildflowers, and soft white fog that hides everything beyond a few trees. At the wood's edge is the family's own back gate.",
+  "pitch": "On a spring morning walk through the little wood near home, the child picks up one fallen treasure at every turn of the path, the way they always do. When it is time to go home a soft white fog rolls in, every path looks the same, and the grown-up is not sure which way is home.",
+  "setting": "A small wood near home on a misty spring morning: a winding dirt path from the family's own back gate to a wooden footbridge over a little stream, then a mossy fallen log, then a tall pine with pinecones all around it, and last an old stone wall where three paths meet; ferns and spring wildflowers, and soft white fog that hides everything beyond a few trees.",
   "supportingCast": [],
   "storyBeats": [
-    "a windowsill of treasures from every walk",
+    "a windowsill of treasures in a row from every walk",
     "a morning walk into the woods",
     "one fallen treasure at every turn",
     "a soft white fog rolls in at the stone wall",
     "every path looks the same",
     "the path that looks right ends at a bramble patch",
     "a sound that seems to come from everywhere",
-    "the treasures remember the way",
+    "the treasures in a row on the wall, and the last one first",
     "leading the way home turn by turn",
     "the fog lifts at the back gate"
   ],
@@ -37,11 +37,11 @@
     "the fog is soft and pretty, never spooky: nothing hides in it and nobody is ever in danger",
     "everyone stays together holding hands; the grown-up stays calm and treats the fog as a puzzle to solve together, and nobody is ever called lost",
     "the child keeps only fallen things (a feather, a pinecone, a pebble), never flowers or living plants",
-    "no phones or maps: this is a quiet walk, and the child's own noticing finds the way"
+    "no phones or maps, and no signs in the wood"
   ],
   "familyParts": {
     "grownUp": "Walks hand in hand with the child, honestly says they are not sure of the way, and lets the child lead everyone home.",
-    "youngerChild": "Gets tired and worried in the fog, so the child holds their hand and gives them a treasure to carry.",
+    "youngerChild": "Gets tired in the fog, so the child holds their hand and gives them a treasure to carry on the way home. Puts it back in the row on the windowsill at the end.",
     "olderChild": "Walks beside the child and is the first to say 'you lead', trusting the child's treasures to find the way.",
     "withoutGrownUp": "A grown-up walks hand in hand with the child the whole time: say only 'a grown-up' and show them from behind or just their hand holding the child's."
   },
@@ -53,7 +53,115 @@
       "trait": "Independence",
       "whimsy": 2,
       "voice": "quiet-wisdom",
-      "idea": "On a morning walk the child picks up one fallen treasure at each turn, as they always do (shown at the start): a pebble at the stream, a feather at the mossy log, a pinecone under the tall pine. At the stone wall a soft fog rolls in, every path looks the same, and the grown-up isn't sure of the way. The child picks the path that looks right, but it ends at a bramble patch they never passed. Listening for the stream fails too: in fog, sound comes from everywhere. Then the child empties their pocket. The pinecone came last, so the tall pine comes first, then the log, then the stream, and home."
+      "idea": "The child picks up one fallen treasure at each turn of every walk and lays them in a row at home, first one first (shown at the start). Today: a pebble at the stream, a feather at the mossy log, a pinecone under the tall pine. At the stone wall a soft fog rolls in. Three paths look the same, and the grown-up isn't sure of the way. The path that looks right ends at brambles. Listening for the stream fails too: it seems to come from everywhere. Then the child lays the treasures in a row. The pinecone came last, so the tall pine comes first, then the log, then the stream, and home.",
+      "openingPages": 7,
+      "plan": {
+        "pages": [
+          "On the child's windowsill there is a long row of treasures: an acorn, an empty snail shell, and a stick that looks a bit like a duck.",
+          "They all come from walks. The child picks up one treasure at every turn of the path, and at home they go in the row in the order they were found. First one first.",
+          "One spring morning the child and a grown-up walk out of the back gate and into the little wood, hand in hand. The child's pocket is empty.",
+          "The first turn is at the stream, by the wooden footbridge. The child picks up a smooth, round pebble, and it goes into the pocket.",
+          "The second turn is at a fallen log, all green with moss. The child picks up a gray feather and tests it on one nose. Achoo! Into the pocket.",
+          "The third turn is under the tall pine. Pinecones are lying all over the path. The child looks at nearly every one of them, and picks one.",
+          "The path ends at an old stone wall. The child and a grown-up walk along it, counting snails. They count seven. The snails are not in a hurry, and nobody else is.",
+          "When they look up, a soft white fog has come in. The far trees are gone. Only the wall and the nearest trees are still there.",
+          "Three paths go from the wall into the white, and they all look the same. A grown-up looks at each one. \"I'm not sure which one is ours.\"",
+          "The child picks the middle path, because it looks right. Off they go along it, hand in hand, into the soft white fog.",
+          "The middle path ends at a big bramble patch. \"We never met you,\" the child tells the brambles. They turn around and walk back to the stone wall.",
+          "At the wall they stand still and listen for the stream. Trickle, trickle. It sounds in front. It sounds behind. The child points both ways at once.",
+          "They sit down on the low stone wall. It is very quiet. The child puts a hand in the pocket, and something prickly is in there. It is the pinecone.",
+          "The child takes out the treasures and lays them in a row on the wall, just like on the windowsill. First the pebble, then the feather, then the pinecone.",
+          "The child touches the last one in the row. \"The pinecone was last, so the tall pine is first.\" The child looks at the paths. Only one of them has pinecones on it.",
+          "The treasures go back into the pocket. \"This way,\" says the child, and leads a grown-up by the hand from pinecone to pinecone, until the tall pine comes out of the fog.",
+          "After the pinecone, the feather. The child looks past the pine for something long and green and low. There it is in the white: the mossy log.",
+          "After the feather, the pebble. The child leads on past the log, and there is the stream, and the wooden footbridge. Their feet go bump, bump, bump across it.",
+          "On the other side the fog is getting thin, and the sun comes through. There is the back gate, just where they left it.",
+          "At home the child puts three more treasures in the row on the windowsill: pebble, feather, pinecone. \"Which way is lunch?\" asks a grown-up. \"This way,\" says the child."
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "On {child}'s windowsill there was a long row of treasures. There was an acorn. There was an empty snail shell. There was a stick that looked a bit like a duck, if you stood in the right place."
+          },
+          {
+            "page": 12,
+            "text": "They stood very still and listened for the stream. Trickle, trickle. It was in front of them. Trickle, trickle. It was behind them. {child} pointed both ways at once."
+          },
+          {
+            "page": 20,
+            "text": "{child} put three more treasures in the row on the windowsill. First the pebble, then the feather, then the pinecone. \"Which way is lunch?\" asked {grownup}. \"This way,\" said {child}."
+          }
+        ],
+        "notes": [
+          "Until page 13 nobody says that the treasures could show the way. Tell the order on page 2 as a plain habit.",
+          "Two tries fail: the middle path, then listening. For little ones, page 12 can be one short line.",
+          "The order never changes. Going in: stream, log, pine, wall. Going home: pine, log, stream, gate.",
+          "A grown-up is beside the child on every page in the wood, hand in hand when they walk. Nobody says the word lost."
+        ],
+        "mustSay": [
+          {
+            "page": 2,
+            "any": [
+              "row",
+              "order"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 4,
+            "any": [
+              "pebble"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 5,
+            "any": [
+              "feather"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 6,
+            "any": [
+              "pinecone"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 15,
+            "any": [
+              "pine"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "this way"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 9,
+          "ask": [
+            "Are there exactly three paths going from the wall into the fog?",
+            "Does white fog hide the far ends of all three paths?",
+            "Is the child right beside a grown-up, or holding a grown-up's hand?"
+          ]
+        },
+        {
+          "page": 14,
+          "ask": [
+            "Are exactly three treasures lying in a row on the stone wall?",
+            "Is the gray feather in the middle of the row?",
+            "Is the round pebble at one end of the row and the pinecone at the other end?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 1,
