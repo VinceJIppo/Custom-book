@@ -4,7 +4,7 @@
  */
 import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
 import { petBibleText, type CharacterBible, type TextZone } from "../../schemas/story";
-import type { CharacterSheetRequest, IllustrationRequest, SceneSet } from "./types";
+import { referenceImages, type CharacterSheetRequest, type IllustrationRequest, type SceneSet } from "./types";
 import { HAIR_LENGTHS, type HairLength } from "../../schemas/child";
 
 export const STYLE_DESCRIPTIONS: Record<ArtStyle, string> = {
@@ -122,7 +122,19 @@ export function retiredLine(name: string, retired: string | undefined): string {
 
 /** The family lineup's place among the attached images: after the hero's sheet and the cast's own sheets. */
 const lineupIndex = (req: IllustrationRequest) => (req.characterRef ? 1 : 0) + (req.cast ?? []).filter((c) => c.image).length;
-const ordinal = (i: number) => ["first", "second", "third", "fourth", "fifth", "sixth"][i] ?? `#${i + 1}`;
+const ordinal = (i: number) => ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"][i] ?? `#${i + 1}`;
+
+/**
+ * Anyone also sent in their usual clothes, because the parent's note says something about clothes (lib/books/references.ts
+ * aboutClothes). images: how many pictures the request has; those drawings are the last of them.
+ */
+function usualLines(req: { childName: string; heroUsual?: unknown; cast?: Array<{ name: string; usual?: unknown }> }, images: number, asks: string): string[] {
+  const who = [...(req.heroUsual ? [req.childName] : []), ...(req.cast ?? []).filter((c) => c.usual).map((c) => c.name)];
+  return who.map(
+    (name, i) =>
+      `The ${ordinal(images - who.length + i)} attached image shows ${name} in ${name}'s usual clothes. In this part of the story ${name} wears what ${name}'s earlier drawing shows. Take the clothes from this one only if ${asks} asks for the usual clothes, or for what ${name} wears over them to come off; if it says something they wear is missing, marked or wrong, keep the clothes of the earlier drawing and put that right.`,
+  );
+}
 
 /** What the family lineup picture is and how to read it (lib/images/lineup.ts). */
 export function lineupLine(req: IllustrationRequest): string {
@@ -291,6 +303,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     // A whole-book check's correction (lib/jobs/handlers/bookCheck.ts), kept apart from the parent's note.
     req.fix ? `Correction for this redraw (a look at the whole book found that this page did not fit the pages around it; the correction agrees with this page's plan): ${req.fix}` : "",
     noteLine(req, withPlan),
+    ...usualLines(req, referenceImages(req).length, "the parent's note"),
     "Keep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.",
     NO_TEXT_RULE,
     SAFETY_RULE,
@@ -515,7 +528,7 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string }> }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; heroUsual?: unknown; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string; usual?: unknown }> }): string {
   // Other people's drawings come after the picture and the hero's sheet.
   const first = opts.hasCharacterRef ? 2 : 1;
   const cast = opts.cast ?? [];
@@ -530,6 +543,7 @@ export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; ch
     }),
     cast.length ? `${cast.length === 1 ? "That drawing is" : "Those drawings are"} for likeness only: never copy ${cast.length === 1 ? "its" : "their"} white background or standing pose.` : "",
     `Requested change: ${opts.instruction}`,
+    ...usualLines(opts, first + cast.length + (opts.heroUsual ? 1 : 0) + cast.filter((c) => c.usual).length, "the requested change"),
     opts.keep ? `Keep the place and the land exactly as they are in the first image unless the requested change is about them: ${noEndDot(opts.keep)}.` : "",
     // Whatever the change asks for, a newborn hero stays a newborn.
     heroBabyRule(opts),
