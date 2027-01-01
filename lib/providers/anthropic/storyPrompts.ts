@@ -1166,6 +1166,7 @@ For each one:
 - Say who someone is from what you are told about them. When you are not told how they are related, don't guess a relation and never say an age: show it ("Sam, who was smaller than Nell and did everything she did, squeezed in").
 - When "she", "it" or "there" was the trouble, say the name or the thing. When it was the day, say when ("The very next morning").
 - When the question is why the sentence is there at all, or whose hand or voice it is, and no other page needs it, cut it. Cut a sentence that only explains what the page shows.
+- Keep it short and easy to say. Never answer with "because" or "for": put the fact in plainly, or change the line so the question doesn't come up.
 - Use only facts from the words, the people and the plan below. Bring in nothing new that a later page would need to know. Give no secret away before its page. Explain no joke and name no lesson. Never use a long dash.
 - Set cut to true only for a sentence that singles out someone or something no other page needs, or only explains, when the page reads whole and every "she", "he" and "it" is still clear without it.
 - Leave better empty and cut false when the sentence can't be put right this way, or is right as it is because the plan needs it: then it stays as it was.`;
