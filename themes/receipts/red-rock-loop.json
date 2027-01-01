@@ -3,9 +3,9 @@
   "kind": "live",
   "hash": "4be24e6026d985395432ccff060deab0585a555ecc29c462e41811c097336d99",
   "result": "parked",
-  "commit": "197b280f9612",
+  "commit": "61badea0de0c",
   "date": "2027-01-01",
-  "reason": "Words passed (9.0). Its hard pages passed only on the fourth painting, and three tries is the limit. Its whole picture plan was not read by the judges.",
+  "reason": "The owner put this version live on 2027-01-01, with small picture faults left. Words passed (9.0). Its hard pages passed only on the fourth painting, and three tries is the limit. Its whole picture plan was not read by the judges.",
   "parts": {
     "freeChecks": {
       "status": "not run",

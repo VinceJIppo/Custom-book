@@ -3,9 +3,9 @@
   "kind": "live",
   "hash": "a1feec57ee63d5a8bcd2838917f9ebc39cd852573040a8a66cdbe04ce33af4f2",
   "result": "parked",
-  "commit": "197b280f9612",
+  "commit": "61badea0de0c",
   "date": "2027-01-01",
-  "reason": "Words passed (8.83) and both hard pages passed. Set aside because the picture plan still has faults on pages 1, 11, 16 and 20 after three tries, such as a big child coming out of a small closed door.",
+  "reason": "The owner put this version live on 2027-01-01, with small picture faults left. Words passed (8.83) and both hard pages passed. Left: the picture plan still has faults on pages 1, 11, 16 and 20 after three tries, such as a big child coming out of a small closed door.",
   "parts": {
     "freeChecks": {
       "status": "not run",

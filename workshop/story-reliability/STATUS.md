@@ -29,7 +29,7 @@ Read this first, then `PLAYBOOK.md`. Newest decisions are at the bottom of each 
 ## Stories
 Page plans (average of three readers, mark 8.5): best seat 9.0, breezy 9.0, hens 9.0, snow 9.0, frosty 9.0, giant 8.67, hearthlight 9.0, kettle 8.83, low tide 8.83, misty 9.17, paddock 9.0, pinecone 9.0, plumtree 9.0, red rock 9.17, sunny 9.0, moon 8.67, welcome 8.83, big cup 9.0, wishing 8.83. The Littlest Hat has approved words.
 
-**Where each story stands:** `passed/` has the two that passed, and `park.json` has the plain reason for each of the other 18. `tools/receipts.sh` writes all 20 receipts from them.
+**Where each story stands:** `passed/` has the two that passed, `owner-approved.json` the eight the owner put live with small picture faults left, and `park.json` the plain reason for each of the other ten. `tools/receipts.sh` writes all 20 receipts from them.
 
 Changed by the plans, for the report: Hearthlight is now one long night (the sun rises when the Home Lantern is lit). Big Cup's "knife" became "the flat edge of a spatula" (word filter). Best Seat's "He was the big brother" became "the big one" (family-word rule). The Moon's window seat is in the hall. Ranger Fernsby has been the ranger for one week.
 
@@ -43,7 +43,13 @@ Changed by the plans, for the report: Hearthlight is now one long night (the sun
 
 - Run 22, asked for by the owner: the red door written once each way and judged blind. New 8.25, old 7.25, and 6 of 6 readers chose the new one. Written in one go it still misses the usual mark (`compare/RESULT.md`). Total spent: $48.17.
 
+## Release 2 (2 of 4 used)
+- 3ca9268, 2027-01-01 20:36 UTC: one fix in `lib/books/lastRead.ts` and its test. A mend can no longer leave the same six words said twice. Live and healthy after it: the site's pages answer, the worker started.
+- Before it, the "Voice and stories workshop" session put eight more stories live (3548fdd), which it recorded as approved by the owner. They were kept. Ten live stories now use the last read.
+- Tests on that exact version: 3,235 unit tests passed, types, lint and build clean. The browser tests did not all pass in one go on this computer. The first run ran out of memory (run them six files at a time). In the second, six failed: four passed when run alone. The delete test needed a fresh test database (531 old test children made the home page take over 5 seconds), and then passed 10 of 10. Its neighbour failed 1 of 10 because the test opens the "Delete this book" section before the page's code is ready. The print test had a longer wait here (about 149 seconds against a limit of 150). None of these was changed in the repository.
+
 ## Next
-- Any later release: hold back the 18 others (`git checkout origin/<live> -- themes/<file>.json`, then `tools/receipts.sh`), test, merge, check the site, then undo the hold on this branch.
+- Start no more paid work: the money is spent ($48.17).
+- Any later release: hold back the ten set aside (`git checkout origin/<live> -- themes/<file>.json`, then `tools/receipts.sh`), test, merge, check the site, then undo the hold on this branch.
 - To go on later: about $1 to $2 a story for the ones set aside. Once five have passed, `STORY_STEPS` can become "all".
 - After any change to a live theme file: `npm run story-receipt -- --refresh`.

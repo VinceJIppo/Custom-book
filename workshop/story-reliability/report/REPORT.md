@@ -1,19 +1,19 @@
 # Story Report
 
-2 of the 20 stories passed every check. The other 18 are unchanged for parents. No story was hidden. The pictures are in `before-and-after.jpg`.
+2 of the 20 stories passed the checks of their parts. Eight more missed a mark and are live with their new plans because the owner approved them on 2027-01-01. The other ten are unchanged for parents. No story was hidden. Written new in one go, The Rescue at the Red Door has not passed yet: readers still stop on one line of page 8. The pictures are in `before-and-after.jpg`.
 
 | Story | Result | Why |
 |---|---|---|
 | The Littlest Hat | Passed | The baby faces the back of the car. The approved words are unchanged. |
 | The Rescue at the Red Door | Passed | Words passed (9.0). The gap by the steps is now a fixed picture. |
-| One Treasure at Every Turn | Set aside | Words passed (8.83) and both hard pages passed. Set aside because the picture plan still has two faults after three tries: on page 12 Hugo must point both ways with one hand, and on page 15 two moments are joined. |
-| The Monster of Pinecone Pond | Set aside | Words passed (8.5) and both hard pages passed. Set aside because the picture plan still joins two moments on page 7 (the bucket and the song) and page 15 (the giggle and the freeze) after three tries. |
-| Luma's Lost Glow | Set aside | Words passed (8.83) and both hard pages passed. Set aside because the picture plan still has faults on pages 1, 11, 16 and 20 after three tries, such as a big child coming out of a small closed door. |
-| Eyes on the Twisty Tree | Set aside | Words passed (9.0). Its hard pages passed only on the fourth painting, and three tries is the limit. Its whole picture plan was not read by the judges. |
-| A Puddle Full of Sky | Set aside | Words passed (9.0). Page 15 failed three times: in one of two paintings a judge saw the puddle's water above the feet of the boots. |
-| A Superpower Called Helping | Set aside | Words passed (9.0). Page 20 failed three times: the note hangs from a thread where it should stick out of the hole. |
-| Telling the Moon | Set aside | Words passed (8.67). Page 16 failed three times: in one of two paintings the row of moons runs over two walls. |
-| The Little Plant at Big School | Set aside | Words passed (9.0). Page 12 failed three times: in one of two paintings Minh looks above the plant. |
+| One Treasure at Every Turn | Missed a mark, live by the owner's choice | Words passed (8.83) and both hard pages passed. The picture plan still has two faults after three tries: on page 12 Hugo must point both ways with one hand, and on page 15 two moments are joined. |
+| The Monster of Pinecone Pond | Missed a mark, live by the owner's choice | Words passed (8.5) and both hard pages passed. The picture plan still joins two moments on page 7 (the bucket and the song) and page 15 (the giggle and the freeze) after three tries. |
+| Luma's Lost Glow | Missed a mark, live by the owner's choice | Words passed (8.83) and both hard pages passed. The picture plan still has faults on pages 1, 11, 16 and 20 after three tries, such as a big child coming out of a small closed door. |
+| Eyes on the Twisty Tree | Missed a mark, live by the owner's choice | Words passed (9.0). Its hard pages passed only on the fourth painting, and three tries is the limit. Its whole picture plan was not read by the judges. |
+| A Puddle Full of Sky | Missed a mark, live by the owner's choice | Words passed (9.0). Page 15 failed three times: in one of two paintings a judge saw the puddle's water above the feet of the boots. |
+| A Superpower Called Helping | Missed a mark, live by the owner's choice | Words passed (9.0). Page 20 failed three times: the note hangs from a thread where it should stick out of the hole. |
+| Telling the Moon | Missed a mark, live by the owner's choice | Words passed (8.67). Page 16 failed three times: in one of two paintings the row of moons runs over two walls. |
+| The Little Plant at Big School | Missed a mark, live by the owner's choice | Words passed (9.0). Page 12 failed three times: in one of two paintings Minh looks above the plant. |
 | The Best Seat in the House | Set aside | The words failed three times (8.33): the last page says what the story means. |
 | Where Is Big Cup | Set aside | The words scored 8.5, and after three tries one sentence on page 2 still stopped two of three readers because it says four red cups twice. |
 | The Last Hen Home | Set aside | The words scored 9.0, and after three tries one sentence on page 11 still stopped two of three readers. |
