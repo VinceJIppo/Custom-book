@@ -1,0 +1,18 @@
+{
+ "number": 5,
+ "jobs": [
+  {
+   "id": "car-tiles",
+   "script": "check-tiles",
+   "max": 0.6,
+   "args": [
+    "--ask",
+    "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
+    "--ask",
+    "Do the baby's feet point away from the front seats of the car?",
+    "--ask",
+    "Is the baby's head nearer to the steering wheel than the baby's feet are?"
+   ]
+  }
+ ]
+}
