@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "paddock-by-the-brook-2.db" at "file:./.data/paddock-by-the-brook-2.db"
+
+SQLite database paddock-by-the-brook-2.db created at file:./.data/paddock-by-the-brook-2.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 206ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

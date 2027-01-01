@@ -1,0 +1,9 @@
+[info] Job sample.make smp_260a9ff11a4e7281_0 done in 60ms
+[info] Job character.bible cmycnm8yk000a5ai1qv18fahe done in 12ms
+[info] Job sample.make smp_260a9ff11a4e7281_1 done in 43ms
+[info] Job character.bible cmycnm916000c5ai19dtdltf7 done in 11ms
+[info] Job sample.make smp_260a9ff11a4e7281_2 done in 850ms
+[info] Job book.outline cmycnm9qd000j5ai1ush3vv5t done in 14ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Eyes on the Twisty Tree {"storyId":"eyes-on-the-twisty-tree"}
+[info] Job book.pages cmycnm9re000m5ai13id33exj done in 7832ms
+eyes-on-the-twisty-tree: words done, 20 pages, $0.033, 9s

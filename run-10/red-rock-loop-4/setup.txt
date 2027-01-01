@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "red-rock-loop-4.db" at "file:./.data/red-rock-loop-4.db"
+
+SQLite database red-rock-loop-4.db created at file:./.data/red-rock-loop-4.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 233ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

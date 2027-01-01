@@ -1,0 +1,9 @@
+[info] Job sample.make smp_a8650c7e989181e8_0 done in 60ms
+[info] Job character.bible cmycnm8wv000a5ahqm5a1vub5 done in 9ms
+[info] Job sample.make smp_a8650c7e989181e8_1 done in 44ms
+[info] Job character.bible cmycnm8z2000c5ahqfph7aot9 done in 9ms
+[info] Job sample.make smp_a8650c7e989181e8_2 done in 964ms
+[info] Job book.outline cmycnm9rc000j5ahqxnj2yaw8 done in 17ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: A Puddle Full of Sky {"storyId":"puddle-full-of-sky"}
+[info] Job book.pages cmycnm9si000m5ahqv0zfdozl done in 13407ms
+puddle-full-of-sky: words done, 20 pages, $0.038, 15s

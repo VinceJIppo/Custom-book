@@ -1,0 +1,10 @@
+[info] Job sample.make smp_0fbcc5571b1d10ba_0 done in 30ms
+[info] Job character.bible cmycnmj0p000a5apcrpagacov done in 6ms
+[info] Job sample.make smp_0fbcc5571b1d10ba_1 done in 21ms
+[info] Job character.bible cmycnmj1x000c5apcuopg8y40 done in 5ms
+[info] Job sample.make smp_0fbcc5571b1d10ba_2 done in 1050ms
+[info] Job book.outline cmycnmjvt000j5apcuzju9lmq done in 94110ms
+[warn] manuscript: quality problems, trying again {"attempt":1,"problems":["Page 19 has 41 words; keep it to 40 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Where Is Big Cup {"storyId":"where-is-big-cup"}
+[info] Job book.pages cmycnokid000m5apc2579x1w4 done in 79149ms
+where-is-big-cup: words done, 20 pages, $0.567, 175s

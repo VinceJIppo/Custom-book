@@ -1,0 +1,11 @@
+[info] Job sample.make smp_1c0cf36116c1c7ac_0 done in 53ms
+[info] Job character.bible cmycnmog5000e5axp25v7nyj7 done in 8ms
+[info] Job sample.make smp_1c0cf36116c1c7ac_1 done in 30ms
+[info] Job character.bible cmycnmoi6000g5axp0c5g52zr done in 6ms
+[info] Job sample.make smp_1c0cf36116c1c7ac_2 done in 25ms
+[info] Job character.bible cmycnmojx000i5axpkpan4uyj done in 4ms
+[info] Job sample.make smp_1c0cf36116c1c7ac_3 done in 822ms
+[info] Job book.outline cmycnmp7j000p5axpqr53j44u done in 154847ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Monster of Pinecone Pond {"storyId":"monster-of-pinecone-pond"}
+[info] Job book.pages cmycnq0pc000s5axp3seury1u done in 142866ms
+monster-of-pinecone-pond: words done, 20 pages, $0.817, 299s
