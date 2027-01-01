@@ -342,7 +342,7 @@ describe("its cover and first pages, made before the book is bought", () => {
     // Bought: the words are the same ones, with the family's own dream still to write.
     const p = new AnthropicStoryProvider({ apiKey: "test", model: "test" } as never);
     const rest = approvedWords(ctx)!.list!.rest;
-    const generate = vi.fn().mockResolvedValue({ value: { pages: [{ pageNumber: 5, text: `At the first red light, you squeaked. "Maybe you'll be a vet," whispered Mama.` }, { pageNumber: 15, text: `There was no vet under it. ${rest}` }], dedication: "", backCoverBlurb: "" }, usage: { provider: "anthropic", costUsd: 0.05 } });
+    const generate = vi.fn().mockResolvedValue({ value: { pages: [{ pageNumber: 5, text: `At the first red light, you squeaked. "Maybe you'll be a vet," whispered Mama.` }, { pageNumber: 18, text: `There was no vet under it. ${rest}` }], dedication: "", backCoverBlurb: "" }, usage: { provider: "anthropic", costUsd: 0.05 } });
     (p as unknown as { claude: unknown }).claude = { generate };
     const outline = keepPlan((await new MockStoryProvider().generateOutline(ctx)).value, opening);
     const whole = (await p.writeManuscript(outline, { ...ctx, opening })).value.pages.map((x) => x.text);
@@ -358,14 +358,14 @@ describe("its cover and first pages, made before the book is bought", () => {
     let told = "";
     const generate = vi.fn(async (o: { build: () => string }) => {
       told = o.build();
-      return { value: { pages: [{ pageNumber: 2, text: "Another page two altogether." }, { pageNumber: 14, text: "Inside it was warm, and Mama lifted off your little yellow hat." }], dedication: "", backCoverBlurb: "" }, usage: { provider: "anthropic", costUsd: 0.05 } };
+      return { value: { pages: [{ pageNumber: 2, text: "Another page two altogether." }, { pageNumber: 17, text: "Inside it was warm, and Mama lifted off your little yellow hat." }], dedication: "", backCoverBlurb: "" }, usage: { provider: "anthropic", costUsd: 0.05 } };
     });
     (p as unknown as { claude: unknown }).claude = { generate };
     const outline = keepPlan((await new MockStoryProvider().generateOutline(ctx)).value, opening);
     const whole = (await p.writeManuscript(outline, { ...ctx, opening })).value.pages.map((x) => x.text);
     expect(told).toContain("Mama put a yellow hat on you, brand new.");
     expect(whole[1]).toBe("Mama put a yellow hat on you, brand new.");
-    expect(whole[13]).toContain("yellow hat");
+    expect(whole[16]).toContain("yellow hat");
   });
 
   it("are asked for like any other opening, with nothing of the usual advice on how a story starts", () => {
