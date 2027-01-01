@@ -1,0 +1,81 @@
+{
+ "number": 13,
+ "jobs": [
+  {
+   "id": "best-seat-in-the-house-plans",
+   "script": "story-e2e",
+   "max": 0.8,
+   "args": [
+    "--story",
+    "best-seat-in-the-house",
+    "--words",
+    "workshop/story-reliability/kept/best-seat-in-the-house-2.json",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "kettle-lane-plans",
+   "script": "story-e2e",
+   "max": 0.8,
+   "args": [
+    "--story",
+    "kettle-lane",
+    "--words",
+    "workshop/story-reliability/kept/trial-kettle.json",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "telling-the-moon-plans",
+   "script": "story-e2e",
+   "max": 0.8,
+   "args": [
+    "--story",
+    "telling-the-moon",
+    "--words",
+    "workshop/story-reliability/kept/telling-the-moon-3.json",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "paddock-by-the-brook-plans",
+   "script": "story-e2e",
+   "max": 0.8,
+   "args": [
+    "--story",
+    "paddock-by-the-brook",
+    "--words",
+    "workshop/story-reliability/kept/paddock-by-the-brook-3.json",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "red-rock-loop-plans",
+   "script": "story-e2e",
+   "max": 0.8,
+   "args": [
+    "--story",
+    "red-rock-loop",
+    "--words",
+    "workshop/story-reliability/kept/red-rock-loop-5.json",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "littlest-hat-plans",
+   "script": "story-e2e",
+   "max": 1,
+   "args": [
+    "--story",
+    "littlest-hat",
+    "--until",
+    "plans"
+   ]
+  }
+ ]
+}
