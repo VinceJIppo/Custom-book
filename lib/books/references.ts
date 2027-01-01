@@ -13,6 +13,7 @@ import { z } from "zod";
 import type { StoryContext } from "../providers/story/types";
 import { heroIsPet, isGrandparentWord } from "../schemas/child";
 import type { CharacterBible, CharacterGuide, PagePlan, Scene, SetPlace, SetSheet } from "../schemas/story";
+import { playsBaby } from "../schemas/theme";
 import { mentions } from "./appearance";
 import { familyWord, grownUpCall, hasName, tokens } from "./familyNames";
 import { guideNames } from "./realLooks";
@@ -98,7 +99,7 @@ export function realPeople(ctx: StoryContext) {
   const cast = ctx.cast ?? [];
   const called = (rel: string | null | undefined, call = "") => [beforeNote(rel ?? ""), familyWord(rel)?.word ?? "", call].filter(Boolean);
   return [
-    { who: "hero", names: guideNames({ star: true, member: null }, ctx), called: called(ctx.child.relationship), dressed: !heroIsPet(ctx.child) && !ctx.child.newborn },
+    { who: "hero", names: guideNames({ star: true, member: null }, ctx), called: called(ctx.child.relationship), dressed: !heroIsPet(ctx.child) && !ctx.child.newborn && !playsBaby(ctx) },
     ...cast.map((m) => ({
       who: m.id,
       names: guideNames({ star: false, member: m }, ctx),

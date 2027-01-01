@@ -150,7 +150,7 @@ export class OpenAIImageProvider implements ImageProvider {
   }
 
   editIllustration(input: EditRequest): Promise<WithUsage<ImageData>> {
-    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, heroGrows: input.heroGrows, heroRides: input.heroRides, heroSpecies: input.heroSpecies, heroGrownUp: input.heroGrownUp, keep: input.keep, heroUsual: input.heroUsual, cast: input.cast, others: input.others });
+    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, heroGrows: input.heroGrows, heroOlderNow: input.heroOlderNow, heroRides: input.heroRides, heroSpecies: input.heroSpecies, heroGrownUp: input.heroGrownUp, keep: input.keep, heroUsual: input.heroUsual, cast: input.cast, others: input.others });
     const aspect = input.image.width && input.image.height ? input.image.width / input.image.height : 1;
     return this.call(prompt, editImages(input), aspect, input.targetPx);
   }

@@ -1,14 +1,14 @@
 import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
 import { verseShape, wordCap } from "../../schemas/storyText";
-import type { BlindRead, Outline, Scene } from "../../schemas/story";
+import type { BlindRead, Outline, Scene, SetSheet } from "../../schemas/story";
 import { OPENING_PAGES, type Opening } from "../../schemas/opening";
 import { budgetText, storyBudget } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
 import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
-import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor, type StoryPlan } from "../../schemas/theme";
+import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor, playsBaby, type StoryPlan } from "../../schemas/theme";
 import { getConfig } from "../../config";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
@@ -415,8 +415,9 @@ function carSceneRule(ctx: StoryContext): string {
 /** The picture-plan rule for every newborn baby in the book (the hero and any baby in the cast), or "". */
 function newbornSceneRule(ctx: StoryContext): string {
   const hero = heroCallName(ctx.child);
-  const growing = babyGrows(ctx)
-    ? `${hero} is a baby who grows over this book: plan ${hero} at the age each page's words give, a tiny newborn held close or lying down at first, and sitting up (propped or in a high chair) or crawling only once the words have ${hero} do so; on the cover ${hero} is held close or lying on a soft blanket. Never plan ${hero} standing or walking.`
+  const older = playsBaby(ctx);
+  const growing = babyGrows(ctx) || older
+    ? `${older ? `${hero} is ${ctx.child.age} now, but in this story ${hero} is the baby, all through. What is said of how ${hero} looks is from today: keep only the hair color, eye color and skin tone. ` : ""}${hero} is a baby who grows over this book: plan ${hero} at the age each page's words give, a tiny newborn held close or lying down at first, and sitting up (propped or in a high chair) or crawling only once the words have ${hero} do so; on the cover ${hero} is held close or lying on a soft blanket. Never plan ${hero} standing or walking.`
     : "";
   const names = newbornNames(ctx);
   if (!names.length) return growing;
@@ -829,7 +830,7 @@ const GUIDE_RULE =
 
 /** The cover's scene, for each kind of hero. */
 function coverSceneRule(ctx: StoryContext): string {
-  if (ctx.child.newborn) return `${heroCallName(ctx.child)} snug and content, held close or lying on a soft blanket, in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
+  if (ctx.child.newborn || playsBaby(ctx)) return `${heroCallName(ctx.child)}${playsBaby(ctx) ? ", a baby," : ""} snug and content, held close or lying on a soft blanket, in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
   if (heroIsGrownUp(ctx.child)) return `${starsOf(ctx)} in a joyful, proud pose${(ctx.cast ?? []).some((m) => m.kind === "child") ? " with a few of the grandchildren" : ""} in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
   if (heroIsPet(ctx.child)) return `${heroCallName(ctx.child)} in a brave, joyful pose on four paws in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
   return "the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.";
@@ -1363,7 +1364,9 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
       ? `The hero: ${heroCallName(ctx.child)}, the family's ${heroSpecies(ctx.child)}, a real animal (never a child).`
       : ctx.child.newborn
         ? `The hero: ${heroCallName(ctx.child)}, a newborn baby.`
-        : `The hero: ${heroCallName(ctx.child)}, age ${ctx.child.age}.`,
+        : playsBaby(ctx)
+          ? `The hero: ${heroCallName(ctx.child)}, a baby in this story.`
+          : `The hero: ${heroCallName(ctx.child)}, age ${ctx.child.age}.`,
     newbornSceneRule(ctx),
     carSceneRule(ctx),
     petSceneRule(ctx),
@@ -1397,6 +1400,64 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+export const PLAN_READ_SYSTEM_PROMPT = `You read the picture plan of a children's picture book against its finished words, before an illustrator paints it. The illustrator paints exactly what the plan says, so a mistake in the plan is a mistake in the printed book. You are careful and sparing: you name only what a family turning the pages would notice, and you never change the words or the art style.`;
+
+/** One picture's plan as the reader of the plans gets it. */
+const sceneText = (scene: Scene) => JSON.stringify({ action: scene.action, characters: scene.characters, setting: scene.setting, framing: scene.framing, mustShow: scene.mustShow, continuity: scene.continuity, place: scene.place });
+type PlanToRead = { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene; set?: SetSheet };
+
+/** The whole plan beside the words, and what the story and its people ask of every picture. */
+function planText(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>): string {
+  const set = plan.set;
+  return [
+    `The hero: ${heroCallName(ctx.child)}.`,
+    newbornSceneRule(ctx),
+    carSceneRule(ctx),
+    petSceneRule(ctx),
+    fixedPlacesRule(ctx),
+    hardPagesRule(ctx),
+    "",
+    set ? `The set. Places: ${JSON.stringify(set.places.map((p) => ({ id: p.id, name: p.name, indoor: p.indoor, layout: p.layout, spots: p.spots })))}\nProps: ${JSON.stringify(set.props)}` : "",
+    set?.states.length ? `The states (who is where, holds and wears what, what is lit, open or counted, each from its step's page until the next step; every picture is told the ones of its page):\n${set.states.map((t) => `- ${JSON.stringify({ subject: t.subject, aspect: t.aspect, steps: t.steps })}`).join("\n")}` : "",
+    "",
+    kept.has(0) ? "" : `The cover (page 0)\nPlan: ${sceneText(plan.coverScene)}`,
+    ...pages.map((p) => {
+      const scene = plan.pages.find((x) => x.pageNumber === p.pageNumber)?.scene;
+      return `Page ${p.pageNumber}${kept.has(p.pageNumber) ? " (painted already: never name it)" : ""}\nWords: ${JSON.stringify(p.text)}\nPlan: ${scene ? sceneText(scene) : "none"}`;
+    }),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** One read of the whole picture plan against the words (PLAN_READ). */
+export function planReadPrompt(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>): string {
+  return [
+    planText(ctx, plan, pages, kept),
+    "",
+    "Read it from the first page to the last, and for each picture ask:",
+    "- Is it one single moment of its own page's words, not two moments at once and not a moment of another page?",
+    "- Is everyone who must be there in it, where the words and the pages around it have them, and is nobody in it who is somewhere else or not yet in the story?",
+    "- Does it agree with the words about what is open or shut, lit or dark, held, worn, full or empty, and how many there are? Does each of those stay as it was until the words change it?",
+    "- Do its scene and the states of its page say the same?",
+    "- Does it keep the places that are painted already, and can each question for a hard picture be answered yes from what is planned?",
+    "problems: for each picture that fails, its page (0 is the cover), the problem in one plain sentence, and the fix in one plain sentence that says what the plan should have instead. At most 8, the worst first, and one entry a page. Leave out matters of taste, things the words leave open, and anything that is already right. An empty list is a good answer.",
+  ].join("\n");
+}
+
+/** The one repair of a picture plan: only the pictures with a problem, and the states behind them. */
+export function planRepairPrompt(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>, problems: Array<{ page: number; problem: string; fix: string }>): string {
+  return [
+    planText(ctx, plan, pages, kept),
+    "",
+    "These pictures have a problem. Mend only them, and change as little as that takes:",
+    ...problems.map((p) => `- ${p.page ? `Page ${p.page}` : "The cover"}: ${p.problem} Fix: ${p.fix}`),
+    "",
+    "scenes: one entry for each of those pictures and no other, with its page (0 is the cover) and its whole scene: every field, the ones that were right word for word as they were. mustShow has 1 to 6 items.",
+    "states: only when a state is part of the problem, each track that changes, whole: its subject and aspect exactly as they were, and all its steps, the right ones as they were. Otherwise an empty list.",
+  ].join("\n");
 }
 
 export function revisePrompt(text: string, sceneAction: string | null, instruction: string, ctx: StoryContext, around: PageSurroundings = {}): string {

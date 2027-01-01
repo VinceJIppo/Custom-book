@@ -37,7 +37,8 @@ import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import { parentAsked } from "../../books/pictureNotes";
 import type { JobOutcome } from "../types";
-import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
+import { olderSheetCheck } from "../../providers/image/prompt";
+import { VIGNETTE_STYLES, babyGrows, babyRides, playsBaby, type ArtStyle } from "../../schemas/theme";
 import { withCarAsk } from "../../books/car";
 import type { CastLineup, CastRef, EditCastRef, EditRequest, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import { failedAsks, type PersonProblem } from "../../providers/vision/types";
@@ -593,8 +594,9 @@ export async function prepareIllustration(args: ArtArgs) {
     story: args.story,
     cast,
     ...(lineup ? { lineup } : {}),
-    heroNewborn: ctx.child.newborn || undefined,
-    heroGrows: babyGrows(ctx) || undefined,
+    heroNewborn: ctx.child.newborn || playsBaby(ctx) || undefined,
+    heroGrows: babyGrows(ctx) || playsBaby(ctx) || undefined,
+    heroOlderNow: playsBaby(ctx) || undefined,
     heroRides: babyRides(ctx) || undefined,
     heroSpecies: heroSpecies(ctx.child),
     heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
@@ -648,8 +650,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       childName,
       textZone: args.textZone,
       targetPx: target,
-      heroNewborn: ctx.child.newborn || undefined,
-      heroGrows: babyGrows(ctx) || undefined,
+      heroNewborn: ctx.child.newborn || playsBaby(ctx) || undefined,
+      heroGrows: babyGrows(ctx) || playsBaby(ctx) || undefined,
+      heroOlderNow: playsBaby(ctx) || undefined,
       heroRides: babyRides(ctx) || undefined,
       heroSpecies: heroSpecies(ctx.child),
       heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
@@ -723,10 +726,11 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           mustShow: args.scene.mustShow ?? [],
           // The picture check also holds every character to the book's guide (species, colors, glasses...),
           // and the picture to the book's land, place and props.
-          continuity: [args.scene.continuity ?? "", ...(args.story?.characters ?? []), setCheckText(set)].filter(Boolean).join(" "),
+          // A star who is older now than in the story is told apart from their sheet first.
+          continuity: [sheet && playsBaby(ctx) ? olderSheetCheck(childName) : "", args.scene.continuity ?? "", ...(args.story?.characters ?? []), setCheckText(set)].filter(Boolean).join(" "),
           // A newborn hero drawn older (standing, walking, sitting up alone) is drift.
-          heroNewborn: ctx.child.newborn || undefined,
-          heroGrows: babyGrows(ctx) || undefined,
+          heroNewborn: ctx.child.newborn || playsBaby(ctx) || undefined,
+          heroGrows: babyGrows(ctx) || playsBaby(ctx) || undefined,
           heroRides: babyRides(ctx) || undefined,
           heroSpecies: heroSpecies(ctx.child),
           heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
@@ -783,7 +787,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
               ? `${childName} must match the character sheet (breed look, coat colors and markings, size and build), as a real ${heroSpecies(ctx.child)} on four legs.`
               : heroIsGrownUp(ctx.child)
                 ? `${childName} must match the character sheet (face, hair and skin tone), as the grown-up on the sheet.`
-                : `${childName} must match the character sheet (face, hair and skin tone).`,
+                : playsBaby(ctx)
+                  ? `${childName} must be the baby of this story, with the hair color, eye color and skin tone of the character sheet.`
+                  : `${childName} must match the character sheet (face, hair and skin tone).`,
           );
         if (result.story.missing.length)
           fixes.push(
