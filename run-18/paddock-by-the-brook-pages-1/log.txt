@@ -1,0 +1,15 @@
+[info] Job sample.make smp_3b336b4a1da328a7_0 done in 34ms
+[info] Job character.bible cmycrbubk000a5a541uwtu9fk done in 6ms
+[info] Job sample.make smp_3b336b4a1da328a7_1 done in 23ms
+[info] Job character.bible cmycrbucw000c5a546shlqoki done in 4ms
+[info] Job sample.make smp_3b336b4a1da328a7_2 done in 921ms
+[info] Job book.outline cmycrbv39000j5a54q08ghjuu done in 86633ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: A Puddle Full of Sky {"storyId":"puddle-full-of-sky"}
+[info] Job book.pages cmycrdpy5000m5a54ygsd97px done in 129002ms
+[info] Job book.set cmycrghkq001e5a54pxrdsrn4 done in 108ms
+[info] Job page.illustrate cmycrghnw001f5a54hetzjg3a done in 30ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample book stopped: A Puddle Full of Sky {"storyId":"puddle-full-of-sky"}
+[info] Job page.illustrate cmycrghnw001g5a54ufod645u done in 32ms
+[info] Job page.illustrate cmycrghvx001i5a542ybn4dez done in 22ms
+[info] Job page.illustrate cmycrghvz001k5a54jn8dxwcv done in 20ms
+puddle-full-of-sky: pictures done, 20 pages, $0.711, 218s

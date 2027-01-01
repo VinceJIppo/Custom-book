@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="683" viewBox="0 0 1024 683">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#90CAF9"/><stop offset="1" stop-color="#CE93D8"/></linearGradient>
+    <pattern id="hatch" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="16" stroke="#ffffff" stroke-width="3" opacity="0.35"/></pattern>
+  </defs>
+  <rect width="1024" height="683" fill="url(#bg)"/>
+  <circle cx="-935" cy="-660" r="5" fill="#FFFFFF" opacity="0.18"/><circle cx="-468" cy="-331" r="23" fill="#FFFFFF" opacity="0.18"/><circle cx="-746" cy="-507" r="11" fill="#FFFFFF" opacity="0.18"/><circle cx="-886" cy="-253" r="9" fill="#FFFFFF" opacity="0.18"/><circle cx="-955" cy="-469" r="19" fill="#FFFFFF" opacity="0.18"/><circle cx="-990" cy="-576" r="21" fill="#FFFFFF" opacity="0.18"/>
+  <ellipse cx="512" cy="717.15" rx="819.2" ry="204.9" fill="#FFD54F" opacity="0.55"/>
+  <g transform="translate(840 342) scale(0.667)">
+    <circle cx="0" cy="-90" r="60" fill="#FFE0BD" stroke="#5D4037" stroke-width="6"/>
+    <circle cx="-20" cy="-98" r="7" fill="#5D4037"/><circle cx="20" cy="-98" r="7" fill="#5D4037"/>
+    <path d="M -22 -70 Q 0 -50 22 -70" stroke="#5D4037" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M -55 -20 L 55 -20 L 40 110 L -40 110 Z" fill="#FFD54F" stroke="#5D4037" stroke-width="6"/>
+    <path d="M -40 110 L -45 190 M 40 110 L 45 190 M -55 -10 L -110 50 M 55 -10 L 110 -60" stroke="#5D4037" stroke-width="12" stroke-linecap="round"/>
+    <path d="M 110 -60 l 12 -30 l 12 30 l 30 0 l -24 18 l 10 30 l -28 -18 l -28 18 l 10 -30 l -24 -18 z" fill="#FFF59D" stroke="#F9A825" stroke-width="3"/>
+  </g>
+  
+  <g font-family="sans-serif" fill="#ffffff">
+    <rect x="10.671875" y="10.671875" width="166.748046875" height="29.34765625" rx="5.3359375" fill="#000000" opacity="0.35"/>
+    <text x="20.009765625" y="30.681640625" font-size="16.0078125" font-weight="700">MOCK ART · painted-whimsy</text>
+    <text x="1007.9921875" y="32.015625" font-size="20.009765625" font-weight="700" text-anchor="end">Character option 1</text>
+    <text x="512" y="616" font-size="14.673828125" text-anchor="middle" opacity="0.95">Front · three-quarter · portrait</text>
+    <text x="512" y="636" font-size="14.673828125" text-anchor="middle" opacity="0.95">from a description</text>
+  </g>
+</svg>

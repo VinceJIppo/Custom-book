@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="655" viewBox="0 0 1024 655">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FB08C"/><stop offset="1" stop-color="#F2D9A6"/></linearGradient>
+    <pattern id="hatch" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="16" stroke="#ffffff" stroke-width="3" opacity="0.35"/></pattern>
+  </defs>
+  <rect width="1024" height="655" fill="url(#bg)"/>
+  <circle cx="193" cy="310" r="56" fill="#D98F6C" opacity="0.18"/><circle cx="608" cy="483" r="63" fill="#D98F6C" opacity="0.18"/><circle cx="816" cy="569" r="49" fill="#D98F6C" opacity="0.18"/><circle cx="920" cy="284" r="62" fill="#D98F6C" opacity="0.18"/><circle cx="972" cy="142" r="30" fill="#D98F6C" opacity="0.18"/><circle cx="485" cy="71" r="45" fill="#D98F6C" opacity="0.18"/>
+  <ellipse cx="512" cy="687.75" rx="819.2" ry="196.5" fill="#B9D3DE" opacity="0.55"/>
+  <g transform="translate(543 328) scale(0.640)">
+    <circle cx="0" cy="-90" r="60" fill="#FFE0BD" stroke="#5D4037" stroke-width="6"/>
+    <circle cx="-20" cy="-98" r="7" fill="#5D4037"/><circle cx="20" cy="-98" r="7" fill="#5D4037"/>
+    <path d="M -22 -70 Q 0 -50 22 -70" stroke="#5D4037" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M -55 -20 L 55 -20 L 40 110 L -40 110 Z" fill="#B9D3DE" stroke="#5D4037" stroke-width="6"/>
+    <path d="M -40 110 L -45 190 M 40 110 L 45 190 M -55 -10 L -110 50 M 55 -10 L 110 -60" stroke="#5D4037" stroke-width="12" stroke-linecap="round"/>
+    <path d="M 110 -60 l 12 -30 l 12 30 l 30 0 l -24 18 l 10 30 l -28 -18 l -28 18 l 10 -30 l -24 -18 z" fill="#FFF59D" stroke="#F9A825" stroke-width="3"/>
+  </g>
+  
+  <g font-family="sans-serif" fill="#ffffff">
+    <rect x="10.234375" y="10.234375" width="159.912109375" height="28.14453125" rx="5.1171875" fill="#000000" opacity="0.35"/>
+    <text x="19.189453125" y="29.423828125" font-size="15.3515625" font-weight="700">MOCK ART · painted-whimsy</text>
+    <text x="1008.6484375" y="30.703125" font-size="19.189453125" font-weight="700" text-anchor="end">Set picture</text>
+    <text x="512" y="610" font-size="14.072265625" text-anchor="middle" opacity="0.95">the place with nobody in it</text>
+  </g>
+</svg>

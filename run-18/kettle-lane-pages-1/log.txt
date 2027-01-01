@@ -1,0 +1,18 @@
+[info] Job sample.make smp_31879faa49e7fa55_0 done in 72ms
+[info] Job character.bible cmycrap2b000i5as71q05krif done in 13ms
+[info] Job sample.make smp_31879faa49e7fa55_1 done in 54ms
+[info] Job character.bible cmycrap5a000k5as7n53d7b4y done in 7ms
+[info] Job sample.make smp_31879faa49e7fa55_2 done in 29ms
+[info] Job character.bible cmycrap7v000m5as766anssdc done in 9ms
+[info] Job sample.make smp_31879faa49e7fa55_3 done in 28ms
+[info] Job character.bible cmycrap9v000o5as7yv47xu68 done in 5ms
+[info] Job sample.make smp_31879faa49e7fa55_4 done in 1042ms
+[info] Job book.outline cmycraq40000v5as7awe3kanr done in 214375ms
+[warn] manuscript: quality problems, trying again {"attempt":1,"problems":["Page 5 has 61 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events.","Page 7 has 61 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] full rewrite: quality problems, trying again {"attempt":1,"problems":["Page 1 has 64 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 8 has 64 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 17 has 61 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] A story was finished with something an admin should look at {"bookId":"cmycraq3y000t5as78ib42dhd","left":2}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: A Superpower Called Helping {"storyId":"superpower-called-helping"}
+[info] Job book.pages cmycrfbjh000y5as7d3avdu2x done in 323782ms
+superpower-called-helping: stopped at $1.1, 24 pages, $1.657, 540s

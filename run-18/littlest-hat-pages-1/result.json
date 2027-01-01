@@ -1,0 +1,2311 @@
+{
+  "story": "littlest-hat",
+  "until": "pictures",
+  "ok": true,
+  "why": "pictures done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Rosie and the Littlest Hat",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Rosie",
+      "age": 0,
+      "baby": {
+        "hairAmount": "some",
+        "hairColor": "black",
+        "hairTexture": "curly",
+        "eyeColor": "dark-brown",
+        "skinTone": "brown",
+        "details": "round cheeks and a tiny dimple in the chin"
+      },
+      "pronouns": "she",
+      "look": "a newborn baby with some short soft curly black hair, dark brown eyes and brown skin; round cheeks and a tiny dimple in the chin"
+    },
+    "family": [
+      {
+        "kind": "grownup",
+        "name": "Hannah",
+        "nickname": "Mama",
+        "relationship": "Mom",
+        "pronouns": "she",
+        "look": "a grown-up woman with warm brown skin, dark brown eyes and shoulder-length black curls, wearing a soft plum coat over a cream sweater, dark trousers and brown ankle boots",
+        "about": "Rosie's mama. She laughs easily and hardly takes her eyes off Rosie."
+      },
+      {
+        "kind": "grownup",
+        "name": "Desmond",
+        "nickname": "Daddy",
+        "relationship": "Dad",
+        "pronouns": "he",
+        "look": "a tall grown-up man with deep brown skin, dark brown eyes, short black hair and a neat beard, wearing a mustard yellow jacket over a gray shirt, dark jeans and tan boots",
+        "about": "Rosie's daddy. A very careful driver."
+      }
+    ],
+    "dedication": "For Rosie who is already somebody"
+  },
+  "costUsd": 0.099,
+  "seconds": 50,
+  "opening": null,
+  "editorNotes": [],
+  "outline": {
+    "title": "Rosie and the Littlest Hat",
+    "premise": "On the very first slow drive home, a newborn's tiny yawns, sneezes and waves start big daydreams about who she might be, until the little green hat comes off and there is Rosie.",
+    "worldRule": "A newborn only yawns, sneezes, sighs, waves, looks, cries and holds on tight, and the family guesses big things from each one. The baby cries when she is brand new to the world, and a song is not the fix, but one finger to hold on to is.",
+    "problem": "Near home Rosie wakes and cries a big cry, because everything is brand new to her, so Daddy pulls over.",
+    "goal": "Mama and Daddy want Rosie to feel calm and safe so they can all get home.",
+    "attempts": [
+      {
+        "attempt": "Daddy sings the only song he can think of, a song about a bus, and Mama helps with the parts he forgets.",
+        "whyItFails": "Rosie is brand new at all of this and is too upset to be soothed by a song, so she cries right through it."
+      }
+    ],
+    "turningPoint": "Mama sits right beside Rosie, as planted on page 3, and holds out one finger, and Rosie's whole hand goes around it.",
+    "resolution": "Rosie holds on tight to Mama's finger and the crying stops. Mama leaves her finger there all the way home, where the hat comes off and Daddy says who this is: Rosie.",
+    "kidSummary": [
+      "Mama and Daddy want to bring Rosie home, so they drive very, very slowly.",
+      "On the way, every little thing Rosie does makes them dream of who she might be.",
+      "But then Rosie cries a big cry, and Daddy tries a bus song, but it does not help because Rosie is brand new.",
+      "So Mama holds out one finger, Rosie holds on tight, and they get home, where the hat comes off and there is Rosie."
+    ],
+    "lessonShown": "Mama and Daddy dream big about everything Rosie might be, with a sparkly hat, a strawberry field and the moon. When the hat comes off, they love the real Rosie best of all, and there is no hurry for any dream.",
+    "setups": [
+      {
+        "item": "the long row of wooden hooks, with Mama's hat and Daddy's hat hung on two of them",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "the little green knitted hat, no bigger than a teacup",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 17
+      },
+      {
+        "item": "Daddy checking the buckles twice, very careful driving",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 12
+      },
+      {
+        "item": "Mama sitting in the back right beside Rosie",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 14
+      },
+      {
+        "item": "the bus that goes past the car",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 13
+      },
+      {
+        "item": "the small brown duck walking on the sidewalk",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "the duck in a book (writer guess)",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 8
+      },
+      {
+        "item": "Mama's one finger for Rosie to hold",
+        "setUpOnPage": 14,
+        "paysOffOnPage": 15
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Rosie wears the same small green knitted hat, plain and round on top, and nothing else: no coat, blanket or toy.",
+        "fromPage": 2,
+        "toPage": 16
+      },
+      {
+        "fact": "In the car Rosie is always buckled in a car seat on the back seat, facing backward and leaning back, straps snug, with Mama sitting right beside her.",
+        "fromPage": 3,
+        "toPage": 15
+      },
+      {
+        "fact": "Daddy drives and Mama sits in the back beside Rosie; both parents keep their own coats the whole book.",
+        "fromPage": 3,
+        "toPage": 15
+      },
+      {
+        "fact": "Pages 5 to 10 show each daydream itself, not the car: a grown-up stands still holding tiny newborn Rosie, head supported, face clear, wearing that dream's hat.",
+        "fromPage": 5,
+        "toPage": 10
+      },
+      {
+        "fact": "The daydream hats are a sparkly hat for a singer, a big puffy baker's hat, a straw hat among strawberries, a plain folded paper hat for a writer, a captain's hat for the sea, and a silver hat with a gold star for the moon.",
+        "fromPage": 5,
+        "toPage": 10
+      },
+      {
+        "fact": "The car is parked at the curb with Rosie still buckled in, and on page 14 her hand holds one finger.",
+        "fromPage": 12,
+        "toPage": 14
+      },
+      {
+        "fact": "The small brown duck is the same duck: walking on the sidewalk on page 4, sitting on the front step on page 15.",
+        "fromPage": 4,
+        "toPage": 15
+      },
+      {
+        "fact": "Chilly bright morning outside, with the town's two traffic lights, a bridge over a river and a hill with a view of the river and train tracks.",
+        "fromPage": 2,
+        "toPage": 15
+      },
+      {
+        "fact": "The long row of plain wooden hooks by the red front door: Mama's hat and Daddy's hat hang on two hooks and all the other hooks are empty.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "From page 16 Rosie is always in a grown-up's arms, and indoors is warm lamplight.",
+        "fromPage": 16,
+        "toPage": 20
+      }
+    ],
+    "characters": [
+      {
+        "name": "Rosie",
+        "species": "a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat)",
+        "look": "short soft curly black hair, dark brown eyes, brown skin, round cheeks and a tiny dimple in the chin; no glasses; wears the small green knitted hat from page 2 until it comes off on page 17; always a tiny newborn"
+      },
+      {
+        "name": "Mama",
+        "species": "a grown-up woman",
+        "look": "warm brown skin, dark brown eyes, shoulder-length black curls, no glasses; soft plum coat over a cream sweater, dark trousers, brown ankle boots; taller than Rosie by far"
+      },
+      {
+        "name": "Daddy",
+        "species": "a grown-up man",
+        "look": "tall, deep brown skin, dark brown eyes, short black hair and a neat beard, no glasses; mustard yellow jacket over a gray shirt, dark jeans, tan boots"
+      },
+      {
+        "name": "the duck",
+        "species": "a small brown duck",
+        "look": "small, plain brown feathers, walks on the sidewalk and later sits on the front step"
+      }
+    ],
+    "endingEcho": "The story began with the long row of hooks waiting by the front door, and it ends with Rosie's little green hat on the first hook after Daddy's, and a whole row still empty, with no hurry at all.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "The home and the hooks",
+        "summary": "Before Rosie comes home, Daddy has put up a long row of wooden hooks by the red front door and hangs Mama's hat and then his own. Mama says it is a lot of hooks.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "Warm lamplight just inside the red front door, a long row of plain wooden hooks with two hats on them and the rest empty; Rosie is not yet there."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The littlest hat",
+        "summary": "On the day to bring Rosie home, it is chilly, so Mama pulls a little green hat, no bigger than a teacup, down over Rosie's ears.",
+        "causeFromPrevious": "The hooks are ready, so now comes the day to bring Rosie home.",
+        "characters": [
+          "Rosie",
+          "Mama"
+        ],
+        "visualState": "Chilly bright morning by the big glass doors; Mama holds tiny Rosie in her arms and puts the small green knitted hat on her head."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "Buckles checked twice",
+        "summary": "Daddy buckles Rosie into her car seat and checks the buckles twice. Mama climbs into the back right beside her.",
+        "causeFromPrevious": "Rosie is hatted and ready, so Daddy makes sure she is safe to go.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "Small round car, Rosie in a rear-facing car seat on the back seat, straps snug, Daddy leaning in to check the buckles, Mama getting in beside her."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "Very, very slowly",
+        "summary": "Daddy drives very, very slowly. A bus goes past, then a bicycle, then a duck that is walking on the sidewalk.",
+        "causeFromPrevious": "Everyone is buckled in, so Daddy sets off carefully.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy",
+          "the duck"
+        ],
+        "visualState": "Seen through the car's windows: a bus, a bicycle and a small brown duck walking on the sidewalk, all passing the slow small round car; chilly bright morning."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "A yawn, a singer",
+        "summary": "At the first red light Rosie gives a big yawn with a tiny squeak. Mama whispers that maybe she will be a singer, in a hat that sparkles.",
+        "causeFromPrevious": "The slow car stops at the first red light, where Rosie yawns.",
+        "characters": [
+          "Rosie",
+          "Mama"
+        ],
+        "visualState": "Daydream, not the car: Mama stands still holding tiny newborn Rosie, head supported, face clear, Rosie's green hat now a sparkly singer's hat."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "A sneeze, a baker",
+        "summary": "At the second red light Rosie sneezes. Daddy says maybe she will be a baker, in a big puffy hat, with flour all over the kitchen.",
+        "causeFromPrevious": "The car stops again, and Rosie's sneeze starts another guess.",
+        "characters": [
+          "Rosie",
+          "Daddy"
+        ],
+        "visualState": "Daydream, not the car: Daddy stands still in a floury kitchen holding tiny newborn Rosie, head supported, face clear, her hat now a big puffy baker's hat."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Lips smack, strawberries",
+        "summary": "Past the park Rosie smacks her lips twice. Mama says maybe she will grow strawberries, enough for the whole street.",
+        "causeFromPrevious": "The car rolls on past the park, and Rosie's smacking lips start a new guess.",
+        "characters": [
+          "Rosie",
+          "Mama"
+        ],
+        "visualState": "Daydream, not the car: Mama stands still among rows of strawberries holding tiny newborn Rosie, head supported, face clear, her hat now a straw hat."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "A sigh, a writer",
+        "summary": "At the stop sign Rosie lets out a long, long sigh. Daddy says maybe she will be a writer and put that duck in a book.",
+        "causeFromPrevious": "The car stops at the stop sign, Rosie sighs, and Daddy remembers the duck they passed.",
+        "characters": [
+          "Rosie",
+          "Daddy"
+        ],
+        "visualState": "Daydream, not the car: Daddy stands still holding tiny newborn Rosie, head supported, face clear, her hat now a plain folded paper hat; a picture of a small brown duck nearby."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "A wave, a sea captain",
+        "summary": "On the bridge one tiny hand pops out and waves at the river. Mama says maybe she will be a sea captain and say good morning to the whales.",
+        "causeFromPrevious": "The car crosses the bridge over the river, and Rosie's waving hand starts a guess.",
+        "characters": [
+          "Rosie",
+          "Mama"
+        ],
+        "visualState": "Daydream, not the car: Mama stands still by the sea holding tiny newborn Rosie, head supported, face clear, her hat now a sea captain's hat; a friendly whale far off."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "One eye, the moon",
+        "summary": "On the way up the hill Rosie opens one eye and looks at the sky. Mama says maybe she will go to the moon, and Daddy says to call when she gets there.",
+        "causeFromPrevious": "Rosie's open eye looks up at the sky as the car climbs the hill, so the biggest guess comes next.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "Daydream, not the car: Mama stands still holding tiny newborn Rosie under a big moon and stars, head supported, face clear, her hat now a silver hat with a gold star; Daddy beside them."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "The whole town from the hill",
+        "summary": "From the top of the hill they can see the river, the train tracks and about a hundred things to show Rosie. But Rosie has gone back to sleep.",
+        "causeFromPrevious": "The car reaches the top of the hill, but Rosie has dozed off after her big look at the sky.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "Seen through the car's windows: the whole town, the river, the train tracks and two traffic lights below; inside, Rosie asleep in her car seat in her green hat."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "The big cry",
+        "summary": "At the bottom of the hill Rosie wakes and cries, first small and then not small at all. Daddy pulls over.",
+        "causeFromPrevious": "Rosie wakes up after her nap on the hill, and her cry grows, so Daddy stops the car.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "The small round car parked at the curb, Rosie crying in her buckled car seat in her green hat, Mama beside her and Daddy turned round from the driver's seat."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "The bus song",
+        "summary": "Daddy sings the only song he can think of, about a bus, and Mama helps with the parts he forgets. Rosie cries right through it, brand new at this, and so are they.",
+        "causeFromPrevious": "Rosie is crying, so Daddy tries a song, the bus song that the bus they passed made him think of.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "The car parked at the curb, Daddy singing from the front seat, Mama beside Rosie singing too, Rosie still buckled and crying in her green hat."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "One finger",
+        "summary": "Mama holds out one finger. Rosie's whole hand goes around it and holds on tight, and then it is quiet.",
+        "causeFromPrevious": "The song did not help, so Mama, sitting right beside Rosie, tries holding out one finger.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "The car parked at the curb, Rosie still buckled, her tiny hand wrapped around Mama's one finger, eyes closing, Daddy smiling at them from the front."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "All the way home",
+        "summary": "Mama leaves her finger right where it is over the train tracks and down their own street all the way home. The duck is already there, sitting on the step.",
+        "causeFromPrevious": "Rosie is calm because of the finger, so Mama keeps it there and Daddy drives on home.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy",
+          "the duck"
+        ],
+        "visualState": "Seen through the car's windows: their street and the house with the red front door, one front step, and the small brown duck sitting on it; inside, Rosie holds Mama's finger."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Through the front door",
+        "summary": "Daddy carries Rosie through the front door for the very first time, right past the long row of hooks.",
+        "causeFromPrevious": "The car has arrived home, so Daddy lifts Rosie out and carries her inside.",
+        "characters": [
+          "Rosie",
+          "Daddy"
+        ],
+        "visualState": "Daddy in the doorway of the red front door holding Rosie safe in his arms, her green hat still on, the long row of wooden hooks beside them with two hats."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "The hat comes off",
+        "summary": "Inside it is warm, and Mama lifts off Rosie's little green hat.",
+        "causeFromPrevious": "They are home in the warm, so the hat is no longer needed.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "Warm lamplight indoors, Daddy holding Rosie in his arms and Mama lifting the small green knitted hat up off Rosie's head."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Who is this?",
+        "summary": "There is no singer, baker, strawberries, writer, captain or moon traveler under the hat. Mama whispers, \"So who is this?\"",
+        "causeFromPrevious": "The hat is off, so all the guesses are gone and there is only the baby underneath.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "Warm lamplight, Mama holding the green hat in her hand and looking lovingly at Rosie in Daddy's arms, Rosie's short curly black hair showing."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "This is Rosie",
+        "summary": "Daddy knows that one. \"This is Rosie,\" he says.",
+        "causeFromPrevious": "Mama asked who this is, and Daddy answers.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "One big clear picture of Rosie's face in Daddy's arms: round cheeks, dark brown eyes, tiny dimple in the chin, curly black hair; Mama and Daddy smiling down at her in warm lamplight."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "One little hat on the hooks",
+        "summary": "Daddy hangs Rosie's little green hat on the hook next to his own. There is still a whole row of empty hooks, and no hurry at all.",
+        "causeFromPrevious": "Rosie is named and home, so her hat finds its place by the door.",
+        "characters": [
+          "Rosie",
+          "Mama",
+          "Daddy"
+        ],
+        "visualState": "Warm lamplight by the red front door, Daddy hanging the little green hat on the hook next to his own, Mama holding Rosie asleep in her arms, the rest of the long row of hooks empty."
+      }
+    ],
+    "wordsNote": null,
+    "coverScene": {
+      "action": "Mama holds tiny Rosie close in her arms, Rosie snug in her small green knitted hat; Daddy stands right beside them with a hand near the baby; all three heads and bodies fully in view.",
+      "characters": [
+        "Mama (a grown-up woman)",
+        "Rosie (a newborn baby)",
+        "Daddy (a grown-up man)"
+      ],
+      "setting": "the warm hall by the red front door with the long row of hooks holding two hats",
+      "mood": "tender, hopeful, a little funny",
+      "framing": "small airy vignette, straight on, whole figures in view",
+      "mustShow": [
+        "Rosie in the small green hat held close",
+        "the red front door",
+        "the long row of wooden hooks with two hats"
+      ],
+      "continuity": "the hook row holds only two hats",
+      "place": "hallway",
+      "plan": {
+        "lines": [
+          "Rosie: nothing, hands loose; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.",
+          "Mama: the little green hat in her hand; wears their usual outfit from the character sheet.",
+          "Daddy: Rosie in his arms, head supported; wears their usual outfit from the character sheet."
+        ],
+        "away": [],
+        "changed": []
+      }
+    },
+    "storySummary": "Mama and Daddy bring newborn Rosie home on a chilly bright morning. Mama puts a tiny green hat on her, Daddy buckles her into her rear-facing car seat, and Mama rides in the back beside her. On the slow drive, each small thing Rosie does (yawn, sneeze, lip smack, sigh, wave, look at the sky) makes a parent daydream about who she will be, and in each daydream her hat turns into a new hat. At the bottom of the hill she cries, Daddy pulls over and sings, and Mama's finger finally makes her hold on and go quiet. At home they carry her in past the long row of hooks, and the green hat comes off: no singer or baker, just Rosie. Daddy hangs the hat on the hook next to his, leaving a whole row of empty hooks and no hurry at all.",
+    "artText": {
+      "1": "Before you came home, Daddy put up a long row of hooks by the front door. He hung up Mama's hat, and then his own. \"That's a lot of hooks,\" said Mama.",
+      "2": "Then came the day to bring you home. It was a chilly one, and Mama pulled a little green hat down over your ears. It was no bigger than a teacup.",
+      "3": "Daddy buckled you into your car seat. He checked the buckles, and then he checked them again. Mama climbed in the back, right beside you.",
+      "4": "Daddy drove you home very, very slowly. A bus went past you. A bicycle went past you. Then a duck went past you, and the duck was walking.",
+      "5": "At the first red light, you gave a great big yawn with a tiny squeak at the end. \"Did you hear that?\" whispered Mama. \"Maybe you'll be a singer, in a hat that sparkles.\"",
+      "6": "At the second red light, you sneezed. \"Maybe you'll be a baker,\" said Daddy, \"in a big puffy hat, with flour all over the kitchen.\"",
+      "7": "Past the park, you smacked your lips, twice. \"Maybe you'll grow strawberries,\" said Mama, \"enough for the whole street.\"",
+      "8": "At the stop sign, you let out a long, long sigh. \"Maybe you'll be a writer,\" said Daddy, \"and put that duck in a book.\"",
+      "9": "On the bridge, one tiny hand popped out and waved at the river. \"Maybe you'll be a sea captain,\" said Mama, \"and say good morning to the whales.\"",
+      "10": "On the way up the hill, you opened one eye and looked at the sky. \"Maybe you'll go all the way to the moon,\" said Mama. \"You'll call us when you get there,\" said Daddy.",
+      "11": "From the top of the hill, they could see the river and the train tracks and about a hundred things they wanted to show you. You had gone back to sleep.",
+      "12": "At the bottom of the hill, you woke up and cried. It was a small cry at first. Then it was not small at all, and Daddy pulled over.",
+      "13": "Daddy sang the only song he could think of, which was about a bus. Mama helped with the parts he forgot. You cried right through it. You were brand new at this, and so were they.",
+      "14": "Mama held out one finger. Your whole hand went around it and held on tight. And then it was quiet.",
+      "15": "Mama left her finger right where it was, over the train tracks and down your own street and all the way home. The duck was already there, sitting on the step.",
+      "16": "Daddy carried you through the front door for the very first time, right past the long row of hooks.",
+      "17": "Inside it was warm, and Mama lifted off your little green hat.",
+      "18": "There was no singer under it, and no baker, and no strawberries, and no writer, and no captain, and nobody back from the moon. \"So who is this?\" whispered Mama.",
+      "19": "Daddy knew that one. \"This is Rosie,\" he said.",
+      "20": "Daddy hung your little green hat on the hook next to his. There was still a whole row of empty hooks, and no hurry at all."
+    },
+    "set": {
+      "world": "A small friendly town on a chilly, bright morning: pale blue clear sky with low gold sun, crisp cool light, frosty-grey sidewalks, brick and cream houses with dark roofs, bare-branched trees with a few orange leaves, a wide blue-grey river, dark train tracks, and one small hill looking over it all. Indoors is warm lamplight on cream walls and honey-colored wooden floorboards. Never hot summer, never snow, never night, no readable words anywhere.",
+      "places": [
+        {
+          "id": "car-back-seat",
+          "name": "the back of the car, seen from its rear window",
+          "indoor": true,
+          "layout": "The inside of a small round family car, seen from its rear window, looking forward. Across the bottom is the cream back seat, nearest us. On its right half a rear-facing baby car seat is strapped in, behind the front passenger seat: its tall curved back leans against the back of that seat, its open hollow side faces us, and its low foot end is nearest us, so we look straight into it, at its pale green and cream checked lining and its flat straps. The left half of the back seat, behind the driver's seat, is free for a grown-up. Beyond are the backs of the two cream front seats with their headrests, the steering wheel on the left, the dashboard, and the big windscreen with the road going away from us. Side windows left and right, sage green doors and roof lining.",
+          "spots": []
+        },
+        {
+          "id": "car-open-door",
+          "name": "the car through its open back door",
+          "indoor": true,
+          "layout": "A small round sage green family car, parked, seen from the sidewalk on its right side, looking in through its one open back door. The front of the car is to the right, with the steering wheel and the hood, and the rear window is to the left. Nearest us on the cream back seat is a rear-facing baby car seat, seen from its side: its tall curved back is on the right, against the back of the front passenger seat, and its low foot end is on the left, toward the rear window, with a pale green and cream checked lining and flat straps. Beyond it the far half of the same back seat is free for a grown-up, with the closed far door and its window behind. The car is whole, and the open door stands to the right of the opening.",
+          "spots": []
+        },
+        {
+          "id": "hallway",
+          "name": "the hall by the front door",
+          "indoor": true,
+          "layout": "Seen straight on from the front of the hall in warm lamplight: at the far left the red front door; right of it a long plain cream wall with one long row of twelve plain wooden hooks at grown-up shoulder height, running from beside the door to the far right; a small round table with a glowing lamp at the far right; honey-colored wooden floorboards.",
+          "spots": [
+            {
+              "id": "by-door",
+              "at": "on the floor just right of the red front door, left of the hooks"
+            },
+            {
+              "id": "hooks-left",
+              "at": "in front of the left end of the hook row, by the first four hooks"
+            },
+            {
+              "id": "hooks-right",
+              "at": "in front of the hook row right of the fourth hook, toward the lamp table"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "name": "car",
+          "look": "a small round sage green family car with cream seats, a rear-facing baby car seat with pale green and cream checked lining on the right half of the back seat",
+          "place": "",
+          "fromPage": 3,
+          "untilPage": 0
+        },
+        {
+          "name": "little green hat",
+          "look": "a tiny plain round green knitted hat, no bigger than a teacup",
+          "place": "",
+          "fromPage": 2,
+          "untilPage": 0
+        },
+        {
+          "name": "Mama's hat",
+          "look": "a plum knitted hat hanging on the third hook from the left",
+          "place": "hallway",
+          "fromPage": 1,
+          "untilPage": 0
+        },
+        {
+          "name": "Daddy's hat",
+          "look": "a mustard yellow knitted hat hanging on the fourth hook from the left",
+          "place": "hallway",
+          "fromPage": 1,
+          "untilPage": 0
+        }
+      ],
+      "platePlace": "",
+      "states": [
+        {
+          "subject": "the sky",
+          "aspect": "sky",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "chilly bright morning, clear pale blue sky, low gold sun",
+              "because": "Before you came home"
+            }
+          ]
+        },
+        {
+          "subject": "Rosie",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "in Mama's arms by the big glass doors, head supported",
+              "because": "Mama pulled a little green hat"
+            },
+            {
+              "page": 3,
+              "spot": "car-open-door",
+              "facing": "",
+              "value": "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, feet toward the rear window",
+              "because": "Daddy buckled you into your car seat"
+            },
+            {
+              "page": 4,
+              "spot": "car-back-seat",
+              "facing": "",
+              "value": "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket",
+              "because": "Daddy drove you home"
+            },
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "held in Mama's arms in the singer daydream, tiny newborn, head supported, face clear",
+              "because": "Maybe you'll be a singer"
+            },
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "held in Daddy's arms in the baker daydream, tiny newborn, head supported, face clear",
+              "because": "Maybe you'll be a baker"
+            },
+            {
+              "page": 7,
+              "spot": "",
+              "facing": "",
+              "value": "held in Mama's arms in the strawberry daydream, tiny newborn, head supported, face clear",
+              "because": "Maybe you'll grow strawberries"
+            },
+            {
+              "page": 8,
+              "spot": "",
+              "facing": "",
+              "value": "held in Daddy's arms in the writer daydream, tiny newborn, head supported, face clear",
+              "because": "Maybe you'll be a writer"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "held in Mama's arms in the sea captain daydream, tiny newborn, head supported, face clear",
+              "because": "Maybe you'll be a sea captain"
+            },
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "held in Mama's arms in the moon daydream, tiny newborn, head supported, face clear",
+              "because": "all the way to the moon"
+            },
+            {
+              "page": 11,
+              "spot": "car-back-seat",
+              "facing": "",
+              "value": "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket",
+              "because": "From the top of the hill"
+            },
+            {
+              "page": 16,
+              "spot": "hooks-left",
+              "facing": "",
+              "value": "in Daddy's arms, head supported",
+              "because": "Daddy carried you through the front door"
+            },
+            {
+              "page": 20,
+              "spot": "hooks-right",
+              "facing": "",
+              "value": "in Mama's arms, head supported",
+              "because": "no hurry at all"
+            }
+          ]
+        },
+        {
+          "subject": "Rosie",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket",
+              "because": "a little green hat down over your ears"
+            },
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a round sparkly gold hat resting on the head",
+              "because": "a hat that sparkles"
+            },
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a big puffy white baker's hat resting on the head",
+              "because": "a big puffy hat"
+            },
+            {
+              "page": 7,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a soft straw hat resting on the head",
+              "because": "grow strawberries"
+            },
+            {
+              "page": 8,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a plain folded paper hat resting on the head",
+              "because": "Maybe you'll be a writer"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a navy captain's hat with a plain gold band resting on the head",
+              "because": "a sea captain"
+            },
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a silver hat with a gold star resting on the head",
+              "because": "all the way to the moon"
+            },
+            {
+              "page": 11,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket",
+              "because": "From the top of the hill"
+            },
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet",
+              "because": "lifted off your little green hat"
+            }
+          ]
+        },
+        {
+          "subject": "Rosie",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "calm and drowsy, eyes half open",
+              "because": "bring you home"
+            },
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "yawning a great big yawn",
+              "because": "a great big yawn"
+            },
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "sneezing, scrunched face",
+              "because": "you sneezed"
+            },
+            {
+              "page": 7,
+              "spot": "",
+              "facing": "",
+              "value": "smacking lips",
+              "because": "smacked your lips"
+            },
+            {
+              "page": 8,
+              "spot": "",
+              "facing": "",
+              "value": "sighing a long sigh",
+              "because": "a long, long sigh"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "one tiny hand waving",
+              "because": "one tiny hand popped out"
+            },
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "one eye open, looking up at the sky",
+              "because": "opened one eye"
+            },
+            {
+              "page": 11,
+              "spot": "",
+              "facing": "",
+              "value": "fast asleep, eyes closed",
+              "because": "You had gone back to sleep"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "awake and crying, mouth open",
+              "because": "woke up and cried"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "quiet and calm, eyes closing",
+              "because": "it was quiet"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "sleepy, eyes closed",
+              "because": "for the very first time"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "awake and calm, eyes open, face clear",
+              "because": "This is Rosie"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "drowsy and calm",
+              "because": "no hurry at all"
+            }
+          ]
+        },
+        {
+          "subject": "Rosie",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "her whole hand around Mama's one finger",
+              "because": "Your whole hand went around it"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands loose",
+              "because": "Daddy carried you"
+            }
+          ]
+        },
+        {
+          "subject": "Mama",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "hooks-right",
+              "facing": "",
+              "value": "standing just right of Daddy, looking at the hooks",
+              "because": "That's a lot of hooks"
+            },
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "standing by the big glass doors holding Rosie",
+              "because": "Mama pulled a little green hat"
+            },
+            {
+              "page": 3,
+              "spot": "car-open-door",
+              "facing": "",
+              "value": "seated on the far half of the back seat beside the baby car seat, leaning over Rosie",
+              "because": "Mama climbed in the back"
+            },
+            {
+              "page": 4,
+              "spot": "car-back-seat",
+              "facing": "",
+              "value": "seated on the left half of the back seat right beside the baby car seat",
+              "because": "A bus went past you"
+            },
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "standing still in the singer daydream holding Rosie",
+              "because": "whispered Mama"
+            },
+            {
+              "page": 6,
+              "spot": "away",
+              "facing": "",
+              "value": "not in this daydream",
+              "because": "Maybe you'll be a baker"
+            },
+            {
+              "page": 7,
+              "spot": "",
+              "facing": "",
+              "value": "standing still in the strawberry daydream holding Rosie",
+              "because": "said Mama"
+            },
+            {
+              "page": 8,
+              "spot": "away",
+              "facing": "",
+              "value": "not in this daydream",
+              "because": "Maybe you'll be a writer"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "standing still in the sea daydream holding Rosie",
+              "because": "said Mama"
+            },
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "standing still in the moon daydream holding Rosie",
+              "because": "said Mama"
+            },
+            {
+              "page": 11,
+              "spot": "car-back-seat",
+              "facing": "",
+              "value": "seated on the left half of the back seat right beside the baby car seat",
+              "because": "they could see the river"
+            },
+            {
+              "page": 16,
+              "spot": "by-door",
+              "facing": "",
+              "value": "just left of Daddy, following him in",
+              "because": "through the front door"
+            },
+            {
+              "page": 17,
+              "spot": "hooks-right",
+              "facing": "",
+              "value": "standing just right of Daddy",
+              "because": "Mama lifted off your little green hat"
+            }
+          ]
+        },
+        {
+          "subject": "Mama",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "one finger held out to Rosie's hand",
+              "because": "Mama held out one finger"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "one finger still in Rosie's hand",
+              "because": "Mama left her finger right where it was"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "nothing in her hands",
+              "because": "Daddy carried you"
+            },
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "the little green hat in her hand",
+              "because": "lifted off your little green hat"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "Rosie in her arms, head supported",
+              "because": "no hurry at all"
+            }
+          ]
+        },
+        {
+          "subject": "Mama",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet",
+              "because": "He hung up Mama's hat"
+            }
+          ]
+        },
+        {
+          "subject": "Daddy",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "hooks-left",
+              "facing": "",
+              "value": "standing at the hooks, just left of Mama",
+              "because": "Daddy put up a long row of hooks"
+            },
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "standing beside Mama by the big glass doors",
+              "because": "Then came the day"
+            },
+            {
+              "page": 3,
+              "spot": "car-open-door",
+              "facing": "",
+              "value": "standing on the sidewalk by the open back door, only his sleeved arm and hand reaching in to the buckles",
+              "because": "Daddy buckled you"
+            },
+            {
+              "page": 4,
+              "spot": "car-back-seat",
+              "facing": "",
+              "value": "in the driver's seat in front, seen from behind",
+              "because": "Daddy drove you home"
+            },
+            {
+              "page": 5,
+              "spot": "away",
+              "facing": "",
+              "value": "not in this daydream",
+              "because": "whispered Mama"
+            },
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "standing still in the baker daydream holding Rosie",
+              "because": "said Daddy"
+            },
+            {
+              "page": 7,
+              "spot": "away",
+              "facing": "",
+              "value": "not in this daydream",
+              "because": "enough for the whole street"
+            },
+            {
+              "page": 8,
+              "spot": "",
+              "facing": "",
+              "value": "standing still in the writer daydream holding Rosie",
+              "because": "said Daddy"
+            },
+            {
+              "page": 9,
+              "spot": "away",
+              "facing": "",
+              "value": "not in this daydream",
+              "because": "good morning to the whales"
+            },
+            {
+              "page": 10,
+              "spot": "away",
+              "facing": "",
+              "value": "not in this daydream",
+              "because": "call us when you get there"
+            },
+            {
+              "page": 11,
+              "spot": "car-back-seat",
+              "facing": "",
+              "value": "in the driver's seat in front, seen from behind",
+              "because": "they could see the river"
+            },
+            {
+              "page": 13,
+              "spot": "car-back-seat",
+              "facing": "",
+              "value": "in the driver's seat, turned round toward the back",
+              "because": "Daddy sang the only song"
+            },
+            {
+              "page": 15,
+              "spot": "car-back-seat",
+              "facing": "",
+              "value": "in the driver's seat in front, facing the road, seen from behind",
+              "because": "all the way home"
+            },
+            {
+              "page": 16,
+              "spot": "hooks-left",
+              "facing": "right",
+              "value": "carrying Rosie past the row of hooks, just right of Mama",
+              "because": "right past the long row of hooks"
+            }
+          ]
+        },
+        {
+          "subject": "Daddy",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "Rosie in his arms, head supported",
+              "because": "Daddy carried you"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "the little green hat, hanging it on a hook",
+              "because": "Daddy hung your little green hat"
+            }
+          ]
+        },
+        {
+          "subject": "Daddy",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet",
+              "because": "and then his own"
+            }
+          ]
+        },
+        {
+          "subject": "the duck",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "walking on the sidewalk, seen through the car's side window",
+              "because": "the duck was walking"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "sitting on the front step by the red front door, seen through the windscreen",
+              "because": "sitting on the step"
+            },
+            {
+              "page": 16,
+              "spot": "away",
+              "facing": "",
+              "value": "outside, not in the picture",
+              "because": "through the front door"
+            }
+          ]
+        },
+        {
+          "subject": "the car",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 3,
+              "spot": "",
+              "facing": "",
+              "value": "parked at the curb with its back door open",
+              "because": "Daddy buckled you into your car seat"
+            },
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "driving slowly, all doors shut",
+              "because": "drove you home very, very slowly"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "parked at the curb, all doors shut",
+              "because": "Daddy pulled over"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "driving slowly again, all doors shut",
+              "because": "all the way home"
+            }
+          ]
+        },
+        {
+          "subject": "Mama's hat",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "hallway",
+              "facing": "",
+              "value": "hanging on the third hook from the left",
+              "because": "He hung up Mama's hat"
+            }
+          ]
+        },
+        {
+          "subject": "Daddy's hat",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "hallway",
+              "facing": "",
+              "value": "hanging on the fourth hook from the left",
+              "because": "and then his own"
+            }
+          ]
+        },
+        {
+          "subject": "little green hat",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "on Rosie's head",
+              "because": "a little green hat down over your ears"
+            },
+            {
+              "page": 17,
+              "spot": "hallway",
+              "facing": "",
+              "value": "in Mama's hand",
+              "because": "lifted off your little green hat"
+            },
+            {
+              "page": 20,
+              "spot": "hallway",
+              "facing": "",
+              "value": "hanging on the fifth hook from the left, right beside Daddy's hat",
+              "because": "hung your little green hat on the hook"
+            }
+          ]
+        }
+      ]
+    },
+    "references": {
+      "places": [
+        {
+          "id": "car-back-seat",
+          "key": "users/cmycrap1b00005ast54eue0kw/children/cmycrap2c00025astq879t2p3/books/cmycraq5p000n5ast5f9d5uz5/set/fixed-car-back-seat-cmycrbphq001j5asttpj52l22.jpg",
+          "usd": 0
+        },
+        {
+          "id": "car-open-door",
+          "key": "users/cmycrap1b00005ast54eue0kw/children/cmycrap2c00025astq879t2p3/books/cmycraq5p000n5ast5f9d5uz5/set/fixed-car-open-door-cmycrbphq001j5asttpj52l22.jpg",
+          "usd": 0
+        },
+        {
+          "id": "hallway",
+          "key": "users/cmycrap1b00005ast54eue0kw/children/cmycrap2c00025astq879t2p3/books/cmycraq5p000n5ast5f9d5uz5/set/plate-03aa0c5d7b06-cmycrbphq001j5asttpj52l22.svg",
+          "usd": 0
+        }
+      ],
+      "outfits": [],
+      "people": [
+        {
+          "name": "the duck",
+          "key": "users/cmycrap1b00005ast54eue0kw/children/cmycrap2c00025astq879t2p3/books/cmycraq5p000n5ast5f9d5uz5/set/person-be2cef60cfaa-cmycrbphq001j5asttpj52l22.svg",
+          "usd": 0
+        }
+      ],
+      "skipped": []
+    },
+    "setPlate": {
+      "failed": true
+    }
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "Before you came home, Daddy put up a long row of hooks by the front door. He hung up Mama's hat, and then his own. \"That's a lot of hooks,\" said Mama.",
+      "scene": {
+        "action": "Daddy stands at the hooks by the red front door, having hung Mama's plum hat and then his own mustard hat; Mama stands just right of him, looking at the long row of hooks and smiling.",
+        "characters": [
+          "Daddy (a grown-up man)",
+          "Mama (a grown-up woman)",
+          "Mama's hat",
+          "Daddy's hat"
+        ],
+        "setting": "the warm hall by the red front door, with a glowing lamp",
+        "mood": "warm, gently funny",
+        "framing": "small airy vignette, straight on, medium-wide, with space around it",
+        "mustShow": [
+          "Mama's plum hat on the third hook and Daddy's mustard hat on the fourth hook",
+          "one long row of plain wooden hooks, nearly all empty",
+          "Mama looking at the many hooks"
+        ],
+        "continuity": "the hook row holds only those two hats",
+        "place": "hallway",
+        "plan": {
+          "lines": [
+            "Daddy: in front of the left end of the hook row, by the first four hooks, standing at the hooks, just left of Mama; wears their usual outfit from the character sheet.",
+            "Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy, looking at the hooks; wears their usual outfit from the character sheet.",
+            "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
+            "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "Then came the day to bring you home. It was a chilly one, and Mama pulled a little green hat down over your ears. It was no bigger than a teacup.",
+      "scene": {
+        "action": "Mama, holding tiny Rosie in her arms, gently pulls a small green knitted hat down over Rosie's ears; Daddy stands beside her.",
+        "characters": [
+          "Mama (a grown-up woman)",
+          "Rosie (a newborn baby)",
+          "Daddy (a grown-up man)"
+        ],
+        "setting": "outside the big glass doors on a chilly bright morning, frosty sidewalk",
+        "mood": "tender, chilly and hopeful",
+        "framing": "small airy vignette, medium close on Mama's arms and Rosie",
+        "mustShow": [
+          "the small green knitted hat, no bigger than a teacup, plain and round on top",
+          "Rosie's ears covered by the hat",
+          "no coat or blanket on Rosie"
+        ],
+        "continuity": "no text or signs on the glass doors",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Rosie: in Mama's arms by the big glass doors, head supported; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; calm and drowsy, eyes half open.",
+            "Mama: standing by the big glass doors holding Rosie; wears their usual outfit from the character sheet.",
+            "Daddy: standing beside Mama by the big glass doors; wears their usual outfit from the character sheet.",
+            "Little green hat: on Rosie's head.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Daddy buckled you into your car seat. He checked the buckles, and then he checked them again. Mama climbed in the back, right beside you.",
+      "scene": {
+        "action": "The parked sage green car stands whole with its one back door open. Rosie lies buckled in the rear-facing car seat on the back seat. Daddy's sleeved arm and hand reach in from the near edge to check the buckles. Mama sits on the far half of the back seat beyond Rosie, leaning over her.",
+        "characters": [
+          "Rosie (a newborn baby)",
+          "Mama (a grown-up woman)",
+          "Daddy (a grown-up man)"
+        ],
+        "setting": "a parked small round sage green car at the curb, seen through its open back door",
+        "mood": "careful, tender",
+        "framing": "through the open back door",
+        "mustShow": [
+          "Rosie's feet pointing toward the rear window, away from the front seats",
+          "the car seat on the back seat, strapped behind the front passenger seat",
+          "the whole car with its open door, nothing cut away",
+          "Rosie in the small green hat with flat snug straps"
+        ],
+        "continuity": "the car is whole, small and round, with cream seats",
+        "place": "car-open-door",
+        "plan": {
+          "lines": [
+            "Rosie: in the car through its open back door, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, feet toward the rear window; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.",
+            "Mama: in the car through its open back door, seated on the far half of the back seat beside the baby car seat, leaning over Rosie; wears their usual outfit from the character sheet.",
+            "Daddy: in the car through its open back door, standing on the sidewalk by the open back door, only his sleeved arm and hand reaching in to the buckles; wears their usual outfit from the character sheet.",
+            "The car: parked at the curb with its back door open.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": [],
+      "file": "page-03.jpg"
+    },
+    {
+      "n": 4,
+      "text": "Daddy drove you home very, very slowly. A bus went past you. A bicycle went past you. Then a duck went past you, and the duck was walking.",
+      "scene": {
+        "action": "The car drives slowly. Rosie lies back in her car seat on the right half of the back seat, Mama on the left half beside her, Daddy's back at the wheel in front. Through the windscreen and side window a bus, a bicycle and a small brown duck walking on the sidewalk go past.",
+        "characters": [
+          "Rosie (a newborn baby)",
+          "Mama (a grown-up woman)",
+          "Daddy (a grown-up man)",
+          "the duck (a small brown duck)"
+        ],
+        "setting": "inside the small car looking out at a chilly bright town street",
+        "mood": "slow, gentle, a little funny",
+        "framing": "from the rear window, looking forward",
+        "mustShow": [
+          "a bus, a bicycle and the small brown duck walking on the sidewalk seen through the windows",
+          "Rosie in the green hat leaning back, straps snug",
+          "Mama right beside the car seat"
+        ],
+        "continuity": "no coat, blanket or toy around Rosie",
+        "place": "car-back-seat",
+        "plan": {
+          "lines": [
+            "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.",
+            "Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; wears their usual outfit from the character sheet.",
+            "Daddy: in the back of the car, seen from its rear window, in the driver's seat in front, seen from behind; wears their usual outfit from the character sheet.",
+            "The car: driving slowly, all doors shut.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "At the first red light, you gave a great big yawn with a tiny squeak at the end. \"Did you hear that?\" whispered Mama. \"Maybe you'll be a singer, in a hat that sparkles.\"",
+      "scene": {
+        "action": "A daydream: Mama stands still holding tiny newborn Rosie, head supported and face clear, Rosie yawning; Rosie wears a round sparkly gold hat resting on her head.",
+        "characters": [
+          "Mama (a grown-up woman)",
+          "Rosie (a newborn baby)"
+        ],
+        "setting": "a dreamy small stage with soft sparkling lights, not the car",
+        "mood": "dreamy, bright, funny",
+        "framing": "small airy vignette, medium close, soft edges",
+        "mustShow": [
+          "Rosie yawning a great big yawn",
+          "Rosie's sparkly gold hat resting on her head",
+          "Mama holding her gently, face clear"
+        ],
+        "continuity": "Rosie stays a tiny newborn",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Rosie: held in Mama's arms in the singer daydream, tiny newborn, head supported, face clear; wears their usual outfit from the character sheet plus a round sparkly gold hat resting on the head; yawning a great big yawn.",
+            "Mama: standing still in the singer daydream holding Rosie; wears their usual outfit from the character sheet.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": [
+            "Daddy (not in this daydream)"
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "At the second red light, you sneezed. \"Maybe you'll be a baker,\" said Daddy, \"in a big puffy hat, with flour all over the kitchen.\"",
+      "scene": {
+        "action": "A daydream: Daddy stands still holding tiny newborn Rosie, head supported and face clear, Rosie sneezing; Rosie wears a big puffy white baker's hat resting on her head.",
+        "characters": [
+          "Daddy (a grown-up man)",
+          "Rosie (a newborn baby)"
+        ],
+        "setting": "a sunny kitchen with a puff of flour in the air, not the car",
+        "mood": "dreamy, funny",
+        "framing": "small airy vignette, medium close",
+        "mustShow": [
+          "Rosie sneezing",
+          "a big puffy white baker's hat resting on Rosie's head",
+          "flour all over the kitchen"
+        ],
+        "continuity": "Rosie stays a tiny newborn",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Rosie: held in Daddy's arms in the baker daydream, tiny newborn, head supported, face clear; wears their usual outfit from the character sheet plus a big puffy white baker's hat resting on the head; sneezing, scrunched face.",
+            "Daddy: standing still in the baker daydream holding Rosie; wears their usual outfit from the character sheet.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": [
+            "Mama (not in this daydream)"
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "Past the park, you smacked your lips, twice. \"Maybe you'll grow strawberries,\" said Mama, \"enough for the whole street.\"",
+      "scene": {
+        "action": "A daydream: Mama stands still holding tiny newborn Rosie, head supported and face clear, Rosie smacking her lips; Rosie wears a soft straw hat resting on her head.",
+        "characters": [
+          "Mama (a grown-up woman)",
+          "Rosie (a newborn baby)"
+        ],
+        "setting": "a sunny field of rows of plump red strawberries stretching down a street, not the car",
+        "mood": "dreamy, sweet",
+        "framing": "small airy vignette, medium close",
+        "mustShow": [
+          "Rosie smacking her lips",
+          "a straw hat on Rosie's head",
+          "strawberries growing in rows all around"
+        ],
+        "continuity": "Rosie stays a tiny newborn",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Rosie: held in Mama's arms in the strawberry daydream, tiny newborn, head supported, face clear; wears their usual outfit from the character sheet plus a soft straw hat resting on the head; smacking lips.",
+            "Mama: standing still in the strawberry daydream holding Rosie; wears their usual outfit from the character sheet.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": [
+            "Daddy (not in this daydream)"
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "At the stop sign, you let out a long, long sigh. \"Maybe you'll be a writer,\" said Daddy, \"and put that duck in a book.\"",
+      "scene": {
+        "action": "A daydream: Daddy stands still holding tiny newborn Rosie, head supported and face clear, Rosie sighing a long sigh; Rosie wears a plain folded paper hat resting on her head.",
+        "characters": [
+          "Daddy (a grown-up man)",
+          "Rosie (a newborn baby)"
+        ],
+        "setting": "a cozy writing desk by a window with stacks of blank paper, not the car",
+        "mood": "dreamy, quiet",
+        "framing": "small airy vignette, medium close",
+        "mustShow": [
+          "Rosie sighing",
+          "a plain folded paper hat on Rosie's head",
+          "a stack of blank paper on the desk"
+        ],
+        "continuity": "Rosie stays a tiny newborn",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Rosie: held in Daddy's arms in the writer daydream, tiny newborn, head supported, face clear; wears their usual outfit from the character sheet plus a plain folded paper hat resting on the head; sighing a long sigh.",
+            "Daddy: standing still in the writer daydream holding Rosie; wears their usual outfit from the character sheet.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": [
+            "Mama (not in this daydream)"
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "On the bridge, one tiny hand popped out and waved at the river. \"Maybe you'll be a sea captain,\" said Mama, \"and say good morning to the whales.\"",
+      "scene": {
+        "action": "A daydream: Mama stands still holding tiny newborn Rosie, head supported and face clear, one tiny hand waving; Rosie wears a navy captain's hat with a plain gold band resting on her head.",
+        "characters": [
+          "Mama (a grown-up woman)",
+          "Rosie (a newborn baby)"
+        ],
+        "setting": "the deck of a little ship on a sparkling blue sea with whale tails in the distance, not the car",
+        "mood": "dreamy, bright",
+        "framing": "small airy vignette, medium close",
+        "mustShow": [
+          "one tiny hand waving",
+          "a captain's hat on Rosie's head",
+          "whales waving tails in the sea"
+        ],
+        "continuity": "Rosie stays a tiny newborn",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Rosie: held in Mama's arms in the sea captain daydream, tiny newborn, head supported, face clear; wears their usual outfit from the character sheet plus a navy captain's hat with a plain gold band resting on the head; one tiny hand waving.",
+            "Mama: standing still in the sea daydream holding Rosie; wears their usual outfit from the character sheet.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": [
+            "Daddy (not in this daydream)"
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "On the way up the hill, you opened one eye and looked at the sky. \"Maybe you'll go all the way to the moon,\" said Mama. \"You'll call us when you get there,\" said Daddy.",
+      "scene": {
+        "action": "A daydream: Mama stands still holding tiny newborn Rosie, head supported and face clear, Rosie with one eye open looking up; Rosie wears a silver hat with a gold star resting on her head.",
+        "characters": [
+          "Mama (a grown-up woman)",
+          "Rosie (a newborn baby)"
+        ],
+        "setting": "a quiet grey moon surface under a starry sky with a small blue Earth, not the car",
+        "mood": "dreamy, wondering",
+        "framing": "small airy vignette, medium close",
+        "mustShow": [
+          "Rosie with one eye open looking up at the sky",
+          "a silver hat with a gold star on Rosie's head",
+          "the moon and stars"
+        ],
+        "continuity": "Rosie stays a tiny newborn",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Rosie: held in Mama's arms in the moon daydream, tiny newborn, head supported, face clear; wears their usual outfit from the character sheet plus a silver hat with a gold star resting on the head; one eye open, looking up at the sky.",
+            "Mama: standing still in the moon daydream holding Rosie; wears their usual outfit from the character sheet.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": [
+            "Daddy (not in this daydream)"
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "From the top of the hill, they could see the river and the train tracks and about a hundred things they wanted to show you. You had gone back to sleep.",
+      "scene": {
+        "action": "Rosie sleeps in her car seat on the right half of the back seat; Mama sits on the left half beside her; Daddy drives in front. Through the windscreen from the top of the hill: the river, the train tracks and the whole town.",
+        "characters": [
+          "Rosie (a newborn baby)",
+          "Mama (a grown-up woman)",
+          "Daddy (a grown-up man)"
+        ],
+        "setting": "inside the small car at the top of a hill, looking out over the town",
+        "mood": "gentle, a bit funny",
+        "framing": "from the rear window, looking forward",
+        "mustShow": [
+          "the river, the train tracks and the whole town seen through the windscreen",
+          "Rosie fast asleep in the small green hat",
+          "Rosie leaning back with snug straps"
+        ],
+        "continuity": "no coat, blanket or toy around Rosie",
+        "place": "car-back-seat",
+        "plan": {
+          "lines": [
+            "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; fast asleep, eyes closed.",
+            "Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; wears their usual outfit from the character sheet.",
+            "Daddy: in the back of the car, seen from its rear window, in the driver's seat in front, seen from behind; wears their usual outfit from the character sheet.",
+            "The car: driving slowly, all doors shut.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "At the bottom of the hill, you woke up and cried. It was a small cry at first. Then it was not small at all, and Daddy pulled over.",
+      "scene": {
+        "action": "The car is parked at the curb at the bottom of the hill. Rosie cries in her car seat on the right half of the back seat; Mama sits on the left half; Daddy in the driver's seat.",
+        "characters": [
+          "Rosie (a newborn baby)",
+          "Mama (a grown-up woman)",
+          "Daddy (a grown-up man)"
+        ],
+        "setting": "inside the parked car at the bottom of the hill, a curb visible through the window",
+        "mood": "worried, a bit funny",
+        "framing": "from the rear window, looking forward",
+        "mustShow": [
+          "Rosie crying with mouth open, still buckled in",
+          "the parked car at the curb"
+        ],
+        "continuity": "no coat, blanket or toy around Rosie",
+        "place": "car-back-seat",
+        "plan": {
+          "lines": [
+            "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; awake and crying, mouth open.",
+            "Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; wears their usual outfit from the character sheet.",
+            "Daddy: in the back of the car, seen from its rear window, in the driver's seat in front, seen from behind; wears their usual outfit from the character sheet.",
+            "The car: parked at the curb, all doors shut.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Daddy sang the only song he could think of, which was about a bus. Mama helped with the parts he forgot. You cried right through it. You were brand new at this, and so were they.",
+      "scene": {
+        "action": "Daddy, turned round in the driver's seat, sings with his mouth open; Mama on the left half of the back seat helps; Rosie keeps crying, buckled in her car seat on the right half.",
+        "characters": [
+          "Daddy (a grown-up man)",
+          "Mama (a grown-up woman)",
+          "Rosie (a newborn baby)"
+        ],
+        "setting": "inside the parked car at the curb",
+        "mood": "funny, tender, tired",
+        "framing": "from the rear window, looking forward",
+        "mustShow": [
+          "Daddy turned round in the driver's seat singing",
+          "Rosie crying, buckled in",
+          "Mama beside her helping"
+        ],
+        "continuity": "no coat, blanket or toy around Rosie",
+        "place": "car-back-seat",
+        "plan": {
+          "lines": [
+            "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.",
+            "Daddy: in the back of the car, seen from its rear window, in the driver's seat, turned round toward the back; wears their usual outfit from the character sheet.",
+            "Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; wears their usual outfit from the character sheet.",
+            "The car: parked at the curb, all doors shut.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Mama held out one finger. Your whole hand went around it and held on tight. And then it was quiet.",
+      "scene": {
+        "action": "Mama holds out one finger and Rosie's whole hand goes around it, holding on; Rosie goes quiet, eyes closing, buckled in her car seat on the right half; Mama on the left half.",
+        "characters": [
+          "Mama (a grown-up woman)",
+          "Rosie (a newborn baby)",
+          "Daddy"
+        ],
+        "setting": "inside the parked car at the curb",
+        "mood": "hushed, tender",
+        "framing": "from the rear window, looking forward, camera closer on Mama's finger and...",
+        "mustShow": [
+          "Rosie's whole hand around Mama's one finger",
+          "Rosie quiet and calm",
+          "Rosie still buckled in"
+        ],
+        "continuity": "no coat, blanket or toy around Rosie",
+        "place": "car-back-seat",
+        "plan": {
+          "lines": [
+            "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; her whole hand around Mama's one finger; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; quiet and calm, eyes closing.",
+            "Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; one finger held out to Rosie's hand; wears their usual outfit from the character sheet.",
+            "Daddy: in the back of the car, seen from its rear window, in the driver's seat, turned round toward the back; wears their usual outfit from the character sheet.",
+            "The car: parked at the curb, all doors shut.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Mama left her finger right where it was, over the train tracks and down your own street and all the way home. The duck was already there, sitting on the step.",
+      "scene": {
+        "action": "The car drives on. Mama's finger stays in Rosie's hand. Daddy drives. Through the windscreen, home with its red front door, with the small brown duck sitting on the one front step.",
+        "characters": [
+          "Mama (a grown-up woman)",
+          "Rosie (a newborn baby)",
+          "Daddy (a grown-up man)",
+          "the duck (a small brown duck)"
+        ],
+        "setting": "inside the car looking out at the street, train tracks and the red front door",
+        "mood": "tender, funny",
+        "framing": "from the rear window, looking forward",
+        "mustShow": [
+          "Rosie's hand around Mama's finger",
+          "the small brown duck sitting on the front step",
+          "Rosie's feet pointing away from the front seats",
+          "the red front door seen through the windscreen"
+        ],
+        "continuity": "no coat, blanket or toy around Rosie",
+        "place": "car-back-seat",
+        "plan": {
+          "lines": [
+            "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; her whole hand around Mama's one finger; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.",
+            "Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; one finger still in Rosie's hand; wears their usual outfit from the character sheet.",
+            "Daddy: in the back of the car, seen from its rear window, in the driver's seat in front, facing the road, seen from behind; wears their usual outfit from the character sheet.",
+            "The car: driving slowly again, all doors shut.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": [],
+      "file": "page-15.jpg"
+    },
+    {
+      "n": 16,
+      "text": "Daddy carried you through the front door for the very first time, right past the long row of hooks.",
+      "scene": {
+        "action": "Daddy, facing right, carries Rosie in his arms in through the red front door and past the long row of hooks, standing in front of the left end of the hook row by the first four hooks. Mama follows just left of him, on the floor just right of the red front door, left of the hooks.",
+        "characters": [
+          "Daddy (a grown-up man)",
+          "Rosie (a newborn baby)",
+          "Mama (a grown-up woman)",
+          "Mama's hat",
+          "Daddy's hat"
+        ],
+        "setting": "the warm hall just inside the red front door",
+        "mood": "warm, tender, a first homecoming",
+        "framing": "small airy vignette, straight on, medium wide",
+        "mustShow": [
+          "Daddy carrying Rosie with head supported",
+          "the long row of hooks with two hats",
+          "the red front door",
+          "Mama following just left of Daddy"
+        ],
+        "continuity": "the hook row holds only Mama's and Daddy's hats",
+        "place": "hallway",
+        "plan": {
+          "lines": [
+            "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms, head supported; nothing, hands loose; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; sleepy, eyes closed.",
+            "Daddy: in front of the left end of the hook row, by the first four hooks, carrying Rosie past the row of hooks, just right of Mama, facing right; Rosie in his arms, head supported; wears their usual outfit from the character sheet.",
+            "Mama: on the floor just right of the red front door, left of the hooks, just left of Daddy, following him in; nothing in her hands; wears their usual outfit from the character sheet.",
+            "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
+            "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": [
+            "the duck (outside, not in the picture)"
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Inside it was warm, and Mama lifted off your little green hat.",
+      "scene": {
+        "action": "Mama lifts the small green hat off Rosie's head while Daddy holds Rosie in his arms.",
+        "characters": [
+          "Mama (a grown-up woman)",
+          "Daddy (a grown-up man)",
+          "Rosie (a newborn baby)",
+          "Mama's hat",
+          "Daddy's hat"
+        ],
+        "setting": "the warm hall in lamplight",
+        "mood": "warm, tender",
+        "framing": "small airy vignette, medium close",
+        "mustShow": [
+          "the green hat being lifted off Rosie's head",
+          "Rosie's short curly black hair"
+        ],
+        "continuity": "the hook row holds only Mama's and Daddy's hats",
+        "place": "hallway",
+        "plan": {
+          "lines": [
+            "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms; nothing; wears their usual outfit from the character sheet.",
+            "Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; the little green hat in her hand; wears their usual outfit from the character sheet.",
+            "Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; Rosie in his arms; wears their usual outfit from the character sheet.",
+            "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
+            "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
+            "Little green hat: in the hall by the front door, in Mama's hand.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "There was no singer under it, and no baker, and no strawberries, and no writer, and no captain, and nobody back from the moon. \"So who is this?\" whispered Mama.",
+      "scene": {
+        "action": "Mama holds the green hat and looks at bare-headed Rosie in Daddy's arms, wondering.",
+        "characters": [
+          "Mama (a grown-up woman)",
+          "Daddy (a grown-up man)",
+          "Rosie (a newborn baby)",
+          "Mama's hat",
+          "Daddy's hat"
+        ],
+        "setting": "the warm hall in lamplight",
+        "mood": "tender, wondering, funny",
+        "framing": "small airy vignette, medium close",
+        "mustShow": [
+          "Rosie bare-headed, just a tiny newborn",
+          "Mama's questioning look"
+        ],
+        "continuity": "the hook row holds only Mama's and Daddy's hats",
+        "place": "hallway",
+        "plan": {
+          "lines": [
+            "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms; nothing; wears their usual outfit from the character sheet.",
+            "Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; the little green hat in her hand; wears their usual outfit from the character sheet.",
+            "Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; Rosie in his arms; wears their usual outfit from the character sheet.",
+            "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
+            "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
+            "Little green hat: in the hall by the front door, in Mama's hand.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Daddy knew that one. \"This is Rosie,\" he said.",
+      "scene": {
+        "action": "Daddy smiles and holds Rosie near, her face clear and eyes open, calm.",
+        "characters": [
+          "Daddy (a grown-up man)",
+          "Rosie (a newborn baby)",
+          "Mama (a grown-up woman)",
+          "Mama's hat",
+          "Daddy's hat"
+        ],
+        "setting": "the warm hall in lamplight",
+        "mood": "glowing, tender",
+        "framing": "close portrait, one big clear picture of Rosie's face, with Daddy and Mama...",
+        "mustShow": [
+          "Rosie's whole face, round cheeks and tiny chin dimple, eyes open",
+          "Daddy smiling down"
+        ],
+        "continuity": "the hook row holds only Mama's and Daddy's hats",
+        "place": "hallway",
+        "plan": {
+          "lines": [
+            "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms; nothing; wears their usual outfit from the character sheet; awake and calm, eyes open, face clear.",
+            "Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; Rosie in his arms; wears their usual outfit from the character sheet.",
+            "Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; the little green hat in her hand; wears their usual outfit from the character sheet.",
+            "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
+            "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
+            "Little green hat: in the hall by the front door, in Mama's hand.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Daddy hung your little green hat on the hook next to his. There was still a whole row of empty hooks, and no hurry at all.",
+      "scene": {
+        "action": "Daddy hangs the little green hat on the fifth hook right next to his mustard hat, while Mama holds Rosie in her arms just right of him.",
+        "characters": [
+          "Daddy (a grown-up man)",
+          "Mama (a grown-up woman)",
+          "Rosie (a newborn baby)",
+          "Mama's hat",
+          "Daddy's hat"
+        ],
+        "setting": "the warm hall in lamplight",
+        "mood": "contented, hopeful, funny",
+        "framing": "small airy vignette, straight on, wide enough for the long hook row",
+        "mustShow": [
+          "the little green knitted hat hanging on a hook right beside Daddy's mustard hat",
+          "Mama's plum hat on the third hook",
+          "most of the long row of hooks empty"
+        ],
+        "continuity": "the hook row is long and nearly empty",
+        "place": "hallway",
+        "plan": {
+          "lines": [
+            "Rosie: in front of the hook row right of the fourth hook, toward the lamp table, in Mama's arms, head supported; nothing; wears their usual outfit from the character sheet; drowsy and calm.",
+            "Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; the little green hat, hanging it on a hook; wears their usual outfit from the character sheet.",
+            "Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; Rosie in her arms, head supported; wears their usual outfit from the character sheet.",
+            "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
+            "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
+            "Little green hat: in the hall by the front door, hanging on the fifth hook from the left, right beside Daddy's hat.",
+            "The sky and light: chilly bright morning, clear pale blue sky, low gold sun."
+          ],
+          "away": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "ready",
+      "qaScore": null,
+      "qaIssues": [],
+      "file": "page-20.jpg"
+    }
+  ],
+  "paintings": [
+    {
+      "page": 3,
+      "round": 1,
+      "prompt": "Illustration for one page of a children's picture book. Art style: delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling of childlike wonder: a soft, dreamy pastel palette of blush pink, butter yellow, powder blue, mint and cream with small touches of rose red; soft rosy cheeks; dainty florals, ribbons, bows, gingham and polka dots; small, charming details to discover that belong in this story's world; gentle glowing light and visible brush and paper texture; sweet and tender; the scene floats on warm cream paper with soft painterly edges that fade into the paper, no border or frame.\nThe first attached image is the approved character sheet for Rosie. Draw Rosie with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. Rosie wears the sheet's outfit unless this page's plan or scene says otherwise (for example pajamas, a coat and mittens, or a helmet).\nRosie (the hero, a newborn baby) must look exactly like the character in the reference image: hair: a newborn baby with some short soft curly black hair, dark brown eyes and brown skin; round cheeks and a tiny dimple in the chin; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: none.\nRosie is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket, or, only in a car, lying back in a rear-facing baby car seat on the back seat with the straps flat and snug over the shoulders, no coat, blanket, cushion or toy around Rosie; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.\nThe second attached image is the approved character sheet for Mama, Rosie's mom. Draw Mama exactly like that sheet (hair: a grown-up woman with warm brown skin, dark brown eyes and shoulder-length black curls; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a soft plum coat over a cream sweater, dark trousers and brown ankle boots), in the same art style, changing clothes only when this page's plan or scene says so.\nThe third attached image is the approved character sheet for Daddy, Rosie's dad. Draw Daddy exactly like that sheet (hair: a tall grown-up man with deep brown skin, dark brown eyes, short black hair and a neat beard; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a mustard yellow jacket over a gray shirt, dark jeans and tan boots), in the same art style, changing clothes only when this page's plan or scene says so.\nRecurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their hair, colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed):\n- Rosie is a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat) on every page (never any other kind of animal or creature): short soft curly black hair, dark brown eyes, brown skin, round cheeks and a tiny dimple in the chin; no glasses; wears the small green knitted hat from page 2 until it comes off on page 17; always a tiny newborn\n- Mama is a grown-up woman on every page (never any other kind of animal or creature): warm brown skin, dark brown eyes, shoulder-length black curls, no glasses; soft plum coat over a cream sweater, dark trousers, brown ankle boots; taller than Rosie by far\n- Daddy is a grown-up man on every page (never any other kind of animal or creature): tall, deep brown skin, dark brown eyes, short black hair and a neat beard, no glasses; mustard yellow jacket over a gray shirt, dark jeans, tan boots\nThe last attached image is this book's set picture of the car through its open back door, drawn with nobody in it. Use it as the map of this place, not as this page's picture: the ground, rocks, plants and objects stay exactly where it puts them, at the same size, shape and color, and nothing in the place moves, grows, shrinks or changes color. Keep its viewpoint whatever this page's camera line says: the camera may come closer, pull back or slide sideways to follow the people, but it never turns round, so everything keeps the same left and right as in the set picture. People, animals, bikes and everything they carry are not part of the place: draw each one at the spot this page's plan gives them, left or right of the things in the place exactly as the plan says. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. Take the light and sky from this page's plan. If this page's scene says something in the place has changed, show that change and keep everything else.\nThe car through its open back door always looks like this, whatever the camera angle: A small round sage green family car, parked, seen from the sidewalk on its right side, looking in through its one open back door. The front of the car is to the right, with the steering wheel and the hood, and the rear window is to the left. Nearest us on the cream back seat is a rear-facing baby car seat, seen from its side: its tall curved back is on the right, against the back of the front passenger seat, and its low foot end is on the left, toward the rear window, with a pale green and cream checked lining and flat straps. Beyond it the far half of the same back seat is free for a grown-up, with the closed far door and its window behind. The car is whole, and the open door stands to the right of the opening.\nCar looks exactly like this wherever it appears: a small round sage green family car with cream seats, a rear-facing baby car seat with pale green and cream checked lining on the right half of the back seat\nThe whole story, for context (draw only this page's moment): Mama and Daddy bring newborn Rosie home on a chilly bright morning. Mama puts a tiny green hat on her, Daddy buckles her into her rear-facing car seat, and Mama rides in the back beside her. On the slow drive, each small thing Rosie does (yawn, sneeze, lip smack, sigh, wave, look at the sky) makes a parent daydream about who she will be, and in each daydream her hat turns into a new hat. At the bottom of the hill she cries, Daddy pulls over and sings, and Mama's finger finally makes her hold on and go quiet. At home they carry her in past the long row of hooks, and the green hat comes off: no singer or baker, just Rosie. Daddy hangs the hat on the hook next to his, leaving a whole row of empty hooks and no hurry at all.\nThe page before shows: Mama, holding tiny Rosie in her arms, gently pulls a small green knitted hat down over Rosie's ears; Daddy stands beside her..\nThe page after shows: The car drives slowly. Rosie lies back in her car seat on the right half of the back seat, Mama on the left half beside her, Daddy's back at the wheel in front. Through the windscreen and side window a bus, a bicycle and a small brown duck walking on the sidewalk go past..\nThe words on this page (for meaning only; never draw any words): \"Daddy buckled you into your car seat. He checked the buckles, and then he checked them again. Mama climbed in the back, right beside you.\"\nThis page's plan, made from the words of the whole book: where everyone is and how things stand on this page. The pages are drawn one at a time, so follow it exactly, even where the set picture, the camera line or anything else here suggests something different:\n- Rosie: in the car through its open back door, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, feet toward the rear window; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.\n- Mama: in the car through its open back door, seated on the far half of the back seat beside the baby car seat, leaning over Rosie; wears their usual outfit from the character sheet.\n- Daddy: in the car through its open back door, standing on the sidewalk by the open back door, only his sleeved arm and hand reaching in to the buckles; wears their usual outfit from the character sheet.\n- The car: parked at the curb with its back door open.\n- The sky and light: chilly bright morning, clear pale blue sky, low gold sun.\nScene: The parked sage green car stands whole with its one back door open. Rosie lies buckled in the rear-facing car seat on the back seat. Daddy's sleeved arm and hand reach in from the near edge to check the buckles. Mama sits on the far half of the back seat beyond Rosie, leaning over her..\nThe picture MUST clearly show, exactly as described: Rosie's feet pointing toward the rear window, away from the front seats; the car seat on the back seat, strapped behind the front passenger seat; the whole car with its open door, nothing cut away; Rosie in the small green hat with flat snug straps.\nKeep consistent with the rest of the book: the car is whole, small and round, with cream seats.\nCharacters present: Rosie (a newborn baby) (a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat)), Mama (a grown-up woman), Daddy (a grown-up man).\nSetting: a parked small round sage green car at the curb, seen through its open back door.\nMood: careful, tender. Camera: through the open back door.\nThe car in this picture is one whole, ordinary small car. Never draw it cut open, sliced, see-through or like a doll's house, and never leave out its side, a door, the roof, the hood, the windscreen or a wheel to show who is inside. Seen from inside, we look out through its windows. Rosie's car seat is strapped to the back seat and faces BACKWARD, away from the driver and the steering wheel: Rosie's head is at the end nearest the front of the car, Rosie's feet point to the rear window, and Rosie never looks the way the car drives. So when the front of the car points right in the picture, the baby's head is on the right and the feet are on the left; when it points left, the other way round; and seen from the rear window looking forward, the baby faces us. We stand on the sidewalk beside the parked car, looking in at the side of its back seat through its one open back door. The baby is a few days old and lies well back in the seat, nearly flat, head resting. A grown-up riding in the back sits on that same back seat, right next to the baby's car seat, close enough to lean over the baby. There is never a seat or a person between the baby's car seat and the front seats. Everyone in this picture is in their seat inside the car unless the scene says they are standing outside it, and the baby is never alone in the car.\nThe hard part of this picture. Someone who has only the picture will be asked these, and every answer must be a clear yes, with nothing that decides it hidden or outside the picture: Do the baby's feet point away from the front seats of the car? Is the baby's car seat on the back seat of the car, and not on a front seat? Is the car whole, with an open door and nothing cut away to show the inside?\nColor palette leaning on #8FB08C, #F2D9A6, #B9D3DE, #D98F6C.\nDraw the scene as a small, airy vignette in the middle of a plain white page: generous empty white space all around, edges fading softly into the white paper, no background color filling the frame.\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+      "copies": [
+        "Rosie",
+        "Mama",
+        "Daddy",
+        "the car through its open back door"
+      ],
+      "usd": 0
+    },
+    {
+      "page": 15,
+      "round": 1,
+      "prompt": "Illustration for one page of a children's picture book. Art style: delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling of childlike wonder: a soft, dreamy pastel palette of blush pink, butter yellow, powder blue, mint and cream with small touches of rose red; soft rosy cheeks; dainty florals, ribbons, bows, gingham and polka dots; small, charming details to discover that belong in this story's world; gentle glowing light and visible brush and paper texture; sweet and tender; the scene floats on warm cream paper with soft painterly edges that fade into the paper, no border or frame.\nThe first attached image is the approved character sheet for Rosie. Draw Rosie with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. Rosie wears the sheet's outfit unless this page's plan or scene says otherwise (for example pajamas, a coat and mittens, or a helmet).\nRosie (the hero, a newborn baby) must look exactly like the character in the reference image: hair: a newborn baby with some short soft curly black hair, dark brown eyes and brown skin; round cheeks and a tiny dimple in the chin; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: none.\nRosie is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket, or, only in a car, lying back in a rear-facing baby car seat on the back seat with the straps flat and snug over the shoulders, no coat, blanket, cushion or toy around Rosie; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.\nThe second attached image is the approved character sheet for Mama, Rosie's mom. Draw Mama exactly like that sheet (hair: a grown-up woman with warm brown skin, dark brown eyes and shoulder-length black curls; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a soft plum coat over a cream sweater, dark trousers and brown ankle boots), in the same art style, changing clothes only when this page's plan or scene says so.\nThe third attached image is the approved character sheet for Daddy, Rosie's dad. Draw Daddy exactly like that sheet (hair: a tall grown-up man with deep brown skin, dark brown eyes, short black hair and a neat beard; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a mustard yellow jacket over a gray shirt, dark jeans and tan boots), in the same art style, changing clothes only when this page's plan or scene says so.\nThe fourth attached image is the approved character sheet for the duck, a small brown duck. Draw the duck exactly like that sheet, in the same art style, changing clothes only when this page's plan or scene says so.\nRecurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their hair, colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed):\n- Rosie is a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat) on every page (never any other kind of animal or creature): short soft curly black hair, dark brown eyes, brown skin, round cheeks and a tiny dimple in the chin; no glasses; wears the small green knitted hat from page 2 until it comes off on page 17; always a tiny newborn\n- Mama is a grown-up woman on every page (never any other kind of animal or creature): warm brown skin, dark brown eyes, shoulder-length black curls, no glasses; soft plum coat over a cream sweater, dark trousers, brown ankle boots; taller than Rosie by far\n- Daddy is a grown-up man on every page (never any other kind of animal or creature): tall, deep brown skin, dark brown eyes, short black hair and a neat beard, no glasses; mustard yellow jacket over a gray shirt, dark jeans, tan boots\n- the duck is a small brown duck on every page (never any other kind of animal or creature): small, plain brown feathers, walks on the sidewalk and later sits on the front step\nThe last attached image is this book's set picture of the back of the car, seen from its rear window, drawn with nobody in it. Use it as the map of this place, not as this page's picture: the ground, rocks, plants and objects stay exactly where it puts them, at the same size, shape and color, and nothing in the place moves, grows, shrinks or changes color. Keep its viewpoint whatever this page's camera line says: the camera may come closer, pull back or slide sideways to follow the people, but it never turns round, so everything keeps the same left and right as in the set picture. People, animals, bikes and everything they carry are not part of the place: draw each one at the spot this page's plan gives them, left or right of the things in the place exactly as the plan says. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. Take the light and sky from this page's plan. If this page's scene says something in the place has changed, show that change and keep everything else.\nThe back of the car, seen from its rear window always looks like this, whatever the camera angle: The inside of a small round family car, seen from its rear window, looking forward. Across the bottom is the cream back seat, nearest us. On its right half a rear-facing baby car seat is strapped in, behind the front passenger seat: its tall curved back leans against the back of that seat, its open hollow side faces us, and its low foot end is nearest us, so we look straight into it, at its pale green and cream checked lining and its flat straps. The left half of the back seat, behind the driver's seat, is free for a grown-up. Beyond are the backs of the two cream front seats with their headrests, the steering wheel on the left, the dashboard, and the big windscreen with the road going away from us. Side windows left and right, sage green doors and roof lining.\nCar looks exactly like this wherever it appears: a small round sage green family car with cream seats, a rear-facing baby car seat with pale green and cream checked lining on the right half of the back seat\nThe whole story, for context (draw only this page's moment): Mama and Daddy bring newborn Rosie home on a chilly bright morning. Mama puts a tiny green hat on her, Daddy buckles her into her rear-facing car seat, and Mama rides in the back beside her. On the slow drive, each small thing Rosie does (yawn, sneeze, lip smack, sigh, wave, look at the sky) makes a parent daydream about who she will be, and in each daydream her hat turns into a new hat. At the bottom of the hill she cries, Daddy pulls over and sings, and Mama's finger finally makes her hold on and go quiet. At home they carry her in past the long row of hooks, and the green hat comes off: no singer or baker, just Rosie. Daddy hangs the hat on the hook next to his, leaving a whole row of empty hooks and no hurry at all.\nThe page before shows: Mama holds out one finger and Rosie's whole hand goes around it, holding on; Rosie goes quiet, eyes closing, buckled in her car seat on the right half; Mama on the left half..\nThe page after shows: Daddy, facing right, carries Rosie in his arms in through the red front door and past the long row of hooks, standing in front of the left end of the hook row by the first four hooks. Mama follows just left of him, on the floor just right of the red front door, left of the hooks..\nThe words on this page (for meaning only; never draw any words): \"Mama left her finger right where it was, over the train tracks and down your own street and all the way home. The duck was already there, sitting on the step.\"\nThis page's plan, made from the words of the whole book: where everyone is and how things stand on this page. The pages are drawn one at a time, so follow it exactly, even where the set picture, the camera line or anything else here suggests something different:\n- Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; her whole hand around Mama's one finger; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.\n- Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; one finger still in Rosie's hand; wears their usual outfit from the character sheet.\n- Daddy: in the back of the car, seen from its rear window, in the driver's seat in front, facing the road, seen from behind; wears their usual outfit from the character sheet.\n- The car: driving slowly again, all doors shut.\n- The sky and light: chilly bright morning, clear pale blue sky, low gold sun.\nScene: The car drives on. Mama's finger stays in Rosie's hand. Daddy drives. Through the windscreen, home with its red front door, with the small brown duck sitting on the one front step..\nThe picture MUST clearly show, exactly as described: Rosie's hand around Mama's finger; the small brown duck sitting on the front step; Rosie's feet pointing away from the front seats; the red front door seen through the windscreen.\nKeep consistent with the rest of the book: no coat, blanket or toy around Rosie.\nCharacters present: Mama (a grown-up woman), Rosie (a newborn baby) (a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat)), Daddy (a grown-up man), the duck (a small brown duck).\nSetting: inside the car looking out at the street, train tracks and the red front door.\nMood: tender, funny. Camera: from the rear window, looking forward.\nThe car in this picture is one whole, ordinary small car. Never draw it cut open, sliced, see-through or like a doll's house, and never leave out its side, a door, the roof, the hood, the windscreen or a wheel to show who is inside. Seen from inside, we look out through its windows. Rosie's car seat is strapped to the back seat and faces BACKWARD, away from the driver and the steering wheel: Rosie's head is at the end nearest the front of the car, Rosie's feet point to the rear window, and Rosie never looks the way the car drives. So when the front of the car points right in the picture, the baby's head is on the right and the feet are on the left; when it points left, the other way round; and seen from the rear window looking forward, the baby faces us. Whatever the camera line says, we are inside the car at its rear window, looking forward, and we never see the car from outside. Nearest us, Rosie lies back in the baby's car seat and faces us, feet toward us. Past the car seat are the backs of the two front seats. Whoever is driving sits in one of them and looks away from us at the road, unless the scene says they turn round; when the one who drives has climbed in the back, both front seats are empty. Whatever the scene puts outside the car is seen ahead of us through the big windscreen or through the side windows. The baby is a few days old and lies well back in the seat, nearly flat, head resting. A grown-up riding in the back sits on that same back seat, right next to the baby's car seat, close enough to lean over the baby. There is never a seat or a person between the baby's car seat and the front seats. Everyone in this picture is in their seat inside the car unless the scene says they are standing outside it, and the baby is never alone in the car.\nThe hard part of this picture. Someone who has only the picture will be asked these, and every answer must be a clear yes, with nothing that decides it hidden or outside the picture: Do the baby's feet point away from the front seats of the car? Are we inside the car, looking out through its windows, with nothing cut away? Is the baby's hand around a grown-up's finger, or is the baby asleep?\nColor palette leaning on #8FB08C, #F2D9A6, #B9D3DE, #D98F6C.\nDraw the scene as a small, airy vignette in the middle of a plain white page: generous empty white space all around, edges fading softly into the white paper, no background color filling the frame.\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+      "copies": [
+        "Rosie",
+        "Mama",
+        "Daddy",
+        "the duck",
+        "the back of the car, seen from its rear window"
+      ],
+      "usd": 0
+    },
+    {
+      "page": 20,
+      "round": 1,
+      "prompt": "Illustration for one page of a children's picture book. Art style: delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling of childlike wonder: a soft, dreamy pastel palette of blush pink, butter yellow, powder blue, mint and cream with small touches of rose red; soft rosy cheeks; dainty florals, ribbons, bows, gingham and polka dots; small, charming details to discover that belong in this story's world; gentle glowing light and visible brush and paper texture; sweet and tender; the scene floats on warm cream paper with soft painterly edges that fade into the paper, no border or frame.\nThe first attached image is the approved character sheet for Rosie. Draw Rosie with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. Rosie wears the sheet's outfit unless this page's plan or scene says otherwise (for example pajamas, a coat and mittens, or a helmet).\nRosie (the hero, a newborn baby) must look exactly like the character in the reference image: hair: a newborn baby with some short soft curly black hair, dark brown eyes and brown skin; round cheeks and a tiny dimple in the chin; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: none.\nRosie is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket, or, only in a car, lying back in a rear-facing baby car seat on the back seat with the straps flat and snug over the shoulders, no coat, blanket, cushion or toy around Rosie; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.\nThe second attached image is the approved character sheet for Daddy, Rosie's dad. Draw Daddy exactly like that sheet (hair: a tall grown-up man with deep brown skin, dark brown eyes, short black hair and a neat beard; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a mustard yellow jacket over a gray shirt, dark jeans and tan boots), in the same art style, changing clothes only when this page's plan or scene says so.\nThe third attached image is the approved character sheet for Mama, Rosie's mom. Draw Mama exactly like that sheet (hair: a grown-up woman with warm brown skin, dark brown eyes and shoulder-length black curls; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a soft plum coat over a cream sweater, dark trousers and brown ankle boots), in the same art style, changing clothes only when this page's plan or scene says so.\nRecurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their hair, colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed):\n- Rosie is a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat) on every page (never any other kind of animal or creature): short soft curly black hair, dark brown eyes, brown skin, round cheeks and a tiny dimple in the chin; no glasses; wears the small green knitted hat from page 2 until it comes off on page 17; always a tiny newborn\n- Mama is a grown-up woman on every page (never any other kind of animal or creature): warm brown skin, dark brown eyes, shoulder-length black curls, no glasses; soft plum coat over a cream sweater, dark trousers, brown ankle boots; taller than Rosie by far\n- Daddy is a grown-up man on every page (never any other kind of animal or creature): tall, deep brown skin, dark brown eyes, short black hair and a neat beard, no glasses; mustard yellow jacket over a gray shirt, dark jeans, tan boots\nThe last attached image is this book's set picture of the hall by the front door, drawn with nobody in it. Use it as the map of this place, not as this page's picture: the ground, rocks, plants and objects stay exactly where it puts them, at the same size, shape and color, and nothing in the place moves, grows, shrinks or changes color. Keep its viewpoint whatever this page's camera line says: the camera may come closer, pull back or slide sideways to follow the people, but it never turns round, so everything keeps the same left and right as in the set picture. People, animals, bikes and everything they carry are not part of the place: draw each one at the spot this page's plan gives them, left or right of the things in the place exactly as the plan says. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. Take the light and sky from this page's plan. If this page's scene says something in the place has changed, show that change and keep everything else.\nThe hall by the front door always looks like this, whatever the camera angle: Seen straight on from the front of the hall in warm lamplight: at the far left the red front door; right of it a long plain cream wall with one long row of twelve plain wooden hooks at grown-up shoulder height, running from beside the door to the far right; a small round table with a glowing lamp at the far right; honey-colored wooden floorboards.\nLittle green hat looks exactly like this wherever it appears: a tiny plain round green knitted hat, no bigger than a teacup\nMama's hat looks exactly like this wherever it appears: a plum knitted hat hanging on the third hook from the left\nDaddy's hat looks exactly like this wherever it appears: a mustard yellow knitted hat hanging on the fourth hook from the left\nThe whole story, for context (draw only this page's moment): Mama and Daddy bring newborn Rosie home on a chilly bright morning. Mama puts a tiny green hat on her, Daddy buckles her into her rear-facing car seat, and Mama rides in the back beside her. On the slow drive, each small thing Rosie does (yawn, sneeze, lip smack, sigh, wave, look at the sky) makes a parent daydream about who she will be, and in each daydream her hat turns into a new hat. At the bottom of the hill she cries, Daddy pulls over and sings, and Mama's finger finally makes her hold on and go quiet. At home they carry her in past the long row of hooks, and the green hat comes off: no singer or baker, just Rosie. Daddy hangs the hat on the hook next to his, leaving a whole row of empty hooks and no hurry at all.\nThe page before shows: Daddy smiles and holds Rosie near, her face clear and eyes open, calm..\nThe words on this page (for meaning only; never draw any words): \"Daddy hung your little green hat on the hook next to his. There was still a whole row of empty hooks, and no hurry at all.\"\nThis page's plan, made from the words of the whole book: where everyone is and how things stand on this page. The pages are drawn one at a time, so follow it exactly, even where the set picture, the camera line or anything else here suggests something different:\n- Rosie: in front of the hook row right of the fourth hook, toward the lamp table, in Mama's arms, head supported; nothing; wears their usual outfit from the character sheet; drowsy and calm.\n- Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; the little green hat, hanging it on a hook; wears their usual outfit from the character sheet.\n- Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; Rosie in her arms, head supported; wears their usual outfit from the character sheet.\n- Mama's hat: in the hall by the front door, hanging on the third hook from the left.\n- Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.\n- Little green hat: in the hall by the front door, hanging on the fifth hook from the left, right beside Daddy's hat.\n- The sky and light: chilly bright morning, clear pale blue sky, low gold sun.\nIn the hall by the front door, from left to right: on the floor just right of the red front door, left of the hooks; in front of the left end of the hook row, by the first four hooks; in front of the hook row right of the fourth hook, toward the lamp table.\nScene: Daddy hangs the little green hat on the fifth hook right next to his mustard hat, while Mama holds Rosie in her arms just right of him..\nThe picture MUST clearly show, exactly as described: the little green knitted hat hanging on a hook right beside Daddy's mustard hat; Mama's plum hat on the third hook; most of the long row of hooks empty.\nKeep consistent with the rest of the book: the hook row is long and nearly empty.\nCharacters present: Daddy (a grown-up man), Mama (a grown-up woman), Rosie (a newborn baby) (a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat)), Mama's hat (a grown-up woman), Daddy's hat (a grown-up man).\nSetting: the warm hall in lamplight.\nMood: contented, hopeful, funny. Camera: small airy vignette, straight on, wide enough for the long hook row.\nThe hard part of this picture. Someone who has only the picture will be asked these, and every answer must be a clear yes, with nothing that decides it hidden or outside the picture: Is a little green knitted hat hanging on a wooden hook? Is the hook right beside the little green hat taken by a grown-up's hat? Are most of the hooks in that row empty?\nColor palette leaning on #8FB08C, #F2D9A6, #B9D3DE, #D98F6C.\nDraw the scene as a small, airy vignette in the middle of a plain white page: generous empty white space all around, edges fading softly into the white paper, no background color filling the frame.\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+      "copies": [
+        "Rosie",
+        "Daddy",
+        "Mama",
+        "the hall by the front door"
+      ],
+      "usd": 0
+    },
+    {
+      "page": 3,
+      "round": 2,
+      "prompt": "Illustration for one page of a children's picture book. Art style: delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling of childlike wonder: a soft, dreamy pastel palette of blush pink, butter yellow, powder blue, mint and cream with small touches of rose red; soft rosy cheeks; dainty florals, ribbons, bows, gingham and polka dots; small, charming details to discover that belong in this story's world; gentle glowing light and visible brush and paper texture; sweet and tender; the scene floats on warm cream paper with soft painterly edges that fade into the paper, no border or frame.\nThe first attached image is the approved character sheet for Rosie. Draw Rosie with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. Rosie wears the sheet's outfit unless this page's plan or scene says otherwise (for example pajamas, a coat and mittens, or a helmet).\nRosie (the hero, a newborn baby) must look exactly like the character in the reference image: hair: a newborn baby with some short soft curly black hair, dark brown eyes and brown skin; round cheeks and a tiny dimple in the chin; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: none.\nRosie is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket, or, only in a car, lying back in a rear-facing baby car seat on the back seat with the straps flat and snug over the shoulders, no coat, blanket, cushion or toy around Rosie; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.\nThe second attached image is the approved character sheet for Mama, Rosie's mom. Draw Mama exactly like that sheet (hair: a grown-up woman with warm brown skin, dark brown eyes and shoulder-length black curls; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a soft plum coat over a cream sweater, dark trousers and brown ankle boots), in the same art style, changing clothes only when this page's plan or scene says so.\nThe third attached image is the approved character sheet for Daddy, Rosie's dad. Draw Daddy exactly like that sheet (hair: a tall grown-up man with deep brown skin, dark brown eyes, short black hair and a neat beard; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a mustard yellow jacket over a gray shirt, dark jeans and tan boots), in the same art style, changing clothes only when this page's plan or scene says so.\nRecurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their hair, colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed):\n- Rosie is a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat) on every page (never any other kind of animal or creature): short soft curly black hair, dark brown eyes, brown skin, round cheeks and a tiny dimple in the chin; no glasses; wears the small green knitted hat from page 2 until it comes off on page 17; always a tiny newborn\n- Mama is a grown-up woman on every page (never any other kind of animal or creature): warm brown skin, dark brown eyes, shoulder-length black curls, no glasses; soft plum coat over a cream sweater, dark trousers, brown ankle boots; taller than Rosie by far\n- Daddy is a grown-up man on every page (never any other kind of animal or creature): tall, deep brown skin, dark brown eyes, short black hair and a neat beard, no glasses; mustard yellow jacket over a gray shirt, dark jeans, tan boots\nThe last attached image is this book's set picture of the car through its open back door, drawn with nobody in it. Use it as the map of this place, not as this page's picture: the ground, rocks, plants and objects stay exactly where it puts them, at the same size, shape and color, and nothing in the place moves, grows, shrinks or changes color. Keep its viewpoint whatever this page's camera line says: the camera may come closer, pull back or slide sideways to follow the people, but it never turns round, so everything keeps the same left and right as in the set picture. People, animals, bikes and everything they carry are not part of the place: draw each one at the spot this page's plan gives them, left or right of the things in the place exactly as the plan says. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. Take the light and sky from this page's plan. If this page's scene says something in the place has changed, show that change and keep everything else.\nThe car through its open back door always looks like this, whatever the camera angle: A small round sage green family car, parked, seen from the sidewalk on its right side, looking in through its one open back door. The front of the car is to the right, with the steering wheel and the hood, and the rear window is to the left. Nearest us on the cream back seat is a rear-facing baby car seat, seen from its side: its tall curved back is on the right, against the back of the front passenger seat, and its low foot end is on the left, toward the rear window, with a pale green and cream checked lining and flat straps. Beyond it the far half of the same back seat is free for a grown-up, with the closed far door and its window behind. The car is whole, and the open door stands to the right of the opening.\nCar looks exactly like this wherever it appears: a small round sage green family car with cream seats, a rear-facing baby car seat with pale green and cream checked lining on the right half of the back seat\nThe whole story, for context (draw only this page's moment): Mama and Daddy bring newborn Rosie home on a chilly bright morning. Mama puts a tiny green hat on her, Daddy buckles her into her rear-facing car seat, and Mama rides in the back beside her. On the slow drive, each small thing Rosie does (yawn, sneeze, lip smack, sigh, wave, look at the sky) makes a parent daydream about who she will be, and in each daydream her hat turns into a new hat. At the bottom of the hill she cries, Daddy pulls over and sings, and Mama's finger finally makes her hold on and go quiet. At home they carry her in past the long row of hooks, and the green hat comes off: no singer or baker, just Rosie. Daddy hangs the hat on the hook next to his, leaving a whole row of empty hooks and no hurry at all.\nThe page before shows: Mama, holding tiny Rosie in her arms, gently pulls a small green knitted hat down over Rosie's ears; Daddy stands beside her..\nThe page after shows: The car drives slowly. Rosie lies back in her car seat on the right half of the back seat, Mama on the left half beside her, Daddy's back at the wheel in front. Through the windscreen and side window a bus, a bicycle and a small brown duck walking on the sidewalk go past..\nThe words on this page (for meaning only; never draw any words): \"Daddy buckled you into your car seat. He checked the buckles, and then he checked them again. Mama climbed in the back, right beside you.\"\nThis page's plan, made from the words of the whole book: where everyone is and how things stand on this page. The pages are drawn one at a time, so follow it exactly, even where the set picture, the camera line or anything else here suggests something different:\n- Rosie: in the car through its open back door, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, feet toward the rear window; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.\n- Mama: in the car through its open back door, seated on the far half of the back seat beside the baby car seat, leaning over Rosie; wears their usual outfit from the character sheet.\n- Daddy: in the car through its open back door, standing on the sidewalk by the open back door, only his sleeved arm and hand reaching in to the buckles; wears their usual outfit from the character sheet.\n- The car: parked at the curb with its back door open.\n- The sky and light: chilly bright morning, clear pale blue sky, low gold sun.\nScene: The parked sage green car stands whole with its one back door open. Rosie lies buckled in the rear-facing car seat on the back seat. Daddy's sleeved arm and hand reach in from the near edge to check the buckles. Mama sits on the far half of the back seat beyond Rosie, leaning over her..\nThe picture MUST clearly show, exactly as described: Rosie's feet pointing toward the rear window, away from the front seats; the car seat on the back seat, strapped behind the front passenger seat; the whole car with its open door, nothing cut away; Rosie in the small green hat with flat snug straps.\nKeep consistent with the rest of the book: the car is whole, small and round, with cream seats.\nCharacters present: Rosie (a newborn baby) (a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat)), Mama (a grown-up woman), Daddy (a grown-up man).\nSetting: a parked small round sage green car at the curb, seen through its open back door.\nMood: careful, tender. Camera: through the open back door.\nThe car in this picture is one whole, ordinary small car. Never draw it cut open, sliced, see-through or like a doll's house, and never leave out its side, a door, the roof, the hood, the windscreen or a wheel to show who is inside. Seen from inside, we look out through its windows. Rosie's car seat is strapped to the back seat and faces BACKWARD, away from the driver and the steering wheel: Rosie's head is at the end nearest the front of the car, Rosie's feet point to the rear window, and Rosie never looks the way the car drives. So when the front of the car points right in the picture, the baby's head is on the right and the feet are on the left; when it points left, the other way round; and seen from the rear window looking forward, the baby faces us. We stand on the sidewalk beside the parked car, looking in at the side of its back seat through its one open back door. The baby is a few days old and lies well back in the seat, nearly flat, head resting. A grown-up riding in the back sits on that same back seat, right next to the baby's car seat, close enough to lean over the baby. There is never a seat or a person between the baby's car seat and the front seats. Everyone in this picture is in their seat inside the car unless the scene says they are standing outside it, and the baby is never alone in the car.\nThe hard part of this picture. Someone who has only the picture will be asked these, and every answer must be a clear yes, with nothing that decides it hidden or outside the picture: Do the baby's feet point away from the front seats of the car? Is the baby's car seat on the back seat of the car, and not on a front seat? Is the car whole, with an open door and nothing cut away to show the inside?\nColor palette leaning on #8FB08C, #F2D9A6, #B9D3DE, #D98F6C.\nDraw the scene as a small, airy vignette in the middle of a plain white page: generous empty white space all around, edges fading softly into the white paper, no background color filling the frame.\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+      "copies": [
+        "Rosie",
+        "Mama",
+        "Daddy",
+        "the car through its open back door"
+      ],
+      "usd": 0
+    },
+    {
+      "page": 15,
+      "round": 2,
+      "prompt": "Illustration for one page of a children's picture book. Art style: delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling of childlike wonder: a soft, dreamy pastel palette of blush pink, butter yellow, powder blue, mint and cream with small touches of rose red; soft rosy cheeks; dainty florals, ribbons, bows, gingham and polka dots; small, charming details to discover that belong in this story's world; gentle glowing light and visible brush and paper texture; sweet and tender; the scene floats on warm cream paper with soft painterly edges that fade into the paper, no border or frame.\nThe first attached image is the approved character sheet for Rosie. Draw Rosie with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. Rosie wears the sheet's outfit unless this page's plan or scene says otherwise (for example pajamas, a coat and mittens, or a helmet).\nRosie (the hero, a newborn baby) must look exactly like the character in the reference image: hair: a newborn baby with some short soft curly black hair, dark brown eyes and brown skin; round cheeks and a tiny dimple in the chin; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: none.\nRosie is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket, or, only in a car, lying back in a rear-facing baby car seat on the back seat with the straps flat and snug over the shoulders, no coat, blanket, cushion or toy around Rosie; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.\nThe second attached image is the approved character sheet for Mama, Rosie's mom. Draw Mama exactly like that sheet (hair: a grown-up woman with warm brown skin, dark brown eyes and shoulder-length black curls; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a soft plum coat over a cream sweater, dark trousers and brown ankle boots), in the same art style, changing clothes only when this page's plan or scene says so.\nThe third attached image is the approved character sheet for Daddy, Rosie's dad. Draw Daddy exactly like that sheet (hair: a tall grown-up man with deep brown skin, dark brown eyes, short black hair and a neat beard; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a mustard yellow jacket over a gray shirt, dark jeans and tan boots), in the same art style, changing clothes only when this page's plan or scene says so.\nThe fourth attached image is the approved character sheet for the duck, a small brown duck. Draw the duck exactly like that sheet, in the same art style, changing clothes only when this page's plan or scene says so.\nRecurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their hair, colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed):\n- Rosie is a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat) on every page (never any other kind of animal or creature): short soft curly black hair, dark brown eyes, brown skin, round cheeks and a tiny dimple in the chin; no glasses; wears the small green knitted hat from page 2 until it comes off on page 17; always a tiny newborn\n- Mama is a grown-up woman on every page (never any other kind of animal or creature): warm brown skin, dark brown eyes, shoulder-length black curls, no glasses; soft plum coat over a cream sweater, dark trousers, brown ankle boots; taller than Rosie by far\n- Daddy is a grown-up man on every page (never any other kind of animal or creature): tall, deep brown skin, dark brown eyes, short black hair and a neat beard, no glasses; mustard yellow jacket over a gray shirt, dark jeans, tan boots\n- the duck is a small brown duck on every page (never any other kind of animal or creature): small, plain brown feathers, walks on the sidewalk and later sits on the front step\nThe last attached image is this book's set picture of the back of the car, seen from its rear window, drawn with nobody in it. Use it as the map of this place, not as this page's picture: the ground, rocks, plants and objects stay exactly where it puts them, at the same size, shape and color, and nothing in the place moves, grows, shrinks or changes color. Keep its viewpoint whatever this page's camera line says: the camera may come closer, pull back or slide sideways to follow the people, but it never turns round, so everything keeps the same left and right as in the set picture. People, animals, bikes and everything they carry are not part of the place: draw each one at the spot this page's plan gives them, left or right of the things in the place exactly as the plan says. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. Take the light and sky from this page's plan. If this page's scene says something in the place has changed, show that change and keep everything else.\nThe back of the car, seen from its rear window always looks like this, whatever the camera angle: The inside of a small round family car, seen from its rear window, looking forward. Across the bottom is the cream back seat, nearest us. On its right half a rear-facing baby car seat is strapped in, behind the front passenger seat: its tall curved back leans against the back of that seat, its open hollow side faces us, and its low foot end is nearest us, so we look straight into it, at its pale green and cream checked lining and its flat straps. The left half of the back seat, behind the driver's seat, is free for a grown-up. Beyond are the backs of the two cream front seats with their headrests, the steering wheel on the left, the dashboard, and the big windscreen with the road going away from us. Side windows left and right, sage green doors and roof lining.\nCar looks exactly like this wherever it appears: a small round sage green family car with cream seats, a rear-facing baby car seat with pale green and cream checked lining on the right half of the back seat\nThe whole story, for context (draw only this page's moment): Mama and Daddy bring newborn Rosie home on a chilly bright morning. Mama puts a tiny green hat on her, Daddy buckles her into her rear-facing car seat, and Mama rides in the back beside her. On the slow drive, each small thing Rosie does (yawn, sneeze, lip smack, sigh, wave, look at the sky) makes a parent daydream about who she will be, and in each daydream her hat turns into a new hat. At the bottom of the hill she cries, Daddy pulls over and sings, and Mama's finger finally makes her hold on and go quiet. At home they carry her in past the long row of hooks, and the green hat comes off: no singer or baker, just Rosie. Daddy hangs the hat on the hook next to his, leaving a whole row of empty hooks and no hurry at all.\nThe page before shows: Mama holds out one finger and Rosie's whole hand goes around it, holding on; Rosie goes quiet, eyes closing, buckled in her car seat on the right half; Mama on the left half..\nThe page after shows: Daddy, facing right, carries Rosie in his arms in through the red front door and past the long row of hooks, standing in front of the left end of the hook row by the first four hooks. Mama follows just left of him, on the floor just right of the red front door, left of the hooks..\nThe words on this page (for meaning only; never draw any words): \"Mama left her finger right where it was, over the train tracks and down your own street and all the way home. The duck was already there, sitting on the step.\"\nThis page's plan, made from the words of the whole book: where everyone is and how things stand on this page. The pages are drawn one at a time, so follow it exactly, even where the set picture, the camera line or anything else here suggests something different:\n- Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; her whole hand around Mama's one finger; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.\n- Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; one finger still in Rosie's hand; wears their usual outfit from the character sheet.\n- Daddy: in the back of the car, seen from its rear window, in the driver's seat in front, facing the road, seen from behind; wears their usual outfit from the character sheet.\n- The car: driving slowly again, all doors shut.\n- The sky and light: chilly bright morning, clear pale blue sky, low gold sun.\nScene: The car drives on. Mama's finger stays in Rosie's hand. Daddy drives. Through the windscreen, home with its red front door, with the small brown duck sitting on the one front step..\nThe picture MUST clearly show, exactly as described: Rosie's hand around Mama's finger; the small brown duck sitting on the front step; Rosie's feet pointing away from the front seats; the red front door seen through the windscreen.\nKeep consistent with the rest of the book: no coat, blanket or toy around Rosie.\nCharacters present: Mama (a grown-up woman), Rosie (a newborn baby) (a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat)), Daddy (a grown-up man), the duck (a small brown duck).\nSetting: inside the car looking out at the street, train tracks and the red front door.\nMood: tender, funny. Camera: from the rear window, looking forward.\nThe car in this picture is one whole, ordinary small car. Never draw it cut open, sliced, see-through or like a doll's house, and never leave out its side, a door, the roof, the hood, the windscreen or a wheel to show who is inside. Seen from inside, we look out through its windows. Rosie's car seat is strapped to the back seat and faces BACKWARD, away from the driver and the steering wheel: Rosie's head is at the end nearest the front of the car, Rosie's feet point to the rear window, and Rosie never looks the way the car drives. So when the front of the car points right in the picture, the baby's head is on the right and the feet are on the left; when it points left, the other way round; and seen from the rear window looking forward, the baby faces us. Whatever the camera line says, we are inside the car at its rear window, looking forward, and we never see the car from outside. Nearest us, Rosie lies back in the baby's car seat and faces us, feet toward us. Past the car seat are the backs of the two front seats. Whoever is driving sits in one of them and looks away from us at the road, unless the scene says they turn round; when the one who drives has climbed in the back, both front seats are empty. Whatever the scene puts outside the car is seen ahead of us through the big windscreen or through the side windows. The baby is a few days old and lies well back in the seat, nearly flat, head resting. A grown-up riding in the back sits on that same back seat, right next to the baby's car seat, close enough to lean over the baby. There is never a seat or a person between the baby's car seat and the front seats. Everyone in this picture is in their seat inside the car unless the scene says they are standing outside it, and the baby is never alone in the car.\nThe hard part of this picture. Someone who has only the picture will be asked these, and every answer must be a clear yes, with nothing that decides it hidden or outside the picture: Do the baby's feet point away from the front seats of the car? Are we inside the car, looking out through its windows, with nothing cut away? Is the baby's hand around a grown-up's finger, or is the baby asleep?\nColor palette leaning on #8FB08C, #F2D9A6, #B9D3DE, #D98F6C.\nDraw the scene as a small, airy vignette in the middle of a plain white page: generous empty white space all around, edges fading softly into the white paper, no background color filling the frame.\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+      "copies": [
+        "Rosie",
+        "Mama",
+        "Daddy",
+        "the duck",
+        "the back of the car, seen from its rear window"
+      ],
+      "usd": 0
+    },
+    {
+      "page": 20,
+      "round": 2,
+      "prompt": "Illustration for one page of a children's picture book. Art style: delicate hand-painted children's book illustration in gouache and soft watercolor with fine colored-pencil linework, a nostalgic vintage-storybook feeling of childlike wonder: a soft, dreamy pastel palette of blush pink, butter yellow, powder blue, mint and cream with small touches of rose red; soft rosy cheeks; dainty florals, ribbons, bows, gingham and polka dots; small, charming details to discover that belong in this story's world; gentle glowing light and visible brush and paper texture; sweet and tender; the scene floats on warm cream paper with soft painterly edges that fade into the paper, no border or frame.\nThe first attached image is the approved character sheet for Rosie. Draw Rosie with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. Rosie wears the sheet's outfit unless this page's plan or scene says otherwise (for example pajamas, a coat and mittens, or a helmet).\nRosie (the hero, a newborn baby) must look exactly like the character in the reference image: hair: a newborn baby with some short soft curly black hair, dark brown eyes and brown skin; round cheeks and a tiny dimple in the chin; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: none.\nRosie is a tiny newborn baby on every page: held in someone's arms, carried in a sling, lying in a pram, crib or on a blanket, or, only in a car, lying back in a rear-facing baby car seat on the back seat with the straps flat and snug over the shoulders, no coat, blanket, cushion or toy around Rosie; never standing, walking, crawling, sitting up alone or holding things; always dressed; the same small size next to everyone.\nThe second attached image is the approved character sheet for Daddy, Rosie's dad. Draw Daddy exactly like that sheet (hair: a tall grown-up man with deep brown skin, dark brown eyes, short black hair and a neat beard; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a mustard yellow jacket over a gray shirt, dark jeans and tan boots), in the same art style, changing clothes only when this page's plan or scene says so.\nThe third attached image is the approved character sheet for Mama, Rosie's mom. Draw Mama exactly like that sheet (hair: a grown-up woman with warm brown skin, dark brown eyes and shoulder-length black curls; eyes: as described; skin tone: as described; face: as described; glasses: none; freckles: none; usual outfit: a soft plum coat over a cream sweater, dark trousers and brown ankle boots), in the same art style, changing clothes only when this page's plan or scene says so.\nRecurring characters, drawn the same on every page of this book (never change their species and never add glasses; keep their hair, colors, size, clothes and accessories the same, and add no hats or anything not listed, unless this page's scene says something changed):\n- Rosie is a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat) on every page (never any other kind of animal or creature): short soft curly black hair, dark brown eyes, brown skin, round cheeks and a tiny dimple in the chin; no glasses; wears the small green knitted hat from page 2 until it comes off on page 17; always a tiny newborn\n- Mama is a grown-up woman on every page (never any other kind of animal or creature): warm brown skin, dark brown eyes, shoulder-length black curls, no glasses; soft plum coat over a cream sweater, dark trousers, brown ankle boots; taller than Rosie by far\n- Daddy is a grown-up man on every page (never any other kind of animal or creature): tall, deep brown skin, dark brown eyes, short black hair and a neat beard, no glasses; mustard yellow jacket over a gray shirt, dark jeans, tan boots\nThe last attached image is this book's set picture of the hall by the front door, drawn with nobody in it. Use it as the map of this place, not as this page's picture: the ground, rocks, plants and objects stay exactly where it puts them, at the same size, shape and color, and nothing in the place moves, grows, shrinks or changes color. Keep its viewpoint whatever this page's camera line says: the camera may come closer, pull back or slide sideways to follow the people, but it never turns round, so everything keeps the same left and right as in the set picture. People, animals, bikes and everything they carry are not part of the place: draw each one at the spot this page's plan gives them, left or right of the things in the place exactly as the plan says. Do not copy its empty look: add this page's people and action, drawn only from their character sheets and descriptions. Take the light and sky from this page's plan. If this page's scene says something in the place has changed, show that change and keep everything else.\nThe hall by the front door always looks like this, whatever the camera angle: Seen straight on from the front of the hall in warm lamplight: at the far left the red front door; right of it a long plain cream wall with one long row of twelve plain wooden hooks at grown-up shoulder height, running from beside the door to the far right; a small round table with a glowing lamp at the far right; honey-colored wooden floorboards.\nLittle green hat looks exactly like this wherever it appears: a tiny plain round green knitted hat, no bigger than a teacup\nMama's hat looks exactly like this wherever it appears: a plum knitted hat hanging on the third hook from the left\nDaddy's hat looks exactly like this wherever it appears: a mustard yellow knitted hat hanging on the fourth hook from the left\nThe whole story, for context (draw only this page's moment): Mama and Daddy bring newborn Rosie home on a chilly bright morning. Mama puts a tiny green hat on her, Daddy buckles her into her rear-facing car seat, and Mama rides in the back beside her. On the slow drive, each small thing Rosie does (yawn, sneeze, lip smack, sigh, wave, look at the sky) makes a parent daydream about who she will be, and in each daydream her hat turns into a new hat. At the bottom of the hill she cries, Daddy pulls over and sings, and Mama's finger finally makes her hold on and go quiet. At home they carry her in past the long row of hooks, and the green hat comes off: no singer or baker, just Rosie. Daddy hangs the hat on the hook next to his, leaving a whole row of empty hooks and no hurry at all.\nThe page before shows: Daddy smiles and holds Rosie near, her face clear and eyes open, calm..\nThe words on this page (for meaning only; never draw any words): \"Daddy hung your little green hat on the hook next to his. There was still a whole row of empty hooks, and no hurry at all.\"\nThis page's plan, made from the words of the whole book: where everyone is and how things stand on this page. The pages are drawn one at a time, so follow it exactly, even where the set picture, the camera line or anything else here suggests something different:\n- Rosie: in front of the hook row right of the fourth hook, toward the lamp table, in Mama's arms, head supported; nothing; wears their usual outfit from the character sheet; drowsy and calm.\n- Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; the little green hat, hanging it on a hook; wears their usual outfit from the character sheet.\n- Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; Rosie in her arms, head supported; wears their usual outfit from the character sheet.\n- Mama's hat: in the hall by the front door, hanging on the third hook from the left.\n- Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.\n- Little green hat: in the hall by the front door, hanging on the fifth hook from the left, right beside Daddy's hat.\n- The sky and light: chilly bright morning, clear pale blue sky, low gold sun.\nIn the hall by the front door, from left to right: on the floor just right of the red front door, left of the hooks; in front of the left end of the hook row, by the first four hooks; in front of the hook row right of the fourth hook, toward the lamp table.\nScene: Daddy hangs the little green hat on the fifth hook right next to his mustard hat, while Mama holds Rosie in her arms just right of him..\nThe picture MUST clearly show, exactly as described: the little green knitted hat hanging on a hook right beside Daddy's mustard hat; Mama's plum hat on the third hook; most of the long row of hooks empty.\nKeep consistent with the rest of the book: the hook row is long and nearly empty.\nCharacters present: Daddy (a grown-up man), Mama (a grown-up woman), Rosie (a newborn baby) (a newborn baby (always held or lying down, or in a car, buckled in a rear-facing baby car seat)), Mama's hat (a grown-up woman), Daddy's hat (a grown-up man).\nSetting: the warm hall in lamplight.\nMood: contented, hopeful, funny. Camera: small airy vignette, straight on, wide enough for the long hook row.\nThe hard part of this picture. Someone who has only the picture will be asked these, and every answer must be a clear yes, with nothing that decides it hidden or outside the picture: Is a little green knitted hat hanging on a wooden hook? Is the hook right beside the little green hat taken by a grown-up's hat? Are most of the hooks in that row empty?\nColor palette leaning on #8FB08C, #F2D9A6, #B9D3DE, #D98F6C.\nDraw the scene as a small, airy vignette in the middle of a plain white page: generous empty white space all around, edges fading softly into the white paper, no background color filling the frame.\nKeep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.\nAbsolutely no text, no letters, no numbers, no words, no captions, no speech bubbles, no signs with words, no logos, no watermarks.\nWholesome and G-rated for young children. Nothing scary, violent or unsafe. Only original characters; no trademarked or copyrighted characters.",
+      "copies": [
+        "Rosie",
+        "Daddy",
+        "Mama",
+        "the hall by the front door"
+      ],
+      "usd": 0
+    }
+  ],
+  "drawings": [
+    {
+      "file": "person-rosie-7aa66c05.svg",
+      "kind": "person",
+      "name": "Rosie",
+      "from": "painted",
+      "usd": 0
+    },
+    {
+      "file": "person-hannah-16195d18.svg",
+      "kind": "person",
+      "name": "Hannah",
+      "from": "painted",
+      "usd": 0
+    },
+    {
+      "file": "person-desmond-6e9e575f.svg",
+      "kind": "person",
+      "name": "Desmond",
+      "from": "painted",
+      "usd": 0
+    },
+    {
+      "file": "place-the-hall-by-the-front-door-f4768a96.svg",
+      "kind": "place",
+      "name": "the hall by the front door",
+      "from": "painted",
+      "usd": 0
+    },
+    {
+      "file": "character-the-duck-26521f10.svg",
+      "kind": "character",
+      "name": "the duck",
+      "from": "painted",
+      "usd": 0
+    }
+  ],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.00198,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.09707,
+      "seconds": 46,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "book.set",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "page.illustrate",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "page.illustrate",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "page.illustrate",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "page.illustrate",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "page.illustrate",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "page.illustrate",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    }
+  ]
+}

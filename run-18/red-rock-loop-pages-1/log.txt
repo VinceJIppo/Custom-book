@@ -1,0 +1,17 @@
+[info] Job sample.make smp_6f5a8b64052a5d92_0 done in 63ms
+[info] Job character.bible cmycrap2l000a5asj75xhbmfk done in 11ms
+[info] Job sample.make smp_6f5a8b64052a5d92_1 done in 43ms
+[info] Job character.bible cmycrap55000c5asjdwr9o8kh done in 11ms
+[info] Job sample.make smp_6f5a8b64052a5d92_2 done in 1212ms
+[info] Job book.outline cmycraq4k000j5asji9lejycj done in 85145ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Eyes on the Twisty Tree {"storyId":"eyes-on-the-twisty-tree"}
+[info] Job book.pages cmycrcjub000m5asjlvu1usf6 done in 83195ms
+[info] Job book.set cmycrec5b001e5asjk41adcva done in 102ms
+[info] Job page.illustrate cmycrec8c001f5asjc0eiort6 done in 26ms
+[info] Job page.illustrate cmycrec8c001g5asji4z3ftfs done in 20ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample book stopped: Eyes on the Twisty Tree {"storyId":"eyes-on-the-twisty-tree"}
+[info] Job page.illustrate cmycrec8c001h5asjbqc75j8m done in 32ms
+[info] Job page.illustrate cmycreck4001j5asjy5kz945z done in 23ms
+[info] Job page.illustrate cmycreck6001l5asjzbxtmet3 done in 21ms
+[info] Job page.illustrate cmycreck8001n5asjz935pc5d done in 21ms
+eyes-on-the-twisty-tree: pictures done, 20 pages, $0.542, 171s

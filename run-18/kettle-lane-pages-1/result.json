@@ -1,0 +1,1746 @@
+{
+  "story": "superpower-called-helping",
+  "until": "pictures",
+  "ok": false,
+  "why": "stopped at $1.1",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Nana Dot and the Teacup Notes",
+  "people": {
+    "star": {
+      "kind": "grownup",
+      "name": "Dorothy",
+      "nickname": "Nana Dot",
+      "relationship": "Grandma",
+      "pronouns": "she",
+      "look": "a grandmother with light brown skin, short fluffy white hair, big round glasses and rosy cheeks, wearing a long red knitted cardigan, a white blouse with small blue dots, gray trousers and white sneakers",
+      "about": "Always has a spare button, a warm pot of soup and a tool that fits."
+    },
+    "family": [
+      {
+        "kind": "grownup",
+        "name": "Grace",
+        "nickname": "Mom",
+        "relationship": "Mom",
+        "pronouns": "she",
+        "look": "a grown-up woman with light brown skin, dark brown eyes and curly dark brown hair in a high bun, wearing a navy blazer over a white T-shirt, tan trousers and brown shoes",
+        "about": "Nana Dot's daughter. Always busy and always losing her keys."
+      },
+      {
+        "kind": "child",
+        "name": "Eli",
+        "age": 8,
+        "pronouns": "he",
+        "look": "an eight-year-old boy with light brown skin, dark brown eyes and short curly dark brown hair, wearing a green zip-up jacket, a white T-shirt, blue jeans and orange sneakers",
+        "about": "Loves his bike and a good clue."
+      },
+      {
+        "kind": "child",
+        "name": "Ruby",
+        "age": 4,
+        "pronouns": "she",
+        "look": "a four-year-old girl with light brown skin, dark brown eyes and curly dark brown hair in two puffs, wearing a sunny yellow dress, white tights and pink rubber boots",
+        "about": "Takes her toy rabbit everywhere."
+      }
+    ],
+    "dedication": "For Nana Dot who thinks nobody noticed"
+  },
+  "costUsd": 1.6571,
+  "seconds": 540,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "The draft follows the plan and has real charm, but several pages add details that muddy the story (the keys and spare key, a leaf errand, a rabbit in two places, clashing shoes), and a few rules are broken. The listener also missed that Nana Dot tires herself out and why the notes form a trail.",
+      "issues": [
+        {
+          "severity": "major",
+          "page": 15,
+          "problem": "\"coat\" first appears on page 15, but no character has coat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+          "fix": "Remove \"coat\" from page 15, or, if it matters, show a character finding or putting it on and explain why."
+        },
+        {
+          "page": 7,
+          "problem": "Mom's lost keys, the cold-sniffles patting, and Nana Dot's spare key on a ribbon are not in the plan and confuse the listener (did Nana Dot take the keys?). Mom is also named 'Eli and Ruby's mom', which is a family title of our own.",
+          "fix": "Keep it simple: Mom has a cold and sniffles. A pot of soup sits on the step with a teacup note. Behind the hedge crouches Nana Dot, with a bit of red sticking out. Cut the keys and the ribbon.",
+          "severity": "major"
+        },
+        {
+          "page": 14,
+          "problem": "Nana Dot 'used her spare key' is an added, unplanned explanation. The key ties back to page 7 and leaves the listener wondering how she has one.",
+          "fix": "Say 'a key turned softly in the door' and let Nana Dot tiptoe in. Cut 'used her spare key'.",
+          "severity": "minor"
+        },
+        {
+          "page": 8,
+          "problem": "Eli needing 'one last leaf' is an unplanned detail that pulls focus. The rabbit vanishing, then appearing on the bench, is also confusing. The plan says 'a toy is lost', and page 23 says the hug is for the lost toy.",
+          "fix": "Cut the leaf line. Keep the toy lost in the grass, then on the bench with a note. Make sure the lost toy is Ruby's rabbit, and that the rabbit is in her arms again afterward, since she carries it on every later page.",
+          "severity": "major"
+        },
+        {
+          "page": 5,
+          "problem": "Here the rabbit is in the cubby beside the lunchbox, yet on page 8 it is 'lost' and is said to go everywhere with Ruby. This contradicts the rule that the rabbit is always with her. Also 'left her lunchbox on the front step' is a small detail the plan does not have.",
+          "fix": "Say Ruby forgot her lunchbox, and keep the rabbit in her arms when she is at school. Show the rabbit as what goes everywhere with Ruby without putting it in the cubby.",
+          "severity": "major"
+        },
+        {
+          "page": 11,
+          "problem": "'Muddy shoes sat by the front door' is dropped in with no setup, after the pocket-emptying joke. It reads as an illustrator's note.",
+          "fix": "Put the muddy shoes before the notes, for example 'Their muddy shoes sat by the front door. Then they emptied their pockets.' End the page on 'Everybody had the very same one.'",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "The page does not show that Nana Dot is very tired from all the helping. The listener retold it as 'Nana Dot got so tired she fell asleep', yet also missed how the notes reach the trail. The hole is never linked to the trail, which is right, though the listener guessed it.",
+          "fix": "Keep the hole unexplained. Show on page 9 only how tired she is from her week, with a yawn and her heavy eyes. Do not say notes fall out.",
+          "severity": "minor"
+        },
+        {
+          "page": 2,
+          "problem": "The listener asks why she hides her helping and ties on a cape. The page does not say she wants to do it quietly, with no fuss.",
+          "fix": "Add a short phrase that she likes to help quietly, with no fuss. Keep 'secret superhero' and 'superpower was helping'.",
+          "severity": "minor"
+        },
+        {
+          "page": 22,
+          "problem": "'Ruby looked very innocent' is an added narrator aside, and page 22 gives Ruby the 'Fancy that' line. Eli was the one drawing notes on page 21.",
+          "fix": "Cut the 'innocent' line. Keep the quick 'Fancy that,' said Ruby. Make sure the page shows the notes appearing while Nana Dot sleeps.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.7,
+      "retelling": "Wanted: Nana Dot wanted to secretly help her family all week and leave a teacup note after each help.\nWhat went wrong: Her grandkids wanted to catch the secret helper, and Nana Dot got so tired she fell asleep and left a trail of notes from her leaking pocket. Why: The pocket had a hole she never mended, so notes fell out, and she stayed up late helping.\nTries: Eli and Ruby stayed up in the hall to watch the door all night. (failed: They fell asleep.); They hid behind the coats and jumped out when the doorbell rang. (failed: The helper was too quick and whisked away.)\nSolved: The kids followed the trail of fallen notes to Nana Dot's house and found her asleep in her cardigan.\nEnding: They kindly pretended not to know, left her their own notes, thanked her, and shared rolls while mending her pocket together.\nConfusing: page 2: Why does she tie on the cardigan like a cape and hide it if she is just helping her family? | page 4: Why does she have a tin of tools and oil before we know what she will fix? | page 7: Why does Nana Dot hide behind the hedge with a spare key, and why is the mom looking for keys? Did Nana Dot take them? | page 8: What does Eli needing one last leaf have to do with Nana Dot, and why does she say 'Fancy that'? | page 8: How did the rabbit get from the grass to the bench? | page 5: How did the lunchbox get to school if Nana Dot was secret, and why was the rabbit in the cubby when it was lost on Thursday? | page 11: Why are muddy shoes mentioned, and why do the kids have notes from different days? | page 12: Why would they think the mail carrier or the cat left the notes? | page 14: How does Nana Dot have a key to the kids' house, and why does she polish shoes at night? | page 16: Why did Nana Dot ring the bell if she wanted to stay secret?",
+      "round": "draft"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-paced draft that follows the plan closely, but a few pages break the secret-hole rule or leave a visible action unclear: the notes are said to leak, the rabbit's reappearance is muddy, and a couple of lines drop in extra motives or explanations.",
+      "issues": [
+        {
+          "severity": "major",
+          "page": 13,
+          "problem": "\"coat\" first appears on page 13, but no character has coat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+          "fix": "Remove \"coat\" from page 13, or, if it matters, show a character finding or putting it on and explain why."
+        },
+        {
+          "page": 14,
+          "problem": "\"The hole in the pocket had grown\" is planned, but the listener still reads the notes as leaking, and the trail only half lands. The shoe-polishing page also has no visible sign that notes drop along the way.",
+          "fix": "Keep the line as planned. Add only a plain picture-moment, such as Nana Dot tiptoeing out the door with her cardigan streaming, so the trail on page 17 is a surprise the art can show.",
+          "severity": "minor"
+        },
+        {
+          "page": 17,
+          "problem": "Eli says \"Maybe they're a trail\" and the notes appear on the path, but it is not plain that the notes lead somewhere. The turn is muddy, and Mom appears with no reason.",
+          "fix": "Have Eli pick up the note, see another ahead, and say \"Let's follow them!\" Keep Mom's line as a grown-up joining them.",
+          "severity": "major"
+        },
+        {
+          "page": 8,
+          "problem": "\"While they searched the wrong end, it turned up on the bench\" leaves unclear how the rabbit got there. Listeners asked who put it there.",
+          "fix": "Say plainly that Nana Dot stepped away for a moment and then the rabbit was on the bench with a note. Keep \"Fancy that.\"",
+          "severity": "major"
+        },
+        {
+          "page": 11,
+          "problem": "\"Everybody had the very same one\" is confusing: the notes are found in pockets with no sense of where they came from. The muddy shoes sentence also interrupts the camp-out moment.",
+          "fix": "Say each child pulled out a note from the week: lunchbox, bike, soup, rabbit, leaf. Then say the notes all had the same yellow teacup.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "Nana Dot uses a key with no setup, and listeners asked how she got in.",
+          "fix": "Use plainer words without adding an event, for example \"the door opened softly\" instead of a key turning.",
+          "severity": "minor"
+        },
+        {
+          "page": 2,
+          "problem": "\"She liked to help quietly, with no fuss\" is a motive the plan does not put on the page. The car is also said to wait outside the window before any reason is given.",
+          "fix": "Cut the \"quietly, with no fuss\" sentence and keep the superhero line and the red car.",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "\"Eli looked at the small red car, and then at the door\" hints that he guesses the helper here, which the plan does not have, and it weakens the reveal on page 20.",
+          "fix": "Cut that sentence and end the page on the last note on the doormat.",
+          "severity": "minor"
+        },
+        {
+          "page": 24,
+          "problem": "\"Nana Dot guiding their hands\" adds an action, and a needle is used by the grandkids, which is not in the plan.",
+          "fix": "Cut \"Nana Dot guiding their hands\" and end on the crooked stitch from each grandkid.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.75,
+      "retelling": "Wanted: Nana Dot wanted to help her family quietly, as a secret superhero, without anyone knowing it was her.\nWhat went wrong: Her grandkids found teacup notes and set out to catch the secret helper, and Nana Dot fell asleep exhausted with the notes leaking from her pocket hole. Why: She was tired from helping all week, and the hole in her pocket, which she never mended, let notes fall out and lead to her.\nTries: Eli and Ruby stayed awake in the hall all night to catch the helper. (failed: They fell asleep and snored.); They hid behind the coats by the door and jumped out when the bell rang. (failed: They were tangled in coats and too slow; something red whisked away.)\nSolved: They followed the dropped notes to Nana Dot's house and found her asleep with the notes in her pocket, so they learned it was her.\nEnding: They covered her with a blanket, thanked her, shared the rolls, and mended her pocket together.\nConfusing: page 2: Why does she have to be secret, and why does she do it before the sun is up? | page 4: Why does she put a teacup note after every help? Why does she leave a note at all if she wants to be secret? | page 8: Wait, how did the rabbit get to the bench? Who put it there while Nana Dot was with them? | page 11: Why did everybody have the very same note? Who is everybody, and when did they get them? | page 14: Wait, how did Nana Dot have a key to their house? | page 14: Why did the hole in the pocket grow, and why does that matter? | page 16: How did Nana Dot get the rolls and ring the bell and run away so fast, and why was she at their house when she was sleepy? | page 17: Why did the notes make a trail to her house, and why did Mom come along? Did Mom already know? | page 19: Why did Eli look at the small red car? How did he know it was Nana Dot's, and did he guess then? | page 20: Why was Nana Dot in her armchair asleep, with the door unlocked for them to walk in?",
+      "round": "rewrite"
+    },
+    {
+      "verdict": "revise",
+      "overall": "The draft follows the plan closely and the ending lands warmly, but a few pages slip: Page 17 has a listener-visible gap on why the notes lie on the path, Page 8 is muddled, and Page 3 adds an unplanned motive. Some details also break the rules (Eli's carrot hat late, Mom named in a bloated way).",
+      "issues": [
+        {
+          "severity": "major",
+          "page": 15,
+          "problem": "\"coat\" first appears on page 15, but no character has coat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+          "fix": "Remove \"coat\" from page 15, or, if it matters, show a character finding or putting it on and explain why."
+        },
+        {
+          "page": 17,
+          "problem": "Eli and Ruby never say the notes might be a trail; the listener asks why notes lie on the path. The kidSummary turning point (Eli sees a clue and they follow it) is only half clear.",
+          "fix": "Have Eli look at the three notes in a line and say, \"They go somewhere. It's a trail!\" Keep plain words and the same events, and no explanation of how the notes got there.",
+          "severity": "major"
+        },
+        {
+          "page": 8,
+          "problem": "The rabbit hunt is confusing: \"they searched the wrong end\" and Nana Dot stepping away is odd, and then the rabbit is on the bench. Listeners can't tell how it got there.",
+          "fix": "Say the children search the long grass while Nana Dot pats her pocket and strolls off. Then show the rabbit on the bench with a note. Keep \"Who found it?\" and \"Fancy that.\"",
+          "severity": "major"
+        },
+        {
+          "page": 7,
+          "problem": "\"Mom, the grandkids' mom\" is clumsy, and Mom is introduced mid-page with no lead-in. Also the step is the grandkids' own house, so who lives there is unclear.",
+          "fix": "Write simply \"Mom had a cold\" and say it is at the house over the little bridge. Drop the appositive.",
+          "severity": "minor"
+        },
+        {
+          "page": 3,
+          "problem": "\"A busy week was starting, and her family would need her\" adds a motive the plan does not have, and the page's job is the note-making.",
+          "fix": "Cut that first sentence and begin with Nana Dot drawing the teacup notes at the kitchen table.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "The line that Eli would not take off his carrot hat is a detail that sounds like an illustrator note and is not needed at this point.",
+          "fix": "Cut that last sentence. Let the hat simply appear on Eli in the pictures, and mention it at the bow on page 23.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "\"Eli studied the notes like a good clue\" is awkward, and it does not make clear that the grandkids want to catch the helper in order to thank them.",
+          "fix": "Use \"Eli studied the notes like clues.\" Keep the guesses and the lines about thank-you and catching.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "The door just \"opened softly\" and the listener wonders how Nana Dot got in; the plan says a key turns in the door.",
+          "fix": "Write \"Much later, a key turned softly in the door.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 2,
+          "problem": "\"Swoosh!\" sits oddly before the car sentence, and the small red car appears without saying it's hers until later.",
+          "fix": "Put \"Swoosh!\" after the cape tying and say \"her small red car waited outside.\" Keep the superhero line.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.75,
+      "retelling": "Wanted: Nana Dot wanted to secretly help her family all week and leave a teacup note after each help.\nWhat went wrong: The grandkids decided to catch the secret helper, and Nana Dot got so tired she fell asleep in her armchair. Why: She did so much helping, including at night, that she was worn out; why she wants to stay secret is not said.\nTries: Eli and Ruby guessed the helper was the mail carrier or the cat. (failed: They were guessing, and the notes were all from Nana Dot.); They stayed up in the hall to watch the door all night. (failed: They fell asleep and snored.); They hid behind the coats and jumped out when the doorbell rang. (failed: The helper was too quick and whisked away around the corner.)\nSolved: They followed the dropped teacup notes over the bridge to Nana Dot's house and found her asleep in her armchair.\nEnding: They covered her with a blanket, thanked her, and all ate rolls together while Nana Dot's pocket was mended with stitches from the grandkids.\nConfusing: page 2: Why does she do her helping secretly, and why before the sun is up? | page 1: Is she really a superhero, or is she pretending? Why does the cardigan work like a cape? | page 4: Why does she not mend the pocket right now if she mends everything for everybody? | page 8: How did the rabbit get onto the bench when they were searching in the grass? | page 8: Why does Nana Dot say 'Fancy that' when she did it herself? | page 9: Why is she sewing the leaf so late at night when she could have done it earlier? | page 14: Why did the grandkids' door open for Nana Dot, and why did she polish the muddy shoes? | page 16: Who rang the doorbell, and how did Nana Dot leave the basket and get away so fast? | page 17: Why are there notes on the path, and why did Nana Dot drop them? | page 18: Why did Mom just walk behind them and not help or say anything?",
+      "round": "final"
+    },
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 6, and 6 were mended.",
+      "issues": [
+        {
+          "page": 23,
+          "problem": "It isn't true: No page said Eli had a carrot hat or brought it here. \"Eli held up a drawing of a bike with no squeak, and bowed in his carrot hat.\"",
+          "fix": "Eli held up a drawing of a bike with no squeak, and bowed like a carrot.",
+          "severity": "minor"
+        },
+        {
+          "page": 24,
+          "problem": "It isn't true: No page shows anyone mending the pocket, and it was on her while she slept or at the table. \"Its pocket was mended at last, in green thread, with one crooked stitch from each of the grandkids.\"",
+          "fix": "Its pocket was mended at last, in green thread, with one crooked stitch from each of the grandkids, who had passed it round the table.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "\"Ruby\" isn't clear when it is heard. It seems to mean: a girl; the words haven't said who she is to Nana Dot. \"On Monday, Ruby forgot her lunchbox.\"",
+          "fix": "On Monday, Nana Dot's little grandkid Ruby forgot her lunchbox.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "\"it\" isn't clear when it is heard. It seems to mean: Ruby's lunchbox, not the car just named. \"Nana Dot's small red car stopped at the school gate, and she hurried in with it, a teacup note on its lid.\"",
+          "fix": "Nana Dot's small red car stopped at the school gate, and she hurried in with the lunchbox, a teacup note on its lid.",
+          "severity": "minor"
+        },
+        {
+          "page": 6,
+          "problem": "\"Eli\" isn't clear when it is heard. It seems to mean: a boy; the words haven't said who he is to the others. \"On Tuesday, Eli's bike squeaked so loudly that every dog on the street barked.\"",
+          "fix": "On Tuesday, Nana Dot's grandson Eli had a bike that squeaked so loudly that every dog on the street barked.",
+          "severity": "minor"
+        },
+        {
+          "page": 21,
+          "problem": "\"her\" isn't clear when it is heard. It seems to mean: Nana Dot, but Ruby could also be meant. \"Ruby set the slippers by her feet.\"",
+          "fix": "Ruby set the slippers by Nana Dot's feet.",
+          "severity": "minor"
+        },
+        {
+          "page": 23,
+          "problem": "It no longer fits its page: Eli thanks her for the bike; bowed like a carrot, a play nod \"Eli held up a drawing of a bike with no squeak, and bowed like a carrot.\"",
+          "fix": "Eli held up a drawing of a bike with no squeak, and bowed in his carrot hat.",
+          "severity": "minor"
+        },
+        {
+          "page": 24,
+          "problem": "It no longer fits its page: its is the cardigan; pocket mended with grandkids' stitches; passing it round is added \"Its pocket was mended at last, in green thread, with one crooked stitch from each of the grandkids, who had passed it round the table.\"",
+          "fix": "Its pocket was mended at last, in green thread, with one crooked stitch from each of the grandkids.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Nana Dot and the Teacup Notes",
+    "premise": "Nana Dot is a secret superhero whose only power is helping, and the grandkids follow her little teacup notes to say thank you.",
+    "worldRule": "Nana Dot's only power is real, everyday helping: quick hands, a warm kitchen and a small red car that is always on time. She leaves one teacup note after each help, a small square of paper with one drawn yellow teacup and no words. Nobody sees more than one help, so the obvious fix of asking the helper or a grown-up gets no answer, and the grandkids may not go across town without a grown-up...",
+    "problem": "Every day of the week someone in the family gets a small help and a teacup note, but nobody knows who leaves them. Eli and Ruby want to say thank you to a helper they cannot find, and the helper is too quick and too secret to be caught.",
+    "goal": "Eli and Ruby want to catch the secret helper and say thank you. Nana Dot wants every help done in time, and no fuss made about it.",
+    "attempts": [
+      {
+        "attempt": "Eli and Ruby sit up in the hall by the front door in their blankets to wait for the helper.",
+        "whyItFails": "It is the middle of the night and they are cozy and sleepy, so they fall asleep before the helper comes, and the helper only tiptoes in and polishes their muddy shoes."
+      },
+      {
+        "attempt": "On Saturday morning they hide behind the coats by the door and jump out when the doorbell rings.",
+        "whyItFails": "They are tangled in coats and have to pull the door open, and by then the helper has rung the bell and whisked around the corner, a flash of red, too quick to catch."
+      }
+    ],
+    "turningPoint": "Eli, who loves a good clue, sees another teacup note lying on the front path and says the notes might be a trail. Every note has the same drawn teacup as the ones on the rug, so the grandkids pick them up one by one and follow them.",
+    "resolution": "The trail leads over the little bridge, with Mom walking behind, to Nana Dot's door on Kettle Lane. They find her asleep in the armchair, still tied in her cardigan cape, with one note sticking out of the hole in the pocket. Instead of waking her they give back: a blanket, slippers and teacup notes of their own. Then they say thank you their own ways and mend the pocket with green thread.",
+    "kidSummary": [
+      "Nana Dot loves helping her family, and she does it in secret, leaving a little teacup note after every help.",
+      "But Eli and Ruby keep finding the notes and nobody knows who leaves them, so they want to catch the helper and say thank you.",
+      "They try sitting up by the door all night, but they fall asleep in their blankets.",
+      "They try hiding behind the coats the next morning, but the helper rings the bell and is gone before they can open the door.",
+      "Then Eli sees a note on the path, because he loves a good clue, so they follow the trail of notes over the bridge with Mom behind them.",
+      "The trail ends at Nana Dot's house, where she is asleep in her armchair, so they give her a blanket, slippers and notes of their own.",
+      "Then they say thank you and mend her pocket with green thread."
+    ],
+    "lessonShown": "Nana Dot gives her time, her sleep and her soup without asking for a thank-you. The grandkids choose to give something back, quietly, and share the rolls at the big table.",
+    "setups": [
+      {
+        "item": "the round yellow teacup",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 24
+      },
+      {
+        "item": "the whistling kettle",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 22
+      },
+      {
+        "item": "the armchair, the slippers beside it and the folded blanket on its back",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 21
+      },
+      {
+        "item": "the small red car outside on Kettle Lane",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "the pencils and paper squares on the kitchen table, and the stack of teacup notes",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 21
+      },
+      {
+        "item": "the small tin of tools and tiny can of oil by the door",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 6
+      },
+      {
+        "item": "the small hole in the cardigan pocket",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "Ruby's toy rabbit, which goes everywhere with her",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 23
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Nana Dot wears big round glasses, short fluffy white hair, a long red knitted cardigan, a white blouse with small blue dots, gray trousers and white sneakers, and her face always shows with no mask.",
+        "fromPage": 1,
+        "toPage": 24
+      },
+      {
+        "fact": "When she is helping in secret, Nana Dot has the red cardigan tied on by its sleeves like a cape, with no emblem or letter on it.",
+        "fromPage": 2,
+        "toPage": 7
+      },
+      {
+        "fact": "On Thursday at the park, at the table on Thursday night and at the play, the cardigan is worn the ordinary way.",
+        "fromPage": 8,
+        "toPage": 10
+      },
+      {
+        "fact": "The cardigan is tied like a cape again whenever she helps in secret in the night and on Saturday morning, and she is still wearing it that way in the armchair.",
+        "fromPage": 14,
+        "toPage": 22
+      },
+      {
+        "fact": "A teacup note is a small square of paper with one drawn yellow teacup and no words, and no readable words appear anywhere.",
+        "fromPage": 3,
+        "toPage": 24
+      },
+      {
+        "fact": "Ruby keeps her soft gray toy rabbit with her on every page she is in.",
+        "fromPage": 5,
+        "toPage": 24
+      },
+      {
+        "fact": "Eli wears his leafy green carrot hat from the end of the play onward, and Eli and Ruby keep their own clothes.",
+        "fromPage": 10,
+        "toPage": 24
+      },
+      {
+        "fact": "The small red car is parked outside Nana Dot's house on Kettle Lane.",
+        "fromPage": 19,
+        "toPage": 20
+      },
+      {
+        "fact": "The grandkids only cross town with Mom walking behind them.",
+        "fromPage": 18,
+        "toPage": 19
+      },
+      {
+        "fact": "On page 11 the shoes by the front door are muddy, and on page 15 they stand in a clean row.",
+        "fromPage": 11,
+        "toPage": 15
+      }
+    ],
+    "characters": [
+      {
+        "name": "Nana Dot",
+        "species": "a grandmother (a grown-up woman)",
+        "look": "Light brown skin, rosy cheeks, short fluffy white hair, big round glasses on every page, long red knitted cardigan, white blouse with small blue dots, gray trousers, white sneakers. A grown-up, taller than the grandkids."
+      },
+      {
+        "name": "Mom",
+        "species": "a grown-up woman, the grandkids' mom and Nana Dot's daughter",
+        "look": "Light brown skin, dark brown eyes, curly dark brown hair in a high bun, no glasses, navy blazer over a white T-shirt, tan trousers, brown shoes. A grown-up, about as tall as Nana Dot."
+      },
+      {
+        "name": "Eli",
+        "species": "a boy, the bigger grandkid",
+        "look": "Light brown skin, dark brown eyes, short curly dark brown hair, no glasses, green zip-up jacket, white T-shirt, blue jeans, orange sneakers. Taller than Ruby and shorter than the grown-ups. From page 10 he also wears his leafy green carrot hat."
+      },
+      {
+        "name": "Ruby",
+        "species": "a little girl, the littlest grandkid",
+        "look": "Light brown skin, dark brown eyes, curly dark brown hair in two puffs, no glasses, sunny yellow dress, white tights, pink rubber boots. The smallest person in the book."
+      },
+      {
+        "name": "Ruby's toy rabbit",
+        "species": "a soft toy rabbit, small and gray with long floppy ears and a pink nose",
+        "look": "Always in Ruby's arms or hand, the same gray rabbit, no clothes."
+      }
+    ],
+    "endingEcho": "The book began with Nana Dot drinking tea from the round yellow teacup at the big kitchen table on Kettle Lane, and it ends with her at the same table, the kettle whistling and the teacup in her hands. Now the whole family is squeezed in around her and the red cardigan is worn the ordinary way,...",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Ordinary days",
+        "summary": "By day Nana Dot is just a grandma in a long red cardigan, drinking tea from a round yellow teacup at the big kitchen table on Kettle Lane while the kettle whistles. The grandkids live close by, over the little bridge.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Nana Dot"
+        ],
+        "visualState": "Bright morning in a snug kitchen on Kettle Lane. Nana Dot sits at the big table with the round yellow teacup, and the kettle is on the stove. In the next room an armchair with slippers beside it and a folded blanket on its back. Through the window the little bridge in the distance."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The secret",
+        "summary": "But before the sun is up, when nobody is looking, Nana Dot ties the red cardigan on by its sleeves like a cape. Now she is a secret superhero, and her superpower is helping.",
+        "causeFromPrevious": "The day has just begun, but the real work is done before anyone wakes.",
+        "characters": [
+          "Nana Dot"
+        ],
+        "visualState": "Dark blue dawn at the window, a few stars left. Nana Dot in the hall ties the cardigan sleeves under her chin, cape streaming, a few swoosh lines, glasses on, face fully showing. The small red car is visible through the window outside."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The teacup notes",
+        "summary": "A busy week is starting, and the family will need her. At the kitchen table Nana Dot draws a tiny yellow teacup on a little square of paper, then another, until there is a whole stack. One will be left behind after every help.",
+        "causeFromPrevious": "A superhero needs a way to leave her mark without being seen, so she makes notes.",
+        "characters": [
+          "Nana Dot"
+        ],
+        "visualState": "Lamplit kitchen before dawn. The table has a yellow pencil, a pile of paper squares and a growing stack of finished notes, each with one drawn yellow teacup and no words."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "The pocket",
+        "summary": "The stack of teacup notes goes into the pocket of the red cardigan. The pocket has a small hole in it. Nana Dot mends everything for everybody, and will mend the pocket tomorrow. Then she grabs her tools and heads out to the small red car.",
+        "causeFromPrevious": "With the notes made, she puts them where she can reach them and sets off on her rounds.",
+        "characters": [
+          "Nana Dot"
+        ],
+        "visualState": "Close on the red cardigan pocket with a small visible hole, the stack of notes going in. A small tin of tools and a tiny can of oil sit by the door. Early grey-pink light, and through the open door the small red car waiting."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "Monday: the lunchbox",
+        "summary": "On Monday, Ruby leaves her lunchbox on the front step in the morning rush. The small red car stops at the school gate and Nana Dot hurries in with it, a teacup note on its lid. It is waiting in Ruby's cubby by lunch, and nobody sees who brought it.",
+        "causeFromPrevious": "Her rounds begin, and the first help is the lunchbox she spots left behind.",
+        "characters": [
+          "Nana Dot",
+          "Ruby",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Monday morning. The small red car is parked at a school gate with swoosh lines, Nana Dot in her cape hurrying up the path with the lunchbox. Inside, Ruby's toy rabbit peeks from a cubby, and at lunchtime Ruby finds the lunchbox with the note on its lid. No signs or readable words."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Tuesday: the squeaky bike",
+        "summary": "On Tuesday, Eli's bike squeaks so loudly that dogs bark. Nana Dot kneels by it with the tiny can of oil. The next time Eli rides, there is no squeak, just a teacup note on the seat.",
+        "causeFromPrevious": "The next help is a bike that squeaks so badly that everyone on the street has noticed, and her tin of tools and oil are ready.",
+        "characters": [
+          "Nana Dot",
+          "Eli"
+        ],
+        "visualState": "Tuesday afternoon by the gate of the grandkids' house. Nana Dot in her cape kneels by Eli's bike with the oil can and her glasses on. Dogs bark in the background. Final image: Eli riding happily, a note on the seat."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Wednesday: the soup",
+        "summary": "On Wednesday, Mom has a cold and is patting her pockets and saying 'Keys, keys, where are my keys?' A pot of soup sits on the step with a teacup note. Behind the hedge is Nana Dot with a little spare key on a red ribbon around her wrist and a bit of red sticking out.",
+        "causeFromPrevious": "The help this time is for a grown-up, because Mom is sick and busy and always losing her keys.",
+        "characters": [
+          "Mom",
+          "Nana Dot"
+        ],
+        "visualState": "Wednesday evening at the grandkids' front door. Mom in her navy blazer has a red nose and a tissue, and she pats her pockets. A steaming soup pot with a note beside it on the step. Nana Dot's cape and the red ribbon with a small key are half-hidden in the hedge."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "Thursday: the park",
+        "summary": "On Thursday, Nana Dot, with the cardigan on the ordinary way, takes the kids to the park. Eli says he is the carrot in tomorrow's play and the last leaf on his costume is missing. Then Ruby's toy rabbit is lost in the long grass. While they search the wrong end, it turns up on the bench with a teacup note. 'Who found it?' 'Fancy that,' says Nana Dot.",
+        "causeFromPrevious": "The next help happens in plain sight, while she is just a grandma at the park with the grandkids.",
+        "characters": [
+          "Nana Dot",
+          "Eli",
+          "Ruby",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Thursday afternoon, a sunny park with long grass and a bench. Nana Dot wears the cardigan normally, glasses on, and looks innocent. Eli and Ruby search the grass. The gray rabbit sits on the bench with a teacup note beside it."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Thursday night: the carrot costume",
+        "summary": "Late on Thursday night the whole town is asleep. In the lamplight at the kitchen table, Nana Dot yawns and sews the last green leaf onto Eli's carrot costume with green thread.",
+        "causeFromPrevious": "Eli told her the costume needed a leaf, so she stays up to finish it.",
+        "characters": [
+          "Nana Dot"
+        ],
+        "visualState": "Night at the window, a lit lamp over the kitchen table. Nana Dot in her glasses and the cardigan worn normally, sewing a green leaf onto a leafy green carrot hat, an orange carrot tunic beside it, a spool of green thread, her eyelids heavy. The kettle is quiet."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "Friday: the play",
+        "summary": "On Friday there is a play at school and Eli is a very good carrot. A teacup note is pinned to one green leaf. In the front row Nana Dot claps and yawns behind one hand. After the bow Eli will not take off his green carrot hat.",
+        "causeFromPrevious": "The costume is finished in time, so Eli gets to be the carrot in the play.",
+        "characters": [
+          "Eli",
+          "Nana Dot"
+        ],
+        "visualState": "Friday, a school hall stage with a painted backdrop and no readable words. Eli in an orange carrot tunic and leafy green hat takes a bow. Nana Dot in the front row with the cardigan worn normally, clapping and yawning behind one hand."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "Friday night: the rug",
+        "summary": "On Friday night Eli and Ruby camp out on the rug in the house over the little bridge. They empty their pockets onto the rug and everybody has the same teacup note. Eli studies them like a good clue. Muddy shoes sit by the front door.",
+        "causeFromPrevious": "After the play and the week of helps, they compare what they have collected.",
+        "characters": [
+          "Eli",
+          "Ruby",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Evening in the grandkids' living room, with a rug, pillows, blankets, a lamp. Notes spread across the rug, all with the same drawn yellow teacup. Eli wears his green carrot hat, Ruby holds her rabbit. Muddy shoes sit by the hallway front door."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Who leaves them?",
+        "summary": "Who leaves them? Eli thinks it is the mail carrier. Ruby thinks it is the cat. They both want to say thank you, but first they have to catch the helper.",
+        "causeFromPrevious": "The notes are all the same, so they wonder who is leaving them and want to thank whoever it is.",
+        "characters": [
+          "Eli",
+          "Ruby",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Same rug and lamp. Eli and Ruby sit close with the notes between them, Eli pointing at one, Ruby hugging her rabbit. Their faces show thinking and a little giggling."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "First try: waiting up",
+        "summary": "They sit up in the hall by the front door, wrapped in blankets, to wait. 'I'm not even tired,' says Eli. Then they are both asleep, and Ruby's rabbit is asleep too.",
+        "causeFromPrevious": "To catch the helper, they decide to wait by the door all night.",
+        "characters": [
+          "Eli",
+          "Ruby",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "A dim hallway by the front door with muddy shoes beside it. Eli and Ruby wrapped in blankets, Eli's carrot hat tipped over his eyes, Ruby curled with the rabbit. Both asleep."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "The helper comes",
+        "summary": "Much later, a key turns softly in the door. Nana Dot, cardigan tied like a cape, uses her spare key, tiptoes past the sleeping grandkids and polishes their muddy shoes. The hole in the pocket has grown.",
+        "causeFromPrevious": "The grandkids fell asleep, so the helper can come in unseen, and she needs the spare key because Mom loses her keys.",
+        "characters": [
+          "Nana Dot",
+          "Eli",
+          "Ruby",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Deep night, moonlit hallway. Nana Dot in her cape with the key ribbon on her wrist tiptoes with a rag and polish to the shoes. Eli and Ruby asleep in blankets. The pocket hole is visibly bigger."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "Second try: hiding",
+        "summary": "On Saturday morning the shoes stand clean in a row with a teacup note on top. 'The helper always comes back,' says Eli. So they hide behind the coats and keep very still. Ruby giggles.",
+        "causeFromPrevious": "The clean shoes prove the helper came while they slept, so they try again more cleverly.",
+        "characters": [
+          "Eli",
+          "Ruby",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Bright morning in the hallway. The shoes are clean and in a row with a note on top. Eli and Ruby crouch behind hanging coats, with only their noses and the rabbit's ears showing."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Too quick",
+        "summary": "Ding dong! They jump out, tangled in coats, and pull the door open. On the step is a basket of warm rolls with a teacup note. Something long and red whisks around the corner. Too quick.",
+        "causeFromPrevious": "They hid by the door, so the doorbell made them jump out, but the helper rang and left.",
+        "characters": [
+          "Eli",
+          "Ruby",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Open front door, morning light. Eli and Ruby on the step in a tangle of coats, the basket of rolls with a note on top, steam rising. A streak of long red cloth and swoosh lines vanishing around the corner of the house."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "The trail",
+        "summary": "But on the front path lies another teacup note, and there is nothing else there. 'A clue!' says Eli. A little farther on lies one more, and one more after that. Mom comes to the door and says she will walk with them.",
+        "causeFromPrevious": "The helper is gone, but the path shows a new clue, and Eli is sure it means something.",
+        "characters": [
+          "Eli",
+          "Ruby",
+          "Mom",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "A garden path with three or four teacup notes lying spaced along it, leading away to the gate. Eli points, Ruby clutches the rabbit, and Mom in her navy blazer stands in the doorway patting her blazer pockets and finding her keys."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Following the notes",
+        "summary": "The grandkids follow the notes and pick them up one by one, over the little bridge. Eli carries the basket of rolls. Mom walks behind them.",
+        "causeFromPrevious": "Eli decided the notes are a trail, so they follow it, and Mom walks behind because they cannot cross town alone.",
+        "characters": [
+          "Eli",
+          "Ruby",
+          "Mom",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Sunny morning, the little bridge over a stream. Eli carries the basket, Ruby holds a fistful of notes and the rabbit, and Mom walks a few steps behind. A note lies ahead on the bridge."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Kettle Lane",
+        "summary": "The notes turn into Kettle Lane. They go past the small red car and up to a front door the grandkids know very well. The last note lies on the doormat.",
+        "causeFromPrevious": "The trail keeps leading them, so they cross the bridge and arrive at a street they know.",
+        "characters": [
+          "Eli",
+          "Ruby",
+          "Mom",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Kettle Lane with neat houses. The small red car is parked outside Nana Dot's snug house. The last teacup note lies on the doormat in front of the door, which is not quite shut. Eli looks at the red car and then at the door."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "The sleeping hero",
+        "summary": "Indoors, Nana Dot is fast asleep in the armchair with the red cardigan still tied on like a cape. Its pocket hangs over the chair's arm, and one teacup note is sticking out of the hole.",
+        "causeFromPrevious": "The trail ended at her door, so they go in and find who the helper is.",
+        "characters": [
+          "Nana Dot",
+          "Eli",
+          "Ruby",
+          "Mom",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Warm sitting room, soft light. Nana Dot asleep in the armchair, glasses on, cape tied, pocket hanging over the arm with a teacup note poking out of its hole. Eli, Ruby and Mom stand in the doorway. The kettle and the yellow teacup are visible in the kitchen beyond."
+      },
+      {
+        "pageNumber": 21,
+        "beat": "Giving back",
+        "summary": "The grandkids look at the note, the pocket and Nana Dot. Nobody says a word. On tiptoe, Mom lays the blanket from the chair back over her, Ruby sets the slippers by her feet, and Eli takes a pencil and paper squares from the kitchen table and draws teacup notes of his own.",
+        "causeFromPrevious": "Now they know who the helper is, so instead of waking her they help her back.",
+        "characters": [
+          "Mom",
+          "Ruby",
+          "Eli",
+          "Nana Dot",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "The sitting room, quiet. Mom tucks the folded blanket around sleeping Nana Dot, Ruby kneels placing slippers, Eli at the kitchen table with a yellow pencil and paper squares. The pocket still hangs over the chair arm."
+      },
+      {
+        "pageNumber": 22,
+        "beat": "The helper wakes",
+        "summary": "Nana Dot wakes up. There is a teacup note on the blanket, one on each slipper and one on the kettle. 'Who did all this?' she says. 'Fancy that,' says Ruby.",
+        "causeFromPrevious": "They gave back, so when she wakes she finds help waiting for her.",
+        "characters": [
+          "Nana Dot",
+          "Ruby",
+          "Eli",
+          "Mom",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Nana Dot blinking awake with glasses slightly crooked, the blanket over her, notes on the blanket and both slippers, and through the door a note on the kettle. Eli, Ruby and Mom around her, Ruby with a very innocent face."
+      },
+      {
+        "pageNumber": 23,
+        "beat": "Thank yous",
+        "summary": "Then come the thank-yous a few at a time. Ruby gives a big hug for the lost rabbit. Eli holds up a drawing of a bike with no squeak and bows in his carrot hat. Mom says thank you for the soup.",
+        "causeFromPrevious": "Now that they know who it was, they say thank you their own ways.",
+        "characters": [
+          "Nana Dot",
+          "Ruby",
+          "Eli",
+          "Mom",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "The sitting room. Ruby hugging Nana Dot tight with the rabbit squashed between them. Eli holds up a crayon drawing of a bike with swoosh lines and bows, green hat tipping. Mom stands near, smiling, with her hand on her heart."
+      },
+      {
+        "pageNumber": 24,
+        "beat": "The big kitchen table",
+        "summary": "The kettle whistles and everyone squeezes in around the big kitchen table to eat the warm rolls. Nana Dot holds the round yellow teacup, and her red cardigan is on the ordinary way. With her hands guiding theirs, Eli and Ruby each sew one crooked green stitch, so the pocket is mended at last.",
+        "causeFromPrevious": "The thank-yous are done, so they share the rolls together and mend the pocket, a last small thanks.",
+        "characters": [
+          "Nana Dot",
+          "Mom",
+          "Eli",
+          "Ruby",
+          "Ruby's toy rabbit"
+        ],
+        "visualState": "Bright warm kitchen, the kettle steaming, the basket of rolls in the middle of the big table, everyone squeezed close. Nana Dot with the yellow teacup, the cardigan worn the ordinary way, its pocket mended with crooked green stitches, a spool of green thread on the table."
+      }
+    ],
+    "setup": {
+      "homeWorld": "A snug house on Kettle Lane in a small hometown. Nana Dot, a grandma in a long red cardigan, drinks tea from a round yellow teacup at the big kitchen table while the kettle whistles. Her armchair, slippers and folded blanket are nearby, and her small red car is parked outside. Her grown-up daughter Mom and the grandkids Eli and Ruby live a short walk away, over the little bridge.",
+      "heroWant": "Nana Dot loves helping her family. She remembers everyone's favorite thing, and she likes to get every help done in time, quietly, with no fuss.",
+      "innerNeed": "To give freely without waiting for a thank-you, and to learn that it is good to let her family give something back (generosity going both ways).",
+      "incitingIncident": "A busy week is about to begin. Mom is always busy and always losing her keys, and the grandkids are always in a morning rush, so things get forgotten, squeak or go missing. Nana Dot knows this before the sun is up, and it is time to start her rounds.",
+      "whyItMatters": "These are her own family. Mom, Eli and Ruby are the people she loves most, and she has quick hands, a warm kitchen and a small red car that is always on time.",
+      "whyTheHero": "Nana Dot is the one who notices, because she remembers every grandkid's favorite thing and has the tools that fit. Mom is too busy, the grandkids are too small to fix bikes or carry soup, and she doesn't want any fuss, so she helps in secret and leaves only a little teacup note.",
+      "decision": "With the notes safe in her pocket, Nana Dot pats the cardigan cape and heads out to the small red car to begin her rounds, and she will mend the pocket tomorrow.",
+      "journeyStartsOnPage": 5,
+      "plants": [
+        "The small hole in the cardigan pocket, which is mended on page 24 and shown hanging over the armchair on page 20",
+        "The tin of tools and tiny can of oil by the door, used for the squeaky bike on page 6",
+        "The small red car outside on Kettle Lane, used on page 5 and seen again on page 19"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Ordinary days",
+          "summary": "By day Nana Dot is just a grandma in a long red cardigan, drinking tea from a round yellow teacup at the big kitchen table on Kettle Lane while the kettle whistles. The grandkids live close by, over the little bridge.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Nana Dot"
+          ],
+          "visualState": "Bright morning in a snug kitchen on Kettle Lane. Nana Dot sits at the big table with the round yellow teacup, and the kettle is on the stove. In the next room an armchair with slippers beside it and a folded blanket on its back. Through the window the little bridge in the distance."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The secret",
+          "summary": "But before the sun is up, when nobody is looking, Nana Dot ties the red cardigan on by its sleeves like a cape. Now she is a secret superhero, and her superpower is helping.",
+          "causeFromPrevious": "The day has just begun, but the real work is done before anyone wakes.",
+          "characters": [
+            "Nana Dot"
+          ],
+          "visualState": "Dark blue dawn at the window, a few stars left. Nana Dot in the hall ties the cardigan sleeves under her chin, cape streaming, a few swoosh lines, glasses on, face fully showing. The small red car is visible through the window outside."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The teacup notes",
+          "summary": "A busy week is starting, and the family will need her. At the kitchen table Nana Dot draws a tiny yellow teacup on a little square of paper, then another, until there is a whole stack. One will be left behind after every help.",
+          "causeFromPrevious": "A superhero needs a way to leave her mark without being seen, so she makes notes.",
+          "characters": [
+            "Nana Dot"
+          ],
+          "visualState": "Lamplit kitchen before dawn. The table has a yellow pencil, a pile of paper squares and a growing stack of finished notes, each with one drawn yellow teacup and no words."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "The pocket",
+          "summary": "The stack of teacup notes goes into the pocket of the red cardigan. The pocket has a small hole in it. Nana Dot mends everything for everybody, and will mend the pocket tomorrow. Then she grabs her tools and heads out to the small red car.",
+          "causeFromPrevious": "With the notes made, she puts them where she can reach them and sets off on her rounds.",
+          "characters": [
+            "Nana Dot"
+          ],
+          "visualState": "Close on the red cardigan pocket with a small visible hole, the stack of notes going in. A small tin of tools and a tiny can of oil sit by the door. Early grey-pink light, and through the open door the small red car waiting."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Ordinary days",
+          "summary": "By day Nana Dot is just a grandma in a long red cardigan, drinking tea from a round yellow teacup at the big kitchen table on Kettle Lane while the kettle whistles. The grandkids live close by, over the little bridge.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Nana Dot"
+          ],
+          "visualState": "Bright morning in a snug kitchen on Kettle Lane. Nana Dot sits at the big table with the round yellow teacup, and the kettle is on the stove. In the next room an armchair with slippers beside it and a folded blanket on its back. Through the window the little bridge in the distance."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The secret",
+          "summary": "But before the sun is up, when nobody is looking, Nana Dot ties the red cardigan on by its sleeves like a cape. Now she is a secret superhero, and her superpower is helping.",
+          "causeFromPrevious": "The day has just begun, but the real work is done before anyone wakes.",
+          "characters": [
+            "Nana Dot"
+          ],
+          "visualState": "Dark blue dawn at the window, a few stars left. Nana Dot in the hall ties the cardigan sleeves under her chin, cape streaming, a few swoosh lines, glasses on, face fully showing. The small red car is visible through the window outside."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The teacup notes",
+          "summary": "A busy week is starting, and the family will need her. At the kitchen table Nana Dot draws a tiny yellow teacup on a little square of paper, then another, until there is a whole stack. One will be left behind after every help.",
+          "causeFromPrevious": "A superhero needs a way to leave her mark without being seen, so she makes notes.",
+          "characters": [
+            "Nana Dot"
+          ],
+          "visualState": "Lamplit kitchen before dawn. The table has a yellow pencil, a pile of paper squares and a growing stack of finished notes, each with one drawn yellow teacup and no words."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "The pocket",
+          "summary": "The stack of teacup notes goes into the pocket of the red cardigan. The pocket has a small hole in it. Nana Dot mends everything for everybody, and will mend the pocket tomorrow. Then she grabs her tools and heads out to the small red car.",
+          "causeFromPrevious": "With the notes made, she puts them where she can reach them and sets off on her rounds.",
+          "characters": [
+            "Nana Dot"
+          ],
+          "visualState": "Close on the red cardigan pocket with a small visible hole, the stack of notes going in. A small tin of tools and a tiny can of oil sit by the door. Early grey-pink light, and through the open door the small red car waiting."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Monday: the lunchbox",
+          "summary": "On Monday, Ruby leaves her lunchbox on the front step in the morning rush. The small red car stops at the school gate and Nana Dot hurries in with it, a teacup note on its lid. It is waiting in Ruby's cubby by lunch, and nobody sees who brought it.",
+          "causeFromPrevious": "Her rounds begin, and the first help is the lunchbox she spots left behind.",
+          "characters": [
+            "Nana Dot",
+            "Ruby",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Monday morning. The small red car is parked at a school gate with swoosh lines, Nana Dot in her cape hurrying up the path with the lunchbox. Inside, Ruby's toy rabbit peeks from a cubby, and at lunchtime Ruby finds the lunchbox with the note on its lid. No signs or readable words."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Tuesday: the squeaky bike",
+          "summary": "On Tuesday, Eli's bike squeaks so loudly that dogs bark. Nana Dot kneels by it with the tiny can of oil. The next time Eli rides, there is no squeak, just a teacup note on the seat.",
+          "causeFromPrevious": "The next help is a bike that squeaks so badly that everyone on the street has noticed, and her tin of tools and oil are ready.",
+          "characters": [
+            "Nana Dot",
+            "Eli"
+          ],
+          "visualState": "Tuesday afternoon by the gate of the grandkids' house. Nana Dot in her cape kneels by Eli's bike with the oil can and her glasses on. Dogs bark in the background. Final image: Eli riding happily, a note on the seat."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Wednesday: the soup",
+          "summary": "On Wednesday, Mom has a cold and is patting her pockets and saying 'Keys, keys, where are my keys?' A pot of soup sits on the step with a teacup note. Behind the hedge is Nana Dot with a little spare key on a red ribbon around her wrist and a bit of red sticking out.",
+          "causeFromPrevious": "The help this time is for a grown-up, because Mom is sick and busy and always losing her keys.",
+          "characters": [
+            "Mom",
+            "Nana Dot"
+          ],
+          "visualState": "Wednesday evening at the grandkids' front door. Mom in her navy blazer has a red nose and a tissue, and she pats her pockets. A steaming soup pot with a note beside it on the step. Nana Dot's cape and the red ribbon with a small key are half-hidden in the hedge."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "Thursday: the park",
+          "summary": "On Thursday, Nana Dot, with the cardigan on the ordinary way, takes the kids to the park. Eli says he is the carrot in tomorrow's play and the last leaf on his costume is missing. Then Ruby's toy rabbit is lost in the long grass. While they search the wrong end, it turns up on the bench with a teacup note. 'Who found it?' 'Fancy that,' says Nana Dot.",
+          "causeFromPrevious": "The next help happens in plain sight, while she is just a grandma at the park with the grandkids.",
+          "characters": [
+            "Nana Dot",
+            "Eli",
+            "Ruby",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Thursday afternoon, a sunny park with long grass and a bench. Nana Dot wears the cardigan normally, glasses on, and looks innocent. Eli and Ruby search the grass. The gray rabbit sits on the bench with a teacup note beside it."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "Thursday night: the carrot costume",
+          "summary": "Late on Thursday night the whole town is asleep. In the lamplight at the kitchen table, Nana Dot yawns and sews the last green leaf onto Eli's carrot costume with green thread.",
+          "causeFromPrevious": "Eli told her the costume needed a leaf, so she stays up to finish it.",
+          "characters": [
+            "Nana Dot"
+          ],
+          "visualState": "Night at the window, a lit lamp over the kitchen table. Nana Dot in her glasses and the cardigan worn normally, sewing a green leaf onto a leafy green carrot hat, an orange carrot tunic beside it, a spool of green thread, her eyelids heavy. The kettle is quiet."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "Friday: the play",
+          "summary": "On Friday there is a play at school and Eli is a very good carrot. A teacup note is pinned to one green leaf. In the front row Nana Dot claps and yawns behind one hand. After the bow Eli will not take off his green carrot hat.",
+          "causeFromPrevious": "The costume is finished in time, so Eli gets to be the carrot in the play.",
+          "characters": [
+            "Eli",
+            "Nana Dot"
+          ],
+          "visualState": "Friday, a school hall stage with a painted backdrop and no readable words. Eli in an orange carrot tunic and leafy green hat takes a bow. Nana Dot in the front row with the cardigan worn normally, clapping and yawning behind one hand."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "Friday night: the rug",
+          "summary": "On Friday night Eli and Ruby camp out on the rug in the house over the little bridge. They empty their pockets onto the rug and everybody has the same teacup note. Eli studies them like a good clue. Muddy shoes sit by the front door.",
+          "causeFromPrevious": "After the play and the week of helps, they compare what they have collected.",
+          "characters": [
+            "Eli",
+            "Ruby",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Evening in the grandkids' living room, with a rug, pillows, blankets, a lamp. Notes spread across the rug, all with the same drawn yellow teacup. Eli wears his green carrot hat, Ruby holds her rabbit. Muddy shoes sit by the hallway front door."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Who leaves them?",
+          "summary": "Who leaves them? Eli thinks it is the mail carrier. Ruby thinks it is the cat. They both want to say thank you, but first they have to catch the helper.",
+          "causeFromPrevious": "The notes are all the same, so they wonder who is leaving them and want to thank whoever it is.",
+          "characters": [
+            "Eli",
+            "Ruby",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Same rug and lamp. Eli and Ruby sit close with the notes between them, Eli pointing at one, Ruby hugging her rabbit. Their faces show thinking and a little giggling."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "First try: waiting up",
+          "summary": "They sit up in the hall by the front door, wrapped in blankets, to wait. 'I'm not even tired,' says Eli. Then they are both asleep, and Ruby's rabbit is asleep too.",
+          "causeFromPrevious": "To catch the helper, they decide to wait by the door all night.",
+          "characters": [
+            "Eli",
+            "Ruby",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "A dim hallway by the front door with muddy shoes beside it. Eli and Ruby wrapped in blankets, Eli's carrot hat tipped over his eyes, Ruby curled with the rabbit. Both asleep."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "The helper comes",
+          "summary": "Much later, a key turns softly in the door. Nana Dot, cardigan tied like a cape, uses her spare key, tiptoes past the sleeping grandkids and polishes their muddy shoes. The hole in the pocket has grown.",
+          "causeFromPrevious": "The grandkids fell asleep, so the helper can come in unseen, and she needs the spare key because Mom loses her keys.",
+          "characters": [
+            "Nana Dot",
+            "Eli",
+            "Ruby",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Deep night, moonlit hallway. Nana Dot in her cape with the key ribbon on her wrist tiptoes with a rag and polish to the shoes. Eli and Ruby asleep in blankets. The pocket hole is visibly bigger."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "Second try: hiding",
+          "summary": "On Saturday morning the shoes stand clean in a row with a teacup note on top. 'The helper always comes back,' says Eli. So they hide behind the coats and keep very still. Ruby giggles.",
+          "causeFromPrevious": "The clean shoes prove the helper came while they slept, so they try again more cleverly.",
+          "characters": [
+            "Eli",
+            "Ruby",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Bright morning in the hallway. The shoes are clean and in a row with a note on top. Eli and Ruby crouch behind hanging coats, with only their noses and the rabbit's ears showing."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Too quick",
+          "summary": "Ding dong! They jump out, tangled in coats, and pull the door open. On the step is a basket of warm rolls with a teacup note. Something long and red whisks around the corner. Too quick.",
+          "causeFromPrevious": "They hid by the door, so the doorbell made them jump out, but the helper rang and left.",
+          "characters": [
+            "Eli",
+            "Ruby",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Open front door, morning light. Eli and Ruby on the step in a tangle of coats, the basket of rolls with a note on top, steam rising. A streak of long red cloth and swoosh lines vanishing around the corner of the house."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "The trail",
+          "summary": "But on the front path lies another teacup note, and there is nothing else there. 'A clue!' says Eli. A little farther on lies one more, and one more after that. Mom comes to the door and says she will walk with them.",
+          "causeFromPrevious": "The helper is gone, but the path shows a new clue, and Eli is sure it means something.",
+          "characters": [
+            "Eli",
+            "Ruby",
+            "Mom",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "A garden path with three or four teacup notes lying spaced along it, leading away to the gate. Eli points, Ruby clutches the rabbit, and Mom in her navy blazer stands in the doorway patting her blazer pockets and finding her keys."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "Following the notes",
+          "summary": "The grandkids follow the notes and pick them up one by one, over the little bridge. Eli carries the basket of rolls. Mom walks behind them.",
+          "causeFromPrevious": "Eli decided the notes are a trail, so they follow it, and Mom walks behind because they cannot cross town alone.",
+          "characters": [
+            "Eli",
+            "Ruby",
+            "Mom",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Sunny morning, the little bridge over a stream. Eli carries the basket, Ruby holds a fistful of notes and the rabbit, and Mom walks a few steps behind. A note lies ahead on the bridge."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "Kettle Lane",
+          "summary": "The notes turn into Kettle Lane. They go past the small red car and up to a front door the grandkids know very well. The last note lies on the doormat.",
+          "causeFromPrevious": "The trail keeps leading them, so they cross the bridge and arrive at a street they know.",
+          "characters": [
+            "Eli",
+            "Ruby",
+            "Mom",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Kettle Lane with neat houses. The small red car is parked outside Nana Dot's snug house. The last teacup note lies on the doormat in front of the door, which is not quite shut. Eli looks at the red car and then at the door."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "The sleeping hero",
+          "summary": "Indoors, Nana Dot is fast asleep in the armchair with the red cardigan still tied on like a cape. Its pocket hangs over the chair's arm, and one teacup note is sticking out of the hole.",
+          "causeFromPrevious": "The trail ended at her door, so they go in and find who the helper is.",
+          "characters": [
+            "Nana Dot",
+            "Eli",
+            "Ruby",
+            "Mom",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Warm sitting room, soft light. Nana Dot asleep in the armchair, glasses on, cape tied, pocket hanging over the arm with a teacup note poking out of its hole. Eli, Ruby and Mom stand in the doorway. The kettle and the yellow teacup are visible in the kitchen beyond."
+        },
+        {
+          "pageNumber": 21,
+          "beat": "Giving back",
+          "summary": "The grandkids look at the note, the pocket and Nana Dot. Nobody says a word. On tiptoe, Mom lays the blanket from the chair back over her, Ruby sets the slippers by her feet, and Eli takes a pencil and paper squares from the kitchen table and draws teacup notes of his own.",
+          "causeFromPrevious": "Now they know who the helper is, so instead of waking her they help her back.",
+          "characters": [
+            "Mom",
+            "Ruby",
+            "Eli",
+            "Nana Dot",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "The sitting room, quiet. Mom tucks the folded blanket around sleeping Nana Dot, Ruby kneels placing slippers, Eli at the kitchen table with a yellow pencil and paper squares. The pocket still hangs over the chair arm."
+        },
+        {
+          "pageNumber": 22,
+          "beat": "The helper wakes",
+          "summary": "Nana Dot wakes up. There is a teacup note on the blanket, one on each slipper and one on the kettle. 'Who did all this?' she says. 'Fancy that,' says Ruby.",
+          "causeFromPrevious": "They gave back, so when she wakes she finds help waiting for her.",
+          "characters": [
+            "Nana Dot",
+            "Ruby",
+            "Eli",
+            "Mom",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Nana Dot blinking awake with glasses slightly crooked, the blanket over her, notes on the blanket and both slippers, and through the door a note on the kettle. Eli, Ruby and Mom around her, Ruby with a very innocent face."
+        },
+        {
+          "pageNumber": 23,
+          "beat": "Thank yous",
+          "summary": "Then come the thank-yous a few at a time. Ruby gives a big hug for the lost rabbit. Eli holds up a drawing of a bike with no squeak and bows in his carrot hat. Mom says thank you for the soup.",
+          "causeFromPrevious": "Now that they know who it was, they say thank you their own ways.",
+          "characters": [
+            "Nana Dot",
+            "Ruby",
+            "Eli",
+            "Mom",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "The sitting room. Ruby hugging Nana Dot tight with the rabbit squashed between them. Eli holds up a crayon drawing of a bike with swoosh lines and bows, green hat tipping. Mom stands near, smiling, with her hand on her heart."
+        },
+        {
+          "pageNumber": 24,
+          "beat": "The big kitchen table",
+          "summary": "The kettle whistles and everyone squeezes in around the big kitchen table to eat the warm rolls. Nana Dot holds the round yellow teacup, and her red cardigan is on the ordinary way. With her hands guiding theirs, Eli and Ruby each sew one crooked green stitch, so the pocket is mended at last.",
+          "causeFromPrevious": "The thank-yous are done, so they share the rolls together and mend the pocket, a last small thanks.",
+          "characters": [
+            "Nana Dot",
+            "Mom",
+            "Eli",
+            "Ruby",
+            "Ruby's toy rabbit"
+          ],
+          "visualState": "Bright warm kitchen, the kettle steaming, the basket of rolls in the middle of the big table, everyone squeezed close. Nana Dot with the yellow teacup, the cardigan worn the ordinary way, its pocket mended with crooked green stitches, a spool of green thread on the table."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "The draft follows the plan and has real charm, but several pages add details that muddy the story (the keys and spare key, a leaf errand, a rabbit in two places, clashing shoes), and a few rules are broken. The listener also missed that Nana Dot tires herself out and why the notes form a trail.",
+        "issues": [
+          {
+            "severity": "major",
+            "page": 15,
+            "problem": "\"coat\" first appears on page 15, but no character has coat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+            "fix": "Remove \"coat\" from page 15, or, if it matters, show a character finding or putting it on and explain why."
+          },
+          {
+            "page": 7,
+            "problem": "Mom's lost keys, the cold-sniffles patting, and Nana Dot's spare key on a ribbon are not in the plan and confuse the listener (did Nana Dot take the keys?). Mom is also named 'Eli and Ruby's mom', which is a family title of our own.",
+            "fix": "Keep it simple: Mom has a cold and sniffles. A pot of soup sits on the step with a teacup note. Behind the hedge crouches Nana Dot, with a bit of red sticking out. Cut the keys and the ribbon.",
+            "severity": "major"
+          },
+          {
+            "page": 14,
+            "problem": "Nana Dot 'used her spare key' is an added, unplanned explanation. The key ties back to page 7 and leaves the listener wondering how she has one.",
+            "fix": "Say 'a key turned softly in the door' and let Nana Dot tiptoe in. Cut 'used her spare key'.",
+            "severity": "minor"
+          },
+          {
+            "page": 8,
+            "problem": "Eli needing 'one last leaf' is an unplanned detail that pulls focus. The rabbit vanishing, then appearing on the bench, is also confusing. The plan says 'a toy is lost', and page 23 says the hug is for the lost toy.",
+            "fix": "Cut the leaf line. Keep the toy lost in the grass, then on the bench with a note. Make sure the lost toy is Ruby's rabbit, and that the rabbit is in her arms again afterward, since she carries it on every later page.",
+            "severity": "major"
+          },
+          {
+            "page": 5,
+            "problem": "Here the rabbit is in the cubby beside the lunchbox, yet on page 8 it is 'lost' and is said to go everywhere with Ruby. This contradicts the rule that the rabbit is always with her. Also 'left her lunchbox on the front step' is a small detail the plan does not have.",
+            "fix": "Say Ruby forgot her lunchbox, and keep the rabbit in her arms when she is at school. Show the rabbit as what goes everywhere with Ruby without putting it in the cubby.",
+            "severity": "major"
+          },
+          {
+            "page": 11,
+            "problem": "'Muddy shoes sat by the front door' is dropped in with no setup, after the pocket-emptying joke. It reads as an illustrator's note.",
+            "fix": "Put the muddy shoes before the notes, for example 'Their muddy shoes sat by the front door. Then they emptied their pockets.' End the page on 'Everybody had the very same one.'",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "The page does not show that Nana Dot is very tired from all the helping. The listener retold it as 'Nana Dot got so tired she fell asleep', yet also missed how the notes reach the trail. The hole is never linked to the trail, which is right, though the listener guessed it.",
+            "fix": "Keep the hole unexplained. Show on page 9 only how tired she is from her week, with a yawn and her heavy eyes. Do not say notes fall out.",
+            "severity": "minor"
+          },
+          {
+            "page": 2,
+            "problem": "The listener asks why she hides her helping and ties on a cape. The page does not say she wants to do it quietly, with no fuss.",
+            "fix": "Add a short phrase that she likes to help quietly, with no fuss. Keep 'secret superhero' and 'superpower was helping'.",
+            "severity": "minor"
+          },
+          {
+            "page": 22,
+            "problem": "'Ruby looked very innocent' is an added narrator aside, and page 22 gives Ruby the 'Fancy that' line. Eli was the one drawing notes on page 21.",
+            "fix": "Cut the 'innocent' line. Keep the quick 'Fancy that,' said Ruby. Make sure the page shows the notes appearing while Nana Dot sleeps.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.7,
+        "retelling": "Wanted: Nana Dot wanted to secretly help her family all week and leave a teacup note after each help.\nWhat went wrong: Her grandkids wanted to catch the secret helper, and Nana Dot got so tired she fell asleep and left a trail of notes from her leaking pocket. Why: The pocket had a hole she never mended, so notes fell out, and she stayed up late helping.\nTries: Eli and Ruby stayed up in the hall to watch the door all night. (failed: They fell asleep.); They hid behind the coats and jumped out when the doorbell rang. (failed: The helper was too quick and whisked away.)\nSolved: The kids followed the trail of fallen notes to Nana Dot's house and found her asleep in her cardigan.\nEnding: They kindly pretended not to know, left her their own notes, thanked her, and shared rolls while mending her pocket together.\nConfusing: page 2: Why does she tie on the cardigan like a cape and hide it if she is just helping her family? | page 4: Why does she have a tin of tools and oil before we know what she will fix? | page 7: Why does Nana Dot hide behind the hedge with a spare key, and why is the mom looking for keys? Did Nana Dot take them? | page 8: What does Eli needing one last leaf have to do with Nana Dot, and why does she say 'Fancy that'? | page 8: How did the rabbit get from the grass to the bench? | page 5: How did the lunchbox get to school if Nana Dot was secret, and why was the rabbit in the cubby when it was lost on Thursday? | page 11: Why are muddy shoes mentioned, and why do the kids have notes from different days? | page 12: Why would they think the mail carrier or the cat left the notes? | page 14: How does Nana Dot have a key to the kids' house, and why does she polish shoes at night? | page 16: Why did Nana Dot ring the bell if she wanted to stay secret?",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-paced draft that follows the plan closely, but a few pages break the secret-hole rule or leave a visible action unclear: the notes are said to leak, the rabbit's reappearance is muddy, and a couple of lines drop in extra motives or explanations.",
+        "issues": [
+          {
+            "severity": "major",
+            "page": 13,
+            "problem": "\"coat\" first appears on page 13, but no character has coat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+            "fix": "Remove \"coat\" from page 13, or, if it matters, show a character finding or putting it on and explain why."
+          },
+          {
+            "page": 14,
+            "problem": "\"The hole in the pocket had grown\" is planned, but the listener still reads the notes as leaking, and the trail only half lands. The shoe-polishing page also has no visible sign that notes drop along the way.",
+            "fix": "Keep the line as planned. Add only a plain picture-moment, such as Nana Dot tiptoeing out the door with her cardigan streaming, so the trail on page 17 is a surprise the art can show.",
+            "severity": "minor"
+          },
+          {
+            "page": 17,
+            "problem": "Eli says \"Maybe they're a trail\" and the notes appear on the path, but it is not plain that the notes lead somewhere. The turn is muddy, and Mom appears with no reason.",
+            "fix": "Have Eli pick up the note, see another ahead, and say \"Let's follow them!\" Keep Mom's line as a grown-up joining them.",
+            "severity": "major"
+          },
+          {
+            "page": 8,
+            "problem": "\"While they searched the wrong end, it turned up on the bench\" leaves unclear how the rabbit got there. Listeners asked who put it there.",
+            "fix": "Say plainly that Nana Dot stepped away for a moment and then the rabbit was on the bench with a note. Keep \"Fancy that.\"",
+            "severity": "major"
+          },
+          {
+            "page": 11,
+            "problem": "\"Everybody had the very same one\" is confusing: the notes are found in pockets with no sense of where they came from. The muddy shoes sentence also interrupts the camp-out moment.",
+            "fix": "Say each child pulled out a note from the week: lunchbox, bike, soup, rabbit, leaf. Then say the notes all had the same yellow teacup.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "Nana Dot uses a key with no setup, and listeners asked how she got in.",
+            "fix": "Use plainer words without adding an event, for example \"the door opened softly\" instead of a key turning.",
+            "severity": "minor"
+          },
+          {
+            "page": 2,
+            "problem": "\"She liked to help quietly, with no fuss\" is a motive the plan does not put on the page. The car is also said to wait outside the window before any reason is given.",
+            "fix": "Cut the \"quietly, with no fuss\" sentence and keep the superhero line and the red car.",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "\"Eli looked at the small red car, and then at the door\" hints that he guesses the helper here, which the plan does not have, and it weakens the reveal on page 20.",
+            "fix": "Cut that sentence and end the page on the last note on the doormat.",
+            "severity": "minor"
+          },
+          {
+            "page": 24,
+            "problem": "\"Nana Dot guiding their hands\" adds an action, and a needle is used by the grandkids, which is not in the plan.",
+            "fix": "Cut \"Nana Dot guiding their hands\" and end on the crooked stitch from each grandkid.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.75,
+        "retelling": "Wanted: Nana Dot wanted to help her family quietly, as a secret superhero, without anyone knowing it was her.\nWhat went wrong: Her grandkids found teacup notes and set out to catch the secret helper, and Nana Dot fell asleep exhausted with the notes leaking from her pocket hole. Why: She was tired from helping all week, and the hole in her pocket, which she never mended, let notes fall out and lead to her.\nTries: Eli and Ruby stayed awake in the hall all night to catch the helper. (failed: They fell asleep and snored.); They hid behind the coats by the door and jumped out when the bell rang. (failed: They were tangled in coats and too slow; something red whisked away.)\nSolved: They followed the dropped notes to Nana Dot's house and found her asleep with the notes in her pocket, so they learned it was her.\nEnding: They covered her with a blanket, thanked her, shared the rolls, and mended her pocket together.\nConfusing: page 2: Why does she have to be secret, and why does she do it before the sun is up? | page 4: Why does she put a teacup note after every help? Why does she leave a note at all if she wants to be secret? | page 8: Wait, how did the rabbit get to the bench? Who put it there while Nana Dot was with them? | page 11: Why did everybody have the very same note? Who is everybody, and when did they get them? | page 14: Wait, how did Nana Dot have a key to their house? | page 14: Why did the hole in the pocket grow, and why does that matter? | page 16: How did Nana Dot get the rolls and ring the bell and run away so fast, and why was she at their house when she was sleepy? | page 17: Why did the notes make a trail to her house, and why did Mom come along? Did Mom already know? | page 19: Why did Eli look at the small red car? How did he know it was Nana Dot's, and did he guess then? | page 20: Why was Nana Dot in her armchair asleep, with the door unlocked for them to walk in?",
+        "round": "rewrite"
+      },
+      {
+        "verdict": "revise",
+        "overall": "The draft follows the plan closely and the ending lands warmly, but a few pages slip: Page 17 has a listener-visible gap on why the notes lie on the path, Page 8 is muddled, and Page 3 adds an unplanned motive. Some details also break the rules (Eli's carrot hat late, Mom named in a bloated way).",
+        "issues": [
+          {
+            "severity": "major",
+            "page": 15,
+            "problem": "\"coat\" first appears on page 15, but no character has coat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+            "fix": "Remove \"coat\" from page 15, or, if it matters, show a character finding or putting it on and explain why."
+          },
+          {
+            "page": 17,
+            "problem": "Eli and Ruby never say the notes might be a trail; the listener asks why notes lie on the path. The kidSummary turning point (Eli sees a clue and they follow it) is only half clear.",
+            "fix": "Have Eli look at the three notes in a line and say, \"They go somewhere. It's a trail!\" Keep plain words and the same events, and no explanation of how the notes got there.",
+            "severity": "major"
+          },
+          {
+            "page": 8,
+            "problem": "The rabbit hunt is confusing: \"they searched the wrong end\" and Nana Dot stepping away is odd, and then the rabbit is on the bench. Listeners can't tell how it got there.",
+            "fix": "Say the children search the long grass while Nana Dot pats her pocket and strolls off. Then show the rabbit on the bench with a note. Keep \"Who found it?\" and \"Fancy that.\"",
+            "severity": "major"
+          },
+          {
+            "page": 7,
+            "problem": "\"Mom, the grandkids' mom\" is clumsy, and Mom is introduced mid-page with no lead-in. Also the step is the grandkids' own house, so who lives there is unclear.",
+            "fix": "Write simply \"Mom had a cold\" and say it is at the house over the little bridge. Drop the appositive.",
+            "severity": "minor"
+          },
+          {
+            "page": 3,
+            "problem": "\"A busy week was starting, and her family would need her\" adds a motive the plan does not have, and the page's job is the note-making.",
+            "fix": "Cut that first sentence and begin with Nana Dot drawing the teacup notes at the kitchen table.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "The line that Eli would not take off his carrot hat is a detail that sounds like an illustrator note and is not needed at this point.",
+            "fix": "Cut that last sentence. Let the hat simply appear on Eli in the pictures, and mention it at the bow on page 23.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "\"Eli studied the notes like a good clue\" is awkward, and it does not make clear that the grandkids want to catch the helper in order to thank them.",
+            "fix": "Use \"Eli studied the notes like clues.\" Keep the guesses and the lines about thank-you and catching.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "The door just \"opened softly\" and the listener wonders how Nana Dot got in; the plan says a key turns in the door.",
+            "fix": "Write \"Much later, a key turned softly in the door.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 2,
+            "problem": "\"Swoosh!\" sits oddly before the car sentence, and the small red car appears without saying it's hers until later.",
+            "fix": "Put \"Swoosh!\" after the cape tying and say \"her small red car waited outside.\" Keep the superhero line.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.75,
+        "retelling": "Wanted: Nana Dot wanted to secretly help her family all week and leave a teacup note after each help.\nWhat went wrong: The grandkids decided to catch the secret helper, and Nana Dot got so tired she fell asleep in her armchair. Why: She did so much helping, including at night, that she was worn out; why she wants to stay secret is not said.\nTries: Eli and Ruby guessed the helper was the mail carrier or the cat. (failed: They were guessing, and the notes were all from Nana Dot.); They stayed up in the hall to watch the door all night. (failed: They fell asleep and snored.); They hid behind the coats and jumped out when the doorbell rang. (failed: The helper was too quick and whisked away around the corner.)\nSolved: They followed the dropped teacup notes over the bridge to Nana Dot's house and found her asleep in her armchair.\nEnding: They covered her with a blanket, thanked her, and all ate rolls together while Nana Dot's pocket was mended with stitches from the grandkids.\nConfusing: page 2: Why does she do her helping secretly, and why before the sun is up? | page 1: Is she really a superhero, or is she pretending? Why does the cardigan work like a cape? | page 4: Why does she not mend the pocket right now if she mends everything for everybody? | page 8: How did the rabbit get onto the bench when they were searching in the grass? | page 8: Why does Nana Dot say 'Fancy that' when she did it herself? | page 9: Why is she sewing the leaf so late at night when she could have done it earlier? | page 14: Why did the grandkids' door open for Nana Dot, and why did she polish the muddy shoes? | page 16: Who rang the doorbell, and how did Nana Dot leave the basket and get away so fast? | page 17: Why are there notes on the path, and why did Nana Dot drop them? | page 18: Why did Mom just walk behind them and not help or say anything?",
+        "round": "final"
+      },
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 6, and 6 were mended.",
+        "issues": [
+          {
+            "page": 23,
+            "problem": "It isn't true: No page said Eli had a carrot hat or brought it here. \"Eli held up a drawing of a bike with no squeak, and bowed in his carrot hat.\"",
+            "fix": "Eli held up a drawing of a bike with no squeak, and bowed like a carrot.",
+            "severity": "minor"
+          },
+          {
+            "page": 24,
+            "problem": "It isn't true: No page shows anyone mending the pocket, and it was on her while she slept or at the table. \"Its pocket was mended at last, in green thread, with one crooked stitch from each of the grandkids.\"",
+            "fix": "Its pocket was mended at last, in green thread, with one crooked stitch from each of the grandkids, who had passed it round the table.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "\"Ruby\" isn't clear when it is heard. It seems to mean: a girl; the words haven't said who she is to Nana Dot. \"On Monday, Ruby forgot her lunchbox.\"",
+            "fix": "On Monday, Nana Dot's little grandkid Ruby forgot her lunchbox.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "\"it\" isn't clear when it is heard. It seems to mean: Ruby's lunchbox, not the car just named. \"Nana Dot's small red car stopped at the school gate, and she hurried in with it, a teacup note on its lid.\"",
+            "fix": "Nana Dot's small red car stopped at the school gate, and she hurried in with the lunchbox, a teacup note on its lid.",
+            "severity": "minor"
+          },
+          {
+            "page": 6,
+            "problem": "\"Eli\" isn't clear when it is heard. It seems to mean: a boy; the words haven't said who he is to the others. \"On Tuesday, Eli's bike squeaked so loudly that every dog on the street barked.\"",
+            "fix": "On Tuesday, Nana Dot's grandson Eli had a bike that squeaked so loudly that every dog on the street barked.",
+            "severity": "minor"
+          },
+          {
+            "page": 21,
+            "problem": "\"her\" isn't clear when it is heard. It seems to mean: Nana Dot, but Ruby could also be meant. \"Ruby set the slippers by her feet.\"",
+            "fix": "Ruby set the slippers by Nana Dot's feet.",
+            "severity": "minor"
+          },
+          {
+            "page": 23,
+            "problem": "It no longer fits its page: Eli thanks her for the bike; bowed like a carrot, a play nod \"Eli held up a drawing of a bike with no squeak, and bowed like a carrot.\"",
+            "fix": "Eli held up a drawing of a bike with no squeak, and bowed in his carrot hat.",
+            "severity": "minor"
+          },
+          {
+            "page": 24,
+            "problem": "It no longer fits its page: its is the cardigan; pocket mended with grandkids' stitches; passing it round is added \"Its pocket was mended at last, in green thread, with one crooked stitch from each of the grandkids, who had passed it round the table.\"",
+            "fix": "Its pocket was mended at last, in green thread, with one crooked stitch from each of the grandkids.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": [
+      "Page 17: Eli and Ruby never say the notes might be a trail; the listener asks why notes lie on the path. The kidSummary turning point (Eli sees a clue and they follow it) is only half clear. (Changed since, and not read again.)",
+      "Page 8: The rabbit hunt is confusing: \"they searched the wrong end\" and Nana Dot stepping away is odd, and then the rabbit is on the bench. Listeners can't tell how it got there. (Changed since, and not read again.)"
+    ]
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "By day, Nana Dot was just a grandma in a long red cardigan. She drank tea from her round yellow teacup at the big kitchen table on Kettle Lane while the kettle whistled. Nearby waited her armchair, with slippers beside it and a blanket on its back. Her grandkids lived over the little bridge.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "But before the sun was up, when nobody was looking, Nana Dot tied the red cardigan on by its sleeves, like a cape. Swoosh! Her small red car waited outside. Now she was a secret superhero, and her superpower was helping.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "At the kitchen table, Nana Dot drew a tiny yellow teacup on a little square of paper, then another, and another, until there was a whole stack. One would be left behind after every help.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "The stack of teacup notes went into the pocket of the red cardigan. The pocket had a small hole in it. Nana Dot mended everything for everybody, and would mend the pocket tomorrow. She grabbed her tin of tools and tiny can of oil from by the door and hurried out to the small red car.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "On Monday, Nana Dot's little grandkid Ruby forgot her lunchbox. Nana Dot's small red car stopped at the school gate, and she hurried in with the lunchbox, a teacup note on its lid. Ruby hugged her soft gray toy rabbit, who went everywhere with her. By lunch, the lunchbox was waiting. Nobody saw who brought it.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "On Tuesday, Nana Dot's grandson Eli had a bike that squeaked so loudly that every dog on the street barked. Nana Dot knelt beside it with the tiny can of oil from her tin of tools. Drip, drip, rub. The next time Eli rode, there was no squeak at all, only a teacup note on the seat.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "On Wednesday, Mom had a cold. She sniffled and sneezed all the way to the front door of the house over the little bridge. On the step sat a warm pot of soup with a teacup note on top. Behind the hedge crouched Nana Dot, with a bit of red sticking out.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "On Thursday, Nana Dot took Eli and Ruby to the park, her cardigan on the ordinary way. Ruby's rabbit got lost in the long grass. While the children searched the grass, Nana Dot patted her pocket and strolled off. Then the rabbit sat on the bench with a teacup note. \"Who found it?\" \"Fancy that,\" said Nana Dot.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Late on Thursday night, the whole town was asleep. Eli was to be a carrot in tomorrow's play, and his costume still needed one last green leaf. In the lamplight at the kitchen table, Nana Dot yawned, her eyes heavy, and sewed it on with green thread, stitch by stitch.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "On Friday, there was a play at school, and Eli was a very good carrot. A teacup note was pinned to one green leaf. In the front row, Nana Dot clapped, and yawned behind one hand.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "On Friday night, Eli and Ruby camped out on the rug in their house over the little bridge. They emptied their pockets onto the rug. Ruby had the notes from her lunchbox and her lost rabbit. Eli had the notes from his bike and his carrot leaf. Every one showed the very same yellow teacup.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Who left them? Eli studied the notes like clues. He thought it was the mail carrier. Ruby thought it was the cat. \"Whoever it is, we should say thank you,\" said Eli. \"But first we have to catch them.\" Ruby hugged her rabbit and nodded.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "They sat in the hall in their blankets and watched the front door. Their muddy shoes sat beside it. They would stay awake all night. Ruby held her rabbit tight. \"I'm not even tired,\" said Eli. Then there was only snoring.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Much later, a key turned softly in the door. Nana Dot, with her cardigan tied on like a cape, tiptoed past the sleeping grandkids. She polished their muddy shoes until they shone. Then she tiptoed out again, her cardigan streaming behind her. The hole in the pocket had grown.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "On Saturday morning, the shoes stood in a clean row with a teacup note on top. \"The helper always comes back,\" said Eli. So he and Ruby hid behind the hanging jackets by the door and kept very, very still. Ruby giggled.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Ding dong! They jumped out, tangled in jackets, and pulled the door open. On the step sat a basket of warm rolls with a teacup note on top. Something long and red whisked around the corner. Too quick.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "But on the front path lay another teacup note, and nothing else. Eli picked it up. \"A clue!\" A little farther on lay one more, and one more after that. \"They go somewhere,\" said Eli. \"It's a trail!\" Mom came to the door. \"I'll walk with you,\" she said.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "Eli and Ruby followed the notes and picked them up one by one, all the way over the little bridge. Eli carried the basket of rolls, and Ruby carried her rabbit and a fistful of notes. Mom walked a few steps behind them.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "The notes turned into Kettle Lane. They went past the small red car and up to a front door the grandkids knew very well. The last note lay on the doormat.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Inside, Nana Dot was fast asleep in the armchair, the red cardigan still tied on like a cape. Its pocket hung over the arm of the chair, and one teacup note stuck out of the hole.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 21,
+      "text": "Eli, Ruby and Mom looked at the note, and the pocket, and Nana Dot. Nobody said a word. On tiptoe, Mom laid the blanket from the chair's back over her. Ruby set the slippers by Nana Dot's feet. Eli drew teacup notes of his own and left them around the room.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 22,
+      "text": "Nana Dot woke up. There was a teacup note on the blanket, one on each slipper and one on the kettle. \"Who did all this?\" she said. \"Fancy that,\" said Ruby.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 23,
+      "text": "Then came the thank-yous, a few at a time. Ruby gave Nana Dot a big hug, for the lost rabbit. Eli held up a drawing of a bike with no squeak, and bowed in his carrot hat. Mom put a hand on her heart. \"Thank you for the soup,\" she said.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 24,
+      "text": "The kettle whistled, and everyone squeezed in around the big kitchen table to eat the warm rolls. Nana Dot held the round yellow teacup, her red cardigan on the ordinary way. Its pocket was mended at last, in green thread, with one crooked stitch from each of the grandkids.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [
+    {
+      "file": "person-dorothy-0d14968a.svg",
+      "kind": "person",
+      "name": "Dorothy",
+      "from": "painted",
+      "usd": 0
+    },
+    {
+      "file": "person-grace-1e95e61f.svg",
+      "kind": "person",
+      "name": "Grace",
+      "from": "painted",
+      "usd": 0
+    },
+    {
+      "file": "person-eli-8cc4f68e.svg",
+      "kind": "person",
+      "name": "Eli",
+      "from": "painted",
+      "usd": 0
+    },
+    {
+      "file": "person-ruby-aa8a08e9.svg",
+      "kind": "person",
+      "name": "Ruby",
+      "from": "painted",
+      "usd": 0
+    }
+  ],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.002012,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.384116,
+      "seconds": 214,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 1.270946,
+      "seconds": 324,
+      "error": null
+    }
+  ]
+}

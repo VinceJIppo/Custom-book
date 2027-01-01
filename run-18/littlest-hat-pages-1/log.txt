@@ -1,0 +1,19 @@
+[info] Job sample.make smp_71f91d67004f6a52_0 done in 68ms
+[info] Job character.bible cmycrap3i000e5ast3wlkn5cu done in 10ms
+[info] Job sample.make smp_71f91d67004f6a52_1 done in 49ms
+[info] Job character.bible cmycrap63000g5astb9q9s093 done in 14ms
+[info] Job sample.make smp_71f91d67004f6a52_2 done in 36ms
+[info] Job character.bible cmycrap8m000i5astroz7a7v4 done in 5ms
+[info] Job sample.make smp_71f91d67004f6a52_3 done in 1152ms
+[info] Job book.outline cmycraq5r000p5astonqs0luw done in 45628ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Littlest Hat {"storyId":"littlest-hat"}
+[info] Job book.pages cmycrbpdo000s5astenfzyf2f done in 35ms
+[info] Job book.set cmycrbphq001j5asttpj52l22 done in 118ms
+[info] Job page.illustrate cmycrbpl6001k5ast8gn1uzr9 done in 32ms
+[info] Job page.illustrate cmycrbpl6001l5asty38gywh1 done in 22ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample book stopped: The Littlest Hat {"storyId":"littlest-hat"}
+[info] Job page.illustrate cmycrbpl6001m5astv3o6f56w done in 33ms
+[info] Job page.illustrate cmycrbqlz001o5astodg8a5q7 done in 22ms
+[info] Job page.illustrate cmycrbqm2001q5asthm7d1ten done in 20ms
+[info] Job page.illustrate cmycrbqm3001s5astjskpp3nz done in 20ms
+littlest-hat: pictures done, 20 pages, $0.099, 50s
