@@ -2,7 +2,7 @@
 
 Read this first, then `PLAYBOOK.md`. Newest decisions are at the bottom of each list.
 
-**Stage:** paid work is finished: $46.90 of the $47 stop ($50 limit). Two stories passed everything: The Littlest Hat and Rescue at the Red Door. Next: release 1, then the report.
+**Stage:** paid work is finished: $46.90 of the $47 stop ($50 limit). Two stories passed everything: The Littlest Hat and The Rescue at the Red Door. Release 1 went live at 361cf58 on 2027-01-01 at 11:50 UTC and the site is healthy (1 of 4 releases used). The job is finished; the report is in `report/`. The 18 others are held back on live and worked on here only.
 
 ## Keys
 - Writer (Anthropic): the session's key is refused (401). Use the GitHub job.
@@ -42,6 +42,6 @@ Changed by the plans, for the report: Hearthlight is now one long night (the sun
 - Money shares now: job $38.60, session $8.40.
 
 ## Next
-- Release 1: hold back the 18 others (`git checkout origin/<live> -- themes/<file>.json`, then `tools/receipts.sh`), test, merge, check the site, then undo the hold on this branch.
+- Any later release: hold back the 18 others (`git checkout origin/<live> -- themes/<file>.json`, then `tools/receipts.sh`), test, merge, check the site, then undo the hold on this branch.
 - To go on later: about $1 to $2 a story for the ones set aside. Once five have passed, `STORY_STEPS` can become "all".
 - After any change to a live theme file: `npm run story-receipt -- --refresh`.
