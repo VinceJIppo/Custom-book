@@ -1,0 +1,41 @@
+{
+  "story": "where-is-big-cup",
+  "kind": "live",
+  "hash": "1b4ab5de03a2e8a9589f2190b00d98ad7663fd4c1e400bf2baf6f50dfc2035fa",
+  "result": "parked",
+  "commit": "25f2c226b22e",
+  "date": "2027-01-01",
+  "reason": "Not tested yet.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    }
+  }
+}

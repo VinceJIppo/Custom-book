@@ -1,0 +1,41 @@
+{
+  "story": "welcome-little-one",
+  "kind": "live",
+  "hash": "cfcc96606b492b241a714b362ffe4e68efc234443ba03e75838205c1729f1b0e",
+  "result": "parked",
+  "commit": "25f2c226b22e",
+  "date": "2027-01-01",
+  "reason": "Not tested yet.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    }
+  }
+}

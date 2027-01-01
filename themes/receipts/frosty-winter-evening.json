@@ -1,0 +1,41 @@
+{
+  "story": "frosty-winter-evening",
+  "kind": "live",
+  "hash": "313aa2e5eb3e8fd79054026d7e3d4f02dfd8b4d99ccaec1ff597a69407044d35",
+  "result": "parked",
+  "commit": "25f2c226b22e",
+  "date": "2027-01-01",
+  "reason": "Not tested yet.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    }
+  }
+}
