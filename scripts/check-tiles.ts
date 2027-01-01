@@ -6,6 +6,7 @@
  *
  *   npx tsx scripts/check-tiles.ts --max 1 --out out/tiles
  *
+ * --ask  another wording of the question, to compare (default: the one in labels.json)
  * --max  check no more pictures once this many dollars are spent
  */
 import nextEnv from "@next/env";
@@ -37,7 +38,7 @@ interface Tile {
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { max: { type: "string", default: "1" }, out: { type: "string" } } });
+  const { values } = parseArgs({ options: { max: { type: "string", default: "1" }, ask: { type: "string" }, out: { type: "string" } } });
   if (!values.out) throw new Error("Pass --out <folder>.");
   const max = Number(values.max);
   if (!(max >= 0)) throw new Error("--max is a number of dollars.");
@@ -46,6 +47,7 @@ async function main() {
   const { costOf } = await import("../lib/providers/types");
   const folder = path.resolve("workshop/story-reliability/evidence");
   const labels = JSON.parse(fs.readFileSync(path.join(folder, "labels.json"), "utf8")) as { question: string } & Record<string, string[]>;
+  if (values.ask) labels.question = values.ask;
   const out = path.resolve(values.out);
   fs.mkdirSync(out, { recursive: true });
   const vision = getVisionProvider();

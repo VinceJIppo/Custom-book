@@ -66,7 +66,7 @@ describe("the questions", () => {
     let asked: unknown;
     const caller: ModelCaller = async (args) => {
       sent.push(JSON.stringify(args));
-      return { text: JSON.stringify({ likenessScore: 1, likenessIssues: [], storyScore: 1, missing: [], plan: [], ...(asked ? { asked } : {}) }), stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1, output_tokens: 1 } };
+      return { text: JSON.stringify({ likenessScore: 1, likenessIssues: [], storyScore: 1, missing: [], plan: [], seen: "a car", asked: asked ?? [] }), stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1, output_tokens: 1 } };
     };
     const eye = new AnthropicVisionProvider({ model: "claude-sonnet-5-5", effort: "medium", fallbacks: false, caller });
     const input: PageCheckInput = { page: { data: Buffer.from("x"), mimeType: "image/png", width: 1, height: 1 }, sheet: null, bible: null, childName: "Teddy", pageText: "Home.", mustShow: [], continuity: "" };
@@ -76,8 +76,12 @@ describe("the questions", () => {
     expect(await check([a(1, "no"), a(2, "yes")])).toMatchObject({ ok: false, asked: [{ answer: "no", how: "the head is by the hood." }, {}] });
     expect((await check([a(1, "yes"), a(2, "cannot tell")])).ok).toBe(false);
     expect(await check([a(1, "yes")])).toMatchObject({ ok: false, asked: [{}, { question: HATS, answer: "cannot tell", how: "" }] });
-    expect(sent[0]).toContain(`Question 1: ${SEAT}`);
-    expect(sent[0].indexOf('"how"')).toBeLessThan(sent[0].indexOf('"answer"'));
+    // They are a look of their own: nothing of the page's words goes with them, and the page check hears nothing of them.
+    const own = sent.filter((s) => s.includes(`Question 1: ${SEAT}`));
+    expect(own).toHaveLength(4);
+    expect(sent).toHaveLength(8);
+    expect(own[0]).not.toContain("Home.");
+    expect(own[0].indexOf('"how"')).toBeLessThan(own[0].indexOf('"answer"'));
     // Any other page is asked exactly as before.
     const plain = (await eye.checkPage(input)).value;
     expect(plain.ok).toBe(true);

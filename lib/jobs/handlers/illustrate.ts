@@ -708,8 +708,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       const vision = getVisionProvider();
       const sheet = heroInScene ? character : null;
       // Each check has its own cost ceiling, like a photo check (lib/cost/ceiling.ts). A crowded page's
-      // check reads every drawing too, so it has twice the room.
-      const checkCap = checkCeilingUsd(vision.model, (VISION_CHECK_USD[vision.name] ?? 0.03) * (people ? 2 : 1));
+      // check reads every drawing too, so it has twice the room, and the page's own questions are a look of their own.
+      const checkCap = checkCeilingUsd(vision.model, (VISION_CHECK_USD[vision.name] ?? 0.03) * ((people ? 2 : 1) + (ask.length ? 1 : 0)));
       const check = async (img: ImageData) => {
         const r = await withCostCeiling("picture.check", checkCap, async () => vision.checkPage({
           page: await toReference(img),
