@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_VOICE, VOICES, VOICE_IDS, voiceFor } from "@/lib/schemas/voices";
 import { BookOptionsSchema } from "@/lib/schemas/book";
 import { artDirectionPrompt, editorPrompt, fullRewritePrompt, manuscriptPrompt, outlinePrompt, readingRule, rewritePrompt, revisePrompt } from "@/lib/providers/anthropic/storyPrompts";
@@ -8,6 +8,7 @@ import { createChild } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { resetProviders } from "@/lib/providers/registry";
+import { resetConfigCache } from "@/lib/config";
 import { db } from "@/lib/db";
 import { makeUser, resetDb, sampleChild, sampleOptions, superhero } from "./helpers";
 import type { StoryContext } from "@/lib/providers/story/types";
@@ -188,5 +189,46 @@ describe("big-hearted voice: page word cap and editor note", () => {
     const issues = [{ page: 1, problem: "x", fix: "y" }];
     expect(fullRewritePrompt(c, outline, draft, issues)).toMatch(/every reason a child needs to follow the plot is said once/);
     expect(fullRewritePrompt(classic, outline, draft, issues)).toMatch(/every reason is said in the words/);
+  });
+});
+
+describe("the editor of a quiet story, and the story's own rules", () => {
+  const draft = [{ pageNumber: 1, text: "A line." }];
+  const issues = [{ page: 1, problem: "x", fix: "y" }];
+  const prompts = async (c: ReturnType<typeof ctx>) => {
+    const outline = (await new MockStoryProvider().generateOutline(c)).value;
+    return { edit: editorPrompt(c, outline, draft), full: fullRewritePrompt(c, outline, draft, issues), rewrite: rewritePrompt(c, outline, draft, issues), polish: rewritePrompt(c, outline, draft, issues, undefined, "polish") };
+  };
+  afterEach(() => {
+    delete process.env.GENTLE_EDITOR;
+    resetConfigCache();
+  });
+
+  it("quiet wisdom has a note of its own, so nobody asks for explained feelings or a moral", async () => {
+    expect(VOICES["quiet-wisdom"].editorNote).toMatch(/Flag a missing reason only if a child could not follow/);
+    expect(VOICES["quiet-wisdom"].editorNote).not.toMatch(/[\u2013\u2014]/);
+    const quiet = await prompts(ctx("quiet-wisdom"));
+    expect(quiet.edit).toContain(`About this voice: ${VOICES["quiet-wisdom"].editorNote}`);
+    expect(quiet.full).toMatch(/every reason a child needs to follow the plot is said once/);
+  });
+
+  it("the editor and every rewrite are told never to put a content rule in the story, in every voice", async () => {
+    for (const id of VOICE_IDS) {
+      const p = await prompts(ctx(id));
+      for (const [step, text] of Object.entries(p)) expect(text.split("are for you, never words for the book"), `${id} ${step}`).toHaveLength(2);
+      expect(p.edit).toContain("Never ask for one to be said, and never put one in a fix.");
+      expect(p.rewrite).toContain("show it being kept instead");
+    }
+    const c = ctx("classic");
+    expect((await prompts({ ...c, theme: { ...c.theme, contentRules: [] } })).edit).not.toContain("never words for the book");
+  });
+
+  it("can be switched off", async () => {
+    process.env.GENTLE_EDITOR = "false";
+    resetConfigCache();
+    const quiet = await prompts(ctx("quiet-wisdom"));
+    for (const text of Object.values(quiet)) expect(text).not.toContain("never words for the book");
+    expect(quiet.edit).not.toContain("About this voice:");
+    expect((await prompts(ctx("big-hearted"))).edit).toContain("About this voice:");
   });
 });

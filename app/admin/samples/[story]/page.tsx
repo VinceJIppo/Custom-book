@@ -109,6 +109,23 @@ async function Attention({ id, state, view }: { id: string; state: SampleState; 
   );
 }
 
+/** What may still be wrong with the words as they were written (FINAL_READ in lib/config.ts). Editing a page doesn't change this list. */
+function WordsNote({ state }: { state: SampleState }) {
+  const raw = (state.book?.outline as { wordsNote?: unknown } | null)?.wordsNote;
+  const notes = Array.isArray(raw) ? [...new Set(raw.filter((x): x is string => typeof x === "string"))] : [];
+  if (!notes.length || (state.at !== "reading" && state.at !== "finished")) return null;
+  return (
+    <div className="ss-note ss-note--warn space-y-2" data-testid="sample-words-note">
+      <p className="font-semibold">Read these words again before you go on</p>
+      <ul className="space-y-1">
+        {notes.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** One story's sample book: make it, read its words, look it over, change it with the same pages as a parent's book (lib/samples/editor.ts) and publish it. */
 export default async function AdminSample({ params }: { params: Promise<{ story: string }> }) {
   const me = await requireOnboardedUser();
@@ -213,6 +230,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
           A picture is being drawn again. You can publish once it is done.
         </p>
       )}
+      <WordsNote state={state} />
       {view && <Attention id={id} state={state} view={view} />}
       {view ? <Flipbook book={{ ...view, voice }} /> : (at === "ready" || at === "unchosen") && <Flipbook book={{ ...placeholderBook(story), voiceSpeed: await readingSpeed() }} />}
     </div>

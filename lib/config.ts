@@ -80,6 +80,24 @@ const EnvSchema = z.object({
       }
     }),
   STORY_FALLBACKS: bool.default(true),
+  /**
+   * Read the finished words once more when they were changed after serious problems, keep the best draft
+   * instead of the latest, mend what is still wrong once, and leave an admin a note. About $0.07 to $0.12
+   * for a book that needs it. Off: the last changes are never read, as before 2027.
+   */
+  FINAL_READ: bool.default(true),
+  /**
+   * Show the story's own idea to every step that writes or edits, when it has no page plan or approved words
+   * (ideaText in lib/providers/anthropic/storyPrompts.ts), and move the plan's page numbers along when the
+   * opening is planned again (lib/books/setup.ts). Off: only the first step sees the idea.
+   */
+  HOLD_TO_IDEA: bool.default(true),
+  /**
+   * The editor's note for the quiet wisdom voice (lib/schemas/voices.ts), and the rule for the editor and
+   * every rewrite that the story's own rules are never said in the story (unsaidRules in
+   * lib/providers/anthropic/storyPrompts.ts). Off: neither is told.
+   */
+  GENTLE_EDITOR: bool.default(true),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),
   GEMINI_API_KEY: z.string().optional(),

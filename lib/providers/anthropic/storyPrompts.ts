@@ -8,7 +8,8 @@ import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
 import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
-import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor } from "../../schemas/theme";
+import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor, type StoryPlan } from "../../schemas/theme";
+import { getConfig } from "../../config";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
 import { approvedWords, talksToTheStar, whoIsInTheCar, type BookWords } from "../../books/approvedWords";
@@ -180,7 +181,25 @@ function editedPageRule(ctx: StoryContext): string {
 
 /** Voices with an editor note want a reason said only where a child needs it, not every reason. */
 function lightReasons(ctx: StoryContext): boolean {
-  return !!voiceFor(ctx.options).editorNote;
+  return !!editorNote(ctx);
+}
+
+/** What the editor is told of the book's voice. Quiet wisdom's came later, so it has the switch. */
+function editorNote(ctx: StoryContext): string | undefined {
+  const voice = voiceFor(ctx.options);
+  return voice.id === "quiet-wisdom" && !getConfig().GENTLE_EDITOR ? undefined : voice.editorNote;
+}
+
+/**
+ * The story's own rules are for whoever writes and edits it. The editor kept asking for them to be said,
+ * and books came back with lines like "Grumbold never lets anyone win on purpose".
+ */
+export function unsaidRules(ctx: StoryContext, step: "write" | "edit"): string {
+  if (!ctx.theme.contentRules.length || !getConfig().GENTLE_EDITOR) return "";
+  const rule = "The story's own rules (contentRules) and the safety rules are for you, never words for the book. A page keeps a rule by what happens on it. Nobody in the story, and not the narrator, quotes one, explains one or says that someone always or never does what a rule asks.";
+  return step === "write"
+    ? `${rule} When a note asks for a rule to be said, show it being kept instead, or leave it out.`
+    : `${rule} Never ask for one to be said, and never put one in a fix. Flag as minor any line that says one aloud, and ask for that line to be cut. How the story's world works (worldRule) is not one of these rules: the words still say it where a child needs it.`;
 }
 
 /** The voice style guide, placed after the book details so it takes priority on tone. */
@@ -338,7 +357,7 @@ function justTheName(name: string): string {
 
 /** Who the book is for, plus the newborn rules when the hero is a newborn baby. */
 export function audienceTextFor(ctx: StoryContext): string {
-  return [audienceText(ctx.options.readingLevel), newbornHeroBlock(ctx), petHeroBlock(ctx), grandparentHeroBlock(ctx)].filter(Boolean).join("\n");
+  return [audienceText(ctx.options.readingLevel, chosenStarter(ctx)?.tries), newbornHeroBlock(ctx), petHeroBlock(ctx), grandparentHeroBlock(ctx)].filter(Boolean).join("\n");
 }
 
 /** The picture-plan rule for a pet star, or "": always the real animal of its character sheet. */
@@ -621,6 +640,22 @@ function parentAsked(ctx: StoryContext): string[] {
   return asked.length ? ["The parent asked for this. A page changed to follow it is correct, never a missing event:", ...asked.map((x) => `- ${x}`)] : [];
 }
 
+/** The chosen story's page plan, when it has one for this many pages. */
+function planOf(ctx: StoryContext): StoryPlan | undefined {
+  const plan = chosenStarter(ctx)?.plan;
+  return plan?.pages.length === ctx.options.length ? plan : undefined;
+}
+
+/** The words this book's plan can't do without, with the family's names in (lib/books/planKept.ts). */
+export function planWords(ctx: StoryContext): StoryPlan["mustSay"] {
+  const grownup = (ctx.cast ?? []).some((m) => m.kind === "grownup");
+  return planOf(ctx)?.mustSay?.flatMap((m) => {
+    // With no grown-up in the book, nobody can be asked to name one.
+    const any = m.any.filter((w) => grownup || !w.includes("{grownup}")).map((w) => fillPlanNames(w, ctx));
+    return any.length ? [{ ...m, any }] : [];
+  });
+}
+
 /**
  * The story maker's approved page plan, for every step that plans, writes or edits this book ("" when
  * the story has none, or when the book has another number of pages than the plan). The first-time
@@ -629,9 +664,9 @@ function parentAsked(ctx: StoryContext): string[] {
 export function approvedPlan(ctx: StoryContext, step: keyof typeof PLAN_STEP): string {
   const words = approvedWords(ctx);
   if (words) return approvedWordsBlock(ctx, words, step);
-  const plan = chosenStarter(ctx)?.plan;
-  if (!plan || plan.pages.length !== ctx.options.length) return "";
-  const { attempts } = storyBudget(ctx.options.length, ctx.options.readingLevel);
+  const plan = planOf(ctx);
+  if (!plan) return "";
+  const { attempts } = storyBudget(ctx.options.length, ctx.options.readingLevel, chosenStarter(ctx)?.tries);
   return [
     "APPROVED PAGE PLAN (the story's maker approved it page by page, and this book follows it):",
     ...plan.pages.map((line, i) => `Page ${i + 1}: ${fillPlanNames(line, ctx)}`),
@@ -745,6 +780,29 @@ function starterText(ctx: StoryContext): string {
     : "";
 }
 
+/** What each later step does with the story idea, when that is all the story has. */
+const IDEA_STEP = {
+  setup: "Your opening shows what the idea opens with, and sets up the same problem for the same reason. Never give away the answer early. The pages you plan again keep the idea's tries, its solution and its ending.",
+  write: "Write this story and no other: the detail it plants is shown plainly early on, the same things are tried, the same thing solves it, and it ends the same way.",
+  edit: "Compare the draft with it. Flag as major a draft that has become another story: another problem, a detail the solution needs that is never planted, another solution, or another ending. Another hero, name, detail, family part or number of pages is right, and so is a try that was merged or left out to fit the story budget. Never ask for a change that leads away from the idea.",
+  rewrite: "Fix the problems without leaving this story. If a fix would change its problem, what solves it or how it ends, find a fix that keeps them.",
+  verse: "The verse tells this same story: the same problem, tries, solution and ending.",
+} as const;
+
+/**
+ * The story idea for the steps after the plan, or "": without it nobody later could notice the story
+ * drifting away. A story with a page plan or approved words has those instead (approvedPlan).
+ */
+export function ideaText(ctx: StoryContext, step: keyof typeof IDEA_STEP): string {
+  const starter = chosenStarter(ctx);
+  if (!starter || !getConfig().HOLD_TO_IDEA || approvedPlan(ctx, step === "verse" ? "write" : step)) return "";
+  return [
+    `THE STORY IDEA this book was chosen for, "${starter.title}": ${starter.idea}`,
+    `Hold to this idea. What the parent asked for comes first, then the idea. ${IDEA_STEP[step]}`,
+    ...(step === "edit" ? parentAsked(ctx) : []),
+  ].join("\n");
+}
+
 /** What a book's title may be. */
 function titleRule(ctx: StoryContext): string {
   // A child's book keeps its wording exactly; a pet's book names its own star.
@@ -802,7 +860,7 @@ export function openingPrompt(ctx: StoryContext, problems?: string[]): string {
     "",
     starterText(ctx),
     approved,
-    budgetText(n, ctx.options.readingLevel),
+    budgetText(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     "",
     `Make the start of this book: its title, its cover and its first ${OPENING_PAGES} story pages, with the picture plans for them. The family sees exactly this, painted, before they choose the book. The other ${n - OPENING_PAGES} pages are written later around it, so these pages must be finished work, and a whole story must be able to follow from them.`,
@@ -861,7 +919,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
   const n = ctx.options.length;
   const aud = audienceFor(ctx.options.readingLevel);
   // The failed tries come from the same budget the plan is checked against, so the two never disagree.
-  const b = storyBudget(n, ctx.options.readingLevel);
+  const b = storyBudget(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries);
   const fails = b.attempts[0] === b.attempts[1] ? `exactly ${b.attempts[0]}` : `${b.attempts[0]} or ${b.attempts[1]}`;
   return [
     "Here are the details for this book:",
@@ -871,7 +929,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     "",
     starterText(ctx),
     approvedPlan(ctx, "plan"),
-    budgetText(n, ctx.options.readingLevel),
+    budgetText(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     "",
     `Plan the story spine before any words are written. The book has exactly ${n} story pages.`,
@@ -919,7 +977,8 @@ export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: stri
     JSON.stringify(spine, null, 2),
     "",
     approvedPlan(ctx, "setup"),
-    budgetText(n, ctx.options.readingLevel),
+    ideaText(ctx, "setup"),
+    budgetText(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     "",
     `The book has ${n} story pages. Plan the opening: pages 1 to ${k}. The adventure itself starts on page ${k + 1}, so your page ${k} must lead straight into the adventure's first beat.`,
@@ -951,6 +1010,7 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
     voiceBlock(ctx),
     "",
     approvedPlan(ctx, "write"),
+    ideaText(ctx, "write"),
     `Write the whole story now, as one continuous manuscript split into exactly ${n} pages. Write only the words a reader will read aloud; no picture instructions.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     outline.kidSummary.length
@@ -959,7 +1019,7 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
           ? "Say a reason only where a child needs it to follow the plot, and say it once; don't explain jokes, small details or things the pictures show."
           : "Say the reasons out loud in the words (\"because...\", \"so...\"); never leave them only in the plan.")
       : "",
-    budgetText(n, ctx.options.readingLevel),
+    budgetText(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     "- The story comes first and the voice second: if a rhyme would force nonsense or a filler word, choose a near-rhyme or a plain line instead.",
     "- Make every page follow from the one before, state the world's rule before it matters, and set up everything before it is used, exactly as the spine plans.",
@@ -1003,7 +1063,7 @@ export function blindReaderSystemPrompt(level: ReadingLevel): string {
  * comparison with a run scored by other wording says the ruler moved too. To compare stories
  * written before and after a change, score both with one checkout's judges (scripts/story-judge.ts).
  */
-export const STORY_JUDGE_VERSION = "2026-12-30: ages 2 to 4 judged at 15 to 30 words a page; major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules; family go by what the child calls them; a family title with its name (Aunt Lily) is never flagged";
+export const STORY_JUDGE_VERSION = "2027-01-01: the editor holds a story without a page plan to its idea, never asks for a content rule to be said, and has a note for quiet wisdom; before that, 2026-12-30: ages 2 to 4 judged at 15 to 30 words a page; major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules; family go by what the child calls them; a family title with its name (Aunt Lily) is never flagged";
 
 /** The blind reader: hears only the words, never the plan, and retells the story. */
 export const BLIND_READER_SYSTEM_PROMPT = `You are a bright five-year-old's grown-up, listening to a picture book read aloud for the very first time. You have NOT seen any plan, pictures or notes: only the words below. Retell the story honestly, exactly as you understood it from the words, then list every moment where a child listening would be lost.
@@ -1068,9 +1128,11 @@ export function fullRewritePrompt(
     issues.map((i) => `- ${i.page ? `Page ${i.page}` : "Whole book"}: ${i.problem} Fix: ${i.fix}`).join("\n"),
     "",
     approvedPlan(ctx, "rewrite"),
+    ideaText(ctx, "rewrite"),
+    unsaidRules(ctx, "write"),
     `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, ${lightReasons(ctx) ? "every reason a child needs to follow the plot is said once in the words" : "every reason is said in the words"}, and every sentence of kidSummary happens on a page.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
-    budgetText(ctx.options.length, ctx.options.readingLevel),
+    budgetText(ctx.options.length, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     namesReminder(ctx),
     ctx.options.dedication ? `- dedication: use exactly ${JSON.stringify(ctx.options.dedication)}` : "- dedication: keep the current one unless it no longer fits.",
@@ -1098,6 +1160,7 @@ export function versifyPrompt(ctx: StoryContext, outline: Outline, pages: Array<
     "The story in a few sentences (every one must still come through):",
     outline.kidSummary.map((s) => `- ${s}`).join("\n") || "(see the story above)",
     "",
+    ideaText(ctx, "verse"),
     `Now turn it into verse in the voice above, page for page (exactly ${ctx.options.length} pages, same page breaks).`,
     "- Keep every event, every reason (\"because\", \"so\", \"but\") and every character introduction. The rhyme serves the story: if a rhyme would change what happens, drop a fact or add a reason that isn't there, use a near-rhyme or a plain line instead.",
     "- No filler words picked for the sound, no twisted word order, no new characters, objects or events.",
@@ -1117,9 +1180,11 @@ function manuscriptText(pages: Array<{ pageNumber: number; text: string }>): str
 export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, blind?: BlindRead): string {
   return [
     `This is a draft picture book for ${heroAgeWords(ctx)} (${readingRule(ctx)}), in the "${voiceFor(ctx.options).label}" voice.`,
-    voiceFor(ctx.options).editorNote ? `About this voice: ${voiceFor(ctx.options).editorNote}` : "",
+    editorNote(ctx) ? `About this voice: ${editorNote(ctx)}` : "",
     ctx.theme.contentRules.length ? `This story's own rules (the draft must keep them; never ask for a change that breaks one): ${ctx.theme.contentRules.join("; ")}` : "",
+    unsaidRules(ctx, "edit"),
     approvedPlan(ctx, "edit"),
+    ideaText(ctx, "edit"),
     audienceTextFor(ctx),
     // A newborn's book is meant to be babyish: it is judged by the NEWBORN HERO rules above instead.
     babyGrows(ctx)
@@ -1236,6 +1301,8 @@ export function rewritePrompt(
     issues.map((i) => `- ${i.page ? `Page ${i.page}` : "Whole book"}: ${i.problem} Fix: ${i.fix}`).join("\n"),
     "",
     planned,
+    ideaText(ctx, "rewrite"),
+    unsaidRules(ctx, "write"),
     mode === "polish"
       ? "This is the final polish. Fix every note while changing as little as possible: keep every page that works exactly as it is."
       : planned

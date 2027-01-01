@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { continuityProblems, petSpeechProblems } from "../../books/continuity";
 import { heroIsPet, heroSpecies } from "../../schemas/child";
-import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, PlannedStory, StoryContext, StoryIdeasRequest, StoryPlanRequest, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
+import type { ArtDirection, ArtInputPage, CheckedDraft, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, PlannedStory, StoryContext, StoryIdeasRequest, StoryPlanRequest, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
 import type { StoryCard } from "../../schemas/storyMaker";
 import {
   cannotChange,
@@ -65,6 +65,7 @@ import {
   SETUP_SYSTEM_PROMPT,
   setupPrompt,
   blindReaderSystemPrompt,
+  chosenStarter,
   blindReadPrompt,
   retellingText,
   fullRewritePrompt,
@@ -79,6 +80,7 @@ import {
   rewritePrompt,
   themePrompt,
   openingPagesFor,
+  planWords,
 } from "./storyPrompts";
 import { errorMessage, log } from "../../log";
 import { findProtectedNames } from "../../safety/protectedNames";
@@ -87,6 +89,7 @@ import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { carIsNoPlace, carProblems } from "../../books/car";
+import { planKept } from "../../books/planKept";
 import { placeId, planNames, stateProblems } from "../../books/state";
 import { approvedWords, nothingToWrite, withOpeningWords, withWritten, writtenProblems, type BookWords } from "../../books/approvedWords";
 import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
@@ -485,11 +488,13 @@ export class AnthropicStoryProvider implements StoryProvider {
 
   private readonly effort: Effort;
   private readonly stepEffort: StepEffort;
+  private readonly finalRead: boolean;
 
-  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort }) {
+  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort; finalRead?: boolean }) {
     this.claude = new ClaudeJson(opts);
     this.effort = opts.effort;
     this.stepEffort = opts.stepEffort ?? {};
+    this.finalRead = opts.finalRead ?? true;
   }
 
   /** A step's effort: the STORY_STEP_EFFORT override when there is one, else today's level (undefined = STORY_EFFORT). */
@@ -555,12 +560,12 @@ export class AnthropicStoryProvider implements StoryProvider {
         const problems = numberingProblems(o.pages, n);
         if (!o.worldRule.trim() || !o.problem.trim() || !o.goal.trim()) problems.push("Fill in worldRule, problem and goal: the story needs them to make sense.");
         if (o.attempts.length < 1) problems.push("Plan at least one attempt that fails for a clear reason before the solution.");
-        else problems.push(...budgetProblems(o.attempts.length, n, ctx.options.readingLevel));
+        else problems.push(...budgetProblems(o.attempts.length, n, ctx.options.readingLevel, chosenStarter(ctx)?.tries));
         const aud = audienceFor(ctx.options.readingLevel);
         if (o.kidSummary.length < aud.summaryMin) problems.push(`Write kidSummary: the whole story in ${aud.summary} ${aud.listener} could say back.`);
         const missingLinks = o.pages.filter((pg) => pg.pageNumber > 1 && !pg.causeFromPrevious.trim()).map((pg) => pg.pageNumber);
         if (missingLinks.length) problems.push(`Give causeFromPrevious for pages ${missingLinks.join(", ")}: how each follows from the page before.`);
-        const badSetups = o.setups.filter((x) => x.setUpOnPage > x.paysOffOnPage).map((x) => x.item);
+        const badSetups = o.setups.filter((x) => (x.setUpOnPage ?? 0) > (x.paysOffOnPage ?? Infinity)).map((x) => x.item);
         if (badSetups.length) problems.push(`Set these up before they pay off: ${badSetups.join(", ")}.`);
         return problems;
       },
@@ -609,8 +614,11 @@ export class AnthropicStoryProvider implements StoryProvider {
    * 3. after serious problems, the WHOLE story is rewritten (no patched seams), then
    *    read blind and edited again; minor notes get a light polish;
    * 4. rhyming voices: the checked prose is turned into verse, which is read blind
-   *    and edited once more.
-   * Progress is saved after every stage so a retry never starts over.
+   *    and edited once more;
+   * 5. words changed after serious problems are read blind and edited one last time (FINAL_READ), and the
+   *    best draft is kept, not the latest. What is still wrong gets one more targeted rewrite, and a note
+   *    for an admin (wordsNote). Nothing here ever fails the book.
+   * Progress is saved after every stage, and after every check, so a retry never pays twice.
    */
   async writeManuscript(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions = {}): Promise<WithUsage<ManuscriptResult>> {
     const usages: Usage[] = [];
@@ -657,7 +665,12 @@ export class AnthropicStoryProvider implements StoryProvider {
     if (approved) return this.keepApprovedWords(approved, ctx, resume, opts, usages, fix, (m) => agesIn(m).map((i) => `${i.problem} ${i.fix}`));
     let manuscript: Manuscript = resume ? { pages: keepWords(resume.pages, ctx.opening), dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : (null as unknown as Manuscript);
     const editorNotes: EditorReport[] = resume ? [...resume.editorNotes] : [];
-    const save = async (stage: DraftCheckpoint["stage"]) => opts.save?.({ stage, ...manuscript, editorNotes });
+    // Every draft an editor has judged, so the best one can be kept (its report has the same round).
+    const drafts: CheckedDraft[] = this.finalRead && resume?.drafts ? [...resume.drafts] : [];
+    let wordsNote: string[] = resume?.wordsNote ?? [];
+    // Older checkpoints: "reviewed" was the old name for after the first rewrite.
+    let stage: DraftCheckpoint["stage"] = resume?.stage === "reviewed" ? "rewritten" : (resume?.stage ?? "written");
+    const save = async (at: DraftCheckpoint["stage"]) => opts.save?.({ stage: at, ...manuscript, editorNotes, ...(drafts.length ? { drafts } : {}), ...(wordsNote.length ? { wordsNote } : {}) });
     const numbering = (m: Manuscript) => numberingProblems(m.pages, n);
 
     if (!resume) {
@@ -683,11 +696,17 @@ export class AnthropicStoryProvider implements StoryProvider {
     const heroName = heroCallName(ctx.child);
     // Plain-code continuity slips (new glasses mid-adventure, a fox called a puppy) always count as major.
     // A parent called by first name in the telling is a minor issue: it only ever costs a polish.
-    const withSlips = (r: EditorReport): EditorReport => {
+    // So do words the story's page plan can't do without (lib/books/planKept.ts).
+    const mustSay = planWords(ctx);
+    const planSlips = (m: Manuscript) => planKept(mustSay, m.pages, ctx.opening?.pages.length);
+    const slipsIn = (m: Manuscript): EditorReport["issues"] => {
       // A pet star talking in words is a slip too (the story's own rules say it never does).
-      const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(manuscript.pages, heroName, heroSpecies(ctx.child)) : [];
+      const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(m.pages, heroName, heroSpecies(ctx.child)) : [];
       const settled = (x: { page: number }) => isOpeningPage(ctx.opening, x.page);
-      const slips = [...continuityProblems(manuscript.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].filter((x) => !settled(x)).map((x) => ({ ...x, severity: "major" as const }));
+      return [...planSlips(m), ...[...continuityProblems(m.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].filter((x) => !settled(x)).map((x) => ({ ...x, severity: "major" as const }))];
+    };
+    const withSlips = (r: EditorReport): EditorReport => {
+      const slips = slipsIn(manuscript);
       const names = familyNameIssues(open(manuscript.pages), ctx, notes);
       // A stated age ("Lucy, who was three") is a minor issue too: only ever a polish. It comes after the
       // editor's own notes, so a book that says ages on many pages never pushes them out.
@@ -695,8 +714,10 @@ export class AnthropicStoryProvider implements StoryProvider {
       const all = [...slips, ...names];
       return all.length || ages.length ? { ...r, verdict: "revise", issues: [...all, ...r.issues, ...ages].slice(0, 12) } : r;
     };
-    /** A first-time listener retells it, then the editor compares that with the plan. */
-    const check = async (c: StoryContext, round: string): Promise<EditorReport> => {
+    /** A first-time listener retells it, then the editor compares that with the plan. Not asked again when an earlier try of this job paid for it. */
+    const read = async (c: StoryContext, round: string): Promise<EditorReport> => {
+      const paid = editorNotes.find((r) => r.round === round);
+      if (paid) return paid;
       const blind = await run(
         this.claude.generate({
           label: "blind reader",
@@ -721,9 +742,15 @@ export class AnthropicStoryProvider implements StoryProvider {
       );
       const full = withSlips({ ...report, issues: report.issues.filter((i) => !isOpeningPage(ctx.opening, i.page)), retelling: retellingText(blind).slice(0, 2000), round });
       editorNotes.push(full);
+      if (this.finalRead) drafts.push({ round, ...manuscript });
       return full;
     };
-    const patch = async (report: EditorReport, mode: "rewrite" | "polish", c: StoryContext) => {
+    const check = async (c: StoryContext, round: string): Promise<EditorReport> => {
+      const report = await read(c, round);
+      await save(stage);
+      return report;
+    };
+    const patch = async (report: EditorReport, mode: "rewrite" | "polish", c: StoryContext, effort?: Effort) => {
       const p = await run(
         this.claude.generate({
           label: mode,
@@ -742,7 +769,7 @@ export class AnthropicStoryProvider implements StoryProvider {
             return [...verse(pages, c), ...familyNameNotes(open(pages).map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes), ...agesIn(patched).map((i) => `${i.problem} ${i.fix}`)];
           },
           maxTokens: MAX_TOKENS.patch,
-          effort: this.effortFor(mode, mode === "polish" ? this.lightEffort : undefined),
+          effort: this.effortFor(mode, effort ?? (mode === "polish" ? this.lightEffort : undefined)),
         }),
       );
       manuscript = tidy(applyPatch(manuscript, p));
@@ -765,10 +792,66 @@ export class AnthropicStoryProvider implements StoryProvider {
       manuscript = tidy({ pages: m.pages, dedication: m.dedication || manuscript.dedication, backCoverBlurb: m.backCoverBlurb || manuscript.backCoverBlurb });
     };
     const needsWork = (r: EditorReport) => r.verdict === "revise" && r.issues.length > 0;
-    const hasMajor = (r: EditorReport) => r.issues.some((i) => i.severity !== "minor");
+    const serious = (r: EditorReport) => (r.verdict === "revise" ? r.issues.filter((i) => i.severity !== "minor") : []);
+    const hasMajor = (r: EditorReport) => serious(r).length > 0;
 
-    // Older checkpoints: "reviewed" was the old name for after the first rewrite.
-    let stage: DraftCheckpoint["stage"] = resume?.stage === "reviewed" ? "rewritten" : (resume?.stage ?? "written");
+    /** The best of these judged drafts: fewest serious problems, then the best retelling, then fewest problems. A later draft wins a tie. */
+    const bestOf = (rounds: string[]): { draft: CheckedDraft; report: EditorReport } | null => {
+      const judged = drafts.flatMap((draft) => {
+        const report = rounds.includes(draft.round) ? editorNotes.find((r) => r.round === draft.round) : undefined;
+        return report ? [{ draft, report }] : [];
+      });
+      const order = (a: EditorReport, b: EditorReport) => serious(a).length - serious(b).length || (b.retellingMatch ?? 0) - (a.retellingMatch ?? 0) || a.issues.length - b.issues.length;
+      return judged.reverse().sort((a, b) => order(a.report, b.report))[0] ?? null;
+    };
+    const noteOf = (i: EditorReport["issues"][number]) => (new RegExp(`^(By )?page ${i.page}\\b`, "i").test(i.problem) ? i.problem : `${i.page ? `Page ${i.page}` : "Whole story"}: ${i.problem}`);
+    const wordsOf = ({ pages, dedication, backCoverBlurb }: Manuscript): Manuscript => ({ pages, dedication, backCoverBlurb });
+    /** An extra step the book can do without: when it fails, the words stay as they are, and what it cost still counts. */
+    const extra = async <T>(what: string, step: () => Promise<T>): Promise<T | null> => {
+      try {
+        return await step();
+      } catch (err) {
+        const cost = costOf(err);
+        if (cost) usages.push(cost);
+        log.warn(`${what} failed, so the words stay as they were`, { err: errorMessage(err) });
+        return null;
+      }
+    };
+    /**
+     * A patch after serious problems was never read by anyone, so the words are read once more, the best draft
+     * is kept, and what is still wrong in it gets one targeted rewrite, held to the free checks only. Everything
+     * this goes by is in the saved reports, so a retry (and a draft saved before this step existed) knows where
+     * it was.
+     */
+    const finish = async (c: StoryContext, rounds: string[]) => {
+      const last = editorNotes.filter((r) => rounds.includes(r.round ?? "")).at(-1);
+      // The report the last patch answered, and the words it was about.
+      const judged = bestOf(rounds) ?? (last ? { draft: null, report: last } : null);
+      if (this.finalRead && judged && needsWork(judged.report) && (hasMajor(judged.report) || editorNotes.some((r) => r.round === "rewrite"))) {
+        await opts.onStage?.("polishing");
+        const again = await extra("The last reading", () => read(c, "final"));
+        // Saved outside the step that may fail: a book deleted meanwhile still stops here.
+        if (again) await save(stage);
+        const kept = again ? (bestOf([...rounds, "final"]) ?? { draft: null, report: again }) : judged;
+        if (again && kept.draft) manuscript = wordsOf(kept.draft);
+        const before = manuscript;
+        const slips = slipsIn(kept.draft ? wordsOf(kept.draft) : before);
+        if (again && hasMajor(kept.report)) {
+          await extra("The last rewrite", () => patch(kept.report, "rewrite", c, this.lightEffort));
+          // Nobody reads this one: words with more slips than before are not kept.
+          if (slipsIn(manuscript).length > slips.length) manuscript = before;
+        }
+        const text = (m: Manuscript, page: number) => m.pages.filter((p) => !page || p.pageNumber === page).map((p) => p.text).join("\n");
+        wordsNote = serious(kept.report)
+          // What plain code found is looked for again below.
+          .filter((i) => !slips.some((x) => x.problem === i.problem))
+          .map((i) => `${noteOf(i)}${again && text(before, i.page) === text(manuscript, i.page) ? "" : " (Changed since, and not read again.)"}`);
+      }
+      wordsNote = [...wordsNote, ...(this.finalRead ? slipsIn : planSlips)(manuscript).map(noteOf)];
+      await save("done");
+    };
+    const PROSE = ["draft", "rewrite"];
+
     if (stage === "written") {
       await opts.onStage?.("editing");
       const first = await check(proseCtx, "draft");
@@ -785,14 +868,18 @@ export class AnthropicStoryProvider implements StoryProvider {
       // Every rewrite is read blind and edited again.
       await opts.onStage?.("polishing");
       const second = await check(proseCtx, "rewrite");
-      if (needsWork(second)) await patch(second, hasMajor(second) ? "rewrite" : "polish", proseCtx);
+      // A rewrite that came out worse than the draft it replaced is dropped: that draft is mended instead.
+      const best = bestOf(PROSE);
+      if (best) manuscript = wordsOf(best.draft);
+      const base = best?.report ?? second;
+      if (needsWork(base)) await patch(base, hasMajor(base) ? "rewrite" : "polish", proseCtx);
       stage = "polished";
       await save(stage);
     }
     if (stage === "polished") {
       if (!inVerse) {
-        await save("done");
-        return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
+        await finish(proseCtx, PROSE);
+        return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix, wordsNote);
       }
       await opts.onStage?.("polishing");
       const v = await run(
@@ -815,10 +902,14 @@ export class AnthropicStoryProvider implements StoryProvider {
     if (stage === "versified") {
       // The verse is read blind too: rhyme must not have changed what happens.
       const third = await check(ctx, "verse");
-      if (needsWork(third)) await patch(third, hasMajor(third) ? "rewrite" : "polish", ctx);
-      await save("done");
-    }
-    return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
+      if (needsWork(third)) {
+        await patch(third, hasMajor(third) ? "rewrite" : "polish", ctx);
+        stage = "verseEdited";
+        await save(stage);
+      }
+      await finish(ctx, ["verse"]);
+    } else if (stage === "verseEdited") await finish(ctx, ["verse"]);
+    return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix, wordsNote);
   }
 
   /**
@@ -881,9 +972,9 @@ export class AnthropicStoryProvider implements StoryProvider {
    * The finished words. `fix` (the family-name net) runs once more here because a draft resumed at
    * stage "done" skips every stage above; it is idempotent. The parent's own dedication is never touched.
    */
-  private finishManuscript(ctx: StoryContext, m: Manuscript, editorNotes: EditorReport[], usages: Usage[], fix: (text: string) => string): WithUsage<ManuscriptResult> {
+  private finishManuscript(ctx: StoryContext, m: Manuscript, editorNotes: EditorReport[], usages: Usage[], fix: (text: string) => string, wordsNote: string[] = []): WithUsage<ManuscriptResult> {
     return {
-      value: { pages: keepWords(m.pages.map((p) => ({ ...p, text: fix(p.text) })), ctx.opening), dedication: ctx.options.dedication || fix(m.dedication), backCoverBlurb: fix(m.backCoverBlurb), editorNotes },
+      value: { pages: keepWords(m.pages.map((p) => ({ ...p, text: fix(p.text) })), ctx.opening), dedication: ctx.options.dedication || fix(m.dedication), backCoverBlurb: fix(m.backCoverBlurb), editorNotes, ...(wordsNote.length ? { wordsNote } : {}) },
       usage: sumUsage(this.name, usages),
     };
   }
@@ -912,6 +1003,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           coverScene: { ...art.value.coverScene, place: art.value.coverScene.place ?? "" },
           storySummary: art.value.storySummary,
           editorNotes: written.value.editorNotes,
+          ...(written.value.wordsNote ? { wordsNote: written.value.wordsNote } : {}),
           set: art.value.set,
         },
         usage: sumUsage(this.name, [written.usage, art.usage]),

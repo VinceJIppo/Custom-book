@@ -9,6 +9,7 @@ import { completeGuide, storyContextWithLooks } from "../../books/appearance";
 import { approvedWords } from "../../books/approvedWords";
 import { callThemFor, heroCallName, realPeopleInGuide, starsOf } from "../../books/familyNames";
 import { heroIsGrownUp, heroIsPet } from "../../schemas/child";
+import { log } from "../../log";
 import type { JobOutcome } from "../types";
 import { afterPaid, PermanentProviderError, sumUsage, type Usage, type WithUsage } from "../../providers/types";
 import { applySetup } from "../../books/setup";
@@ -58,7 +59,7 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
       // The setup agent plans the opening: the hero's world, what goes wrong, and why they set off.
       const res = await provider.planSetup(outline, ctx);
       usages.push(res.usage);
-      outline = applySetup(outline, keepSetup(res.value, opening));
+      outline = applySetup(outline, keepSetup(res.value, opening), getConfig().HOLD_TO_IDEA);
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue } });
     }
     await enqueue("book.pages", {}, { userId: book.userId, bookId: book.id });
@@ -143,7 +144,7 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
       ];
       await tx.page.createMany({ data: rows });
       const cur = ((await tx.book.findUnique({ where: { id: book.id }, select: { outline: true } }))?.outline ?? {}) as Record<string, unknown>;
-      const next: Record<string, unknown> = { ...cur, editorNotes: value.editorNotes, draft: null, drafting: null };
+      const next: Record<string, unknown> = { ...cur, editorNotes: value.editorNotes, wordsNote: value.wordsNote ?? null, draft: null, drafting: null };
       if (art) {
         // The illustrator reads the summary before every page.
         // artText: the words the picture plans were made for, so later edits know to refresh them.
@@ -166,6 +167,9 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
     });
   });
   if (!saved) return { usage, result: { gone: true } };
+  // Never the words themselves in the log: a real child is in them.
+  const left = value.wordsNote?.length ?? 0;
+  if (left) log.warn("A story was finished with something an admin should look at", { bookId: book.id, left });
   if (wait) await notifyStoryReady(book.id);
-  return { usage, result: { pages: value.pages.length } };
+  return { usage, result: { pages: value.pages.length, ...(left ? { left } : {}) } };
 }

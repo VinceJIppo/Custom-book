@@ -221,7 +221,10 @@ A story is written like a real picture book, in stages (`lib/providers/anthropic
    scores how much came through (`retellingMatch`). After serious problems the **whole story is
    rewritten** (no page-by-page patching), read blind and edited again; wording notes get a light
    **polish**. Rhyming books are then **put into verse** from the checked prose, and the verse is
-   read blind and edited once more.
+   read blind and edited once more. Words that were changed after serious problems get one **last
+   reading** (`FINAL_READ`): the best draft is kept, not the latest, what is still wrong in it gets one
+   more targeted rewrite, and anything left is noted for an admin (`Book.outline.wordsNote`, shown on
+   the sample's page, in a feedback record and, for customers' books, as a number in System check).
 
    Printed words never contain long dashes, and rhyming verse has a word limit per line (8 for
    ages 2 to 4, 10 for ages 4 to 6; `lib/schemas/storyText.ts`). In every other voice a page for
