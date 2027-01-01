@@ -1,0 +1,1316 @@
+{
+  "story": "rescue-at-the-red-door",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Ezra and the Red Door",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Ezra",
+      "age": 5,
+      "pronouns": "he",
+      "look": "a five-year-old boy with light tan skin, hazel eyes, curly brown hair and round blue glasses, wearing a homemade sky blue cape tied at the neck, a red and white striped shirt, gray trousers and green sneakers"
+    },
+    "dedication": "For Ezra who is always ready for a rescue"
+  },
+  "costUsd": 0.6891,
+  "seconds": 229,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "A clear, gentle story that follows the plan closely, and the retelling catches nearly all of it. A few small problems remain: the magnet's name comes early on page 9/15 details, a rule is said aloud on page 15, and the grown-up and 'next door' wording confuse.",
+      "issues": [
+        {
+          "page": 15,
+          "problem": "The line \"The keys were iron, and a magnet finds iron even in the dark\" states a world rule aloud and explains the turning point for the child instead of showing it.",
+          "fix": "Cut that sentence. Keep Ezra running home, taking the magnet off its hook, and running back.",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "\"Ran home next door\" is confusing, since Mrs. Okafor lives next door. Listeners asked where Ezra's house is compared to hers.",
+          "fix": "Say Ezra \"ran back home\" and later \"ran back to the steps\", without \"next door\".",
+          "severity": "major"
+        },
+        {
+          "page": 9,
+          "problem": "The grown-up watching from the open door is unexplained, so listeners wondered who it is and why they only watch. Page 15 repeats it.",
+          "fix": "Say once, plainly, that a grown-up watched from the open door. On page 15 keep it very short or cut it.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "Ezra's thought \"A small arm might fit where a big one can't\" adds a motive the plan does not give, and it gives away the arm try.",
+          "fix": "Cut the thought. Keep \"This was a job for a hero!\" and the dash out the door.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "\"His arm was too short, so Ezra needed something longer\" adds a reason the plan does not have.",
+          "fix": "Begin with \"Ezra found a long twig under the street tree.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "Ezra's thought about the dark gap being like under the sofa is the turning point, but the link to the magnet is left for the listener to make.",
+          "fix": "Keep the sofa line, and let page 15 show him running for the magnet right after it, with no explanation added.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Ezra, as Sky Whizzle, wanted a real person to rescue, and he wanted to get Mrs. Okafor's keys back so she could get home.\nWhat went wrong: Mrs. Okafor dropped her iron keys into a narrow gap by her steps and was locked out of her house. Why: The wind flipped her scarf over her glasses so she could not see, and she let go of the keys.\nTries: Mrs. Okafor reached into the gap with her arm. (failed: Her arm was too wide.); Ezra put his arm into the gap up to his shoulder. (failed: The keys were still too far down.); Ezra poked a long twig into the gap to hook the keys. (failed: The twig bent and pushed the keys under the leaves.)\nSolved: Ezra fetched his red magnet on a string, lowered it into the dark gap, and pulled up the iron keys.\nEnding: Mrs. Okafor unlocked her door, thanked Sky Whizzle, and she and Ezra waved, with her scarf tied like a cape.\nConfusing: page 9: Who is the grown-up watching from the open door, and why are they just watching? | page 15: Who is the grown-up watching from the open door again, and why don't they help? | page 2: Why does it say there was never anyone real to rescue, and then Ezra rescues someone? | page 15: Wait, Ezra ran home next door, but Mrs. Okafor lives next door, so where is his house compared to hers? | page 20: Why is Ezra waving from the window again after he was just outside?",
+      "round": "draft"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A clear, well-built story: the sofa setup pays off in the gap, and the failed tries and the ending are easy to follow. A few small wording problems remain, mostly in the setup and on page 14.",
+      "issues": [
+        {
+          "page": 2,
+          "problem": "The listener asks why Ezra tells the sofa his name and why nobody needs rescuing. The wish to rescue someone real is stated flatly, so Ezra's want is thin, though the plan sets up the page this way.",
+          "fix": "Keep the page. Lightly show the want in plain words, such as 'Ezra wished someone would call for a hero,' without adding a new event.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "'A grown-up watched from the open door' is a bare line. The listener wonders who it is and why they are there.",
+          "fix": "Say it as what the grown-up does, plainly: 'A grown-up called, \"Be careful,\" from the open door.' Keep it as 'a grown-up' with no face.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "'It is as dark as under the sofa,' Ezra thought, is a thought in quotation marks. It also spells out the link to the sofa that the magnet idea rests on.",
+          "fix": "Keep the link but drop the quote marks: 'Ezra thought of the dark under the sofa.' Cut the phrase 'Mrs. Okafor waited beside him' if the page feels full.",
+          "severity": "minor"
+        },
+        {
+          "page": 6,
+          "problem": "Nothing tells the listener that the big window looks along to Mrs. Okafor's steps next door, so Ezra's view of page 7 is unclear.",
+          "fix": "Add a few words on page 6: 'Through the big front window, Ezra could see her steps next door.'",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "'He ran back home' is odd, because Ezra ran to Mrs. Okafor's steps and home is next door.",
+          "fix": "Write 'He ran next door to his own front door, took the magnet off its hook, and ran back to the steps.'",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Ezra, as Sky Whizzle, wanted a real person to rescue, and then wanted to get Mrs. Okafor's dropped keys back.\nWhat went wrong: Mrs. Okafor dropped her iron key ring into a narrow gap by her steps and could not get into her locked house. Why: The wind flipped her scarf over her glasses so she could not see and let go of the keys, and her arm was too wide to reach them.\nTries: Mrs. Okafor reached into the gap with her arm. (failed: Her arm was too wide.); Ezra pushed his arm into the gap up to his shoulder. (failed: The keys were still a little too far down.); Ezra poked a long twig into the gap to hook the key ring. (failed: The twig pushed the keys under the leaves instead, so they could not be seen.)\nSolved: Ezra fetched his magnet on a string, lowered it into the gap, and pulled up the iron key ring.\nEnding: Mrs. Okafor unlocked her door and thanked Sky Whizzle, and they waved at each other, both wearing capes.\nConfusing: page 2: Why does it say there was never anyone real to rescue? Why did he tell the sofa his name? | page 9: Who is the grown-up watching from the open door, and why are they there? | page 6: Wait, how could Ezra see Mrs. Okafor's steps from his window if she lives next door? | page 8: Why does the spare key hang indoors behind the locked door? Why not just get it another way? | page 20: Why is Mrs. Okafor's scarf tied like a cape now? Who tied it?",
+      "round": "rewrite"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A clear, gentle story that follows the plan closely, and the retelling caught almost everything. A few spots are muddy: the opening wish, the window view, the grown-up, and the page 15 remembering.",
+      "issues": [
+        {
+          "page": 6,
+          "problem": "The window and steps are muddled: 'Through the window, he could see her steps' repeats itself, and the listener wondered how Ezra sees next door. Mrs. Okafor's mustard scarf is also not named here.",
+          "fix": "Tighten: 'Ezra waved through the big front window. Next door, Mrs. Okafor was coming home to her red door, with her shopping and her big iron key ring. Jingle! Her mustard scarf fluttered in the breeze.'",
+          "severity": "major"
+        },
+        {
+          "page": 9,
+          "problem": "The listener could not tell who 'a grown-up' is. The line 'called from the open door' does not say it is Ezra's own home.",
+          "fix": "Say: 'A grown-up called, \"Be careful,\" from Ezra's open door.' Keep it a voice only.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "'Ezra thought of the dark under the sofa' is the turning point, but it is left hanging. A child may not link it to the magnet finding things in the dark.",
+          "fix": "Add a short plain line: 'It was as dark as under the sofa.' Keep the move to the magnet for page 15.",
+          "severity": "major"
+        },
+        {
+          "page": 2,
+          "problem": "The opening wish is thin: 'Ezra wished someone would call for a hero' is the only hint of what he wants, and the retelling took it as the goal. It does not say he has never had anyone real to rescue.",
+          "fix": "Make the line plainer: 'So far, nobody had called for a hero.' Keep the sofa joke.",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "The one yellow leaf on the twig puzzled the listener, because the twig pushed the keys under the leaves.",
+          "fix": "Keep the plan's ending. Make it a small picture: 'Up came the twig with one yellow leaf on the end, and no keys.'",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "'He ran next door to his own front door' is clumsy, and 'next door' is confusing because Mrs. Okafor is the neighbor.",
+          "fix": "Say: 'He ran home, took the magnet off its hook by the door, and ran back to the steps.'",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Ezra wanted someone to call for a hero so he could help as Sky Whizzle.\nWhat went wrong: Mrs. Okafor dropped her iron key ring down a narrow gap by her steps and could not get into her house. Why: The breeze flipped her scarf over her glasses so she could not see and she let go of her keys.\nTries: Mrs. Okafor reached into the gap with her arm. (failed: Her arm was too wide.); Ezra slid his arm into the gap all the way to his shoulder. (failed: The keys were still a little too far down.); Ezra poked a long twig into the gap to hook the key ring. (failed: The twig pushed the keys farther down under the leaves.)\nSolved: Ezra fetched his magnet on a string, lowered it into the gap, wiggled it, and pulled up the iron keys.\nEnding: Mrs. Okafor opened her door and thanked Sky Whizzle, and she waved back with her scarf tied like a cape.\nConfusing: page 6: Wait, how can Ezra see her steps and her door through the window if she lives next door? Is he looking out from the front room? | page 9: Who is the grown-up calling from the open door? Was that Ezra's grown-up? | page 8: Why didn't Mrs. Okafor ask someone for help or knock, and why was the spare key inside? Who would let her in? | page 15: Why didn't Ezra think of the magnet sooner, before trying his arm and the twig? | page 13: Wait, how did one yellow leaf come up on the twig if the twig pushed the keys under the leaves? Is that important?",
+      "round": "final"
+    },
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 6, and 3 were mended.",
+      "issues": [
+        {
+          "page": 5,
+          "problem": "It explains: Gives the reason right after showing the magnet doesn't pick it up. \"The magnet did not pick it up, because a sock is not iron.\"",
+          "fix": "The magnet did not pick it up. A sock is not iron.",
+          "severity": "minor"
+        },
+        {
+          "page": 7,
+          "problem": "It stumbles: Opens as if the breeze is on the steps. \"On her front steps, the breeze flipped Mrs. Okafor's scarf up over her glasses.\"",
+          "fix": "Mrs. Okafor stood on her front steps. The breeze flipped her scarf up over her glasses.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "It is stray: Unnamed grown-up appears from nowhere and is never mentioned again. \"A grown-up watched from the open door.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "It explains: Spells out the link to the sofa and the magnet idea the next pages show. \"\"It is as dark as under the sofa,\" Ezra thought.\"",
+          "fix": "Left out.",
+          "severity": "minor"
+        },
+        {
+          "page": 20,
+          "problem": "It isn't true: She went inside through the opened door; also her scarf was never said to be mustard or to have come back off her glasses. \"Next door, on the top step, Mrs. Okafor waved back.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "\"it\" isn't clear when it is heard. It seems to mean: the twig, though keys and leaves were just spoken of. \"When Ezra pulled it up again, there was one yellow leaf on the end.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "It no longer fits its page: gives the reason, but without a link it reads as a bare fact after the result \"A sock is not iron.\"",
+          "fix": "The magnet did not pick it up, because a sock is not iron.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Ezra and the Red Door",
+    "premise": "A small boy in a homemade cape, who has never had anyone real to rescue, helps his neighbor get her dropped keys back from a narrow dark gap.",
+    "worldRule": "The red horseshoe magnet on a long string picks up iron things, like paper clips and Mrs. Okafor's iron key ring, even in the dark where nobody can see. A grown-up's arm is too wide for the narrow gap, and the spare key is locked inside, so the keys must come out of the gap itself.",
+    "problem": "Mrs. Okafor's breeze-blown scarf flips over her glasses and she drops her iron key ring into a narrow gap beside her steps. Her arm is too wide to reach it and her spare key is inside the locked red door, so she can't get home.",
+    "goal": "Ezra wants to get the keys out of the gap so his neighbor can open her door.",
+    "attempts": [
+      {
+        "attempt": "Ezra kneels on the bottom step and stretches his arm into the gap as far as it will go.",
+        "whyItFails": "The keys are still a little too far down for his fingers to reach."
+      },
+      {
+        "attempt": "Ezra pokes a long twig from the street tree into the gap to hook the key ring.",
+        "whyItFails": "The twig bends and pushes the keys right under the leaves, where they can't be seen at all."
+      }
+    ],
+    "turningPoint": "Looking into the dark gap, Ezra remembers that it is as dark as under the sofa. His red magnet on its string finds iron things without seeing them, and the key ring is iron.",
+    "resolution": "Ezra runs home for the magnet on its hook, lowers it down the gap and wiggles the string. Click! He pulls up the key ring with every key, and Mrs. Okafor opens her red door.",
+    "kidSummary": [
+      "Ezra loves being a superhero in his cape, but there is never anyone real to rescue.",
+      "One day Mrs. Okafor drops her iron keys into a narrow gap by her steps, because the breeze blew her scarf over her glasses, so she can't get home and Ezra wants to get the keys back.",
+      "Ezra tries reaching in with his arm, but the keys are too far down.",
+      "Ezra tries a twig, but it pushes the keys under the leaves where nobody can see them.",
+      "So Ezra remembers that the gap is as dark as under the sofa, and he runs home for his red magnet on a string.",
+      "Click! The magnet finds the iron keys and Mrs. Okafor's red door opens."
+    ],
+    "lessonShown": "When his arm and then the twig don't work, Ezra stops, looks at the dark gap and thinks about how his own homemade gadget worked under the sofa. He chooses to fetch it and use it in a new place.",
+    "setups": [
+      {
+        "item": "Homemade towel cape with one felt patch, and the hero name Sky Whizzle",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "Red horseshoe magnet on a long string, on its hook by the front door, which picks up iron things (paper clips yes,...",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "The dark under the sofa, where the magnet finds paper clips without seeing them",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 14
+      },
+      {
+        "item": "Mrs. Okafor's big iron key ring, so the magnet can pick it up",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Mrs. Okafor's mustard scarf",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "The big front window that looks along to the steps next door",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "Her arm is too wide and the spare key hangs indoors behind the locked door",
+        "setUpOnPage": 8,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "Yellow leaves and twigs dropped by the street tree",
+        "setUpOnPage": 7,
+        "paysOffOnPage": 13
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Ezra always wears his sky blue towel cape tied at the neck with one round yellow felt moon patch on the back, plus his round blue glasses, red and white striped shirt, gray trousers and green sneakers.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The magnet is one red horseshoe magnet as big as a hand on a long string. It hangs on its hook by Ezra's front door until page 15 and is not named in the words on pages 6 to 14.",
+        "fromPage": 3,
+        "toPage": 20
+      },
+      {
+        "fact": "It is a breezy late autumn morning with a slate blue street, yellow leaves twirling, a gentle breeze and no storm.",
+        "fromPage": 6,
+        "toPage": 20
+      },
+      {
+        "fact": "Mrs. Okafor wears her plum raincoat, round red glasses and mustard scarf and carries a cloth shopping bag, with no hat.",
+        "fromPage": 6,
+        "toPage": 20
+      },
+      {
+        "fact": "The gap beside her stone steps is narrow and dark, with yellow leaves at the bottom. Ezra only kneels on the bottom step and never puts his head in.",
+        "fromPage": 7,
+        "toPage": 18
+      },
+      {
+        "fact": "A grown-up watches from Ezra's open front door next door, shown only as a voice or a hand on the door, never a face. Ezra stays on the steps and sidewalk and never steps into the road.",
+        "fromPage": 9,
+        "toPage": 20
+      },
+      {
+        "fact": "Mrs. Okafor stays on her steps beside Ezra and never scolds.",
+        "fromPage": 7,
+        "toPage": 19
+      },
+      {
+        "fact": "The twig lies on the ground beside the step after page 14.",
+        "fromPage": 14,
+        "toPage": 18
+      },
+      {
+        "fact": "No readable words, signs or house numbers appear anywhere.",
+        "fromPage": 1,
+        "toPage": 20
+      }
+    ],
+    "characters": [
+      {
+        "name": "Ezra",
+        "species": "a five-year-old boy",
+        "look": "Light tan skin, hazel eyes, curly brown hair and round blue glasses he always wears. Homemade sky blue towel cape tied at the neck with one round yellow felt moon patch on the back, red and white striped shirt, gray trousers, green sneakers. Small next to Mrs. Okafor."
+      },
+      {
+        "name": "Mrs. Okafor",
+        "species": "an older woman, the friendly neighbor next door",
+        "look": "Short silver curls, round red glasses, long plum raincoat, mustard knitted scarf, cloth shopping bag, big jingly iron key ring. Taller than Ezra. Calm and kind."
+      },
+      {
+        "name": "a grown-up",
+        "species": "a grown-up at Ezra's home",
+        "look": "Only a voice or a hand on Ezra's open front door, never a face. Shown only from page 9 onward."
+      }
+    ],
+    "endingEcho": "The book opens with Ezra in his cape in the front room, and it ends with him in the same cape at the big front window. This time someone real has been rescued, and Mrs. Okafor waves back with her scarf tied like a cape.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Hero at home",
+        "summary": "In the front room, Ezra ties on his homemade cape. It used to be a towel, and now it has a felt moon patch sewn on the back. A superhero stands in the room.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Ezra"
+        ],
+        "visualState": "Cozy front room with a sofa and a big bay window showing the breezy autumn street. Ezra wears his sky blue cape with the yellow moon patch visible, plus his round blue glasses, red and white striped shirt, gray trousers and green sneakers."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "Hero name",
+        "summary": "A hero needs a hero name, so Ezra makes one up: Sky Whizzle. He says it out loud to the sofa, but nobody has called for help yet.",
+        "causeFromPrevious": "Now that he has the cape on, Ezra needs a hero name to go with it.",
+        "characters": [
+          "Ezra"
+        ],
+        "visualState": "Ezra stands tall in front of the sofa with one hand raised. The room is empty and quiet."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The hero's tool",
+        "summary": "Sky Whizzle has one tool: a red magnet on a long string. It picks up iron things. It lives on a hook by the front door.",
+        "causeFromPrevious": "A hero needs a tool for rescuing, so Ezra fetches his one.",
+        "characters": [
+          "Ezra"
+        ],
+        "visualState": "By the front door, a big red horseshoe magnet on a long string hangs on a hook. Ezra lifts it down, and it is as big as his hand."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "Rescue under the sofa",
+        "summary": "Two paper clips are lost under the sofa, where it is too dark to see. Ezra slides the magnet in and wiggles the string. Click! Out come both paper clips.",
+        "causeFromPrevious": "Ezra wants to try his tool, so he looks for something lost to rescue.",
+        "characters": [
+          "Ezra"
+        ],
+        "visualState": "Ezra lies on the rug with the string going under the dark sofa. Two silver paper clips cling to the red magnet as it comes out."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "The sock stays",
+        "summary": "A lost sock lies under the sofa too. The magnet does not pick up socks, so the sock stays where it is. Ezra hangs the magnet back on its hook.",
+        "causeFromPrevious": "After the paper clips, Ezra tries the magnet on the sock too.",
+        "characters": [
+          "Ezra"
+        ],
+        "visualState": "The magnet dangles over a gray sock in the dim gap under the sofa, and the sock does not move. Ezra hangs the magnet on its hook by the door. The word magnet is last said on this page."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Waving to the neighbor",
+        "summary": "With nothing left to rescue, Ezra looks through the big front window and waves to Mrs. Okafor, his neighbor from next door. She is coming home to her red door with her shopping, and her big iron key ring goes jingle.",
+        "causeFromPrevious": "With nothing left to rescue indoors, Ezra looks out of the window and sees a neighbor.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "Ezra waves from the bay window. Outside, Mrs. Okafor in her plum raincoat, round red glasses and mustard scarf walks toward her red door with a cloth bag and the big iron key ring. Yellow leaves twirl in the breeze."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Plink",
+        "summary": "On her front steps, the breeze flips Mrs. Okafor's scarf over her glasses. She lets go of her key ring. Plink! It drops into the narrow gap between the steps and the wall.",
+        "causeFromPrevious": "Mrs. Okafor reaches her steps with the keys jingling in her hand, and the breeze catches her scarf.",
+        "characters": [
+          "Mrs. Okafor"
+        ],
+        "visualState": "Mrs. Okafor stands on the stone steps with the scarf flipped over her glasses. The key ring is falling toward a narrow dark gap between the steps and the brick wall. Yellow leaves lie at the bottom of the gap, and the street tree drops more."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "Too wide an arm",
+        "summary": "Mrs. Okafor pushes up her sleeve and tries to reach in, but her arm is too wide for the gap. Her spare key hangs on a nail indoors, behind the locked red door.",
+        "causeFromPrevious": "The keys have dropped out of sight, so Mrs. Okafor tries to get them back herself.",
+        "characters": [
+          "Mrs. Okafor"
+        ],
+        "visualState": "Mrs. Okafor kneels by the gap with her sleeve pushed up and her arm stuck at the opening. Her scarf is back around her neck and the red door is shut behind her."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "A job for a hero",
+        "summary": "Ezra has seen it all from the window. This is a job for a hero, and a small arm might fit where a bigger one can't. He chooses to go, and out the front door and along the sidewalk he goes, cape flapping. A grown-up watches from the open door.",
+        "causeFromPrevious": "Ezra saw Mrs. Okafor's arm get stuck, and he is the one small enough to try.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor",
+          "a grown-up"
+        ],
+        "visualState": "Ezra's front door is open, with a voice or a hand on it and no face shown. Ezra hurries along the sidewalk, cape flapping, toward the neighbor's steps. Leaves twirl past."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "Looking into the gap",
+        "summary": "Ezra tells Mrs. Okafor his hero name, Sky Whizzle. He kneels on her bottom step and looks down into the gap. Far below, the iron key ring lies on top of some yellow leaves.",
+        "causeFromPrevious": "Ezra arrives at the steps, ready to help.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "Ezra kneels on the bottom stone step beside Mrs. Okafor and peers down into the gap. The iron key ring glints faintly on yellow leaves far below."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "First try: the arm",
+        "summary": "Ezra's arm fits. It goes in all the way to the shoulder and his fingers wiggle. The keys are still a little too far down.",
+        "causeFromPrevious": "Ezra can see the keys, so he stretches his arm in to grab them.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "Ezra kneels on the step with one arm in the gap to the shoulder and his head outside. His fingers do not reach the keys. Mrs. Okafor watches beside him."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Fetching a twig",
+        "summary": "Ezra finds a long twig under the street tree. He kneels down again and pokes it into the gap to hook the key ring.",
+        "causeFromPrevious": "His arm is too short, so Ezra looks for something longer.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "The street tree drops yellow leaves and twigs on the sidewalk. Ezra holds a long twig, kneels on the step and lowers it carefully into the gap."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Second try: the twig",
+        "summary": "The twig goes down and down. It bends and pokes and pushes the keys right under the leaves. When Ezra pulls it up, there is one yellow leaf on the end.",
+        "causeFromPrevious": "The twig can't hook the ring, and it pushes the keys instead.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "Ezra pulls up the bent twig, which has one yellow leaf stuck on the end. Mrs. Okafor stands beside him. The gap is now full of yellow leaves."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "As dark as the sofa",
+        "summary": "Ezra puts the twig down and looks into the gap once more. Now there are only leaves and dark to see. \"It is as dark as under the sofa,\" Ezra thinks.",
+        "causeFromPrevious": "The keys are buried under the leaves, so Ezra looks again and remembers something.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "The twig lies on the sidewalk. Ezra kneels on the step looking into the dark gap with a thoughtful face. Mrs. Okafor waits beside him. The word magnet is still not used."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "Running home for it",
+        "summary": "\"Wait right there,\" Ezra tells Mrs. Okafor. He runs home next door and takes the magnet off its hook by the front door. The keys are iron, and the magnet finds iron even where Ezra can't see. He runs back.",
+        "causeFromPrevious": "Ezra remembers that under the sofa it was also too dark to see, and his magnet found the paper clips anyway.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor",
+          "a grown-up"
+        ],
+        "visualState": "Ezra runs along the sidewalk with cape flapping. At his open front door the red magnet hangs on its hook, and a voice or a hand on the door is shown with no face. Mrs. Okafor waits on her steps. The word magnet is said again on this page."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Lowering it down",
+        "summary": "Ezra kneels on the bottom step, holds the end of the string and lets the red magnet down into the dark gap. It goes down and down, until it is out of sight.",
+        "causeFromPrevious": "Ezra is back with the magnet, so he lowers it into the gap.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "Ezra kneels on the step with the string running from his hand into the gap. The red magnet is nearly gone into the dark. Mrs. Okafor watches."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Wiggle and click",
+        "summary": "Ezra can't see the magnet or the keys. He wiggles the string, just like at the sofa. The leaves rustle. Then from the bottom of the gap comes a click!",
+        "causeFromPrevious": "The magnet is at the bottom, so Ezra wiggles the string as he did under the sofa.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "Ezra's hand wiggles the string, and a few leaves flutter at the gap's edge. Mrs. Okafor holds her breath with her hand at her scarf. A small click sparkle shows from below."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Up come the keys",
+        "summary": "Ezra pulls up the string, hand over hand. Up comes the magnet, and hanging from it is the iron key ring with every key, and one yellow leaf.",
+        "causeFromPrevious": "The click means the magnet has caught the keys, so Ezra pulls up the string.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "The red magnet rises out of the gap with the big iron key ring hanging from it and a yellow leaf stuck on. Ezra holds the string. Mrs. Okafor smiles beside him."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "The red door opens",
+        "summary": "Mrs. Okafor turns her key, and the red door opens. \"Thank you, Sky Whizzle,\" she says.",
+        "causeFromPrevious": "Ezra hands the keys to Mrs. Okafor, so she can finally unlock her door.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "The red door is open to a warm hallway. Mrs. Okafor holds the key ring with her bag on her arm. Ezra stands on the sidewalk with his cape flapping a little and the magnet in his hand."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "Hero wave",
+        "summary": "At home again, Ezra waves from the big front window in the homemade cape. Next door, Mrs. Okafor waves back from her top step. Her mustard scarf is tied around her shoulders like a cape.",
+        "causeFromPrevious": "The job is done, so Ezra goes home and Mrs. Okafor is safe at her door.",
+        "characters": [
+          "Ezra",
+          "Mrs. Okafor"
+        ],
+        "visualState": "Ezra waves from the bay window, warm light behind him. The magnet hangs on its hook by the door. Mrs. Okafor stands on her top step by the red door with her scarf tied like a cape. Yellow leaves twirl softly down the street."
+      }
+    ],
+    "setup": {
+      "homeWorld": "A cozy front room in a narrow brick house on a little town street, with a sofa and a big bay window that looks along to the steps next door. Ezra plays superhero here every day in his homemade cape, and there is never anyone real to rescue.",
+      "heroWant": "Ezra wants to be a real hero and rescue someone. He loves his cape, his hero name and his red horseshoe magnet on a string, but so far he has only rescued paper clips.",
+      "innerNeed": "Resourcefulness: when one way doesn't work, Ezra learns to stop, look and think about how his own gadget worked somewhere else, then use it in a new place.",
+      "incitingIncident": "One breezy autumn morning, as Mrs. Okafor reaches her steps with her shopping, the breeze flips her scarf over her glasses. She lets go of her iron key ring and plink, it drops into the narrow gap beside her steps (page 7).",
+      "whyItMatters": "Mrs. Okafor is Ezra's friendly neighbor, and he waves to her through his window. Now she can't get home, and a hero has been waiting for someone real to rescue.",
+      "whyTheHero": "Mrs. Okafor's arm is too wide for the gap and her spare key is inside the locked red door. Ezra has a small arm and the one tool that finds iron in the dark. He is also the one who saw it happen from his window.",
+      "decision": "On page 9 Ezra sees Mrs. Okafor's arm get stuck and knows this is a job for a hero. He chooses to go, and out the front door and along the sidewalk he hurries, cape flapping, while a grown-up watches from the open door.",
+      "journeyStartsOnPage": 7,
+      "plants": [
+        "The red horseshoe magnet on its long string, on its hook by the front door, which picks up iron things like paper clips but not socks (page 3 to 5, pays off on pages 15 to 18)",
+        "The dark under the sofa, where the magnet finds paper clips without seeing them (page 4, pays off on page 14)",
+        "Mrs. Okafor's big jingly iron key ring and mustard scarf (page 6, pays off on pages 18 and 20)"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Hero at home",
+          "summary": "In the front room, Ezra ties on his homemade cape. It used to be a towel, and now it has a felt moon patch sewn on the back. A superhero stands in the room.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "Cozy front room with a sofa and a big bay window showing the breezy autumn street. Ezra wears his sky blue cape with the yellow moon patch visible, plus his round blue glasses, red and white striped shirt, gray trousers and green sneakers."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Hero name",
+          "summary": "A hero needs a hero name, so Ezra makes one up: Sky Whizzle. He says it out loud to the sofa, but nobody has called for help yet.",
+          "causeFromPrevious": "Now that he has the cape on, Ezra needs a hero name to go with it.",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "Ezra stands tall in front of the sofa with one hand raised. The room is empty and quiet."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The hero's tool",
+          "summary": "Sky Whizzle has one tool: a red magnet on a long string. It picks up iron things. It lives on a hook by the front door.",
+          "causeFromPrevious": "A hero needs a tool for rescuing, so Ezra fetches his one.",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "By the front door, a big red horseshoe magnet on a long string hangs on a hook. Ezra lifts it down, and it is as big as his hand."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Rescue under the sofa",
+          "summary": "Two paper clips are lost under the sofa, where it is too dark to see. Ezra slides the magnet in and wiggles the string. Click! Out come both paper clips.",
+          "causeFromPrevious": "Ezra wants to try his tool, so he looks for something lost to rescue.",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "Ezra lies on the rug with the string going under the dark sofa. Two silver paper clips cling to the red magnet as it comes out."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "The sock stays",
+          "summary": "A lost sock lies under the sofa too. The magnet does not pick up socks, so the sock stays where it is. Ezra hangs the magnet back on its hook.",
+          "causeFromPrevious": "After the paper clips, Ezra tries the magnet on the sock too.",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "The magnet dangles over a gray sock in the dim gap under the sofa, and the sock does not move. Ezra hangs the magnet on its hook by the door. The word magnet is last said on this page."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Waving to the neighbor",
+          "summary": "With nothing left to rescue, Ezra looks through the big front window and waves to Mrs. Okafor, his neighbor from next door. She is coming home to her red door with her shopping, and her big iron key ring goes jingle.",
+          "causeFromPrevious": "With nothing left to rescue indoors, Ezra looks out of the window and sees a neighbor.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "Ezra waves from the bay window. Outside, Mrs. Okafor in her plum raincoat, round red glasses and mustard scarf walks toward her red door with a cloth bag and the big iron key ring. Yellow leaves twirl in the breeze."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Hero at home",
+          "summary": "In the front room, Ezra ties on his homemade cape. It used to be a towel, and now it has a felt moon patch sewn on the back. A superhero stands in the room.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "Cozy front room with a sofa and a big bay window showing the breezy autumn street. Ezra wears his sky blue cape with the yellow moon patch visible, plus his round blue glasses, red and white striped shirt, gray trousers and green sneakers."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Hero name",
+          "summary": "A hero needs a hero name, so Ezra makes one up: Sky Whizzle. He says it out loud to the sofa, but nobody has called for help yet.",
+          "causeFromPrevious": "Now that he has the cape on, Ezra needs a hero name to go with it.",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "Ezra stands tall in front of the sofa with one hand raised. The room is empty and quiet."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The hero's tool",
+          "summary": "Sky Whizzle has one tool: a red magnet on a long string. It picks up iron things. It lives on a hook by the front door.",
+          "causeFromPrevious": "A hero needs a tool for rescuing, so Ezra fetches his one.",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "By the front door, a big red horseshoe magnet on a long string hangs on a hook. Ezra lifts it down, and it is as big as his hand."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Rescue under the sofa",
+          "summary": "Two paper clips are lost under the sofa, where it is too dark to see. Ezra slides the magnet in and wiggles the string. Click! Out come both paper clips.",
+          "causeFromPrevious": "Ezra wants to try his tool, so he looks for something lost to rescue.",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "Ezra lies on the rug with the string going under the dark sofa. Two silver paper clips cling to the red magnet as it comes out."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "The sock stays",
+          "summary": "A lost sock lies under the sofa too. The magnet does not pick up socks, so the sock stays where it is. Ezra hangs the magnet back on its hook.",
+          "causeFromPrevious": "After the paper clips, Ezra tries the magnet on the sock too.",
+          "characters": [
+            "Ezra"
+          ],
+          "visualState": "The magnet dangles over a gray sock in the dim gap under the sofa, and the sock does not move. Ezra hangs the magnet on its hook by the door. The word magnet is last said on this page."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Waving to the neighbor",
+          "summary": "With nothing left to rescue, Ezra looks through the big front window and waves to Mrs. Okafor, his neighbor from next door. She is coming home to her red door with her shopping, and her big iron key ring goes jingle.",
+          "causeFromPrevious": "With nothing left to rescue indoors, Ezra looks out of the window and sees a neighbor.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "Ezra waves from the bay window. Outside, Mrs. Okafor in her plum raincoat, round red glasses and mustard scarf walks toward her red door with a cloth bag and the big iron key ring. Yellow leaves twirl in the breeze."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Plink",
+          "summary": "On her front steps, the breeze flips Mrs. Okafor's scarf over her glasses. She lets go of her key ring. Plink! It drops into the narrow gap between the steps and the wall.",
+          "causeFromPrevious": "Mrs. Okafor reaches her steps with the keys jingling in her hand, and the breeze catches her scarf.",
+          "characters": [
+            "Mrs. Okafor"
+          ],
+          "visualState": "Mrs. Okafor stands on the stone steps with the scarf flipped over her glasses. The key ring is falling toward a narrow dark gap between the steps and the brick wall. Yellow leaves lie at the bottom of the gap, and the street tree drops more."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "Too wide an arm",
+          "summary": "Mrs. Okafor pushes up her sleeve and tries to reach in, but her arm is too wide for the gap. Her spare key hangs on a nail indoors, behind the locked red door.",
+          "causeFromPrevious": "The keys have dropped out of sight, so Mrs. Okafor tries to get them back herself.",
+          "characters": [
+            "Mrs. Okafor"
+          ],
+          "visualState": "Mrs. Okafor kneels by the gap with her sleeve pushed up and her arm stuck at the opening. Her scarf is back around her neck and the red door is shut behind her."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "A job for a hero",
+          "summary": "Ezra has seen it all from the window. This is a job for a hero, and a small arm might fit where a bigger one can't. He chooses to go, and out the front door and along the sidewalk he goes, cape flapping. A grown-up watches from the open door.",
+          "causeFromPrevious": "Ezra saw Mrs. Okafor's arm get stuck, and he is the one small enough to try.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor",
+            "a grown-up"
+          ],
+          "visualState": "Ezra's front door is open, with a voice or a hand on it and no face shown. Ezra hurries along the sidewalk, cape flapping, toward the neighbor's steps. Leaves twirl past."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "Looking into the gap",
+          "summary": "Ezra tells Mrs. Okafor his hero name, Sky Whizzle. He kneels on her bottom step and looks down into the gap. Far below, the iron key ring lies on top of some yellow leaves.",
+          "causeFromPrevious": "Ezra arrives at the steps, ready to help.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "Ezra kneels on the bottom stone step beside Mrs. Okafor and peers down into the gap. The iron key ring glints faintly on yellow leaves far below."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "First try: the arm",
+          "summary": "Ezra's arm fits. It goes in all the way to the shoulder and his fingers wiggle. The keys are still a little too far down.",
+          "causeFromPrevious": "Ezra can see the keys, so he stretches his arm in to grab them.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "Ezra kneels on the step with one arm in the gap to the shoulder and his head outside. His fingers do not reach the keys. Mrs. Okafor watches beside him."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Fetching a twig",
+          "summary": "Ezra finds a long twig under the street tree. He kneels down again and pokes it into the gap to hook the key ring.",
+          "causeFromPrevious": "His arm is too short, so Ezra looks for something longer.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "The street tree drops yellow leaves and twigs on the sidewalk. Ezra holds a long twig, kneels on the step and lowers it carefully into the gap."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "Second try: the twig",
+          "summary": "The twig goes down and down. It bends and pokes and pushes the keys right under the leaves. When Ezra pulls it up, there is one yellow leaf on the end.",
+          "causeFromPrevious": "The twig can't hook the ring, and it pushes the keys instead.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "Ezra pulls up the bent twig, which has one yellow leaf stuck on the end. Mrs. Okafor stands beside him. The gap is now full of yellow leaves."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "As dark as the sofa",
+          "summary": "Ezra puts the twig down and looks into the gap once more. Now there are only leaves and dark to see. \"It is as dark as under the sofa,\" Ezra thinks.",
+          "causeFromPrevious": "The keys are buried under the leaves, so Ezra looks again and remembers something.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "The twig lies on the sidewalk. Ezra kneels on the step looking into the dark gap with a thoughtful face. Mrs. Okafor waits beside him. The word magnet is still not used."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "Running home for it",
+          "summary": "\"Wait right there,\" Ezra tells Mrs. Okafor. He runs home next door and takes the magnet off its hook by the front door. The keys are iron, and the magnet finds iron even where Ezra can't see. He runs back.",
+          "causeFromPrevious": "Ezra remembers that under the sofa it was also too dark to see, and his magnet found the paper clips anyway.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor",
+            "a grown-up"
+          ],
+          "visualState": "Ezra runs along the sidewalk with cape flapping. At his open front door the red magnet hangs on its hook, and a voice or a hand on the door is shown with no face. Mrs. Okafor waits on her steps. The word magnet is said again on this page."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Lowering it down",
+          "summary": "Ezra kneels on the bottom step, holds the end of the string and lets the red magnet down into the dark gap. It goes down and down, until it is out of sight.",
+          "causeFromPrevious": "Ezra is back with the magnet, so he lowers it into the gap.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "Ezra kneels on the step with the string running from his hand into the gap. The red magnet is nearly gone into the dark. Mrs. Okafor watches."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Wiggle and click",
+          "summary": "Ezra can't see the magnet or the keys. He wiggles the string, just like at the sofa. The leaves rustle. Then from the bottom of the gap comes a click!",
+          "causeFromPrevious": "The magnet is at the bottom, so Ezra wiggles the string as he did under the sofa.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "Ezra's hand wiggles the string, and a few leaves flutter at the gap's edge. Mrs. Okafor holds her breath with her hand at her scarf. A small click sparkle shows from below."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "Up come the keys",
+          "summary": "Ezra pulls up the string, hand over hand. Up comes the magnet, and hanging from it is the iron key ring with every key, and one yellow leaf.",
+          "causeFromPrevious": "The click means the magnet has caught the keys, so Ezra pulls up the string.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "The red magnet rises out of the gap with the big iron key ring hanging from it and a yellow leaf stuck on. Ezra holds the string. Mrs. Okafor smiles beside him."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "The red door opens",
+          "summary": "Mrs. Okafor turns her key, and the red door opens. \"Thank you, Sky Whizzle,\" she says.",
+          "causeFromPrevious": "Ezra hands the keys to Mrs. Okafor, so she can finally unlock her door.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "The red door is open to a warm hallway. Mrs. Okafor holds the key ring with her bag on her arm. Ezra stands on the sidewalk with his cape flapping a little and the magnet in his hand."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "Hero wave",
+          "summary": "At home again, Ezra waves from the big front window in the homemade cape. Next door, Mrs. Okafor waves back from her top step. Her mustard scarf is tied around her shoulders like a cape.",
+          "causeFromPrevious": "The job is done, so Ezra goes home and Mrs. Okafor is safe at her door.",
+          "characters": [
+            "Ezra",
+            "Mrs. Okafor"
+          ],
+          "visualState": "Ezra waves from the bay window, warm light behind him. The magnet hangs on its hook by the door. Mrs. Okafor stands on her top step by the red door with her scarf tied like a cape. Yellow leaves twirl softly down the street."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "A clear, gentle story that follows the plan closely, and the retelling catches nearly all of it. A few small problems remain: the magnet's name comes early on page 9/15 details, a rule is said aloud on page 15, and the grown-up and 'next door' wording confuse.",
+        "issues": [
+          {
+            "page": 15,
+            "problem": "The line \"The keys were iron, and a magnet finds iron even in the dark\" states a world rule aloud and explains the turning point for the child instead of showing it.",
+            "fix": "Cut that sentence. Keep Ezra running home, taking the magnet off its hook, and running back.",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "\"Ran home next door\" is confusing, since Mrs. Okafor lives next door. Listeners asked where Ezra's house is compared to hers.",
+            "fix": "Say Ezra \"ran back home\" and later \"ran back to the steps\", without \"next door\".",
+            "severity": "major"
+          },
+          {
+            "page": 9,
+            "problem": "The grown-up watching from the open door is unexplained, so listeners wondered who it is and why they only watch. Page 15 repeats it.",
+            "fix": "Say once, plainly, that a grown-up watched from the open door. On page 15 keep it very short or cut it.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "Ezra's thought \"A small arm might fit where a big one can't\" adds a motive the plan does not give, and it gives away the arm try.",
+            "fix": "Cut the thought. Keep \"This was a job for a hero!\" and the dash out the door.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "\"His arm was too short, so Ezra needed something longer\" adds a reason the plan does not have.",
+            "fix": "Begin with \"Ezra found a long twig under the street tree.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "Ezra's thought about the dark gap being like under the sofa is the turning point, but the link to the magnet is left for the listener to make.",
+            "fix": "Keep the sofa line, and let page 15 show him running for the magnet right after it, with no explanation added.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Ezra, as Sky Whizzle, wanted a real person to rescue, and he wanted to get Mrs. Okafor's keys back so she could get home.\nWhat went wrong: Mrs. Okafor dropped her iron keys into a narrow gap by her steps and was locked out of her house. Why: The wind flipped her scarf over her glasses so she could not see, and she let go of the keys.\nTries: Mrs. Okafor reached into the gap with her arm. (failed: Her arm was too wide.); Ezra put his arm into the gap up to his shoulder. (failed: The keys were still too far down.); Ezra poked a long twig into the gap to hook the keys. (failed: The twig bent and pushed the keys under the leaves.)\nSolved: Ezra fetched his red magnet on a string, lowered it into the dark gap, and pulled up the iron keys.\nEnding: Mrs. Okafor unlocked her door, thanked Sky Whizzle, and she and Ezra waved, with her scarf tied like a cape.\nConfusing: page 9: Who is the grown-up watching from the open door, and why are they just watching? | page 15: Who is the grown-up watching from the open door again, and why don't they help? | page 2: Why does it say there was never anyone real to rescue, and then Ezra rescues someone? | page 15: Wait, Ezra ran home next door, but Mrs. Okafor lives next door, so where is his house compared to hers? | page 20: Why is Ezra waving from the window again after he was just outside?",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A clear, well-built story: the sofa setup pays off in the gap, and the failed tries and the ending are easy to follow. A few small wording problems remain, mostly in the setup and on page 14.",
+        "issues": [
+          {
+            "page": 2,
+            "problem": "The listener asks why Ezra tells the sofa his name and why nobody needs rescuing. The wish to rescue someone real is stated flatly, so Ezra's want is thin, though the plan sets up the page this way.",
+            "fix": "Keep the page. Lightly show the want in plain words, such as 'Ezra wished someone would call for a hero,' without adding a new event.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "'A grown-up watched from the open door' is a bare line. The listener wonders who it is and why they are there.",
+            "fix": "Say it as what the grown-up does, plainly: 'A grown-up called, \"Be careful,\" from the open door.' Keep it as 'a grown-up' with no face.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "'It is as dark as under the sofa,' Ezra thought, is a thought in quotation marks. It also spells out the link to the sofa that the magnet idea rests on.",
+            "fix": "Keep the link but drop the quote marks: 'Ezra thought of the dark under the sofa.' Cut the phrase 'Mrs. Okafor waited beside him' if the page feels full.",
+            "severity": "minor"
+          },
+          {
+            "page": 6,
+            "problem": "Nothing tells the listener that the big window looks along to Mrs. Okafor's steps next door, so Ezra's view of page 7 is unclear.",
+            "fix": "Add a few words on page 6: 'Through the big front window, Ezra could see her steps next door.'",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "'He ran back home' is odd, because Ezra ran to Mrs. Okafor's steps and home is next door.",
+            "fix": "Write 'He ran next door to his own front door, took the magnet off its hook, and ran back to the steps.'",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Ezra, as Sky Whizzle, wanted a real person to rescue, and then wanted to get Mrs. Okafor's dropped keys back.\nWhat went wrong: Mrs. Okafor dropped her iron key ring into a narrow gap by her steps and could not get into her locked house. Why: The wind flipped her scarf over her glasses so she could not see and let go of the keys, and her arm was too wide to reach them.\nTries: Mrs. Okafor reached into the gap with her arm. (failed: Her arm was too wide.); Ezra pushed his arm into the gap up to his shoulder. (failed: The keys were still a little too far down.); Ezra poked a long twig into the gap to hook the key ring. (failed: The twig pushed the keys under the leaves instead, so they could not be seen.)\nSolved: Ezra fetched his magnet on a string, lowered it into the gap, and pulled up the iron key ring.\nEnding: Mrs. Okafor unlocked her door and thanked Sky Whizzle, and they waved at each other, both wearing capes.\nConfusing: page 2: Why does it say there was never anyone real to rescue? Why did he tell the sofa his name? | page 9: Who is the grown-up watching from the open door, and why are they there? | page 6: Wait, how could Ezra see Mrs. Okafor's steps from his window if she lives next door? | page 8: Why does the spare key hang indoors behind the locked door? Why not just get it another way? | page 20: Why is Mrs. Okafor's scarf tied like a cape now? Who tied it?",
+        "round": "rewrite"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A clear, gentle story that follows the plan closely, and the retelling caught almost everything. A few spots are muddy: the opening wish, the window view, the grown-up, and the page 15 remembering.",
+        "issues": [
+          {
+            "page": 6,
+            "problem": "The window and steps are muddled: 'Through the window, he could see her steps' repeats itself, and the listener wondered how Ezra sees next door. Mrs. Okafor's mustard scarf is also not named here.",
+            "fix": "Tighten: 'Ezra waved through the big front window. Next door, Mrs. Okafor was coming home to her red door, with her shopping and her big iron key ring. Jingle! Her mustard scarf fluttered in the breeze.'",
+            "severity": "major"
+          },
+          {
+            "page": 9,
+            "problem": "The listener could not tell who 'a grown-up' is. The line 'called from the open door' does not say it is Ezra's own home.",
+            "fix": "Say: 'A grown-up called, \"Be careful,\" from Ezra's open door.' Keep it a voice only.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "'Ezra thought of the dark under the sofa' is the turning point, but it is left hanging. A child may not link it to the magnet finding things in the dark.",
+            "fix": "Add a short plain line: 'It was as dark as under the sofa.' Keep the move to the magnet for page 15.",
+            "severity": "major"
+          },
+          {
+            "page": 2,
+            "problem": "The opening wish is thin: 'Ezra wished someone would call for a hero' is the only hint of what he wants, and the retelling took it as the goal. It does not say he has never had anyone real to rescue.",
+            "fix": "Make the line plainer: 'So far, nobody had called for a hero.' Keep the sofa joke.",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "The one yellow leaf on the twig puzzled the listener, because the twig pushed the keys under the leaves.",
+            "fix": "Keep the plan's ending. Make it a small picture: 'Up came the twig with one yellow leaf on the end, and no keys.'",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "'He ran next door to his own front door' is clumsy, and 'next door' is confusing because Mrs. Okafor is the neighbor.",
+            "fix": "Say: 'He ran home, took the magnet off its hook by the door, and ran back to the steps.'",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Ezra wanted someone to call for a hero so he could help as Sky Whizzle.\nWhat went wrong: Mrs. Okafor dropped her iron key ring down a narrow gap by her steps and could not get into her house. Why: The breeze flipped her scarf over her glasses so she could not see and she let go of her keys.\nTries: Mrs. Okafor reached into the gap with her arm. (failed: Her arm was too wide.); Ezra slid his arm into the gap all the way to his shoulder. (failed: The keys were still a little too far down.); Ezra poked a long twig into the gap to hook the key ring. (failed: The twig pushed the keys farther down under the leaves.)\nSolved: Ezra fetched his magnet on a string, lowered it into the gap, wiggled it, and pulled up the iron keys.\nEnding: Mrs. Okafor opened her door and thanked Sky Whizzle, and she waved back with her scarf tied like a cape.\nConfusing: page 6: Wait, how can Ezra see her steps and her door through the window if she lives next door? Is he looking out from the front room? | page 9: Who is the grown-up calling from the open door? Was that Ezra's grown-up? | page 8: Why didn't Mrs. Okafor ask someone for help or knock, and why was the spare key inside? Who would let her in? | page 15: Why didn't Ezra think of the magnet sooner, before trying his arm and the twig? | page 13: Wait, how did one yellow leaf come up on the twig if the twig pushed the keys under the leaves? Is that important?",
+        "round": "final"
+      },
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 6, and 3 were mended.",
+        "issues": [
+          {
+            "page": 5,
+            "problem": "It explains: Gives the reason right after showing the magnet doesn't pick it up. \"The magnet did not pick it up, because a sock is not iron.\"",
+            "fix": "The magnet did not pick it up. A sock is not iron.",
+            "severity": "minor"
+          },
+          {
+            "page": 7,
+            "problem": "It stumbles: Opens as if the breeze is on the steps. \"On her front steps, the breeze flipped Mrs. Okafor's scarf up over her glasses.\"",
+            "fix": "Mrs. Okafor stood on her front steps. The breeze flipped her scarf up over her glasses.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "It is stray: Unnamed grown-up appears from nowhere and is never mentioned again. \"A grown-up watched from the open door.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "It explains: Spells out the link to the sofa and the magnet idea the next pages show. \"\"It is as dark as under the sofa,\" Ezra thought.\"",
+            "fix": "Left out.",
+            "severity": "minor"
+          },
+          {
+            "page": 20,
+            "problem": "It isn't true: She went inside through the opened door; also her scarf was never said to be mustard or to have come back off her glasses. \"Next door, on the top step, Mrs. Okafor waved back.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "\"it\" isn't clear when it is heard. It seems to mean: the twig, though keys and leaves were just spoken of. \"When Ezra pulled it up again, there was one yellow leaf on the end.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "It no longer fits its page: gives the reason, but without a link it reads as a bare fact after the result \"A sock is not iron.\"",
+            "fix": "The magnet did not pick it up, because a sock is not iron.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "Ezra had a cape. It used to be a towel. Now it had a felt patch sewn on the back, and when Ezra tied it on, there was a superhero in the front room.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "A hero needs a hero name, so Ezra made one up. \"Sky Whizzle,\" he told the sofa. The sofa did not call for help. There was never anyone real to rescue.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Sky Whizzle had one tool. It was a red magnet on a long string, as big as his hand. It picked up iron things, and it lived on a hook by the front door.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "Two paper clips were lost under the sofa, where it was too dark to see. Ezra slid the magnet in and wiggled the string. Click! Out came both paper clips.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "A gray sock lay under the sofa too. The magnet did not pick it up. The magnet did not pick it up, because a sock is not iron. The sock stayed where it was, and Ezra hung the magnet back on its hook.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Ezra waved through the big front window to Mrs. Okafor from next door. She was coming home to her red door with her shopping and her big iron key ring. The keys went jingle, and yellow leaves twirled past in the breeze.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "Mrs. Okafor stood on her front steps. The breeze flipped her scarf up over her glasses. She could not see, and she let go of her keys. Plink! The key ring dropped into the narrow gap between the steps and the wall.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Mrs. Okafor pushed up her sleeve and reached into the gap. Her arm was too wide. Her spare key hung on a nail indoors, behind the locked red door, so she could not get home.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Ezra had seen it all from the window. This was a job for a hero! Out the front door he went and along the sidewalk, cape flapping. A grown-up watched from the open door.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "\"I am Sky Whizzle,\" Ezra told Mrs. Okafor. He knelt on her bottom step and looked down into the gap. A long way down, the iron key ring lay on some yellow leaves.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Ezra slid his arm into the gap, all the way to his shoulder. His fingers wiggled. The keys were still a little too far down.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Ezra found a long twig under the street tree. He knelt on the step again and poked the twig into the gap to hook the key ring.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "The twig went down and down. It bent, and it poked, and it pushed the keys right under the leaves. When Ezra pulled it up again, there was one yellow leaf on the end.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Ezra put the twig down on the sidewalk and looked into the gap once more. Now there was nothing to see but leaves and dark. Mrs. Okafor waited beside him.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "\"Wait right there,\" Ezra told Mrs. Okafor. He ran back home and took the magnet off its hook by the front door. Then he ran back to the steps.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Ezra knelt on the bottom step and held the end of the string. He let the red magnet down into the dark gap. Down and down it went, until it was out of sight.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Ezra could not see the magnet or the keys. He wiggled the string, just like at the sofa. The leaves rustled. Then, from the bottom of the gap: click!",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "Ezra pulled up the string, hand over hand. Up came the magnet. Hanging from it was the iron key ring, with every key, and one yellow leaf.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Ezra gave the keys to Mrs. Okafor. She turned her key in the lock, and the red door opened. \"Thank you, Sky Whizzle,\" she said.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Ezra waved from the big front window, cape and all. Next door, on the top step, Mrs. Okafor waved back. Her mustard scarf was tied around her shoulders, just like a cape.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 2,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.001988,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.212274,
+      "seconds": 98,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.474886,
+      "seconds": 129,
+      "error": null
+    }
+  ]
+}
