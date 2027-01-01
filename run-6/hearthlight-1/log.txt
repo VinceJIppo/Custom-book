@@ -1,0 +1,11 @@
+[info] Job sample.make smp_5106d078bacf00f3_0 done in 51ms
+[info] Job character.bible cmyckjt0y000a2vl0uqkpovb0 done in 8ms
+[info] Job sample.make smp_5106d078bacf00f3_1 done in 49ms
+[info] Job character.bible cmyckjt37000c2vl0jz56eksh done in 14ms
+[info] Job sample.make smp_5106d078bacf00f3_2 done in 1124ms
+[info] Job book.outline cmyckju0i000j2vl0wdki3vfa done in 114660ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Long Way Home {"storyId":"long-way-home"}
+[info] Job book.pages cmyckmahu000m2vl0c4hw9pzh done in 132859ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["the iron lantern's state changes on page 21, but its because (\"it glowed orange again\") shares no words with page 21: put each change on the page whose words cause it."]}
+[info] Job book.artdirect cmyckp515001i2vl0hpzd6vgf done in 343173ms
+long-way-home: plans done, 24 pages, $1.300, 592s

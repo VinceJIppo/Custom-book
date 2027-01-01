@@ -1,0 +1,2977 @@
+{
+  "story": "long-way-home",
+  "until": "plans",
+  "ok": true,
+  "why": "plans done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Maple and the Long Way Home",
+  "people": {
+    "star": {
+      "kind": "pet",
+      "name": "Maple",
+      "species": "dog",
+      "pronouns": "she",
+      "look": "a medium-sized dog with a shaggy russet and white coat, a white blaze down her face, four white paws, soft folded ears, amber eyes, a plumed tail with a white tip and a green collar",
+      "about": "She sleeps by the front door and is always the first to hear someone come home."
+    },
+    "family": [
+      {
+        "kind": "child",
+        "name": "Pia",
+        "age": 7,
+        "pronouns": "she",
+        "look": "a seven-year-old girl with light brown skin, dark brown eyes and a short black bob, wearing a long cream nightgown, a burgundy knitted cardigan and gray woolen socks",
+        "about": "Maple's best friend at home."
+      }
+    ],
+    "dedication": "For Maple who always finds the way home"
+  },
+  "costUsd": 1.3005,
+  "seconds": 592,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-built adventure that follows the approved plan closely and keeps Maple a true dog. A few small wording slips remain: a possible contradiction with the journey's one night, a repeated \"I know every\" line, and a few lines that need tidying.",
+      "issues": [
+        {
+          "page": 21,
+          "problem": "The sky is said to be growing pale before the sun rises on page 22, but the plan keeps the whole journey one long night with stars until the sun comes up at the end. It could confuse the night-long rule.",
+          "fix": "Cut the pale-sky sentence. End the page on Maple beside the dark Home Lantern.",
+          "severity": "major"
+        },
+        {
+          "page": 9,
+          "problem": "Fenn says \"I know every stone,\" echoing Bramble's \"I know every path.\" The repeat makes Fenn sound like a copy, and it may feed the listener's page 7 confusion about Bramble's claim.",
+          "fix": "Change Fenn's line to something like \"Looking for the way across? Follow my tail.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 7,
+          "problem": "Bramble says \"Ember Peak\" when he looks in the lantern. It is not clear how he knows where Maple is going, and the empty lantern is the only clue.",
+          "fix": "Keep the event. Add a plain beat first, such as \"Bramble peered into the empty lantern and looked north at the orange glow.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "Fenn's line \"I wouldn't miss this\" adds a motive the plan does not have for why he comes along.",
+          "fix": "Cut the quoted line. Leave \"Bramble flapped over, and Fenn came along too.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 16,
+          "problem": "Page 12 says Tansy lives on the Wind Stair, and page 16 says the bottom is her home. Page 12 also shows her hole in the snow, so the listener may not follow why she stops at the bottom.",
+          "fix": "Make page 12 say her hole is at the foot of the Wind Stair. Then \"This was her home\" on page 16 holds.",
+          "severity": "minor"
+        },
+        {
+          "page": 23,
+          "problem": "Pia wakes and steps out, but the plan has the door swing open with no one shown, and the plan lets nobody in the house be seen as a person. The listener also asks why the paw prints go to the far mountains.",
+          "fix": "Remove Pia stepping out. Keep the open door and the warm toast air. Say the prints \"ran from the bench to the far mountains and back\" without adding a reason.",
+          "severity": "major"
+        },
+        {
+          "page": 4,
+          "problem": "The listener cannot tell why the flame went out. The frost creeping over the porch is shown, but the words do not link it to the flame.",
+          "fix": "Say plainly that the Frost crept in and the flame shrank and went out, keeping the Frost slow and gentle.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Maple wanted to get fire from Ember Peak to relight the Home Lantern and warm the house.\nWhat went wrong: On the longest night of winter the Home Lantern's flame went out and the house grew cold. Why: not said\nTries: Maple trotted through the Whispering Wood by the widest gap between the pines. (failed: She walked in a circle because snow hid the paths.); Bramble the owl offered help, saying he knew every path. (failed: He said he couldn't find any path that night, so Maple followed the toast smell instead.); Maple ran straight up the Wind Stair. (failed: The storm wind pushed her back and she slid down.); Maple carried the ember across the fields. (failed: Wind blew snow into the open lantern and the ember faded to a tiny red dot.)\nSolved: Maple followed the toast smell, Fenn showed the safe stones, everyone waited out the storm in a hole, she took an ember, warmed it back to orange with her breath and body, and put it in the Home Lantern.\nEnding: The Home Lantern blazed gold, the sun rose, Pia found a warm house, and in spring Maple and her friends were safe at home.\nConfusing: page 2: Why is there a little empty iron lantern hanging there? | page 3: How did an ember from the mountain light the lantern long ago, and why can no other flame be used? | page 4: Why did the flame go out on the longest night? | page 5: How did Maple know she should fetch a flame from Ember Peak, and why didn't she wake Pia? | page 7: Why does Bramble say he knows every path and then say he can't find one? | page 7: Why does Bramble say 'Ember Peak' when he looks in the lantern? How did he know where she was going? | page 10: Why did Bramble and Fenn decide to come along? | page 14: Why is the sun a great golden thing asleep in a nest on the mountain, and why is it safe to take an ember? | page 16: How did the sun stay asleep and then get up later? Why does Tansy stop at the bottom when her home is on the Wind Stair? | page 23: How did Pia wake up, and did she know what Maple did",
+      "round": "draft"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-set-up story that follows the plan closely, and the retelling catches nearly everything. A few small issues remain: the listener reads the fading ember as a third failed try, Pia's night visit is a detail the plan doesn't have, and some lines explain more than the plan does.",
+      "issues": [
+        {
+          "page": 19,
+          "problem": "The listener counted the fading ember as a third failed try, when the story allows only two. The page has no clear sense of a problem with no easy answer.",
+          "fix": "Tell the fading as a worry, not a try: the wind blows snow in and the ember dims to one red dot. Do not show Maple trying and failing to fix it here.",
+          "severity": "minor"
+        },
+        {
+          "page": 17,
+          "problem": "\"because it was his home\" is a motive the plan does not have for Fenn staying. It also repeats the same tidy reason given for Tansy on page 16.",
+          "fix": "Cut the reason and say only that Fenn stays in the river and waves a wet paw.",
+          "severity": "minor"
+        },
+        {
+          "page": 16,
+          "problem": "\"This was her home, so she waved\" explains Tansy's goodbye. The plan only says she stops at the bottom and waves her tail, and the page adds a motive.",
+          "fix": "Say only that Tansy stops at the bottom and waves her fluffy tail goodbye.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "The listener was unsure whether all three friends climbed the peak. The page says \"all four climbed\", which follows the plan, but Tansy's share is not clear.",
+          "fix": "Keep \"all four\" and name them briefly: Maple, Bramble, Fenn and Tansy climb together as the storm stops.",
+          "severity": "minor"
+        },
+        {
+          "page": 1,
+          "problem": "Pia comes out each night to say goodnight, which the plan does not have. It also puts a person's face on the porch, against the no-grown-up rule, though Pia is a child so this is only a gentle note.",
+          "fix": "Keep Pia, but do not let her crowd the opening. Open with Maple on the bench under the Home Lantern, with Pia's goodnight as a short aside.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.9,
+      "retelling": "Wanted: Maple wanted to get fire back for the Home Lantern so the house would be warm again.\nWhat went wrong: The Frost came on the longest night and put out the Home Lantern's flame, and the house began to get cold. Why: The Frost crept down from the north on the longest night of winter; why it came is not said.\nTries: Maple chose the widest gap between the pines and trotted through the Whispering Wood. (failed: Snow hid the paths and she went in a circle.); Maple ran straight up the Wind Stair in the storm. (failed: The wind pushed her and she slid back down.); Maple carried the ember home across the fields. (failed: Snow blew into the open lantern and the ember faded to a tiny red dot.)\nSolved: Maple followed the toast smell, Fenn showed the safe stones, they waited out the storm in Tansy's hole, and she took an ember from the sleeping sun, then warmed the fading ember with her breath and body.\nEnding: She lit the Home Lantern with the ember, the house grew warm, Pia found the paw prints, and Maple slept on the bench while her friends stayed near.\nConfusing: page 3: Where the sun goes to sleep on a mountain? And why would no other flame do for the Home Lantern? | page 4: What is the Frost? Is it a creature or just cold? Why did it come? | page 5: Why does Maple take the empty iron lantern? How does she know what to do? | page 7: Why can't Bramble find the path when he knows every one? Why does he join Maple? | page 8: How can Maple smell toast from the far mountain when the Home Lantern's toast smell is gone? | page 9: Why does Fenn the otter just turn up and help? Why is he so sure of the ice? | page 11: Why does Maple run straight up in a storm when she's just been stopped by slippery places? Why does she carry the lantern in her mouth? | page 14: Is the sun really a big golden animal asleep on the mountain? Why doesn't it wake? | page 14: Did Bramble, Fenn and Tansy all come up the mountain? Tansy only offered shelter. | page 16: Why does Tansy go back down wi",
+      "round": "rewrite"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-built draft that follows the plan closely and the retelling caught nearly everything. A few small polish points remain: a stray clothing description, a rule-like line, and one place that nearly hints at the later turn.",
+      "issues": [
+        {
+          "page": 23,
+          "problem": "Pia's full outfit (nightgown, cardigan, socks) is listed like a catalogue. It slows the joyful moment and the listener asked why it was there.",
+          "fix": "Keep Pia opening the door, but trim the clothing list to something light, like 'in her cozy socks', or cut it.",
+          "severity": "minor"
+        },
+        {
+          "page": 3,
+          "problem": "'No other flame would do' states the world rule flatly, and the listener asked why. The plan gives it as a simple fact, so it only needs to sound like story.",
+          "fix": "Tell it as a fact of the tale, for example 'Only an ember from there could light it,' keeping the meaning without sounding like a stated rule.",
+          "severity": "minor"
+        },
+        {
+          "page": 1,
+          "problem": "Pia's goodnight is added at the end of a packed first page. It is not in the approved plan for this page and appears as an afterthought.",
+          "fix": "Fold it in earlier as a small moment, for example 'After Pia said goodnight, Maple curled up...', so the page reads smoothly.",
+          "severity": "minor"
+        },
+        {
+          "page": 18,
+          "problem": "'Maple looked back at him once' repeats the page 5 look-back gesture and slightly blurs the parting. The page ends on a soft beat rather than on Bramble's line.",
+          "fix": "End on Bramble's 'The rest is yours,' followed by a short clear action like Maple's ears going up and her running on.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.9,
+      "retelling": "Wanted: Maple wanted to get the Home Lantern lit again so the house would be warm.\nWhat went wrong: The Frost crept down and put out the flame in the Home Lantern, so the house got cold. Why: It was the longest night of winter and the Frost crept down from the north; why the Frost came is not said.\nTries: Maple trotted through the Whispering Wood by the widest gap between the pines. (failed: Snow hid the paths and she went in a circle.); Maple ran straight up the Wind Stair in the storm. (failed: The wind pushed her and she slid back down.); On the way home, Maple ran over the fields with the ember in the lantern. (failed: Snow blew into the open lantern and the ember nearly went out.)\nSolved: Maple followed the toast smell to Ember Peak with friends' help, took an ember in the iron lantern, kept it alive by curling around it, and tipped it into the Home Lantern.\nEnding: The Home Lantern blazed gold, the house grew warm, Pia woke to toast smell, and in spring Maple and her friends were back safe.\nConfusing: page 3: Why would no other flame do for the Home Lantern? | page 4: What is the Frost, and why did it come and put out the flame? | page 5: Why did Maple take the little iron lantern, and how did she know to go to Ember Peak? | page 7: Why does Bramble say he can't find any path when he knows every one? And why did his wing look stiff? | page 8: Why does Ember Peak smell like toast when the sun is sleeping there? | page 13: How did Maple dig a hole big enough for four animals, including a wet otter and a big owl? | page 14: Why is the sun a great golden thing sleeping in a nest, when the sun is also in the sky? | page 15: Why didn't the ember burn the iron lantern or Maple, and why keep her nose back? | page 22: How did the sun get up now, and is it because of the ember? It says it got up behind the hills but not why. | page 23: How did Pia see paw prints running to the far mountains when Maple only went as far as the peak, and why was the description of her clot",
+      "round": "final"
+    }
+  ],
+  "outline": {
+    "title": "Maple and the Long Way Home",
+    "premise": "On the longest night of winter the Home Lantern goes out, and Maple the dog carries a little iron lantern north to fetch a sun ember and bring it home.",
+    "worldRule": "The Home Lantern can only be lit by an ember from Ember Peak, where the sun sleeps, and no ordinary flame will do. The only grown-up things in the house are a warm window, a coat and slippers, and everyone is asleep, so the one who is awake to notice has to go.",
+    "problem": "On the longest night the Frost creeps down from the north and the flame in the Home Lantern goes out. The porch smell of toast is gone and the house begins to grow cold while everyone sleeps.",
+    "goal": "Maple wants to bring a glowing ember from Ember Peak back to the Home Lantern before the night is over, so her family will be warm again.",
+    "attempts": [
+      {
+        "attempt": "Maple takes the widest gap between the pines in the Whispering Wood and trots on, sure she is heading north.",
+        "whyItFails": "Snow has hidden every path, so Maple only follows what looks widest and walks in a circle until she meets her own paw prints."
+      },
+      {
+        "attempt": "Maple runs straight up the Wind Stair to Ember Peak without stopping.",
+        "whyItFails": "The storm blowing down the steep rocks is too strong to run against, so it pushes Maple back and she slides all the way down on her bottom."
+      }
+    ],
+    "turningPoint": "With the ember nearly out in the open fields and no helper left, Maple stops, sets the lantern in the snow and curls up tight around it, nose to tail, with her back to the wind. She breathes huff, huff, huff, just as she does every night on the porch bench, until the red dot glows orange again.",
+    "resolution": "Maple carries the glowing iron lantern by its handle up onto the porch, nudges open the little door of the Home Lantern with her nose and tips the ember in. The Home Lantern blazes gold, the sun rises and the house is warm again.",
+    "kidSummary": [
+      "Maple loves sleeping on the porch bench under the warm Home Lantern.",
+      "But on the longest night the Home Lantern goes out, because only an ember from Ember Peak can light it, so Maple wants to fetch one.",
+      "Maple tries the Whispering Wood, but snow hides the paths, so she walks in a circle.",
+      "So she follows the faint smell of toast, and Bramble, Fenn and Tansy help her on the way.",
+      "Maple tries to run up the Wind Stair, but the storm wind pushes her back down.",
+      "So she digs a snug hole with Tansy, waits out the storm, and gets her ember.",
+      "On the way home the ember fades, so Maple curls around it and breathes until it glows, and then she lights the Home Lantern at sunrise."
+    ],
+    "lessonShown": "Maple does not turn back when she is lost, blown down the mountain, or left alone with a fading ember. She stops to shelter the ember with her own body instead of hurrying on, because getting it home to her family matters more than getting home fast.",
+    "setups": [
+      {
+        "item": "Maple curls up tight and breathes huff, huff, huff on the bench every night",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "The little iron lantern on the low hook, open at the top like a bucket",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "The Home Lantern's little door",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 22
+      },
+      {
+        "item": "The smell of toast from the Home Lantern",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 8
+      },
+      {
+        "item": "Ember Peak and the rule that only one of its embers can light the Home Lantern",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "Pia says goodnight to Maple on the porch bench",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 23
+      },
+      {
+        "item": "Maple's own paw prints in the snow",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Bramble's stiff wing",
+        "setUpOnPage": 7,
+        "paysOffOnPage": 18
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "The brass Home Lantern glows gold above the bench and the porch smells of toast.",
+        "fromPage": 1,
+        "toPage": 3
+      },
+      {
+        "fact": "The brass Home Lantern is dark and cold, with frost on the gate, path and porch.",
+        "fromPage": 4,
+        "toPage": 21
+      },
+      {
+        "fact": "The Home Lantern blazes gold again and the frost drips away.",
+        "fromPage": 22,
+        "toPage": 24
+      },
+      {
+        "fact": "The whole journey is one long winter night with stars and moon, until the sun rises on page 22.",
+        "fromPage": 4,
+        "toPage": 21
+      },
+      {
+        "fact": "Maple carries the small iron lantern, open at the top like a bucket, by its handle in her mouth.",
+        "fromPage": 5,
+        "toPage": 21
+      },
+      {
+        "fact": "The iron lantern is empty until the ember rolls in, then it glows orange. The ember never goes out.",
+        "fromPage": 5,
+        "toPage": 22
+      },
+      {
+        "fact": "Bramble travels with Maple from the Whispering Wood back to the edge of the trees. Fenn joins at the river and stays with her through the climb, then stays at the river on the way home.",
+        "fromPage": 7,
+        "toPage": 18
+      },
+      {
+        "fact": "Maple wears her green collar on every page and never talks.",
+        "fromPage": 1,
+        "toPage": 24
+      },
+      {
+        "fact": "No grown-up appears. The house shows only a warm window, a coat on a hook and slippers by the door.",
+        "fromPage": 1,
+        "toPage": 24
+      },
+      {
+        "fact": "Pia wears her long cream nightgown, burgundy knitted cardigan and gray woolen socks whenever she appears.",
+        "fromPage": 1,
+        "toPage": 24
+      }
+    ],
+    "characters": [
+      {
+        "name": "Maple",
+        "species": "a dog (always this same kind of animal)",
+        "look": "a medium-sized dog with a shaggy russet and white coat, a white blaze down her face, four white paws, soft folded ears, amber eyes, a plumed tail with a white tip and a green collar; no clothes"
+      },
+      {
+        "name": "Pia",
+        "species": "a girl",
+        "look": "light brown skin, dark brown eyes, a short black bob, no glasses; a long cream nightgown, a burgundy knitted cardigan and gray woolen socks; a small girl, taller than Maple"
+      },
+      {
+        "name": "Bramble",
+        "species": "a great grey owl, as big as a small dog",
+        "look": "a real-looking great grey owl with soft silver-grey feathers, a round white face like a dish and big amber eyes; one wing a little stiff, so he often hops along the ground"
+      },
+      {
+        "name": "Fenn",
+        "species": "a river otter",
+        "look": "a real-looking sleek river otter with glossy dark brown fur, a pale cream chest, long white whiskers and a thick tail; always a little wet and always grinning"
+      },
+      {
+        "name": "Tansy",
+        "species": "a little red squirrel",
+        "look": "a real-looking little red squirrel with tufted ears, a fluffy russet tail and a white tummy; she chatters fast and flicks her tail when she has an idea"
+      }
+    ],
+    "endingEcho": "The last page is another night on the porch bench, now in spring. The little iron lantern is back on its hook, the three friends are nearby, and Maple curls up tight under the glowing Home Lantern, breathing huff, huff, huff.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Everyday world",
+        "summary": "Every night Pia says goodnight to Maple on the porch bench, and Maple curls up tight, nose to tail, right under the glowing Home Lantern by the front door. She breathes huff, huff, huff all the way to morning.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Maple",
+          "Pia"
+        ],
+        "visualState": "Porch at night with stars. The brass Home Lantern glows gold above the wooden bench. Maple, a shaggy russet and white dog with a white blaze, four white paws and a green collar, is curled nose to tail on the bench. Pia, a small girl with light brown skin and a short black bob, in a long cream..."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "What the Home Lantern does",
+        "summary": "While the Home Lantern glows, the whole house is warm and the porch smells like toast. On a low hook below it hangs a little iron lantern, open at the top like a bucket, with nothing in it.",
+        "causeFromPrevious": "Maple sleeps under the lantern, so we see what its glow gives the house and what hangs beside it.",
+        "characters": [
+          "Maple"
+        ],
+        "visualState": "Close porch view. The brass Home Lantern with its little door glows gold. The small empty iron lantern hangs on the low hook. A coat on a hook and slippers by the door. Maple asleep on the bench in her green collar."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The rule of the world",
+        "summary": "Far to the north is a small orange light: Ember Peak, where the sun goes to sleep. Long ago one ember from there lit the Home Lantern. Nothing else can.",
+        "causeFromPrevious": "The Home Lantern's flame is precious, so we learn where it came from and why nothing else will replace it.",
+        "characters": [
+          "Maple"
+        ],
+        "visualState": "Wide starry night. The lit porch is small in the valley. Far to the north, beyond fields, dark pines, a silver river and a snowy stair of rocks, a small orange glow sits on a peak. Maple sleeps on the bench in the foreground."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "One day: the flame goes out",
+        "summary": "Then comes the longest night of winter. Frost creeps over the gate, up the path and onto the porch. The flame in the Home Lantern shrinks, flickers and goes out, and the smell of toast is gone too. Maple wakes with her ears up.",
+        "causeFromPrevious": "The longest night arrives, and the Frost creeps down from the north, just when Maple is asleep under the lantern.",
+        "characters": [
+          "Maple"
+        ],
+        "visualState": "Bright stars and moon. White frost covers the gate, path and porch boards. The brass Home Lantern is dark, its flame out. Maple wakes on the bench with ears up and her breath showing."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "Maple chooses to go",
+        "summary": "Indoors Pia is asleep, and the house is growing cold. Maple is the only one awake to know. She looks north at the far orange glow, takes the little iron lantern by its handle, looks back once at the dark porch, and trots out through the gate.",
+        "causeFromPrevious": "The flame is out and the house is cooling, and no ordinary flame will do, so Maple decides to fetch a new ember herself.",
+        "characters": [
+          "Maple",
+          "Pia"
+        ],
+        "visualState": "Night. Through the window Pia sleeps in bed in her cream nightgown, with a coat on a hook and slippers by the door inside. Maple stands at the low hook with the iron lantern's handle in her mouth, looking back at the dark Home Lantern. The frosty gate is open ahead, and the road runs north under..."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "First failed try: the circle",
+        "summary": "In the Whispering Wood snow hides the paths. Maple takes the widest gap between the pines and trots and trots, and comes to some paw prints. They are her own. She has gone in a circle. (Keep this page very short.)",
+        "causeFromPrevious": "Maple has left the gate and followed the road north over the fields, and now she enters the dark wood where snow has covered the paths.",
+        "characters": [
+          "Maple"
+        ],
+        "visualState": "Dark pines in deep snow, moonlight between the trunks. A ring of paw prints loops back on itself. Maple stops with drooping ears, holding the iron lantern by its handle in her mouth."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Meeting Bramble",
+        "summary": "Bramble the old owl, who has one stiff wing, hops out and looks into the empty lantern. \"Ember Peak,\" says Bramble. \"I know every path in this wood. Tonight I can't find one of them.\"",
+        "causeFromPrevious": "Maple is lost in her own circle, so a hopping owl comes to see who is there.",
+        "characters": [
+          "Maple",
+          "Bramble"
+        ],
+        "visualState": "Snowy wood. Bramble, a great grey owl as big as a small dog, with silver-grey feathers and a round white dish face, hops on the snow with one wing held a little stiff. He peers into Maple's empty iron lantern."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "The nose finds the way",
+        "summary": "Maple puts her nose up. Under the smell of pine is a thin smell of toast, just like the Home Lantern, blowing from Ember Peak. She follows it tree by tree, right out of the wood, with Bramble hopping behind.",
+        "causeFromPrevious": "Bramble cannot find a path, so Maple tries her nose and finds the smell she knows from home.",
+        "characters": [
+          "Maple",
+          "Bramble"
+        ],
+        "visualState": "Wood thinning toward open land. Maple leads with her nose raised and the lantern in her mouth. Bramble hops after her. A faint glow in the sky far ahead."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Meeting Fenn",
+        "summary": "The Silver River is wide and dark. Stepping stones go all the way across, and some are slick with ice. Up pops Fenn the otter, dripping and grinning.",
+        "causeFromPrevious": "Following the toast smell out of the wood, Maple reaches the river that lies on the road north.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn"
+        ],
+        "visualState": "Wide calm dark river under stars. A line of stepping stones, some shining with ice. Fenn, a sleek dark brown otter with a cream chest and long white whiskers, pops up grinning at the bank. Maple and Bramble stand on the bank."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "The leap across",
+        "summary": "Fenn swims ahead and slaps his tail on every stone with no ice. Slap, leap. Slap, leap. Maple lands on the far bank. Bramble flaps over, and Fenn comes along too.",
+        "causeFromPrevious": "Maple cannot tell which stones are icy, so Fenn marks the safe ones and she leaps.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn"
+        ],
+        "visualState": "Maple mid-leap over the calm river with the lantern in her mouth. Fenn's tail slaps a dry stone. Bramble flaps across. The far bank has snowy rocks behind it."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "Second failed try: the Wind Stair",
+        "summary": "The Wind Stair is a steep zigzag of snowy rocks with a storm blowing down it. Maple runs straight up. The wind pushes, and she slides all the way back down on her bottom.",
+        "causeFromPrevious": "Across the river, the next stretch of the road north is the steep Wind Stair, so Maple charges up it.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn"
+        ],
+        "visualState": "Steep zigzag of snowy rocks, a loud but harmless storm blowing snow downhill. Maple sliding on her bottom with the lantern held tight. Bramble and Fenn watch at the bottom."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Meeting Tansy",
+        "summary": "A red squirrel pokes her head out of a tiny hole in the snow. This is Tansy. \"Wait till it blows itself out,\" she says. \"I'd ask you in, but my hole fits one squirrel.\"",
+        "causeFromPrevious": "Maple has slid back down the stair, right to where Tansy lives.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn",
+          "Tansy"
+        ],
+        "visualState": "Storm blowing on the lower Wind Stair. Tansy, a little red squirrel with tufted ears, a fluffy russet tail and a white tummy, peeks from a small hole in the snow. Maple, Bramble and Fenn gather in the wind."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "The snug hole",
+        "summary": "Maple looks at Tansy's hole and starts to dig a bigger one. In squash all four of them. Fenn is very wet and Bramble is mostly feathers. \"Cozy,\" says Tansy, from somewhere underneath. Maple breathes huff, huff, huff, and the hole grows warm.",
+        "causeFromPrevious": "The hole is too small, so Maple digs it bigger so they can all wait out the storm together.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn",
+          "Tansy"
+        ],
+        "visualState": "Inside a big snow hole, four animals squashed together. Tansy's tail pokes out from underneath. Fenn is wet, Bramble is fluffed up, Maple's white paws are dug in. The iron lantern rests beside Maple. The storm is loud outside, but everyone looks snug."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "The sleeping sun",
+        "summary": "The storm stops. Under the stars all four climb to the top of Ember Peak. There lies the great golden sun, fast asleep in a nest of glowing embers, snoring a little.",
+        "causeFromPrevious": "The storm blows itself out, so Maple and her friends can climb the stair at last.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn",
+          "Tansy"
+        ],
+        "visualState": "Clear starry night at a snowy summit. A great golden sun is curled asleep in a nest of glowing embers. Maple, Bramble, Fenn and Tansy stand at the edge of the nest."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "The ember",
+        "summary": "On quiet feet Maple goes up to the nest and lays the little iron lantern on its side. One small ember rolls in. Maple lifts the handle, and the lantern glows orange.",
+        "causeFromPrevious": "The sun is found, so Maple does what the lantern was brought for.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn",
+          "Tansy"
+        ],
+        "visualState": "Maple leans close to the nest and lays the iron lantern on its side. A single ember rolls in, and the lantern glows orange. Only the lantern touches the ember, never her nose or paw. The sun sleeps on and the friends watch."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Down the Wind Stair",
+        "summary": "Going down the Wind Stair, Fenn slides on a wet belly and everyone slides after, Maple with her lantern held high. At the bottom Tansy stops. This is her home, so she waves her tail goodbye.",
+        "causeFromPrevious": "With the ember in the lantern, the only way home is the same road, so they go back down the stair.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn",
+          "Tansy"
+        ],
+        "visualState": "Calm night, moonlit snowy zigzag. Fenn slides on his belly, Bramble hops, and Maple carries the glowing iron lantern by the handle. At the bottom Tansy flicks her tail in a wave beside her hole."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Back over the river",
+        "summary": "At the Silver River the ember shines on the stones, and Maple can see for herself which ones are icy. Leap, leap, leap. Fenn stays in the river and waves a wet paw.",
+        "causeFromPrevious": "The ember gives light to see the stones, so Maple can cross without help, and the river is Fenn's home.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn"
+        ],
+        "visualState": "Orange lantern light falls on the stepping stones, with the icy ones glittering. Maple mid-leap, Bramble flapping beside her. Fenn waves from the water."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Bramble says goodbye",
+        "summary": "In the Whispering Wood the ember lights up Maple's own paw prints, and they lead back to the edge of the trees. Bramble's stiff wing is tired. \"The rest is yours,\" says Bramble.",
+        "causeFromPrevious": "The ember light shows the old prints, so the way out is clear, and Bramble's stiff wing can go no farther.",
+        "characters": [
+          "Maple",
+          "Bramble"
+        ],
+        "visualState": "Pine wood at night. The orange lantern light picks out a trail of paw prints in the snow leading out of the trees. Bramble rests on the snow with his stiff wing drooping, and Maple looks back at him."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Alone, and the ember fades",
+        "summary": "Maple runs on alone over the wide white fields. The house is small and dark, far ahead. Wind blows snow into the open lantern, and the ember fades from orange to one tiny red dot.",
+        "causeFromPrevious": "With Bramble gone, Maple must run the last stretch alone, and the wind blows into the lantern, which is open at the top.",
+        "characters": [
+          "Maple"
+        ],
+        "visualState": "Wide white moonlit fields. The small dark house with a faint window shows far ahead. Snow blows. Maple carries the lantern, whose glow has shrunk to a tiny red dot."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "The heart: curling around the ember",
+        "summary": "Maple stops and sets the lantern down in the snow. She curls up tight around it, nose to tail, with her back to the wind. Huff, huff, huff. The red dot grows, and glows orange again.",
+        "causeFromPrevious": "The ember is almost out and no one is there to help, so Maple shelters it with her own body.",
+        "characters": [
+          "Maple"
+        ],
+        "visualState": "In the open field Maple is curled in a ring around the small iron lantern, her back to the blowing snow. Her breath puffs in the cold. The red ember glows back to orange. The lantern is not touched by nose or paw."
+      },
+      {
+        "pageNumber": 21,
+        "beat": "The last run",
+        "summary": "Maple picks up the lantern and runs, over the last field, through the open gate and up onto the porch bench, right beside the dark Home Lantern.",
+        "causeFromPrevious": "The ember is glowing again, so Maple gets up and runs the rest of the way home.",
+        "characters": [
+          "Maple"
+        ],
+        "visualState": "Night with a hint of pale sky. Maple runs across the last frosty field, through the gate and up onto the bench with the orange lantern in her mouth. The brass Home Lantern is still dark and frosted."
+      },
+      {
+        "pageNumber": 22,
+        "beat": "The Home Lantern is lit",
+        "summary": "Maple nudges open the Home Lantern's little door and tips the iron lantern. The ember rolls in, and the Home Lantern blazes up gold. The iron lantern is empty. Behind the hills the sun gets up.",
+        "causeFromPrevious": "Maple has reached the bench, so she can tip the ember into the lantern it came for.",
+        "characters": [
+          "Maple"
+        ],
+        "visualState": "Maple on the bench nudging the little brass door open with her nose. The Home Lantern burns gold. The empty iron lantern lies on the bench. Golden sunrise over the hills behind the house."
+      },
+      {
+        "pageNumber": 23,
+        "beat": "Pia finds the prints",
+        "summary": "Frost drips off the gate, and the front door swings open to warm air and a smell of toast. Pia steps out and spots paw prints going from the bench away toward the far mountains, and back. Maple is on the bench, fast asleep.",
+        "causeFromPrevious": "The Home Lantern is lit and the house is warm, so Pia wakes and comes out into the morning.",
+        "characters": [
+          "Maple",
+          "Pia"
+        ],
+        "visualState": "Golden sunrise. Frost melting and dripping from the gate, warm gold light from the Home Lantern. Pia in her cream nightgown, burgundy cardigan and gray woolen socks stands at the open door, looking at a line of paw prints in the thawing snow leading north to the far mountains and back. Maple is..."
+      },
+      {
+        "pageNumber": 24,
+        "beat": "Echo: spring night",
+        "summary": "One spring night the little iron lantern is back on its hook. Bramble sits on the gate, Fenn floats in the stream and Tansy has the whole roof to herself. Under the Home Lantern, Maple curls up tight, nose to tail. Huff, huff, huff.",
+        "causeFromPrevious": "The quest is done and the friends are still close, so the book ends as it began, with Maple on the bench.",
+        "characters": [
+          "Maple",
+          "Bramble",
+          "Fenn",
+          "Tansy"
+        ],
+        "visualState": "Spring night with stars, no snow, green grass and blossom. The Home Lantern glows gold. The iron lantern hangs on its low hook. Bramble sits on the gate, Fenn floats in a stream by the garden, Tansy is on the roof. Maple is curled nose to tail on the bench."
+      }
+    ],
+    "setup": {
+      "homeWorld": "A cozy home in a valley. Every night Maple the dog sleeps on the wooden bench on the front porch, right under the brass Home Lantern, which glows gold and makes the whole house warm and the porch smell of toast. Pia, one of the children at home, says goodnight to her there. A little empty iron lantern hangs on a low hook below. Far to the north, Ember Peak glows where the sun goes to sleep.",
+      "heroWant": "Maple loves her spot on the bench under the warm, toast-smelling Home Lantern. She wants everyone in the house warm and safe, and her place beneath the glow, where she curls up tight, nose to tail, and breathes huff, huff, huff all night.",
+      "innerNeed": "Loyalty. Maple must learn that keeping faith with her family means more than hurrying home. It means not turning back when she is lost, blown down the mountain or alone, and stopping to shelter the ember with her own body because getting it home matters more than getting home fast.",
+      "incitingIncident": "On the longest night of winter the Frost creeps down from the north, over the gate, up the path and onto the porch boards. The flame in the Home Lantern shrinks, flickers and goes out, and the smell of toast goes with it.",
+      "whyItMatters": "The Home Lantern is what warms Maple's family and her own bench. Without its flame the house grows cold, and Pia and the rest of the home are asleep inside with no idea.",
+      "whyTheHero": "Maple is the only one awake, and she is always the first to notice when something changes at home. Pia is asleep, and the house shows only a warm window, a coat and slippers. The easy fix is to light the lantern again, but no ordinary flame will do. Only an ember from Ember Peak can light it, and the empty iron lantern on the low hook is just right for carrying one.",
+      "decision": "On page 5 Maple sees the cold house and the dark lantern, and looks at the far orange glow to the north. She ears-up, lifts the iron lantern's handle off its hook in her mouth, looks back once at the dark porch and trots out through the gate onto the road north.",
+      "journeyStartsOnPage": 6,
+      "plants": [
+        "The little empty iron lantern on the low hook, open at the top like a bucket (page 2), pays off when it catches the ember on page 15 and is tipped into the Home Lantern on page 22",
+        "The smell of toast from the Home Lantern (page 2), pays off when a thin smell of toast leads Maple out of the Whispering Wood on page 8",
+        "The Home Lantern's little door (page 2), pays off when Maple nudges it open on page 22"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Everyday world",
+          "summary": "Every night Pia says goodnight to Maple on the porch bench, and Maple curls up tight, nose to tail, right under the glowing Home Lantern by the front door. She breathes huff, huff, huff all the way to morning.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Maple",
+            "Pia"
+          ],
+          "visualState": "Porch at night with stars. The brass Home Lantern glows gold above the wooden bench. Maple, a shaggy russet and white dog with a white blaze, four white paws and a green collar, is curled nose to tail on the bench. Pia, a small girl with light brown skin and a short black bob, in a long cream..."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "What the Home Lantern does",
+          "summary": "While the Home Lantern glows, the whole house is warm and the porch smells like toast. On a low hook below it hangs a little iron lantern, open at the top like a bucket, with nothing in it.",
+          "causeFromPrevious": "Maple sleeps under the lantern, so we see what its glow gives the house and what hangs beside it.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Close porch view. The brass Home Lantern with its little door glows gold. The small empty iron lantern hangs on the low hook. A coat on a hook and slippers by the door. Maple asleep on the bench in her green collar."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The rule of the world",
+          "summary": "Far to the north is a small orange light: Ember Peak, where the sun goes to sleep. Long ago one ember from there lit the Home Lantern. Nothing else can.",
+          "causeFromPrevious": "The Home Lantern's flame is precious, so we learn where it came from and why nothing else will replace it.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Wide starry night. The lit porch is small in the valley. Far to the north, beyond fields, dark pines, a silver river and a snowy stair of rocks, a small orange glow sits on a peak. Maple sleeps on the bench in the foreground."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "One day: the flame goes out",
+          "summary": "Then comes the longest night of winter. Frost creeps over the gate, up the path and onto the porch. The flame in the Home Lantern shrinks, flickers and goes out, and the smell of toast is gone too. Maple wakes with her ears up.",
+          "causeFromPrevious": "The longest night arrives, and the Frost creeps down from the north, just when Maple is asleep under the lantern.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Bright stars and moon. White frost covers the gate, path and porch boards. The brass Home Lantern is dark, its flame out. Maple wakes on the bench with ears up and her breath showing."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Maple chooses to go",
+          "summary": "Indoors Pia is asleep, and the house is growing cold. Maple is the only one awake to know. She looks north at the far orange glow, takes the little iron lantern by its handle, looks back once at the dark porch, and trots out through the gate.",
+          "causeFromPrevious": "The flame is out and the house is cooling, and no ordinary flame will do, so Maple decides to fetch a new ember herself.",
+          "characters": [
+            "Maple",
+            "Pia"
+          ],
+          "visualState": "Night. Through the window Pia sleeps in bed in her cream nightgown, with a coat on a hook and slippers by the door inside. Maple stands at the low hook with the iron lantern's handle in her mouth, looking back at the dark Home Lantern. The frosty gate is open ahead, and the road runs north under..."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Everyday world",
+          "summary": "Every night Pia says goodnight to Maple on the porch bench, and Maple curls up tight, nose to tail, right under the glowing Home Lantern by the front door. She breathes huff, huff, huff all the way to morning.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Maple",
+            "Pia"
+          ],
+          "visualState": "Porch at night with stars. The brass Home Lantern glows gold above the wooden bench. Maple, a shaggy russet and white dog with a white blaze, four white paws and a green collar, is curled nose to tail on the bench. Pia, a small girl with light brown skin and a short black bob, in a long cream..."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "What the Home Lantern does",
+          "summary": "While the Home Lantern glows, the whole house is warm and the porch smells like toast. On a low hook below it hangs a little iron lantern, open at the top like a bucket, with nothing in it.",
+          "causeFromPrevious": "Maple sleeps under the lantern, so we see what its glow gives the house and what hangs beside it.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Close porch view. The brass Home Lantern with its little door glows gold. The small empty iron lantern hangs on the low hook. A coat on a hook and slippers by the door. Maple asleep on the bench in her green collar."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The rule of the world",
+          "summary": "Far to the north is a small orange light: Ember Peak, where the sun goes to sleep. Long ago one ember from there lit the Home Lantern. Nothing else can.",
+          "causeFromPrevious": "The Home Lantern's flame is precious, so we learn where it came from and why nothing else will replace it.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Wide starry night. The lit porch is small in the valley. Far to the north, beyond fields, dark pines, a silver river and a snowy stair of rocks, a small orange glow sits on a peak. Maple sleeps on the bench in the foreground."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "One day: the flame goes out",
+          "summary": "Then comes the longest night of winter. Frost creeps over the gate, up the path and onto the porch. The flame in the Home Lantern shrinks, flickers and goes out, and the smell of toast is gone too. Maple wakes with her ears up.",
+          "causeFromPrevious": "The longest night arrives, and the Frost creeps down from the north, just when Maple is asleep under the lantern.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Bright stars and moon. White frost covers the gate, path and porch boards. The brass Home Lantern is dark, its flame out. Maple wakes on the bench with ears up and her breath showing."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Maple chooses to go",
+          "summary": "Indoors Pia is asleep, and the house is growing cold. Maple is the only one awake to know. She looks north at the far orange glow, takes the little iron lantern by its handle, looks back once at the dark porch, and trots out through the gate.",
+          "causeFromPrevious": "The flame is out and the house is cooling, and no ordinary flame will do, so Maple decides to fetch a new ember herself.",
+          "characters": [
+            "Maple",
+            "Pia"
+          ],
+          "visualState": "Night. Through the window Pia sleeps in bed in her cream nightgown, with a coat on a hook and slippers by the door inside. Maple stands at the low hook with the iron lantern's handle in her mouth, looking back at the dark Home Lantern. The frosty gate is open ahead, and the road runs north under..."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "First failed try: the circle",
+          "summary": "In the Whispering Wood snow hides the paths. Maple takes the widest gap between the pines and trots and trots, and comes to some paw prints. They are her own. She has gone in a circle. (Keep this page very short.)",
+          "causeFromPrevious": "Maple has left the gate and followed the road north over the fields, and now she enters the dark wood where snow has covered the paths.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Dark pines in deep snow, moonlight between the trunks. A ring of paw prints loops back on itself. Maple stops with drooping ears, holding the iron lantern by its handle in her mouth."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Meeting Bramble",
+          "summary": "Bramble the old owl, who has one stiff wing, hops out and looks into the empty lantern. \"Ember Peak,\" says Bramble. \"I know every path in this wood. Tonight I can't find one of them.\"",
+          "causeFromPrevious": "Maple is lost in her own circle, so a hopping owl comes to see who is there.",
+          "characters": [
+            "Maple",
+            "Bramble"
+          ],
+          "visualState": "Snowy wood. Bramble, a great grey owl as big as a small dog, with silver-grey feathers and a round white dish face, hops on the snow with one wing held a little stiff. He peers into Maple's empty iron lantern."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "The nose finds the way",
+          "summary": "Maple puts her nose up. Under the smell of pine is a thin smell of toast, just like the Home Lantern, blowing from Ember Peak. She follows it tree by tree, right out of the wood, with Bramble hopping behind.",
+          "causeFromPrevious": "Bramble cannot find a path, so Maple tries her nose and finds the smell she knows from home.",
+          "characters": [
+            "Maple",
+            "Bramble"
+          ],
+          "visualState": "Wood thinning toward open land. Maple leads with her nose raised and the lantern in her mouth. Bramble hops after her. A faint glow in the sky far ahead."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "Meeting Fenn",
+          "summary": "The Silver River is wide and dark. Stepping stones go all the way across, and some are slick with ice. Up pops Fenn the otter, dripping and grinning.",
+          "causeFromPrevious": "Following the toast smell out of the wood, Maple reaches the river that lies on the road north.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn"
+          ],
+          "visualState": "Wide calm dark river under stars. A line of stepping stones, some shining with ice. Fenn, a sleek dark brown otter with a cream chest and long white whiskers, pops up grinning at the bank. Maple and Bramble stand on the bank."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "The leap across",
+          "summary": "Fenn swims ahead and slaps his tail on every stone with no ice. Slap, leap. Slap, leap. Maple lands on the far bank. Bramble flaps over, and Fenn comes along too.",
+          "causeFromPrevious": "Maple cannot tell which stones are icy, so Fenn marks the safe ones and she leaps.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn"
+          ],
+          "visualState": "Maple mid-leap over the calm river with the lantern in her mouth. Fenn's tail slaps a dry stone. Bramble flaps across. The far bank has snowy rocks behind it."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "Second failed try: the Wind Stair",
+          "summary": "The Wind Stair is a steep zigzag of snowy rocks with a storm blowing down it. Maple runs straight up. The wind pushes, and she slides all the way back down on her bottom.",
+          "causeFromPrevious": "Across the river, the next stretch of the road north is the steep Wind Stair, so Maple charges up it.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn"
+          ],
+          "visualState": "Steep zigzag of snowy rocks, a loud but harmless storm blowing snow downhill. Maple sliding on her bottom with the lantern held tight. Bramble and Fenn watch at the bottom."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Meeting Tansy",
+          "summary": "A red squirrel pokes her head out of a tiny hole in the snow. This is Tansy. \"Wait till it blows itself out,\" she says. \"I'd ask you in, but my hole fits one squirrel.\"",
+          "causeFromPrevious": "Maple has slid back down the stair, right to where Tansy lives.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn",
+            "Tansy"
+          ],
+          "visualState": "Storm blowing on the lower Wind Stair. Tansy, a little red squirrel with tufted ears, a fluffy russet tail and a white tummy, peeks from a small hole in the snow. Maple, Bramble and Fenn gather in the wind."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "The snug hole",
+          "summary": "Maple looks at Tansy's hole and starts to dig a bigger one. In squash all four of them. Fenn is very wet and Bramble is mostly feathers. \"Cozy,\" says Tansy, from somewhere underneath. Maple breathes huff, huff, huff, and the hole grows warm.",
+          "causeFromPrevious": "The hole is too small, so Maple digs it bigger so they can all wait out the storm together.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn",
+            "Tansy"
+          ],
+          "visualState": "Inside a big snow hole, four animals squashed together. Tansy's tail pokes out from underneath. Fenn is wet, Bramble is fluffed up, Maple's white paws are dug in. The iron lantern rests beside Maple. The storm is loud outside, but everyone looks snug."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "The sleeping sun",
+          "summary": "The storm stops. Under the stars all four climb to the top of Ember Peak. There lies the great golden sun, fast asleep in a nest of glowing embers, snoring a little.",
+          "causeFromPrevious": "The storm blows itself out, so Maple and her friends can climb the stair at last.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn",
+            "Tansy"
+          ],
+          "visualState": "Clear starry night at a snowy summit. A great golden sun is curled asleep in a nest of glowing embers. Maple, Bramble, Fenn and Tansy stand at the edge of the nest."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "The ember",
+          "summary": "On quiet feet Maple goes up to the nest and lays the little iron lantern on its side. One small ember rolls in. Maple lifts the handle, and the lantern glows orange.",
+          "causeFromPrevious": "The sun is found, so Maple does what the lantern was brought for.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn",
+            "Tansy"
+          ],
+          "visualState": "Maple leans close to the nest and lays the iron lantern on its side. A single ember rolls in, and the lantern glows orange. Only the lantern touches the ember, never her nose or paw. The sun sleeps on and the friends watch."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Down the Wind Stair",
+          "summary": "Going down the Wind Stair, Fenn slides on a wet belly and everyone slides after, Maple with her lantern held high. At the bottom Tansy stops. This is her home, so she waves her tail goodbye.",
+          "causeFromPrevious": "With the ember in the lantern, the only way home is the same road, so they go back down the stair.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn",
+            "Tansy"
+          ],
+          "visualState": "Calm night, moonlit snowy zigzag. Fenn slides on his belly, Bramble hops, and Maple carries the glowing iron lantern by the handle. At the bottom Tansy flicks her tail in a wave beside her hole."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Back over the river",
+          "summary": "At the Silver River the ember shines on the stones, and Maple can see for herself which ones are icy. Leap, leap, leap. Fenn stays in the river and waves a wet paw.",
+          "causeFromPrevious": "The ember gives light to see the stones, so Maple can cross without help, and the river is Fenn's home.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn"
+          ],
+          "visualState": "Orange lantern light falls on the stepping stones, with the icy ones glittering. Maple mid-leap, Bramble flapping beside her. Fenn waves from the water."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "Bramble says goodbye",
+          "summary": "In the Whispering Wood the ember lights up Maple's own paw prints, and they lead back to the edge of the trees. Bramble's stiff wing is tired. \"The rest is yours,\" says Bramble.",
+          "causeFromPrevious": "The ember light shows the old prints, so the way out is clear, and Bramble's stiff wing can go no farther.",
+          "characters": [
+            "Maple",
+            "Bramble"
+          ],
+          "visualState": "Pine wood at night. The orange lantern light picks out a trail of paw prints in the snow leading out of the trees. Bramble rests on the snow with his stiff wing drooping, and Maple looks back at him."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "Alone, and the ember fades",
+          "summary": "Maple runs on alone over the wide white fields. The house is small and dark, far ahead. Wind blows snow into the open lantern, and the ember fades from orange to one tiny red dot.",
+          "causeFromPrevious": "With Bramble gone, Maple must run the last stretch alone, and the wind blows into the lantern, which is open at the top.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Wide white moonlit fields. The small dark house with a faint window shows far ahead. Snow blows. Maple carries the lantern, whose glow has shrunk to a tiny red dot."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "The heart: curling around the ember",
+          "summary": "Maple stops and sets the lantern down in the snow. She curls up tight around it, nose to tail, with her back to the wind. Huff, huff, huff. The red dot grows, and glows orange again.",
+          "causeFromPrevious": "The ember is almost out and no one is there to help, so Maple shelters it with her own body.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "In the open field Maple is curled in a ring around the small iron lantern, her back to the blowing snow. Her breath puffs in the cold. The red ember glows back to orange. The lantern is not touched by nose or paw."
+        },
+        {
+          "pageNumber": 21,
+          "beat": "The last run",
+          "summary": "Maple picks up the lantern and runs, over the last field, through the open gate and up onto the porch bench, right beside the dark Home Lantern.",
+          "causeFromPrevious": "The ember is glowing again, so Maple gets up and runs the rest of the way home.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Night with a hint of pale sky. Maple runs across the last frosty field, through the gate and up onto the bench with the orange lantern in her mouth. The brass Home Lantern is still dark and frosted."
+        },
+        {
+          "pageNumber": 22,
+          "beat": "The Home Lantern is lit",
+          "summary": "Maple nudges open the Home Lantern's little door and tips the iron lantern. The ember rolls in, and the Home Lantern blazes up gold. The iron lantern is empty. Behind the hills the sun gets up.",
+          "causeFromPrevious": "Maple has reached the bench, so she can tip the ember into the lantern it came for.",
+          "characters": [
+            "Maple"
+          ],
+          "visualState": "Maple on the bench nudging the little brass door open with her nose. The Home Lantern burns gold. The empty iron lantern lies on the bench. Golden sunrise over the hills behind the house."
+        },
+        {
+          "pageNumber": 23,
+          "beat": "Pia finds the prints",
+          "summary": "Frost drips off the gate, and the front door swings open to warm air and a smell of toast. Pia steps out and spots paw prints going from the bench away toward the far mountains, and back. Maple is on the bench, fast asleep.",
+          "causeFromPrevious": "The Home Lantern is lit and the house is warm, so Pia wakes and comes out into the morning.",
+          "characters": [
+            "Maple",
+            "Pia"
+          ],
+          "visualState": "Golden sunrise. Frost melting and dripping from the gate, warm gold light from the Home Lantern. Pia in her cream nightgown, burgundy cardigan and gray woolen socks stands at the open door, looking at a line of paw prints in the thawing snow leading north to the far mountains and back. Maple is..."
+        },
+        {
+          "pageNumber": 24,
+          "beat": "Echo: spring night",
+          "summary": "One spring night the little iron lantern is back on its hook. Bramble sits on the gate, Fenn floats in the stream and Tansy has the whole roof to herself. Under the Home Lantern, Maple curls up tight, nose to tail. Huff, huff, huff.",
+          "causeFromPrevious": "The quest is done and the friends are still close, so the book ends as it began, with Maple on the bench.",
+          "characters": [
+            "Maple",
+            "Bramble",
+            "Fenn",
+            "Tansy"
+          ],
+          "visualState": "Spring night with stars, no snow, green grass and blossom. The Home Lantern glows gold. The iron lantern hangs on its low hook. Bramble sits on the gate, Fenn floats in a stream by the garden, Tansy is on the roof. Maple is curled nose to tail on the bench."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built adventure that follows the approved plan closely and keeps Maple a true dog. A few small wording slips remain: a possible contradiction with the journey's one night, a repeated \"I know every\" line, and a few lines that need tidying.",
+        "issues": [
+          {
+            "page": 21,
+            "problem": "The sky is said to be growing pale before the sun rises on page 22, but the plan keeps the whole journey one long night with stars until the sun comes up at the end. It could confuse the night-long rule.",
+            "fix": "Cut the pale-sky sentence. End the page on Maple beside the dark Home Lantern.",
+            "severity": "major"
+          },
+          {
+            "page": 9,
+            "problem": "Fenn says \"I know every stone,\" echoing Bramble's \"I know every path.\" The repeat makes Fenn sound like a copy, and it may feed the listener's page 7 confusion about Bramble's claim.",
+            "fix": "Change Fenn's line to something like \"Looking for the way across? Follow my tail.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 7,
+            "problem": "Bramble says \"Ember Peak\" when he looks in the lantern. It is not clear how he knows where Maple is going, and the empty lantern is the only clue.",
+            "fix": "Keep the event. Add a plain beat first, such as \"Bramble peered into the empty lantern and looked north at the orange glow.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "Fenn's line \"I wouldn't miss this\" adds a motive the plan does not have for why he comes along.",
+            "fix": "Cut the quoted line. Leave \"Bramble flapped over, and Fenn came along too.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 16,
+            "problem": "Page 12 says Tansy lives on the Wind Stair, and page 16 says the bottom is her home. Page 12 also shows her hole in the snow, so the listener may not follow why she stops at the bottom.",
+            "fix": "Make page 12 say her hole is at the foot of the Wind Stair. Then \"This was her home\" on page 16 holds.",
+            "severity": "minor"
+          },
+          {
+            "page": 23,
+            "problem": "Pia wakes and steps out, but the plan has the door swing open with no one shown, and the plan lets nobody in the house be seen as a person. The listener also asks why the paw prints go to the far mountains.",
+            "fix": "Remove Pia stepping out. Keep the open door and the warm toast air. Say the prints \"ran from the bench to the far mountains and back\" without adding a reason.",
+            "severity": "major"
+          },
+          {
+            "page": 4,
+            "problem": "The listener cannot tell why the flame went out. The frost creeping over the porch is shown, but the words do not link it to the flame.",
+            "fix": "Say plainly that the Frost crept in and the flame shrank and went out, keeping the Frost slow and gentle.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Maple wanted to get fire from Ember Peak to relight the Home Lantern and warm the house.\nWhat went wrong: On the longest night of winter the Home Lantern's flame went out and the house grew cold. Why: not said\nTries: Maple trotted through the Whispering Wood by the widest gap between the pines. (failed: She walked in a circle because snow hid the paths.); Bramble the owl offered help, saying he knew every path. (failed: He said he couldn't find any path that night, so Maple followed the toast smell instead.); Maple ran straight up the Wind Stair. (failed: The storm wind pushed her back and she slid down.); Maple carried the ember across the fields. (failed: Wind blew snow into the open lantern and the ember faded to a tiny red dot.)\nSolved: Maple followed the toast smell, Fenn showed the safe stones, everyone waited out the storm in a hole, she took an ember, warmed it back to orange with her breath and body, and put it in the Home Lantern.\nEnding: The Home Lantern blazed gold, the sun rose, Pia found a warm house, and in spring Maple and her friends were safe at home.\nConfusing: page 2: Why is there a little empty iron lantern hanging there? | page 3: How did an ember from the mountain light the lantern long ago, and why can no other flame be used? | page 4: Why did the flame go out on the longest night? | page 5: How did Maple know she should fetch a flame from Ember Peak, and why didn't she wake Pia? | page 7: Why does Bramble say he knows every path and then say he can't find one? | page 7: Why does Bramble say 'Ember Peak' when he looks in the lantern? How did he know where she was going? | page 10: Why did Bramble and Fenn decide to come along? | page 14: Why is the sun a great golden thing asleep in a nest on the mountain, and why is it safe to take an ember? | page 16: How did the sun stay asleep and then get up later? Why does Tansy stop at the bottom when her home is on the Wind Stair? | page 23: How did Pia wake up, and did she know what Maple did",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-set-up story that follows the plan closely, and the retelling catches nearly everything. A few small issues remain: the listener reads the fading ember as a third failed try, Pia's night visit is a detail the plan doesn't have, and some lines explain more than the plan does.",
+        "issues": [
+          {
+            "page": 19,
+            "problem": "The listener counted the fading ember as a third failed try, when the story allows only two. The page has no clear sense of a problem with no easy answer.",
+            "fix": "Tell the fading as a worry, not a try: the wind blows snow in and the ember dims to one red dot. Do not show Maple trying and failing to fix it here.",
+            "severity": "minor"
+          },
+          {
+            "page": 17,
+            "problem": "\"because it was his home\" is a motive the plan does not have for Fenn staying. It also repeats the same tidy reason given for Tansy on page 16.",
+            "fix": "Cut the reason and say only that Fenn stays in the river and waves a wet paw.",
+            "severity": "minor"
+          },
+          {
+            "page": 16,
+            "problem": "\"This was her home, so she waved\" explains Tansy's goodbye. The plan only says she stops at the bottom and waves her tail, and the page adds a motive.",
+            "fix": "Say only that Tansy stops at the bottom and waves her fluffy tail goodbye.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "The listener was unsure whether all three friends climbed the peak. The page says \"all four climbed\", which follows the plan, but Tansy's share is not clear.",
+            "fix": "Keep \"all four\" and name them briefly: Maple, Bramble, Fenn and Tansy climb together as the storm stops.",
+            "severity": "minor"
+          },
+          {
+            "page": 1,
+            "problem": "Pia comes out each night to say goodnight, which the plan does not have. It also puts a person's face on the porch, against the no-grown-up rule, though Pia is a child so this is only a gentle note.",
+            "fix": "Keep Pia, but do not let her crowd the opening. Open with Maple on the bench under the Home Lantern, with Pia's goodnight as a short aside.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.9,
+        "retelling": "Wanted: Maple wanted to get fire back for the Home Lantern so the house would be warm again.\nWhat went wrong: The Frost came on the longest night and put out the Home Lantern's flame, and the house began to get cold. Why: The Frost crept down from the north on the longest night of winter; why it came is not said.\nTries: Maple chose the widest gap between the pines and trotted through the Whispering Wood. (failed: Snow hid the paths and she went in a circle.); Maple ran straight up the Wind Stair in the storm. (failed: The wind pushed her and she slid back down.); Maple carried the ember home across the fields. (failed: Snow blew into the open lantern and the ember faded to a tiny red dot.)\nSolved: Maple followed the toast smell, Fenn showed the safe stones, they waited out the storm in Tansy's hole, and she took an ember from the sleeping sun, then warmed the fading ember with her breath and body.\nEnding: She lit the Home Lantern with the ember, the house grew warm, Pia found the paw prints, and Maple slept on the bench while her friends stayed near.\nConfusing: page 3: Where the sun goes to sleep on a mountain? And why would no other flame do for the Home Lantern? | page 4: What is the Frost? Is it a creature or just cold? Why did it come? | page 5: Why does Maple take the empty iron lantern? How does she know what to do? | page 7: Why can't Bramble find the path when he knows every one? Why does he join Maple? | page 8: How can Maple smell toast from the far mountain when the Home Lantern's toast smell is gone? | page 9: Why does Fenn the otter just turn up and help? Why is he so sure of the ice? | page 11: Why does Maple run straight up in a storm when she's just been stopped by slippery places? Why does she carry the lantern in her mouth? | page 14: Is the sun really a big golden animal asleep on the mountain? Why doesn't it wake? | page 14: Did Bramble, Fenn and Tansy all come up the mountain? Tansy only offered shelter. | page 16: Why does Tansy go back down wi",
+        "round": "rewrite"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built draft that follows the plan closely and the retelling caught nearly everything. A few small polish points remain: a stray clothing description, a rule-like line, and one place that nearly hints at the later turn.",
+        "issues": [
+          {
+            "page": 23,
+            "problem": "Pia's full outfit (nightgown, cardigan, socks) is listed like a catalogue. It slows the joyful moment and the listener asked why it was there.",
+            "fix": "Keep Pia opening the door, but trim the clothing list to something light, like 'in her cozy socks', or cut it.",
+            "severity": "minor"
+          },
+          {
+            "page": 3,
+            "problem": "'No other flame would do' states the world rule flatly, and the listener asked why. The plan gives it as a simple fact, so it only needs to sound like story.",
+            "fix": "Tell it as a fact of the tale, for example 'Only an ember from there could light it,' keeping the meaning without sounding like a stated rule.",
+            "severity": "minor"
+          },
+          {
+            "page": 1,
+            "problem": "Pia's goodnight is added at the end of a packed first page. It is not in the approved plan for this page and appears as an afterthought.",
+            "fix": "Fold it in earlier as a small moment, for example 'After Pia said goodnight, Maple curled up...', so the page reads smoothly.",
+            "severity": "minor"
+          },
+          {
+            "page": 18,
+            "problem": "'Maple looked back at him once' repeats the page 5 look-back gesture and slightly blurs the parting. The page ends on a soft beat rather than on Bramble's line.",
+            "fix": "End on Bramble's 'The rest is yours,' followed by a short clear action like Maple's ears going up and her running on.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.9,
+        "retelling": "Wanted: Maple wanted to get the Home Lantern lit again so the house would be warm.\nWhat went wrong: The Frost crept down and put out the flame in the Home Lantern, so the house got cold. Why: It was the longest night of winter and the Frost crept down from the north; why the Frost came is not said.\nTries: Maple trotted through the Whispering Wood by the widest gap between the pines. (failed: Snow hid the paths and she went in a circle.); Maple ran straight up the Wind Stair in the storm. (failed: The wind pushed her and she slid back down.); On the way home, Maple ran over the fields with the ember in the lantern. (failed: Snow blew into the open lantern and the ember nearly went out.)\nSolved: Maple followed the toast smell to Ember Peak with friends' help, took an ember in the iron lantern, kept it alive by curling around it, and tipped it into the Home Lantern.\nEnding: The Home Lantern blazed gold, the house grew warm, Pia woke to toast smell, and in spring Maple and her friends were back safe.\nConfusing: page 3: Why would no other flame do for the Home Lantern? | page 4: What is the Frost, and why did it come and put out the flame? | page 5: Why did Maple take the little iron lantern, and how did she know to go to Ember Peak? | page 7: Why does Bramble say he can't find any path when he knows every one? And why did his wing look stiff? | page 8: Why does Ember Peak smell like toast when the sun is sleeping there? | page 13: How did Maple dig a hole big enough for four animals, including a wet otter and a big owl? | page 14: Why is the sun a great golden thing sleeping in a nest, when the sun is also in the sky? | page 15: Why didn't the ember burn the iron lantern or Maple, and why keep her nose back? | page 22: How did the sun get up now, and is it because of the ember? It says it got up behind the hills but not why. | page 23: How did Pia see paw prints running to the far mountains when Maple only went as far as the peak, and why was the description of her clot",
+        "round": "final"
+      }
+    ],
+    "wordsNote": null,
+    "coverScene": {
+      "action": "Maple stands bravely on four paws on the snowy road facing right, head high, carrying the small iron lantern by its handle in her mouth. Bramble, Fenn and Tansy stand on the road just behind her, all in view. Far behind at the left is the small house with its lit doorway, where Pia stands.",
+      "characters": [
+        "Maple (a dog)",
+        "Bramble (a great grey owl, as big as a small dog)",
+        "Fenn (a river otter)",
+        "Tansy (a little red squirrel)",
+        "Pia (a girl)"
+      ],
+      "setting": "A snowy road under a starry night sky, a small orange glow on a faraway mountain at the right.",
+      "mood": "brave, joyful, epic",
+      "framing": "wide, all characters fully in view, Maple in front",
+      "mustShow": [
+        "Maple on four paws with the iron lantern in her mouth",
+        "Bramble, Fenn and Tansy whole",
+        "the far orange glow on the mountain"
+      ],
+      "continuity": "Night with stars; snowy ground.",
+      "place": "",
+      "plan": {
+        "lines": [
+          "Maple: carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else.",
+          "Pia: wears her usual outfit from the character sheet: long cream nightgown, burgundy knitted cardigan and gray woolen socks."
+        ],
+        "away": [],
+        "changed": []
+      }
+    },
+    "storySummary": "Maple, the family's shaggy russet and white dog, sleeps every night on the porch bench under the brass Home Lantern. On the longest night of winter the slow, quiet Frost creeps over the porch and the Home Lantern's flame goes out, and only Maple wakes to know. She takes the small iron lantern in her mouth and follows the one road north. She gets help from Bramble the owl in the Whispering Wood, Fenn the otter at the Silver River and Tansy the squirrel on the Wind Stair. She gets one ember from the sleeping sun on Ember Peak. Going home, Bramble and Fenn stay behind and Maple runs the last stretch alone. The wind nearly puts out the ember, but she curls up around it and it glows again. She tips it into the Home Lantern, the sun rises, the frost melts, and Pia wakes to a warm house.",
+    "artText": {
+      "1": "Every night Maple slept on the porch bench, right under the Home Lantern, the brass lantern by the front door that glowed gold. She curled up tight, nose to tail, and breathed huff, huff, huff, all the way to morning. Pia always said goodnight to her first.",
+      "2": "Behind its little brass door, the flame in the Home Lantern glowed, so the whole house was warm and the porch smelled like toast. A coat hung on a hook by the door, with slippers beside it. Below the lantern, on a low hook, hung a little iron lantern, open at the top like a bucket, with nothing in it.",
+      "3": "Far to the north, past the fields, a small orange light glowed on a faraway mountain. That was Ember Peak, where the sun went to sleep. Long ago, one ember from there had lit the Home Lantern. No other flame would do.",
+      "4": "Then came the longest night of winter. The Frost, slow and quiet, crept down from the north. It crept over the gate, up the path and onto the porch, and the flame in the Home Lantern shrank, flickered and went out. The smell of toast was gone too. Maple woke with her ears up, her breath making little clouds.",
+      "5": "Indoors, Pia was fast asleep, and the house was growing cold. Maple was the only one awake to know. She looked north at the far orange glow. Then she lifted the little iron lantern off its hook by the handle, looked back once at the dark porch, and trotted out through the gate.",
+      "6": "In the Whispering Wood, snow hid every path. Maple chose the widest gap between the pines and trotted and trotted. Then she stopped. There were paw prints in the snow. They were her own. She had gone in a circle.",
+      "7": "A great grey owl, as big as a small dog, hopped out from behind a tree, one wing held a little stiff. This was Bramble. He peered into the empty lantern, then looked north at the orange glow. \"Ember Peak,\" he said. \"I know every path in this wood. Tonight I can't find one of them.\"",
+      "8": "Maple put her nose up. Under the smell of pine was a thin smell of toast, just like the Home Lantern, blowing from Ember Peak. Maple knew the smell of home. She followed it tree by tree, right out of the wood, with Bramble hopping behind.",
+      "9": "The Silver River was wide and dark. Stepping stones went all the way across, but some were slick with ice, and Maple could not tell which. Up popped Fenn the otter, dripping and grinning. \"Looking for the way across?\" he said. \"Follow my tail.\"",
+      "10": "Fenn swam ahead and slapped his tail on every stone with no ice. Slap, leap. Slap, leap. Maple landed on the far bank with the lantern still in her mouth. Bramble flapped over, and Fenn came along too.",
+      "11": "The Wind Stair was a steep zigzag of snowy rocks, with a loud storm blowing down it. Maple ran straight up. The wind pushed and pushed, and she slid all the way back down on her bottom, the lantern held tight. Bramble and Fenn hurried to her.",
+      "12": "A red squirrel poked her head out of a tiny hole in the snow at the foot of the Wind Stair. This was Tansy, and the hole was her home. \"Wait till it blows itself out,\" she said, flicking her tail. \"I'd ask you in, but my hole fits one squirrel.\"",
+      "13": "Maple looked at Tansy's hole and began to dig a bigger one. In squashed all four of them. Fenn was very wet. Bramble was mostly feathers. Maple breathed huff, huff, huff, and the hole grew warm. \"Cozy,\" said Tansy, from somewhere underneath.",
+      "14": "The storm stopped. Under the stars, Maple, Bramble, Fenn and Tansy climbed to the top of Ember Peak together. There lay the great golden sun, fast asleep in a nest of glowing embers, snoring a little.",
+      "15": "On quiet feet, Maple went up to the nest and laid the little iron lantern on its side, keeping her nose well back. One small ember rolled in. Maple lifted the handle, and the lantern glowed orange.",
+      "16": "Going down the Wind Stair, Fenn slid on his wet belly and everyone slid after him, Maple with her lantern held high. At the bottom, Tansy stopped and waved her fluffy tail goodbye.",
+      "17": "At the Silver River, the ember shone on the stones, and Maple could see for herself which ones were icy. Leap, leap, leap. Fenn stayed in the river and waved a wet paw.",
+      "18": "In the Whispering Wood, the ember lit up Maple's own paw prints, and they led back to the edge of the trees. There Bramble stopped. His stiff wing was tired. \"The rest is yours,\" he said. Maple looked back at him once.",
+      "19": "Maple ran on alone over the wide white fields. The house was small and dark, far ahead. Wind blew snow into the open lantern, and the ember faded from orange to one tiny red dot.",
+      "20": "Maple stopped and set the lantern down in the snow. She curled up tight around it, nose to tail, with her back to the wind. Huff, huff, huff. Slowly the red dot grew, and it glowed orange again.",
+      "21": "Maple picked up the lantern by its handle and ran. Over the last field she went, through the open gate and up onto the porch bench, right beside the dark Home Lantern.",
+      "22": "Maple nudged open the Home Lantern's little door with her nose and tipped the iron lantern. The ember rolled in, and the Home Lantern blazed up gold. The iron lantern was empty. Behind the hills, the sun got up.",
+      "23": "Frost dripped off the gate. Pia opened the front door to warm air and a smell of toast. In her cream nightgown, burgundy cardigan and gray woolen socks, she looked at the paw prints that ran from the bench to the far mountains and back. Maple lay on the bench, fast asleep.",
+      "24": "One spring night, the little iron lantern hung on its hook again. Bramble sat on the gate, Fenn floated in the stream and Tansy had the whole roof to herself. Under the Home Lantern, Maple curled up tight, nose to tail. Huff, huff, huff."
+    },
+    "set": {
+      "world": "A valley in deep winter on one long starry night: soft deep white snow with blue shadows, dark green pines, grey snowy rocks, and a wide dark silver river. The sky is deep blue-black with many stars and a pale moon. Warm gold lamplight and the small orange ember glow are the only warm colors until the golden sunrise. The land never looks like green grass, daylight or sunshine before the sunrise. The last page is a soft spring night with fresh green grass and no snow.",
+      "places": [
+        {
+          "id": "porch",
+          "name": "the porch",
+          "indoor": false,
+          "layout": "Seen from the front and a little to the side, the porch runs left to right. At far left is a small window. Right of it is the cream front door, with a coat on a hook and slippers beside it. The brass Home Lantern with its little door hangs just right of the door, above a long wooden bench. A small iron lantern hangs on a low hook below the Home Lantern. Right of the bench are the porch steps, then a low wooden gate with the road running right. A little stream curls by the gate's right side.",
+          "spots": [
+            {
+              "id": "doorway",
+              "at": "in the open front doorway at the far left"
+            },
+            {
+              "id": "bench",
+              "at": "on the wooden bench right of the door, under the Home Lantern"
+            },
+            {
+              "id": "porch-step",
+              "at": "at the top of the porch steps, right of the bench"
+            },
+            {
+              "id": "gate",
+              "at": "at the low wooden gate, right of the steps"
+            }
+          ]
+        },
+        {
+          "id": "whispering-wood",
+          "name": "the Whispering Wood",
+          "indoor": false,
+          "layout": "Seen from the side and a little above, the snowy road runs left to right through tall dark pines as big as houses next to the hero. Deep snow hides every path. The pines stand close on the left, crowd in the middle, and thin out on the right. Snow-laden branches hang over the way.",
+          "spots": [
+            {
+              "id": "wood-entry",
+              "at": "at the left edge of the trees by the first tall pine"
+            },
+            {
+              "id": "wood-middle",
+              "at": "in the middle among the crowded pines"
+            },
+            {
+              "id": "wood-far-edge",
+              "at": "at the right edge of the trees where the pines thin out"
+            }
+          ]
+        },
+        {
+          "id": "silver-river",
+          "name": "the Silver River",
+          "indoor": false,
+          "layout": "Seen from the side and a little above, a snowy near bank lies at the left. A wide dark silver river flows across the middle, calm and smooth. A line of flat grey stepping stones runs left to right across it, with a few icy-looking ones among them. A snowy far bank lies at the right with pines behind.",
+          "spots": [
+            {
+              "id": "near-bank",
+              "at": "on the snowy bank at the left, by the first stone"
+            },
+            {
+              "id": "stones",
+              "at": "on the stepping stones in the middle of the river"
+            },
+            {
+              "id": "far-bank",
+              "at": "on the snowy bank at the right, past the last stone"
+            }
+          ]
+        },
+        {
+          "id": "wind-stair",
+          "name": "the Wind Stair",
+          "indoor": false,
+          "layout": "Seen from the side and a little above, a steep zigzag of snowy grey rocks climbs from the low left foot up to the right, each turn a little higher than the last. Flat deep snow lies at the foot. The top is lost in blowing snow. The rocks are taller than the hero.",
+          "spots": [
+            {
+              "id": "stair-foot",
+              "at": "on flat snow at the foot of the stair at the left"
+            },
+            {
+              "id": "stair-slope",
+              "at": "on the first snowy zigzag of rocks, right of the foot"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "name": "Home Lantern",
+          "look": "a brass lantern with a little brass door, about as big as Maple's whole head",
+          "place": "porch",
+          "fromPage": 1,
+          "untilPage": 0
+        },
+        {
+          "name": "iron lantern",
+          "look": "a small black iron lantern with a handle, open at the top like a bucket, about the size of Maple's head",
+          "place": "porch",
+          "fromPage": 2,
+          "untilPage": 0
+        }
+      ],
+      "platePlace": "porch",
+      "states": [
+        {
+          "subject": "the sky",
+          "aspect": "sky",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "clear starry winter night with a pale moon",
+              "because": "all the way to morning"
+            },
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "the longest night of winter, cold and still, many stars and moonlight",
+              "because": "the longest night of winter"
+            },
+            {
+              "page": 11,
+              "spot": "",
+              "facing": "",
+              "value": "the loud storm with wind blowing snow down the Wind Stair, a few stars above",
+              "because": "a loud storm blowing down it"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "the storm is over, clear sky full of stars and moonlight",
+              "because": "The storm stopped"
+            },
+            {
+              "page": 22,
+              "spot": "",
+              "facing": "",
+              "value": "golden sunrise glowing behind the hills, stars fading",
+              "because": "the sun got up"
+            },
+            {
+              "page": 24,
+              "spot": "",
+              "facing": "",
+              "value": "soft spring night with stars, no snow, green grass",
+              "because": "One spring night"
+            }
+          ]
+        },
+        {
+          "subject": "the Home Lantern",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "lit, glowing gold behind its little brass door",
+              "because": "glowed gold"
+            },
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "dark and cold, no flame and no glow, frost on its brass",
+              "because": "went out"
+            },
+            {
+              "page": 22,
+              "spot": "",
+              "facing": "",
+              "value": "blazing bright gold, its little door open",
+              "because": "blazed up gold"
+            }
+          ]
+        },
+        {
+          "subject": "the Frost",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "a thin silver frost creeping over the gate, the path and the porch",
+              "because": "crept over the gate"
+            },
+            {
+              "page": 23,
+              "spot": "",
+              "facing": "",
+              "value": "melting, dripping off the gate",
+              "because": "Frost dripped off the gate"
+            },
+            {
+              "page": 24,
+              "spot": "",
+              "facing": "",
+              "value": "gone",
+              "because": "One spring night"
+            }
+          ]
+        },
+        {
+          "subject": "the iron lantern",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "empty and dark",
+              "because": "with nothing in it"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "glowing orange with the ember inside",
+              "because": "the lantern glowed orange"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "the glow faded to one tiny red dot",
+              "because": "faded from orange to one tiny red dot"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "glowing orange again",
+              "because": "it glowed orange again"
+            },
+            {
+              "page": 22,
+              "spot": "",
+              "facing": "",
+              "value": "empty and dark",
+              "because": "The iron lantern was empty"
+            }
+          ]
+        },
+        {
+          "subject": "the iron lantern",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "porch",
+              "facing": "",
+              "value": "hanging on its low hook below the Home Lantern",
+              "because": "on a low hook"
+            },
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "carried by its handle in Maple's mouth",
+              "because": "lifted the little iron lantern off its hook"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "lifted by its handle in Maple's mouth at the edge of the sun's nest",
+              "because": "Maple lifted the handle"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "set down in the snow, Maple curled around it",
+              "because": "set the lantern down in the snow"
+            },
+            {
+              "page": 21,
+              "spot": "",
+              "facing": "",
+              "value": "carried by its handle in Maple's mouth",
+              "because": "picked up the lantern by its handle"
+            },
+            {
+              "page": 22,
+              "spot": "bench",
+              "facing": "",
+              "value": "held by its handle in Maple's mouth, tipped over the open little door of the Home Lantern",
+              "because": "tipped the iron lantern"
+            },
+            {
+              "page": 23,
+              "spot": "bench",
+              "facing": "",
+              "value": "set down on the bench beside Maple",
+              "because": "Maple lay on the bench"
+            },
+            {
+              "page": 24,
+              "spot": "porch",
+              "facing": "",
+              "value": "hanging on its low hook again",
+              "because": "hung on its hook again"
+            }
+          ]
+        },
+        {
+          "subject": "Maple",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "bench",
+              "facing": "",
+              "value": "on the wooden bench right under the Home Lantern",
+              "because": "slept on the porch bench"
+            },
+            {
+              "page": 5,
+              "spot": "gate",
+              "facing": "right",
+              "value": "at the gate, heading out north",
+              "because": "trotted out through the gate"
+            },
+            {
+              "page": 6,
+              "spot": "wood-middle",
+              "facing": "right",
+              "value": "among the pines, standing on her own circle of paw prints",
+              "because": "trotted and trotted"
+            },
+            {
+              "page": 8,
+              "spot": "wood-far-edge",
+              "facing": "right",
+              "value": "at the right edge of the wood, just right of Bramble",
+              "because": "right out of the wood"
+            },
+            {
+              "page": 9,
+              "spot": "near-bank",
+              "facing": "right",
+              "value": "on the near bank, just right of Bramble",
+              "because": "Maple could not tell which"
+            },
+            {
+              "page": 10,
+              "spot": "far-bank",
+              "facing": "right",
+              "value": "on the far bank, between Bramble and Fenn",
+              "because": "landed on the far bank"
+            },
+            {
+              "page": 11,
+              "spot": "stair-foot",
+              "facing": "right",
+              "value": "sitting at the foot of the stair, just right of Bramble and Fenn",
+              "because": "slid all the way back down"
+            },
+            {
+              "page": 13,
+              "spot": "wind-stair",
+              "facing": "",
+              "value": "squashed in the new hole she dug at the foot of the stair",
+              "because": "In squashed all four of them"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "right",
+              "value": "on the snowy top of Ember Peak, in front of the others",
+              "because": "climbed to the top of Ember Peak"
+            },
+            {
+              "page": 16,
+              "spot": "stair-slope",
+              "facing": "left",
+              "value": "sliding down the stair, last in the line",
+              "because": "Going down the Wind Stair"
+            },
+            {
+              "page": 17,
+              "spot": "stones",
+              "facing": "left",
+              "value": "leaping over the stepping stones",
+              "because": "Leap, leap, leap"
+            },
+            {
+              "page": 18,
+              "spot": "wood-entry",
+              "facing": "left",
+              "value": "at the edge of the trees, just left of Bramble, looking back at him",
+              "because": "back to the edge of the trees"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "left",
+              "value": "running alone over the wide white fields",
+              "because": "ran on alone"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "in the snow of the field, curled tight around the lantern, back to the wind",
+              "because": "She curled up tight around it"
+            },
+            {
+              "page": 21,
+              "spot": "bench",
+              "facing": "left",
+              "value": "up on the porch bench, right beside the dark Home Lantern",
+              "because": "up onto the porch bench"
+            },
+            {
+              "page": 23,
+              "spot": "bench",
+              "facing": "",
+              "value": "lying on the bench, asleep",
+              "because": "Maple lay on the bench"
+            },
+            {
+              "page": 24,
+              "spot": "bench",
+              "facing": "",
+              "value": "curled up tight on the bench under the Home Lantern",
+              "because": "curled up tight"
+            }
+          ]
+        },
+        {
+          "subject": "Maple",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "asleep, curled nose to tail",
+              "because": "She curled up tight"
+            },
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "awake with ears up, breath making little clouds",
+              "because": "Maple woke with her ears up"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "curled up tight, nose to tail, breathing huff, huff, huff",
+              "because": "curled up tight around it"
+            },
+            {
+              "page": 21,
+              "spot": "",
+              "facing": "",
+              "value": "awake and running",
+              "because": "picked up the lantern"
+            },
+            {
+              "page": 23,
+              "spot": "",
+              "facing": "",
+              "value": "fast asleep",
+              "because": "fast asleep"
+            },
+            {
+              "page": 24,
+              "spot": "",
+              "facing": "",
+              "value": "curled up asleep, nose to tail",
+              "because": "Maple curled up tight"
+            }
+          ]
+        },
+        {
+          "subject": "Maple",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "carries the small iron lantern by its handle in Maple's mouth",
+              "because": "lifted the little iron lantern off its hook by the handle"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "carries nothing; the lantern sits in the snow",
+              "because": "set the lantern down in the snow"
+            },
+            {
+              "page": 21,
+              "spot": "",
+              "facing": "",
+              "value": "carries the small iron lantern by its handle in Maple's mouth",
+              "because": "picked up the lantern by its handle"
+            },
+            {
+              "page": 23,
+              "spot": "",
+              "facing": "",
+              "value": "carries nothing",
+              "because": "Maple lay on the bench"
+            }
+          ]
+        },
+        {
+          "subject": "Maple",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "wears her green collar and nothing else",
+              "because": "Maple slept"
+            }
+          ]
+        },
+        {
+          "subject": "Bramble",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 7,
+              "spot": "wood-middle",
+              "facing": "right",
+              "value": "hopping on the ground just right of Maple",
+              "because": "hopped out from behind a tree"
+            },
+            {
+              "page": 8,
+              "spot": "wood-far-edge",
+              "facing": "right",
+              "value": "hopping just left of Maple",
+              "because": "Bramble hopping behind"
+            },
+            {
+              "page": 9,
+              "spot": "near-bank",
+              "facing": "right",
+              "value": "on the near bank just left of Maple",
+              "because": "Up popped Fenn"
+            },
+            {
+              "page": 10,
+              "spot": "far-bank",
+              "facing": "right",
+              "value": "on the far bank just left of Maple, wings still folding",
+              "because": "Bramble flapped over"
+            },
+            {
+              "page": 11,
+              "spot": "stair-foot",
+              "facing": "right",
+              "value": "hurrying to Maple, at the far left",
+              "because": "Bramble and Fenn hurried to her"
+            },
+            {
+              "page": 13,
+              "spot": "wind-stair",
+              "facing": "",
+              "value": "squashed in the hole, mostly feathers",
+              "because": "Bramble was mostly feathers"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "right",
+              "value": "on top of Ember Peak, just left of Maple",
+              "because": "Maple, Bramble, Fenn and Tansy climbed"
+            },
+            {
+              "page": 16,
+              "spot": "stair-slope",
+              "facing": "left",
+              "value": "sliding down the stair just behind Fenn",
+              "because": "everyone slid after him"
+            },
+            {
+              "page": 17,
+              "spot": "near-bank",
+              "facing": "left",
+              "value": "flapping ahead on the near bank, left of Maple",
+              "because": "At the Silver River"
+            },
+            {
+              "page": 18,
+              "spot": "wood-entry",
+              "facing": "left",
+              "value": "stopped at the edge of the trees, just right of Maple, stiff wing drooping",
+              "because": "There Bramble stopped"
+            },
+            {
+              "page": 24,
+              "spot": "gate",
+              "facing": "",
+              "value": "sitting on top of the gate",
+              "because": "Bramble sat on the gate"
+            }
+          ]
+        },
+        {
+          "subject": "Fenn",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 9,
+              "spot": "silver-river",
+              "facing": "",
+              "value": "in the water by the stones, head up, dripping",
+              "because": "dripping and grinning"
+            },
+            {
+              "page": 10,
+              "spot": "far-bank",
+              "facing": "right",
+              "value": "on the far bank just right of Maple",
+              "because": "Fenn came along too"
+            },
+            {
+              "page": 11,
+              "spot": "stair-foot",
+              "facing": "right",
+              "value": "hurrying to Maple at the left, beside Bramble",
+              "because": "Bramble and Fenn hurried to her"
+            },
+            {
+              "page": 13,
+              "spot": "wind-stair",
+              "facing": "",
+              "value": "squashed in the hole, very wet",
+              "because": "Fenn was very wet"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "right",
+              "value": "on top of Ember Peak, behind Maple",
+              "because": "climbed to the top of Ember Peak"
+            },
+            {
+              "page": 16,
+              "spot": "stair-slope",
+              "facing": "left",
+              "value": "sliding first down the stair on his belly",
+              "because": "Fenn slid on his wet belly"
+            },
+            {
+              "page": 17,
+              "spot": "silver-river",
+              "facing": "",
+              "value": "in the river beside the stones, waving a wet paw",
+              "because": "Fenn stayed in the river"
+            },
+            {
+              "page": 24,
+              "spot": "porch",
+              "facing": "",
+              "value": "floating on his back in the little stream by the gate",
+              "because": "Fenn floated in the stream"
+            }
+          ]
+        },
+        {
+          "subject": "Tansy",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 12,
+              "spot": "stair-foot",
+              "facing": "left",
+              "value": "head poking out of a tiny hole in the snow, just right of Maple",
+              "because": "poked her head out of a tiny hole"
+            },
+            {
+              "page": 13,
+              "spot": "wind-stair",
+              "facing": "",
+              "value": "squashed underneath the others in the bigger hole",
+              "because": "from somewhere underneath"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "right",
+              "value": "on top of Ember Peak, behind Maple",
+              "because": "climbed to the top of Ember Peak"
+            },
+            {
+              "page": 16,
+              "spot": "stair-foot",
+              "facing": "right",
+              "value": "stopped at the bottom of the stair, waving her fluffy tail",
+              "because": "Tansy stopped and waved her fluffy tail goodbye"
+            },
+            {
+              "page": 24,
+              "spot": "porch",
+              "facing": "",
+              "value": "on the roof above the Home Lantern, all to herself",
+              "because": "Tansy had the whole roof to herself"
+            }
+          ]
+        },
+        {
+          "subject": "Pia",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 23,
+              "spot": "doorway",
+              "facing": "right",
+              "value": "standing in the open front doorway, looking at the paw prints",
+              "because": "Pia opened the front door"
+            },
+            {
+              "page": 24,
+              "spot": "away",
+              "facing": "",
+              "value": "indoors, out of the picture",
+              "because": "One spring night"
+            }
+          ]
+        },
+        {
+          "subject": "Pia",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 23,
+              "spot": "",
+              "facing": "",
+              "value": "wears her usual outfit from the character sheet: long cream nightgown, burgundy knitted cardigan and gray woolen socks",
+              "because": "In her cream nightgown, burgundy cardigan and gray woolen socks"
+            }
+          ]
+        }
+      ]
+    },
+    "setPlate": null,
+    "references": null,
+    "bookCheckKey": "06d44245d03544b08e8da9ffc302264f",
+    "bookCheck": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "Every night Maple slept on the porch bench, right under the Home Lantern, the brass lantern by the front door that glowed gold. She curled up tight, nose to tail, and breathed huff, huff, huff, all the way to morning. Pia always said goodnight to her first.",
+      "scene": {
+        "action": "Maple, the shaggy russet and white dog with a white blaze and green collar, sleeps curled nose to tail on the wooden bench right under the glowing gold Home Lantern by the front door.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "The snowy porch at night, the Home Lantern glowing gold on the wall by the front door.",
+        "mood": "cozy, sleepy, safe",
+        "framing": "small airy vignette, a little from the side and a bit wide, with space all round",
+        "mustShow": [
+          "Maple curled nose to tail on the bench",
+          "the brass Home Lantern glowing gold right above her"
+        ],
+        "continuity": "Snow on the yard beyond the porch.",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Maple: on the wooden bench right of the door, under the Home Lantern, on the wooden bench right under the Home Lantern; wears her green collar and nothing else; asleep, curled nose to tail.",
+            "The Home Lantern: lit, glowing gold behind its little brass door.",
+            "The sky and light: clear starry winter night with a pale moon."
+          ],
+          "away": [],
+          "changed": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "Behind its little brass door, the flame in the Home Lantern glowed, so the whole house was warm and the porch smelled like toast. A coat hung on a hook by the door, with slippers beside it. Below the lantern, on a low hook, hung a little iron lantern, open at the top like a bucket, with nothing in it.",
+      "scene": {
+        "action": "Quiet porch: the flame glows behind the little brass door of the Home Lantern, and Maple sleeps on the bench below it. A coat hangs on the hook by the door with slippers beside it. The small empty iron lantern hangs on its low hook below the Home Lantern.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "The porch at night, warm with gold light, house door and window at left.",
+        "mood": "warm, gentle",
+        "framing": "small airy vignette, closer on the door, lanterns and bench",
+        "mustShow": [
+          "the flame glowing behind the Home Lantern's little brass door",
+          "a coat on the hook by the door with slippers beside it",
+          "the small iron lantern open at the top like a bucket on a low hook, empty"
+        ],
+        "continuity": "No grown-up is visible.",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Maple: on the wooden bench right of the door, under the Home Lantern, on the wooden bench right under the Home Lantern; wears her green collar and nothing else; asleep, curled nose to tail.",
+            "The Home Lantern: lit, glowing gold behind its little brass door.",
+            "The iron lantern: at the porch, hanging on its low hook below the Home Lantern; empty and dark.",
+            "The sky and light: clear starry winter night with a pale moon."
+          ],
+          "away": [],
+          "changed": [
+            "New on this page: The iron lantern, at the porch, hanging on its low hook below the Home Lantern.",
+            "New on this page: The iron lantern, empty and dark."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Far to the north, past the fields, a small orange light glowed on a faraway mountain. That was Ember Peak, where the sun went to sleep. Long ago, one ember from there had lit the Home Lantern. No other flame would do.",
+      "scene": {
+        "action": "Maple sleeps on the bench under the glowing Home Lantern. Far away to the right, on a faraway mountain, a small orange light glows.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "The porch at night, looking right over snowy fields to a distant dark mountain with a small orange glow at its top.",
+        "mood": "wondering, dreamy",
+        "framing": "small airy vignette, wide, porch at the left and the far mountain small at...",
+        "mustShow": [
+          "a small orange light glowing on a faraway mountain",
+          "the Home Lantern glowing gold above Maple"
+        ],
+        "continuity": "The road leaves the gate and runs right over the fields toward the mountain.",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Maple: on the wooden bench right of the door, under the Home Lantern, on the wooden bench right under the Home Lantern; wears her green collar and nothing else; asleep, curled nose to tail.",
+            "The Home Lantern: lit, glowing gold behind its little brass door.",
+            "The iron lantern: at the porch, hanging on its low hook below the Home Lantern; empty and dark.",
+            "The sky and light: clear starry winter night with a pale moon."
+          ],
+          "away": [],
+          "changed": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "Then came the longest night of winter. The Frost, slow and quiet, crept down from the north. It crept over the gate, up the path and onto the porch, and the flame in the Home Lantern shrank, flickered and went out. The smell of toast was gone too. Maple woke with her ears up, her breath making little clouds.",
+      "scene": {
+        "action": "Frost creeps over the gate, the path and the porch. The Home Lantern is dark, its flame gone out. Maple on the bench wakes with her ears up, her breath making little clouds.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "The frosty porch under stars and moonlight.",
+        "mood": "hushed, quiet, a little worried but not scary",
+        "framing": "small airy vignette, a little from the side, showing bench, lantern and gate",
+        "mustShow": [
+          "the Home Lantern dark with no flame",
+          "silver frost on the gate, path and porch",
+          "Maple awake with ears up and breath clouds"
+        ],
+        "continuity": "The Frost is a soft slow frost only, never a creature.",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Maple: on the wooden bench right of the door, under the Home Lantern, on the wooden bench right under the Home Lantern; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The Frost: a thin silver frost creeping over the gate, the path and the porch.",
+            "The iron lantern: at the porch, hanging on its low hook below the Home Lantern; empty and dark.",
+            "The sky and light: the longest night of winter, cold and still, many stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple now awake with ears up, breath making little clouds (before: asleep, curled nose to tail).",
+            "The Home Lantern now dark and cold, no flame and no glow, frost on its brass (before: lit, glowing gold behind its little brass door).",
+            "New on this page: The Frost, a thin silver frost creeping over the gate, the path and the porch.",
+            "The sky and light now: the longest night of winter, cold and still, many stars and moonlight (before: clear starry winter night with a pale moon)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "Indoors, Pia was fast asleep, and the house was growing cold. Maple was the only one awake to know. She looked north at the far orange glow. Then she lifted the little iron lantern off its hook by the handle, looked back once at the dark porch, and trotted out through the gate.",
+      "scene": {
+        "action": "Maple stands at the gate carrying the small empty iron lantern by its handle in her mouth, looking back once at the dark porch, about to trot out north.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "The frosty porch and gate under stars, far orange glow on the mountain at the right.",
+        "mood": "brave, determined",
+        "framing": "small airy vignette, wide enough to show both the dark Home Lantern by the...",
+        "mustShow": [
+          "the Home Lantern by the door dark, no flame or glow",
+          "the small iron lantern empty and dark, held by its handle in Maple's mouth",
+          "a warm-less dark window of the house"
+        ],
+        "continuity": "No grown-up is visible; Pia is asleep indoors and not shown.",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Maple: at the low wooden gate, right of the steps, at the gate, heading out north, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: empty and dark.",
+            "The sky and light: the longest night of winter, cold and still, many stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple moved right, from \"on the wooden bench right of the door, under the Home Lantern\" to \"at the low wooden gate, right of the steps\", and turned to face right.",
+            "New on this page: Maple, carries the small iron lantern by its handle in Maple's mouth.",
+            "The iron lantern is now carried by its handle in Maple's mouth (on the page before: at the porch, hanging on its low hook below the Home Lantern)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "In the Whispering Wood, snow hid every path. Maple chose the widest gap between the pines and trotted and trotted. Then she stopped. There were paw prints in the snow. They were her own. She had gone in a circle.",
+      "scene": {
+        "action": "Maple stands among the pines with the iron lantern in her mouth, looking down at a ring of her own paw prints in the snow.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "The Whispering Wood at night, deep snow covering every path.",
+        "mood": "puzzled, quiet",
+        "framing": "small airy vignette from the side and a little above, showing the circle of...",
+        "mustShow": [
+          "a circle of paw prints in the snow",
+          "Maple standing on her own prints",
+          "the empty iron lantern in her mouth"
+        ],
+        "continuity": "Deep snow hides every path.",
+        "place": "whispering-wood",
+        "plan": {
+          "lines": [
+            "Maple: in the middle among the crowded pines, among the pines, standing on her own circle of paw prints, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: empty and dark.",
+            "The sky and light: the longest night of winter, cold and still, many stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now in the middle among the crowded pines, among the pines, standing on her own circle of paw prints, facing right (on the page before: at the low wooden gate, right of the steps, at the gate, heading out north, facing right)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "A great grey owl, as big as a small dog, hopped out from behind a tree, one wing held a little stiff. This was Bramble. He peered into the empty lantern, then looked north at the orange glow. \"Ember Peak,\" he said. \"I know every path in this wood. Tonight I can't find one of them.\"",
+      "scene": {
+        "action": "Bramble hops out from behind a tree just right of Maple, one wing held stiff, and peers into the empty iron lantern. Maple holds it in her mouth.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)"
+        ],
+        "setting": "The Whispering Wood at night, far orange glow seen between the pines.",
+        "mood": "curious, a little lost",
+        "framing": "small airy vignette from the side, both animals in view",
+        "mustShow": [
+          "Bramble, a great grey owl as big as a small dog, with a round white face and one stiff wing",
+          "Bramble peering into the empty lantern",
+          "the faraway orange glow between the trees"
+        ],
+        "continuity": "Deep snow on the ground.",
+        "place": "whispering-wood",
+        "plan": {
+          "lines": [
+            "Maple: in the middle among the crowded pines, among the pines, standing on her own circle of paw prints, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: in the middle among the crowded pines, hopping on the ground just right of Maple, facing right.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: empty and dark.",
+            "The sky and light: the longest night of winter, cold and still, many stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "New on this page: Bramble, in the middle among the crowded pines, hopping on the ground just right of Maple, facing right."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Maple put her nose up. Under the smell of pine was a thin smell of toast, just like the Home Lantern, blowing from Ember Peak. Maple knew the smell of home. She followed it tree by tree, right out of the wood, with Bramble hopping behind.",
+      "scene": {
+        "action": "Maple walks with her nose up at the right edge of the wood, following a scent, the lantern in her mouth, Bramble hopping behind her on the left.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)"
+        ],
+        "setting": "The Whispering Wood where the pines thin out, at night.",
+        "mood": "hopeful, focused",
+        "framing": "small airy vignette from the side",
+        "mustShow": [
+          "Maple's nose raised, sniffing",
+          "Bramble hopping behind Maple",
+          "the orange glow far ahead"
+        ],
+        "continuity": "Snow on the ground.",
+        "place": "whispering-wood",
+        "plan": {
+          "lines": [
+            "Maple: at the right edge of the trees where the pines thin out, at the right edge of the wood, just right of Bramble, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: at the right edge of the trees where the pines thin out, hopping just left of Maple, facing right.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: empty and dark.",
+            "The sky and light: the longest night of winter, cold and still, many stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple moved right, from \"in the middle among the crowded pines\" to \"at the right edge of the trees where the pines thin out\".",
+            "Bramble moved right, from \"in the middle among the crowded pines\" to \"at the right edge of the trees where the pines thin out\"."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "The Silver River was wide and dark. Stepping stones went all the way across, but some were slick with ice, and Maple could not tell which. Up popped Fenn the otter, dripping and grinning. \"Looking for the way across?\" he said. \"Follow my tail.\"",
+      "scene": {
+        "action": "Maple stands on the near bank with the lantern in her mouth, looking at the stepping stones, some with icy shine. Bramble is just left of her. Fenn pops up in the water, dripping and grinning.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)"
+        ],
+        "setting": "The wide calm Silver River at night.",
+        "mood": "wondering, friendly",
+        "framing": "small airy vignette from the side and a little above",
+        "mustShow": [
+          "Fenn the sleek dark brown otter with a pale cream chest, dripping and grinning",
+          "stepping stones across the river, some icy",
+          "Maple unsure"
+        ],
+        "continuity": "The river is calm and wide.",
+        "place": "silver-river",
+        "plan": {
+          "lines": [
+            "Maple: on the snowy bank at the left, by the first stone, on the near bank, just right of Bramble, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: on the snowy bank at the left, by the first stone, on the near bank just left of Maple, facing right.",
+            "Fenn: at the Silver River, in the water by the stones, head up, dripping.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: empty and dark.",
+            "The sky and light: the longest night of winter, cold and still, many stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now on the snowy bank at the left, by the first stone, on the near bank, just right of Bramble, facing right (on the page before: at the right edge of the trees where the pines thin out, at the right edge of the wood, just right of Bramble, facing right).",
+            "Bramble is now on the snowy bank at the left, by the first stone, on the near bank just left of Maple, facing right (on the page before: at the right edge of the trees where the pines thin out, hopping just left of Maple, facing right).",
+            "New on this page: Fenn, at the Silver River, in the water by the stones, head up, dripping."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Fenn swam ahead and slapped his tail on every stone with no ice. Slap, leap. Slap, leap. Maple landed on the far bank with the lantern still in her mouth. Bramble flapped over, and Fenn came along too.",
+      "scene": {
+        "action": "Maple lands on the far bank with the lantern still in her mouth. Bramble is just left of her, wings still folding, and Fenn is just right of her, grinning.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)"
+        ],
+        "setting": "The far bank of the Silver River at night.",
+        "mood": "playful, relieved",
+        "framing": "small airy vignette from the side, stones behind at the left",
+        "mustShow": [
+          "Maple on the far bank with the lantern in her mouth",
+          "Fenn grinning beside her",
+          "stepping stones behind them"
+        ],
+        "continuity": "The river is calm and nobody is in trouble.",
+        "place": "silver-river",
+        "plan": {
+          "lines": [
+            "Maple: on the snowy bank at the right, past the last stone, on the far bank, between Bramble and Fenn, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: on the snowy bank at the right, past the last stone, on the far bank just left of Maple, wings still folding, facing right.",
+            "Fenn: on the snowy bank at the right, past the last stone, on the far bank just right of Maple, facing right.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: empty and dark.",
+            "The sky and light: the longest night of winter, cold and still, many stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple moved right, from \"on the snowy bank at the left, by the first stone\" to \"on the snowy bank at the right, past the last stone\".",
+            "Bramble moved right, from \"on the snowy bank at the left, by the first stone\" to \"on the snowy bank at the right, past the last stone\".",
+            "Fenn is now on the snowy bank at the right, past the last stone, on the far bank just right of Maple, facing right (on the page before: at the Silver River, in the water by the stones, head up, dripping)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "The Wind Stair was a steep zigzag of snowy rocks, with a loud storm blowing down it. Maple ran straight up. The wind pushed and pushed, and she slid all the way back down on her bottom, the lantern held tight. Bramble and Fenn hurried to her.",
+      "scene": {
+        "action": "At the foot of the Wind Stair, Maple sits where she slid down, lantern held tight in her mouth, with wind and blowing snow. Bramble and Fenn hurry to her from the left.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)"
+        ],
+        "setting": "The foot of the Wind Stair, snowy zigzag rocks above, storm blowing.",
+        "mood": "loud wind, comic, everyone snug and safe",
+        "framing": "small airy vignette from the side, showing the zigzag rocks rising to the right",
+        "mustShow": [
+          "the zigzag of snowy rocks",
+          "wind blowing snow down the stair",
+          "Maple seated at the bottom gripping the lantern",
+          "Bramble and Fenn hurrying to her"
+        ],
+        "continuity": "No hole yet at the foot of the stair.",
+        "place": "wind-stair",
+        "plan": {
+          "lines": [
+            "Maple: on flat snow at the foot of the stair at the left, sitting at the foot of the stair, just right of Bramble and Fenn, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: on flat snow at the foot of the stair at the left, hurrying to Maple, at the far left, facing right.",
+            "Fenn: on flat snow at the foot of the stair at the left, hurrying to Maple at the left, beside Bramble, facing right.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: empty and dark.",
+            "The sky and light: the loud storm with wind blowing snow down the Wind Stair, a few stars above."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now on flat snow at the foot of the stair at the left, sitting at the foot of the stair, just right of Bramble and Fenn, facing right (on the page before: on the snowy bank at the right, past the last stone, on the far bank, between Bramble and Fenn, facing right).",
+            "Bramble is now on flat snow at the foot of the stair at the left, hurrying to Maple, at the far left, facing right (on the page before: on the snowy bank at the right, past the last stone, on the far bank just left of Maple, wings still folding, facing right).",
+            "Fenn is now on flat snow at the foot of the stair at the left, hurrying to Maple at the left, beside Bramble, facing right (on the page before: on the snowy bank at the right, past the last stone, on the far bank just right of Maple, facing right).",
+            "The sky and light now: the loud storm with wind blowing snow down the Wind Stair, a few stars above (before: the longest night of winter, cold and still, many stars and moonlight)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "A red squirrel poked her head out of a tiny hole in the snow at the foot of the Wind Stair. This was Tansy, and the hole was her home. \"Wait till it blows itself out,\" she said, flicking her tail. \"I'd ask you in, but my hole fits one squirrel.\"",
+      "scene": {
+        "action": "Tansy pokes her head out of a tiny hole in the snow just right of Maple, flicking her tail. Maple sits with the lantern in her mouth, with Bramble and Fenn just left of her.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)",
+          "Tansy (a little red squirrel)"
+        ],
+        "setting": "The foot of the Wind Stair, storm wind blowing snow.",
+        "mood": "chatty, a little cramped",
+        "framing": "small airy vignette from the side",
+        "mustShow": [
+          "Tansy the little red squirrel with tufted ears and fluffy russet tail, head out of a tiny hole in the snow",
+          "the hole clearly only squirrel-sized"
+        ],
+        "continuity": "The tiny hole in the snow at the foot of the stair is Tansy's home.",
+        "place": "wind-stair",
+        "plan": {
+          "lines": [
+            "Maple: on flat snow at the foot of the stair at the left, sitting at the foot of the stair, just right of Bramble and Fenn, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: on flat snow at the foot of the stair at the left, hurrying to Maple, at the far left, facing right.",
+            "Fenn: on flat snow at the foot of the stair at the left, hurrying to Maple at the left, beside Bramble, facing right.",
+            "Tansy: on flat snow at the foot of the stair at the left, head poking out of a tiny hole in the snow, just right of Maple, facing left.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: empty and dark.",
+            "The sky and light: the loud storm with wind blowing snow down the Wind Stair, a few stars above."
+          ],
+          "away": [],
+          "changed": [
+            "New on this page: Tansy, on flat snow at the foot of the stair at the left, head poking out of a tiny hole in the snow, just right of Maple, facing left."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Maple looked at Tansy's hole and began to dig a bigger one. In squashed all four of them. Fenn was very wet. Bramble was mostly feathers. Maple breathed huff, huff, huff, and the hole grew warm. \"Cozy,\" said Tansy, from somewhere underneath.",
+      "scene": {
+        "action": "Maple has dug a bigger hole in the snow and all four are squashed in, Fenn wet, Bramble a ball of feathers, Tansy tucked underneath. Maple breathes huff, huff, huff and the hole is warm.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)",
+          "Tansy (a little red squirrel)"
+        ],
+        "setting": "A bigger hole dug at the foot of the Wind Stair.",
+        "mood": "snug, cozy, funny",
+        "framing": "small airy vignette, close on the crowded hole",
+        "mustShow": [
+          "all four squashed into the dug hole",
+          "Fenn very wet",
+          "Bramble mostly feathers",
+          "Maple's breath in clouds"
+        ],
+        "continuity": "Storm outside is loud but everyone is snug.",
+        "place": "wind-stair",
+        "plan": {
+          "lines": [
+            "Maple: at the Wind Stair, squashed in the new hole she dug at the foot of the stair; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: at the Wind Stair, squashed in the hole, mostly feathers.",
+            "Fenn: at the Wind Stair, squashed in the hole, very wet.",
+            "Tansy: at the Wind Stair, squashed underneath the others in the bigger hole.",
+            "The sky and light: the loud storm with wind blowing snow down the Wind Stair, a few stars above."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now at the Wind Stair, squashed in the new hole she dug at the foot of the stair (on the page before: on flat snow at the foot of the stair at the left, sitting at the foot of the stair, just right of Bramble and Fenn, facing right).",
+            "Bramble is now at the Wind Stair, squashed in the hole, mostly feathers (on the page before: on flat snow at the foot of the stair at the left, hurrying to Maple, at the far left, facing right).",
+            "Fenn is now at the Wind Stair, squashed in the hole, very wet (on the page before: on flat snow at the foot of the stair at the left, hurrying to Maple at the left, beside Bramble, facing right).",
+            "Tansy is now at the Wind Stair, squashed underneath the others in the bigger hole (on the page before: on flat snow at the foot of the stair at the left, head poking out of a tiny hole in the snow, just right of Maple, facing left)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "The storm stopped. Under the stars, Maple, Bramble, Fenn and Tansy climbed to the top of Ember Peak together. There lay the great golden sun, fast asleep in a nest of glowing embers, snoring a little.",
+      "scene": {
+        "action": "The four stand together on top of Ember Peak, Maple in front with the lantern in her mouth, looking at the golden sun asleep in its nest of glowing embers.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)",
+          "Tansy (a little red squirrel)"
+        ],
+        "setting": "The snowy summit of Ember Peak under stars, a glowing nest of embers.",
+        "mood": "awe, gentle glow",
+        "framing": "small airy vignette, wide, the nest at the right, friends at the left",
+        "mustShow": [
+          "the great golden sun asleep in a nest of glowing embers",
+          "all four friends together"
+        ],
+        "continuity": "The sun is sleeping and the sky is still night with stars.",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Maple: on the snowy top of Ember Peak, in front of the others, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: on top of Ember Peak, just left of Maple, facing right.",
+            "Fenn: on top of Ember Peak, behind Maple, facing right.",
+            "Tansy: on top of Ember Peak, behind Maple, facing right.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: carried by its handle in Maple's mouth; empty and dark.",
+            "The sky and light: the storm is over, clear sky full of stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now on the snowy top of Ember Peak, in front of the others, facing right (on the page before: at the Wind Stair, squashed in the new hole she dug at the foot of the stair).",
+            "Bramble is now on top of Ember Peak, just left of Maple, facing right (on the page before: at the Wind Stair, squashed in the hole, mostly feathers).",
+            "Fenn is now on top of Ember Peak, behind Maple, facing right (on the page before: at the Wind Stair, squashed in the hole, very wet).",
+            "Tansy is now on top of Ember Peak, behind Maple, facing right (on the page before: at the Wind Stair, squashed underneath the others in the bigger hole).",
+            "The sky and light now: the storm is over, clear sky full of stars and moonlight (before: the loud storm with wind blowing snow down the Wind Stair, a few stars above)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "On quiet feet, Maple went up to the nest and laid the little iron lantern on its side, keeping her nose well back. One small ember rolled in. Maple lifted the handle, and the lantern glowed orange.",
+      "scene": {
+        "action": "Maple at the edge of the nest lifts the iron lantern by its handle after one small ember has rolled in, her nose well back from the embers. The lantern glows orange. The others watch from behind.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)",
+          "Tansy (a little red squirrel)"
+        ],
+        "setting": "The edge of the glowing ember nest on Ember Peak at night.",
+        "mood": "tense but gentle, wonder",
+        "framing": "small airy vignette, close on Maple and the lantern",
+        "mustShow": [
+          "one small ember inside the iron lantern, glowing orange",
+          "Maple's nose well back from the embers",
+          "the lantern held by its handle in her mouth"
+        ],
+        "continuity": "Only the iron lantern touches the ember.",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Maple: on the snowy top of Ember Peak, in front of the others, facing right; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: on top of Ember Peak, just left of Maple, facing right.",
+            "Fenn: on top of Ember Peak, behind Maple, facing right.",
+            "Tansy: on top of Ember Peak, behind Maple, facing right.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: lifted by its handle in Maple's mouth at the edge of the sun's nest; glowing orange with the ember inside.",
+            "The sky and light: the storm is over, clear sky full of stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "The iron lantern is now lifted by its handle in Maple's mouth at the edge of the sun's nest (on the page before: carried by its handle in Maple's mouth).",
+            "The iron lantern now glowing orange with the ember inside (before: empty and dark)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Going down the Wind Stair, Fenn slid on his wet belly and everyone slid after him, Maple with her lantern held high. At the bottom, Tansy stopped and waved her fluffy tail goodbye.",
+      "scene": {
+        "action": "Fenn slides first on his wet belly down the Wind Stair, Bramble behind him, Maple last with her glowing lantern held high. At the bottom Tansy waves her fluffy tail.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)",
+          "Tansy (a little red squirrel)"
+        ],
+        "setting": "The Wind Stair going down, night, storm over.",
+        "mood": "merry, glowing",
+        "framing": "small airy vignette from the side, stair descending toward the left",
+        "mustShow": [
+          "Fenn sliding on his wet belly",
+          "Maple with the glowing orange lantern held high",
+          "Tansy at the bottom waving her tail"
+        ],
+        "continuity": "The stair runs down toward the left.",
+        "place": "wind-stair",
+        "plan": {
+          "lines": [
+            "Maple: on the first snowy zigzag of rocks, right of the foot, sliding down the stair, last in the line, facing left; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: on the first snowy zigzag of rocks, right of the foot, sliding down the stair just behind Fenn, facing left.",
+            "Fenn: on the first snowy zigzag of rocks, right of the foot, sliding first down the stair on his belly, facing left.",
+            "Tansy: on flat snow at the foot of the stair at the left, stopped at the bottom of the stair, waving her fluffy tail, facing right.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: glowing orange with the ember inside.",
+            "The sky and light: the storm is over, clear sky full of stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now on the first snowy zigzag of rocks, right of the foot, sliding down the stair, last in the line, facing left (on the page before: on the snowy top of Ember Peak, in front of the others, facing right).",
+            "Bramble is now on the first snowy zigzag of rocks, right of the foot, sliding down the stair just behind Fenn, facing left (on the page before: on top of Ember Peak, just left of Maple, facing right).",
+            "Fenn is now on the first snowy zigzag of rocks, right of the foot, sliding first down the stair on his belly, facing left (on the page before: on top of Ember Peak, behind Maple, facing right).",
+            "Tansy is now on flat snow at the foot of the stair at the left, stopped at the bottom of the stair, waving her fluffy tail, facing right (on the page before: on top of Ember Peak, behind Maple, facing right)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "At the Silver River, the ember shone on the stones, and Maple could see for herself which ones were icy. Leap, leap, leap. Fenn stayed in the river and waved a wet paw.",
+      "scene": {
+        "action": "Maple leaps over the stepping stones, the ember lighting which are icy, with Bramble ahead on the near bank. Fenn floats in the river and waves a wet paw.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)"
+        ],
+        "setting": "The Silver River at night, lit by the orange ember.",
+        "mood": "bright, joyful",
+        "framing": "small airy vignette from the side",
+        "mustShow": [
+          "orange ember light shining on the stones",
+          "Maple leaping on stones",
+          "Fenn in the water waving a wet paw"
+        ],
+        "continuity": "The river is calm and wide.",
+        "place": "silver-river",
+        "plan": {
+          "lines": [
+            "Maple: on the stepping stones in the middle of the river, leaping over the stepping stones, facing left; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: on the snowy bank at the left, by the first stone, flapping ahead on the near bank, left of Maple, facing left.",
+            "Fenn: at the Silver River, in the river beside the stones, waving a wet paw.",
+            "The sky and light: the storm is over, clear sky full of stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now on the stepping stones in the middle of the river, leaping over the stepping stones, facing left (on the page before: on the first snowy zigzag of rocks, right of the foot, sliding down the stair, last in the line, facing left).",
+            "Bramble is now on the snowy bank at the left, by the first stone, flapping ahead on the near bank, left of Maple, facing left (on the page before: on the first snowy zigzag of rocks, right of the foot, sliding down the stair just behind Fenn, facing left).",
+            "Fenn is now at the Silver River, in the river beside the stones, waving a wet paw (on the page before: on the first snowy zigzag of rocks, right of the foot, sliding first down the stair on his belly, facing left)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "In the Whispering Wood, the ember lit up Maple's own paw prints, and they led back to the edge of the trees. There Bramble stopped. His stiff wing was tired. \"The rest is yours,\" he said. Maple looked back at him once.",
+      "scene": {
+        "action": "At the edge of the trees Maple stands just left of Bramble, the ember lighting her own paw prints behind her, looking back at Bramble once. Bramble's stiff wing droops.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)"
+        ],
+        "setting": "The left edge of the Whispering Wood at night.",
+        "mood": "tender, thankful",
+        "framing": "small airy vignette from the side",
+        "mustShow": [
+          "paw prints lit by the ember",
+          "Bramble stopped with his stiff wing tired",
+          "Maple looking back at him"
+        ],
+        "continuity": "Snow on the ground.",
+        "place": "whispering-wood",
+        "plan": {
+          "lines": [
+            "Maple: at the left edge of the trees by the first tall pine, at the edge of the trees, just left of Bramble, looking back at him, facing left; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "Bramble: at the left edge of the trees by the first tall pine, stopped at the edge of the trees, just right of Maple, stiff wing drooping, facing left.",
+            "The sky and light: the storm is over, clear sky full of stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now at the left edge of the trees by the first tall pine, at the edge of the trees, just left of Bramble, looking back at him, facing left (on the page before: on the stepping stones in the middle of the river, leaping over the stepping stones, facing left).",
+            "Bramble is now at the left edge of the trees by the first tall pine, stopped at the edge of the trees, just right of Maple, stiff wing drooping, facing left (on the page before: on the snowy bank at the left, by the first stone, flapping ahead on the near bank, left of Maple, facing left)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Maple ran on alone over the wide white fields. The house was small and dark, far ahead. Wind blew snow into the open lantern, and the ember faded from orange to one tiny red dot.",
+      "scene": {
+        "action": "Maple runs alone over wide white fields with snow blowing into the open lantern in her mouth, its glow only one tiny red dot. Far ahead at the left is the small dark house.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "Wide snowy fields at night under stars.",
+        "mood": "lonely, worried but brave",
+        "framing": "small airy vignette, wide, the house tiny at the left",
+        "mustShow": [
+          "Maple alone",
+          "snow blowing into the open lantern",
+          "one tiny red dot in the lantern",
+          "the small dark house far ahead"
+        ],
+        "continuity": "Wide white fields.",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Maple: running alone over the wide white fields, facing left; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake with ears up, breath making little clouds.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: lifted by its handle in Maple's mouth at the edge of the sun's nest; the glow faded to one tiny red dot.",
+            "The sky and light: the storm is over, clear sky full of stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now running alone over the wide white fields, facing left (on the page before: at the left edge of the trees by the first tall pine, at the edge of the trees, just left of Bramble, looking back at him, facing left).",
+            "The iron lantern now the glow faded to one tiny red dot (before: glowing orange with the ember inside)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Maple stopped and set the lantern down in the snow. She curled up tight around it, nose to tail, with her back to the wind. Huff, huff, huff. Slowly the red dot grew, and it glowed orange again.",
+      "scene": {
+        "action": "Maple lies curled tight around the small iron lantern set in the snow, her back to the wind. Inside the lantern is a small orange glow.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "A wide snowy field at night.",
+        "mood": "warm, determined",
+        "framing": "small airy vignette, close, Maple the only living thing in the picture",
+        "mustShow": [
+          "Maple curled around the small lantern on the snow",
+          "a small orange glow inside the lantern",
+          "Maple alone, no other animal or person"
+        ],
+        "continuity": "Only snow and stars around.",
+        "place": "",
+        "plan": {
+          "lines": [
+            "Maple: in the snow of the field, curled tight around the lantern, back to the wind; carries nothing; the lantern sits in the snow; wears her green collar and nothing else; curled up tight, nose to tail, breathing huff, huff, huff.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: set down in the snow, Maple curled around it; glowing orange again.",
+            "The sky and light: the storm is over, clear sky full of stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now in the snow of the field, curled tight around the lantern, back to the wind (on the page before: running alone over the wide white fields, facing left).",
+            "Maple now carries nothing; the lantern sits in the snow (before: carries the small iron lantern by its handle in Maple's mouth).",
+            "Maple now curled up tight, nose to tail, breathing huff, huff, huff (before: awake with ears up, breath making little clouds).",
+            "The iron lantern is now set down in the snow, Maple curled around it (on the page before: lifted by its handle in Maple's mouth at the edge of the sun's nest).",
+            "The iron lantern now glowing orange again (before: the glow faded to one tiny red dot)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 21,
+      "text": "Maple picked up the lantern by its handle and ran. Over the last field she went, through the open gate and up onto the porch bench, right beside the dark Home Lantern.",
+      "scene": {
+        "action": "Maple leaps up onto the porch bench with the iron lantern in her mouth, glowing orange, right beside the dark Home Lantern.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "The frosty porch and open gate at night.",
+        "mood": "urgent, hopeful",
+        "framing": "small airy vignette, from the side",
+        "mustShow": [
+          "the dark Home Lantern",
+          "Maple on the bench with the glowing lantern",
+          "the open gate behind her"
+        ],
+        "continuity": "Frost on porch and gate.",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Maple: on the wooden bench right of the door, under the Home Lantern, up on the porch bench, right beside the dark Home Lantern, facing left; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake and running.",
+            "The Home Lantern: dark and cold, no flame and no glow, frost on its brass.",
+            "The iron lantern: glowing orange again.",
+            "The sky and light: the storm is over, clear sky full of stars and moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now on the wooden bench right of the door, under the Home Lantern, up on the porch bench, right beside the dark Home Lantern, facing left (on the page before: in the snow of the field, curled tight around the lantern, back to the wind).",
+            "Maple now carries the small iron lantern by its handle in Maple's mouth (before: carries nothing; the lantern sits in the snow).",
+            "Maple now awake and running (before: curled up tight, nose to tail, breathing huff, huff, huff).",
+            "The iron lantern is now carried by its handle in Maple's mouth (on the page before: set down in the snow, Maple curled around it)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 22,
+      "text": "Maple nudged open the Home Lantern's little door with her nose and tipped the iron lantern. The ember rolled in, and the Home Lantern blazed up gold. The iron lantern was empty. Behind the hills, the sun got up.",
+      "scene": {
+        "action": "Maple on the bench nudges open the Home Lantern's little door with her nose and tips the iron lantern so the ember rolls in. The Home Lantern blazes gold. Sunrise begins behind the hills.",
+        "characters": [
+          "Maple (a dog)"
+        ],
+        "setting": "The porch at sunrise.",
+        "mood": "triumphant, golden",
+        "framing": "small airy vignette, close on Maple, lantern and Home Lantern",
+        "mustShow": [
+          "the Home Lantern blazing bright gold",
+          "the small iron lantern empty and dark",
+          "Maple up on the bench next to the Home Lantern",
+          "the sun rising behind the hills"
+        ],
+        "continuity": "Frost still on the gate.",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Maple: on the wooden bench right of the door, under the Home Lantern, up on the porch bench, right beside the dark Home Lantern, facing left; carries the small iron lantern by its handle in Maple's mouth; wears her green collar and nothing else; awake and running.",
+            "The Home Lantern: blazing bright gold, its little door open.",
+            "The iron lantern: on the wooden bench right of the door, under the Home Lantern, held by its handle in Maple's mouth, tipped over the open little door of the Home Lantern; empty and dark.",
+            "The sky and light: golden sunrise glowing behind the hills, stars fading."
+          ],
+          "away": [],
+          "changed": [
+            "The Home Lantern now blazing bright gold, its little door open (before: dark and cold, no flame and no glow, frost on its brass).",
+            "The iron lantern is now on the wooden bench right of the door, under the Home Lantern, held by its handle in Maple's mouth, tipped over the open little door of the Home Lantern (on the page before: carried by its handle in Maple's mouth).",
+            "The iron lantern now empty and dark (before: glowing orange again).",
+            "The sky and light now: golden sunrise glowing behind the hills, stars fading (before: the storm is over, clear sky full of stars and moonlight)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 23,
+      "text": "Frost dripped off the gate. Pia opened the front door to warm air and a smell of toast. In her cream nightgown, burgundy cardigan and gray woolen socks, she looked at the paw prints that ran from the bench to the far mountains and back. Maple lay on the bench, fast asleep.",
+      "scene": {
+        "action": "Pia stands in the open doorway looking at paw prints that run from the bench out toward the far mountains and back. Maple lies asleep on the bench, the iron lantern beside her. Frost drips off the gate.",
+        "characters": [
+          "Maple (a dog)",
+          "Pia (a girl)"
+        ],
+        "setting": "The porch in golden morning light.",
+        "mood": "warm, happy",
+        "framing": "small airy vignette, wide enough for the paw prints",
+        "mustShow": [
+          "Pia in her cream nightgown, burgundy cardigan and gray woolen socks",
+          "paw prints from the bench going away and returning",
+          "frost dripping off the gate",
+          "Maple asleep on the bench"
+        ],
+        "continuity": "Warm air; the house is warm.",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Maple: on the wooden bench right of the door, under the Home Lantern, lying on the bench, asleep; carries nothing; wears her green collar and nothing else; fast asleep.",
+            "Pia: in the open front doorway at the far left, standing in the open front doorway, looking at the paw prints, facing right; wears her usual outfit from the character sheet: long cream nightgown, burgundy knitted cardigan and gray woolen socks.",
+            "The Home Lantern: blazing bright gold, its little door open.",
+            "The Frost: melting, dripping off the gate.",
+            "The iron lantern: on the wooden bench right of the door, under the Home Lantern, set down on the bench beside Maple; empty and dark.",
+            "The sky and light: golden sunrise glowing behind the hills, stars fading."
+          ],
+          "away": [],
+          "changed": [
+            "Maple is now on the wooden bench right of the door, under the Home Lantern, lying on the bench, asleep (on the page before: on the wooden bench right of the door, under the Home Lantern, up on the porch bench, right beside the dark Home Lantern, facing left).",
+            "Maple now carries nothing (before: carries the small iron lantern by its handle in Maple's mouth).",
+            "Maple now fast asleep (before: awake and running).",
+            "New on this page: Pia, in the open front doorway at the far left, standing in the open front doorway, looking at the paw prints, facing right.",
+            "New on this page: Pia, wears her usual outfit from the character sheet: long cream nightgown, burgundy knitted cardigan and gray woolen socks.",
+            "The Frost now melting, dripping off the gate (before: a thin silver frost creeping over the gate, the path and the porch).",
+            "The iron lantern is now on the wooden bench right of the door, under the Home Lantern, set down on the bench beside Maple (on the page before: on the wooden bench right of the door, under the Home Lantern, held by its handle in Maple's mouth, tipped over the open little door of the Home Lantern)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 24,
+      "text": "One spring night, the little iron lantern hung on its hook again. Bramble sat on the gate, Fenn floated in the stream and Tansy had the whole roof to herself. Under the Home Lantern, Maple curled up tight, nose to tail. Huff, huff, huff.",
+      "scene": {
+        "action": "One spring night: the iron lantern hangs on its hook, Bramble sits on the gate, Fenn floats in the stream on his back, Tansy sits on the roof. Maple is curled tight on the bench under the Home Lantern.",
+        "characters": [
+          "Maple (a dog)",
+          "Bramble (a great grey owl, as big as a small dog)",
+          "Fenn (a river otter)",
+          "Tansy (a little red squirrel)"
+        ],
+        "setting": "The porch on a spring night, green grass, stream by the gate.",
+        "mood": "peaceful, happy ending",
+        "framing": "small airy vignette, wide",
+        "mustShow": [
+          "the iron lantern back on its hook",
+          "Bramble on the gate",
+          "Fenn floating in the stream",
+          "Tansy on the roof",
+          "Maple curled under the Home Lantern"
+        ],
+        "continuity": "No snow or frost.",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Maple: on the wooden bench right of the door, under the Home Lantern, curled up tight on the bench under the Home Lantern; carries nothing; wears her green collar and nothing else; curled up asleep, nose to tail.",
+            "Bramble: at the low wooden gate, right of the steps, sitting on top of the gate.",
+            "Fenn: at the porch, floating on his back in the little stream by the gate.",
+            "Tansy: at the porch, on the roof above the Home Lantern, all to herself.",
+            "The Home Lantern: blazing bright gold, its little door open.",
+            "The iron lantern: at the porch, hanging on its low hook again; empty and dark.",
+            "The sky and light: soft spring night with stars, no snow, green grass."
+          ],
+          "away": [
+            "Pia (indoors, out of the picture)"
+          ],
+          "changed": [
+            "Maple is now on the wooden bench right of the door, under the Home Lantern, curled up tight on the bench under the Home Lantern (on the page before: on the wooden bench right of the door, under the Home Lantern, lying on the bench, asleep).",
+            "Maple now curled up asleep, nose to tail (before: fast asleep).",
+            "Bramble is now at the low wooden gate, right of the steps, sitting on top of the gate (on the page before: at the left edge of the trees by the first tall pine, stopped at the edge of the trees, just right of Maple, stiff wing drooping, facing left).",
+            "Fenn is now at the porch, floating on his back in the little stream by the gate (on the page before: at the Silver River, in the river beside the stones, waving a wet paw).",
+            "Tansy is now at the porch, on the roof above the Home Lantern, all to herself (on the page before: on flat snow at the foot of the stair at the left, stopped at the bottom of the stair, waving her fluffy tail, facing right).",
+            "The Frost now gone (before: melting, dripping off the gate).",
+            "The iron lantern is now at the porch, hanging on its low hook again (on the page before: on the wooden bench right of the door, under the Home Lantern, set down on the bench beside Maple).",
+            "Pia has left the picture (indoors, out of the picture)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.00198,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.255784,
+      "seconds": 115,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.476878,
+      "seconds": 133,
+      "error": null
+    },
+    {
+      "type": "book.artdirect",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.56583,
+      "seconds": 343,
+      "error": null
+    },
+    {
+      "type": "book.set",
+      "status": "queued",
+      "tries": 0,
+      "usd": 0,
+      "seconds": null,
+      "error": null
+    }
+  ]
+}

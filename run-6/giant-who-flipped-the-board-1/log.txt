@@ -1,0 +1,11 @@
+[info] Job sample.make smp_3fdf752a41907677_0 done in 57ms
+[info] Job character.bible cmyckjt23000a2vlrgjvshigo done in 8ms
+[info] Job sample.make smp_3fdf752a41907677_1 done in 59ms
+[info] Job character.bible cmyckjt56000c2vlrpw1s9cmc done in 10ms
+[info] Job sample.make smp_3fdf752a41907677_2 done in 1406ms
+[info] Job book.outline cmyckjuav000j2vlrxvae6tqh done in 88527ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmyckjuau000h2vlrvxmgr44y","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Giant Who Flipped the Board {"storyId":"giant-who-flipped-the-board"}
+[info] Job book.pages cmycklqma000m2vlrzd7cd809 done in 111531ms
+[info] Job book.artdirect cmycko4pf001e2vlrv0htduje done in 54273ms
+giant-who-flipped-the-board: plans done, 20 pages, $0.772, 256s
