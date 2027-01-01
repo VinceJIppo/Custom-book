@@ -1,8 +1,9 @@
 /**
  * The book's set: how the land looks on every page, the places pages share, the props the story's
- * problem depends on, and the set picture (one place drawn once with nobody in it) that every page
- * matches. The art director writes the set (Book.outline.set); the set picture's file is
- * Book.outline.setPlate. Everything here is plain code apart from reading the set picture.
+ * problem depends on, and the set pictures (each place drawn once with nobody in it) that the pages
+ * there match. The art director writes the set (Book.outline.set); the main place's picture is
+ * Book.outline.setPlate and the others are with the other reference drawings (lib/books/references.ts).
+ * Everything here is plain code apart from reading the set pictures.
  */
 import type { Book } from "@prisma/client";
 import { getConfig } from "../config";
@@ -12,8 +13,9 @@ import { SetSheetSchema, type Scene, type SetSheet } from "../schemas/story";
 import type { SceneSet } from "../providers/image/types";
 import type { StoryContext } from "../providers/story/types";
 import { PermanentProviderError, type ImageData } from "../providers/types";
+import { referencesOf } from "./references";
 
-/** The set picture: where it is stored and which place it shows, or that it could not be made. */
+/** The main place's set picture: where it is stored and which place it shows, or that the book has none (it has no such place, or it could not be made). */
 export type SetPlate = { key: string; placeId: string } | { failed: true };
 
 type OutlineJson = { set?: unknown; setPlate?: unknown } | null;
@@ -26,7 +28,7 @@ export function setOf(book: Pick<Book, "outline">): SetSheet | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** The book's set picture, or null while there is none yet. */
+/** The main place's set picture, or null until all the book's reference drawings are settled. */
 export function plateOf(book: Pick<Book, "outline">): SetPlate | null {
   const raw = (book.outline as OutlineJson)?.setPlate as Partial<{ key: unknown; placeId: unknown; failed: unknown }> | null | undefined;
   if (!raw || typeof raw !== "object") return null;
@@ -44,24 +46,24 @@ const nameRe = (name: string) => {
   return bare.length < 3 ? null : new RegExp(`\\b${bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
 };
 
-/** Set pictures read from storage, by key (each page of a book attaches the same one). */
-const plates = new Map<string, ImageData>();
-const PLATES_KEPT = 16;
+/** Reference drawings read from storage, by key (the pages of a book attach the same ones). */
+const drawings = new Map<string, ImageData>();
+const DRAWINGS_KEPT = 32;
 
-/** The set picture as a reference image, or undefined when it can't be read or the image service can't take it. */
-async function plateImage(key: string): Promise<ImageData | undefined> {
-  let image = plates.get(key);
+/** One of the book's reference drawings, or undefined when it can't be read or the image service can't take it. */
+export async function referenceDrawing(key: string): Promise<ImageData | undefined> {
+  let image = drawings.get(key);
   if (!image) {
     try {
       image = await loadImage(key);
     } catch (err) {
-      // A missing set picture never stops a page: it is drawn with the words only. Any other storage
+      // A missing one never stops a page: it is drawn with the words only. Any other storage
       // error fails this try, so the job retries instead of paying for a page that can't match.
       if (err instanceof PermanentProviderError) return undefined;
       throw err;
     }
-    plates.set(key, image);
-    if (plates.size > PLATES_KEPT) plates.delete(plates.keys().next().value!);
+    drawings.set(key, image);
+    if (drawings.size > DRAWINGS_KEPT) drawings.delete(drawings.keys().next().value!);
   }
   // Gemini refuses SVG reference images; the offline mock draws SVG and ignores references.
   const usable = image.mimeType === "image/png" || image.mimeType === "image/jpeg" || image.mimeType === "image/webp";
@@ -71,9 +73,10 @@ async function plateImage(key: string): Promise<ImageData | undefined> {
 /**
  * What one picture is told about the set. pageNumber is the story page (null for the cover, which
  * gets the land and the set picture but no place or props, so it never gives the problem away).
- * An indoor page gets neither the land line nor the set picture. In a story that travels far from home
- * (theme.journey), only pages at the set picture's own place get them: the faraway places and the cover
- * are drawn from their own descriptions, never from the home picture.
+ * A page in a place with a picture of its own gets that one, indoors too. An indoor page never gets the
+ * land line or another place's picture. In a story that travels far from home (theme.journey), only pages
+ * at the main place get the land: the faraway places and the cover are drawn from their own descriptions
+ * (and a place's own picture), never from the home picture.
  */
 export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryContext, "theme">, scene: Scene, pageNumber: number | null): Promise<SceneSet> {
   const set = setOf(book);
@@ -100,8 +103,12 @@ export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryConte
       out.props.push({ name: prop.name, look: prop.look, here });
     }
   }
-  if (plate && "key" in plate && getConfig().SET_PICTURE && !indoor && !away) {
-    const image = await plateImage(plate.key);
+  if (!getConfig().SET_PICTURE) return out;
+  const own = place && referencesOf(book).places.find((p) => p.id === place.id);
+  const ownImage = own && (await referenceDrawing(own.key));
+  if (place && ownImage) out.plate = { image: ownImage, placeName: place.name, same: true };
+  else if (plate && "key" in plate && !indoor && !away) {
+    const image = await referenceDrawing(plate.key);
     if (image) out.plate = { image, placeName: set?.places.find((p) => p.id === plate.placeId)?.name ?? "the story's main place", same: pageNumber != null && placeId === plate.placeId };
   }
   return out;

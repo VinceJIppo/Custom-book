@@ -446,6 +446,19 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
       .filter(Boolean)
       .join("\n");
   }
+  if (opts.subject === "character") {
+    // Someone the story made up: a person, an animal, a creature or a thing with a face. Every page copies this drawing.
+    return [
+      `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
+      `Draw an original character who is made up, exactly as described: ${noEndDot(opts.description ?? "")}. Follow every detail of that description in all three views: what kind of being it is, its age, size and build, its colors and markings, its face, and every piece of clothing and accessory with its color. A real kind of animal has natural animal anatomy and wears nothing unless the description says otherwise. Where the description leaves something open, choose one simple, clear look.`,
+      "Show the same character three times side by side on a plain light background: a front view of the whole body, a three-quarter view, and a close-up portrait of the face. Friendly expression. If the description is of a pair or a group, draw all of them together in each view. Nobody and nothing else is in the picture.",
+      sheetChanges(opts),
+      NO_TEXT_RULE,
+      SAFETY_RULE,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
   if (opts.subject === "grownup") {
     const pose = ["", "This time: a warm open laugh and a relaxed mid-step pose in the front view.", "This time: a calm, gentle smile with hands clasped in front in the front view."][tryNumber];
     return [

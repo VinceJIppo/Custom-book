@@ -1,5 +1,4 @@
 import type { Book, GenerationJob, Page, Prisma } from "@prisma/client";
-import sharp from "sharp";
 import { errorMessage, log } from "../../log";
 import { db } from "../../db";
 import { getConfig } from "../../config";
@@ -10,7 +9,7 @@ import {
 } from "../../providers/registry";
 import { getStorage, keys } from "../../storage";
 import { outlineFor, storyContextFor } from "../../books/context";
-import { completeGuide, guideFor, guideLines, withSpecies } from "../../books/appearance";
+import { completeGuide, guideFor, guideLines, mentions, withSpecies } from "../../books/appearance";
 import {
   CharacterBibleSchema,
   SceneSchema,
@@ -43,15 +42,15 @@ import type { PersonProblem } from "../../providers/vision/types";
 import { buildLineup, MAX_LINEUP } from "../../images/lineup";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparent, type CastMemberSnapshot } from "../../schemas/child";
-import { keepText, plateOf, sceneSet, setCheckText, setOf } from "../../books/set";
+import { keepText, referenceDrawing, sceneSet, setCheckText, setOf } from "../../books/set";
+import { MAX_DRAWN_PEOPLE, dressedBible, madeUpIn, outfitOn, referencesOf, type OutfitRef } from "../../books/references";
 import { blockedWaySketch } from "../../books/sketch";
-import { queuePictures } from "../../books/pictures";
-import { freshScene, skyOn, spotOrderText } from "../../books/state";
+import { freshScene, spotOrderText } from "../../books/state";
 import { hasName, heroCallName } from "../../books/familyNames";
 import { bookLooks } from "../../books/realLooks";
 import { CONSISTENCY_THRESHOLD, STORY_MATCH_THRESHOLD } from "../../providers/anthropic/vision";
 
-function extFor(mime: string) {
+export function extFor(mime: string) {
   return mime === "image/svg+xml"
     ? "svg"
     : mime === "image/jpeg"
@@ -169,21 +168,24 @@ export async function castRefsFor(
   ctx: ReturnType<typeof storyContextFor>,
   scene: Scene,
   heroName: string,
-  extra: { words?: string; asked?: string; page?: number; retired?: Record<string, string> } = {},
+  extra: { words?: string; asked?: string; page?: number; retired?: Record<string, string>; wears?: (who: string, sheetId: string) => OutfitRef | undefined } = {},
 ): Promise<CastRef[]> {
   const people = ctx.cast ?? [];
   if (!people.length) return [];
   const grand = heroIsGrownUp(ctx.child);
   const coStar = (m: (typeof people)[number]) => grand && m.kind === "grownup" && isGrandparent(m);
   const found = castInScene(ctx, scene, heroName, extra);
-  // Each person's approved drawing and notes.
-  const drawings = new Map<number, { key: string | null; bible: CharacterBible | null }>();
+  // Each person's approved drawing and notes, or those of them in what this page has them wear (lib/books/references.ts).
+  const drawings = new Map<number, { key: string | null; bible: CharacterBible | null; worn?: ImageData }>();
   for (const { m, order } of found) {
     if (!m.characterSheetId) continue;
     const sheet = await db.characterSheet.findUnique({ where: { id: m.characterSheetId } });
     const key = sheet && sheet.selectedIndex != null ? ((sheet.imageKeys as string[])[sheet.selectedIndex] ?? null) : null;
     const parsed = sheet?.bible ? CharacterBibleSchema.safeParse(sheet.bible) : null;
-    drawings.set(order, { key, bible: parsed?.success ? parsed.data : null });
+    const bible = parsed?.success ? parsed.data : null;
+    const outfit = key ? extra.wears?.(m.id, m.characterSheetId) : undefined;
+    const worn = outfit && (await referenceDrawing(outfit.key));
+    drawings.set(order, worn ? { key, bible: dressedBible(bible, outfit.outfit), worn } : { key, bible });
   }
   // The image model takes the hero's drawing and 3 more. On a crowded page (more people with a drawing
   // than that) the first 2 keep their own and the last place holds the family lineup: one picture of
@@ -206,14 +208,14 @@ export async function castRefsFor(
     const drawing = drawings.get(order);
     const key = drawing?.key ?? null;
     const bible = drawing?.bible ?? null;
-    const image = key && own.has(order) ? await toReference(await loadImage(key)) : null;
+    const image = key && own.has(order) ? (drawing?.worn ?? (await toReference(await loadImage(key)))) : null;
     const slot = key ? slots.get(order) : undefined;
     const name = m.nickname || m.name;
     // A grown-up the words may call by their role ("Mom") is labeled with both.
     const called = m.relationship?.split("(")[0].trim();
     const role = m.kind === "grownup" && called && !name.toLowerCase().includes(called.toLowerCase()) ? ` (${called})` : "";
     const sheetImage = slot
-      ? await loadImage(key!).catch((err) => {
+      ? drawing?.worn ?? await loadImage(key!).catch((err) => {
           log.warn("A lineup drawing couldn't be read: described in words instead", { name, err: errorMessage(err) });
           return null;
         })
@@ -488,6 +490,25 @@ export function pictureTextZone(page: Pick<Page, "layout" | "textZone">): TextZo
   return page.layout === "textSpot" || page.layout === "imageTop" ? null : (page.textZone as TextZone);
 }
 
+/**
+ * The made-up characters this picture shows, each with the one drawing of them the whole book copies
+ * (lib/books/references.ts). The image service keeps the likeness of only so many characters in a picture, so
+ * they get the places the family leaves free, and none on a crowded page with a family lineup.
+ */
+async function madeUpRefs(book: Book, scene: Scene, hero: boolean, cast: CastRef[], asked = ""): Promise<CastRef[]> {
+  const drawn = referencesOf(book).people;
+  const room = MAX_DRAWN_PEOPLE - (hero ? 1 : 0) - cast.filter((c) => c.image).length;
+  if (!drawn.length || room <= 0 || cast.some((c) => c.lineupSlot)) return [];
+  const guide = bookGuide(book);
+  const refs: CastRef[] = [];
+  const here = madeUpIn(drawn.map((d) => d.name), { ...scene, action: `${scene.action} ${asked}` }, guide.map((c) => c.name));
+  for (const name of here.slice(0, room)) {
+    const image = await referenceDrawing(drawn.find((d) => d.name === name)!.key);
+    if (image) refs.push({ name, label: guide.find((c) => c.name === name)?.species ?? "someone in the story", madeUp: true, image, bible: null });
+  }
+  return refs;
+}
+
 /** Everything the image model needs for one new picture. Shared by single pictures and overnight batches. */
 export async function prepareIllustration(args: ArtArgs) {
   const { book } = args;
@@ -495,17 +516,29 @@ export async function prepareIllustration(args: ArtArgs) {
   const target = artTargetPx(args);
   const aspect = args.aspectOverride ?? target.aspect;
   // The set picture is drawn from words only: no character sheet and nobody from the cast.
-  const character = args.kind === "set" ? null : await characterFor(book);
+  const approved = args.kind === "set" ? null : await characterFor(book);
+  // Someone this page's plan has in other clothes is copied from the drawing of them in those clothes, so they match on every page.
+  const refs = referencesOf(book);
+  const wears = (who: string, sheetId: string) => outfitOn(refs, setOf(book), args.scene.plan, who, sheetId);
+  const outfit = approved && book.characterSheetId ? wears("hero", book.characterSheetId) : undefined;
+  const worn = outfit && (await referenceDrawing(outfit.key));
+  const character = approved && worn ? { image: worn, bible: dressedBible(approved.bible, outfit.outfit) } : approved;
   const childName = heroCallName(ctx.child);
   // Someone drawn again since the book was made: what their earlier drawing had is left out (lib/books/realLooks.ts).
   const looks = args.kind === "set" ? null : await bookLooks(book);
-  const { cast, lineup, drawings } =
-    args.kind === "set"
-      ? { cast: [] as CastRef[], lineup: undefined, drawings: new Map<string, ImageData>() }
-      : await withLineup(await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked: [args.note, args.fix].filter(Boolean).join(" "), page: args.pageNumber ?? undefined, retired: looks?.retired }), { book: book.id, label: args.label });
+  const asked = [args.note, args.fix].filter(Boolean).join(" ");
+  const family = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked, page: args.pageNumber ?? undefined, retired: looks?.retired, wears });
+  const madeUp = args.kind === "set" ? [] : await madeUpRefs(book, args.scene, !!character, family, asked);
+  const { cast, lineup, drawings } = await withLineup([...family, ...madeUp], { book: book.id, label: args.label });
   // An edit ("Change this picture") sends the drawings of the people its note names, at most 3 beside the
   // hero's sheet (the image model keeps at most 4 people's likeness), so "add Anthony" has him to copy.
-  const askedFor = args.editFrom && args.note && args.kind !== "set" ? castInScene(ctx, args.scene, childName, { asked: args.note }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name) : [];
+  const askedFor =
+    args.editFrom && args.note && args.kind !== "set"
+      ? [
+          ...castInScene(ctx, args.scene, childName, { asked: args.note }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name),
+          ...madeUp.filter((c) => mentions(args.note!, c.name, bookGuide(book).map((g) => g.name))).map((c) => c.name),
+        ]
+      : [];
   const editCast: EditCastRef[] = [];
   for (const name of askedFor) {
     const d = drawings.get(name);
@@ -895,7 +928,7 @@ async function storyFor(
 }
 
 /** Pictures drawn by earlier tries of this job (recorded when a try fails). */
-function priorDraws(job: GenerationJob) {
+export function priorDraws(job: GenerationJob) {
   return Number((job.usage as { imageCalls?: number } | null)?.imageCalls ?? 0);
 }
 
@@ -1123,108 +1156,5 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
     // This job is still "running" here: it tells the book not to wait for itself.
     await maybeFinalizeBook(book.id, { coverJobId: job.id });
     return { usage: r.usage, result: { key, qaScore: r.qaScore } };
-  });
-}
-
-/**
- * The book's set picture: the place most pages happen in, drawn once with nobody in it before any
- * page, so every page there copies it and every other page matches its land (lib/books/set.ts).
- * Once it is saved the pages are queued. It is checked like a page and always redrawn once if the
- * check fails, never enlarged, and stored small (it is only ever a reference).
- */
-export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
-  const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId } }) : null;
-  if (!book) throw new PermanentProviderError("Book no longer exists");
-  const set = setOf(book);
-  // Nothing to draw, or already drawn: the pages were (or will be) queued by whoever saved it. "Try again"
-  // after a give-up runs this on a book whose pages were drawn without it: that book is finished here.
-  if (!set || plateOf(book)) {
-    await maybeFinalizeBook(book.id);
-    return { result: { skipped: true } };
-  }
-  // Switched off since it was queued, or its place isn't listed: the pages go ahead with the set's words
-  // only. setGaveUp records that, so a second run of this job can't queue the pages and the cover again.
-  const place = set.places.find((p) => p.id === set.platePlace);
-  if (!getConfig().SET_PICTURE || !place) {
-    await setGaveUp(job);
-    return { result: { skipped: true } };
-  }
-  const ctx = storyContextFor(book);
-  const props = set.props.filter((p) => p.place === place.id);
-  // A place people move through is drawn side-on with its spots open, in the light of its first page.
-  const spots = (place.spots ?? []).map((sp) => sp.at);
-  const sky = set.states.length ? skyOn(set, await firstPageIn(book.id, place.id)) : "";
-  const r = await renderArt({
-    book,
-    kind: "set",
-    scene: {
-      action: "the place with nobody in it",
-      characters: [],
-      setting: place.layout,
-      mood: ctx.theme.artDirection.mood,
-      framing: "the whole place from its viewpoint",
-      mustShow: [place.layout.slice(0, 200), ...props.map((p) => `${p.name}: ${p.look}`), "nobody in the picture"],
-      continuity: set.world,
-      place: place.id,
-    },
-    layout: "fullBleed",
-    textZone: null,
-    label: "Set picture",
-    pageNumber: null,
-    set: {
-      world: set.world,
-      indoor: false,
-      place: { name: place.name, layout: place.layout, ...(spots.length ? { spots } : {}) },
-      props: props.map((p) => ({ name: p.name, look: p.look, here: true })),
-      ...(sky ? { sky } : {}),
-    },
-    priorDraws: priorDraws(job),
-  });
-  // From here a failure still carries the picture's cost, so it is charged.
-  return afterPaid(r.usage, async () => {
-    // A reference only: 1024 pixels on the long edge is plenty (the mock's SVG is kept as it is).
-    const small =
-      r.working.mimeType === "image/svg+xml"
-        ? r.working
-        : { ...r.working, data: await sharp(r.working.data).resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer(), mimeType: "image/jpeg" };
-    const key = `${keys.bookPrefix(book.userId, book.childId, book.id)}set/plate-${job.id}.${extFor(small.mimeType)}`;
-    await getStorage().put(key, small.data, small.mimeType);
-    const outcome = await db.$transaction(async (tx) => {
-      const fresh = await tx.book.findUnique({ where: { id: book.id } });
-      if (!fresh) return "gone" as const;
-      if (plateOf(fresh)) return "taken" as const;
-      const saved = await tx.book.updateMany({
-        where: { id: book.id },
-        data: { outline: { ...((fresh.outline ?? {}) as object), setPlate: { key, placeId: place.id } } as unknown as Prisma.InputJsonValue },
-      });
-      if (saved.count === 0) return "gone" as const;
-      await queuePictures(fresh, tx);
-      return "saved" as const;
-    });
-    // The book was deleted meanwhile, or another try already saved one: remove this file, still charge it.
-    if (outcome !== "saved") {
-      await removeStored([key]);
-      return { usage: r.usage, result: { [outcome]: true } };
-    }
-    return { usage: r.usage, result: { key, qaScore: r.qaScore, flagged: r.flagged } };
-  });
-}
-
-/** The first story page set in a place (1 when none is). */
-async function firstPageIn(bookId: string, placeId: string): Promise<number> {
-  const pages = await db.page.findMany({ where: { bookId, kind: "story", storyNumber: { not: null } }, orderBy: { index: "asc" }, select: { storyNumber: true, scene: true } });
-  const first = pages.find((p) => (p.scene as { place?: unknown } | null)?.place === placeId);
-  return first?.storyNumber ?? 1;
-}
-
-/** No set picture after every try: the pages are drawn as before, with the set's words but nothing to copy. */
-export async function setGaveUp(job: GenerationJob) {
-  if (!job.bookId) return;
-  const bookId = job.bookId;
-  await db.$transaction(async (tx) => {
-    const book = await tx.book.findUnique({ where: { id: bookId } });
-    if (!book || plateOf(book)) return;
-    await tx.book.update({ where: { id: book.id }, data: { outline: { ...((book.outline ?? {}) as object), setPlate: { failed: true } } as unknown as Prisma.InputJsonValue } });
-    await queuePictures(book, tx);
   });
 }

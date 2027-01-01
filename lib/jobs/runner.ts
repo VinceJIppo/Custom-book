@@ -280,8 +280,8 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
     const { bookCheckGaveUp } = await import("./handlers/bookCheck");
     await bookCheckGaveUp(job, _err);
   } else if (job.type === "book.set") {
-    // No set picture: the pages are drawn with the set's words only.
-    const { setGaveUp } = await import("./handlers/illustrate");
+    // The pages go ahead with the drawings there are, and the set's words for the rest.
+    const { setGaveUp } = await import("./handlers/set");
     await setGaveUp(job);
   } else if (job.type === "book.batch" || job.type === "book.batch.poll") {
     // The overnight batch couldn't be sent or checked: draw the pictures the normal way.

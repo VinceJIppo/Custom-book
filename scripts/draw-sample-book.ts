@@ -1,6 +1,6 @@
 /**
  * Draw a sample story (from scripts/sample-stories.ts --json) as a whole illustrated book, through the
- * app's own pipeline: art direction, the set picture, every page with its continuity plan and picture
+ * app's own pipeline: art direction, the drawings the pages copy, every page with its continuity plan and picture
  * check, the cover, and the whole-book look. For the owner's tests only.
  *
  * The family is made up, so it has no photos: each person's character drawing is drawn from a short
@@ -20,7 +20,7 @@
  *
  * Uses the local database and storage. Stop the dev server first: its worker would pick up the jobs
  * with its own (stand-in) providers. Costs about $5 to $6 for a 20-page book with Gemini pictures.
- * Output: the page pictures, the cover and the set picture as JPEGs, plus book.json with the words,
+ * Output: the page pictures, the cover and the drawings the pages copy as JPEGs, plus book.json with the words,
  * the picture checks and what everything cost.
  */
 import nextEnv from "@next/env";
@@ -85,6 +85,7 @@ async function main() {
   const { approveSheetOption } = await import("../lib/characters/service");
   const { createAndStartBook } = await import("../lib/books/service");
   const { approveStory } = await import("../lib/books/pictures");
+  const { referencesOf } = await import("../lib/books/references");
   const { drainQueue } = await import("../lib/jobs/runner");
   const { listThemesForUser, syncBuiltInThemes } = await import("../lib/themes");
   const { GeminiImageProvider } = await import("../lib/providers/gemini/image");
@@ -189,6 +190,9 @@ async function main() {
     return name;
   };
   const outline = (final.outline ?? {}) as { setPlate?: { key?: string } | null; bookCheck?: unknown; characters?: unknown };
+  const refs = referencesOf(final);
+  const copied = [...refs.places.map((p) => ({ ...p, name: `place ${p.id}` })), ...refs.outfits.map((o) => ({ ...o, name: `${o.subject} ${o.outfit}` })), ...refs.people];
+  for (const [i, d] of copied.entries()) await save(d.key, `copied-${i + 1}-${d.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 50)}.jpg`);
   const pages = [];
   for (const p of final.pages.filter((x) => x.kind === "story").sort((x, y) => (x.storyNumber ?? 0) - (y.storyNumber ?? 0))) {
     pages.push({ n: p.storyNumber, text: p.text, file: await save(p.workingImageKey ?? p.imageKey, `page-${String(p.storyNumber).padStart(2, "0")}.jpg`), status: p.imageStatus, qaScore: p.qaScore, qaIssues: p.qaIssues, layout: p.layout });

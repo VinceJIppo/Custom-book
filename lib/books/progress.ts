@@ -104,7 +104,7 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const planning = jobs.some((j) => j.type === "book.artdirect" && (j.status === "queued" || j.status === "running"));
   if (planning && art === "working") steps[2].detail = "Planning each picture from your story...";
   const setting = jobs.some((j) => j.type === "book.set" && (j.status === "queued" || j.status === "running"));
-  if (setting) steps[2].detail = "Painting the story's main place first so every page matches it";
+  if (setting) steps[2].detail = "Painting the places, clothes and characters every page will match";
   const overnight = jobs.some((j) => (j.type === "book.batch" || j.type === "book.batch.poll") && (j.status === "queued" || j.status === "running"));
   if (overnight) steps[2].detail = "Overnight: usually a few hours, always within a day";
   // The look at the whole book after the last picture (lib/jobs/handlers/bookCheck.ts), and the few redraws it asks for.

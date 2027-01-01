@@ -60,7 +60,7 @@ export default async function EditBook({ params, searchParams }: { params: Promi
   const redraw = isAdminEmail(me.email)
     ? {
         // What it does with today's settings (the offline checker never looks at a whole book).
-        draws: [cfg.SET_PICTURE ? "a new set picture, " : "", "every page and the cover", cfg.BOOK_CHECK !== "off" && cfg.CONSISTENCY_QA && getVisionProvider().name !== "mock" ? " and looks over the whole book at the end" : ""].join(""),
+        draws: [cfg.SET_PICTURE ? "the places, clothes and made-up characters its pages copy, " : "", "every page and the cover", cfg.BOOK_CHECK !== "off" && cfg.CONSISTENCY_QA && getVisionProvider().name !== "mock" ? " and looks over the whole book at the end" : ""].join(""),
         usd: wholeRedrawEstimate(story.length, castSizeOf(book)).totalUsd.toFixed(2),
         blocker: await wholeRedrawBlocker(book),
         seen: wholeRedrawOf(book)?.n ?? 0,

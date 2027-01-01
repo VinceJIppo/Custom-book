@@ -25,7 +25,7 @@ export const STEP_NAMES: Record<string, string> = {
   "book.pages": "Wrote the words and edited them",
   "page.revise": "Rewrote words when asked",
   "book.artdirect": "Planned the pictures",
-  "book.set": "Drew the place the story happens in",
+  "book.set": "Drew the places, clothes and characters the pages copy",
   "book.batch": "Sent the pictures to the overnight queue",
   "book.batch.poll": "Looked for the overnight pictures",
   "book.cover": "Painted the cover",

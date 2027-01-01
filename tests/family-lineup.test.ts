@@ -224,7 +224,8 @@ describe("a crowded page gets everyone's likeness", () => {
     const { cast, lineup } = await withLineup(refs);
     expect(lineup).toBeUndefined();
     // Grandma Linda, these three and the set picture: exactly what a picture is priced for (lib/cost/pictures.ts).
-    expect(1 + cast.filter((c) => c.image).length + 1).toBe(MAX_PAGE_REFERENCES);
+    // The star's, theirs, the place's and one for a made-up character.
+    expect(1 + cast.filter((c) => c.image).length + 1 + 1).toBe(MAX_PAGE_REFERENCES);
   });
 
   it("gives the drawing places to people who have a drawing, before anyone who has none", async () => {

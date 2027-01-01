@@ -9,7 +9,7 @@ import { explainFailure } from "@/lib/books/progress";
 import { jobCeilingUsd } from "@/lib/spending/hold";
 import { AI_JOB_SET } from "@/lib/jobs/aiJobs";
 import { handlers } from "@/lib/jobs/handlers";
-import { setHandler } from "@/lib/jobs/handlers/illustrate";
+import { setHandler } from "@/lib/jobs/handlers/set";
 import { tokenCostUsd } from "@/lib/cost/prices";
 import { INPUT_TOKENS, MAX_TOKENS } from "@/lib/providers/anthropic/limits";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";

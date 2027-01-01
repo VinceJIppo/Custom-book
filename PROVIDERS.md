@@ -229,13 +229,13 @@ and couldn't be read from this environment, so it wasn't built.
 
 | | 12 pages | 16 pages | 24 pages |
 |---|---|---|---|
-| Gemini at 2K (default) + Claude | $2.84 | $3.37 | $4.53 |
-| Gemini at 4K + Claude | $4.02 | $4.88 | $6.72 |
-| OpenAI + Claude | $7.67 | $9.42 | $13.23 |
+| Gemini at 2K (default) + Claude | $3.18 | $3.73 | $4.91 |
+| Gemini at 4K + Claude | $4.37 | $5.24 | $7.10 |
+| OpenAI + Claude | $9.32 | $11.07 | $14.88 |
 
-These count a check of every picture, a redraw on a quarter of pages, the set picture, and the look
+These count a check of every picture, a redraw on a quarter of pages, the drawings the pages copy, and the look
 at the whole book with a few redraws after it. A book with more than 3 people beside the hero costs
-more (its crowded pages need fix passes): $3.67, $4.44 and $6.08 with Gemini at 2K. Real cost is
+more (its crowded pages need fix passes): $4.02, $4.82 and $6.48 with Gemini at 2K. Real cost is
 usually lower, and with `PICTURE_CHECK=flag` (the default) most of those redraws never happen: what
 each job really cost is on the admin's AI spend page. With a dearer provider or size one book can need more
 than `DAILY_COST_CAP_USD` ($10), so raise that with it: until then such a book only starts on a day

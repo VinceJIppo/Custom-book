@@ -297,13 +297,15 @@ describe("the whole-book check", () => {
     expect((await outline(bookId)).bookCheck).toMatchObject({ failed: true });
   });
 
-  it("Try again after the set picture gave up finishes the book again instead of leaving it generating", async () => {
+  it("Try again after the drawings the pages copy gave up finishes the book again instead of leaving it generating", async () => {
     setEnv({ SET_PICTURE: "true" });
     images.failFor.add("Set picture");
     const bookId = await newBook();
     await drainQueue();
     expect((await bookOf(bookId)).status).toBe("ready");
-    expect((await db.generationJob.findMany({ where: { bookId, status: "failed" } })).map((j) => j.type)).toEqual(["book.set"]);
+    expect((await bookOf(bookId)).outline).toMatchObject({ setPlate: { failed: true } });
+    // As it is left when every try of that job has failed.
+    await db.generationJob.updateMany({ where: { bookId, type: "book.set" }, data: { status: "failed" } });
     images.failFor.clear();
     const drawn = images.reqs.length;
     expect((await retryBook(userId, bookId)).ok).toBe(true);
@@ -492,8 +494,8 @@ describe("the whole-book check", () => {
     await drainQueue();
     expect((await approveAtGeminiPrices(checked)).ok).toBe(true);
     // 12 pages and the cover; their checks (17, this checker's at $0.02) and usual redraws (4); then the look at
-    // the whole book ($0.20) and ceil(12/8) = 2 redraws with their checks. A picture is $0.0504 at 2K, with up to 5 references.
-    const page = 0.0504 + 5 * 0.0017;
+    // the whole book ($0.20) and ceil(12/8) = 2 redraws with their checks. A picture is $0.0504 at 2K, with up to 6 references.
+    const page = 0.0504 + 6 * 0.0017;
     const cents = (n: number) => Math.round(n * 100) / 100;
     expect(await held(checked)).toBeCloseTo(cents(13 * page) + cents(17 * 0.02 + 4 * page) + cents(0.2 + 2 * (page + 0.02)), 9);
     resetProviders({ image: images, vision: new MockVisionProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
@@ -501,13 +503,13 @@ describe("the whole-book check", () => {
     await drainQueue();
     expect((await approveAtGeminiPrices(offline)).ok).toBe(true);
     expect(await held(offline)).toBeCloseTo(cents(13 * page), 9);
-    // The set picture is drawn on its own first, so it is held at the full price even when the pages go overnight.
+    // The drawings the pages copy are made on their own first, so they are held at the full price even when the pages go overnight.
     setEnv({ SET_PICTURE: "true" });
     for (const speed of ["now", "overnight"] as const) {
       const id = await newBook();
       await drainQueue();
       expect((await approveAtGeminiPrices(id, speed)).ok).toBe(true);
-      expect(await held(id)).toBeCloseTo(cents(13 * page * (speed === "overnight" ? 0.5 : 1)) + cents(0.0336 + 0.0017), 9);
+      expect(await held(id)).toBeCloseTo(cents(13 * page * (speed === "overnight" ? 0.5 : 1)) + cents(6 * (0.0336 + 0.0017)), 9);
     }
     // More than 3 people beside the hero: 7 crowded pictures get a fix pass (an edit and a check that costs double).
     setEnv({ SET_PICTURE: "false" });

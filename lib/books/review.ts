@@ -237,9 +237,10 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
             coverScene: art.coverScene,
             storySummary: art.storySummary,
             artText: Object.fromEntries(story.map((p) => [p.storyNumber, p.text])),
-            // The set goes with these plans; its set picture is drawn again for them (lib/books/set.ts).
+            // The set goes with these plans; the drawings its pages copy are made again for them (lib/books/references.ts).
             set: art.set,
             setPlate: null,
+            references: null,
             // New plans get one fresh look at the whole book once their pictures are drawn (lib/jobs/handlers/bookCheck.ts).
             bookCheckKey: newBookCheckKey(),
             bookCheck: null,

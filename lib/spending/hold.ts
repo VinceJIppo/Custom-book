@@ -7,7 +7,7 @@ import type { GenerationJob } from "@prisma/client";
 import { db } from "../db";
 import { getConfig } from "../config";
 import { getStoryProvider, imageProviderChoice } from "../providers/registry";
-import { picturePrices } from "../cost/pictures";
+import { USUAL_REFERENCES, picturePrices } from "../cost/pictures";
 import { BOOK_CHECK_USD, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "../cost/prices";
 import { crowdPasses, estimateBookCost, pictureExtras } from "../cost/estimate";
 import { ceilingFor, oneTryUsd, storyTryUsd } from "../cost/ceiling";
@@ -27,8 +27,8 @@ export function jobEstimate(type: string): number {
   const price = picturePrices(imageProviderChoice());
   const check = VISION_CHECK_USD.anthropic ?? 0.03;
   if (type === "page.illustrate" || type === "page.edit" || type === "book.cover") return price.perIllustration + check;
-  // The set picture: up to 2 draws at 1K and 2 checks.
-  if (type === "book.set") return (price.perSet + check) * 2;
+  // The drawings the pages copy: a usual book's, each with its check, and some of them drawn twice.
+  if (type === "book.set") return (price.perSet + check) * USUAL_REFERENCES * 1.5;
   // A character drawing, of a customer's people or of a sample book's made-up ones.
   if (type === "character.sheet" || type === "sample.make") return price.perSheetOption * 2;
   // One sample book read aloud, at 24 pages (lib/samples/reading.ts).
