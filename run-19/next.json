@@ -1,0 +1,31 @@
+{
+ "number": 19,
+ "jobs": [
+  {
+   "id": "sunny-classroom-plans",
+   "script": "story-e2e",
+   "max": 0.95,
+   "args": [
+    "--story",
+    "sunny-classroom",
+    "--words",
+    "workshop/story-reliability/kept/sunny-classroom-2.json",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "breezy-autumn-street-plans",
+   "script": "story-e2e",
+   "max": 0.95,
+   "args": [
+    "--story",
+    "breezy-autumn-street",
+    "--words",
+    "workshop/story-reliability/kept/breezy-autumn-street-5.json",
+    "--until",
+    "plans"
+   ]
+  }
+ ]
+}
