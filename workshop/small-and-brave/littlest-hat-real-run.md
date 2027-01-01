@@ -1,6 +1,6 @@
 # The Littlest Hat With the Real Writer
 
-Run on 2026-12-31, for $0.28 in all. Each family's book took about a minute. Only the pages below were written new. Every other page came out exactly as approved.
+Run on 2026-12-31, for $0.28 in all. Each family's book took about a minute. Only the pages below were written new. Every other page came out exactly as approved. This was the 16-page version. The story has 20 pages now.
 
 ## Rosie With Mama and Daddy
 

@@ -80,6 +80,8 @@ describe("an approved page plan", () => {
     for (const theme of loadBuiltInThemeFiles()) {
       for (const [i, s] of (theme.starters ?? []).entries()) {
         expect(s.plan, `${theme.id}: ${s.id}`).toBeUndefined();
+        // A story that keeps its approved words has those in the plan's place (tests/approved-words.test.ts).
+        if (s.words) continue;
         const withPlan = ctxFor({ ...theme, starters: theme.starters!.map((x) => ({ ...x, plan })) }, { starter: i });
         const { listener, ...without } = await prompts(ctxFor(theme, { starter: i }));
         const { listener: plannedListener, ...added } = await prompts(withPlan);

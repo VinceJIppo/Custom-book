@@ -206,7 +206,7 @@ export function BookWizard({ child, themes, defaultReadingLevel, estimates, stor
             <label className="block">
               <span className="font-semibold">Story length</span>
               <select name="length" value={length} onChange={(e) => setPickedLength(Number(e.target.value))} className={input}>
-                {(starter?.wordsKept && starter.length ? [starter.length] : STORY_LENGTHS).map((n) => (
+                {(starter?.wordsKept ? [starter.length ?? DEFAULT_STORY_LENGTH] : STORY_LENGTHS).map((n) => (
                   <option key={n} value={n}>
                     {n} story pages
                   </option>

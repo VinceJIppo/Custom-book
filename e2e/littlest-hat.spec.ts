@@ -105,12 +105,12 @@ for (const theme of ["daytime", "bedtime"] as const) {
     await dreams.getByRole("button", { name: "Someone kind" }).click();
     await expect(page.getByTestId("dream-2")).toHaveValue("");
     await page.getByTestId("dream-2").fill("An astronaut");
-    await expect(page.getByTestId("dream-count")).toHaveText("2 of up to 4 added");
+    await expect(page.getByTestId("dream-count")).toHaveText("2 of up to 6 added");
     await expect(dreams.getByRole("button", { name: "A firefighter" })).toHaveAttribute("aria-pressed", "true");
     // Return goes on to the next box and never starts the book, and looking at another story keeps what was typed.
     await page.getByTestId("dream-2").press("Enter");
     await expect(page.getByTestId("dream-3")).toBeFocused();
-    await page.getByTestId("dream-4").press("Enter");
+    await page.getByTestId("dream-6").press("Enter");
     await expect(page).toHaveURL(/\/books\/new/);
     await page.getByTestId("story-welcome-little-one").locator("label").click();
     await expect(dreams).toHaveCount(0);
@@ -124,6 +124,8 @@ for (const theme of ["daytime", "bedtime"] as const) {
     // The finished book: its approved title and words, the family's names, and the one new page.
     await expect(page.getByRole("heading", { name: `${baby} and the Littlest Hat` }).first()).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("body")).toContainText("the duck was walking", { timeout: 120_000 });
+    // Twenty story pages, as in every other book: 26 printed pages, with one patterned page before the last.
+    await expect(page.locator("body")).toContainText("26 printed pages");
     await shot(page, `${theme}-4-book`);
   });
 }

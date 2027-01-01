@@ -201,10 +201,8 @@ describe("big-hearted base stories", () => {
     // The pony story is the last of the quiet wisdom stories.
     expect(ids[ids.length - 11]).toBe("puddle-full-of-sky");
     // No base story sets its own length, except the long pet saga and the grandparents' story (room for
-    // every grandkid), and The Littlest Hat, whose 16 pages were approved word for word (its book ends with a
-    // few extra designed pages): every other book is DEFAULT_STORY_LENGTH pages.
-    const own: Record<string, number> = { "long-way-home": 24, "superpower-called-helping": 24, "littlest-hat": 16 };
-    for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBe(own[s.id]);
+    // every grandkid): every other book is DEFAULT_STORY_LENGTH pages.
+    for (const t of all) for (const s of t.starters ?? []) expect(s.length, s.id).toBe(s.id === "long-way-home" || s.id === "superpower-called-helping" ? 24 : undefined);
   });
 
   it("open slowly where the approved story does", () => {

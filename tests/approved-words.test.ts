@@ -9,6 +9,7 @@ import type { StoryContext } from "@/lib/providers/story/types";
 import { OpeningSchema } from "@/lib/schemas/opening";
 import { keepPlan } from "@/lib/books/opening";
 import type { CastMemberSnapshot } from "@/lib/schemas/child";
+import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 import { ApprovedWordsSchema, babyRides, ThemeConfigSchema } from "@/lib/schemas/theme";
 import { SAMPLE_SCENES } from "@/lib/themeSamples";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
@@ -26,7 +27,7 @@ const ctxFor = (cast: CastMemberSnapshot[], options: Partial<StoryContext["optio
   child: { id: "r", firstName: "Rosie", age: 0, newborn: true, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] },
   theme,
   cast,
-  options: { length: 16, readingLevel: "2-4", style: "painted-whimsy", trimSize: "square-8.5", includePet: false, includeFriend: false, voice: "big-hearted", starterId: "littlest-hat", ...options },
+  options: { length: 20, readingLevel: "2-4", style: "painted-whimsy", trimSize: "square-8.5", includePet: false, includeFriend: false, voice: "big-hearted", starterId: "littlest-hat", ...options },
 });
 const page = (ctx: StoryContext, n: number) => approvedWords(ctx)!.pages[n - 1].text;
 
@@ -38,6 +39,8 @@ const APPROVED = [
   `Daddy drove you home very, very slowly. A bus went past you. A bicycle went past you. Then a duck went past you, and the duck was walking.`,
   `At the first red light, you gave a great big yawn with a tiny squeak at the end. "Did you hear that?" whispered Mama. "Maybe you'll be a singer, in a hat that sparkles."`,
   `At the second red light, you sneezed. "Maybe you'll be a baker," said Daddy, "in a big puffy hat, with flour all over the kitchen."`,
+  `Past the park, you smacked your lips, twice. "Maybe you'll grow strawberries," said Mama, "enough for the whole street."`,
+  `At the stop sign, you let out a long, long sigh. "Maybe you'll be a writer," said Daddy, "and put that duck in a book."`,
   `On the bridge, one tiny hand popped out and waved at the river. "Maybe you'll be a sea captain," said Mama, "and say good morning to the whales."`,
   `On the way up the hill, you opened one eye and looked at the sky. "Maybe you'll go all the way to the moon," said Mama. "You'll call us when you get there," said Daddy.`,
   `From the top of the hill, they could see the river and the train tracks and about a hundred things they wanted to show you. You had gone back to sleep.`,
@@ -45,8 +48,10 @@ const APPROVED = [
   `Daddy sang the only song he could think of, which was about a bus. Mama helped with the parts he forgot. You cried right through it. You were brand new at this, and so were they.`,
   `Mama held out one finger. Your whole hand went around it and held on tight. And then it was quiet.`,
   `Mama left her finger right where it was, over the train tracks and down your own street and all the way home. The duck was already there, sitting on the step.`,
-  `Daddy carried you through the front door for the very first time, right past the long row of hooks. Inside it was warm, and Mama lifted off your little green hat.`,
-  `There was no singer under it, and no baker, and no captain, and nobody back from the moon. "So who is this?" whispered Mama. Daddy knew that one. "This is Rosie," he said.`,
+  `Daddy carried you through the front door for the very first time, right past the long row of hooks.`,
+  `Inside it was warm, and Mama lifted off your little green hat.`,
+  `There was no singer under it, and no baker, and no strawberries, and no writer, and no captain, and nobody back from the moon. "So who is this?" whispered Mama.`,
+  `Daddy knew that one. "This is Rosie," he said.`,
   `Daddy hung your little green hat on the hook next to his. There was still a whole row of empty hooks, and no hurry at all.`,
 ];
 
@@ -61,6 +66,13 @@ describe("a story whose words are approved as they are", () => {
     }
   });
 
+  it("asks who it is on a right-hand page, so the name waits for the page to turn", () => {
+    // Three pages come before the story's first, so its odd pages are on the left.
+    expect(page(ctxFor([mama, daddy]), 18)).toMatch(/"So who is this\?" whispered Mama\.$/);
+    expect(page(ctxFor([mama, daddy]), 19)).toMatch(/^Daddy knew that one\. "This is Rosie," he said\.$/);
+    expect(page(ctxFor([mama]), 19)).toBe(`Mama knew that one. "This is Rosie," she said.`);
+  });
+
   it("leaves no name, brace or pronoun unfilled for any family", () => {
     const wren: CastMemberSnapshot = { id: "w", kind: "grownup", name: "Wren", nickname: "Baba", relationship: "Dad", pronouns: "they" };
     const families = [[mama], [daddy], [wren], [mama, daddy], [mama, { ...mama, id: "m2", nickname: "Mommy" }], [daddy, wren], [grandma], [mama, grandma], [mama, daddy, grandma, oliver, biscuit], [mama, oliver, june, biscuit]];
@@ -71,11 +83,11 @@ describe("a story whose words are approved as they are", () => {
       // Every sentence starts with a capital, a filled-in pronoun included.
       expect(all).not.toMatch(/(^|\.["\u201d]? |[!?] )[a-z]/m);
       // The child's name is said once, near the end.
-      expect(w.pages.filter((p) => p.text.includes("Rosie")).map((p) => p.pageNumber)).toEqual([15]);
+      expect(w.pages.filter((p) => p.text.includes("Rosie")).map((p) => p.pageNumber)).toEqual([19]);
       for (const p of w.pages) expect(p.text.split(/\s+/).length, p.text).toBeLessThanOrEqual(45);
     }
-    expect(approvedWords(ctxFor([wren]))!.pages[10].text).toContain("You were brand new at this, and so were they.");
-    expect(approvedWords(ctxFor([mama]))!.pages[10].text).toContain("You were brand new at this, and so was she.");
+    expect(approvedWords(ctxFor([wren]))!.pages[12].text).toContain("You were brand new at this, and so were they.");
+    expect(approvedWords(ctxFor([mama]))!.pages[12].text).toContain("You were brand new at this, and so was she.");
   });
 
   it("puts a mom beside the baby and never behind the wheel when someone else can drive, and parents in the car before anyone else", () => {
@@ -91,28 +103,28 @@ describe("a story whose words are approved as they are", () => {
     expect(whoIsInTheCar([pop, mama, daddy])).toMatchObject({ beside: mama, driver: daddy, others: [pop] });
     expect(whoIsInTheCar([stepdad, mama, daddy])).toMatchObject({ beside: mama, driver: daddy, others: [stepdad] });
     // Nana waits on the step with the duck.
-    expect(page(ctxFor([mama, daddy, grandma]), 13)).toMatch(/The duck was already there, sitting on the step\. So was Nana\.$/);
+    expect(page(ctxFor([mama, daddy, grandma]), 15)).toMatch(/The duck was already there, sitting on the step\. So was Nana\.$/);
   });
 
   it("with one grown-up, stops the car before anyone climbs in beside the baby, and nobody else is there", () => {
     const text = approvedWords(ctxFor([mama]))!.pages.map((p) => p.text);
-    expect(text[9]).toContain("Mama pulled over.");
-    expect(text[10]).toMatch(/^Mama climbed in the back, right beside you\./);
-    expect(text[12]).toBe("You held on to that finger until you were fast asleep. Mama drove the rest of the way even slower. The duck was already there, sitting on the step.");
+    expect(text[11]).toContain("Mama pulled over.");
+    expect(text[12]).toMatch(/^Mama climbed in the back, right beside you\./);
+    expect(text[14]).toBe("You held on to that finger until you were fast asleep. Mama drove the rest of the way even slower. The duck was already there, sitting on the step.");
     expect(text.join(" ")).not.toMatch(/\bthey\b|call us|Daddy/);
   });
 
   it("gives a brother or sister the same guess every time, and a dog two sniffs of the hat", () => {
     const ctx = ctxFor([mama, daddy, oliver, biscuit]);
     expect(page(ctx, 3)).toBe(`${APPROVED[2]} Oliver sat on your other side.`);
-    for (const n of [5, 6, 7]) expect(page(ctx, n)).toBe(`${APPROVED[n - 1]} "A dinosaur," said Oliver.`);
-    expect(page(ctx, 14)).toBe(`${APPROVED[13]} Biscuit sniffed it twice.`);
-    expect(page(ctx, 15)).toBe(`${APPROVED[14]} "Could still be a dinosaur," said Oliver.`);
+    for (const n of [5, 6, 9]) expect(page(ctx, n)).toBe(`${APPROVED[n - 1]} "A dinosaur," said Oliver.`);
+    expect(page(ctx, 17)).toBe(`${APPROVED[16]} Biscuit sniffed it twice.`);
+    expect(page(ctx, 19)).toBe(`${APPROVED[18]} "Could still be a dinosaur," said Oliver.`);
     expect(page(ctxFor([mama, oliver, june]), 5)).toMatch(/"A dinosaur," said Oliver and June\.$/);
-    expect(page(ctxFor([mama, { ...biscuit, name: "Bubbles", species: "fish" }]), 14)).toMatch(/Bubbles saw it first\.$/);
+    expect(page(ctxFor([mama, { ...biscuit, name: "Bubbles", species: "fish" }]), 17)).toMatch(/Bubbles saw it first\.$/);
     // Everything else is as it was approved, and nothing has to be written.
     expect(nothingToWrite(approvedWords(ctx)!)).toBe(true);
-    expect(page(ctx, 8)).toBe(APPROVED[7]);
+    for (const n of [7, 8, 10]) expect(page(ctx, n)).toBe(APPROVED[n - 1]);
   });
 
   it("asks for new words only when the approved ones don't fit: the parent's own request, or a baby twin", () => {
@@ -123,7 +135,7 @@ describe("a story whose words are approved as they are", () => {
   });
 
   it("is only for its own story at its own length", () => {
-    expect(approvedWords(ctxFor([mama], { length: 20 }))).toBeNull();
+    expect(approvedWords(ctxFor([mama], { length: 16 }))).toBeNull();
     expect(approvedWords(ctxFor([mama], { starterId: undefined }))).toBeNull();
   });
 });
@@ -134,14 +146,15 @@ describe("the family's dreams", () => {
 
   it("get a page each, the closest guess first, then the first one free", () => {
     expect(placed(["A vet"])).toEqual([[5, "A vet"]]);
+    expect(placed(["A gardener", "writing books"])).toEqual([[7, "A gardener"], [8, "writing books"]]);
     expect(placed(["A vet", "A chef"])).toEqual([[5, "A vet"], [6, "A chef"]]);
-    expect(placed(["Saving the ocean", "Playing the piano", "kind", "a pilot"])).toEqual([[5, "Playing the piano"], [6, "kind"], [7, "Saving the ocean"], [8, "a pilot"]]);
-    // The same thing twice is one dream, and there are only four pages for them.
-    expect(placed(["a vet", "A Vet", "kind", "brave", "funny", "tall"])).toEqual([[5, "a vet"], [6, "kind"], [7, "brave"], [8, "funny"]]);
+    expect(placed(["Saving the ocean", "Playing the piano", "kind", "a pilot"])).toEqual([[5, "Playing the piano"], [6, "kind"], [9, "Saving the ocean"], [10, "a pilot"]]);
+    // The same thing twice is one dream, and there are only six pages for them.
+    expect(placed(["a vet", "A Vet", "kind", "brave", "funny", "tall", "calm", "silly"])).toEqual([[5, "a vet"], [6, "kind"], [7, "brave"], [8, "funny"], [9, "tall"], [10, "calm"]]);
   });
 
   it("a dream the story already tells keeps its approved page, and nothing is written for it", () => {
-    for (const list of [["A baker"], ["an astronaut", "singer"], ["Sea captain"], ["To be a baker!"], ["Going to the moon"]]) {
+    for (const list of [["A baker"], ["an astronaut", "singer"], ["Sea captain"], ["To be a baker!"], ["Going to the moon"], ["A writer"]]) {
       const w = dreams(list);
       expect(w.pages.map((p) => p.text)).toEqual(APPROVED);
       expect(nothingToWrite(w)).toBe(true);
@@ -151,30 +164,30 @@ describe("the family's dreams", () => {
     // A fuller dream is never dropped for the word inside it: it takes that page over, so nothing is guessed twice.
     expect(placed(["A doctor who loves baking"])).toEqual([[6, "A doctor who loves baking"]]);
     expect(placed(["A singer and a doctor"])).toEqual([[5, "A singer and a doctor"]]);
-    expect(placed(["Loved to the moon and back"])).toEqual([[8, "Loved to the moon and back"]]);
-    expect(placed(["Owning a bakery", "A captain"])).toEqual([[6, "Owning a bakery"], [7, "A captain"]]);
+    expect(placed(["Loved to the moon and back"])).toEqual([[10, "Loved to the moon and back"]]);
+    expect(placed(["Owning a bakery", "A captain"])).toEqual([[6, "Owning a bakery"], [9, "A captain"]]);
     // A word inside another word is not that dream.
     expect(placed(["Overseas adventures"])).toEqual([[5, "Overseas adventures"]]);
   });
 
   it("change only their own pages and the page that names them, whatever the writer sends back", () => {
     const w = dreams(["A vet", "A teacher"], [mama, daddy, oliver]);
-    expect(w.list).toEqual({ page: 15, rest: `"So who is this?" whispered Mama. Daddy knew that one. "This is Rosie," he said. "Could still be a dinosaur," said Oliver.` });
+    expect(w.list).toEqual({ page: 18, rest: `"So who is this?" whispered Mama.` });
     const vet = `At the first red light, you made a noise like a very small goat. "Maybe you'll be a vet," whispered Mama, "and know what every animal is trying to say."`;
     const written = [
       { pageNumber: 5, text: vet },
       { pageNumber: 6, text: `At the second red light, you frowned. "Maybe you'll be a teacher," said Daddy, and he sat up straighter. "A dinosaur," said Oliver.` },
-      { pageNumber: 9, text: "A page nobody asked for." },
-      { pageNumber: 15, text: `There was no vet under it, and no teacher, and no captain, and nobody back from the moon. ${w.list!.rest}` },
+      { pageNumber: 11, text: "A page nobody asked for." },
+      { pageNumber: 18, text: `There was no vet under it, and no teacher, and no strawberries, and no writer, and no captain, and nobody back from the moon. ${w.list!.rest}` },
     ];
     const pages = withWritten(w, written).map((p) => p.text);
     // The brother's line goes back on, once.
     expect(pages[4]).toBe(`${vet} "A dinosaur," said Oliver.`);
     expect(pages[5]).toBe(written[1].text);
-    expect(pages[8]).toBe(APPROVED[8]);
-    expect(pages[14]).toBe(written[3].text);
+    expect(pages[10]).toBe(APPROVED[10]);
+    expect(pages[17]).toBe(written[3].text);
     expect(pages.filter((t, i) => t !== w.pages[i].text)).toHaveLength(3);
-    expect(writtenProblems(w, written)).toEqual({ must: [], should: ["You changed page 9, which is approved as it is. Return only the pages you were asked for."] });
+    expect(writtenProblems(w, written)).toEqual({ must: [], should: ["You changed page 11, which is approved as it is. Return only the pages you were asked for."] });
   });
 
   it("never put a brother's dinosaur back when the family asked for something else, and say so to the writer", () => {
@@ -187,21 +200,21 @@ describe("the family's dreams", () => {
     expect(prompt).toContain("except where what the family asked for below changes them");
   });
 
-  it("let the page that names them run as long as its fixed ending needs", () => {
-    const w = dreams(["A vet"], [mama, daddy, oliver, june]);
-    const list = `There was no vet under it, and no baker, and no captain, and nobody back from the moon. ${w.list!.rest}`;
+  it("let the page that names them run over, when six long dreams need it", () => {
+    const w = dreams(["A vet"]);
+    const list = `There was ${"nobody saving a seat for the new kid, and ".repeat(5)}nobody back from the moon. ${w.list!.rest}`;
     expect(list.split(" ").length).toBeGreaterThan(w.maxWords);
-    expect(writtenProblems(w, [{ pageNumber: 5, text: `You squeaked. "Maybe you'll be a vet," whispered Mama.` }, { pageNumber: 15, text: list }])).toEqual({ must: [], should: [] });
+    expect(writtenProblems(w, [{ pageNumber: 5, text: `You squeaked. "Maybe you'll be a vet," whispered Mama.` }, { pageNumber: 18, text: list }])).toEqual({ must: [], should: [] });
   });
 
   it("send back a page that is missing, too long, no guess, or that changes the ending", () => {
     const w = dreams(["A vet"]);
-    expect(writtenProblems(w, []).must).toEqual(["Page 5 and page 15 is missing: write every page you were asked for."]);
+    expect(writtenProblems(w, []).must).toEqual(["Page 5 and page 18 is missing: write every page you were asked for."]);
     const bad = writtenProblems(w, [
       { pageNumber: 5, text: `You will be a vet. ${"Very ".repeat(45)}` },
-      { pageNumber: 15, text: "There was no vet under it. It was Rosie, and she was perfect." },
+      { pageNumber: 18, text: "There was no vet under it. It was Rosie, and she was perfect." },
     ]);
-    expect(bad.must[0]).toMatch(/^Page 15 must end with exactly these words: "So who is this\?"/);
+    expect(bad.must[0]).toMatch(/^Page 18 must end with exactly these words: "So who is this\?"/);
     expect(bad.should).toEqual(['Page 5 is a guess, so it needs its "Maybe".', "Page 5 is too long: at most 40 words."]);
   });
 });
@@ -235,7 +248,7 @@ describe("what the writer is asked", () => {
     const { p, generate } = provider();
     const ctx = ctxFor([mama, daddy], { dreams: ["A vet"] });
     const rest = approvedWords(ctx)!.list!.rest;
-    generate.mockResolvedValue({ value: { pages: [{ pageNumber: 5, text: `At the first red light, you squeaked. "Maybe you'll be a vet," whispered Mama.` }, { pageNumber: 15, text: `There was no vet under it. ${rest}` }], dedication: "", backCoverBlurb: "" }, usage });
+    generate.mockResolvedValue({ value: { pages: [{ pageNumber: 5, text: `At the first red light, you squeaked. "Maybe you'll be a vet," whispered Mama.` }, { pageNumber: 18, text: `There was no vet under it. ${rest}` }], dedication: "", backCoverBlurb: "" }, usage });
     const r = await p.writeManuscript(outline, ctx);
     expect(generate).toHaveBeenCalledTimes(1);
     expect(r.usage.costUsd).toBeCloseTo(0.05);
@@ -252,7 +265,7 @@ describe("what the writer is asked", () => {
     expect(text).toContain('- Page 5: "A vet". In place of: At the first red light,');
     expect(text).toContain('- Page 6: "kind". In place of: At the second red light,');
     expect(text).toContain("It is a guess, never a promise or a plan.");
-    expect(text).toContain("Page 15: rewrite only its first sentence");
+    expect(text).toContain("Page 18: rewrite only its first sentence");
     expect(text).toContain("it is added afterwards");
     expect(text).not.toMatch(/[\u2013\u2014]/);
     expect(text).not.toContain("This family needs something");
@@ -271,7 +284,7 @@ describe("what the writer is asked", () => {
     for (const step of ["plan", "opening", "write", "edit", "rewrite", "parent"] as const) {
       const block = approvedPlan(ctx, step);
       expect(block, step).toContain("APPROVED WORDS");
-      expect(block, step).toContain(APPROVED[11]);
+      expect(block, step).toContain(APPROVED[13]);
       expect(block, step).toContain(`Page 5 (this family's own dream, "A vet"`);
     }
     expect(approvedPlan(ctx, "plan")).toContain('The title is exactly "Rosie and the Littlest Hat".');
@@ -283,7 +296,8 @@ describe("what the writer is asked", () => {
     expect((await mock.writeManuscript(outline, ctxFor([mama, daddy]))).value.pages.map((p) => p.text)).toEqual(APPROVED);
     const own = (await mock.writeManuscript(outline, ctxFor([mama, daddy], { dreams: ["A vet"] }))).value.pages.map((p) => p.text);
     expect(own[4]).toContain("A vet");
-    expect(own[14]).toMatch(/"This is Rosie," he said\.$/);
+    expect(own[17]).toMatch(/A vet.*"So who is this\?" whispered Mama\.$/);
+    expect(own[18]).toBe(APPROVED[18]);
   });
 });
 
@@ -404,14 +418,25 @@ describe("the pictures", () => {
     expect(rules).toMatch(/never a helmet, a mask, a feather or loose parts/);
     expect(rules).toMatch(/stays a tiny newborn in every daydream/);
     expect(rules).toMatch(/car is parked at the curb/);
-    expect(rules).toMatch(/nothing about a hospital, a birth, illness/);
+    expect(rules).toMatch(/nothing about a hospital, birth, illness/);
+    // The rules name pages, so they move with the words: the crying, the finger, the hat coming off and the duck.
+    const on = (n: number) => words.two.pages[n - 1];
+    expect(rules).toMatch(/on pages 12 to 14 the car is parked/);
+    expect([on(12), on(13), on(14)].join(" ")).toMatch(/pulled over.*sang the only song.*held out one finger/);
+    expect(rules).toMatch(/comes off on page 17; on page 20 it hangs on a hook/);
+    expect(on(17)).toContain("lifted off your little green hat");
+    expect(on(20)).toContain("on the hook");
+    expect(rules).toMatch(/the duck on pages 4 and 15/);
+    for (const n of [4, 15]) expect(on(n)).toContain("duck");
   });
 });
 
 describe("a story file with approved words", () => {
   it("needs as many pages with one grown-up as with two, and as many as the story is long", () => {
-    expect(words.two.pages).toHaveLength(theme.starters![0].length!);
-    expect(ApprovedWordsSchema.safeParse({ ...words, one: { ...words.one, pages: words.one.pages.slice(0, 15) } }).success).toBe(false);
+    // The usual length, which fills a hardcover: with no length of its own, a new book is made with it.
+    expect(theme.starters![0].length).toBeUndefined();
+    expect(words.two.pages).toHaveLength(DEFAULT_STORY_LENGTH);
+    expect(ApprovedWordsSchema.safeParse({ ...words, one: { ...words.one, pages: words.one.pages.slice(0, 19) } }).success).toBe(false);
     expect(ThemeConfigSchema.safeParse(theme).success).toBe(true);
   });
 });
