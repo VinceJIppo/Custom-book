@@ -1,0 +1,8 @@
+{
+  "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+  "order": "left to right, then the next row",
+  "words-only-outside.jpg": ["yes", "no", "no", "no", "yes", "no", "yes", "no", "no"],
+  "words-only-inside-or-open-door.jpg": ["yes", "yes", "yes", "yes", "yes", "yes", "no", "no"],
+  "with-reference-picture.jpg": ["yes", "yes", "yes", "yes", "yes", "yes"],
+  "other faults": { "words-only-inside-or-open-door.jpg": { "3": "both parents stand outside and the baby is alone in the car" } }
+}
