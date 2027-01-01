@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "car-tiles-plain-words.db" at "file:./.data/car-tiles-plain-words.db"
+
+SQLite database car-tiles-plain-words.db created at file:./.data/car-tiles-plain-words.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 2.82s
+
+Seeded user parent@storystar.local and 28 built-in themes.

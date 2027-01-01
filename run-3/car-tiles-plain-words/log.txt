@@ -1,0 +1,1 @@
+check-tiles: 5 pictures, 5 agree, wrong ones caught 0 of 0, right ones passed 5 of 5, $0.262

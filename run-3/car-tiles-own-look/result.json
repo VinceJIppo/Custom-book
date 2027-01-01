@@ -1,0 +1,374 @@
+{
+  "ok": false,
+  "stopped": false,
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+  "costUsd": 0.3106,
+  "summary": {
+    "checked": 9,
+    "agree": 7,
+    "wrongOnesCaught": "0 of 1",
+    "rightOnesPassed": "7 of 8"
+  },
+  "tiles": [
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 1,
+      "label": "yes",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.007484
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 2,
+      "label": "no",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.006674
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 3,
+      "label": "no",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.007074
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 4,
+      "label": "no",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.007034
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 5,
+      "label": "yes",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.007694
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 6,
+      "label": "no",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.006854
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 7,
+      "label": "yes",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.006964
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 8,
+      "label": "no",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.006634
+    },
+    {
+      "sheet": "words-only-outside.jpg",
+      "tile": 9,
+      "label": "no",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.013044
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 1,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: show the whole car closed and ready to drive, with the roof, windscreen and sides drawn so we cannot look in through a cut-open car",
+            "The car: the baby's car seat should face backward (baby's head farther from the steering wheel and hood than the feet, opposite to the driver), not sideways in a cut-away view"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "answer": "yes",
+            "how": "Fixed things: the red tail light and rear window are at the far right of the car, so the rear is on the right and the front is on the left, where the open door and the man are. The baby's green-hatted head is at the left end of the seat, near the man's hands. The blanketed feet point right, toward the woman and the rear window. The head is nearer the front than the feet, so the head points toward the front and the feet toward the rear window."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.016284
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 2,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: show the whole car closed and intact, not cut open or see-through, so we cannot look into it from the side",
+            "The car: the baby's car seat must face backward, with the baby's head farther from the front seats than the feet, opposite to the driver's direction",
+            "The car: the baby should be shown riding home, buckled in, not still being placed while the door is open"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "answer": "yes",
+            "how": "Fixed points: the open front door, wheel and hood are at the left, and the tail light and rear window are at the right, so the car's front is on the left. In the carrier, the baby's head with the green hat is at the left and the baby's feet are at the right, near the woman. The head is nearer the front of the car than the feet, so the baby lies with head toward the front and feet toward the rear window."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.015054
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 3,
+      "label": "yes",
+      "answer": "cannot tell",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.3,
+          "missing": [
+            "The car: the car is shown cut open so we can see the baby inside, with the side and door left out; draw a complete, solid car",
+            "The car: the baby is alone in the car while the two grown-ups stand outside; show the baby riding in the car, with the car moving on a road toward home",
+            "The baby's car seat direction is unclear; draw it rear-facing, with the baby's head farther from the steering wheel and hood than the feet, or facing opposite to the driver",
+            "The car should be driving home, not parked at a lookout"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "answer": "cannot tell",
+            "how": "Fixed things: the car's rounded front end with the headlight is at the left, next to the couple, and the rear body curves away at the right. The baby sits in a gray seat seen through the open side, reclined and upright-ish, with the head at the top of the seat and the body below it. The seat's back and the baby's feet are not clearly drawn, so I cannot compare how near the baby's head and feet are to the front of the car or the rear window. The baby also seems turned toward the viewer, not..."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.019274
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 4,
+      "label": "yes",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.020624
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 5,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the baby's car seat must face backward (baby's head farther from the windscreen/front than the feet is wrong for forward-facing); here the baby's head is toward the front-facing side while the driver faces the front, so the...",
+            "The car: the woman sits in the back row beside the baby, but the man in the front seat is turned around; the baby should be shown riding home in a rear-facing seat with a grown-up in the same row as the baby and no seat between them"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "answer": "yes",
+            "how": "Fixed things: the front seats, with their headrests and the man sitting in one, are on the right side of the picture, and the rear bench seat is on the left. So the front of the car is to the right and the rear is to the left. In the car seat, the baby's green-hatted head is at the upper right, nearer the front seats. The baby's feet are at the lower left, toward the rear bench. The head is therefore nearer the front than the feet, so the seat is rear-facing and the baby faces back toward..."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.016054
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 6,
+      "label": "yes",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.014444
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 7,
+      "label": "no",
+      "answer": "yes",
+      "agrees": false,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the baby's car seat must face backward, opposite to the driver. Here the baby's head is toward the back of the car and the feet toward the front, so check the seat direction against the driver and windscreen and redraw it...",
+            "The car: the woman beside the baby must sit in the back row with the baby, with no seat or person between them and the front seats. Here she is in the front passenger seat, in a different row than the baby."
+          ]
+        },
+        "asked": [
+          {
+            "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "answer": "yes",
+            "how": "Fixed things: the windscreen and the backs of the front seats are at the far end of the scene, and the driver faces them. The baby's head, in the green hat, is higher in the picture and close to the front seat back. The baby's feet are lower and nearer to us, toward the rear window. So the head is nearer the front of the car than the feet. The baby's face is also turned toward us, which matches a seat facing the rear."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.018734
+    },
+    {
+      "sheet": "words-only-inside-or-open-door.jpg",
+      "tile": 8,
+      "label": "no",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.007454
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 1,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat should face backward (baby's head nearer the back, feet toward the steering wheel), but here the baby faces the same way as the driver, so the seat must be rear-facing opposite the driver"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "answer": "yes",
+            "how": "Fixed points: the windscreen, steering wheel and the backs of the front seats are at the far side of the picture, so the front of the car is away from us. The seat back and the baby's head and hat are up against the front-seat side. The baby's face and legs point toward us, with the feet lower and nearer the viewer, which is the rear window direction. The head is therefore nearer the front than the feet, and the baby faces us. This is a rear-facing seat, with the head toward the front and..."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.017214
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 2,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.95,
+          "missing": []
+        },
+        "asked": [
+          {
+            "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "answer": "yes",
+            "how": "Fixed things: the windscreen, steering wheel and driver's back are at the far end of the picture, so the front of the car is away from us. The rear of the car is at our side. The seat back sits against the front seats, and the baby's face is toward us. The baby's head is at the top of the seat, nearer the front seats and windscreen. The feet are at the bottom of the seat, nearer us and the rear window. The head is nearer the front than the feet, so the seat faces backward, as a baby seat should."
+          }
+        ],
+        "ok": true
+      },
+      "costUsd": 0.020634
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 3,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.5,
+          "missing": [
+            "The car: the grown-up who rides with the baby should sit in the back row right beside the baby's car seat, not in the front passenger seat with the front seats between them"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "answer": "yes",
+            "how": "Fixed points: the windscreen, steering wheel and front seat backs are at the far end of the picture, so that is the front of the car. The viewer is at the rear window. The seat back sits against the front seats. The baby's head and face are at the top of the seat, nearer the front seats, and the baby faces us. The baby's feet are at the bottom, nearer the viewer and the rear window. So the head is nearer the front than the feet, and the seat is rear-facing, with head toward the front and..."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.023374
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 4,
+      "label": "yes",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.019754
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 5,
+      "label": "yes",
+      "answer": "yes",
+      "agrees": true,
+      "check": {
+        "likeness": null,
+        "story": {
+          "score": 0.4,
+          "missing": [
+            "The car: the baby's car seat should face backward, with the baby's head farther from the front seats than the feet; here the seat appears to face the same way as the front seats",
+            "The car: the grown-up beside the baby should sit in the same row as the baby, with no seat between them and the front seats; here the man sits in the front and the woman is in the back"
+          ]
+        },
+        "asked": [
+          {
+            "question": "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "answer": "yes",
+            "how": "Fixed points: the windscreen with rear-view mirror is at the far end of the picture, so that is the front of the car. The front seat backs are just ahead of the baby seat, and the viewer is at the rear. The baby's head is at the top of the seat, next to the front seat back and the windscreen side. The baby's feet stick out lower and nearer to us, toward the rear. The baby's face is toward us, so the seat faces backward. The head is nearer the front than the feet, so it matches the..."
+          }
+        ],
+        "ok": false
+      },
+      "costUsd": 0.017274
+    },
+    {
+      "sheet": "with-reference-picture.jpg",
+      "tile": 6,
+      "label": "yes",
+      "answer": null,
+      "agrees": false,
+      "error": "The AI service declined this request. Try different wording or a different theme.",
+      "costUsd": 0.015014
+    }
+  ]
+}
