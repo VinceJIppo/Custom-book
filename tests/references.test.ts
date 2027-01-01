@@ -3,7 +3,8 @@ import sharp from "sharp";
 import { Prisma, type GenerationJob } from "@prisma/client";
 import { createAndStartBook, retryBook } from "@/lib/books/service";
 import { dropOutfitDrawings } from "@/lib/books/outfitDrawings";
-import { MAX_MADE_UP, MAX_OUTFITS, MAX_PLACES, dressedBible, madeUpIn, notInThese, outfitIn, outfitOn, referencesOf, wantedReferences } from "@/lib/books/references";
+import { notInThese } from "@/lib/books/noteClothes";
+import { MAX_MADE_UP, MAX_OUTFITS, MAX_PLACES, dressedBible, madeUpIn, outfitIn, outfitOn, referencesOf, wantedReferences } from "@/lib/books/references";
 import { plateOf, sceneSet } from "@/lib/books/set";
 import { createChild, deleteChildEverything } from "@/lib/children/service";
 import { deleteCharacterSheet } from "@/lib/characters/service";
@@ -76,10 +77,14 @@ describe("what a book wants drawn before its pages", () => {
     expect(outfitIn("wears her usual outfit from the character sheet, no coat but a red scarf")).toContain("a red scarf");
     for (const kept of ["an off-white dress", "an off white dress", "cut-off jean shorts and a yellow t-shirt", "blue pajamas with white stars and one sock off"]) expect(outfitIn(`wears ${kept}`)).toBe(kept);
     expect(outfitIn("wears their usual outfit from the character sheet plus a yellow raincoat with the hood off")).toContain("a yellow raincoat with the hood off");
-    for (const off of ["with the raincoat off", "red boots off", "and the helmet now off and hung up"]) expect(outfitIn(`wears their usual outfit from the character sheet ${off}`), off).toBe("");
+    for (const off of ["with the raincoat off", "red boots off", "and the helmet now off and hung up", ", raincoat taken off and folded on the chair", ", helmet off and under his arm", ", boots off and by the door"]) expect(outfitIn(`wears their usual outfit from the character sheet ${off}`), off).toBe("");
     const bible = { hair: "brown", signatureOutfit: "a green t-shirt and jeans." } as CharacterBible;
     expect(dressedBible(bible, outfitIn(RAINCOAT))!.signatureOutfit).toBe("a green t-shirt and jeans plus a yellow raincoat and red boots");
     expect(dressedBible(bible, outfitIn(PAJAMAS))!.signatureOutfit).toBe("blue pajamas with white stars, barefoot");
+    // Shoes on their own drawing and none on these pages: the words say which one is right.
+    const shod = { ...bible, signatureOutfit: "a green t-shirt, jeans and red sneakers" };
+    expect(dressedBible(shod, outfitIn("wears their usual outfit from the character sheet, barefoot"))!.signatureOutfit).toBe("a green t-shirt, jeans and red sneakers, barefoot (in place of the shoes named first)");
+    expect(dressedBible(shod, outfitIn("wears their usual outfit from the character sheet plus a red scarf"))!.signatureOutfit).toBe("a green t-shirt, jeans and red sneakers plus a red scarf");
     expect(dressedBible(null, outfitIn(PAJAMAS))).toBeNull();
   });
 
@@ -156,19 +161,27 @@ describe("what a book wants drawn before its pages", () => {
     expect(whose("Sam")).toEqual(["hero"]);
     expect(whose("Dad")).toEqual(["dad"]);
     expect(whose("Sam (with the lantern)")).toEqual([]);
+    // The same when Dad is saved with his full name.
+    sams.cast![0].name = "Sam Hale";
+    expect(whose("Sam (Dad)")).toEqual(["dad"]);
+    expect(whose("Sam (with the lantern)")).toEqual(["hero"]);
   });
 
   it("made-up characters: a grandparent by what the grandkids call them is real, and a grown-up with no face is never drawn", () => {
     const people = [
       { id: "pop", kind: "grownup", name: "Walter", relationship: "Pop", pronouns: "he" },
+      { id: "ma", kind: "grownup", name: "Linda", relationship: "Mom's mom", pronouns: "she" },
+      { id: "gg", kind: "grownup", name: "Gigi", relationship: "Gigi", pronouns: "she" },
       { id: "gm", kind: "grownup", name: "Karen Smith", relationship: "Godmother (Mom's friend)", pronouns: "she" },
     ];
     const looks: Record<string, string> = { "The voice": "a tall shape; the face is never shown", "The neighbor": "only a hand in a blue sleeve", Bolt: "a tin robot with only one arm" };
-    const names = ["Pop", "Godmother", "Karen", "Pop Tortoise", "Mama Goose", "a grown-up", "Grown-up's hands", "Grown-up hands", "The voice", "The neighbor", "Bramble", "Bolt"];
+    const names = ["Pop", "Godmother", "Karen", "Pop Tortoise", "Mama Goose", "a grown-up", "Grown-up's hands", "Grown-up hands", "The voice", "The neighbor", "Bramble", "Bolt", "Grandma", "Pop Pop", "Grandma Gigi", "Grandma Goose"];
     const guide = names.map((name) => ({ name, species: name === "The neighbor" ? "a grown-up" : "someone", look: looks[name] ?? "blue" }));
     const pages = [1, 2].map((n) => page(n, { characters: names }));
     const of = (...only: string[]) => wanted(pages, { ctx: ctx({ cast: people }), guide: guide.filter((c) => only.includes(c.name)) }).people.map((c) => c.name);
     expect(of("Pop", "Godmother", "Karen")).toEqual([]);
+    expect(of("Grandma", "Pop Pop", "Grandma Gigi")).toEqual([]);
+    expect(of("Pop Tortoise", "Grandma Goose")).toEqual(["Pop Tortoise", "Grandma Goose"]);
     expect(of("a grown-up", "Grown-up's hands", "Grown-up hands", "The voice", "The neighbor")).toEqual([]);
     expect(of("Mama Goose", "Bramble", "Bolt")).toEqual(["Mama Goose", "Bramble", "Bolt"]);
   });
@@ -183,10 +196,20 @@ describe("what a book wants drawn before its pages", () => {
 
   it("a parent's note that asks for other clothes is told from one that doesn't", () => {
     const rain = "the same clothes as in the attached character drawing plus a yellow raincoat and red boots";
-    for (const note of ["Put him in his normal clothes", "no raincoat please", "take the raincoat off", "He shouldn’t be wearing the yellow raincoat", "Teddy without his red boots", "change out of the boots", "her own clothes", "regular outfit instead", "Take off the raincoat and make him smile", "he doesn't need the boots inside", "Put Mom in a red coat but no raincoat for Teddy", "make the sky blue, and remove the raincoat", "his raincoat off, please"])
-      expect(notInThese(note, ctx(), "hero", rain), note).toBe(true);
-    for (const note of [undefined, "make him smile", "don't change the raincoat", "make the raincoat brighter", "no clouds", "a red balloon, not blue", "take a step back", "Mom without a raincoat", "Mom in her usual clothes", "He isn't wearing his raincoat, please add it", "Teddy has no boots on, he should have his red boots", "Make the boots red, not brown, and the raincoat yellow like on the other pages", "Make him smile but don't take his boots off", "He should be in his raincoat, not his regular clothes", "He is in his normal clothes here but should be in his raincoat like the other pages", "Put Mom in her normal clothes but keep Teddy in his raincoat", "Put Mom in her normal clothes and keep Teddy in his raincoat", "Put Nico in his normal clothes", "put his boots back on"])
-      expect(notInThese(note, ctx(), "hero", rain, ["Teddy", "Nico"]), note).toBe(false);
+    const asks = ["Put him in his normal clothes", "no raincoat please", "take the raincoat off", "He shouldn’t be wearing the yellow raincoat", "Teddy without his red boots", "change out of the boots", "her own clothes", "regular outfit instead", "Take off the raincoat and make him smile", "he doesn't need the boots inside", "Put Mom in a red coat but no raincoat for Teddy", "make the sky blue, and remove the raincoat", "his raincoat off, please",
+      "take the raincoat off but keep the boots", "No raincoat on this page, but he still wears his boots", "I want him drawn without his raincoat", "I’d like him without the boots", "He's indoors now so no raincoat", "He's wearing a raincoat inside. Please take it off.", "He's not supposed to wear the raincoat here", "Take Teddy's raincoat off", "can you remove Teddy's yellow raincoat", "He is still in his raincoat and needs to be in his normal clothes", "He took his raincoat off on the page before, so he should have no raincoat", "Mr. Hale should smile. Teddy in his normal clothes", "He should be in his normal clothes", "Put Mr. Hale in his raincoat and Teddy in his normal clothes"];
+    const others = ["Teddy", "Nico", "Mr. Hale", "Mrs. Okafor", "Captain Bramble", "The Raincoat Man"];
+    expect(asks.filter((note) => !notInThese(note, ctx(), "hero", rain, others))).toEqual([]);
+    const doesNot = ["make him smile", "don't change the raincoat", "make the raincoat brighter", "no clouds", "a red balloon, not blue", "take a step back", "Mom without a raincoat", "Mom in her usual clothes", "He isn't wearing his raincoat, please add it", "Teddy has no boots on, he should have his red boots", "Make the boots red, not brown, and the raincoat yellow like on the other pages", "Make him smile but don't take his boots off", "He should be in his raincoat, not his regular clothes", "He is in his normal clothes here but should be in his raincoat like the other pages", "Put Mom in her normal clothes but keep Teddy in his raincoat", "Put Mom in her normal clothes and keep Teddy in his raincoat", "Put Nico in his normal clothes", "put his boots back on",
+      "He's not wearing his raincoat, please add it", "Teddy's not wearing his boots here", "There's no raincoat on him, please add it", "He's got no boots on", "He is drawn without his raincoat, please fix it", "Don't draw him without his raincoat", "He's in his normal clothes here, please match the other pages", "He has his boots off here, please put them back on", "No raincoat here! Please add it", "He has no boots and he should have them", "They have no boots on",
+      "Put Mr. Hale in his normal clothes", "Mrs. Okafor without the raincoat", "Put Bramble in his usual clothes", "Put Mom in her normal clothes and Teddy in his raincoat"];
+    expect(doesNot.filter((note) => notInThese(note, ctx(), "hero", rain, others))).toEqual([]);
+    expect(notInThese(undefined, ctx(), "hero", rain)).toBe(false);
+    // Someone saved with their full name is named by the first of it.
+    const ann = ctx({ cast: [{ id: "mom", kind: "grownup", name: "Ann Hale", relationship: "Mom", pronouns: "she" }] });
+    expect(notInThese("Put Ann in her normal clothes", ann, "hero", rain, ["Mr. Hale"])).toBe(false);
+    expect(notInThese("Put Ann in her normal clothes", ann, "mom", "a red apron", ["Mr. Hale"])).toBe(true);
+    expect(notInThese("Put Mr. Hale in his normal clothes", ann, "mom", "a red apron", ["Mr. Hale"])).toBe(false);
     // A grandparent is named by what they are, too.
     const rose = ctx({ cast: [{ id: "gr", kind: "grownup", name: "Rose", relationship: "Grandmother", pronouns: "she" }] });
     expect(notInThese("Put Grandma in her normal clothes", rose, "hero", rain)).toBe(false);
@@ -465,6 +488,38 @@ describe("the drawings every page copies, made once before the pages", () => {
     expect(images.pages.filter((r) => r.kind !== "set")).toHaveLength(13);
     expect(onPage(6).cast!.map((c) => c.name)).toEqual(["Mr. Hale"]);
     expect(onPage(2).set!.plate).toMatchObject({ placeName: "the kitchen" });
+  });
+
+  it("the image service goes out partway through the drawings: Try again makes the rest first, and a parent's own redraw keeps its note", async () => {
+    const out = new ProviderAuthError("Gemini image request failed (HTTP 402): the credits ran out");
+    await untilDrawings();
+    images.fail = (what) => (what.startsWith("place") ? null : out);
+    await drainQueue();
+    let b = await book();
+    const before = { key: (b.outline as { bookCheckKey: string }).bookCheckKey, places: referencesOf(b).places.map((p) => p.key) };
+    expect(before.places).toHaveLength(2);
+    expect(plateOf(b)).toMatchObject({ placeId: expect.any(String) });
+    expect(await db.page.count({ where: { bookId, kind: "story", imageStatus: "failed" } })).toBe(12);
+    // Meanwhile the parent asked for a new cover, which failed too.
+    await db.generationJob.updateMany({ where: { bookId, type: "book.cover" }, data: { status: "cancelled" } });
+    await db.generationJob.create({ data: { type: "book.cover", userId: b.userId, bookId, status: "failed", payload: { note: "make the hat red", redraw: true } } });
+    images.fail = () => null;
+    images.pages = [];
+    images.sheets = [];
+    expect(await retryBook(b.userId, bookId)).toMatchObject({ ok: true });
+    await drainQueue();
+    b = await book();
+    expect(b.status).toBe("ready");
+    // The two places are kept, and everything else is drawn before the pages that show it.
+    expect(referencesOf(b).places.map((p) => p.key)).toEqual(before.places);
+    expect(images.pages.filter((r) => r.kind === "set")).toHaveLength(0);
+    expect(images.sheets.length).toBeGreaterThan(0);
+    expect(onPage(6).cast!.map((c) => c.name)).toEqual(["Mr. Hale"]);
+    // One cover, the one they asked for.
+    expect(images.pages).toHaveLength(13);
+    expect(images.pages.filter((r) => r.note === "make the hat red")).toHaveLength(1);
+    // The finished book gets its own look as a whole.
+    expect((b.outline as { bookCheckKey: string }).bookCheckKey).not.toBe(before.key);
   });
 
   it("drawings kept by a try that was cut off are charged by the next one", async () => {

@@ -18,6 +18,15 @@ export function pictureSpeedOf(book: Pick<Book, "options">): PictureSpeed {
   return parsed.success ? parsed.data : "now";
 }
 
+/** The cover, where pages go by their id. */
+export const COVER_KEY = "cover";
+
+/** The pictures of a book with a job waiting or running, by page id or "cover". */
+export async function picturesUnderway(bookId: string, tx: Prisma.TransactionClient = db): Promise<Set<string>> {
+  const jobs = await tx.generationJob.findMany({ where: { bookId, type: { in: ["page.illustrate", "page.edit", "book.cover"] }, status: { in: ["queued", "running"] } }, select: { type: true, pageId: true } });
+  return new Set(jobs.flatMap((j) => (j.type === "book.cover" ? [COVER_KEY] : (j.pageId ?? []))));
+}
+
 /**
  * Queues the pictures for every story page still waiting for one, plus the cover.
  * "now" draws each picture as its own job; "overnight" sends them all to the
@@ -44,14 +53,14 @@ export async function queuePictures(book: Pick<Book, "id" | "userId" | "options"
     await enqueue("book.batch", {}, { userId: book.userId, bookId: book.id }, tx);
     return { pages: pages.length, mode: "overnight" as const };
   }
-  // A page that already has a picture job waiting or running isn't queued twice.
-  const busy = new Set((await tx.generationJob.findMany({ where: { bookId: book.id, type: { in: ["page.illustrate", "page.edit"] }, status: { in: ["queued", "running"] } }, select: { pageId: true } })).map((j) => j.pageId));
+  // A picture that already has a job waiting or running isn't queued twice.
+  const busy = await picturesUnderway(book.id, tx);
   // One insert for the whole book, in page order and then the cover: this runs inside the approval's
   // save, which a busy database would otherwise hold open for one insert per page.
   await enqueueMany(
     [
       ...pages.filter((p) => !busy.has(p.id)).map((p) => ({ type: "page.illustrate" as const, payload: { pageId: p.id }, opts: { userId: book.userId, bookId: book.id, pageId: p.id } })),
-      ...(book.coverImageKey ? [] : [{ type: "book.cover" as const, payload: {}, opts: { userId: book.userId, bookId: book.id } }]),
+      ...(book.coverImageKey || busy.has(COVER_KEY) ? [] : [{ type: "book.cover" as const, payload: {}, opts: { userId: book.userId, bookId: book.id } }]),
     ],
     tx,
   );

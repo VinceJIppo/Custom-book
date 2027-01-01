@@ -15,14 +15,13 @@ import { supportsBatch, type BatchImageProvider, type BatchItem, type BatchResul
 import { afterPaid, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../../providers/types";
 import { recordCost } from "../../spending";
 import { getStorage, keys } from "../../storage";
+import { COVER_KEY, picturesUnderway } from "../../books/pictures";
 import { maybeFinalizeBook } from "./finalize";
 import { coverArtArgs, pageArtArgs, prepareIllustration } from "./illustrate";
 import type { JobOutcome } from "../types";
 
 /** Batches that haven't finished after this long are treated as expired (Gemini's target is 24 hours). */
 export const BATCH_GIVE_UP_HOURS = 30;
-
-const COVER_KEY = "cover";
 
 interface PollPayload {
   names: string[];
@@ -52,7 +51,9 @@ async function queueSingles(book: Book, pictureKeys: string[], tx: Prisma.Transa
 
 async function waitingKeys(book: Book) {
   const pages = await db.page.findMany({ where: { bookId: book.id, kind: "story", imageStatus: "pending" }, select: { id: true }, orderBy: { index: "asc" } });
-  return [...pages.map((p) => p.id), ...(book.coverImageKey ? [] : [COVER_KEY])];
+  // A parent's own redraw that is being drawn already isn't drawn here too.
+  const busy = await picturesUnderway(book.id);
+  return [...pages.map((p) => p.id), ...(book.coverImageKey ? [] : [COVER_KEY])].filter((k) => !busy.has(k));
 }
 
 /** If the batch can't be sent at all, the book still gets its pictures the normal way. */

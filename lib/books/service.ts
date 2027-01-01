@@ -23,6 +23,7 @@ import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
 import { waitsToBeRead } from "./readFirst";
 import { plateOf } from "./set";
+import { newBookCheckKey } from "./state";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { startOfToday } from "../cost/siteBudget";
 import { isPayer } from "../payments/payer";
@@ -338,9 +339,10 @@ export async function retryFailedJobs(userId: string, bookId: string) {
   // A page that kept its earlier picture waits for the new one too, so the book isn't finished before the last of them.
   const redrawn = failedJobs.flatMap((j) => (j.pageId && (j.type === "page.illustrate" || j.type === "page.edit") ? [j.pageId] : []));
   // The drawings the pages copy come first again: once they are settled, that job queues every picture itself. The
-  // look at the whole book had no pictures to look at either.
-  const waits = (await drawingsFirst(book, failedJobs)) ? failedJobs.filter((j) => PICTURES.includes(j.type)).map((j) => j.id) : [];
-  const outline = waits.length ? ({ ...((book.outline ?? {}) as object), setPlate: null, bookCheck: null } as Prisma.InputJsonValue) : undefined;
+  // look at the whole book had few pictures to look at or none, so it gets another.
+  // A parent's own redraw keeps its note and goes as it is.
+  const waits = (await drawingsFirst(book, failedJobs)) ? failedJobs.filter((j) => PICTURES.includes(j.type) && !(j.payload as { redraw?: boolean } | null)?.redraw).map((j) => j.id) : [];
+  const outline = waits.length ? ({ ...((book.outline ?? {}) as object), setPlate: null, bookCheckKey: newBookCheckKey(), bookCheck: null } as Prisma.InputJsonValue) : undefined;
   await db.$transaction([
     db.page.updateMany({ where: { bookId, OR: [{ imageStatus: "failed" }, { id: { in: redrawn } }] }, data: { imageStatus: "pending" } }),
     db.book.update({ where: { id: bookId }, data: { status: "generating", ...(outline ? { outline } : {}) } }),
@@ -361,7 +363,7 @@ const PICTURES = ["page.illustrate", "book.cover", "book.batch", "book.batch.pol
 async function drawingsFirst(book: Pick<Book, "id" | "outline">, failed: Array<{ id: string; type: string; payload: Prisma.JsonValue }>): Promise<boolean> {
   const plate = plateOf(book);
   const set = failed.find((j) => j.type === "book.set");
-  if (!set || !plate || !("failed" in plate) || failed.some((j) => (j.payload as { whole?: boolean } | null)?.whole)) return false;
+  if (!set || !plate || failed.some((j) => (j.payload as { whole?: boolean } | null)?.whole)) return false;
   const { createdAt } = await db.generationJob.findUniqueOrThrow({ where: { id: set.id }, select: { createdAt: true } });
   return !(await db.generationJob.count({ where: { bookId: book.id, type: { in: ["page.illustrate", "book.batch.poll"] }, status: { notIn: ["failed", "cancelled"] }, createdAt: { gte: createdAt } } }));
 }
